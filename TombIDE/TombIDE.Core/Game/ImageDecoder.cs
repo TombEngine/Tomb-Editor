@@ -95,7 +95,7 @@ public sealed class ImageDecoder : IImageDecoder
 		}
 
 		ImageDecodeResult decoded = PngCodec.Decode(bytes, new ImageDecodeOptions { MaxPixels = (int)Math.Min(int.MaxValue, MaxPixels) });
-		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Detail ?? "The PNG file cannot be read.");
+		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Message ?? "The PNG file cannot be read.");
 
 		return new DecodedImage(pixels, ImageFileFormat.Png, ReadPngDepth(bytes, out bool hasAlpha), hasAlpha);
 	}

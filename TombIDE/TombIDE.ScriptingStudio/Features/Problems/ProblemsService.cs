@@ -75,7 +75,7 @@ internal sealed class ProblemsService : IDisposable
 		_identity = identity;
 		_logger = logger;
 
-		Tracker = new ProblemTracker(new ProblemTrackerOptions { Identity = identity });
+		Tracker = new ProblemTracker(new ProblemTrackerOptions { IdentityPolicy = identity });
 		Tracker.Changed += HandleTrackerChanged;
 		documents.OpenEditorsChanged += HandleOpenEditorsChanged;
 
@@ -247,11 +247,11 @@ internal sealed class ProblemsService : IDisposable
 			_workspace = features.WorkspaceDiagnostics;
 
 			if (_diagnostics is not null)
-				_diagnostics.DiagnosticsUpdated += HandleDiagnostics;
+				_diagnostics.DiagnosticsChanged += HandleDiagnostics;
 
 			if (_workspace is not null)
 			{
-				_workspace.WorkspaceDiagnosticsUpdated += HandleWorkspaceDiagnostics;
+				_workspace.WorkspaceDiagnosticsChanged += HandleWorkspaceDiagnostics;
 
 				foreach ((DocumentUri uri, IReadOnlyList<WorkspaceDiagnostic> list) in _workspace.GetWorkspaceDiagnostics())
 				{
@@ -290,20 +290,20 @@ internal sealed class ProblemsService : IDisposable
 			_isDisposed = true;
 
 			if (_diagnostics is not null)
-				_diagnostics.DiagnosticsUpdated -= HandleDiagnostics;
+				_diagnostics.DiagnosticsChanged -= HandleDiagnostics;
 
 			if (_workspace is not null)
-				_workspace.WorkspaceDiagnosticsUpdated -= HandleWorkspaceDiagnostics;
+				_workspace.WorkspaceDiagnosticsChanged -= HandleWorkspaceDiagnostics;
 
 			// What the feed listed goes with it.
 			foreach (DocumentUri uri in _byDocument.Keys)
-				_ = _owner.Tracker.RemoveDocument(uri);
+				_ = _owner.Tracker.RemoveDocumentProblems(uri);
 
 			_byDocument.Clear();
 			_changed.Clear();
 		}
 
-		private void HandleDiagnostics(object? sender, DiagnosticsUpdatedEventArgs e)
+		private void HandleDiagnostics(object? sender, DiagnosticsChangedEventArgs e)
 			=> OnUiThread(() =>
 			{
 				string? text = _owner._documents.TryGetOpenText(e.DocumentUri);
@@ -315,7 +315,7 @@ internal sealed class ProblemsService : IDisposable
 				MarkChanged(e.DocumentUri);
 			});
 
-		private void HandleWorkspaceDiagnostics(object? sender, WorkspaceDiagnosticsUpdatedEventArgs e)
+		private void HandleWorkspaceDiagnostics(object? sender, WorkspaceDiagnosticsChangedEventArgs e)
 			=> OnUiThread(() =>
 			{
 				// An open document is reported by the per-document path; the workspace list covers the files that are closed.

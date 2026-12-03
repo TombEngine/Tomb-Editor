@@ -154,7 +154,7 @@ public class MixedWorkspaceTests
 		Assert.AreEqual(new LevelScriptStatus(true, true), await requests.GetLevelStatusAsync("Temple"));
 
 		// One undo of either document undoes the request in both.
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(script.DocumentUri!));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(script.DocumentUri!));
 
 		Assert.AreEqual(ScriptText, script.Editor.Text);
 		Assert.AreEqual(LuaText, lua.Editor.Text, "The Lua half of the request is in the same undo step.");

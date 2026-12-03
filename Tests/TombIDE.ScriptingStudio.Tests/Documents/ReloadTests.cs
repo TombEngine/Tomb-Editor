@@ -162,7 +162,7 @@ public class ReloadTests
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 		Assert.AreEqual("disk text\r\n", File.ReadAllText(path));
 		Assert.AreEqual("mine other file\r\n", DocumentSession.ViewOf(tab)!.Editor.Text);
-		Assert.AreEqual(DocumentSaveOutcome.Conflict, (await documents.SaveAsync(tab.DocumentUri)).Outcome);
+		Assert.AreEqual(DocumentSessionSaveOutcome.Conflict, (await documents.SaveAsync(tab.DocumentUri)).Outcome);
 	});
 
 	[TestMethod]
@@ -256,10 +256,10 @@ public class ReloadTests
 
 		var tokens = new List<IReadOnlyList<SemanticToken>>();
 
-		features.SemanticTokens!.SemanticTokensUpdated += (_, e) =>
+		features.SemanticTokens!.SemanticTokensChanged += (_, e) =>
 		{
 			if (e.DocumentUri == uri)
-				tokens.Add(e.SemanticTokens);
+				tokens.Add(e.Tokens);
 		};
 
 		static bool HasUnknownWords(IReadOnlyList<SemanticToken> list)
@@ -304,6 +304,6 @@ public class ReloadTests
 
 		public void CloseDocument(DocumentUri documentUri) { }
 
-		public void SaveDocument(DocumentUri documentUri) { }
+		public void MarkDocumentSaved(DocumentUri documentUri) { }
 	}
 }

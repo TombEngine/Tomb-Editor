@@ -147,7 +147,7 @@ public class ScriptEditorLuaTests
 		Harness harness = await Harness.CreateAsync(server, LongString);
 
 		// The lines inside a string are known once the grammar has read the whole text.
-		await WpfTest.WaitUntilAsync(() => harness.View.Highlighting.Session?.GetLinesInsideStrings() is not null, s_slow, "the grammar to read the text");
+		await WpfTest.WaitUntilAsync(() => harness.View.Highlighting.Session?.GetLineNumbersInsideStrings() is not null, s_slow, "the grammar to read the text");
 
 		return harness;
 	}

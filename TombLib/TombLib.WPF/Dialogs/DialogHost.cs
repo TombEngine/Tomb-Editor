@@ -214,8 +214,8 @@ public sealed class DialogHost
     {
         private readonly DialogOwnerResolver _views = new();
 
-        public Window? Find(INotifyPropertyChanged viewModel)
-            => viewModel is OwnerWindow owner ? owner.Window : _views.Find(viewModel);
+        public Window? Resolve(INotifyPropertyChanged viewModel)
+            => viewModel is OwnerWindow owner ? owner.Window : _views.Resolve(viewModel);
     }
 }
 

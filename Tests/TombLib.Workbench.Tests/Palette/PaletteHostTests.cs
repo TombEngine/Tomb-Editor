@@ -57,7 +57,7 @@ public class PaletteHostTests
         {
             using CommandHost commands = CreateCommands(out Dictionary<string, int> runs);
             using var palette = new PaletteHost(commands);
-            var ran = new List<RanEventArgs>();
+            var ran = new List<CommandRunCompletedEventArgs>();
 
             commands.Ran += (_, e) => ran.Add(e);
 

@@ -46,7 +46,7 @@ public class ScriptEditorNavigationTests
 
 		Assert.IsNotNull(view.NavigationObserver);
 		Assert.AreEqual(fixture.Uri, view.NavigationObserver.DocumentUri);
-		Assert.AreEqual(fixture.Uri, view.NavigationObserver.CreateLocation().DocumentUri);
+		Assert.AreEqual(fixture.Uri, view.NavigationObserver.CaptureLocation().DocumentUri);
 	});
 
 	[TestMethod]
@@ -84,7 +84,7 @@ public class ScriptEditorNavigationTests
 		PutCaretOnLine(view, 150);
 		observer.HandleActivated();
 
-		NavigationStep? step = history.BeginBack(observer.CreateLocation());
+		NavigationStep? step = history.BeginBack(observer.CaptureLocation());
 
 		Assert.IsNotNull(step);
 		Assert.IsNotNull(step.Target);
@@ -139,11 +139,11 @@ public class ScriptEditorNavigationTests
 
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), WithHistory(new NavigationHistory()));
 
-		Assert.IsTrue(view.NavigationObserver.Required().ReportsTextChanges);
+		Assert.IsTrue(view.NavigationObserver.Required().ReportTextChanges);
 
-		view.NavigationObserver.Required().ReportsTextChanges = false;
+		view.NavigationObserver.Required().ReportTextChanges = false;
 
-		Assert.IsFalse(view.NavigationObserver.Required().ReportsTextChanges);
+		Assert.IsFalse(view.NavigationObserver.Required().ReportTextChanges);
 	});
 
 	[TestMethod]
@@ -175,7 +175,7 @@ public class ScriptEditorNavigationTests
 
 		int offset = view.Editor.Document.GetLineByNumber(7).Offset;
 
-		view.ShowLocation(new NavigationLocation(fixture.Uri, offset, new TextRange(offset, 4), PreferredDocumentLine: null), focus: false);
+		view.ShowLocation(new NavigationLocation(fixture.Uri, offset, new TextRange(offset, 4), PreferredLineNumber: null), focus: false);
 
 		Assert.AreEqual(7, view.Editor.TextArea.Caret.Line);
 		Assert.AreEqual("line", view.Editor.SelectedText);

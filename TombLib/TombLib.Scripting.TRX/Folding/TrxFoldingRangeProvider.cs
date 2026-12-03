@@ -20,8 +20,8 @@ public sealed class TrxFoldingRangeProvider : IFoldingRangeProvider
 {
 	private static readonly StructuralFoldingOptions s_options = new()
 	{
-		ByIndentation = false,
-		BracketPairs = [BracketPair.Braces, BracketPair.Brackets],
+		FoldByIndentation = false,
+		BracketPairs = [BracketPair.Braces, BracketPair.SquareBrackets],
 		Comments = new CommentSyntax("//", new BlockCommentSyntax("/*", "*/"), StringLiteralStyles.DoubleQuoted | StringLiteralStyles.SingleQuoted)
 	};
 

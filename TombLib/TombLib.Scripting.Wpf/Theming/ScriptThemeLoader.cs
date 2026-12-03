@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nickelony.CodeKit.Themes;
+using Nickelony.CodeKit.ColorThemes;
 using System;
 using System.Collections.Generic;
 using System.IO;

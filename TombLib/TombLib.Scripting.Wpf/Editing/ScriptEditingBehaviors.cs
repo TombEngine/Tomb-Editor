@@ -59,8 +59,8 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	private readonly LineCommentService _lineComments = new();
 	private readonly BlockCommentService _blockComments = new();
 	private readonly DocumentFormatterService _formatter = new();
-	private readonly PasteReindentSubscription _pasteReindent;
-	private readonly WheelZoomSubscription _zoom;
+	private readonly PasteReindentSession _pasteReindent;
+	private readonly WheelZoomSession _zoom;
 	private readonly KeyBinding[] _columnSelectionKeys;
 
 	private LanguageConfiguration _configuration;
@@ -80,8 +80,8 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	{
 		_editor = editor;
 		_codeEditor = editor.GetCodeEditor();
-		_pasteReindent = new PasteReindentSubscription(editor);
-		_zoom = new WheelZoomSubscription(editor);
+		_pasteReindent = new PasteReindentSession(editor);
+		_zoom = new WheelZoomSession(editor);
 		_baseFontSize = editor.FontSize;
 		_columnSelectionKeys = CreateColumnSelectionKeys();
 
@@ -205,7 +205,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	{
 		_lineComments.ApplyEdit(
 			editor: _codeEditor,
-			commentSyntax: _configuration.Comments,
+			syntax: _configuration.Comments,
 			action: LineCommentActionKind.Comment,
 			placement: LineCommentPlacementMode.AtLineIndentation);
 	}
@@ -218,7 +218,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	{
 		_lineComments.ApplyEdit(
 			editor: _codeEditor,
-			commentSyntax: _configuration.Comments,
+			syntax: _configuration.Comments,
 			action: LineCommentActionKind.Uncomment,
 			placement: LineCommentPlacementMode.AtLineIndentation);
 	}
@@ -230,7 +230,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	{
 		_lineComments.ApplyEdit(
 			editor: _codeEditor,
-			commentSyntax: _configuration.Comments,
+			syntax: _configuration.Comments,
 			action: LineCommentActionKind.Toggle,
 			placement: LineCommentPlacementMode.AtMinimumIndentation);
 	}
@@ -302,12 +302,12 @@ public sealed class ScriptEditingBehaviors : IDisposable
 		// opens the string, whose trailing whitespace is the first characters of the string), so that line is spared as well.
 		if (otherCaretOffsets is { Count: > 0 } || literalLines is { Count: > 0 })
 		{
-			ITextSnapshot snapshot = _codeEditor.CreateSnapshot();
+			ITextSnapshot snapshot = _codeEditor.CaptureSnapshot();
 
 			options = options with
 			{
-				ExtraCaretLines = otherCaretOffsets is null ? null : otherCaretOffsets.Select(offset => snapshot.GetLineByOffset(Math.Clamp(offset, 0, snapshot.TextLength)).LineNumber).ToHashSet(),
-				LiteralLines = literalLines is null ? null : literalLines.SelectMany(static line => new[] { line, line - 1 }).ToHashSet()
+				ExtraCaretLineNumbers = otherCaretOffsets is null ? null : otherCaretOffsets.Select(offset => snapshot.GetLineByOffset(Math.Clamp(offset, 0, snapshot.TextLength)).LineNumber).ToHashSet(),
+				LiteralLineNumbers = literalLines is null ? null : literalLines.SelectMany(static line => new[] { line, line - 1 }).ToHashSet()
 			};
 		}
 
@@ -350,7 +350,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 		=> ZoomChanged?.Invoke(this, EventArgs.Empty);
 
 	private void HandleTextEntering(object? sender, TextCompositionEventArgs e)
-		=> _autoClosing.ApplyTextEntering(_editor, e, _autoClosingOptions);
+		=> _autoClosing.HandleTextEntering(_editor, e, _autoClosingOptions);
 
 	private void HandlePreviewKeyDown(object sender, KeyEventArgs e)
 		=> _autoClosing.TryDeletePair(_editor, e, _autoClosingOptions);

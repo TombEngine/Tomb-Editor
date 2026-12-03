@@ -105,12 +105,12 @@ public class StringTableEditorTests
 
 		Assert.AreEqual(1, code.Editor.Text.Split("Uno").Length - 1);
 
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(code.DocumentUri!));
 
 		Assert.AreEqual(English, code.Editor.Text, "One edit of the grid is one undo step.");
 		Assert.AreEqual("One", table.ViewModel.Sections[0].Rows[0].Text);
 
-		_ = await documents.Undo.RedoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+		_ = await documents.Undo.RedoAsync(documents.Undo.GetOrCreateHistory(code.DocumentUri!));
 
 		Assert.AreEqual("Uno", table.ViewModel.Sections[0].Rows[0].Text);
 	});
@@ -241,13 +241,13 @@ public class StringTableEditorTests
 		StringAssert.Contains(code.Editor.Text, "Uno");
 		StringAssert.Contains(code.Editor.Text, "Dos");
 
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(code.DocumentUri!));
 
 		Assert.AreEqual("Two", table.ViewModel.Sections[0].Rows[1].Text, "One edit of the grid is one undo step, recorded by the code view.");
 		Assert.AreEqual("Uno", table.ViewModel.Sections[0].Rows[0].Text);
 		Assert.AreEqual(English.Replace("One", "Uno", StringComparison.Ordinal), code.Editor.Text);
 
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(code.DocumentUri!));
 
 		Assert.AreEqual(English, code.Editor.Text);
 		Assert.IsFalse(documents.IsModified(code.DocumentUri!), "Undoing every edit leaves the document clean.");
@@ -274,7 +274,7 @@ public class StringTableEditorTests
 		Assert.IsTrue(documents.IsModified(french.DocumentUri));
 
 		// The undo of one file leaves the other as it is.
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(french.DocumentUri));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(french.DocumentUri));
 
 		Assert.AreEqual("Un", frenchTable.ViewModel.Sections[0].Rows[0].Text);
 		Assert.AreEqual("Uno", english.ViewModel.Sections[0].Rows[0].Text);
@@ -302,7 +302,7 @@ public class StringTableEditorTests
 		Assert.AreEqual(1, table.ViewModel.Sections[2].Rows.Count);
 		Assert.AreEqual(English, code.Editor.Text);
 
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(code.DocumentUri!));
 
 		Assert.AreEqual(2, table.ViewModel.Sections[2].Rows.Count, "The removal is one undo step.");
 

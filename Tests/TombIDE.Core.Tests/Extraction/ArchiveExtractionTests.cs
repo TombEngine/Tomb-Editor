@@ -61,7 +61,7 @@ public class ArchiveExtractionTests
 	{
 		using ZipArchive archive = Zips.InMemory("Engine/Bin/x64/game.exe", "outside.txt");
 
-		_ = await _extractor.ExtractAsync(archive.Entries, Target, new ArchiveExtractionOptions { SubPathToTrim = "Engine/Bin/" });
+		_ = await _extractor.ExtractAsync(archive.Entries, Target, new ArchiveExtractionOptions { PathPrefixToTrim = "Engine/Bin/" });
 
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "x64", "game.exe")));
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "outside.txt")), "An entry outside of the prefix keeps its file name");
@@ -275,9 +275,9 @@ public class ArchiveExtractionTests
 		// Nothing is written: the root of the drive of the temp folder is only a string here.
 		string driveRoot = Path.GetPathRoot(Path.GetFullPath(Root)) ?? string.Empty;
 
-		Assert.AreEqual(Path.Combine(driveRoot, "Engine", "game.exe"), ConfinedPath.Resolve(driveRoot, "Engine/game.exe"));
-		Assert.AreEqual(Path.Combine(driveRoot, "readme.txt"), ConfinedPath.Resolve(driveRoot, "readme.txt"));
-		Assert.AreEqual(Path.Combine(driveRoot, "x"), ConfinedPath.Resolve(driveRoot, "../x"), "A drive root has no parent to climb to, so the path stays in it");
+		Assert.AreEqual(Path.Combine(driveRoot, "Engine", "game.exe"), ConfinedPathResolver.Resolve(driveRoot, "Engine/game.exe"));
+		Assert.AreEqual(Path.Combine(driveRoot, "readme.txt"), ConfinedPathResolver.Resolve(driveRoot, "readme.txt"));
+		Assert.AreEqual(Path.Combine(driveRoot, "x"), ConfinedPathResolver.Resolve(driveRoot, "../x"), "A drive root has no parent to climb to, so the path stays in it");
 	}
 
 	[TestMethod]
@@ -285,20 +285,20 @@ public class ArchiveExtractionTests
 	{
 		const string target = @"\\server\share\target";
 
-		Assert.AreEqual(@"\\server\share\target\Engine\game.exe", ConfinedPath.Resolve(target, "Engine/game.exe"));
-		Assert.AreEqual(@"\\server\share\target\b.txt", ConfinedPath.Resolve(target, "a/../b.txt"));
-		Assert.AreEqual(@"\\server\share\target\b.txt", ConfinedPath.Resolve(target + @"\", "b.txt"));
+		Assert.AreEqual(@"\\server\share\target\Engine\game.exe", ConfinedPathResolver.Resolve(target, "Engine/game.exe"));
+		Assert.AreEqual(@"\\server\share\target\b.txt", ConfinedPathResolver.Resolve(target, "a/../b.txt"));
+		Assert.AreEqual(@"\\server\share\target\b.txt", ConfinedPathResolver.Resolve(target + @"\", "b.txt"));
 
 		foreach (string escaping in new[] { "../outside.txt", @"..\outside.txt", "../target-sibling/x.txt", "../../other/x.txt", "a/../../x.txt" })
-			_ = Assert.ThrowsException<InvalidDataException>(() => ConfinedPath.Resolve(target, escaping), escaping);
+			_ = Assert.ThrowsException<InvalidDataException>(() => ConfinedPathResolver.Resolve(target, escaping), escaping);
 	}
 
 	[TestMethod]
 	public void ConfinedPathAcceptsATargetThatIsTheRootOfAShare()
 	{
-		Assert.AreEqual(@"\\server\share\Engine\game.exe", ConfinedPath.Resolve(@"\\server\share\", "Engine/game.exe"));
-		Assert.AreEqual(@"\\server\share\Engine\game.exe", ConfinedPath.Resolve(@"\\server\share", "Engine/game.exe"));
-		Assert.AreEqual(@"\\server\share\x", ConfinedPath.Resolve(@"\\server\share\", "../x"), "A share root has no parent to climb to, so the path stays in it");
+		Assert.AreEqual(@"\\server\share\Engine\game.exe", ConfinedPathResolver.Resolve(@"\\server\share\", "Engine/game.exe"));
+		Assert.AreEqual(@"\\server\share\Engine\game.exe", ConfinedPathResolver.Resolve(@"\\server\share", "Engine/game.exe"));
+		Assert.AreEqual(@"\\server\share\x", ConfinedPathResolver.Resolve(@"\\server\share\", "../x"), "A share root has no parent to climb to, so the path stays in it");
 	}
 
 	[TestMethod]
@@ -316,7 +316,7 @@ public class ArchiveExtractionTests
 
 		// The target that is a drive root is the one where "\abs.txt" and "C:rel.txt" would otherwise land inside it.
 		foreach (string target in new[] { driveRoot, Target, @"\\server\share", @"\\server\share\target" })
-			_ = Assert.ThrowsException<InvalidDataException>(() => ConfinedPath.Resolve(target, entry), target + " " + entry);
+			_ = Assert.ThrowsException<InvalidDataException>(() => ConfinedPathResolver.Resolve(target, entry), target + " " + entry);
 	}
 
 	[TestMethod]

@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
-using Nickelony.CodeKit.Themes;
 using Nickelony.Toolkit.LocalPaths;
 using System.Diagnostics;
 using System.Globalization;
@@ -170,7 +170,7 @@ public class ScriptTypingLatencyTests
 			long publishedTimestamp = 0;
 			long publishedVersion = 0;
 
-			tokens.SemanticTokensUpdated += (_, e) =>
+			tokens.SemanticTokensChanged += (_, e) =>
 			{
 				Volatile.Write(ref publishedTimestamp, Stopwatch.GetTimestamp());
 				Volatile.Write(ref publishedVersion, e.Version ?? 0);

@@ -57,7 +57,7 @@ internal sealed class ExplorerProblemBadges : ITreeListDecorationSource<string>,
 		{
 			Badge = (counts.Errors > 0 ? counts.Errors : counts.Warnings).ToString(System.Globalization.CultureInfo.CurrentCulture),
 			Tooltip = _localization.Format("~TombIDE.Problems.Badge", counts.Errors, counts.Warnings),
-			PropagatesToAncestors = true
+			PropagateToAncestors = true
 		};
 	}
 

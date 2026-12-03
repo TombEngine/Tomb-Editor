@@ -352,7 +352,7 @@ internal sealed partial class KeyboardPageViewModel : ObservableObject
 		return result.Outcome switch
 		{
 			KeyBindingOutcome.Succeeded => null,
-			KeyBindingOutcome.HostReserved => _localization["~TombIDE.Settings.Keys.Reserved"],
+			KeyBindingOutcome.HostReservedCommand => _localization["~TombIDE.Settings.Keys.Reserved"],
 			KeyBindingOutcome.PrefixConflict => result.ConflictingCommandId is { } other ? _localization.Format("~TombIDE.Settings.Keys.Prefix", TitleOf(other)) : _localization["~TombIDE.Settings.Keys.Reserved"],
 			_ => _localization.Format("~TombIDE.Settings.Keys.Refused", result.Outcome)
 		};

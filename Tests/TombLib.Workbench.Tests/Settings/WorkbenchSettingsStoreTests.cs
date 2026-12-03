@@ -5,7 +5,7 @@ using TombLib.Workbench.Settings;
 namespace TombLib.Workbench.Tests.Settings;
 
 [TestClass]
-public class JsonSettingsStoreTests
+public class WorkbenchSettingsStoreTests
 {
     private string _folder = string.Empty;
 
@@ -26,7 +26,7 @@ public class JsonSettingsStoreTests
     [TestMethod]
     public async Task ConcurrentWritesOfDifferentKeys_AllLand()
     {
-        var store = new JsonSettingsStore(FilePath);
+        var store = new WorkbenchSettingsStore(FilePath);
 
         await store.LoadAsync();
 
@@ -47,7 +47,7 @@ public class JsonSettingsStoreTests
     [TestMethod]
     public async Task ConcurrentBatchesAndRemovals_KeepEveryOtherKey()
     {
-        var store = new JsonSettingsStore(FilePath);
+        var store = new WorkbenchSettingsStore(FilePath);
 
         await store.LoadAsync();
         Assert.IsTrue((await store.SetValuesAsync([Pair("a", 1), Pair("b", 2), Pair("c", 3)])).Succeeded);
@@ -64,7 +64,7 @@ public class JsonSettingsStoreTests
     [TestMethod]
     public async Task AFileThatAnotherProgramChanged_IsReloadedAndTheValueIsWrittenOnTop()
     {
-        var store = new JsonSettingsStore(FilePath);
+        var store = new WorkbenchSettingsStore(FilePath);
 
         await store.LoadAsync();
         Assert.IsTrue((await store.SetValueAsync("mine", Number(1))).Succeeded);
@@ -92,7 +92,7 @@ public class JsonSettingsStoreTests
         _ = Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, broken);
 
-        var store = new JsonSettingsStore(FilePath);
+        var store = new WorkbenchSettingsStore(FilePath);
 
         await store.LoadAsync();
 
@@ -105,7 +105,7 @@ public class JsonSettingsStoreTests
     [TestMethod]
     public async Task ABlankId_Throws_AndWritesNothing()
     {
-        var store = new JsonSettingsStore(FilePath);
+        var store = new WorkbenchSettingsStore(FilePath);
 
         await store.LoadAsync();
 

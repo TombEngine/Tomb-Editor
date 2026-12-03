@@ -51,7 +51,7 @@ internal sealed class NavigationFeature : IDisposable
 		// A Ctrl+click navigates to the definition; the click is claimed before the selection of the editor sees it.
 		_pointerNavigation = definitions is null
 			? null
-			: editor.TextArea.AttachPointerNavigation(documentUri, definitions, tryNavigateCrossFileDefinitionAsync: navigateAsync, logger: logger);
+			: editor.TextArea.AttachGoToDefinitionOnClick(documentUri, definitions, tryNavigateToOtherDocumentAsync: navigateAsync, logger: logger);
 	}
 
 	/// <summary>

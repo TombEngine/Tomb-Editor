@@ -12,14 +12,14 @@ public class LuaCompletionItemTests
 		var item = new CompletionItem("spawn")
 		{
 			InsertText = "spawn",
-			ResolveCallback = _ => Task.FromResult(new CompletionItem("spawn")
+			ResolveCallbackAsync = _ => Task.FromResult(new CompletionItem("spawn")
 			{
 				Detail = "function",
 				InsertTextFormat = CompletionInsertTextFormat.Snippet
 			}),
 			InsertTextFormat = CompletionInsertTextFormat.Snippet
 		}
-		.WithRequestContext(4, 7);
+		.WithRequestStamps(4, 7);
 
 		CompletionItem resolvedItem = item.WithResolvedContent(await item.ResolveAsync());
 
@@ -38,14 +38,14 @@ public class LuaCompletionItemTests
 		var item = new CompletionItem("Color")
 		{
 			InsertText = "Color",
-			ResolveCallback = _ => Task.FromResult(new CompletionItem("Color")
+			ResolveCallbackAsync = _ => Task.FromResult(new CompletionItem("Color")
 			{
 				Detail = "enum",
 				TextEdit = textEdit
 			}),
 			TextEdit = textEdit
 		}
-		.WithRequestContext(6, 2)
+		.WithRequestStamps(6, 2)
 		.WithoutTextEdit();
 
 		Assert.AreEqual(6, item.RequestDocumentVersion);

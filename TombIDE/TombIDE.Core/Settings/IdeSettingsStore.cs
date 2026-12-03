@@ -51,7 +51,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 	private static readonly JsonSerializerOptions s_options = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
 	private readonly string _file;
-	private readonly JsonDocumentStore<IdeSettings> _store;
+	private readonly JsonSettingsStore<IdeSettings> _store;
 	private readonly SemaphoreSlim _gate = new(1, 1);
 
 	/// <summary>
@@ -61,7 +61,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 	public IdeSettingsStore(string configDirectory)
 	{
 		_file = Path.Combine(configDirectory, FileName);
-		_store = new JsonDocumentStore<IdeSettings>(_file, (JsonTypeInfo<IdeSettings>)s_options.GetTypeInfo(typeof(IdeSettings)), static () => new IdeSettings());
+		_store = new JsonSettingsStore<IdeSettings>(_file, (JsonTypeInfo<IdeSettings>)s_options.GetTypeInfo(typeof(IdeSettings)), static () => new IdeSettings());
 	}
 
 	/// <inheritdoc/>
@@ -71,10 +71,10 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 
 		try
 		{
-			JsonDocumentLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
+			JsonSettingsLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
 
 			// The file is there but cannot be read now: the defaults apply for the moment and the file is left as it is.
-			if (load.Outcome == JsonDocumentLoadOutcome.Rejected)
+			if (load.Outcome == JsonSettingsLoadOutcome.Rejected)
 				s_logger.Warn(load.Exception, "The settings file {0} cannot be read now; the defaults apply.", _file);
 
 			return load.Value;
@@ -95,21 +95,21 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 			// The other TombIDE may change the settings at the same moment: the turn is taken first, so that the change is applied to the file as it is when the turn is mine.
 			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_file, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-			JsonDocumentLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
+			JsonSettingsLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
 
 			// A change is never written over a file that cannot be read now.
-			if (load.Outcome == JsonDocumentLoadOutcome.Rejected)
+			if (load.Outcome == JsonSettingsLoadOutcome.Rejected)
 				Rethrow(load.Exception, "The settings file " + _file + " cannot be read now.");
 
 			IdeSettings updated = change(load.Value);
-			JsonDocumentSaveResult result = await _store.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
+			JsonSettingsSaveResult result = await _store.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
 
 			switch (result.Outcome)
 			{
-				case JsonDocumentSaveOutcome.Saved:
-				case JsonDocumentSaveOutcome.Merged:
+				case JsonSettingsSaveOutcome.Saved:
+				case JsonSettingsSaveOutcome.Merged:
 					return updated;
-				case JsonDocumentSaveOutcome.Canceled:
+				case JsonSettingsSaveOutcome.Canceled:
 					throw new OperationCanceledException(cancellationToken);
 				default:
 					throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + ").", result.Exception);
@@ -123,14 +123,14 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 
 	// Reads the file through the store. A file that is not valid settings JSON is set aside and the defaults apply (the outcome is then Missing); a file that cannot be read now (in use, access
 	// denied) stays rejected, with its I/O error, and is never set aside or written over.
-	private async Task<JsonDocumentLoadResult<IdeSettings>> ReadAsync(CancellationToken cancellationToken)
+	private async Task<JsonSettingsLoadResult<IdeSettings>> ReadAsync(CancellationToken cancellationToken)
 	{
-		JsonDocumentLoadResult<IdeSettings> load = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
+		JsonSettingsLoadResult<IdeSettings> load = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
 
-		if (load.Outcome == JsonDocumentLoadOutcome.Canceled)
+		if (load.Outcome == JsonSettingsLoadOutcome.Canceled)
 			throw new OperationCanceledException(cancellationToken);
 
-		if (load.Outcome != JsonDocumentLoadOutcome.Rejected || load.Exception is IOException or UnauthorizedAccessException)
+		if (load.Outcome != JsonSettingsLoadOutcome.Rejected || load.Exception is IOException or UnauthorizedAccessException)
 			return load;
 
 		s_logger.Warn(load.Exception, "The settings file {0} could not be read ({1}); the defaults apply.", _file, load.RejectionReason);

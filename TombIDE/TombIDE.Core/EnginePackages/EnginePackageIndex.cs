@@ -102,7 +102,7 @@ public static class EnginePackageIndex
 
 		try
 		{
-			filePath = ConfinedPath.Resolve(folder, entry.File);
+			filePath = ConfinedPathResolver.Resolve(folder, entry.File);
 		}
 		catch (InvalidDataException exception)
 		{

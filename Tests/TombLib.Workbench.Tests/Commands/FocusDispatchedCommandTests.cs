@@ -58,7 +58,7 @@ public class FocusDispatchedCommandTests
         var rename = new FocusDispatchedCommand("edit.rename", () => "editor", host);
         var changes = new List<string?>();
 
-        host.Runner.StateChanged += (_, e) => changes.Add(e.CommandId);
+        host.Runner.CommandStateChanged += (_, e) => changes.Add(e.CommandId);
         host.Register("test", [rename.CreateDescriptor()]);
 
         bool readOnly = true;

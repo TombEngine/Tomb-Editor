@@ -372,7 +372,7 @@
 			"ScopeSelectionText": "Selection",
 			"ScopeTooltip": "Search scope",
 			"SearchTimedOut": "The search took too long. Use a simpler pattern.",
-			"Searching": "Searching...",
+			"SearchingTooltip": "Searching...",
 			"TooLarge": "Too large",
 			"TooSlow": "Too slow",
 			"TooltipWithKeyFormat": "{0} ({1})",
@@ -382,9 +382,9 @@
 			"UseRegexTooltip": "Use Regular Expression"
 		},
 		"GoToLineQuickPickOptions": {
-			"HintText": "Current line: {0}, column: {1}. Type a line number between 1 and {2} to go to it.",
-			"LineColumnText": "Go to line {0}, column {1}",
-			"LineText": "Go to line {0}",
+			"HintFormat": "Current line: {0}, column: {1}. Type a line number between 1 and {2} to go to it.",
+			"LineColumnFormat": "Go to line {0}, column {1}",
+			"LineFormat": "Go to line {0}",
 			"Name": "Go to line",
 			"NoEditorText": "Open a file to go to a line in it.",
 			"Placeholder": "Type a line number, or line:column, to go to"

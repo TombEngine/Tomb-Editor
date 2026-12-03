@@ -72,8 +72,8 @@ public class AgentChangeReviewTests
 
 			DocumentReviewDecision decision = decisions.Single();
 
-			Assert.AreEqual(1, decision.Accepted);
-			Assert.AreEqual(1, decision.Rejected);
+			Assert.AreEqual(1, decision.AcceptedCount);
+			Assert.AreEqual(1, decision.RejectedCount);
 
 			EditorTab tab = documents.Layout.FindTab(DocumentUri.FromLocalPath(path))!;
 			ScriptEditorView view = DocumentSession.ViewOf(tab)!;
@@ -82,7 +82,7 @@ public class AgentChangeReviewTests
 			Assert.IsTrue(documents.IsModified(tab.DocumentUri), "An applied change stays unsaved.");
 			Assert.AreEqual(TenLines, File.ReadAllText(path), "The file on disk is not touched.");
 
-			_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(tab.DocumentUri));
+			_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(tab.DocumentUri));
 
 			await WpfTestHost.WaitUntilAsync(() => view.Editor.Text == TenLines, "one undo step takes the change back");
 		}
@@ -104,8 +104,8 @@ public class AgentChangeReviewTests
 
 			DocumentReviewDecision rejected = (await review.ReviewAsync(Request("x", path, proposed), ReaderOf(studio), CancellationToken.None)).Single();
 
-			Assert.AreEqual(0, rejected.Accepted);
-			Assert.AreEqual(1, rejected.Rejected);
+			Assert.AreEqual(0, rejected.AcceptedCount);
+			Assert.AreEqual(1, rejected.RejectedCount);
 
 			prompt.Answer = static model =>
 			{
@@ -116,7 +116,7 @@ public class AgentChangeReviewTests
 
 			DocumentReviewDecision none = (await review.ReviewAsync(Request("x", path, proposed), ReaderOf(studio), CancellationToken.None)).Single();
 
-			Assert.AreEqual(0, none.Accepted);
+			Assert.AreEqual(0, none.AcceptedCount);
 			Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(path)), "A change that is not applied opens no tab.");
 		}
 	});
@@ -157,7 +157,7 @@ public class AgentChangeReviewTests
 			DocumentUri uri = DocumentUri.FromLocalPath(path);
 
 			// The name of the undo step is the text of the studio, not the agent's.
-			string name = documents.Undo.GetHistory(uri).NextUndoDescription ?? string.Empty;
+			string name = documents.Undo.GetOrCreateHistory(uri).NextUndoDescription ?? string.Empty;
 
 			StringAssert.Contains(name, "Change by an agent");
 			Assert.IsFalse(name.Contains("Approved", StringComparison.Ordinal));
@@ -286,7 +286,7 @@ public class AgentChangeReviewTests
 
 			gate.SetResult(true);
 
-			Assert.AreEqual(1, (await first).Single().Accepted);
+			Assert.AreEqual(1, (await first).Single().AcceptedCount);
 
 			InvalidOperationException failure = await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => second);
 

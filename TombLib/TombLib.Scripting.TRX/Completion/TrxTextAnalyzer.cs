@@ -109,7 +109,7 @@ public sealed class TrxTextAnalyzer
 		if (caretOffset == 0)
 			return string.Empty;
 
-		TextRange? range = IdentifierOperations.FindTokenSpan(document, caretOffset, WordPolicy, IdentifierSpanMode.EndingAtOffset);
+		TextRange? range = IdentifierOperations.FindTokenRange(document, caretOffset, WordPolicy, IdentifierRangeMode.EndingAtOffset);
 
 		if (range is null)
 			return string.Empty;

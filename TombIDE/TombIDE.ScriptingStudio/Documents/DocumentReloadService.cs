@@ -150,7 +150,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 				FileSnapshotTrackerFactory: null,
 				RootRetryInterval: null,
 				TimeProvider: null,
-				WatcherOptions: new FileWatcherOptions { DispatchDebounce = _options.WatchDebounce, MaxLockedFileWait = TimeSpan.FromSeconds(2) }),
+				WatcherOptions: new FileWatcherOptions { DispatchDebounceDelay = _options.WatchDebounce, MaxLockedFileWait = TimeSpan.FromSeconds(2) }),
 			new FileWatchSupervisorHooks
 			{
 				IsEnabled = () => true,
@@ -257,7 +257,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 			return Task.CompletedTask;
 
 		string root = _source.ProjectRoot;
-		FileChange[] relevant = [.. batch.Entries.Where(change => !ProjectStateFolder.IsInStateFolder(change.FilePath, root))];
+		FileChange[] relevant = [.. batch.Changes.Where(change => !ProjectStateFolder.IsInStateFolder(change.FilePath, root))];
 
 		if (relevant.Length > 0)
 		{
@@ -271,7 +271,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		}
 
 		// The recovery of a failed watcher replays what this snapshot lacks, which includes the folders the studio ignores.
-		supervisor.ApplyTrackedChanges(batch.Entries);
+		supervisor.ApplyTrackedChanges(batch.Changes);
 
 		return Task.CompletedTask;
 	}
@@ -313,14 +313,14 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	// The hooks reload and resolve through the coordinator; this adds what the studio does when the user's choice lands.
 	private FileReloadHooks<DocumentConflictResolutionMode?> ObserveResolutions(FileReloadHooks<DocumentConflictResolutionMode?> hooks)
 	{
-		Func<DocumentReloadResult, DocumentConflictResolutionMode?, CancellationToken, Task<DocumentConflictResolutionResult?>>? resolve = hooks.ResolveConflict;
+		Func<DocumentReloadResult, DocumentConflictResolutionMode?, CancellationToken, Task<DocumentConflictResolutionResult?>>? resolve = hooks.ResolveConflictAsync;
 
 		return new FileReloadHooks<DocumentConflictResolutionMode?>
 		{
-			ReloadDocument = hooks.ReloadDocument,
-			DecideReload = hooks.DecideReload,
+			ReloadDocumentAsync = hooks.ReloadDocumentAsync,
+			DecideConflictAsync = hooks.DecideConflictAsync,
 
-			ResolveConflict = resolve is null
+			ResolveConflictAsync = resolve is null
 				? null
 				: async (conflict, mode, cancellationToken) =>
 				{
@@ -346,7 +346,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 					return resolved;
 				},
 
-			ReportReloadFailure = hooks.ReportReloadFailure
+			ReportReloadFailureAsync = hooks.ReportReloadFailureAsync
 		};
 	}
 

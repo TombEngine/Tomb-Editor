@@ -104,14 +104,14 @@ internal sealed class AgentCommands(
 			OpenDocumentAsync = OpenDocumentAsync,
 			ReadTextAsync = ReadTextAsync,
 			GetDocumentVersionAsync = GetDocumentVersionAsync,
-			ReadDiagnosticsAsync = ReadDiagnosticsAsync,
-			ReadWorkspaceDiagnosticsAsync = ReadWorkspaceDiagnosticsAsync,
+			GetDiagnosticsAsync = ReadDiagnosticsAsync,
+			GetWorkspaceDiagnosticsAsync = ReadWorkspaceDiagnosticsAsync,
 			ReviewChangeAsync = (request, cancellationToken) => review.ReviewAsync(request, ReadTextAsync, cancellationToken)
 		};
 
 		List<CommandDescriptor> commands =
 		[
-			.. EditorCommandFactory.CreateCommands(_context!, hooks, documents.Identity, new EditorCommandOptions { WorkspaceRoots = [Path.GetFullPath(workspace.ScriptFolder)], DocumentSchemes = [] })
+			.. EditorCommandFactory.CreateCommands(_context!, hooks, documents.Identity, new EditorCommandOptions { WorkspaceRootFolderPaths = [Path.GetFullPath(workspace.ScriptFolder)], AdditionalDocumentSchemes = [] })
 		];
 
 		commands.Add(CreateBuildCommand());
@@ -309,7 +309,7 @@ internal sealed class AgentCommands(
 	}
 
 	private DocumentDiagnostics Describe(DocumentUri uri, long? version, IEnumerable<ProblemEntry> entries)
-		=> new(uri, documents.Layout.FindTab(uri) is not null, version, [.. entries.Select(static entry => new DiagnosticContext(entry.Severity, entry.Message, entry.Code, entry.Source, entry.Range))]);
+		=> new(uri, documents.Layout.FindTab(uri) is not null, version, [.. entries.Select(static entry => new ContextDiagnostic(entry.Severity, entry.Message, entry.Code, entry.Source, entry.Range))]);
 
 	// The Problems list groups its entries by the choices of its view; the agent reads them all, flat.
 	private List<ProblemEntry> CollectProblems()
@@ -403,11 +403,11 @@ internal sealed class AgentCommands(
 		// error (phase 9 review 15). A cancellation by the caller still propagates.
 		using var capped = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-		FileSearchHandle handle = FileSearchOperations.StartSearch(root, query, new FileSearchOptions { UnsavedText = unsavedText, NoBomEncodings = DocumentFormats.Candidates }, capped.Token);
+		FileSearchHandle handle = FileSearchOperations.StartSearch(root, query, new FileSearchOptions { GetUnsavedText = unsavedText, NoBomEncodings = DocumentFormats.Candidates }, capped.Token);
 
 		try
 		{
-			await foreach (FileSearchFileResult file in handle.Files.WithCancellation(capped.Token).ConfigureAwait(true))
+			await foreach (FileSearchFileMatch file in handle.Files.WithCancellation(capped.Token).ConfigureAwait(true))
 			{
 				foreach (FileSearchMatch match in file.Matches)
 				{

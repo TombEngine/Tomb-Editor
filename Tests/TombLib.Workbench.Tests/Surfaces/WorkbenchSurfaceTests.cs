@@ -128,7 +128,7 @@ public class WorkbenchSurfaceTests
         SurfaceCommand save = surface.Surface.Menus.Single().Entries.OfType<SurfaceCommand>().Single();
 
         Assert.IsFalse(save.IsEnabled);
-        Assert.AreEqual("Nothing to save.", save.DisabledReason);
+        Assert.AreEqual("Nothing to save.", save.UnavailableReason);
 
         available = true;
         kit.Host.RaiseStateChanged("ui.save");

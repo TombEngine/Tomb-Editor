@@ -94,8 +94,8 @@ internal sealed class ExplorerFileOperations
 			{
 				Created = (step, _) => new ValueTask(HandleCreatedAsync(step)),
 				Moved = (step, _) => new ValueTask(HandleMovedAsync(step)),
-				Deleting = (step, _) => ListFilesBeforeDelete(step.FilePath),
-				DeleteFailed = (step, _, _) => Forget(step.FilePath),
+				Deleting = (step, _) => ListFilesBeforeDelete(step.TargetPath),
+				DeleteFailed = (step, _, _) => Forget(step.TargetPath),
 				Deleted = (step, _) => new ValueTask(HandleDeletedAsync(step))
 			},
 			documentMessages);
@@ -251,10 +251,10 @@ internal sealed class ExplorerFileOperations
 	// A new file opens in a tab, a new folder does not (VS Code does the same).
 	private async Task HandleCreatedAsync(FileOperationStep step)
 	{
-		if (step.Kind != FileOperationKind.CreateFile)
+		if (step.Kind != FileOperationStepKind.CreateFile)
 			return;
 
-		await _dispatcher.InvokeAsync(() => _ = OpenQuietlyAsync(step.FilePath)).ConfigureAwait(false);
+		await _dispatcher.InvokeAsync(() => _ = OpenQuietlyAsync(step.TargetPath)).ConfigureAwait(false);
 	}
 
 	private async Task OpenQuietlyAsync(string path)
@@ -275,7 +275,7 @@ internal sealed class ExplorerFileOperations
 		if (step is not { Overwrite: false, SourcePath: { } source })
 			return Task.CompletedTask;
 
-		string destination = step.FilePath;
+		string destination = step.TargetPath;
 
 		if (!Directory.Exists(destination))
 		{
@@ -297,7 +297,7 @@ internal sealed class ExplorerFileOperations
 	// A deleted file takes its tabs and its bookmarks with it (a file that later takes its name must not inherit them).
 	private async Task HandleDeletedAsync(FileOperationStep step)
 	{
-		string path = step.FilePath;
+		string path = step.TargetPath;
 
 		await _dispatcher.InvokeAsync(() => CloseTabsOf(path)).ConfigureAwait(false);
 

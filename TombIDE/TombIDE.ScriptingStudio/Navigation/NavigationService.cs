@@ -63,7 +63,7 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 		}
 
 		// The place the user leaves joins the history once the target is shown.
-		NavigationLocation? origin = _documents.ActiveView?.NavigationObserver?.CreateLocation();
+		NavigationLocation? origin = _documents.ActiveView?.NavigationObserver?.CaptureLocation();
 		using NavigationStep? step = origin is { } here ? _documents.History.BeginJump(here) : null;
 
 		EditorTab? tab = await _documents.OpenAsync(path, options.Group, options.Activate, options.Preview, cancellationToken: cancellationToken).ConfigureAwait(true);
@@ -121,7 +121,7 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 
 		// The editor may have become visible only now, so its layout runs before the location scrolls it.
 		view.UpdateLayout();
-		view.ShowLocation(new NavigationLocation(target.Document, start, new TextRange(start, length), PreferredDocumentLine: null), focus);
+		view.ShowLocation(new NavigationLocation(target.Document, start, new TextRange(start, length), PreferredLineNumber: null), focus);
 	}
 
 	// Positions are zero-based and may name text that is gone, so they are clamped to the document.

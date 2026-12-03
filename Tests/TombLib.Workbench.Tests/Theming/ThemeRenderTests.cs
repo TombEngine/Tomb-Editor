@@ -75,7 +75,7 @@ public class ThemeRenderTests
 
                 palette.Open(PaletteModes.Commands);
                 WpfTestHost.WaitUntil(() => palette.Controller.State.Rows.Any(static row => row.Item is not null), "the palette to list");
-                palette.Controller.MoveActive(1, wrap: false);
+                palette.Controller.MoveActiveRow(1, wrap: false);
                 WpfTestHost.Flush();
 
                 var bitmap = ThemeTestKit.Render(presenter.Box, presenter.Box.ActualWidth, presenter.Box.ActualHeight, "palette", theme);

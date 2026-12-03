@@ -1,5 +1,5 @@
+using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.TextMate;
-using Nickelony.CodeKit.Themes;
 using System.IO;
 using System.Text.Json;
 using TombLib.Scripting.Resources;
@@ -239,7 +239,7 @@ public class ScriptThemeCatalogTests
 	private static string Normalize(string path)
 		=> Path.GetFullPath(Path.Combine("C:\\root", path)).Substring("C:\\root\\".Length).Replace('\\', '/');
 
-	private static string Hex(TextMateTokenStyle style)
+	private static string Hex(TokenStyle style)
 		=> style.Foreground is { } color ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : "none";
 
 	/// <summary>

@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
-using Nickelony.CodeKit.Themes;
+using Nickelony.CodeKit.ColorThemes;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
 using System.Text;

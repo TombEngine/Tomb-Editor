@@ -53,7 +53,7 @@ public class EngineRequestTests
 		Assert.IsTrue(File.Exists(Path.Combine(studio.ScriptFolder, "Levels", "MyLevel.lua")), "The generated Lua file of the level exists.");
 		StringAssert.Contains(File.ReadAllText(Path.Combine(studio.ScriptFolder, "Levels", "MyLevel.lua")), "LevelFuncs.OnLoad = function() end");
 
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(script.DocumentUri!));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(script.DocumentUri!));
 
 		Assert.AreEqual(TenScript, script.Editor.Text, "One undo step brings the open script back.");
 	});
@@ -127,7 +127,7 @@ public class EngineRequestTests
 		StringAssert.Contains(script.Editor.Text, "GAME: data\\mylevel.tr2");
 		Assert.AreEqual(new LevelScriptStatus(true, true), await requests.GetLevelStatusAsync("My Level"));
 
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(script.DocumentUri!));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(script.DocumentUri!));
 
 		Assert.AreEqual(GameFlow, script.Editor.Text);
 	});

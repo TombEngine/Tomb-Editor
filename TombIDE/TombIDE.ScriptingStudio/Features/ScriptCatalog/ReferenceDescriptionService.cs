@@ -182,7 +182,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	public async Task OpenKeywordAsync(string keyword, ScriptEditorView? origin)
 	{
 		// The place the user stays in joins the navigation history before the reference opens.
-		NavigationLocation? here = origin?.NavigationObserver?.CreateLocation();
+		NavigationLocation? here = origin?.NavigationObserver?.CaptureLocation();
 		using NavigationStep? step = here is { } place ? _documents.History.BeginJump(place) : null;
 
 		if (!_catalog.IsLoaded)

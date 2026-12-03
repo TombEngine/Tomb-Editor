@@ -42,21 +42,21 @@ internal sealed class CompletionFeature : IDisposable
 		CompletionItemAdapterHooks itemHooks = new()
 		{
 			RunCommandAsync = provider is ICodeActionCommandRunner runner ? command => runner.TryRunAsync(command) : null,
-			ImageFor = imageFor
+			GetImage = imageFor
 		};
 
 		// The documentation of a library function and of a server item is Markdown, so the tooltip renders it as the hover does.
 		CompletionPresenterHooks hooks = new()
 		{
 			BuildMarkdownContent = markdown => presentation.RenderMarkdown(markdown),
-			ItemAdapter = itemHooks
+			ItemAdapterHooks = itemHooks
 		};
 
 		Presenter = new CompletionPresenter(
 			editor.TextArea,
 
 			// The kernel keeps the items that hold the typed letters as a subsequence, which the engine's own match would hide.
-			new CompletionPresentationOptions { FiltersList = false, ShowsKind = true },
+			new CompletionPresentationOptions { FilterList = false, ShowKind = true },
 			hooks,
 			logger);
 
@@ -65,7 +65,7 @@ internal sealed class CompletionFeature : IDisposable
 			documentUri,
 			provider,
 			Presenter,
-			hooks: new CompletionControllerHooks { ScopeAt = comments == default ? null : offset => _scopes?.ScopeAt(offset) ?? CompletionScopes.Code },
+			hooks: new CompletionControllerHooks { GetScopeAt = comments == default ? null : offset => _scopes?.GetScopeAt(offset) ?? CompletionScopeKinds.Code },
 			kernel: new CompletionSessionKernel(filter: CompletionFilter.FilterByFuzzyWord),
 			logger: logger);
 	}

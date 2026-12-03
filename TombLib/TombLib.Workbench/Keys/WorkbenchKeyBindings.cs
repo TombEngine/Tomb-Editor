@@ -190,7 +190,7 @@ public sealed partial class WorkbenchKeyBindings
     /// <param name="commandId">The id of the command.</param>
     /// <returns>The text of the binding under the layout in use.</returns>
     public string GetDisplayText(string commandId)
-        => _service.GetDisplayText(commandId);
+        => _service.GetShortcutText(commandId);
 
     /// <summary>Gets the display text of one stroke under the layout in use, such as a stroke the shortcut editor recorded.</summary>
     /// <param name="stroke">The stroke.</param>

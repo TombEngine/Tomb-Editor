@@ -63,7 +63,7 @@ internal sealed class UpdateWorkset
 
 		foreach (ZipArchiveEntry entry in package.Where(entry => paths.Any(path => path.Matches(entry.FullName))).Concat(replacingEntries))
 		{
-			string target = ConfinedPath.Resolve(root, entry.FullName);
+			string target = ConfinedPathResolver.Resolve(root, entry.FullName);
 
 			if (IsDirectory(entry))
 				folderEntries.Add(Path.TrimEndingDirectorySeparator(target));
@@ -73,7 +73,7 @@ internal sealed class UpdateWorkset
 
 		foreach (ZipArchiveEntry entry in missingEntries)
 		{
-			string target = ConfinedPath.Resolve(root, entry.FullName);
+			string target = ConfinedPathResolver.Resolve(root, entry.FullName);
 
 			if (IsDirectory(entry))
 				folderEntries.Add(Path.TrimEndingDirectorySeparator(target));

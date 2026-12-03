@@ -77,7 +77,7 @@ public class DocumentsCoreTests
 		Assert.IsTrue(documents.Identity.Comparer.Equals(closed, automation.DocumentUri));
 
 		// One undo step reverts both files.
-		UndoResult undone = await documents.Undo.UndoAsync(documents.Undo.GetHistory(script));
+		UndoResult undone = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(script));
 
 		Assert.AreEqual(UndoOutcome.Applied, undone.Outcome, undone.ToString());
 		await WpfTestHost.WaitUntilAsync(() => openView.Editor.Text.StartsWith("[Language]", StringComparison.Ordinal), "the open document is restored");
@@ -266,9 +266,9 @@ public class DocumentsCoreTests
 
 		await File.WriteAllTextAsync(path, "written by another program\r\n");
 
-		DocumentSaveResult result = await documents.SaveAsync(tab.DocumentUri);
+		DocumentSessionSaveResult result = await documents.SaveAsync(tab.DocumentUri);
 
-		Assert.AreEqual(DocumentSaveOutcome.Conflict, result.Outcome);
+		Assert.AreEqual(DocumentSessionSaveOutcome.Conflict, result.Outcome);
 		Assert.IsFalse(result.Succeeded);
 		Assert.AreEqual("written by another program\r\n", File.ReadAllText(path));
 	});

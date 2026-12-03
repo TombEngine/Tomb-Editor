@@ -47,7 +47,7 @@ internal sealed class FindWidgetHosting(DocumentSession documents, FindScopeServ
 
 	private void Connect(ScriptEditorView view)
 	{
-		view.FindBar.SeedsFromWordAtCaret = true;
+		view.FindBar.SeedFromWordAtCaret = true;
 		view.FindBar.Host = new StudioFindHost(view, scopes);
 
 		state.Attach(view.FindBar);

@@ -32,7 +32,7 @@ public class AgentBridgeHostTests
 
         Assert.IsFalse(host.IsRunning);
         Assert.IsNull(host.Name);
-        Assert.IsFalse(UserPipe.IsServed(UserPipe.PipeName("nmcp", name)), "No pipe exists until the bridge is started.");
+        Assert.IsFalse(UserPipeOperations.IsServed(UserPipeOperations.PipeName("nmcp", name)), "No pipe exists until the bridge is started.");
 
         await host.DisposeAsync();
     }
@@ -48,7 +48,7 @@ public class AgentBridgeHostTests
         Assert.IsFalse(result.IsRunning);
         Assert.IsNull(result.Message, "The text for the user is the studio's, made from the outcome.");
         Assert.IsFalse(kit.Host.IsRunning);
-        Assert.IsFalse(UserPipe.IsServed(kit.PipeName));
+        Assert.IsFalse(UserPipeOperations.IsServed(kit.PipeName));
     }
 
     [TestMethod]
@@ -60,7 +60,7 @@ public class AgentBridgeHostTests
 
         Assert.AreEqual(AgentBridgeStartOutcome.NoUiDispatcher, result.Outcome);
         Assert.IsFalse(kit.Host.IsRunning);
-        Assert.IsFalse(UserPipe.IsServed(kit.PipeName));
+        Assert.IsFalse(UserPipeOperations.IsServed(kit.PipeName));
     }
 
     [TestMethod]
@@ -98,12 +98,12 @@ public class AgentBridgeHostTests
         var kit = new AgentBridgeTestKit();
 
         Assert.AreEqual(AgentBridgeStartOutcome.Started, kit.Host.Start().Outcome);
-        Assert.IsTrue(UserPipe.IsServed(kit.PipeName));
+        Assert.IsTrue(UserPipeOperations.IsServed(kit.PipeName));
 
         kit.Host.Dispose();
 
         Assert.IsFalse(kit.Host.IsRunning);
-        Assert.IsFalse(UserPipe.IsServed(kit.PipeName));
+        Assert.IsFalse(UserPipeOperations.IsServed(kit.PipeName));
 
         await kit.DisposeAsync();
     }
@@ -126,7 +126,7 @@ public class AgentBridgeHostTests
         Assert.AreEqual(AgentBridgeStartOutcome.Started, kit.Host.Start().Outcome);
         Assert.IsTrue(kit.Host.IsRunning);
         Assert.AreEqual(kit.Name, kit.Host.Name);
-        Assert.IsTrue(UserPipe.IsServed(kit.PipeName));
+        Assert.IsTrue(UserPipeOperations.IsServed(kit.PipeName));
         StringAssert.StartsWith(kit.PipeName, "nmcp." + kit.Name + ".", "The pipe name carries a tag of the current user after the name.");
         Assert.IsTrue(kit.PipeName.Length > ("nmcp." + kit.Name + ".").Length);
 
@@ -135,7 +135,7 @@ public class AgentBridgeHostTests
         await kit.Host.StopAsync();
 
         Assert.IsFalse(kit.Host.IsRunning);
-        Assert.IsFalse(UserPipe.IsServed(kit.PipeName));
+        Assert.IsFalse(UserPipeOperations.IsServed(kit.PipeName));
         Assert.IsTrue(changes >= 2, "Starting and stopping each raise StateChanged.");
 
         await kit.Host.StopAsync();
@@ -360,8 +360,8 @@ public class AgentBridgeHostTests
     public async Task TheAgentRunsHaveATrailOfTheirOwnApartFromTheHostRunner()
     {
         await using var kit = new AgentBridgeTestKit();
-        var agentRuns = new List<RanEventArgs>();
-        var hostRuns = new List<RanEventArgs>();
+        var agentRuns = new List<CommandRunCompletedEventArgs>();
+        var hostRuns = new List<CommandRunCompletedEventArgs>();
 
         kit.Host.AgentRan += (_, e) => agentRuns.Add(e);
         kit.Commands.Ran += (_, e) => hostRuns.Add(e);
@@ -395,10 +395,10 @@ public class AgentBridgeHostTests
         await kit.Host.StopAsync();
 
         Assert.AreEqual(0, kit.Host.ConnectedAgents);
-        Assert.IsFalse(UserPipe.IsServed(kit.PipeName));
+        Assert.IsFalse(UserPipeOperations.IsServed(kit.PipeName));
         await Assert.ThrowsExceptionAsync<TimeoutException>(async () =>
         {
-            await using var pipe = UserPipe.CreateClient(kit.PipeName);
+            await using var pipe = UserPipeOperations.CreateClient(kit.PipeName);
 
             await pipe.ConnectAsync(300);
         });

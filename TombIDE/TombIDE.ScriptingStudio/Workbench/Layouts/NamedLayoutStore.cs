@@ -39,7 +39,7 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 {
 	private static readonly JsonSerializerOptions s_options = new() { WriteIndented = true, TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
-	private readonly JsonDocumentStore<LayoutsDocument> _file;
+	private readonly JsonSettingsStore<LayoutsDocument> _file;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
@@ -65,11 +65,11 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 		_localization = localization;
 		_logger = logger;
 
-		_file = new JsonDocumentStore<LayoutsDocument>(
+		_file = new JsonSettingsStore<LayoutsDocument>(
 			options.LayoutsFile,
 			(JsonTypeInfo<LayoutsDocument>)s_options.GetTypeInfo(typeof(LayoutsDocument)),
 			createDefaults: static () => new LayoutsDocument(),
-			options: new JsonDocumentStoreOptions { Upgrades = [static _ => { }] });
+			options: new JsonSettingsStoreOptions { Upgrades = [static _ => { }] });
 	}
 
 	/// <summary>
@@ -102,9 +102,9 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 		if (_isLoaded)
 			return;
 
-		JsonDocumentLoadResult<LayoutsDocument> load = await _file.LoadAsync(cancellationToken).ConfigureAwait(true);
+		JsonSettingsLoadResult<LayoutsDocument> load = await _file.LoadAsync(cancellationToken).ConfigureAwait(true);
 
-		if (load.Outcome == JsonDocumentLoadOutcome.Rejected)
+		if (load.Outcome == JsonSettingsLoadOutcome.Rejected)
 			_logger.LogWarning(load.Exception, "The layouts file {File} is ignored and left as it is until it is fixed: {Reason}", _file.FilePath, load.RejectionReason);
 
 		DockingLayoutStoreState? saved = _file.RejectionReason is null ? _file.Current.Store : null;
@@ -272,9 +272,9 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 
 		try
 		{
-			JsonDocumentSaveResult result = await _file.SaveAsync(document).ConfigureAwait(false);
+			JsonSettingsSaveResult result = await _file.SaveAsync(document).ConfigureAwait(false);
 
-			if (result.Outcome != JsonDocumentSaveOutcome.Saved)
+			if (result.Outcome != JsonSettingsSaveOutcome.Saved)
 				_logger.LogWarning(result.Exception, "The layouts file {File} was not written: {Outcome} {Reason}", _file.FilePath, result.Outcome, result.RejectionReason);
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)

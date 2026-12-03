@@ -1,4 +1,4 @@
-using Nickelony.Toolkit.NativeIcons.Host;
+using Nickelony.Toolkit.NativeIcons.Platform;
 using NLog;
 using System;
 using System.Collections.Concurrent;

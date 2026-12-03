@@ -245,9 +245,9 @@ public class BuildTests
 		// ApplyEditAsync does, which is also what the autosave timer does on its next tick.
 		await documents.SettleViewsAsync();
 
-		DocumentSaveResult autosave = await documents.SaveAsync(uri, DocumentSaveOrigin.Autosave);
+		DocumentSessionSaveResult autosave = await documents.SaveAsync(uri, DocumentSaveOrigin.Autosave);
 
-		if (autosave.Outcome == DocumentSaveOutcome.HeldBack)
+		if (autosave.Outcome == DocumentSessionSaveOutcome.HeldBack)
 		{
 			await documents.SettleViewsAsync();
 			autosave = await documents.SaveAsync(uri, DocumentSaveOrigin.Autosave);

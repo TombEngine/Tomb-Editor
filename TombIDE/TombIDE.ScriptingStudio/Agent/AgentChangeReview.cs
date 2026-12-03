@@ -259,5 +259,5 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 
 	// A change that was applied counts its accepted hunks as accepted and the rest as rejected; one that was not counts every hunk as rejected.
 	private static List<DocumentReviewDecision> Decide(List<AgentDocumentChange> changes, bool applied)
-		=> [.. changes.Select(change => new DocumentReviewDecision(change.DocumentUri, Accepted: applied ? change.AcceptedCount : 0, Rejected: change.Hunks.Count - (applied ? change.AcceptedCount : 0), Pending: 0))];
+		=> [.. changes.Select(change => new DocumentReviewDecision(change.DocumentUri, AcceptedCount: applied ? change.AcceptedCount : 0, RejectedCount: change.Hunks.Count - (applied ? change.AcceptedCount : 0), PendingCount: 0))];
 }

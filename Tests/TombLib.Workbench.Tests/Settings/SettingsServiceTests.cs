@@ -235,7 +235,7 @@ public class SettingsServiceTests
     public async Task ABatchOfSettings_IsOneWrite_AndEachChangeIsRaisedOnce()
     {
         var writes = 0;
-        var store = new JsonSettingsStore(Fixture.UserFilePath(_folder), prepareWrite: _ =>
+        var store = new WorkbenchSettingsStore(Fixture.UserFilePath(_folder), prepareWrite: _ =>
         {
             writes++;
 
@@ -279,7 +279,7 @@ public class SettingsServiceTests
     [TestMethod]
     public async Task WithoutAProjectStore_OnlyTheUserScopeExists()
     {
-        var store = new JsonSettingsStore(Fixture.UserFilePath(_folder));
+        var store = new WorkbenchSettingsStore(Fixture.UserFilePath(_folder));
         using var settings = new SettingsService(new SettingsRegistry(), store);
         await store.LoadAsync();
 
@@ -330,7 +330,7 @@ public class SettingsServiceTests
     public async Task APrepareStep_RunsBeforeTheWrite()
     {
         var order = new List<string>();
-        var store = new JsonSettingsStore(Fixture.UserFilePath(_folder), prepareWrite: _ =>
+        var store = new WorkbenchSettingsStore(Fixture.UserFilePath(_folder), prepareWrite: _ =>
         {
             order.Add("prepare:" + File.Exists(Fixture.UserFilePath(_folder)));
 
@@ -397,7 +397,7 @@ public class SettingsServiceTests
 
     private sealed class Fixture : IDisposable
     {
-        private Fixture(string folder, SettingsRegistry registry, JsonSettingsStore user, JsonSettingsStore project, CapturingLogger<SettingsService> logger)
+        private Fixture(string folder, SettingsRegistry registry, WorkbenchSettingsStore user, WorkbenchSettingsStore project, CapturingLogger<SettingsService> logger)
         {
             Registry = registry;
             UserStore = user;
@@ -410,9 +410,9 @@ public class SettingsServiceTests
 
         public SettingsRegistry Registry { get; }
 
-        public JsonSettingsStore UserStore { get; }
+        public WorkbenchSettingsStore UserStore { get; }
 
-        public JsonSettingsStore ProjectStore { get; }
+        public WorkbenchSettingsStore ProjectStore { get; }
 
         public CapturingLogger<SettingsService> Logger { get; }
 
@@ -438,8 +438,8 @@ public class SettingsServiceTests
         {
             var logger = new CapturingLogger<SettingsService>();
             var registry = new SettingsRegistry();
-            var user = new JsonSettingsStore(UserFilePath(folder), logger: logger);
-            var project = new JsonSettingsStore(ProjectFilePath(folder), logger: logger);
+            var user = new WorkbenchSettingsStore(UserFilePath(folder), logger: logger);
+            var project = new WorkbenchSettingsStore(ProjectFilePath(folder), logger: logger);
 
             await user.LoadAsync();
             await project.LoadAsync();

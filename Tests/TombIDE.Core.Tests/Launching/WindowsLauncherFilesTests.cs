@@ -49,7 +49,7 @@ public class WindowsLauncherFilesTests
 
 	// The icon of the launcher as the IDE gives it: the images of the .ico file, written into the program by the icon writer of the Toolkit.
 	private static void InjectIcon(string program, string iconFile)
-		=> File.WriteAllBytes(program, ExecutableIconWriter.Replace(File.ReadAllBytes(program), IconFileCodec.Decode(File.ReadAllBytes(iconFile))));
+		=> File.WriteAllBytes(program, ExecutableIconWriter.Replace(File.ReadAllBytes(program), IcoCodec.Decode(File.ReadAllBytes(iconFile))));
 
 	// A program that carries a certificate table, as a signed one does: a block of bytes after the image, and the security directory that points at it. The bytes are no real signature, which
 	// the icon writer cannot tell and does not check.
@@ -83,7 +83,7 @@ public class WindowsLauncherFilesTests
 	{
 		string templates = FindTemplates();
 		string launcher = Path.Combine(_folder, "PLAY.exe");
-		IconImageSet icon = IconFileCodec.Decode(File.ReadAllBytes(Path.Combine(templates, "Defaults", "Game Icons", "TombEngine.ico")));
+		IconImageSet icon = IcoCodec.Decode(File.ReadAllBytes(Path.Combine(templates, "Defaults", "Game Icons", "TombEngine.ico")));
 
 		File.Copy(Path.Combine(templates, "Shared", "PLAY.exe"), launcher);
 

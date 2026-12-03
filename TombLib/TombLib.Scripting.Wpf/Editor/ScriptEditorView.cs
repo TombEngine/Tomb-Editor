@@ -3,6 +3,7 @@ using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Folding;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.FindReplace;
@@ -28,7 +29,6 @@ using Nickelony.CodeKit.LanguageFeatures.Wpf.Breadcrumbs;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
 using Nickelony.CodeKit.Markdown;
 using Nickelony.CodeKit.Text;
-using Nickelony.CodeKit.Themes;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.LocalPaths;
 using System;
@@ -172,7 +172,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_adornments = new AdornmentsFeature(Editor, configuration.Configuration, _settings, language.HasNestedBrackets);
 
 		// The lines inside a multi-line string keep their whitespace when the indentation is converted; the grammar knows which they are.
-		Indentation = new ScriptIndentation(Editor, () => _highlighting.Session?.GetLinesInsideStrings());
+		Indentation = new ScriptIndentation(Editor, () => _highlighting.Session?.GetLineNumbersInsideStrings());
 
 		// The margins belong to the editor for its whole life, so the folding margin that a session installs lands after them.
 		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _logger);
@@ -239,7 +239,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 	/// <summary>
 	/// Gets the find and replace bar. The application sets its labels from its localization service and, when its key bindings
-	/// route Ctrl+F, Ctrl+H and F3, turns off <see cref="FindBar.HandlesEditorKeys"/>.
+	/// route Ctrl+F, Ctrl+H and F3, turns off <see cref="FindBar.HandleEditorKeys"/>.
 	/// </summary>
 	public FindBar FindBar { get; }
 
@@ -342,9 +342,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// <summary>
 	/// Gets the observer that reports the caret, the edits and the focus of this editor to the navigation history of the workbench
 	/// (<see cref="ScriptEditorServices.NavigationHistory"/>), or <see langword="null"/> while the application supplied no history
-	/// or the view is not attached. The workbench reads the place the user is at from it (<see cref="NavigationHistoryObserver.CreateLocation"/>),
+	/// or the view is not attached. The workbench reads the place the user is at from it (<see cref="NavigationHistoryObserver.CaptureLocation"/>),
 	/// reports a tab that became the active one (<see cref="NavigationHistoryObserver.HandleActivated"/>), and lets only the first
-	/// view of a document report its text changes (<see cref="NavigationHistoryObserver.ReportsTextChanges"/>).
+	/// view of a document report its text changes (<see cref="NavigationHistoryObserver.ReportTextChanges"/>).
 	/// </summary>
 	public NavigationHistoryObserver? NavigationObserver => _navigation;
 
@@ -625,7 +625,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// <param name="otherCaretOffsets">The offsets of the carets of the other editors of the document, or <see langword="null"/> for none.</param>
 	/// <returns><see langword="true"/> when the text changed; always <see langword="false"/> for a read-only editor.</returns>
 	public bool ApplySavePass(SavePassOptions options, IReadOnlyList<int>? otherCaretOffsets = null)
-		=> !Editor.IsReadOnly && Behaviors.ApplySavePass(options, otherCaretOffsets, _highlighting.Session?.GetLinesInsideStrings());
+		=> !Editor.IsReadOnly && Behaviors.ApplySavePass(options, otherCaretOffsets, _highlighting.Session?.GetLineNumbersInsideStrings());
 
 	// Colors.
 
@@ -733,7 +733,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	{
 		int length = Editor.Document?.TextLength ?? 0;
 
-		if (_session?.Symbols?.Symbols.Snapshot is { } snapshot && InnermostSymbolBlock(snapshot.Symbols, offset, snapshot.Lines, length) is { } block && block.Range.Offset <= length)
+		if (_session?.Symbols?.Symbols.Snapshot is { } snapshot && InnermostSymbolBlock(snapshot.Symbols, offset, snapshot.LineMap, length) is { } block && block.Range.Offset <= length)
 			return block with { Range = new TextRange(block.Range.Offset, Math.Min(block.Range.Length, length - block.Range.Offset)) };
 
 		return FoldBlockAt(offset);

@@ -112,12 +112,12 @@ public class LuaLanguageTests
 	{
 		using var provider = new RecordingProvider();
 		await using ILanguageFeatureSet set = new LuaLanguage(_ => provider).CreateFeatures(CreateContext());
-		var received = new List<WorkspaceDiagnosticsUpdatedEventArgs>();
+		var received = new List<WorkspaceDiagnosticsChangedEventArgs>();
 		IWorkspaceDiagnosticsSource source = set.Features.WorkspaceDiagnostics!;
 		var unopened = DocumentUri.FromLocalPath(Path.Combine(_root, "Levels", "unopened.lua"));
 		var diagnostic = new WorkspaceDiagnostic(DiagnosticSeverity.Warning, "Undefined global 'foo'.", new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 3)));
 
-		source.WorkspaceDiagnosticsUpdated += (_, args) => received.Add(args);
+		source.WorkspaceDiagnosticsChanged += (_, args) => received.Add(args);
 		provider.RaiseWorkspaceDiagnosticsUpdated(unopened, [diagnostic]);
 
 		Assert.AreEqual(1, received.Count);

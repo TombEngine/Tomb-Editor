@@ -119,7 +119,7 @@ internal sealed class DocumentEncodingService(
 	/// <returns><see langword="true"/> when the file was written in the format.</returns>
 	public async Task<bool> SaveWithEncodingAsync(DocumentUri documentUri, TextFileFormat format, CancellationToken cancellationToken = default)
 	{
-		DocumentSaveResult result = await documents.SaveWithFormatAsync(documentUri, format, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+		DocumentSessionSaveResult result = await documents.SaveWithFormatAsync(documentUri, format, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
 
 		if (result.Succeeded)
 			return true;

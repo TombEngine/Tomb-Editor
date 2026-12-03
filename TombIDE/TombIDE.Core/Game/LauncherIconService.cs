@@ -67,7 +67,7 @@ public sealed class LauncherIconCandidate
 	{
 		try
 		{
-			return new LauncherIconCandidate(sourceName, IconFileCodec.Decode(bytes));
+			return new LauncherIconCandidate(sourceName, IcoCodec.Decode(bytes));
 		}
 		catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
 		{
@@ -459,7 +459,7 @@ public sealed class LauncherIconService : ILauncherIconService
 
 		try
 		{
-			return IconFileCodec.Decode(File.ReadAllBytes(file));
+			return IcoCodec.Decode(File.ReadAllBytes(file));
 		}
 		catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
 		{

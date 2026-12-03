@@ -99,8 +99,8 @@ internal static class StudioLayoutPresets
 
 		var hooks = new EditorAvalonDockPresenterHooks
 		{
-			TitleOf = static tab => tab.DocumentUri.ToString(),
-			ContentOf = static _ => new Border()
+			GetTitle = static tab => tab.DocumentUri.ToString(),
+			GetContent = static _ => new Border()
 		};
 
 		using var presenter = new EditorAvalonDockPresenter(layout, closer, dispatcher, hooks);

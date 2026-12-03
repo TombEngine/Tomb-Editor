@@ -54,7 +54,7 @@ public class OneSpellingTests
 		=> documents.Layout.Groups.SelectMany(static group => group.Tabs).Count();
 
 	private static string DraftFolderOf(StudioHarness studio, string root)
-		=> WorkspaceStateStore.CreateInUserData(root, studio.DraftsFolder, studio.Services.GetRequiredService<DocumentSession>().Identity.FileDefault).StateFolderPath;
+		=> WorkspaceStateStore.CreateInUserData(root, studio.DraftsFolder, studio.Services.GetRequiredService<DocumentSession>().Identity.DefaultPathComparison).StateFolderPath;
 
 	private static DocumentUri UriOf(string path)
 		=> DocumentUri.FromLocalPath(path);
@@ -65,7 +65,7 @@ public class OneSpellingTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Inside.txt")) ?? throw new AssertFailedException("The file did not open.");
 
-		DocumentSaveResult saved = await documents.SaveAsAsync(tab.DocumentUri, Path.Combine(real, "Script", "Copy.txt"));
+		DocumentSessionSaveResult saved = await documents.SaveAsAsync(tab.DocumentUri, Path.Combine(real, "Script", "Copy.txt"));
 
 		Assert.IsTrue(saved.Succeeded, saved.Reason);
 

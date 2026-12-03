@@ -266,7 +266,7 @@ public class OptionsViewModelTests
 
         _ = registry.Register([s_wrap, s_undo, s_family, s_autoSave]);
 
-        var user = new CountingStore(new JsonSettingsStore(Path.Combine(_folder, "user", "settings.json")));
+        var user = new CountingStore(new WorkbenchSettingsStore(Path.Combine(_folder, "user", "settings.json")));
 
         WpfTestHost.Await(user.LoadAsync());
 
@@ -353,7 +353,7 @@ public class OptionsViewModelTests
 
         _ = registry.Register([s_wrap, s_undo, s_family, s_autoSave]);
 
-        var user = new CountingStore(new JsonSettingsStore(Path.Combine(_folder, "user", "settings.json")));
+        var user = new CountingStore(new WorkbenchSettingsStore(Path.Combine(_folder, "user", "settings.json")));
 
         WpfTestHost.Await(user.LoadAsync());
 
@@ -718,8 +718,8 @@ public class OptionsViewModelTests
 
             _ = registry.Register([s_wrap, s_undo, s_family, s_autoSave, s_oldCompiler, s_include, s_lua]);
 
-            var user = new JsonSettingsStore(Path.Combine(folder, "user", "settings.json"));
-            var project = new JsonSettingsStore(Path.Combine(folder, "project", ".tide", "settings.json"));
+            var user = new WorkbenchSettingsStore(Path.Combine(folder, "user", "settings.json"));
+            var project = new WorkbenchSettingsStore(Path.Combine(folder, "project", ".tide", "settings.json"));
 
             await user.LoadAsync();
             await project.LoadAsync();

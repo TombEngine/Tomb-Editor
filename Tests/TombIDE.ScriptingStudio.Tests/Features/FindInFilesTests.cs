@@ -223,10 +223,10 @@ public class FindInFilesTests
 		StringAssert.Contains(search.Status, "Replaced 4 results in 3 files");
 
 		// The call has settled the views: the step of the open document is there at once.
-		Assert.IsTrue(documents.Undo.GetHistory(tab.DocumentUri) is { CanUndo: true }, "The undo entry of the open document exists when the replacement is done.");
+		Assert.IsTrue(documents.Undo.GetOrCreateHistory(tab.DocumentUri) is { CanUndo: true }, "The undo entry of the open document exists when the replacement is done.");
 
 		// One undo takes the whole replacement back, in every document.
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(tab.DocumentUri));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(tab.DocumentUri));
 
 		Assert.IsTrue(DocumentSession.ViewOf(tab)!.Editor.Text.Contains("a needle here", StringComparison.Ordinal), "The open document is back.");
 		Assert.IsTrue(File.ReadAllText(english).Contains("needle one", StringComparison.Ordinal), "The written file is back too.");

@@ -72,7 +72,7 @@ internal sealed partial class DocumentSession
 		}
 
 		// The apply joins the group of the caller, so a named step wraps the group of the applier.
-		using UndoGroup? group = description is null ? null : Undo.Tracker.BeginGroup(description);
+		using UndoGroup? group = description is null ? null : Undo.UndoTracker.BeginGroup(description);
 
 		// The applier opens the closed files with the shared options, whose encoding selector gives an ASCII game script Windows-1252 (T47a).
 		WorkspaceEditApplyResult applied = await _applier.ApplyAsync(edit, cancellationToken).ConfigureAwait(true);
@@ -85,7 +85,7 @@ internal sealed partial class DocumentSession
 		// (every release answered "in progress") is reported with the result, and not forgotten.
 		List<string> held = [];
 
-		foreach (DocumentSnapshot committed in applied.CommittedDocuments)
+		foreach (DocumentSnapshot committed in applied.SavedDocuments)
 		{
 			RaiseSaved(committed.DocumentUri, DocumentSaveOrigin.Automation);
 
@@ -96,14 +96,14 @@ internal sealed partial class DocumentSession
 		// The open documents that were clean are written as automation saves, after a completed replacement only (a file never holds half of an edit).
 		List<string> unsaved = [];
 
-		if (openClean.Count > 0 && applied.Replacement is { Outcome: DocumentReplacementOutcome.Completed } replacement)
+		if (openClean.Count > 0 && applied.Replacement is { Outcome: DocumentReplacementOutcome.Applied } replacement)
 		{
 			foreach (DocumentUri cleanDocument in replacement.ChangedDocumentUris.Where(openClean.Contains))
 			{
-				DocumentSaveResult saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Automation, CancellationToken.None).ConfigureAwait(true);
+				DocumentSessionSaveResult saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Automation, CancellationToken.None).ConfigureAwait(true);
 
 				// An editor that was still publishing the change answers "held back": once more after it settled.
-				if (saved.Outcome == DocumentSaveOutcome.HeldBack)
+				if (saved.Outcome == DocumentSessionSaveOutcome.HeldBack)
 				{
 					await SettleViewsAsync().ConfigureAwait(true);
 					saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Automation, CancellationToken.None).ConfigureAwait(true);
@@ -121,9 +121,9 @@ internal sealed partial class DocumentSession
 		// because a file operation held the document at that moment (the reload that the watcher starts for the file just written; seen in a full run of the suite as OperationInProgress),
 		// is committed again: the file is ours, and it is still empty, so no text of anybody is overwritten (visual/iris review 15). The reason of every failed commit is logged.
 		HashSet<DocumentUri> created = new(edit.Changes.OfType<CreateFile>().Select(static change => change.DocumentUri), Identity.Comparer);
-		Dictionary<DocumentUri, DocumentCommitResult> failedCommits = new(applied.FailedCommits, Identity.Comparer);
+		Dictionary<DocumentUri, DocumentSaveResult> failedCommits = new(applied.FailedSaves, Identity.Comparer);
 
-		foreach ((DocumentUri uri, DocumentCommitResult commit) in applied.FailedCommits)
+		foreach ((DocumentUri uri, DocumentSaveResult commit) in applied.FailedSaves)
 		{
 			_logger.LogWarning("The commit of {Document} failed: {Reason}", uri, DescribeCommit(commit));
 
@@ -173,7 +173,7 @@ internal sealed partial class DocumentSession
 		DocumentReplacementResult? replaced = applied.Replacement;
 		int changed = replaced?.ChangedDocumentUris.Count ?? 0;
 
-		if (replaced is not null && replaced.Outcome != DocumentReplacementOutcome.Completed)
+		if (replaced is not null && replaced.Outcome != DocumentReplacementOutcome.Applied)
 		{
 			_logger.LogWarning("A workspace edit was applied to {Count} documents only: {Message}", changed, replaced.Failure?.Message);
 
@@ -244,23 +244,23 @@ internal sealed partial class DocumentSession
 
 	// Commits a file that the edit created once more, up to a second, while a stamp conflict or a file operation of the store stands in the way. The file must still be the empty file
 	// that this edit created before every try: a file that another process wrote into meanwhile is never taken for ours, whatever stamp the store observed (phase 9 review 6).
-	internal async Task<bool> CommitCreatedFileAgainAsync(DocumentUri uri, DocumentCommitResult first)
+	internal async Task<bool> CommitCreatedFileAgainAsync(DocumentUri uri, DocumentSaveResult first)
 	{
-		DocumentCommitResult last = first;
+		DocumentSaveResult last = first;
 
-		if (last.Outcome == DocumentCommitOutcome.OperationInProgress)
+		if (last.Outcome == DocumentSaveOutcome.OperationInProgress)
 			await Task.Delay(StoreRetries.Delay).ConfigureAwait(true);
 
 		RetryResult result = await StoreRetries.RunAsync(
 			() => IsEmptyFile(uri.LocalPath),
 			async _ =>
 			{
-				if (last.Outcome is not (DocumentCommitOutcome.ExternalFileConflict or DocumentCommitOutcome.OperationInProgress) || !Store.TryGetSnapshot(uri, out DocumentSnapshot? current))
+				if (last.Outcome is not (DocumentSaveOutcome.ExternalFileConflict or DocumentSaveOutcome.OperationInProgress) || !Store.TryGetSnapshot(uri, out DocumentSnapshot? current))
 					return RetryAnswer.Failed;
 
 				// The stamp that the store observed in a conflict is the empty file as it is now; after a wait the tracked stamp is the one to expect.
-				var expected = last.Outcome == DocumentCommitOutcome.ExternalFileConflict && last.ObservedOnDiskStamp is { } observed ? observed : current.OnDiskStamp;
-				DocumentViewCoordinatorDocumentResult<DocumentCommitResult> again = await _coordinator.CommitAsync(new DocumentCommitRequest(current.Identity, expected), CancellationToken.None).ConfigureAwait(true);
+				var expected = last.Outcome == DocumentSaveOutcome.ExternalFileConflict && last.ObservedOnDiskStamp is { } observed ? observed : current.OnDiskStamp;
+				DocumentViewCoordinatorDocumentResult<DocumentSaveResult> again = await _coordinator.SaveAsync(new DocumentSaveRequest(current.Identity, expected), CancellationToken.None).ConfigureAwait(true);
 
 				if (again.StoreResult is not { } committed)
 					return RetryAnswer.Failed;
@@ -269,9 +269,9 @@ internal sealed partial class DocumentSession
 
 				return committed.Outcome switch
 				{
-					DocumentCommitOutcome.Committed => RetryAnswer.Done,
-					DocumentCommitOutcome.OperationInProgress => RetryAnswer.Busy,
-					DocumentCommitOutcome.ExternalFileConflict => RetryAnswer.Conflict,
+					DocumentSaveOutcome.Saved => RetryAnswer.Done,
+					DocumentSaveOutcome.OperationInProgress => RetryAnswer.Busy,
+					DocumentSaveOutcome.ExternalFileConflict => RetryAnswer.Conflict,
 					_ => RetryAnswer.Failed
 				};
 			},
@@ -298,7 +298,7 @@ internal sealed partial class DocumentSession
 	}
 
 	// The outcome and the message of a failed commit, so a failure names its reason and not only its file.
-	private static string DescribeCommit(DocumentCommitResult commit)
+	private static string DescribeCommit(DocumentSaveResult commit)
 		=> commit.Failure is { } failure ? $"{commit.Outcome}: {failure.Message}" : commit.ObservedOnDiskStamp is { } stamp ? $"{commit.Outcome}, the file on disk changed ({stamp})" : commit.Outcome.ToString();
 
 	private static bool IsEmptyFile(string? path)
@@ -352,7 +352,7 @@ internal sealed partial class DocumentSession
 				TextDocumentEdit text => new TextDocumentEdit(Map(text.DocumentUri), text.TextEdits) { Version = text.Version },
 				CreateFile create => new CreateFile(MapEntry(create.DocumentUri)) { Overwrite = create.Overwrite, IgnoreIfExists = create.IgnoreIfExists, Annotation = create.Annotation },
 				DeleteFile delete => new DeleteFile(MapEntry(delete.DocumentUri)) { Recursive = delete.Recursive, IgnoreIfNotExists = delete.IgnoreIfNotExists, Annotation = delete.Annotation },
-				RenameFile rename => new RenameFile(MapEntry(rename.OldUri), MapEntry(rename.NewUri)) { Overwrite = rename.Overwrite, IgnoreIfExists = rename.IgnoreIfExists, Annotation = rename.Annotation },
+				RenameFile rename => new RenameFile(MapEntry(rename.OldDocumentUri), MapEntry(rename.NewDocumentUri)) { Overwrite = rename.Overwrite, IgnoreIfExists = rename.IgnoreIfExists, Annotation = rename.Annotation },
 				_ => change
 			};
 
@@ -384,7 +384,7 @@ internal sealed partial class DocumentSession
 			{
 				CreateFile create => [create.DocumentUri],
 				DeleteFile delete => [delete.DocumentUri],
-				RenameFile rename => [rename.OldUri, rename.NewUri],
+				RenameFile rename => [rename.OldDocumentUri, rename.NewDocumentUri],
 				_ => []
 			};
 
@@ -428,7 +428,7 @@ internal sealed partial class DocumentSession
 				TextDocumentEdit textEdit => [textEdit.DocumentUri],
 				CreateFile create => [create.DocumentUri],
 				DeleteFile delete => [delete.DocumentUri],
-				RenameFile rename => [rename.OldUri, rename.NewUri],
+				RenameFile rename => [rename.OldDocumentUri, rename.NewDocumentUri],
 				_ => []
 			};
 

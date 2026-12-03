@@ -36,7 +36,7 @@ public sealed class IrisScriptLineService : IIrisScriptLineService
 		if (offset > source.TextLength)
 			return null;
 
-		TextRange? range = IdentifierOperations.FindTokenSpan(source, offset, WordPolicy);
+		TextRange? range = IdentifierOperations.FindTokenRange(source, offset, WordPolicy);
 
 		if (range is null)
 			return null;

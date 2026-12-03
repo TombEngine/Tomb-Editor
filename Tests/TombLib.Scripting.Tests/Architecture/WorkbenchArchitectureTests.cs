@@ -26,7 +26,7 @@ public class WorkbenchArchitectureTests
 		"Nickelony.Toolkit.QuickPick.Commands",
 		"Nickelony.Toolkit.Commands.Mcp",
 		"Nickelony.Toolkit.LocalPaths",
-		"Nickelony.Toolkit.Operations",
+		"Nickelony.Toolkit.OperationTracking",
 		"System.Text.Json",
 		"Microsoft.Extensions.DependencyInjection.Abstractions",
 		"Microsoft.Extensions.Logging.Abstractions"

@@ -56,7 +56,7 @@ internal sealed class FindScopeService(
 		if (from.DocumentUri?.LocalPath is not { } current || search.CreateScopeQuery(state.Query) is not { } query)
 			return false;
 
-		List<FileSearchFileResult> files = (await CollectAsync(from, kind, query, range: null, CancellationToken.None).ConfigureAwait(true)).Files;
+		List<FileSearchFileMatch> files = (await CollectAsync(from, kind, query, range: null, CancellationToken.None).ConfigureAwait(true)).Files;
 		List<string> ordered = [.. files.Select(static file => file.FilePath)];
 
 		if (PickNeighbor(ordered, current, forward) is not { } target)
@@ -70,7 +70,7 @@ internal sealed class FindScopeService(
 			return false;
 
 		from.FindBar.Close();
-		view.FindBar.Adopt(state, fromEnd: !forward, focusQueryBox: queryBoxHadFocus);
+		view.FindBar.Open(state, fromEnd: !forward, focusQueryBox: queryBoxHadFocus);
 
 		return true;
 	}
@@ -88,7 +88,7 @@ internal sealed class FindScopeService(
 		if (search.CreateScopeQuery(state.Query) is not { } query)
 			return;
 
-		(List<FileSearchFileResult> files, bool truncated) = await CollectAsync(from, kind, query, range, CancellationToken.None).ConfigureAwait(true);
+		(List<FileSearchFileMatch> files, bool truncated) = await CollectAsync(from, kind, query, range, CancellationToken.None).ConfigureAwait(true);
 
 		if (layouts.Dock is { } dock)
 			dock.ShowAndFocusPane(StudioPaneIds.FindInFiles);
@@ -108,7 +108,7 @@ internal sealed class FindScopeService(
 		if (search.CreateScopeQuery(state.Query) is not { } query)
 			return 0;
 
-		(List<FileSearchFileResult> files, bool truncated) = await CollectAsync(from, kind, query, range: null, CancellationToken.None).ConfigureAwait(true);
+		(List<FileSearchFileMatch> files, bool truncated) = await CollectAsync(from, kind, query, range: null, CancellationToken.None).ConfigureAwait(true);
 
 		if (files.Count == 0)
 			return 0;
@@ -131,7 +131,7 @@ internal sealed class FindScopeService(
 	}
 
 	// The files of a scope that have a match, with the matches that the scope keeps: the open documents from their editors, the project from the search of the pane.
-	private async Task<(List<FileSearchFileResult> Files, bool Truncated)> CollectAsync(
+	private async Task<(List<FileSearchFileMatch> Files, bool Truncated)> CollectAsync(
 		ScriptEditorView from,
 		FindScopeKind kind,
 		FileSearchQuery query,
@@ -142,7 +142,7 @@ internal sealed class FindScopeService(
 			return await search.SearchProjectAsync(query, cancellationToken).ConfigureAwait(true);
 
 		IEnumerable<ScriptEditorView> views = kind == FindScopeKind.OpenDocuments ? documents.Views : [from];
-		List<FileSearchFileResult> found = [];
+		List<FileSearchFileMatch> found = [];
 		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 		foreach (ScriptEditorView view in views)
@@ -167,7 +167,7 @@ internal sealed class FindScopeService(
 				matches = [.. matches.Where(match => match.Offset >= limit.Offset && match.Offset + match.Length <= limit.EndOffset)];
 
 			if (matches.Count > 0)
-				found.Add(new FileSearchFileResult(path, matches, FromUnsavedText: documents.IsModified(DocumentUri.FromLocalPath(path))));
+				found.Add(new FileSearchFileMatch(path, matches, FromUnsavedText: documents.IsModified(DocumentUri.FromLocalPath(path))));
 		}
 
 		return (found, false);

@@ -57,7 +57,7 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 		=> TestImages.Gradient(size, size, blue: red);
 
 	private static byte[] IcoBytes(params (int Size, byte Red)[] images)
-		=> IconFileCodec.Encode(new IconImageSet(images.Select(image => image.Size >= 256 ? IconImage.FromPng(Picture(image.Size, image.Red)) : IconImage.FromBitmap(Picture(image.Size, image.Red)))));
+		=> IcoCodec.Encode(new IconImageSet(images.Select(image => image.Size >= 256 ? IconImage.FromPng(Picture(image.Size, image.Red)) : IconImage.FromBitmap(Picture(image.Size, image.Red)))));
 
 	private static int[] SizesOf(LauncherIconState state)
 		=> [.. state.Images.Select(static image => image.Width)];
@@ -364,7 +364,7 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 		LauncherIconChange custom = await _icons.UseAsync(() => project, await _icons.CheckAsync(UserFile("custom.ico", IcoBytes((256, 30), (48, 31), (32, 32), (16, 33)))));
 
 		// An update puts a launcher with another icon there (a program that is not the one that the change wrote). A launcher that had an icon gets only the images back.
-		File.WriteAllBytes(launcher, ExecutableIconWriter.Replace(Bytes(launcher), IconFileCodec.Decode(IcoBytes((256, 50), (48, 51), (32, 52), (16, 53)))));
+		File.WriteAllBytes(launcher, ExecutableIconWriter.Replace(Bytes(launcher), IcoCodec.Decode(IcoBytes((256, 50), (48, 51), (32, 52), (16, 53)))));
 
 		await _icons.UndoAsync(() => project, custom);
 

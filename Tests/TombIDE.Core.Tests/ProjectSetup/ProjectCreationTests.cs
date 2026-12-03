@@ -122,7 +122,7 @@ public class ProjectCreationTests
 		EngineDefinition engine = EngineCatalog.BuiltIn.Get(engineId);
 		string launcher = Path.Combine(result.Project.Root, "PLAY.exe");
 		string original = Path.Combine(_installation.Resources.TemplatesDirectory, "Shared", "PLAY.exe");
-		IconImageSet expected = IconFileCodec.Decode(File.ReadAllBytes(Path.Combine(_installation.Resources.TemplatesDirectory, engine.Install.LauncherIcon)));
+		IconImageSet expected = IcoCodec.Decode(File.ReadAllBytes(Path.Combine(_installation.Resources.TemplatesDirectory, engine.Install.LauncherIcon)));
 
 		string[] Images(IconImageSet? icon)
 			=> [.. (icon ?? throw new AssertFailedException("The launcher has no icon.")).Select(static image => image.Width + "x" + image.Height + ":" + Convert.ToHexString(image.Data.Span))];

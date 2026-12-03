@@ -137,7 +137,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		};
 
 		// A delete goes to the recycle bin, as in WinForms: the user can bring the file back.
-		Store = new DocumentStore(new RecycleBinDocumentFileSystem(new LocalDocumentFileSystem(), recycleBin), new DocumentStoreOptions { DocumentIdentity = Identity });
+		Store = new DocumentStore(new RecycleBinDocumentFileSystem(new LocalDocumentFileSystem(), recycleBin), new DocumentStoreOptions { IdentityPolicy = Identity });
 		_coordinator = new DocumentViewCoordinator(Store, dispatcher);
 
 		// One history for the project: the recorders of the editors mirror their undo stacks into it, and an edit over several files is one group.
@@ -151,7 +151,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			new WorkspaceEditApplierOptions
 			{
 				OpenOptions = _openOptions with { CreateIfMissing = false },
-				CommitsUnattachedDocuments = true,
+				SaveUnattachedDocuments = true,
 				ConfirmAnnotatedEditAsync = prompts.ConfirmAnnotatedEditAsync,
 				Histories = Undo
 			});
@@ -473,7 +473,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 			// The find bar speaks the language of the studio, and the key bindings of the catalog (Ctrl+F, Ctrl+H, F3, Shift+F3) route to it: the user can rebind them.
 			view.FindBar.Labels = _controlStrings.Fill(FindBarLabels.Default);
-			view.FindBar.HandlesEditorKeys = false;
+			view.FindBar.HandleEditorKeys = false;
 
 			// The key bindings of the editor tier apply while this view (the find bar included) has the keyboard focus.
 			TombLib.Workbench.Wpf.Input.EditorKeyScope.SetIsEditor(view, true);
@@ -504,7 +504,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		EditorTab Place(DocumentUri uri, IStudioEditor editor)
 			=> beside is null
 				? Layout.Open(uri, tag: editor, group: group, activate: activate, isPreview: preview)
-				: Layout.OpenBeside(uri, beside, EditorSplitKind.Right, tag: editor, activate: activate, isPreview: preview);
+				: Layout.OpenBeside(uri, beside, EditorSplitDirection.Right, tag: editor, activate: activate, isPreview: preview);
 	}
 
 	/// <summary>
@@ -575,9 +575,9 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 				if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
 					return RetryAnswer.Done;
 
-				DocumentViewCoordinatorDocumentResult<DocumentReleaseResult> released = await _coordinator.ReleaseAsync(new DocumentReleaseRequest(snapshot.Identity), token).ConfigureAwait(true);
+				DocumentViewCoordinatorDocumentResult<DocumentCloseResult> released = await _coordinator.CloseAsync(new DocumentCloseRequest(snapshot.Identity), token).ConfigureAwait(true);
 
-				return released.StoreResult?.Outcome == DocumentReleaseOutcome.OperationInProgress ? RetryAnswer.Busy : RetryAnswer.Done;
+				return released.StoreResult?.Outcome == DocumentCloseOutcome.OperationInProgress ? RetryAnswer.Busy : RetryAnswer.Done;
 			},
 			Task.Delay,
 			cancellationToken).ConfigureAwait(true);

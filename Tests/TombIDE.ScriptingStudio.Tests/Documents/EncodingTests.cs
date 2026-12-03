@@ -385,9 +385,9 @@ public class EncodingTests
 
 		InsertAtStart(tab, "\u65E5");
 
-		DocumentSaveResult refused = await documents.SaveAsync(tab.DocumentUri);
+		DocumentSessionSaveResult refused = await documents.SaveAsync(tab.DocumentUri);
 
-		Assert.AreEqual(DocumentSaveOutcome.Unencodable, refused.Outcome);
+		Assert.AreEqual(DocumentSessionSaveOutcome.Unencodable, refused.Outcome);
 		Assert.AreEqual(1, refused.Character!.Line);
 		Assert.AreEqual(1, refused.Character.Column);
 		Assert.AreEqual("\u65E5", refused.Character.Text);

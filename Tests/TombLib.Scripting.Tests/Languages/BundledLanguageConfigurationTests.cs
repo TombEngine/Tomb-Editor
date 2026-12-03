@@ -40,7 +40,7 @@ public class BundledLanguageConfigurationTests
 			LineCommentActionKind.Toggle,
 			LineCommentSpacingStyle.SpaceAfterDelimiter);
 
-		Assert.IsTrue(LineCommentPlanner.TryCreateEdit(request, out LineCommentEdit edit));
+		Assert.IsTrue(LineCommentPlanner.TryPlan(request, out LineCommentEdit edit));
 
 		return text.Remove(edit.ReplaceRange.Offset, edit.ReplaceRange.Length).Insert(edit.ReplaceRange.Offset, edit.NewText);
 	}
@@ -104,8 +104,8 @@ public class BundledLanguageConfigurationTests
 		LanguageConfiguration configuration = Load(new LuaLanguage());
 
 		Assert.AreEqual("-- local x = 1", ToggleLineComment(configuration, "local x = 1", new TextRange(0, 0)));
-		Assert.AreEqual("--[[", configuration.Comments.BlockComments?.Open);
-		Assert.AreEqual("]]", configuration.Comments.BlockComments?.Close);
+		Assert.AreEqual("--[[", configuration.Comments.BlockComment?.Open);
+		Assert.AreEqual("]]", configuration.Comments.BlockComment?.Close);
 	}
 
 	[TestMethod]
@@ -176,7 +176,7 @@ public class BundledLanguageConfigurationTests
 		// The old GameFlow editor had every auto-closing option off by default (parity inventory, section 5).
 		Assert.AreEqual(0, configuration.AutoClosingPairs.Count);
 		Assert.AreEqual("// \"Name\": 1", ToggleLineComment(configuration, "\"Name\": 1", new TextRange(0, 0)));
-		Assert.IsTrue(configuration.Comments.StringStyle.HasFlag(StringLiteralStyles.TripleDoubleQuoted));
+		Assert.IsTrue(configuration.Comments.StringLiteralStyles.HasFlag(StringLiteralStyles.TripleDoubleQuoted));
 	}
 
 	[TestMethod]
@@ -193,9 +193,9 @@ public class BundledLanguageConfigurationTests
 	{
 		LanguageConfiguration configuration = Load(new TrxLanguage());
 
-		Assert.AreEqual("/*", configuration.Comments.BlockComments?.Open);
-		Assert.AreEqual("*/", configuration.Comments.BlockComments?.Close);
-		Assert.IsTrue(configuration.Comments.StringStyle.HasFlag(StringLiteralStyles.DoubleQuoted));
-		Assert.IsTrue(configuration.Comments.StringStyle.HasFlag(StringLiteralStyles.SingleQuoted));
+		Assert.AreEqual("/*", configuration.Comments.BlockComment?.Open);
+		Assert.AreEqual("*/", configuration.Comments.BlockComment?.Close);
+		Assert.IsTrue(configuration.Comments.StringLiteralStyles.HasFlag(StringLiteralStyles.DoubleQuoted));
+		Assert.IsTrue(configuration.Comments.StringLiteralStyles.HasFlag(StringLiteralStyles.SingleQuoted));
 	}
 }

@@ -45,11 +45,11 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 
 	public event EventHandler<WorkspaceFileWatchFailedEventArgs>? WorkspaceFileWatchFailed { add { } remove { } }
 
-	public event EventHandler<DiagnosticsUpdatedEventArgs>? DiagnosticsUpdated;
+	public event EventHandler<DiagnosticsChangedEventArgs>? DiagnosticsChanged;
 
-	public event EventHandler<SemanticTokensUpdatedEventArgs>? SemanticTokensUpdated { add { } remove { } }
+	public event EventHandler<SemanticTokensChangedEventArgs>? SemanticTokensChanged { add { } remove { } }
 
-	public event EventHandler<WorkspaceDiagnosticsUpdatedEventArgs>? WorkspaceDiagnosticsUpdated;
+	public event EventHandler<WorkspaceDiagnosticsChangedEventArgs>? WorkspaceDiagnosticsChanged;
 
 	public event EventHandler<FeatureRefreshRequestedEventArgs>? FeatureRefreshRequested { add { } remove { } }
 
@@ -61,7 +61,7 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 
 	public virtual void RenameDocument(DocumentUri oldDocumentUri, DocumentUri newDocumentUri, string documentText, long? documentVersion = null) { }
 
-	public virtual void SaveDocument(DocumentUri documentUri) { }
+	public virtual void MarkDocumentSaved(DocumentUri documentUri) { }
 
 	public virtual DiagnosticsSnapshot GetDiagnostics(DocumentUri documentUri) => DiagnosticsSnapshot.Empty;
 
@@ -76,7 +76,7 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 	public virtual Task<bool> RemoveWorkspaceFolderAsync(string folderPath, CancellationToken cancellationToken = default)
 		=> Task.FromResult(true);
 
-	public virtual Task<WorkspaceEdit?> WillSaveDocumentAsync(DocumentUri documentUri, string documentText, DocumentSaveKind kind, CancellationToken cancellationToken = default)
+	public virtual Task<WorkspaceEdit?> WillSaveDocumentAsync(DocumentUri documentUri, string documentText, DocumentSaveReason kind, CancellationToken cancellationToken = default)
 		=> Task.FromResult<WorkspaceEdit?>(null);
 
 	public virtual Task<WorkspaceEdit?> WillRunFileOperationAsync(FileOperationKind kind, IReadOnlyList<FileOperationDescriptor> files, CancellationToken cancellationToken = default)
@@ -210,13 +210,13 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 	/// Raises the event that reports the diagnostics of a file that is open.
 	/// </summary>
 	public void RaiseDiagnosticsUpdated(DocumentUri documentUri, IReadOnlyList<Diagnostic> diagnostics)
-		=> DiagnosticsUpdated?.Invoke(this, new DiagnosticsUpdatedEventArgs(documentUri, diagnostics, null));
+		=> DiagnosticsChanged?.Invoke(this, new DiagnosticsChangedEventArgs(documentUri, diagnostics, null));
 
 	/// <summary>
 	/// Raises the event that reports the diagnostics of a file that is not open.
 	/// </summary>
 	public void RaiseWorkspaceDiagnosticsUpdated(DocumentUri documentUri, IReadOnlyList<WorkspaceDiagnostic> diagnostics)
-		=> WorkspaceDiagnosticsUpdated?.Invoke(this, new WorkspaceDiagnosticsUpdatedEventArgs(documentUri, diagnostics));
+		=> WorkspaceDiagnosticsChanged?.Invoke(this, new WorkspaceDiagnosticsChangedEventArgs(documentUri, diagnostics));
 
 	/// <summary>
 	/// Returns the zero-based line and character of an offset, so a fake can record the position a test asserts on.

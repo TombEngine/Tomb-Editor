@@ -145,7 +145,7 @@ public class ScriptEditorOverviewTests
 
 		int offset = view.Editor.Document.GetLineByNumber(100).Offset;
 
-		source.Raise(static diagnostics => diagnostics.DiagnosticsUpdated += null, source.Object, new DiagnosticsUpdatedEventArgs(view.DocumentUri!, [new Diagnostic(DiagnosticSeverity.Error, "Broken", new TextRange(offset, 4))], null));
+		source.Raise(static diagnostics => diagnostics.DiagnosticsChanged += null, source.Object, new DiagnosticsChangedEventArgs(view.DocumentUri!, [new Diagnostic(DiagnosticSeverity.Error, "Broken", new TextRange(offset, 4))], null));
 
 		await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().Current.Count == 1, because: "the diagnostic");
 		await LetItRenderAsync();
@@ -155,7 +155,7 @@ public class ScriptEditorOverviewTests
 		Assert.IsTrue(HasColor(after, width, height, error, 0.35, 0.65), "Line 100 of 200 is in the middle of the strip.");
 		Assert.IsFalse(HasColor(after, width, height, error, 0.0, 0.3), "Nothing near the top.");
 
-		source.Raise(static diagnostics => diagnostics.DiagnosticsUpdated += null, source.Object, new DiagnosticsUpdatedEventArgs(view.DocumentUri!, [], null));
+		source.Raise(static diagnostics => diagnostics.DiagnosticsChanged += null, source.Object, new DiagnosticsChangedEventArgs(view.DocumentUri!, [], null));
 
 		await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().Current.Count == 0, because: "the diagnostics to be cleared");
 		await LetItRenderAsync();

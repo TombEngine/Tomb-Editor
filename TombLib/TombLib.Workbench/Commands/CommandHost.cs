@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.Commands;
-using Nickelony.Toolkit.Operations;
+using Nickelony.Toolkit.OperationTracking;
 
 namespace TombLib.Workbench.Commands;
 
@@ -50,7 +50,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
 
         Runner = CreateRunner();
 
-        Runner.Ran += HandleRan;
+        Runner.CommandRunCompleted += HandleRan;
     }
 
     /// <summary>Gets the catalog that every command is registered into and that surfaces follow.</summary>
@@ -69,10 +69,10 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     public bool HasDispatcher => _options.Dispatcher is not null;
 
     /// <summary>Raised once for every run, whatever the outcome, with the request and the result.</summary>
-    public event EventHandler<RanEventArgs>? Ran
+    public event EventHandler<CommandRunCompletedEventArgs>? Ran
     {
-        add => Runner.Ran += value;
-        remove => Runner.Ran -= value;
+        add => Runner.CommandRunCompleted += value;
+        remove => Runner.CommandRunCompleted -= value;
     }
 
     /// <summary>
@@ -103,8 +103,8 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
             new CommandRunnerOptions
             {
                 Dispatcher = _options.Dispatcher,
-                UndoGroupFactory = OpenUndoGroups,
-                Operations = Operations,
+                BeginUndoGroup = OpenUndoGroups,
+                OperationTracker = Operations,
                 ReportFault = _options.ReportFault
             });
 
@@ -159,11 +159,11 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     /// </summary>
     /// <param name="commandId">The command that changed, or <see langword="null"/> when any may have changed.</param>
     public void RaiseStateChanged(string? commandId = null)
-        => Runner.RaiseStateChanged(commandId);
+        => Runner.RaiseCommandStateChanged(commandId);
 
     /// <inheritdoc />
     public void Dispose()
-        => Runner.Ran -= HandleRan;
+        => Runner.CommandRunCompleted -= HandleRan;
 
     private static void CloseInReverse(List<IDisposable> groups)
     {
@@ -222,7 +222,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
         return groups.Count == 0 ? null : new UndoGroupSet(groups);
     }
 
-    private void HandleRan(object? sender, RanEventArgs e)
+    private void HandleRan(object? sender, CommandRunCompletedEventArgs e)
     {
         if (e.Result.Outcome is CommandRunOutcome.Failed)
             LogCommandFailed(_logger, e.Result.Exception, e.Request.ToString());

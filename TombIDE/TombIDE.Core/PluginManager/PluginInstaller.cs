@@ -81,7 +81,7 @@ internal sealed class PluginInstaller
 				_ = await _extractor.ExtractAsync(
 					archive.Entries.Where(entry => entry.FullName.StartsWith(subPath, StringComparison.OrdinalIgnoreCase)),
 					stagingFolder,
-					new ArchiveExtractionOptions { SubPathToTrim = subPath },
+					new ArchiveExtractionOptions { PathPrefixToTrim = subPath },
 					extraction,
 					cancellationToken).ConfigureAwait(false);
 			}

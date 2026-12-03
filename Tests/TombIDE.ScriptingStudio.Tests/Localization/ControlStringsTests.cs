@@ -133,7 +133,7 @@ public class ControlStringsTests
 
 		PluralText text = strings.Fill(FileOperationMessages.Default).CopyItemsLabelFormat;
 
-		Assert.AreEqual("pl", text.Language);
+		Assert.AreEqual("pl", text.LanguageTag);
 		Assert.AreEqual("Kopiuj 1 element", text.Format(1, null));
 		Assert.AreEqual("Kopiuj 3 elementy", text.Format(3, null));
 		Assert.AreEqual("Kopiuj 5 elementow", text.Format(5, null));

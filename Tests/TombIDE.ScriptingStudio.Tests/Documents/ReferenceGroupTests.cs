@@ -39,7 +39,7 @@ public class ReferenceGroupTests
 		Assert.AreNotSame(references.CodeGroup, references.ReferenceGroup);
 		Assert.IsTrue(reference.IsPreview, "A reference is a preview tab until the user keeps it.");
 		Assert.AreSame(code, documents.Layout.ActiveTab, "The focus stays in the code.");
-		Assert.AreEqual(EditorSplitKind.Right, references.Side);
+		Assert.AreEqual(EditorSplitDirection.Right, references.Side);
 		Assert.AreEqual("ENEMY_DAMAGE", DocumentSession.TitleOf(reference));
 		Assert.IsNotNull(DocumentSession.ContentOf(reference));
 	});
@@ -173,9 +173,9 @@ public class ReferenceGroupTests
 		EditorTab reference = references.Open(Uri("A"), Content("A"));
 
 		// The user drags the group to the left of the code.
-		documents.Layout.MoveGroup(reference.Group!, references.CodeGroup, EditorSplitKind.Left);
+		documents.Layout.MoveGroup(reference.Group!, references.CodeGroup, EditorSplitDirection.Left);
 
-		Assert.AreEqual(EditorSplitKind.Left, references.Side);
+		Assert.AreEqual(EditorSplitDirection.Left, references.Side);
 
 		// A reference closes and the next lookup opens on the same side.
 		_ = await documents.Closer.CloseAsync(reference);
@@ -188,7 +188,7 @@ public class ReferenceGroupTests
 
 		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
 
-		Assert.AreEqual(EditorSplitKind.Left, second.Services.GetRequiredService<ReferenceGroupService>().Side);
+		Assert.AreEqual(EditorSplitDirection.Left, second.Services.GetRequiredService<ReferenceGroupService>().Side);
 		Assert.IsFalse(File.ReadAllText(Path.Combine(root, ".tide", "state", "tabs.json")).Contains("reference", StringComparison.OrdinalIgnoreCase), "A reference tab is not a file tab and is not saved as one.");
 	});
 

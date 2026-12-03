@@ -159,7 +159,7 @@ public class NavigationHistoryTests
 		scriptEditor.Document.Insert(scriptEditor.CaretOffset, "edited ");
 
 		// An edit joins the history while the editor has the keyboard focus (the user typing), which an off-screen window cannot give it, so the edit is recorded the way the observer does.
-		documents.History.RecordEdit(documents.ActiveView.NavigationObserver!.CreateLocation(), new Nickelony.CodeKit.Text.StringTextSnapshot(scriptEditor.Text));
+		documents.History.RecordEdit(documents.ActiveView.NavigationObserver!.CaptureLocation(), new Nickelony.CodeKit.Text.StringTextSnapshot(scriptEditor.Text));
 
 		_ = await navigation.GoToAsync(NavigationTarget.ForPosition(Path.Combine(studio.Root, "Notes.txt"), 60));
 

@@ -21,7 +21,7 @@ internal sealed class CodeActionFeature : IDisposable
 {
 	private static readonly CodeActionPresentationOptions s_presentation = new()
 	{
-		MenuOptions = CodeActionMenuOptions.Default with { RefreshesOpenMenu = true }
+		MenuOptions = CodeActionMenuOptions.Default with { RefreshOpenMenu = true }
 	};
 
 	private readonly TextEditor _editor;
@@ -49,7 +49,7 @@ internal sealed class CodeActionFeature : IDisposable
 		_controller = CodeActionControllerFactory.Create(
 			editor.GetCodeEditor(),
 			provider,
-			new CodeActionControllerHooks(BuildRequest, ExecuteActionAsync: ApplyAsync),
+			new CodeActionControllerHooks(BuildRequest, ApplyEditAsync: ApplyAsync),
 			logger: logger);
 
 		_presenter = new CodeActionPresenter(editor.TextArea, _controller, s_presentation);
@@ -62,7 +62,7 @@ internal sealed class CodeActionFeature : IDisposable
 			editor.GetCodeEditor(),
 			provider,
 			documentUri,
-			executeActionAsync: ApplyAsync,
+			applyEditAsync: ApplyAsync,
 			logger);
 
 		// The light-bulb margin of this presenter stays out of the editor: this controller serves the hover, and the menu opens at the popup.
@@ -70,7 +70,7 @@ internal sealed class CodeActionFeature : IDisposable
 
 		QuickFixes = new HoverQuickFixHooks(
 			HasQuickFixesAsync: _quickFixController.RequestAsync,
-			OpenQuickFixes: (_, anchor) => _quickFixPresenter.TryOpenMenu(anchor));
+			TryOpenQuickFixes: (_, anchor) => _quickFixPresenter.TryOpenMenu(anchor));
 	}
 
 	/// <summary>

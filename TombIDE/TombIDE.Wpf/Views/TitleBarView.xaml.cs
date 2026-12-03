@@ -45,7 +45,7 @@ public partial class TitleBarView : UserControl
 
 		_commandCenter.Box.TopOffset = CommandCenterTopOffset;
 		_commandCenter.Box.Width = CommandCenterWidth;
-		_commandCenter.Box.RowHeight = 24;
+		_commandCenter.Box.MinRowHeight = 24;
 	}
 
 	// The list opens focused (Ctrl+Alt+P, then the arrow keys and Enter): on the project in front, or on the first row that can be chosen. With a filter box, the filter takes the focus.

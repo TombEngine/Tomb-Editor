@@ -34,7 +34,7 @@ public class FindTests
 
 		Assert.AreEqual("Suchen", view.FindBar.Labels.FindBoxName, "A text of the table reaches the bar.");
 		Assert.AreEqual("Close", view.FindBar.Labels.CloseName, "A text the table does not override keeps the text of the table (English).");
-		Assert.IsFalse(view.FindBar.HandlesEditorKeys, "The catalog owns Ctrl+F, Ctrl+H and F3, so the user can rebind them.");
+		Assert.IsFalse(view.FindBar.HandleEditorKeys, "The catalog owns Ctrl+F, Ctrl+H and F3, so the user can rebind them.");
 	});
 
 	[TestMethod]

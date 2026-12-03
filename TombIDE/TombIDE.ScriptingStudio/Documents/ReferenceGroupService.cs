@@ -88,7 +88,7 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 	/// <summary>
 	/// Gets the side of the code that a new reference group opens on: where the last one stood, right at first.
 	/// </summary>
-	public EditorSplitKind Side { get; private set; } = EditorSplitKind.Right;
+	public EditorSplitDirection Side { get; private set; } = EditorSplitDirection.Right;
 
 	/// <summary>
 	/// Shows a reference beside the code.
@@ -153,7 +153,7 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 		if (state is null)
 			return;
 
-		if (Enum.TryParse(state.Side, ignoreCase: true, out EditorSplitKind side) && Enum.IsDefined(side))
+		if (Enum.TryParse(state.Side, ignoreCase: true, out EditorSplitDirection side) && Enum.IsDefined(side))
 			Side = side;
 
 		// Reference tabs are not saved, so the group is back only when the arrangement still holds one of references.
@@ -233,7 +233,7 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 	}
 
 	// Where the reference group stands beside the code: from the orientation of its parent split and its place in it.
-	private static EditorSplitKind? SideOf(EditorGroup group)
+	private static EditorSplitDirection? SideOf(EditorGroup group)
 	{
 		if (group.Parent is not { } split)
 			return null;
@@ -241,8 +241,8 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 		int index = split.Children.ToList().IndexOf(group);
 
 		return split.Orientation == EditorSplitOrientation.Columns
-			? index == 0 ? EditorSplitKind.Left : EditorSplitKind.Right
-			: index == 0 ? EditorSplitKind.Up : EditorSplitKind.Down;
+			? index == 0 ? EditorSplitDirection.Left : EditorSplitDirection.Right
+			: index == 0 ? EditorSplitDirection.Up : EditorSplitDirection.Down;
 	}
 
 	// A code tab that landed in the reference group goes back to the code group, and a reference tab that landed in a code group goes to the

@@ -155,7 +155,7 @@ public class ReferencesTests
 		Assert.IsTrue(DocumentSession.ViewOf(level)!.Editor.Text.Contains("OnLoop", StringComparison.Ordinal));
 
 		// One undo takes the whole rename back, in both documents.
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(strings.DocumentUri));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(strings.DocumentUri));
 
 		Assert.IsTrue(view.Editor.Text.StartsWith("function OnStart()", StringComparison.Ordinal));
 		Assert.IsTrue(DocumentSession.ViewOf(level)!.Editor.Text.Contains("OnStart", StringComparison.Ordinal));

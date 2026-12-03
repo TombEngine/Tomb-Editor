@@ -29,7 +29,7 @@ public class LauncherIconSectionTests
 		=> TestImages.Gradient(size, size, blue: blue);
 
 	private static byte[] IcoBytes(params (int Size, byte Blue)[] images)
-		=> IconFileCodec.Encode(new IconImageSet(images.Select(image => image.Size >= 256 ? IconImage.FromPng(Picture(image.Size, image.Blue)) : IconImage.FromBitmap(Picture(image.Size, image.Blue)))));
+		=> IcoCodec.Encode(new IconImageSet(images.Select(image => image.Size >= 256 ? IconImage.FromPng(Picture(image.Size, image.Blue)) : IconImage.FromBitmap(Picture(image.Size, image.Blue)))));
 
 	private async Task<LauncherIconState> ReadAsync()
 		=> await new LauncherIconService(_harness.Game.Resources).ReadAsync(() => _harness.Project);

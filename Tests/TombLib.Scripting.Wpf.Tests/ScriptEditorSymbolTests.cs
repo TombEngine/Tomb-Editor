@@ -112,7 +112,7 @@ public class ScriptEditorSymbolTests
 		view.Attach(fixture.Uri, LanguageFeatures.None);
 
 		Assert.AreEqual(Visibility.Collapsed, view.Breadcrumbs.Visibility);
-		Assert.AreEqual(0, view.Breadcrumbs.Path.Count);
+		Assert.AreEqual(0, view.Breadcrumbs.Segments.Count);
 	});
 
 	[TestMethod]
@@ -152,15 +152,15 @@ public class ScriptEditorSymbolTests
 
 		PutCaretOnLine(view, LineOf(section: 5, line: 15));
 
-		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Path.Count == 2, because: "the path of the caret");
+		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Segments.Count == 2, because: "the path of the caret");
 
-		CollectionAssert.AreEqual(new[] { "Section 5", "Fn 5" }, view.Breadcrumbs.Path.Select(static segment => segment.Symbol.Name).ToArray());
+		CollectionAssert.AreEqual(new[] { "Section 5", "Fn 5" }, view.Breadcrumbs.Segments.Select(static segment => segment.Symbol.Name).ToArray());
 
 		PutCaretOnLine(view, LineOf(section: 8, line: 3));
 
-		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Path.Count == 1, because: "the path of a line outside the function");
+		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Segments.Count == 1, because: "the path of a line outside the function");
 
-		Assert.AreEqual("Section 8", view.Breadcrumbs.Path[0].Symbol.Name);
+		Assert.AreEqual("Section 8", view.Breadcrumbs.Segments[0].Symbol.Name);
 	});
 
 	[TestMethod]
@@ -173,7 +173,7 @@ public class ScriptEditorSymbolTests
 
 		view.Attach(fixture.Uri, SymbolFeatures());
 
-		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Path.Count > 0, because: "the path of the caret");
+		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Segments.Count > 0, because: "the path of the caret");
 
 		fixture.Show(view);
 
@@ -277,19 +277,19 @@ public class ScriptEditorSymbolTests
 		using ScriptEditorView view = await CreateShownViewAsync(fixture);
 
 		PutCaretOnLine(view, LineOf(section: 5, line: 15));
-		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Path.Count == 2, because: "the path while the setting is on");
+		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Segments.Count == 2, because: "the path while the setting is on");
 
 		view.ApplySettings(new ScriptEditorSettings { Breadcrumbs = false });
 
 		Assert.AreEqual(Visibility.Collapsed, view.Breadcrumbs.Visibility);
-		Assert.AreEqual(0, view.Breadcrumbs.Path.Count);
+		Assert.AreEqual(0, view.Breadcrumbs.Segments.Count);
 		Assert.IsFalse(view.RequireSession().Symbols.Required().HasBreadcrumbs);
 
 		view.ApplySettings(new ScriptEditorSettings { Breadcrumbs = true });
 
 		Assert.AreEqual(Visibility.Visible, view.Breadcrumbs.Visibility);
 
-		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Path.Count == 2, because: "the path after the setting went on again");
+		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Segments.Count == 2, because: "the path after the setting went on again");
 	});
 
 	[TestMethod]

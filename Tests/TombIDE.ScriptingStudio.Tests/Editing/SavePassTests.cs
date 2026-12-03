@@ -203,7 +203,7 @@ public class SavePassTests
 		EditorTab first = (await documents.OpenAsync(path))!;
 		EditorGroup original = first.Group!;
 
-		_ = documents.Layout.MoveToNewGroup(first, original, EditorSplitKind.Right);
+		_ = documents.Layout.MoveToNewGroup(first, original, EditorSplitDirection.Right);
 
 		EditorTab second = (await documents.OpenAsync(path, original))!;
 		ScriptEditorView firstView = DocumentSession.ViewOf(first)!;

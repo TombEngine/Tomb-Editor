@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
-using Nickelony.Toolkit.Operations;
+using Nickelony.Toolkit.OperationTracking;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Tests.Infrastructure;
@@ -15,7 +15,7 @@ public class CommandHostTests
     {
         using var host = new CommandHost();
         int runs = 0;
-        var ran = new List<RanEventArgs>();
+        var ran = new List<CommandRunCompletedEventArgs>();
 
         host.Register("file", [Action("file.save", () => runs++)]);
         host.Ran += (_, e) => ran.Add(e);
@@ -71,7 +71,7 @@ public class CommandHostTests
         var changed = new List<string?>();
 
         host.Register("edit", [Action("edit.cut", () => { }).WithAvailability(() => hasSelection ? null : "Nothing is selected.")]);
-        host.Runner.StateChanged += (_, e) => changed.Add(e.CommandId);
+        host.Runner.CommandStateChanged += (_, e) => changed.Add(e.CommandId);
 
         Assert.IsFalse(host.CanRun("edit.cut"));
         Assert.IsFalse(host.CanRun("edit.unknown"));

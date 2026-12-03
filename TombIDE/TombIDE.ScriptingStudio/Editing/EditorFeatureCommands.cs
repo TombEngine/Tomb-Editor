@@ -57,14 +57,14 @@ internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession do
 	{
 		yield return Create(EditorCommandIds.EditGoToBracket, view => _ = view.MoveToMatchingBracket(), availability.Text, beginsGroup: true);
 
-		yield return Lines(EditorCommandIds.EditDuplicateLineUp, LineEditKind.DuplicateUp, beginsGroup: true);
-		yield return Lines(EditorCommandIds.EditDuplicateLineDown, LineEditKind.DuplicateDown);
-		yield return Lines(EditorCommandIds.EditMoveLineUp, LineEditKind.MoveUp);
-		yield return Lines(EditorCommandIds.EditMoveLineDown, LineEditKind.MoveDown);
-		yield return Lines(EditorCommandIds.EditDeleteLine, LineEditKind.Delete);
+		yield return Lines(EditorCommandIds.EditDuplicateLineUp, LineEditKind.DuplicateLinesUp, beginsGroup: true);
+		yield return Lines(EditorCommandIds.EditDuplicateLineDown, LineEditKind.DuplicateLinesDown);
+		yield return Lines(EditorCommandIds.EditMoveLineUp, LineEditKind.MoveLinesUp);
+		yield return Lines(EditorCommandIds.EditMoveLineDown, LineEditKind.MoveLinesDown);
+		yield return Lines(EditorCommandIds.EditDeleteLine, LineEditKind.DeleteLines);
 		yield return Lines(EditorCommandIds.EditInsertLineBelow, LineEditKind.InsertLineBelow);
 		yield return Lines(EditorCommandIds.EditInsertLineAbove, LineEditKind.InsertLineAbove);
-		yield return Lines(EditorCommandIds.EditJoinLines, LineEditKind.Join);
+		yield return Lines(EditorCommandIds.EditJoinLines, LineEditKind.JoinLines);
 		yield return Lines(EditorCommandIds.EditSortLinesAscending, LineEditKind.SortLinesAscending, beginsGroup: true);
 		yield return Lines(EditorCommandIds.EditSortLinesDescending, LineEditKind.SortLinesDescending);
 		yield return Lines(EditorCommandIds.EditReverseLines, LineEditKind.ReverseLines);

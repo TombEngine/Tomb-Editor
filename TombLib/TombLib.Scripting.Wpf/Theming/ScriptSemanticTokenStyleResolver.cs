@@ -1,8 +1,8 @@
+using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.Editor.Wpf.Rendering;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
 using Nickelony.CodeKit.TextMate;
-using Nickelony.CodeKit.Themes;
 using System;
 using System.Threading;
 using TombLib.Scripting.Languages;
@@ -88,8 +88,8 @@ public sealed class ScriptSemanticTokenStyleResolver : ISemanticTokenStyleResolv
 		if (Scopes?.GetScope(token.Type, token.Modifiers) is not { } scope)
 			return style;
 
-		TextMateTokenStyle resolved = state.Scopes.Resolve([_rootScope, scope]);
-		TextMateTokenStyle baseline = state.Scopes.Resolve([_rootScope]);
+		TokenStyle resolved = state.Scopes.Resolve([_rootScope, scope]);
+		TokenStyle baseline = state.Scopes.Resolve([_rootScope]);
 
 		return state.RunStyles.GetOrAdd(
 			resolved.Foreground == baseline.Foreground ? null : resolved.Foreground,
@@ -103,7 +103,7 @@ public sealed class ScriptSemanticTokenStyleResolver : ISemanticTokenStyleResolv
 	{
 		public ColorTheme Theme { get; } = theme;
 
-		public ThemeSemanticTokenStyleResolver Semantic { get; } = new(theme.SemanticStyles, languageId);
+		public ThemeSemanticTokenStyleResolver Semantic { get; } = new(theme.SemanticTokenStyles, languageId);
 
 		public TextMateScopeResolver Scopes { get; } = new(theme.TokenTheme);
 

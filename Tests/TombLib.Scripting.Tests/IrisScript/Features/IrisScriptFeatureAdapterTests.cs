@@ -129,13 +129,13 @@ public class IrisScriptFeatureAdapterTests
 			DocumentUri uri = Uri(path);
 			var published = new TaskCompletionSource<IReadOnlyList<SemanticToken>>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-			void OnUpdated(object? sender, SemanticTokensUpdatedEventArgs e)
+			void OnUpdated(object? sender, SemanticTokensChangedEventArgs e)
 			{
-				if (e.DocumentUri == uri && (accept?.Invoke(e.SemanticTokens) ?? true))
-					published.TrySetResult(e.SemanticTokens);
+				if (e.DocumentUri == uri && (accept?.Invoke(e.Tokens) ?? true))
+					published.TrySetResult(e.Tokens);
 			}
 
-			Features.SemanticTokens!.SemanticTokensUpdated += OnUpdated;
+			Features.SemanticTokens!.SemanticTokensChanged += OnUpdated;
 
 			try
 			{
@@ -145,7 +145,7 @@ public class IrisScriptFeatureAdapterTests
 			}
 			finally
 			{
-				Features.SemanticTokens.SemanticTokensUpdated -= OnUpdated;
+				Features.SemanticTokens.SemanticTokensChanged -= OnUpdated;
 			}
 		}
 
@@ -158,13 +158,13 @@ public class IrisScriptFeatureAdapterTests
 			DocumentUri uri = Uri(path);
 			var published = new TaskCompletionSource<IReadOnlyList<SemanticToken>>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-			void OnUpdated(object? sender, SemanticTokensUpdatedEventArgs e)
+			void OnUpdated(object? sender, SemanticTokensChangedEventArgs e)
 			{
-				if (e.DocumentUri == uri && accept(e.SemanticTokens))
-					published.TrySetResult(e.SemanticTokens);
+				if (e.DocumentUri == uri && accept(e.Tokens))
+					published.TrySetResult(e.Tokens);
 			}
 
-			Features.SemanticTokens!.SemanticTokensUpdated += OnUpdated;
+			Features.SemanticTokens!.SemanticTokensChanged += OnUpdated;
 
 			try
 			{
@@ -174,7 +174,7 @@ public class IrisScriptFeatureAdapterTests
 			}
 			finally
 			{
-				Features.SemanticTokens.SemanticTokensUpdated -= OnUpdated;
+				Features.SemanticTokens.SemanticTokensChanged -= OnUpdated;
 			}
 		}
 
@@ -594,7 +594,7 @@ public class IrisScriptFeatureAdapterTests
 		// The include makes the file a project file; it is a script either way, so its tokens do not change and nothing is published.
 		bool published = false;
 
-		harness.Features.SemanticTokens!.SemanticTokensUpdated += (_, e) => published |= e.DocumentUri == Harness.Uri(extra);
+		harness.Features.SemanticTokens!.SemanticTokensChanged += (_, e) => published |= e.DocumentUri == Harness.Uri(extra);
 		harness.Features.DocumentSynchronization!.UpdateDocument(Harness.Uri(harness.ScriptPath), Script + "#INCLUDE \"extra.txt\"\r\n", 2);
 
 		await Task.Delay(TimeSpan.FromMilliseconds(500.0));
@@ -637,7 +637,7 @@ public class IrisScriptFeatureAdapterTests
 
 		bool published = false;
 
-		harness.Features.SemanticTokens!.SemanticTokensUpdated += (_, _) => published = true;
+		harness.Features.SemanticTokens!.SemanticTokensChanged += (_, _) => published = true;
 		((IIrisScriptProjectNotifications)harness.Features.DocumentSynchronization!).NotifyFilesChanged([]);
 
 		await Task.Delay(TimeSpan.FromMilliseconds(500.0));
@@ -663,7 +663,7 @@ public class IrisScriptFeatureAdapterTests
 		IReadOnlyList<SemanticToken> after = await harness.WaitForUpdateAsync(
 			harness.ScriptPath,
 			tokens => tokens.Any(token => TextOf(token, text) == "PLUGIN_DEMO_FLAG" && token.Type == "pluginConstant"),
-			() => harness.Features.DocumentSynchronization!.SaveDocument(Harness.Uri(harness.ScriptPath)));
+			() => harness.Features.DocumentSynchronization!.MarkDocumentSaved(Harness.Uri(harness.ScriptPath)));
 
 		Assert.AreEqual("pluginConstant", after.First(token => TextOf(token, text) == "PLUGIN_DEMO_FLAG").Type);
 	}
@@ -725,7 +725,7 @@ public class IrisScriptFeatureAdapterTests
 		DocumentUri uri = Harness.Uri(project.ScriptPath);
 		bool published = false;
 
-		source.SemanticTokensUpdated += (_, _) => published = true;
+		source.SemanticTokensChanged += (_, _) => published = true;
 		source.OpenDocument(uri, NgProjectFixture.ValidScript, 1);
 
 		Assert.IsTrue(context.Entered.Wait(s_timeout));
@@ -757,7 +757,7 @@ public class IrisScriptFeatureAdapterTests
 
 		await harness.Set.DisposeAsync();
 
-		harness.Features.SemanticTokens!.SemanticTokensUpdated += (_, _) => published = true;
+		harness.Features.SemanticTokens!.SemanticTokensChanged += (_, _) => published = true;
 		harness.Features.DocumentSynchronization!.UpdateDocument(Harness.Uri(harness.ScriptPath), Script, 1);
 
 		await Task.Delay(TimeSpan.FromMilliseconds(500.0));
@@ -773,7 +773,7 @@ public class IrisScriptFeatureAdapterTests
 		var versions = new List<long?>();
 		var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-		harness.Features.SemanticTokens!.SemanticTokensUpdated += (_, e) =>
+		harness.Features.SemanticTokens!.SemanticTokensChanged += (_, e) =>
 		{
 			lock (versions)
 				versions.Add(e.Version);

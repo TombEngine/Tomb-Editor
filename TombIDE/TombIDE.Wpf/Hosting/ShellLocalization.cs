@@ -51,7 +51,7 @@ public static class ShellLocalization
 	/// </summary>
 	/// <param name="localizer">The localizer of the view models.</param>
 	public static void Install(Localizer localizer)
-		=> Localizer.Default = localizer;
+		=> Localizer.Current = localizer;
 
 	// The files are next to TombLib.WPF.dll, as the localization service of that library looks for them.
 	private static string FindFolder()

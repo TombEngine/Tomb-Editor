@@ -124,7 +124,7 @@ public class WorkbenchThemeTests
 				await WpfTestHost.WaitUntilAsync(() => palette.Controller.State.Rows.Any(static row => row.Item is not null), "the palette lists the commands");
 
 				if (palette.Controller.State.Rows.Any(static row => row.Item is not null))
-					palette.Controller.MoveActive(1, wrap: false);
+					palette.Controller.MoveActiveRow(1, wrap: false);
 
 				WpfTestHost.Flush();
 

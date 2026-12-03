@@ -33,7 +33,7 @@ internal sealed class StringTableHistory : IDisposable
 		_document = document;
 
 		// The text that the entries leave in the document is what the view receives, so there is nothing to do when the recording comes to this view.
-		_lease = histories.Join(documentUri, static _ => { });
+		_lease = histories.JoinRecording(documentUri, static _ => { });
 	}
 
 	/// <summary>
@@ -44,10 +44,10 @@ internal sealed class StringTableHistory : IDisposable
 	/// <param name="description">The text of the undo step.</param>
 	public void Record(string before, string after, string description)
 	{
-		if (!_lease.IsRecording || _histories.Tracker.RunningEntry is not null || _document.DocumentUri is not { } documentUri)
+		if (!_lease.IsRecording || _histories.UndoTracker.RunningEntry is not null || _document.DocumentUri is not { } documentUri)
 			return;
 
-		_histories.GetHistory(documentUri).Record(_histories.CreateTextEntry(documentUri, description, before, after));
+		_histories.GetOrCreateHistory(documentUri).Record(_histories.CreateTextEntry(documentUri, description, before, after));
 	}
 
 	/// <inheritdoc/>

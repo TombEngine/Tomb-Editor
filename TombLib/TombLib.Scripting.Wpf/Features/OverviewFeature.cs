@@ -70,7 +70,7 @@ internal sealed class OverviewFeature : IDisposable
 		_selection = new SelectionLineSource(editor);
 		_rebuildTracks = new DeferredAction(editor.Dispatcher, RebuildTracks);
 
-		Ruler = new OverviewRuler(editor) { FindMatches = findMatches };
+		Ruler = new OverviewRuler(editor) { FindController = findMatches };
 
 		_changeBrush = new ThemeResourceSource<Brush>(owner, EditorResourceKeys.ChangeMarkerMarginMarkerBrush, s_fallback);
 		_bookmarkBrush = new ThemeResourceSource<Brush>(owner, EditorResourceKeys.BookmarkMarginIconBrush, s_fallback);
@@ -153,7 +153,7 @@ internal sealed class OverviewFeature : IDisposable
 		FollowDiagnostics(null);
 
 		Ruler.ColorSource = null;
-		Ruler.FindMatches = null;
+		Ruler.FindController = null;
 		Ruler.ClearTracks();
 
 		_selection.Dispose();
@@ -185,7 +185,7 @@ internal sealed class OverviewFeature : IDisposable
 	}
 
 	private void HandleDiagnosticsChanged(object? sender, EventArgs e)
-		=> Ruler.ApplyDiagnostics(DiagnosticSegmentConversion.Project(_diagnostics?.Current ?? []));
+		=> Ruler.SetDiagnostics(DiagnosticSpanConversion.ToSpans(_diagnostics?.Current ?? []));
 
 	/// <summary>
 	/// The lines of the selection of an editor, as a track of the ruler.

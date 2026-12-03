@@ -80,7 +80,7 @@ public class LanguageFeaturesTests
 			nameof(ILanguageServerCapabilitiesSource),
 			"IWorkspaceSymbolStreamingProvider",
 			"IWorkspaceSymbolReadiness",
-			nameof(ISemanticTokenRangeTarget)
+			nameof(ISemanticTokensRangeTarget)
 		];
 
 		Type[] slotTypes = [.. GetSlots().Select(slot => slot.PropertyType)];

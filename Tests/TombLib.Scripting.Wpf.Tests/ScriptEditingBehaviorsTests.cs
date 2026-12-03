@@ -192,7 +192,7 @@ public class ScriptEditingBehaviorsTests
 		TextEditor editor = CreateEditor("one\ntwo");
 		using ScriptEditingBehaviors behaviors = new(editor, LanguageConfiguration.Default);
 
-		bool changed = behaviors.EditLines(LineEditKind.DuplicateDown);
+		bool changed = behaviors.EditLines(LineEditKind.DuplicateLinesDown);
 
 		Assert.IsTrue(changed);
 		Assert.AreEqual("one\none\ntwo", editor.Text.Replace("\r\n", "\n"));

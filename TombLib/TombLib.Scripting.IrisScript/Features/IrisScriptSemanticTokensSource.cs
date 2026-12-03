@@ -59,7 +59,7 @@ internal sealed class IrisScriptSemanticTokensSource : ISemanticTokensSource, ID
 	}
 
 	/// <inheritdoc/>
-	public event EventHandler<SemanticTokensUpdatedEventArgs>? SemanticTokensUpdated;
+	public event EventHandler<SemanticTokensChangedEventArgs>? SemanticTokensChanged;
 
 	/// <inheritdoc/>
 	public SemanticTokensSnapshot GetSemanticTokens(DocumentUri documentUri)
@@ -120,7 +120,7 @@ internal sealed class IrisScriptSemanticTokensSource : ISemanticTokensSource, ID
 	}
 
 	/// <inheritdoc/>
-	public void SaveDocument(DocumentUri documentUri)
+	public void MarkDocumentSaved(DocumentUri documentUri)
 	{
 		_context.InvalidateProjectFiles();
 
@@ -230,7 +230,7 @@ internal sealed class IrisScriptSemanticTokensSource : ISemanticTokensSource, ID
 			}
 
 			if (publish)
-				SemanticTokensUpdated?.Invoke(this, new SemanticTokensUpdatedEventArgs(documentUri, tokens, version));
+				SemanticTokensChanged?.Invoke(this, new SemanticTokensChangedEventArgs(documentUri, tokens, version));
 		}
 		catch (Exception exception)
 		{

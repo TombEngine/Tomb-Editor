@@ -1,5 +1,5 @@
 using Nickelony.CodeKit.TextMate;
-using Nickelony.CodeKit.Themes;
+using Nickelony.CodeKit.ColorThemes;
 using System.Text.Json;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.GameFlowScript;
@@ -196,7 +196,7 @@ public class ScriptThemeGoldenTests
 		{
 			foreach (string selector in rule.GetProperty("scope").GetString().Required().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
 			{
-				TextMateTokenStyle old = oldResolver.Resolve(["source.lua", selector]);
+				TokenStyle old = oldResolver.Resolve(["source.lua", selector]);
 				ThemeProbe.Look actual = ThemeProbe.Scopes(theme, ["source.lua", selector]);
 				string expectedColor = rule.GetProperty("foreground").GetString().Required();
 
@@ -234,7 +234,7 @@ public class ScriptThemeGoldenTests
 				if (string.IsNullOrWhiteSpace(text))
 					continue;
 
-				TextMateTokenStyle old = oldResolver.Resolve(token.Scopes);
+				TokenStyle old = oldResolver.Resolve(token.Scopes);
 				ThemeProbe.Look actual = ThemeProbe.Scopes(theme, token.Scopes);
 				string expectedColor = old.Foreground is { } color ? ThemeProbe.Hex(color) : oldForeground;
 

@@ -90,8 +90,8 @@ internal sealed class StudioPaletteModes(
 		Add(PaletteModes.DocumentSymbols, new DocumentSymbolQuickPickProvider(GetSymbolDocument, strings.Fill(new DocumentSymbolQuickPickOptions { GroupByKind = false }), ReportFault));
 		Add(PaletteModes.DocumentSymbolsByKind, new DocumentSymbolQuickPickProvider(GetSymbolDocument, strings.Fill(new DocumentSymbolQuickPickOptions { GroupByKind = true }), ReportFault));
 		Add(PaletteModes.Line, new GoToLineQuickPickProvider(GetActiveEditor, strings.Fill(GoToLineQuickPickOptions.Default)));
-		Add(PaletteModes.WorkspaceSymbols, new WorkspaceSymbolQuickPickProvider(GetWorkspaceProviders, OpenSymbolAsync, documents.Identity, strings.Fill(new WorkspaceSymbolQuickPickOptions { RootPaths = [explorer.RootPath] }), ReportFault));
-		Add(PaletteModes.OpenEditors, new OpenEditorsQuickPickProvider(ListOpenTabs, Activate, documents.Identity, strings.Fill(new OpenEditorsQuickPickOptions { RootPaths = [explorer.RootPath], UnsavedText = localization["~TombIDE.Palette.Unsaved"] })));
+		Add(PaletteModes.WorkspaceSymbols, new WorkspaceSymbolQuickPickProvider(GetWorkspaceProviders, OpenSymbolAsync, documents.Identity, strings.Fill(new WorkspaceSymbolQuickPickOptions { RootFolderPaths = [explorer.RootPath] }), ReportFault));
+		Add(PaletteModes.OpenEditors, new OpenEditorsQuickPickProvider(ListOpenTabs, Activate, documents.Identity, strings.Fill(new OpenEditorsQuickPickOptions { RootFolderPaths = [explorer.RootPath], UnsavedText = localization["~TombIDE.Palette.Unsaved"] })));
 		Add(PaletteModes.ScriptCatalog, new ScriptCatalogQuickPickProvider(catalog, descriptions, localization));
 
 		return Task.CompletedTask;
@@ -164,8 +164,8 @@ internal sealed class StudioPaletteModes(
 	internal Task OpenFileAsync(FileOpenRequest request, CancellationToken cancellationToken)
 	{
 		// A line and a column typed after the name are one-based; the target is zero-based.
-		NavigationTarget target = request.Line is { } line
-			? NavigationTarget.ForPosition(request.FilePath, Math.Max(0, line - 1), Math.Max(0, (request.Column ?? 1) - 1))
+		NavigationTarget target = request.LineNumber is { } line
+			? NavigationTarget.ForPosition(request.FilePath, Math.Max(0, line - 1), Math.Max(0, (request.ColumnNumber ?? 1) - 1))
 			: NavigationTarget.ForFile(request.FilePath);
 
 		return navigation.GoToAsync(target, cancellationToken: cancellationToken);

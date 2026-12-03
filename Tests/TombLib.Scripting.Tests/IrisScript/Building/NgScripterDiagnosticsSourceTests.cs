@@ -15,13 +15,13 @@ namespace TombLib.Scripting.Tests.IrisScript.Building;
 [TestClass]
 public class NgScripterDiagnosticsSourceTests
 {
-	private static readonly ProjectDiagnosticsSourceOptions s_noSettle = new() { SettleDelay = TimeSpan.Zero };
+	private static readonly ProjectDiagnosticsSourceOptions s_noSettle = new() { DebounceDelay = TimeSpan.Zero };
 
 	private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
 
 	[TestMethod]
 	public void DefaultSourceOptions_SettleFor200Milliseconds()
-		=> Assert.AreEqual(TimeSpan.FromMilliseconds(200.0), NgScripterDiagnosticsSource.DefaultSourceOptions.SettleDelay);
+		=> Assert.AreEqual(TimeSpan.FromMilliseconds(200.0), NgScripterDiagnosticsSource.DefaultSourceOptions.DebounceDelay);
 
 	// The script of the fixture with an unknown command inside the [Level] section, which makes the compiler stop there.
 	private static string WithUnknownCommand(string script)
@@ -31,7 +31,7 @@ public class NgScripterDiagnosticsSourceTests
 	{
 		private readonly DedicatedThreadDispatcher _dispatcher = new("NgScripterDiagnosticsSourceTests");
 		private readonly object _lock = new();
-		private readonly List<DiagnosticsUpdatedEventArgs> _updates = [];
+		private readonly List<DiagnosticsChangedEventArgs> _updates = [];
 		private TaskCompletionSource _updated = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 		public Harness(NgProjectFixture project, Func<IReadOnlyDictionary<string, string>>? getOpenBuffers = null, NgDiagnosticsProvider? provider = null)
@@ -41,7 +41,7 @@ public class NgScripterDiagnosticsSourceTests
 				? new NgScripterDiagnosticsSource(project.CreateWorkspace(), null, getOpenBuffers ?? (() => new Dictionary<string, string>()), _dispatcher, sourceOptions: s_noSettle)
 				: new NgScripterDiagnosticsSource(() => NgScripterOptionsBuilder.Create(project.CreateWorkspace()), getOpenBuffers ?? (() => new Dictionary<string, string>()), provider, _dispatcher, sourceOptions: s_noSettle));
 
-			Source.DiagnosticsUpdated += (_, e) =>
+			Source.DiagnosticsChanged += (_, e) =>
 			{
 				lock (_lock)
 					_updates.Add(e);
@@ -54,7 +54,7 @@ public class NgScripterDiagnosticsSourceTests
 
 		public NgScripterDiagnosticsSource Source { get; }
 
-		public IReadOnlyList<DiagnosticsUpdatedEventArgs> Updates
+		public IReadOnlyList<DiagnosticsChangedEventArgs> Updates
 		{
 			get
 			{

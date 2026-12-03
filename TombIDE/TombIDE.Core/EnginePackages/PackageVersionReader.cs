@@ -46,7 +46,7 @@ public sealed class PackageVersionReader
 		{
 			var options = new ArchiveExtractionOptions
 			{
-				SubPathToTrim = "Engine/",
+				PathPrefixToTrim = "Engine/",
 				ShouldExtract = path => names.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
 			};
 

@@ -1,6 +1,6 @@
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.Text;
-using Nickelony.CodeKit.Themes;
+using Nickelony.CodeKit.ColorThemes;
 using System.Windows;
 using System.Windows.Media;
 using TombLib.Scripting.IrisScript;

@@ -63,7 +63,7 @@ public class ScriptLanguageConfigurationReaderTests
 		var configuration = Read().Configuration;
 
 		Assert.AreEqual("--", configuration.Comments.LineCommentDelimiter);
-		Assert.AreEqual("--[[", configuration.Comments.BlockComments?.Open);
+		Assert.AreEqual("--[[", configuration.Comments.BlockComment?.Open);
 		Assert.AreEqual(1, configuration.Brackets.Count);
 		Assert.AreEqual(1, configuration.AutoClosingPairs.Count);
 		Assert.IsNotNull(configuration.IndentationRules?.IncreaseIndentPattern);

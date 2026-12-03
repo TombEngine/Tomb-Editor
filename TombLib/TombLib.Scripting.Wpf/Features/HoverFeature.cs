@@ -207,7 +207,7 @@ internal sealed class HoverFeature : IDisposable
 		if (diagnostic is null && hostLink is null)
 			return MarkdownRenderOptions.Default with { OpenExternalUri = OpenInBrowser };
 
-		var schemes = new HashSet<string>(MarkdownRenderOptions.Default.SupportedHyperlinkSchemes);
+		var schemes = new HashSet<string>(MarkdownRenderOptions.Default.SupportedLinkSchemes);
 
 		if (diagnostic is not null)
 			_ = schemes.Add(DiagnosticHoverOperations.RelatedInformationScheme);
@@ -217,8 +217,8 @@ internal sealed class HoverFeature : IDisposable
 
 		return new MarkdownRenderOptions
 		{
-			SupportedHyperlinkSchemes = schemes,
-			OpenHyperlink = link => OpenHyperlink(diagnostic, hostLink, link),
+			SupportedLinkSchemes = schemes,
+			OpenLink = link => OpenHyperlink(diagnostic, hostLink, link),
 			OpenExternalUri = OpenInBrowser
 		};
 	}
@@ -251,7 +251,7 @@ internal sealed class HoverFeature : IDisposable
 			_documentUri,
 			related,
 
-			navigateToOtherDocument: other =>
+			tryNavigateToOtherDocument: other =>
 			{
 				if (_navigateAsync is null)
 					return false;

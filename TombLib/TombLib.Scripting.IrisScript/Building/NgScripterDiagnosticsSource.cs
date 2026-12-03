@@ -52,13 +52,13 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// </remarks>
 public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspaceDiagnosticsSource, IDisposable, IAsyncDisposable
 {
-	private static readonly DocumentIdentityPolicy s_identity = new() { FileDefault = LocalPathComparisonPolicy.CaseInsensitive };
+	private static readonly DocumentIdentityPolicy s_identity = new() { DefaultPathComparison = LocalPathComparisonPolicy.CaseInsensitive };
 
 	/// <summary>
 	/// Gets the options of the project source when the caller passes none: a settle delay of 200 ms, the value measured for the
 	/// compiler (a warm run takes 5 to 29 ms), where the project source itself defaults to 500 ms.
 	/// </summary>
-	public static ProjectDiagnosticsSourceOptions DefaultSourceOptions { get; } = ProjectDiagnosticsSourceOptions.Default with { SettleDelay = TimeSpan.FromMilliseconds(200.0) };
+	public static ProjectDiagnosticsSourceOptions DefaultSourceOptions { get; } = ProjectDiagnosticsSourceOptions.Default with { DebounceDelay = TimeSpan.FromMilliseconds(200.0) };
 
 	private readonly Func<IrisScriptCompilerOptions> _createOptions;
 	private readonly Func<IReadOnlyDictionary<string, string>> _getOpenBuffers;
@@ -140,17 +140,17 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	}
 
 	/// <inheritdoc/>
-	public event EventHandler<DiagnosticsUpdatedEventArgs>? DiagnosticsUpdated
+	public event EventHandler<DiagnosticsChangedEventArgs>? DiagnosticsChanged
 	{
-		add => _source.DiagnosticsUpdated += value;
-		remove => _source.DiagnosticsUpdated -= value;
+		add => _source.DiagnosticsChanged += value;
+		remove => _source.DiagnosticsChanged -= value;
 	}
 
 	/// <inheritdoc/>
-	public event EventHandler<WorkspaceDiagnosticsUpdatedEventArgs>? WorkspaceDiagnosticsUpdated
+	public event EventHandler<WorkspaceDiagnosticsChangedEventArgs>? WorkspaceDiagnosticsChanged
 	{
-		add => _source.WorkspaceDiagnosticsUpdated += value;
-		remove => _source.WorkspaceDiagnosticsUpdated -= value;
+		add => _source.WorkspaceDiagnosticsChanged += value;
+		remove => _source.WorkspaceDiagnosticsChanged -= value;
 	}
 
 	/// <summary>

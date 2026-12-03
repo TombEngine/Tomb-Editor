@@ -105,6 +105,6 @@ public class PaletteModesTests
             new WorkspaceSymbolQuickPickProvider(static () => [], static (_, _) => Task.CompletedTask, new Nickelony.Toolkit.LocalPaths.DocumentIdentityPolicy()).Prefix);
         Assert.AreEqual(
             PaletteModes.Files.Prefix,
-            new FileQuickPickProvider([Path.GetTempPath()], new Nickelony.Toolkit.LocalPaths.DocumentIdentityPolicy().FileDefault, static (_, _) => Task.CompletedTask).Prefix);
+            new FileQuickPickProvider([Path.GetTempPath()], new Nickelony.Toolkit.LocalPaths.DocumentIdentityPolicy().DefaultPathComparison, static (_, _) => Task.CompletedTask).Prefix);
     }
 }

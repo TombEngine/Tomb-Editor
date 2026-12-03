@@ -55,8 +55,8 @@ internal sealed class ExplorerEditPolicy(FileTreePolicy inner, ExplorerFileOpera
 		=> inner.GetFilePaths(items);
 
 	/// <inheritdoc/>
-	public void HandleDragCompleted(DragSession session, TransferResult result)
-		=> inner.HandleDragCompleted(session, result);
+	public void OnDragCompleted(DragSession session, TransferResult result)
+		=> inner.OnDragCompleted(session, result);
 
 	/// <inheritdoc/>
 	public DropDecision Decide(DropRequest request)

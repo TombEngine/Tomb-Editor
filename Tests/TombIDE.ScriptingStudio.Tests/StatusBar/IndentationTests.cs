@@ -255,7 +255,7 @@ public class IndentationTests
 		EditorTab first = (await documents.OpenAsync(path))!;
 		EditorGroup original = first.Group!;
 
-		_ = documents.Layout.MoveToNewGroup(first, original, EditorSplitKind.Right);
+		_ = documents.Layout.MoveToNewGroup(first, original, EditorSplitDirection.Right);
 
 		EditorTab second = (await documents.OpenAsync(path, original))!;
 		ScriptEditorView firstView = DocumentSession.ViewOf(first)!;
@@ -281,7 +281,7 @@ public class IndentationTests
 		// An editor that opens later takes what the editor of the file shows, not what its own text says.
 		indentation.Use(secondView, insertSpaces: false, size: 5);
 
-		_ = documents.Layout.MoveToNewGroup(second, original, EditorSplitKind.Down);
+		_ = documents.Layout.MoveToNewGroup(second, original, EditorSplitDirection.Down);
 
 		EditorTab third = (await documents.OpenAsync(path, original))!;
 		ScriptEditorView thirdView = DocumentSession.ViewOf(third)!;

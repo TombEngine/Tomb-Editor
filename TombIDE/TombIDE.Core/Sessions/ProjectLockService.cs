@@ -60,7 +60,7 @@ public sealed class ProjectLockService : IProjectLockService
 			case ExclusiveFileLockOutcome.HeldByOther:
 				s_logger.Info("The project {0} is held by another process.", projectRoot);
 
-				return ProjectLockResult.HeldByOther(ReadHolder(result.HolderInformation));
+				return ProjectLockResult.HeldByOther(ReadHolder(result.HolderData));
 
 			default:
 				string problem = result.Exception?.Message ?? "The lock file could not be made.";

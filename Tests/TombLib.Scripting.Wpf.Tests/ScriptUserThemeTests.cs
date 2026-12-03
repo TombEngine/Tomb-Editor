@@ -1,4 +1,4 @@
-using Nickelony.CodeKit.Themes;
+using Nickelony.CodeKit.ColorThemes;
 using System.Collections.Concurrent;
 using System.IO;
 using System.IO.Compression;

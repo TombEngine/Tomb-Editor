@@ -77,7 +77,7 @@ public sealed class GameFlowHoverProvider : IHoverProvider
 			return null;
 
 		var snapshot = new StringTextSnapshot(documentText);
-		TextRange? range = IdentifierOperations.FindTokenSpan(snapshot, offset, IdentifierCharacterPolicy.Default);
+		TextRange? range = IdentifierOperations.FindTokenRange(snapshot, offset, IdentifierCharacterPolicy.Default);
 
 		if (range is null)
 			return null;

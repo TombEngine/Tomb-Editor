@@ -1,7 +1,7 @@
+using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.TextMate;
-using Nickelony.CodeKit.Themes;
 using Nickelony.Toolkit.ColorSpaces;
 using System.Windows.Media;
 using TombLib.Scripting.Languages;
@@ -76,7 +76,7 @@ internal static class ThemeProbe
 	public static string Hex(ArgbColor color)
 		=> color.ToHex(includeAlpha: false);
 
-	private static Look Convert(TextMateTokenStyle style)
+	private static Look Convert(TokenStyle style)
 		=> new(style.Foreground is { } color ? Hex(color) : null, style.IsBold, style.IsItalic);
 
 	private static Look Convert(Nickelony.CodeKit.Editor.Wpf.Rendering.TextRunStyle style)

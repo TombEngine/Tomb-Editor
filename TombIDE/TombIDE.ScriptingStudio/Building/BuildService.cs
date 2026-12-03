@@ -162,9 +162,9 @@ internal sealed class BuildService : IDisposable
 		{
 			foreach (var document in _documents.GetModifiedDocuments())
 			{
-				DocumentSaveResult saved = await _documents.SaveAsync(document, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+				DocumentSessionSaveResult saved = await _documents.SaveAsync(document, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
 
-				if (saved.Outcome is not DocumentSaveOutcome.Saved and not DocumentSaveOutcome.NotTracked)
+				if (saved.Outcome is not DocumentSessionSaveOutcome.Saved and not DocumentSessionSaveOutcome.NotTracked)
 					notSaved.Add(_localization.Format("~TombIDE.Build.Output.NotSaved", _documents.NameOf(document), saved.Reason ?? string.Empty));
 			}
 		}

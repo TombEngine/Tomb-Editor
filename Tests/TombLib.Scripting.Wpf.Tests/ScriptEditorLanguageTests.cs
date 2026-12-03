@@ -368,10 +368,10 @@ public class ScriptEditorLanguageTests
 	// A language server that answers what a Lua session asks, about one document.
 	private sealed class FakeLuaServer(DocumentUri uri, string text) : FakeLanguageServerFeatureProvider, IDiagnosticsSource
 	{
-		private EventHandler<DiagnosticsUpdatedEventArgs>? _published;
+		private EventHandler<DiagnosticsChangedEventArgs>? _published;
 
 		// The base class has no real event, so the server states the contract of the editor again: the diagnostics are pushed.
-		event EventHandler<DiagnosticsUpdatedEventArgs>? IDiagnosticsSource.DiagnosticsUpdated
+		event EventHandler<DiagnosticsChangedEventArgs>? IDiagnosticsSource.DiagnosticsChanged
 		{
 			add => _published += value;
 			remove => _published -= value;
@@ -390,7 +390,7 @@ public class ScriptEditorLanguageTests
 		{
 			int offset = text.IndexOf("unused", StringComparison.Ordinal);
 
-			_published?.Invoke(this, new DiagnosticsUpdatedEventArgs(uri, [new Diagnostic(DiagnosticSeverity.Warning, "Unused local 'unused'.", new TextRange(offset, 6))], null));
+			_published?.Invoke(this, new DiagnosticsChangedEventArgs(uri, [new Diagnostic(DiagnosticSeverity.Warning, "Unused local 'unused'.", new TextRange(offset, 6))], null));
 		}
 	}
 }

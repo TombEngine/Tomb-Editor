@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
-using Nickelony.Toolkit.Operations;
+using Nickelony.Toolkit.OperationTracking;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;

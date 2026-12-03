@@ -63,11 +63,11 @@ internal sealed class StudioDock : IDisposable
 
 		var hooks = new EditorAvalonDockPresenterHooks
 		{
-			TitleOf = DocumentSession.TitleOf,
-			ContentOf = DocumentSession.ContentOf,
-			IsDirtyOf = tab => documents.IsModified(tab.DocumentUri),
-			FocusTargetOf = static tab => DocumentSession.ViewOf(tab)?.Editor.TextArea,
-			ContextMenuOf = tabMenu
+			GetTitle = DocumentSession.TitleOf,
+			GetContent = DocumentSession.ContentOf,
+			IsDirty = tab => documents.IsModified(tab.DocumentUri),
+			GetFocusTarget = static tab => DocumentSession.ViewOf(tab)?.Editor.TextArea,
+			GetContextMenu = tabMenu
 		};
 
 		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, logger);

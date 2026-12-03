@@ -39,7 +39,7 @@ public class ScriptEditorMarginTests
 			DocumentUri: uri,
 			DisplayName: "script.txt",
 			Version: 0,
-			PersistedVersion: 0,
+			SavedVersion: 0,
 			IsDirty: false,
 			Text: new StringTextSnapshot(text),
 			FileFormat: new TextFileFormat(TextEncoding.Utf8, HasBom: false, LineTerminatorStyle.Lf),

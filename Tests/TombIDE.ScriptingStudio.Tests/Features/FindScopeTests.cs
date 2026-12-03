@@ -272,7 +272,7 @@ public class FindScopeTests
 		Assert.IsTrue(documents.IsModified(more.DocumentUri!), "The buffer stays unsaved for the user to look at.");
 
 		// The edit went through the buffers, so one undo takes it back.
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(more.DocumentUri!));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(more.DocumentUri!));
 
 		StringAssert.Contains(more.Editor.Text, "a needle here");
 	});
@@ -330,7 +330,7 @@ public class FindScopeTests
 
 			await WpfTestHost.WaitUntilAsync(
 				() => settings.Get(FindWidgetSettings.Width) == 640.0 && settings.Get(FindWidgetSettings.ReplaceHistory).Length == 1 && settings.Get(FindWidgetSettings.SearchHistory).Length == 2,
-				$"the settings are written (width {settings.Get(FindWidgetSettings.Width)}, search [{string.Join("|", settings.Get(FindWidgetSettings.SearchHistory))}], replace [{string.Join("|", settings.Get(FindWidgetSettings.ReplaceHistory))}], the bar holds [{string.Join("|", script.FindBar.SearchHistory.Items)}])",
+				$"the settings are written (width {settings.Get(FindWidgetSettings.Width)}, search [{string.Join("|", settings.Get(FindWidgetSettings.SearchHistory))}], replace [{string.Join("|", settings.Get(FindWidgetSettings.ReplaceHistory))}], the bar holds [{string.Join("|", script.FindBar.FindHistory.Items)}])",
 				timeoutMilliseconds: 30000);
 
 			AssertSequence(["beta", "alpha"], settings.Get(FindWidgetSettings.SearchHistory));
@@ -343,7 +343,7 @@ public class FindScopeTests
 
 		var view = second.Services.GetRequiredService<DocumentSession>().ActiveView!;
 
-		AssertSequence(["beta", "alpha"], view.FindBar.SearchHistory.Items);
+		AssertSequence(["beta", "alpha"], view.FindBar.FindHistory.Items);
 		AssertSequence(["gamma"], view.FindBar.ReplaceHistory.Items);
 		Assert.AreEqual(640.0, view.FindBar.RequestedWidth);
 	});
@@ -377,7 +377,7 @@ public class FindScopeTests
 		Assert.AreEqual("Alt+Enter", keys.GetDisplayText(StudioCommandIds.EditFindAll));
 
 		script.Editor.CaretOffset = ScriptText.IndexOf("needle", StringComparison.Ordinal) + 2;
-		script.FindBar.SeedsFromWordAtCaret = true;
+		script.FindBar.SeedFromWordAtCaret = true;
 
 		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.EditFindAll))).Outcome);
 		Assert.AreEqual("needle", search.FindText, "The widget opened seeded with the word at the caret and listed it.");

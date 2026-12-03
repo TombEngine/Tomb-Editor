@@ -230,7 +230,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		HasResults = false;
 		Status = _localization.Format("~TombIDE.FindInFiles.Searching", FindText);
 
-		List<FileSearchFileResult> found = [];
+		List<FileSearchFileMatch> found = [];
 		List<ResultNode> nodes = [];
 		int shown = 0;
 		TimeSpan interval = ProgressInterval;
@@ -240,7 +240,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		{
 			FileSearchHandle handle = FileSearchOperations.StartSearch(_workspace.ScriptFolder, query, CreateOptions(), cancellation.Token);
 
-			await foreach (FileSearchFileResult file in handle.Files.WithCancellation(cancellation.Token))
+			await foreach (FileSearchFileMatch file in handle.Files.WithCancellation(cancellation.Token))
 			{
 				// A canceled search shows nothing more: a file that was already on its way does not bring the list back.
 				cancellation.Token.ThrowIfCancellationRequested();
@@ -532,12 +532,12 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// <param name="query">The query, made by <see cref="CreateScopeQuery"/>.</param>
 	/// <param name="cancellationToken">A token that ends the search.</param>
 	/// <returns>The files, and whether the search stopped at its limit.</returns>
-	internal async Task<(List<FileSearchFileResult> Files, bool Truncated)> SearchProjectAsync(FileSearchQuery query, CancellationToken cancellationToken)
+	internal async Task<(List<FileSearchFileMatch> Files, bool Truncated)> SearchProjectAsync(FileSearchQuery query, CancellationToken cancellationToken)
 	{
 		FileSearchHandle handle = FileSearchOperations.StartSearch(_workspace.ScriptFolder, query, CreateOptions(), cancellationToken);
-		List<FileSearchFileResult> found = [];
+		List<FileSearchFileMatch> found = [];
 
-		await foreach (FileSearchFileResult file in handle.Files.WithCancellation(cancellationToken))
+		await foreach (FileSearchFileMatch file in handle.Files.WithCancellation(cancellationToken))
 		{
 			if (Path.GetDirectoryName(file.FilePath) is { } folder && _bindings.Matcher.IsFolderExcluded(folder))
 				continue;
@@ -560,7 +560,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// <param name="files">The files with their matches, sorted by path.</param>
 	/// <param name="truncated">Whether the search stopped at its limit, which a replacement refuses.</param>
 	/// <param name="focusResults">Whether the pane takes the keyboard focus on its results.</param>
-	internal void ShowResults(FindBarState state, IReadOnlyList<FileSearchFileResult> files, bool truncated, bool focusResults)
+	internal void ShowResults(FindBarState state, IReadOnlyList<FileSearchFileMatch> files, bool truncated, bool focusResults)
 	{
 		_search?.Cancel();
 
@@ -689,12 +689,12 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	{
 		IReadOnlyDictionary<string, string> buffers = _access.GetOpenBuffers();
 
-		return new FileSearchOptions { UnsavedText = path => buffers.GetValueOrDefault(path), NoBomEncodings = DocumentFormats.Candidates };
+		return new FileSearchOptions { GetUnsavedText = path => buffers.GetValueOrDefault(path), NoBomEncodings = DocumentFormats.Candidates };
 	}
 
 	// Makes the nodes of the files that came since the last show and puts them in the list: the first show replaces the list that was there, a later one appends. The files come in the
 	// order of the walk; the end of the search sorts them by path, which replaces the list only when that is not the order that they came in.
-	private void Show(IReadOnlyList<FileSearchFileResult> files, List<ResultNode> nodes, ref int shown, bool final = false)
+	private void Show(IReadOnlyList<FileSearchFileMatch> files, List<ResultNode> nodes, ref int shown, bool final = false)
 	{
 		string root = Path.GetFullPath(_workspace.ScriptFolder);
 
@@ -734,7 +734,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		return true;
 	}
 
-	private ResultNode ToNode(FileSearchFileResult file, string root)
+	private ResultNode ToNode(FileSearchFileMatch file, string root)
 	{
 		string key = "file:" + file.FilePath;
 		string relative = Path.GetRelativePath(root, file.FilePath);

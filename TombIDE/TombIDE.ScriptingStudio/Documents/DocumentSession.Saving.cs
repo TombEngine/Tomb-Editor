@@ -66,7 +66,7 @@ internal sealed partial class DocumentSession
 	/// <param name="origin">Who asks for the save; <see cref="Saved"/> carries it, so build on save can ignore a save the user did not make.</param>
 	/// <param name="cancellationToken">A token that cancels the save.</param>
 	/// <returns>What the save did; a failure carries its reason and changes nothing on disk.</returns>
-	public async Task<DocumentSaveResult> SaveAsync(DocumentUri documentUri, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	public async Task<DocumentSessionSaveResult> SaveAsync(DocumentUri documentUri, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
 		RaiseSaving(documentUri, origin);
 
@@ -75,44 +75,44 @@ internal sealed partial class DocumentSession
 		if (published.Snapshot is not { } current)
 		{
 			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
-				? new DocumentSaveResult(DocumentSaveOutcome.NotTracked, "The document is not open.")
-				: new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+				? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.NotTracked, "The document is not open.")
+				: new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
 		}
 
 		// A character the encoding of the file cannot store is found before anything is written: the file is never changed on the way (the store refuses
 		// the write), and the caller can ask the user what to do instead of reporting a failed write.
 		if (current.IsDirty && DocumentFormats.FindUnencodable(current.Content, current.FileFormat.Encoding) is { } unencodable)
 		{
-			return new DocumentSaveResult(
-				DocumentSaveOutcome.Unencodable,
+			return new DocumentSessionSaveResult(
+				DocumentSessionSaveOutcome.Unencodable,
 				$"The character {unencodable.Text} (line {unencodable.Line}, column {unencodable.Column}) cannot be stored in {current.FileFormat.EncodingDisplayName}.",
 				unencodable,
 				current.FileFormat.EncodingDisplayName);
 		}
 
-		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> committed = await _coordinator
-			.CommitAsync(new DocumentCommitRequest(current.Identity, current.OnDiskStamp), cancellationToken)
+		DocumentViewCoordinatorDocumentResult<DocumentSaveResult> committed = await _coordinator
+			.SaveAsync(new DocumentSaveRequest(current.Identity, current.OnDiskStamp), cancellationToken)
 			.ConfigureAwait(true);
 
 		if (committed.StoreResult is not { } result)
-			return new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+			return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
 
 		switch (result.Outcome)
 		{
-			case DocumentCommitOutcome.Committed:
+			case DocumentSaveOutcome.Saved:
 				// A document with nothing unsaved writes nothing and announces nothing.
 				if (current.IsDirty)
 					RaiseSaved(current.DocumentUri, origin);
 
-				return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+				return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Saved);
 
-			case DocumentCommitOutcome.ExternalFileConflict:
-				return new DocumentSaveResult(DocumentSaveOutcome.Conflict, Describe(result), ObservedStamp: result.ObservedOnDiskStamp);
+			case DocumentSaveOutcome.ExternalFileConflict:
+				return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Conflict, Describe(result), ObservedStamp: result.ObservedOnDiskStamp);
 
 			default:
 				_logger.LogWarning("The document {Document} was not saved: {Outcome}.", documentUri, result.Outcome);
 
-				return new DocumentSaveResult(DocumentSaveOutcome.Failed, Describe(result));
+				return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Failed, Describe(result));
 		}
 	}
 
@@ -124,7 +124,7 @@ internal sealed partial class DocumentSession
 	/// <param name="origin">Who asks for the save.</param>
 	/// <param name="cancellationToken">A token that cancels the save.</param>
 	/// <returns>What the save did; a destination that exists, or a text the format cannot store, fails with the reason and writes nothing.</returns>
-	public async Task<DocumentSaveResult> SaveAsAsync(DocumentUri documentUri, string destinationPath, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	public async Task<DocumentSessionSaveResult> SaveAsAsync(DocumentUri documentUri, string destinationPath, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
 		// The tab takes the file under the spelling of the workspace, so the next open of the file by either spelling finds it.
 		destinationPath = InWorkspaceSpelling(destinationPath);
@@ -137,14 +137,14 @@ internal sealed partial class DocumentSession
 		if (published.Snapshot is not { } current)
 		{
 			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
-				? new DocumentSaveResult(DocumentSaveOutcome.NotTracked, "The document is not open.")
-				: new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+				? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.NotTracked, "The document is not open.")
+				: new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
 		}
 
 		if (DocumentFormats.FindUnencodable(current.Content, current.FileFormat.Encoding) is { } unencodable)
 		{
-			return new DocumentSaveResult(
-				DocumentSaveOutcome.Unencodable,
+			return new DocumentSessionSaveResult(
+				DocumentSessionSaveOutcome.Unencodable,
 				$"The character {unencodable.Text} (line {unencodable.Line}, column {unencodable.Column}) cannot be stored in {current.FileFormat.EncodingDisplayName}.",
 				unencodable,
 				current.FileFormat.EncodingDisplayName);
@@ -161,12 +161,12 @@ internal sealed partial class DocumentSession
 		{
 			RaiseSaved(DocumentUri.FromLocalPath(Path.GetFullPath(destinationPath)), origin);
 
-			return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+			return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Saved);
 		}
 
 		_logger.LogWarning("The document {Document} was not saved as {Destination}: {Outcome}.", documentUri, destinationPath, saved.Outcome);
 
-		return new DocumentSaveResult(DocumentSaveOutcome.Failed, saved.Failure is { } failure ? $"{saved.Outcome} ({failure.Code}): {failure.Message}" : saved.Outcome.ToString());
+		return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Failed, saved.Failure is { } failure ? $"{saved.Outcome} ({failure.Code}): {failure.Message}" : saved.Outcome.ToString());
 	}
 
 	/// <summary>
@@ -177,7 +177,7 @@ internal sealed partial class DocumentSession
 	/// <param name="origin">Who asks for the save.</param>
 	/// <param name="cancellationToken">A token that cancels the save.</param>
 	/// <returns>What the save did. A write that fails (the text holds a character the encoding cannot store, or the file changed on disk) leaves the document in the format it had and the file as it was.</returns>
-	public async Task<DocumentSaveResult> SaveWithFormatAsync(DocumentUri documentUri, TextFileFormat format, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	public async Task<DocumentSessionSaveResult> SaveWithFormatAsync(DocumentUri documentUri, TextFileFormat format, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
 		RaiseSaving(documentUri, origin);
 
@@ -186,14 +186,14 @@ internal sealed partial class DocumentSession
 		if (published.Snapshot is not { } current)
 		{
 			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
-				? new DocumentSaveResult(DocumentSaveOutcome.NotTracked, "The document is not open.")
-				: new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+				? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.NotTracked, "The document is not open.")
+				: new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
 		}
 
 		if (DocumentFormats.FindUnencodable(current.Content, format.Encoding) is { } unencodable)
 		{
-			return new DocumentSaveResult(
-				DocumentSaveOutcome.Unencodable,
+			return new DocumentSessionSaveResult(
+				DocumentSessionSaveOutcome.Unencodable,
 				$"The character {unencodable.Text} (line {unencodable.Line}, column {unencodable.Column}) cannot be stored in {format.EncodingDisplayName}.",
 				unencodable,
 				format.EncodingDisplayName);
@@ -210,55 +210,55 @@ internal sealed partial class DocumentSession
 				.ConfigureAwait(true);
 
 			if (replaced.StoreResult is not { Applied: true, Snapshot: { } changed })
-				return new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "The document could not take the new format.");
+				return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "The document could not take the new format.");
 
 			current = changed;
 		}
 
 		var committed = await _coordinator
-			.CommitAsync(new DocumentCommitRequest(current.Identity, current.OnDiskStamp), cancellationToken)
+			.SaveAsync(new DocumentSaveRequest(current.Identity, current.OnDiskStamp), cancellationToken)
 			.ConfigureAwait(true);
 
-		if (committed.StoreResult is { Outcome: DocumentCommitOutcome.Committed })
+		if (committed.StoreResult is { Outcome: DocumentSaveOutcome.Saved })
 		{
 			RaiseSaved(current.DocumentUri, origin);
 
-			return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+			return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Saved);
 		}
 
 		// The file was not written: the document goes back to the format it had.
 		if (target != previous && (committed.StoreResult?.Snapshot ?? committed.BlockedSnapshot) is { } kept)
 			_ = await _coordinator.ReplaceAsync(new DocumentReplaceRequest(kept.Identity, kept.Content, previous), CancellationToken.None).ConfigureAwait(true);
 
-		DocumentCommitResult? result = committed.StoreResult;
+		DocumentSaveResult? result = committed.StoreResult;
 
 		return result is null
-			? new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.")
-			: new DocumentSaveResult(result.Outcome == DocumentCommitOutcome.ExternalFileConflict ? DocumentSaveOutcome.Conflict : DocumentSaveOutcome.Failed, Describe(result), ObservedStamp: result.ObservedOnDiskStamp);
+			? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.")
+			: new DocumentSessionSaveResult(result.Outcome == DocumentSaveOutcome.ExternalFileConflict ? DocumentSessionSaveOutcome.Conflict : DocumentSessionSaveOutcome.Failed, Describe(result), ObservedStamp: result.ObservedOnDiskStamp);
 	}
 
 	/// <summary>
 	/// Settles a save that met a file another program changed: the text of the document overwrites the file, or the file replaces the text.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
-	/// <param name="observed">The stamp the conflicting save reported (<see cref="DocumentSaveResult.ObservedStamp"/>); a file that changed again since is a new conflict.</param>
+	/// <param name="observed">The stamp the conflicting save reported (<see cref="DocumentSessionSaveResult.ObservedStamp"/>); a file that changed again since is a new conflict.</param>
 	/// <param name="mode"><see cref="DocumentConflictResolutionMode.ResolveWithLogical"/> overwrites the file with the text of the document (as WinForms wrote the file),
 	/// <see cref="DocumentConflictResolutionMode.ResolveWithDisk"/> reloads the file and drops the unsaved text.</param>
 	/// <param name="origin">Who asks; an overwrite is announced as a save of this origin.</param>
 	/// <param name="cancellationToken">A token that cancels the resolution.</param>
 	/// <returns>
-	/// <see cref="DocumentSaveOutcome.Saved"/> when the document and the file agree again (the file was written, or the text was dropped for the file);
-	/// <see cref="DocumentSaveOutcome.Conflict"/> when the file changed once more; a failure otherwise, with the document as it was.
+	/// <see cref="DocumentSessionSaveOutcome.Saved"/> when the document and the file agree again (the file was written, or the text was dropped for the file);
+	/// <see cref="DocumentSessionSaveOutcome.Conflict"/> when the file changed once more; a failure otherwise, with the document as it was.
 	/// </returns>
-	public async Task<DocumentSaveResult> ResolveConflictAsync(DocumentUri documentUri, FileStamp observed, DocumentConflictResolutionMode mode, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	public async Task<DocumentSessionSaveResult> ResolveConflictAsync(DocumentUri documentUri, FileStamp observed, DocumentConflictResolutionMode mode, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
 		{
 			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
-				? new DocumentSaveResult(DocumentSaveOutcome.NotTracked, "The document is not open.")
-				: new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+				? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.NotTracked, "The document is not open.")
+				: new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
 		}
 
 		DocumentConflictResolutionResult? resolved = (await _coordinator
@@ -270,25 +270,25 @@ internal sealed partial class DocumentSession
 			case DocumentConflictResolutionOutcome.ResolvedWithLogical:
 				RaiseSaved(documentUri, origin);
 
-				return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+				return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Saved);
 
 			// The unsaved text was dropped for the file: its draft must not come back.
 			case DocumentConflictResolutionOutcome.ResolvedWithDisk:
 				TextDropped?.Invoke(this, new DocumentDroppedEventArgs(documentUri));
 
-				return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+				return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Saved);
 
 			case DocumentConflictResolutionOutcome.ExternalFileConflict:
-				return new DocumentSaveResult(DocumentSaveOutcome.Conflict, resolved.Outcome.ToString(), ObservedStamp: resolved.ObservedOnDiskStamp);
+				return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Conflict, resolved.Outcome.ToString(), ObservedStamp: resolved.ObservedOnDiskStamp);
 
 			case null:
-				return new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+				return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
 
 			default:
 				_logger.LogWarning("The conflict of the document {Document} was not resolved: {Outcome}.", documentUri, resolved.Outcome);
 
-				return new DocumentSaveResult(
-					DocumentSaveOutcome.Failed,
+				return new DocumentSessionSaveResult(
+					DocumentSessionSaveOutcome.Failed,
 					resolved.Failure is { } failure ? $"{resolved.Outcome} ({failure.Code}): {failure.Message}" : resolved.Outcome.ToString());
 		}
 	}
@@ -329,7 +329,7 @@ internal sealed partial class DocumentSession
 		return true;
 	}
 
-	private static string Describe(DocumentCommitResult result)
+	private static string Describe(DocumentSaveResult result)
 		=> result.Failure is { } failure ? $"{result.Outcome} ({failure.Code}): {failure.Message}" : result.Outcome.ToString();
 
 	/// <summary>

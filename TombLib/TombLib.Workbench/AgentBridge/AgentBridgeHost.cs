@@ -128,7 +128,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     public event EventHandler? StateChanged;
 
     /// <summary>Raised once for every run an agent started, whatever the outcome, on the thread the runner raises it on.</summary>
-    public event EventHandler<RanEventArgs>? AgentRan;
+    public event EventHandler<CommandRunCompletedEventArgs>? AgentRan;
 
     /// <summary>
     /// Raised when the bridge stopped serving after an unexpected error, which it also logs. The host stops the bridge itself; the user
@@ -313,7 +313,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
                 server.AgentConnected += HandleAgentConnected;
                 server.AgentDisconnected += HandleAgentDisconnected;
                 server.AcceptLoopStopped += HandleAcceptLoopStopped;
-                runner.Ran += HandleRan;
+                runner.CommandRunCompleted += HandleRan;
 
                 _runner = runner;
                 _server = server;
@@ -348,7 +348,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         await server.DisposeAsync().ConfigureAwait(false);
 
         if (runner is not null)
-            runner.Ran -= HandleRan;
+            runner.CommandRunCompleted -= HandleRan;
 
         Volatile.Write(ref _connectedAgents, 0);
         LogStopped(_logger);
@@ -362,7 +362,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     private async Task<CommandMcpApprovalDecision> AskAsync(CommandMcpApprovalRequest request, CancellationToken cancellationToken)
     {
         if (_prompt is null)
-            return CommandMcpApprovalDecision.Refuse;
+            return CommandMcpApprovalDecision.Deny;
 
         var question = new AgentApprovalRequest(
             request.Command.Id,
@@ -378,11 +378,11 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         {
             AgentApprovalDecision.AllowOnce => CommandMcpApprovalDecision.AllowOnce,
             AgentApprovalDecision.AllowForSession => CommandMcpApprovalDecision.AllowForSession,
-            _ => CommandMcpApprovalDecision.Refuse
+            _ => CommandMcpApprovalDecision.Deny
         };
     }
 
-    private void HandleRan(object? sender, RanEventArgs e)
+    private void HandleRan(object? sender, CommandRunCompletedEventArgs e)
     {
         LogAgentRan(_logger, e.Request.ToString(), e.Result.Outcome);
         AgentRan?.Invoke(this, e);

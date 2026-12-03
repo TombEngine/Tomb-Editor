@@ -181,7 +181,7 @@ public class FinishingRulesTests
 		// One undo step puts the text of every open file back (the files keep what was registered until the user saves).
 		string firstChanged = request.Expect.First(expect => request.Files.ContainsKey(expect.File)).File;
 
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, firstChanged))));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, firstChanged))));
 
 		foreach ((string file, string text) in request.Files)
 		{

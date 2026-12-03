@@ -110,7 +110,7 @@ internal sealed class SymbolFeature : IDisposable
 		_breadcrumbs?.Dispose();
 		_breadcrumbs = null;
 
-		_bar.ShowPath([]);
+		_bar.SetSegments([]);
 		_bar.Visibility = Visibility.Collapsed;
 	}
 

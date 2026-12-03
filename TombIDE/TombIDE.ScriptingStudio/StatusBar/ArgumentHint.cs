@@ -28,7 +28,7 @@ internal sealed record ArgumentHint(string Label, IReadOnlyList<(int Start, int 
 
 		foreach (ParameterInformation parameter in signature.Parameters)
 		{
-			if (parameter.Range is { } range && range.Offset >= 0 && range.Offset + range.Length <= signature.Label.Length)
+			if (parameter.LabelRange is { } range && range.Offset >= 0 && range.Offset + range.Length <= signature.Label.Length)
 			{
 				parameters.Add((range.Offset, range.Length));
 				searchFrom = range.Offset + range.Length;

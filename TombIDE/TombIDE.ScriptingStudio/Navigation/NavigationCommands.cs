@@ -87,14 +87,14 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.NavigationLastEdit, CommandKind.Action, (_, cancellationToken) => GoToLastEditAsync(cancellationToken))
 			.WithMenuPlacement("Edit")
-			.WithAvailability(() => history.CanGoToLastEdit ? null : localization["~TombIDE.Navigation.NoLastEdit"]);
+			.WithAvailability(() => history.CanGoToPreviousEdit ? null : localization["~TombIDE.Navigation.NoLastEdit"]);
 	}
 
 	private Task GoToLastEditAsync(CancellationToken cancellationToken)
 	{
 		string text = documents.ActiveView?.Editor.Text ?? string.Empty;
 
-		return GoAsync(here => documents.History.BeginLastEdit(here, new StringTextSnapshot(text)), cancellationToken);
+		return GoAsync(here => documents.History.BeginPreviousEdit(here, new StringTextSnapshot(text)), cancellationToken);
 	}
 
 	// A place that cannot be shown belongs to a file that is gone, so the places of that file go and the step tries the next place.
@@ -102,7 +102,7 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 	{
 		while (true)
 		{
-			NavigationLocation here = documents.ActiveView?.NavigationObserver?.CreateLocation() ?? new NavigationLocation(null, 0, default, null);
+			NavigationLocation here = documents.ActiveView?.NavigationObserver?.CaptureLocation() ?? new NavigationLocation(null, 0, default, null);
 
 			using NavigationStep? step = begin(here);
 

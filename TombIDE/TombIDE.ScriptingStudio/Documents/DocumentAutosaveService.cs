@@ -84,7 +84,7 @@ internal sealed class DocumentAutosaveService(
 		_autosaver = new DocumentAutosaver(
 			documents.Coordinator,
 			dispatcher,
-			new DocumentAutosaveOptions { SavesOnFocusLoss = true, IdleDelay = options.AutosaveDelay });
+			new DocumentAutosaveOptions { SaveOnFocusLoss = true, IdleDelay = options.AutosaveDelay });
 
 		_autosaver.Autosaved += HandleAutosaved;
 

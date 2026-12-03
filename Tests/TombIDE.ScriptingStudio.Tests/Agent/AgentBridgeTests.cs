@@ -65,7 +65,7 @@ public class AgentBridgeTests
 
 		public async Task<McpClient> ConnectAsync()
 		{
-			NamedPipeClientStream pipe = UserPipe.CreateClient(UserPipe.PipeName(PipePrefix, name));
+			NamedPipeClientStream pipe = UserPipeOperations.CreateClient(UserPipeOperations.PipeName(PipePrefix, name));
 
 			await pipe.ConnectAsync(5000);
 
@@ -274,7 +274,7 @@ public class AgentBridgeTests
 		StringAssert.Contains(File.ReadAllText(scriptPath), "English.txt");
 		Assert.IsFalse(File.ReadAllText(scriptPath).Contains("German.txt", StringComparison.Ordinal));
 
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(tab.DocumentUri));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(tab.DocumentUri));
 
 		await WpfTestHost.WaitUntilAsync(() => view.Editor.Text == "[Language]\r\nFile= 0,English.txt\r\n", "one undo step takes the change back");
 	});
@@ -728,7 +728,7 @@ public class AgentBridgeTests
 		await kit.SetAsync(AgentSettings.Enabled, false);
 		await WpfTestHost.WaitUntilAsync(() => !kit.Bridge.IsRunning, "the bridge is off");
 
-		using NamedPipeClientStream pipe = UserPipe.CreateClient(UserPipe.PipeName(PipePrefix, kit.Bridge.Name ?? "none"));
+		using NamedPipeClientStream pipe = UserPipeOperations.CreateClient(UserPipeOperations.PipeName(PipePrefix, kit.Bridge.Name ?? "none"));
 
 		await Assert.ThrowsExceptionAsync<TimeoutException>(() => pipe.ConnectAsync(300));
 	});

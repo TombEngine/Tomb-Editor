@@ -139,7 +139,7 @@ public class TrxModuleTests
 		Assert.IsTrue(script.Editor.Text.EndsWith("    ],\n}\n", StringComparison.Ordinal));
 		Assert.AreEqual(new LevelScriptStatus(true, true), await requests.GetLevelStatusAsync("Temple"));
 
-		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(script.DocumentUri!));
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(script.DocumentUri!));
 
 		Assert.AreEqual(GameFlow, script.Editor.Text);
 	});

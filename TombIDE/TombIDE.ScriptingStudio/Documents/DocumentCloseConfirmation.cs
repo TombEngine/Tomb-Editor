@@ -106,19 +106,19 @@ internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts, IFileDi
 	{
 		while (true)
 		{
-			DocumentSaveResult result = await session.SaveAsync(documentUri, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+			DocumentSessionSaveResult result = await session.SaveAsync(documentUri, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
 
 			if (result.Succeeded)
 				return true;
 
 			// A text the file cannot store: the user chooses between cancelling (the file stays as it is) and keeping the text in UTF-8 with a byte-order
 			// mark, which the build rejects until the character is removed (T47a).
-			if (result is { Outcome: DocumentSaveOutcome.Unencodable, Character: { } character, Encoding: { } encodingName })
+			if (result is { Outcome: DocumentSessionSaveOutcome.Unencodable, Character: { } character, Encoding: { } encodingName })
 			{
 				if (!await prompts.AskSaveAsUtf8Async(session.NameOf(documentUri), character, encodingName, cancellationToken).ConfigureAwait(true))
 					return false;
 
-				DocumentSaveResult converted = await session.SaveWithFormatAsync(documentUri, DocumentFormats.Utf8WithBom, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+				DocumentSessionSaveResult converted = await session.SaveWithFormatAsync(documentUri, DocumentFormats.Utf8WithBom, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
 
 				if (converted.Succeeded)
 					return true;
@@ -127,7 +127,7 @@ internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts, IFileDi
 			}
 
 			// The file changed under the text: a retry would meet the same change, so the user chooses what wins.
-			if (result is { Outcome: DocumentSaveOutcome.Conflict, ObservedStamp: { } observed })
+			if (result is { Outcome: DocumentSessionSaveOutcome.Conflict, ObservedStamp: { } observed })
 			{
 				switch (await prompts.AskSaveConflictAsync(session.NameOf(documentUri), cancellationToken).ConfigureAwait(true))
 				{
@@ -154,7 +154,7 @@ internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts, IFileDi
 					return true;
 
 				// The file changed once more, or the write failed: the conflict question comes again for a conflict, the retry question otherwise.
-				if (result.Outcome == DocumentSaveOutcome.Conflict)
+				if (result.Outcome == DocumentSessionSaveOutcome.Conflict)
 					continue;
 			}
 
@@ -180,7 +180,7 @@ internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts, IFileDi
 		if (destination is null)
 			return false;
 
-		DocumentSaveResult result = await session.SaveAsAsync(documentUri, destination, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+		DocumentSessionSaveResult result = await session.SaveAsAsync(documentUri, destination, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
 
 		if (result.Succeeded)
 			return true;

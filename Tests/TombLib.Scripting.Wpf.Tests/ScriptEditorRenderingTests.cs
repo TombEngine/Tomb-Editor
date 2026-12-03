@@ -33,7 +33,7 @@ public class ScriptEditorRenderingTests
 	}
 
 	private static void Publish(Mock<IDiagnosticsSource> source, DocumentUri uri, params Diagnostic[] diagnostics)
-		=> source.Raise(static diagnostics => diagnostics.DiagnosticsUpdated += null, source.Object, new DiagnosticsUpdatedEventArgs(uri, diagnostics, null));
+		=> source.Raise(static diagnostics => diagnostics.DiagnosticsChanged += null, source.Object, new DiagnosticsChangedEventArgs(uri, diagnostics, null));
 
 	private static ScriptEditorView CreateShownView(ScriptEditorFixture fixture, LanguageFeatures features)
 	{

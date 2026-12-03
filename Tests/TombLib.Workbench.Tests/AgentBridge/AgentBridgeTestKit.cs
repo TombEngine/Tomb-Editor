@@ -55,11 +55,11 @@ internal sealed class AgentBridgeTestKit : IAsyncDisposable
 
     public Dictionary<string, int> Runs { get; } = [];
 
-    public string PipeName => UserPipe.PipeName(PipePrefix, Name);
+    public string PipeName => UserPipeOperations.PipeName(PipePrefix, Name);
 
     public async Task<McpClient> ConnectAsync()
     {
-        NamedPipeClientStream pipe = UserPipe.CreateClient(PipeName);
+        NamedPipeClientStream pipe = UserPipeOperations.CreateClient(PipeName);
 
         await pipe.ConnectAsync(5000);
 

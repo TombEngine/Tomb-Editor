@@ -121,7 +121,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		// The tree reloads the folders that its own operations change.
 		_follow = Source.Follow(operations.Service);
 
-		var policy = new FileTreePolicy(operations.Service, Source) { ConfirmMove = (request, cancellationToken) => operations.ConfirmMoveAsync(request.SourcePaths, cancellationToken) };
+		var policy = new FileTreePolicy(operations.Service, Source) { ConfirmMoveAsync = (request, cancellationToken) => operations.ConfirmMoveAsync(request.SourcePaths, cancellationToken) };
 		var editPolicy = new ExplorerEditPolicy(policy, operations);
 
 		Controller = new TreeListController<FileTreeItem, string>(
@@ -487,8 +487,8 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	{
 		// A paste of a cut moves, and the library asks the move question of a drag only (T33): the files the engine needs are confirmed here, for a cut of this
 		// explorer and for a cut of another application alike.
-		if (_systemClipboard is { } system && await system.GetAsync(CancellationToken.None).ConfigureAwait(true) is { IsCut: true, Paths.Count: > 0 } cut
-			&& !await _operations.ConfirmMoveAsync(cut.Paths, CancellationToken.None).ConfigureAwait(true))
+		if (_systemClipboard is { } system && await system.GetAsync(CancellationToken.None).ConfigureAwait(true) is { IsCut: true, FilePaths.Count: > 0 } cut
+			&& !await _operations.ConfirmMoveAsync(cut.FilePaths, CancellationToken.None).ConfigureAwait(true))
 		{
 			return;
 		}
@@ -501,11 +501,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		if (!await _operations.ReportAsync(result).ConfigureAwait(true))
 			return;
 
-		if (result.ResultPaths.Count > 0)
+		if (result.CreatedPaths.Count > 0)
 		{
-			_ = await RevealAsync(result.ResultPaths[0]).ConfigureAwait(true);
+			_ = await RevealAsync(result.CreatedPaths[0]).ConfigureAwait(true);
 
-			Controller.SelectKeys(result.ResultPaths);
+			Controller.SelectKeys(result.CreatedPaths);
 		}
 	}
 

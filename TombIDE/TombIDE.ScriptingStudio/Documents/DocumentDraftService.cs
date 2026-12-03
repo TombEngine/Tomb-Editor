@@ -135,7 +135,7 @@ internal sealed class DocumentDraftService(
 	}
 
 	private string GetFolder()
-		=> WorkspaceStateStore.CreateInUserData(source.ProjectRoot, options.DraftsFolder, documents.Identity.FileDefault).StateFolderPath;
+		=> WorkspaceStateStore.CreateInUserData(source.ProjectRoot, options.DraftsFolder, documents.Identity.DefaultPathComparison).StateFolderPath;
 
 	private async Task RestoreAsync(DocumentDraftStore store, DocumentDraftSynchronizer synchronizer, CancellationToken cancellationToken)
 	{
@@ -272,7 +272,7 @@ internal sealed class DocumentDraftService(
 				continue;
 
 			int restoring = members.FindIndex(member => IsSameSpelling(drafts[member].DocumentUri, target));
-			int chosen = restoring >= 0 ? members[restoring] : members.MaxBy(member => drafts[member].SavedAt);
+			int chosen = restoring >= 0 ? members[restoring] : members.MaxBy(member => drafts[member].WrittenAt);
 
 			foreach (int index in members.Where(member => member != chosen))
 			{

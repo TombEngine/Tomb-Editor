@@ -280,7 +280,7 @@ public sealed class ProjectCreator : IProjectCreator
 
 		string launcher = Path.Combine(plan.Root, "PLAY.exe");
 
-		IconImageSet icon = IconFileCodec.Decode(File.ReadAllBytes(Path.Combine(_resources.TemplatesDirectory, plan.Engine.Install.LauncherIcon)));
+		IconImageSet icon = IcoCodec.Decode(File.ReadAllBytes(Path.Combine(_resources.TemplatesDirectory, plan.Engine.Install.LauncherIcon)));
 
 		// The launcher is published with its icon already in it, so there is no moment when it is a launcher without one.
 		LauncherFile.Publish(launcher, _resources.LauncherFile, icon);

@@ -177,11 +177,11 @@ public class ScriptEditorFindBarTests
 
 		view.Editor.CaretOffset = 0;
 
-		Assert.IsTrue(view.FindBar.HandlesEditorKeys, "the bar routes Ctrl+F, Ctrl+H and F3 until the application owns them");
+		Assert.IsTrue(view.FindBar.HandleEditorKeys, "the bar routes Ctrl+F, Ctrl+H and F3 until the application owns them");
 		Assert.IsTrue(EditorInput.Press(view.Editor, Key.F3));
 		Assert.AreEqual((16, 3), Selection(view));
 
-		view.FindBar.HandlesEditorKeys = false;
+		view.FindBar.HandleEditorKeys = false;
 
 		Assert.IsFalse(EditorInput.Press(view.Editor, Key.F3), "the application owns the key now");
 		Assert.AreEqual((16, 3), Selection(view));

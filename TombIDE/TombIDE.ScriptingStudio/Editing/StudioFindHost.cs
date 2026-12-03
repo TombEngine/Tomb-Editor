@@ -23,7 +23,7 @@ internal sealed class StudioFindHost(ScriptEditorView view, FindScopeService sco
 		=> view.GetBlockAt(offset);
 
 	/// <inheritdoc/>
-	public Task<bool> StepAsync(FindScopeKind kind, FindBarState state, bool forward)
+	public Task<bool> TryContinueInOtherDocumentAsync(FindScopeKind kind, FindBarState state, bool forward)
 		=> scopes.StepAsync(view, kind, state, forward);
 
 	/// <inheritdoc/>

@@ -75,7 +75,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         CancellationToken cancellationToken = default)
     {
         return ShowCoreAsync(
-            (owner, options) => MessageBoxWindow.ShowAsync(owner, message, caption, buttons, icon, defaultButton, options),
+            (owner, options) => MessageBoxPresenter.ShowAsync(owner, message, caption, buttons, icon, defaultButton, options),
             cancellationToken);
     }
 
@@ -88,7 +88,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         CancellationToken cancellationToken = default)
         where TOutcome : struct
     {
-        return ShowCoreAsync((owner, options) => MessageBoxWindow.ShowAsync(owner, message, caption, icon, buttons, options), cancellationToken);
+        return ShowCoreAsync((owner, options) => MessageBoxPresenter.ShowAsync(owner, message, caption, icon, buttons, options), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -99,7 +99,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         MessageBoxIcon icon = MessageBoxIcon.Question,
         CancellationToken cancellationToken = default)
     {
-        return ShowCoreAsync((owner, options) => MessageBoxWindow.PromptAsync(owner, message, caption, icon, prompt, options), cancellationToken);
+        return ShowCoreAsync((owner, options) => MessageBoxPresenter.PromptAsync(owner, message, caption, icon, prompt, options), cancellationToken);
     }
 
     // A thread that owns no dispatcher must not get one made for it: Dispatcher.CurrentDispatcher would create a dispatcher that nothing
@@ -110,7 +110,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
             ?? Dispatcher.FromThread(Thread.CurrentThread)
             ?? throw new InvalidOperationException("A message box needs the dispatcher of the UI thread: create the WPF Application first, or give the service the dispatcher in its options.");
 
-    private async Task<T> ShowCoreAsync<T>(Func<Window?, MessageBoxWindowOptions, Task<T>> show, CancellationToken cancellationToken)
+    private async Task<T> ShowCoreAsync<T>(Func<Window?, MessageBoxPresentationOptions, Task<T>> show, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -140,8 +140,8 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
             application.Resources[MessageBoxResourceKeys.MessageBoxContentInputStyle] = new Style(typeof(TextBox), textBox);
     }
 
-    private MessageBoxWindowOptions CreateOptions(Window? owner, CancellationCloser closer)
-        => MessageBoxWindow.DefaultOptions with
+    private MessageBoxPresentationOptions CreateOptions(Window? owner, CancellationCloser closer)
+        => MessageBoxPresenter.DefaultOptions with
         {
             Labels = Labels,
 
@@ -151,7 +151,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
                 Presentation = closer.IsCancelable ? ModalPresentationMode.Window : _options.Presentation,
 
                 OwnerHandle = owner is null ? _options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle : 0,
-                WindowStyleOverrideKey = Application.Current?.TryFindResource(WindowStyleKey) is Style ? WindowStyleKey : null
+                WindowStyleKey = Application.Current?.TryFindResource(WindowStyleKey) is Style ? WindowStyleKey : null
             },
 
             QuestionIconOverride = IconSources.Load(QuestionIcon),

@@ -126,7 +126,7 @@ public sealed class WorkbenchSurfaceEmitter
     {
         AutomationProperties.SetName(button, command.Title);
         AutomationProperties.SetAcceleratorKey(button, command.ShortcutText);
-        AutomationProperties.SetHelpText(button, command.IsEnabled ? string.Empty : command.DisabledReason ?? string.Empty);
+        AutomationProperties.SetHelpText(button, command.IsEnabled ? string.Empty : command.UnavailableReason ?? string.Empty);
     }
 
     /// <summary>Writes a tray with one toolbar per name, in order, as the editors lay out their toolbars.</summary>
@@ -151,7 +151,7 @@ public sealed class WorkbenchSurfaceEmitter
     // A command with a label shows its icon and the text side by side, as the build button of the WinForms toolbar does; the others show the icon only.
     private object? CreateToolbarContent(SurfaceCommand command)
     {
-        if (!_toolbarLabels.TryGetValue(command.CommandId, out string? labelKey) || command.IconId is not { } iconKey || _icons.Create(iconKey) is not { } icon)
+        if (!_toolbarLabels.TryGetValue(command.CommandId, out string? labelKey) || command.IconKey is not { } iconKey || _icons.Create(iconKey) is not { } icon)
             return null;
 
         // The text takes the foreground of its button, so it dims with the button when the command is disabled, and it is bound to the string table, so a language switch changes it.

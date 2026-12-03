@@ -49,8 +49,8 @@ internal sealed class FindWidgetState : IDisposable
 	/// </summary>
 	public void Load()
 	{
-		SearchHistory.Load(_settings.Get(FindWidgetSettings.SearchHistory));
-		ReplaceHistory.Load(_settings.Get(FindWidgetSettings.ReplaceHistory));
+		SearchHistory.Restore(_settings.Get(FindWidgetSettings.SearchHistory));
+		ReplaceHistory.Restore(_settings.Get(FindWidgetSettings.ReplaceHistory));
 
 		double width = _settings.Get(FindWidgetSettings.Width);
 
@@ -80,7 +80,7 @@ internal sealed class FindWidgetState : IDisposable
 	{
 		ArgumentNullException.ThrowIfNull(bar);
 
-		bar.SearchHistory = SearchHistory;
+		bar.FindHistory = SearchHistory;
 		bar.ReplaceHistory = ReplaceHistory;
 		bar.RequestedWidth = RequestedWidth;
 		bar.ResizeCompleted += HandleResizeCompleted;

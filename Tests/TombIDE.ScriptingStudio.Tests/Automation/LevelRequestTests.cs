@@ -49,7 +49,7 @@ public class LevelRequestTests
 		Assert.AreEqual(new LevelScriptStatus(true, true), await requests.GetLevelStatusAsync("Temple"));
 
 		// One undo step brings the open script back (the file keeps the registered text until the user saves).
-		await documents.Undo.UndoAsync(documents.Undo.GetHistory(scriptView.DocumentUri!));
+		await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(scriptView.DocumentUri!));
 
 		Assert.AreEqual(Script, scriptView.Editor.Text);
 	});

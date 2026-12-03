@@ -227,7 +227,7 @@ public class StatusBarTests
 		var signature = new SignatureInformation(
 			"Level= Name, Data, Mode",
 			activeParameter: SignatureActiveParameterSelection.At(1),
-			parameters: [new ParameterInformation("Name"), new ParameterInformation("Data"), new ParameterInformation("Mode", range: new Nickelony.CodeKit.Text.TextRange(19, 4))]);
+			parameters: [new ParameterInformation("Name"), new ParameterInformation("Data"), new ParameterInformation("Mode", labelRange: new Nickelony.CodeKit.Text.TextRange(19, 4))]);
 
 		ArgumentHint hint = ArgumentHint.From(new SignatureHelpInformation([signature]))!;
 

@@ -1,4 +1,4 @@
-using Nickelony.CodeKit.Themes;
+using Nickelony.CodeKit.ColorThemes;
 using System.Diagnostics.CodeAnalysis;
 
 namespace TombLib.Scripting.Wpf.Theming;

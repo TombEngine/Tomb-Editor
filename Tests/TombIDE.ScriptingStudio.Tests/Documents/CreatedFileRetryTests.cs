@@ -32,7 +32,7 @@ public class CreatedFileRetryTests
 		Assert.IsTrue(documents.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot));
 
 		// The first commit found the store held by a file operation; before the retry the other process writes into the file.
-		var first = new DocumentCommitResult(DocumentCommitOutcome.OperationInProgress, snapshot.Identity, snapshot, null, null);
+		var first = new DocumentSaveResult(DocumentSaveOutcome.OperationInProgress, snapshot.Identity, snapshot, null, null);
 		Task<bool> again = documents.CommitCreatedFileAgainAsync(uri, first);
 
 		File.WriteAllText(path, "written by another process");

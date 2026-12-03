@@ -325,7 +325,7 @@ public class DialogServiceTests
     // The application of a unit test has no windows to search, so the resolver answers for one view model.
     private sealed class FixedOwnerResolver(INotifyPropertyChanged viewModel, Window window) : IDialogOwnerResolver<Window>
     {
-        public Window? Find(INotifyPropertyChanged candidate)
+        public Window? Resolve(INotifyPropertyChanged candidate)
             => ReferenceEquals(candidate, viewModel) ? window : null;
     }
 }
