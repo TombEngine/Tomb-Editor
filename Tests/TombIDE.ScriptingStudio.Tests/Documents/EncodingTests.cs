@@ -35,7 +35,7 @@ public class EncodingTests
 		=> (await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(path))!;
 
 	private static void InsertAtStart(EditorTab tab, string text)
-		=> DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, text);
+		=> DocumentSession.GetView(tab)!.Editor.Document.Insert(0, text);
 
 	private static byte[] Prefixed(byte[] prefix, byte[] original)
 		=> [.. prefix, .. original];
@@ -57,7 +57,7 @@ public class EncodingTests
 		Assert.AreEqual(TextEncoding.Windows1252, format.Encoding);
 		Assert.IsFalse(format.HasBom);
 		Assert.AreEqual(LineTerminatorStyle.CrLf, format.LineTerminatorStyle);
-		Assert.AreEqual("caf\u00E9 \u00FC \u20AC\r\nok\r\n", DocumentSession.ViewOf(tab)!.Editor.Text, "The letters are not destroyed on open, as the old studio did.");
+		Assert.AreEqual("caf\u00E9 \u00FC \u20AC\r\nok\r\n", DocumentSession.GetView(tab)!.Editor.Text, "The letters are not destroyed on open, as the old studio did.");
 
 		// Saved unchanged, nothing is written; saved after an edit, only the edit differs: every accented byte is kept as it was.
 		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
@@ -84,8 +84,8 @@ public class EncodingTests
 		EditorTab withBom = await OpenAsync(studio, PathIn(studio, "Bom.txt"));
 		EditorTab plain = await OpenAsync(studio, PathIn(studio, "Plain.txt"));
 
-		Assert.AreEqual("caf\u00E9\r\n", DocumentSession.ViewOf(withBom)!.Editor.Text);
-		Assert.AreEqual("caf\u00E9\r\n", DocumentSession.ViewOf(plain)!.Editor.Text);
+		Assert.AreEqual("caf\u00E9\r\n", DocumentSession.GetView(withBom)!.Editor.Text);
+		Assert.AreEqual("caf\u00E9\r\n", DocumentSession.GetView(plain)!.Editor.Text);
 
 		InsertAtStart(withBom, "x");
 		InsertAtStart(plain, "x");
@@ -216,7 +216,7 @@ public class EncodingTests
 		await File.WriteAllBytesAsync(path, [0x61, 0x0D, 0x0A]);
 
 		EditorTab tab = await OpenAsync(studio, path);
-		var view = DocumentSession.ViewOf(tab)!;
+		var view = DocumentSession.GetView(tab)!;
 
 		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat before));
 		Assert.AreEqual(TextEncoding.Windows1252, before.Encoding);
@@ -243,7 +243,7 @@ public class EncodingTests
 
 		Assert.IsTrue(studio.Services.GetRequiredService<DocumentEncodingService>().TryGetFormat(tab.DocumentUri, out TextFileFormat format));
 		Assert.AreEqual(TextEncoding.Utf8, format.Encoding, "Strict UTF-8 still comes first for a file that is not plain ASCII.");
-		Assert.AreEqual("caf\u00E9" + "\r\n", DocumentSession.ViewOf(tab)!.Editor.Text);
+		Assert.AreEqual("caf\u00E9" + "\r\n", DocumentSession.GetView(tab)!.Editor.Text);
 	});
 
 	[TestMethod]
@@ -290,7 +290,7 @@ public class EncodingTests
 
 		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat format));
 		Assert.AreEqual(TextEncoding.FromCodePage(1251), format.Encoding);
-		Assert.IsTrue(DocumentSession.ViewOf(tab)!.Editor.Text.StartsWith("caf\u0439", StringComparison.Ordinal), DocumentSession.ViewOf(tab)!.Editor.Text);
+		Assert.IsTrue(DocumentSession.GetView(tab)!.Editor.Text.StartsWith("caf\u0439", StringComparison.Ordinal), DocumentSession.GetView(tab)!.Editor.Text);
 		CollectionAssert.AreEqual(s_accented, File.ReadAllBytes(PathIn(studio, "Accents.txt")), "Reopening writes nothing.");
 	});
 

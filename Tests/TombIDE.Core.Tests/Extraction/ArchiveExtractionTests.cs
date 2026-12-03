@@ -270,7 +270,7 @@ public class ArchiveExtractionTests
 	}
 
 	[TestMethod]
-	public void ConfinedPathAcceptsATargetThatIsTheRootOfADrive()
+	public void ConfinedPathResolverAcceptsATargetThatIsTheRootOfADrive()
 	{
 		// Nothing is written: the root of the drive of the temp folder is only a string here.
 		string driveRoot = Path.GetPathRoot(Path.GetFullPath(Root)) ?? string.Empty;
@@ -281,7 +281,7 @@ public class ArchiveExtractionTests
 	}
 
 	[TestMethod]
-	public void ConfinedPathConfinesATargetOnAShare()
+	public void ConfinedPathResolverConfinesATargetOnAShare()
 	{
 		const string target = @"\\server\share\target";
 
@@ -294,7 +294,7 @@ public class ArchiveExtractionTests
 	}
 
 	[TestMethod]
-	public void ConfinedPathAcceptsATargetThatIsTheRootOfAShare()
+	public void ConfinedPathResolverAcceptsATargetThatIsTheRootOfAShare()
 	{
 		Assert.AreEqual(@"\\server\share\Engine\game.exe", ConfinedPathResolver.Resolve(@"\\server\share\", "Engine/game.exe"));
 		Assert.AreEqual(@"\\server\share\Engine\game.exe", ConfinedPathResolver.Resolve(@"\\server\share", "Engine/game.exe"));
@@ -310,7 +310,7 @@ public class ArchiveExtractionTests
 	[DataRow("c:/abs.txt")]
 	[DataRow(@"\\server\share\x.txt")]
 	[DataRow("//server/share/x.txt")]
-	public void ConfinedPathRejectsEveryRootedEntryWhateverTheTargetIs(string entry)
+	public void ConfinedPathResolverRejectsEveryRootedEntryWhateverTheTargetIs(string entry)
 	{
 		string driveRoot = Path.GetPathRoot(Path.GetFullPath(Root)) ?? string.Empty;
 

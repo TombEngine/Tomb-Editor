@@ -376,7 +376,7 @@ public class ScriptCatalogViewTests
 
 		Assert.IsTrue(activations.Any(tab => tab is not null && !ReferenceEquals(tab, code)), "The reference tab was active at some point: the correction below was needed, not skipped because nothing happened.");
 
-		Assert.AreSame(code, documents.Layout.ActiveTab, "The table opens beside the code and the focus stays in the code: " + (documents.Layout.ActiveTab is { } t ? DocumentSession.TitleOf(t) : "none") + " vs " + DocumentSession.TitleOf(code));
+		Assert.AreSame(code, documents.Layout.ActiveTab, "The table opens beside the code and the focus stays in the code: " + (documents.Layout.ActiveTab is { } t ? DocumentSession.GetTitle(t) : "none") + " vs " + DocumentSession.GetTitle(code));
 		Assert.IsNotNull(documents.ActiveView, "The status bar and the Edit menu still have an editor.");
 
 		var content = (ReferenceTabContent)group.ReferenceGroup!.Tabs[0].Tag!;
@@ -705,7 +705,7 @@ public class ScriptCatalogViewTests
 		var descriptions = studio.Services.GetRequiredService<ReferenceDescriptionService>();
 		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
-		var view = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		var view = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		Assert.IsTrue(commands.CanRun(StudioCommandIds.EditLookUpInCatalog), "A language with a hover provider offers the lookup.");
 

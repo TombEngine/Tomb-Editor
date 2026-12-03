@@ -74,12 +74,12 @@ internal sealed class FileCommands(
 	}
 
 	private void HandleChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged();
+		=> host.RaiseCommandStateChanged();
 
 	private void HandleDocumentChanged(object? sender, AttachedDocumentChangedEventArgs e)
 	{
-		host.RaiseStateChanged(StudioCommandIds.FileSave);
-		host.RaiseStateChanged(StudioCommandIds.FileSaveAll);
+		host.RaiseCommandStateChanged(StudioCommandIds.FileSave);
+		host.RaiseCommandStateChanged(StudioCommandIds.FileSaveAll);
 	}
 
 	private IEnumerable<CommandDescriptor> CreateCommands()

@@ -223,7 +223,7 @@ public class BuildTests
 
 		// A real user save builds, once.
 		DocumentUri uri = documents.Layout.Groups.SelectMany(static group => group.Tabs).First().DocumentUri;
-		var view = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		var view = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		view.Editor.Document.Insert(0, "; touched\r\n");
 

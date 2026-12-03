@@ -78,7 +78,7 @@ public class ScriptEditorBindingTests
 		await using ScriptEditorUndoTests.StoreHost host = new();
 
 		DocumentSnapshot snapshot = await OpenFileAsync(host, folder.Write("script.txt", "first"));
-		using ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { DocumentIdentity = new() });
+		using ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { IdentityPolicy = new() });
 
 		DocumentViewCoordinatorOpenResult result = await view.OpenAsync(host.Coordinator, snapshot.DocumentUri, LanguageFeatures.None);
 
@@ -142,7 +142,7 @@ public class ScriptEditorBindingTests
 		List<DocumentUri> asked = [];
 		Mock<ICompletionProvider> provider = CreateCompletionProvider(asked);
 		DocumentSnapshot snapshot = await OpenFileAsync(host, folder.Write("old.txt", "first"));
-		using ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { DocumentIdentity = new() });
+		using ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { IdentityPolicy = new() });
 
 		await view.OpenAsync(host.Coordinator, snapshot.DocumentUri, new LanguageFeatures { Completion = provider.Object });
 
@@ -178,7 +178,7 @@ public class ScriptEditorBindingTests
 		await using ScriptEditorUndoTests.StoreHost host = new();
 
 		DocumentSnapshot snapshot = await OpenFileAsync(host, folder.Write("old.txt", "first"));
-		ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { DocumentIdentity = new() });
+		ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { IdentityPolicy = new() });
 
 		await view.OpenAsync(host.Coordinator, snapshot.DocumentUri, LanguageFeatures.None);
 
@@ -204,7 +204,7 @@ public class ScriptEditorBindingTests
 		ScriptEditorUndoTests.StoreHost host = new();
 
 		DocumentSnapshot snapshot = await OpenFileAsync(host, folder.Write("old.txt", "first"));
-		ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { DocumentIdentity = new() });
+		ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { IdentityPolicy = new() });
 
 		await view.OpenAsync(host.Coordinator, snapshot.DocumentUri, LanguageFeatures.None);
 		await host.DisposeAsync();
@@ -221,7 +221,7 @@ public class ScriptEditorBindingTests
 		await using ScriptEditorUndoTests.StoreHost host = new();
 
 		DocumentSnapshot snapshot = await OpenFileAsync(host, folder.Write("script.txt", "first"));
-		using ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { DocumentIdentity = new() });
+		using ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { IdentityPolicy = new() });
 
 		view.Attach(snapshot.DocumentUri, LanguageFeatures.None);
 

@@ -100,7 +100,7 @@ public class DisposalFlushTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed just before the end ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed just before the end ");
 
 		// The disposal comes before the pause of the typing is over, and the draft is still written.
 		string root = await studio.CrashAsync();

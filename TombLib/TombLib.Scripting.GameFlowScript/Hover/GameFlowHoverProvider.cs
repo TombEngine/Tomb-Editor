@@ -29,7 +29,7 @@ public sealed class GameFlowHoverProvider : IHoverProvider
 	/// <returns>The hover information, or <c>null</c> when the hovered word is not a known definition.</returns>
 	public HoverInformation? GetHoverInfo(HoverRequest request)
 	{
-		string? hoveredWord = GetWordFromOffset(request.DocumentText, request.HoveredOffset);
+		string? hoveredWord = GetWordAt(request.DocumentText, request.HoveredOffset);
 
 		if (string.IsNullOrWhiteSpace(hoveredWord))
 			return null;
@@ -71,7 +71,7 @@ public sealed class GameFlowHoverProvider : IHoverProvider
 	// definition catalogs only contain identifier-like symbols. Probes on whitespace or
 	// punctuation resolve to the adjacent identifier or no word, instead of forming a
 	// punctuation-only run.
-	private static string? GetWordFromOffset(string documentText, int offset)
+	private static string? GetWordAt(string documentText, int offset)
 	{
 		if (offset < 0 || offset > documentText.Length)
 			return null;

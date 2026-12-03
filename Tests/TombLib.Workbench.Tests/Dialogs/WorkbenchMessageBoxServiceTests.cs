@@ -200,7 +200,7 @@ public class WorkbenchMessageBoxServiceTests
                 WpfTestHost.Await(service.ShowAsync("Hello"));
 
                 Assert.AreSame(host, owner);
-                Assert.AreSame(Application.Current.FindResource(WorkbenchMessageBoxService.WindowStyleKey), style, "The box takes the DarkUI window style, not the system frame.");
+                Assert.AreSame(Application.Current.FindResource(WorkbenchMessageBoxService.WindowStyleResourceKey), style, "The box takes the DarkUI window style, not the system frame.");
                 Assert.AreEqual(((SolidColorBrush)expected!).Color, ((SolidColorBrush)background!).Color);
                 Assert.AreSame(Application.Current.FindResource(typeof(Button)), buttonStyle, "The buttons of the box take the implicit DarkUI button style.");
             }

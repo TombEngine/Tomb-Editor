@@ -31,7 +31,7 @@ public class DraftTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, text);
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, text);
 
 		return tab;
 	}
@@ -88,10 +88,10 @@ public class DraftTests
 		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root, configure: services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var documents = second.Services.GetRequiredService<DocumentSession>();
-		EditorTab notes = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Notes.txt");
+		EditorTab notes = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Notes.txt");
 
 		Assert.IsTrue(documents.IsModified(notes.DocumentUri), "The draft opens as unsaved text.");
-		Assert.AreEqual("typed before the crash " + Original, DocumentSession.ViewOf(notes)!.Editor.Text);
+		Assert.AreEqual("typed before the crash " + Original, DocumentSession.GetView(notes)!.Editor.Text);
 		Assert.AreEqual(Original, File.ReadAllText(Path.Combine(root, "Notes.txt")), "Restoring writes no file.");
 		Assert.AreEqual(0, messages.Questions.Count);
 	});
@@ -107,7 +107,7 @@ public class DraftTests
 
 		EditorTab opened = (await firstDocuments.OpenAsync(path))!;
 
-		var view = DocumentSession.ViewOf(opened)!;
+		var view = DocumentSession.GetView(opened)!;
 
 		view.Editor.Document.Insert(view.Editor.Document.TextLength, "é");
 
@@ -118,7 +118,7 @@ public class DraftTests
 		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
 
 		var documents = second.Services.GetRequiredService<DocumentSession>();
-		EditorTab english = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+		EditorTab english = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Script.txt");
 
 		Assert.IsTrue(documents.IsModified(english.DocumentUri), "The draft opens as unsaved text.");
 		Assert.IsTrue((await documents.SaveAsync(english.DocumentUri)).Succeeded);
@@ -149,7 +149,7 @@ public class DraftTests
 
 		var documents = second.Services.GetRequiredService<DocumentSession>();
 
-		Assert.IsTrue(documents.Layout.Groups.SelectMany(static group => group.Tabs).Any(static tab => DocumentSession.TitleOf(tab) == "Notes.txt"));
+		Assert.IsTrue(documents.Layout.Groups.SelectMany(static group => group.Tabs).Any(static tab => DocumentSession.GetTitle(tab) == "Notes.txt"));
 		Assert.AreEqual(1, documents.GetModifiedDocuments().Count);
 	});
 
@@ -199,7 +199,7 @@ public class DraftTests
 		// Text the user did not decide about (a stop that came without the question) keeps its draft.
 		var documents = first.Services.GetRequiredService<DocumentSession>();
 
-		DocumentSession.ViewOf(documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Notes.txt"))!.Editor.Document.Insert(0, "undecided ");
+		DocumentSession.GetView(documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Notes.txt"))!.Editor.Document.Insert(0, "undecided ");
 
 		string root = await first.StopAsync();
 
@@ -235,8 +235,8 @@ public class DraftTests
 		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root, configure: services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var documents = second.Services.GetRequiredService<DocumentSession>();
-		EditorTab notes = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Notes.txt");
-		var view = DocumentSession.ViewOf(notes)!;
+		EditorTab notes = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Notes.txt");
+		var view = DocumentSession.GetView(notes)!;
 
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the question about the restored draft");
 		StringAssert.Contains(messages.Questions[0].Message, "Notes.txt");
@@ -325,7 +325,7 @@ public class DraftTests
 
 		await WpfTestHost.WaitUntilAsync(() => autosave.IsRunning, "the autosaver starts when the setting turns on");
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "second ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "second ");
 
 		await WpfTestHost.WaitUntilAsync(() => File.ReadAllText(notesPath).StartsWith("second first ", StringComparison.Ordinal), "the autosaver writes the file");
 		await WpfTestHost.WaitUntilAsync(() => saved.Count > 0, "the save is announced");
@@ -354,7 +354,7 @@ public class DraftTests
 
 		await File.WriteAllTextAsync(notesPath, "another program wrote this\r\n");
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "mine ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "mine ");
 
 		// The autosaver ran its pass over the document and left it (the pass is the signal, not a delay).
 		var autosave = studio.Services.GetRequiredService<DocumentAutosaveService>();

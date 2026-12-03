@@ -59,7 +59,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 			// script folder, or leads out of it through a link, stays as it was named: the reading of the commands refuses it before it gets here, and the apply refuses it again.
 			ProposedDocument proposal = AgentCommands.TryGetScriptDocument(workspace.ScriptFolder, named.DocumentUri, out DocumentUri? document, out _) ? named with { DocumentUri = document } : named;
 			// The library groups the edits by the path that the agent named, so two spellings of one file come as two documents that are one here, and the same edit would land twice.
-			if (proposals.Any(other => documents.Identity.Comparer.Equals(other.Proposal.DocumentUri, proposal.DocumentUri)))
+			if (proposals.Any(other => documents.IdentityPolicy.Comparer.Equals(other.Proposal.DocumentUri, proposal.DocumentUri)))
 				throw Refuse("~TombIDE.Agent.Review.DocumentNamedTwice", proposal.DocumentUri);
 
 			string oldText = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
@@ -204,7 +204,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 			if (!AgentCommands.TryGetScriptDocument(workspace.ScriptFolder, change.DocumentUri, out DocumentUri? document, out string? openPath) || !File.Exists(openPath))
 				throw Refuse("~TombIDE.Agent.Review.DocumentNotOpened", change.DocumentUri);
 
-			if (!documents.Identity.Comparer.Equals(document, change.DocumentUri))
+			if (!documents.IdentityPolicy.Comparer.Equals(document, change.DocumentUri))
 				throw Refuse("~TombIDE.Agent.Review.DocumentChanged", change.DocumentUri);
 
 			bool wasOpen = documents.Layout.FindTab(change.DocumentUri) is not null;

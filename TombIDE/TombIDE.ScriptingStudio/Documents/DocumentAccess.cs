@@ -63,7 +63,7 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 	{
 		dispatcher.VerifyAccess();
 
-		return _session is { } session && session.Views.Any(view => view.DocumentUri is { } viewUri && session.Identity.Comparer.Equals(viewUri, documentUri));
+		return _session is { } session && session.Views.Any(view => view.DocumentUri is { } viewUri && session.IdentityPolicy.Comparer.Equals(viewUri, documentUri));
 	}
 
 	/// <summary>
@@ -131,7 +131,7 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 
 		var documentUri = DocumentUri.FromLocalPath(fullPath);
 
-		if (session.IsModified(documentUri) && session.Views.FirstOrDefault(view => view.DocumentUri is { } viewUri && session.Identity.Comparer.Equals(viewUri, documentUri)) is { } modified)
+		if (session.IsModified(documentUri) && session.Views.FirstOrDefault(view => view.DocumentUri is { } viewUri && session.IdentityPolicy.Comparer.Equals(viewUri, documentUri)) is { } modified)
 			return modified.Editor.Document.Text;
 
 		return session.Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) ? snapshot.Content : null;

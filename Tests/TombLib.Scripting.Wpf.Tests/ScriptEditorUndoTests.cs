@@ -66,7 +66,7 @@ public class ScriptEditorUndoTests
 
 		public async Task<ScriptEditorView> OpenAsync(ScriptEditorFixture fixture, DocumentUri uri, LanguageFeatures? features = null)
 		{
-			ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { DocumentIdentity = new(), ApplyEditAsync = ApplyAsync });
+			ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { IdentityPolicy = new(), ApplyEditAsync = ApplyAsync });
 
 			DocumentViewCoordinatorOpenResult attached = await view.OpenAsync(Coordinator, uri, features ?? LanguageFeatures.None);
 

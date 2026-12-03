@@ -206,8 +206,8 @@ public class SavePassTests
 		_ = documents.Layout.MoveToNewGroup(first, original, EditorSplitDirection.Right);
 
 		EditorTab second = (await documents.OpenAsync(path, original))!;
-		ScriptEditorView firstView = DocumentSession.ViewOf(first)!;
-		ScriptEditorView secondView = DocumentSession.ViewOf(second)!;
+		ScriptEditorView firstView = DocumentSession.GetView(first)!;
+		ScriptEditorView secondView = DocumentSession.GetView(second)!;
 
 		Assert.AreNotSame(firstView, secondView, "The file has two editors.");
 

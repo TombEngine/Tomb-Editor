@@ -28,7 +28,7 @@ public class DocumentAccessTests
 
 		Assert.AreEqual(File.ReadAllText(script), access.TryGetOpenText(DocumentUri.FromLocalPath(script)), "A clean document reads as its file.");
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 
 		Assert.IsTrue(access.TryGetOpenText(DocumentUri.FromLocalPath(script))!.StartsWith("typed ", StringComparison.Ordinal), "The unsaved text of the editor, before it reaches the store.");
 		Assert.IsNull(access.TryGetOpenText(DocumentUri.FromLocalPath(notes)));
@@ -49,8 +49,8 @@ public class DocumentAccessTests
 		var a = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "A.txt"));
 		var b = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "B.txt"));
 
-		DocumentSession.ViewOf(a)!.Editor.Document.Insert(0, "1 ");
-		DocumentSession.ViewOf(b)!.Editor.Document.Insert(0, "2 ");
+		DocumentSession.GetView(a)!.Editor.Document.Insert(0, "1 ");
+		DocumentSession.GetView(b)!.Editor.Document.Insert(0, "2 ");
 
 		// Each file answers its own text: the lookup found the view of the path, not a dictionary of every modified document.
 		Assert.IsTrue(access.TryGetOpenText(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "A.txt")))!.StartsWith("1 ", StringComparison.Ordinal));
@@ -66,7 +66,7 @@ public class DocumentAccessTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
 
-		DocumentSession.ViewOf(await documents.OpenAsync(script))!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(await documents.OpenAsync(script))!.Editor.Document.Insert(0, "typed ");
 
 		var snapshot = await Task.Run(() => access.GetSnapshotAsync(script));
 

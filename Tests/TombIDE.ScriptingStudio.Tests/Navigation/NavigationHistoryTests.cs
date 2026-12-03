@@ -55,14 +55,14 @@ public class NavigationHistoryTests
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.NavigationBack));
 
-		Assert.AreEqual("Script.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 		Assert.AreEqual(20, documents.ActiveView!.Editor.TextArea.Caret.Line);
 		Assert.IsTrue(commands.CanRun(StudioCommandIds.NavigationForward));
 		Assert.IsFalse(commands.CanRun(StudioCommandIds.NavigationBack));
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.NavigationForward));
 
-		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 		Assert.AreEqual(50, documents.ActiveView!.Editor.TextArea.Caret.Line);
 		Assert.IsFalse(commands.CanRun(StudioCommandIds.NavigationForward));
 	});
@@ -85,7 +85,7 @@ public class NavigationHistoryTests
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.NavigationBack));
 
-		Assert.AreEqual("Renamed.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Renamed.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 		Assert.AreEqual(30, documents.ActiveView!.Editor.TextArea.Caret.Line);
 	});
 
@@ -109,7 +109,7 @@ public class NavigationHistoryTests
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.NavigationBack));
 
-		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!), "The closed file was opened again.");
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!), "The closed file was opened again.");
 		Assert.AreEqual(40, documents.ActiveView!.Editor.TextArea.Caret.Line);
 	});
 
@@ -138,7 +138,7 @@ public class NavigationHistoryTests
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.NavigationBack));
 
 		// The place in the missing file went, and back reached the script it left before.
-		Assert.AreEqual("Script.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 	});
 
 	[TestMethod]
@@ -163,12 +163,12 @@ public class NavigationHistoryTests
 
 		_ = await navigation.GoToAsync(NavigationTarget.ForPosition(Path.Combine(studio.Root, "Notes.txt"), 60));
 
-		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 		Assert.IsTrue(commands.CanRun(StudioCommandIds.NavigationLastEdit));
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.NavigationLastEdit));
 
-		Assert.AreEqual("Script.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 		Assert.AreEqual(33, documents.ActiveView!.Editor.TextArea.Caret.Line);
 	});
 

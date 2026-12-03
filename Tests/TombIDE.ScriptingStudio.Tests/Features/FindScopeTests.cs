@@ -52,7 +52,7 @@ public class FindScopeTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = (await documents.OpenAsync(path, editorId: TextStudioEditor.Id))!;
 
-		return DocumentSession.ViewOf(tab)!;
+		return DocumentSession.GetView(tab)!;
 	}
 
 	private static void AssertSequence(string[] expected, IEnumerable<string> actual)

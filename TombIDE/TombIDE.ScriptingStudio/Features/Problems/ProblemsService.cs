@@ -45,7 +45,7 @@ internal sealed class ProblemsService : IDisposable
 	private readonly LanguageBindingRegistry _bindings;
 	private readonly DocumentAccess _documents;
 	private readonly StudioProblemCounts _counts;
-	private readonly DocumentIdentityPolicy _identity;
+	private readonly DocumentIdentityPolicy _identityPolicy;
 	private readonly ILogger _logger;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly Dictionary<ActiveBinding, BindingFeed> _feeds = [];
@@ -62,20 +62,20 @@ internal sealed class ProblemsService : IDisposable
 	/// <param name="bindings">The language bindings, whose feature sets feed the tracker as they are created.</param>
 	/// <param name="documents">The access to the text of the open documents, which gives a diagnostic its line.</param>
 	/// <param name="counts">The counts of the status bar.</param>
-	/// <param name="identity">The identity policy of the documents, so the tracker compares files as the store does.</param>
+	/// <param name="identityPolicy">The identity policy of the documents, so the tracker compares files as the store does.</param>
 	/// <param name="logger">The logger.</param>
 	/// <param name="dispatcher">The UI dispatcher, which the diagnostics that arrive from other threads are posted to.</param>
-	public ProblemsService(ScriptWorkspace workspace, LanguageBindingRegistry bindings, DocumentAccess documents, StudioProblemCounts counts, DocumentIdentityPolicy identity, ILogger<ProblemsService> logger, IUiDispatcher dispatcher)
+	public ProblemsService(ScriptWorkspace workspace, LanguageBindingRegistry bindings, DocumentAccess documents, StudioProblemCounts counts, DocumentIdentityPolicy identityPolicy, ILogger<ProblemsService> logger, IUiDispatcher dispatcher)
 	{
 		_dispatcher = dispatcher;
 		_workspace = workspace;
 		_bindings = bindings;
 		_documents = documents;
 		_counts = counts;
-		_identity = identity;
+		_identityPolicy = identityPolicy;
 		_logger = logger;
 
-		Tracker = new ProblemTracker(new ProblemTrackerOptions { IdentityPolicy = identity });
+		Tracker = new ProblemTracker(new ProblemTrackerOptions { IdentityPolicy = identityPolicy });
 		Tracker.Changed += HandleTrackerChanged;
 		documents.OpenEditorsChanged += HandleOpenEditorsChanged;
 
@@ -238,8 +238,8 @@ internal sealed class ProblemsService : IDisposable
 			_owner = owner;
 			_binding = binding;
 			_source = source;
-			_byDocument = new Dictionary<DocumentUri, IReadOnlyList<ProblemEntry>>(owner._identity.Comparer);
-			_changed = new HashSet<DocumentUri>(owner._identity.Comparer);
+			_byDocument = new Dictionary<DocumentUri, IReadOnlyList<ProblemEntry>>(owner._identityPolicy.Comparer);
+			_changed = new HashSet<DocumentUri>(owner._identityPolicy.Comparer);
 
 			TombLib.Scripting.Languages.LanguageFeatures features = binding.GetFeatures().Features;
 

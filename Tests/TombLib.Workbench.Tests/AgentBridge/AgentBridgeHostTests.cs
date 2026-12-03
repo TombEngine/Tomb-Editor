@@ -280,7 +280,7 @@ public class AgentBridgeHostTests
     {
         await using var kit = new AgentBridgeTestKit();
 
-        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.Refuse);
+        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.Deny);
         kit.Host.Start();
 
         McpClient client = await kit.ConnectAsync();
@@ -363,8 +363,8 @@ public class AgentBridgeHostTests
         var agentRuns = new List<CommandRunCompletedEventArgs>();
         var hostRuns = new List<CommandRunCompletedEventArgs>();
 
-        kit.Host.AgentRan += (_, e) => agentRuns.Add(e);
-        kit.Commands.Ran += (_, e) => hostRuns.Add(e);
+        kit.Host.AgentCommandRunCompleted += (_, e) => agentRuns.Add(e);
+        kit.Commands.CommandRunCompleted += (_, e) => hostRuns.Add(e);
         kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.AllowForSession);
         kit.Host.Start();
 

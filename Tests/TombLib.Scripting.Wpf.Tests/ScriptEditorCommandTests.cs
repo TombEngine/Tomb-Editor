@@ -110,7 +110,7 @@ public class ScriptEditorCommandTests
 		using ScriptEditorFixture fixture = new();
 		ListLogger logger = new();
 
-		using ScriptEditorView view = new("plain #1", PlainTextLanguage.Instance, fixture.Resources, new ScriptEditorServices { DocumentIdentity = new(), Logger = logger });
+		using ScriptEditorView view = new("plain #1", PlainTextLanguage.Instance, fixture.Resources, new ScriptEditorServices { IdentityPolicy = new(), Logger = logger });
 
 		// A text that is large enough to hide the editor of a language with a grammar until it is tokenized.
 		view.Editor.Text = new string('x', Highlighting.SyntaxHighlightingFeature.LoadThreshold * 2);
@@ -128,7 +128,7 @@ public class ScriptEditorCommandTests
 	public void AViewForPlainText_EditsAsPlainText() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
-		using ScriptEditorView view = new("plain #1", PlainTextLanguage.Instance, fixture.Resources, new ScriptEditorServices { DocumentIdentity = new() });
+		using ScriptEditorView view = new("plain #1", PlainTextLanguage.Instance, fixture.Resources, new ScriptEditorServices { IdentityPolicy = new() });
 
 		view.Attach(fixture.Uri, LanguageFeatures.None);
 		view.Editor.Text = "a\nb";

@@ -81,7 +81,7 @@ public class WorkbenchSurfaceEmitterTests
 
             var ran = new List<string>();
 
-            kit.Host.Ran += (_, e) => ran.Add($"{e.Request.CommandId} {e.Result.Outcome}");
+            kit.Host.CommandRunCompleted += (_, e) => ran.Add($"{e.Request.CommandId} {e.Result.Outcome}");
 
             Assert.IsTrue(import.Command.CanExecute(null));
 
@@ -168,13 +168,13 @@ public class WorkbenchSurfaceEmitterTests
             Assert.AreEqual(string.Empty, AutomationProperties.GetHelpText(toolbar.Items.OfType<ButtonBase>().First(static button => AutomationProperties.GetName(button) == "Import")), "A command that is available has no help text.");
 
             available = true;
-            kit.Host.RaiseStateChanged("gate.one");
+            kit.Host.RaiseCommandStateChanged("gate.one");
             WpfTestHost.Flush();
 
             Assert.AreEqual(string.Empty, AutomationProperties.GetHelpText(Gated()), "The reason goes when the command becomes available.");
 
             available = false;
-            kit.Host.RaiseStateChanged("gate.one");
+            kit.Host.RaiseCommandStateChanged("gate.one");
             WpfTestHost.Flush();
 
             Assert.AreEqual("Not yet.", AutomationProperties.GetHelpText(Gated()));

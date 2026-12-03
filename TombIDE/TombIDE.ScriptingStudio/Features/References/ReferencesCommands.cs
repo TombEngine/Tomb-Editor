@@ -68,7 +68,7 @@ internal sealed class ReferencesCommands(CommandHost host, ReferencesViewModel r
 	}
 
 	private void HandleActiveViewChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged();
+		=> host.RaiseCommandStateChanged();
 
 	private void HandleShowRequested(object? sender, EventArgs e)
 	{

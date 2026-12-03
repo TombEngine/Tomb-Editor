@@ -33,7 +33,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// <item><description>The user is asked before the first run of each listed command in a session (<see cref="IAgentApprovalPrompt"/>).
 /// There is no unattended mode: the bridge does not start without a prompt. A missing answer, an exception and a refusal all end the call as
 /// refused. Commands run on the UI thread, so the command host needs a dispatcher: the bridge does not start without one either.</description></item>
-/// <item><description>The agent runs through a runner of its own, so <see cref="AgentRan"/> is the trail of what the agent did, apart from
+/// <item><description>The agent runs through a runner of its own, so <see cref="AgentCommandRunCompleted"/> is the trail of what the agent did, apart from
 /// the keys and the menus. Each run is logged.</description></item>
 /// </list>
 /// <para>
@@ -128,7 +128,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
     public event EventHandler? StateChanged;
 
     /// <summary>Raised once for every run an agent started, whatever the outcome, on the thread the runner raises it on.</summary>
-    public event EventHandler<CommandRunCompletedEventArgs>? AgentRan;
+    public event EventHandler<CommandRunCompletedEventArgs>? AgentCommandRunCompleted;
 
     /// <summary>
     /// Raised when the bridge stopped serving after an unexpected error, which it also logs. The host stops the bridge itself; the user
@@ -313,7 +313,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
                 server.AgentConnected += HandleAgentConnected;
                 server.AgentDisconnected += HandleAgentDisconnected;
                 server.AcceptLoopStopped += HandleAcceptLoopStopped;
-                runner.CommandRunCompleted += HandleRan;
+                runner.CommandRunCompleted += HandleAgentCommandRunCompleted;
 
                 _runner = runner;
                 _server = server;
@@ -348,7 +348,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         await server.DisposeAsync().ConfigureAwait(false);
 
         if (runner is not null)
-            runner.CommandRunCompleted -= HandleRan;
+            runner.CommandRunCompleted -= HandleAgentCommandRunCompleted;
 
         Volatile.Write(ref _connectedAgents, 0);
         LogStopped(_logger);
@@ -382,10 +382,10 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
         };
     }
 
-    private void HandleRan(object? sender, CommandRunCompletedEventArgs e)
+    private void HandleAgentCommandRunCompleted(object? sender, CommandRunCompletedEventArgs e)
     {
         LogAgentRan(_logger, e.Request.ToString(), e.Result.Outcome);
-        AgentRan?.Invoke(this, e);
+        AgentCommandRunCompleted?.Invoke(this, e);
     }
 
     private void HandleAgentConnected(object? sender, AgentConnectedEventArgs e)

@@ -36,13 +36,13 @@ internal sealed partial class DocumentSession
 
 		foreach (EditorTab tab in Layout.Groups.SelectMany(static group => group.Tabs))
 		{
-			if (tab.Tag is IStudioEditor && IsModified(tab.DocumentUri) && !documents.Contains(tab.DocumentUri, Identity.Comparer))
+			if (tab.Tag is IStudioEditor && IsModified(tab.DocumentUri) && !documents.Contains(tab.DocumentUri, IdentityPolicy.Comparer))
 				documents.Add(tab.DocumentUri);
 		}
 
 		foreach (DocumentSnapshot snapshot in Store.GetSnapshots())
 		{
-			if (snapshot.IsDirty && !documents.Contains(snapshot.DocumentUri, Identity.Comparer))
+			if (snapshot.IsDirty && !documents.Contains(snapshot.DocumentUri, IdentityPolicy.Comparer))
 				documents.Add(snapshot.DocumentUri);
 		}
 

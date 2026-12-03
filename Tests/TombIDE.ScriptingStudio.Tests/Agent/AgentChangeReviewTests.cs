@@ -76,7 +76,7 @@ public class AgentChangeReviewTests
 			Assert.AreEqual(1, decision.RejectedCount);
 
 			EditorTab tab = documents.Layout.FindTab(DocumentUri.FromLocalPath(path))!;
-			ScriptEditorView view = DocumentSession.ViewOf(tab)!;
+			ScriptEditorView view = DocumentSession.GetView(tab)!;
 
 			Assert.AreEqual(TenLines.Replace("line 9\r\n", "NINE\r\n", StringComparison.Ordinal), view.Editor.Text, "Only the chosen hunk is in the document.");
 			Assert.IsTrue(documents.IsModified(tab.DocumentUri), "An applied change stays unsaved.");
@@ -199,7 +199,7 @@ public class AgentChangeReviewTests
 			DocumentUri uri = DocumentUri.FromLocalPath(path);
 
 			EditorTab tab = (await documents.OpenAsync(path))!;
-			ScriptEditorView view = DocumentSession.ViewOf(tab)!;
+			ScriptEditorView view = DocumentSession.GetView(tab)!;
 
 			// While the user reads the review, the document changes (a reload, an automation, the user typing).
 			prompt.Answer = async _ =>
@@ -295,7 +295,7 @@ public class AgentChangeReviewTests
 
 			EditorTab tab = documents.Layout.FindTab(DocumentUri.FromLocalPath(path))!;
 
-			Assert.AreEqual(TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal), DocumentSession.ViewOf(tab)!.Editor.Text, "Only the first change is in the document.");
+			Assert.AreEqual(TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal), DocumentSession.GetView(tab)!.Editor.Text, "Only the first change is in the document.");
 		}
 	});
 

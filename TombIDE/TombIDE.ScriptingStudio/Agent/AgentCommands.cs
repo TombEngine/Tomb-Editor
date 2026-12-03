@@ -104,14 +104,14 @@ internal sealed class AgentCommands(
 			OpenDocumentAsync = OpenDocumentAsync,
 			ReadTextAsync = ReadTextAsync,
 			GetDocumentVersionAsync = GetDocumentVersionAsync,
-			GetDiagnosticsAsync = ReadDiagnosticsAsync,
-			GetWorkspaceDiagnosticsAsync = ReadWorkspaceDiagnosticsAsync,
+			GetDiagnosticsAsync = GetDiagnosticsAsync,
+			GetWorkspaceDiagnosticsAsync = GetWorkspaceDiagnosticsAsync,
 			ReviewChangeAsync = (request, cancellationToken) => review.ReviewAsync(request, ReadTextAsync, cancellationToken)
 		};
 
 		List<CommandDescriptor> commands =
 		[
-			.. EditorCommandFactory.CreateCommands(_context!, hooks, documents.Identity, new EditorCommandOptions { WorkspaceRootFolderPaths = [Path.GetFullPath(workspace.ScriptFolder)], AdditionalDocumentSchemes = [] })
+			.. EditorCommandFactory.CreateCommands(_context!, hooks, documents.IdentityPolicy, new EditorCommandOptions { WorkspaceRootFolderPaths = [Path.GetFullPath(workspace.ScriptFolder)], AdditionalDocumentSchemes = [] })
 		];
 
 		commands.Add(CreateBuildCommand());
@@ -130,7 +130,7 @@ internal sealed class AgentCommands(
 
 		foreach (ScriptEditorView view in documents.Views.Where(static view => view.DocumentUri is not null))
 		{
-			int index = chosen.FindIndex(other => documents.Identity.Comparer.Equals(other.DocumentUri!, view.DocumentUri!));
+			int index = chosen.FindIndex(other => documents.IdentityPolicy.Comparer.Equals(other.DocumentUri!, view.DocumentUri!));
 
 			if (index < 0)
 				chosen.Add(view);
@@ -148,7 +148,7 @@ internal sealed class AgentCommands(
 
 		foreach (ScriptEditorView view in chosen)
 		{
-			if (_contextDocuments.TryGetValue(view, out EditorContextDocument? existing) && !documents.Identity.Comparer.Equals(existing.DocumentUri, view.DocumentUri!))
+			if (_contextDocuments.TryGetValue(view, out EditorContextDocument? existing) && !documents.IdentityPolicy.Comparer.Equals(existing.DocumentUri, view.DocumentUri!))
 			{
 				// A rename gives the view another URI, and a context document keeps the one it was built with.
 				existing.Dispose();
@@ -193,7 +193,7 @@ internal sealed class AgentCommands(
 		// is found under the one URI that the explorer and the editor commands use.
 		EditorTab? tab = await documents.OpenAsync(openPath, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
 
-		if (DocumentSession.ViewOf(tab) is not { } view)
+		if (DocumentSession.GetView(tab) is not { } view)
 			return null;
 
 		// The layout of the view runs before a position scrolls it.
@@ -252,22 +252,22 @@ internal sealed class AgentCommands(
 		return documents.Store.TryGetSnapshot(document, out DocumentSnapshot? snapshot) ? snapshot.Version : null;
 	}
 
-	private async Task<DocumentDiagnostics?> ReadDiagnosticsAsync(DocumentUri uri, CancellationToken cancellationToken)
+	private async Task<DocumentDiagnostics?> GetDiagnosticsAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
 		if (!TryGetScriptDocument(uri, out DocumentUri? document, out string? path) || !File.Exists(path))
 			return null;
 
 		long? version = await GetDocumentVersionAsync(document, cancellationToken).ConfigureAwait(true);
 
-		return Describe(document, version, CollectProblems().Where(entry => documents.Identity.Comparer.Equals(entry.DocumentUri, document)));
+		return Describe(document, version, CollectProblems().Where(entry => documents.IdentityPolicy.Comparer.Equals(entry.DocumentUri, document)));
 	}
 
-	private Task<IReadOnlyList<DocumentDiagnostics>> ReadWorkspaceDiagnosticsAsync(CancellationToken cancellationToken)
+	private Task<IReadOnlyList<DocumentDiagnostics>> GetWorkspaceDiagnosticsAsync(CancellationToken cancellationToken)
 	{
 		IReadOnlyList<DocumentDiagnostics> all =
 		[
 			.. CollectProblems()
-				.GroupBy(static entry => entry.DocumentUri, documents.Identity.Comparer)
+				.GroupBy(static entry => entry.DocumentUri, documents.IdentityPolicy.Comparer)
 				.Select(group => Describe(group.Key, version: null, group))
 		];
 

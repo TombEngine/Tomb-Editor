@@ -135,7 +135,7 @@ internal sealed class DocumentDraftService(
 	}
 
 	private string GetFolder()
-		=> WorkspaceStateStore.CreateInUserData(source.ProjectRoot, options.DraftsFolder, documents.Identity.DefaultPathComparison).StateFolderPath;
+		=> WorkspaceStateStore.CreateInUserData(source.ProjectRoot, options.DraftsFolder, documents.IdentityPolicy.DefaultPathComparison).StateFolderPath;
 
 	private async Task RestoreAsync(DocumentDraftStore store, DocumentDraftSynchronizer synchronizer, CancellationToken cancellationToken)
 	{
@@ -146,7 +146,7 @@ internal sealed class DocumentDraftService(
 
 		var restorer = new DocumentDraftRestorer(documents.Coordinator, documents.OpenOptions);
 		var obsolete = new List<ObsoleteDraft>();
-		var restoredBy = new Dictionary<DocumentUri, RestoredDraft>(documents.Identity.Comparer);
+		var restoredBy = new Dictionary<DocumentUri, RestoredDraft>(documents.IdentityPolicy.Comparer);
 		int restored = 0;
 
 		// The text comes back under the spelling that the tab of the file has (the workspace one), whatever spelling the draft was typed under; a draft that is restored under another
@@ -251,7 +251,7 @@ internal sealed class DocumentDraftService(
 	// (its file is a new one, so nothing is overwritten). The others are left alone, and never made obsolete, so their text stays on disk. Returns the indexes of the drafts to leave alone.
 	private HashSet<int> FindLeftAlone(IReadOnlyList<DocumentDraft> drafts, IReadOnlyList<DocumentUri?> targets)
 	{
-		Dictionary<DocumentUri, List<int>> groups = new(documents.Identity.Comparer);
+		Dictionary<DocumentUri, List<int>> groups = new(documents.IdentityPolicy.Comparer);
 
 		for (int index = 0; index < drafts.Count; index++)
 		{

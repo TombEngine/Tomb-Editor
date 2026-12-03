@@ -61,7 +61,7 @@ internal sealed class BuildCommands(CommandHost host, BuildService build, Studio
 	}
 
 	private void HandleStateChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged(StudioCommandIds.BuildRun);
+		=> host.RaiseCommandStateChanged(StudioCommandIds.BuildRun);
 
 	private void HandleFinished(object? sender, BuildFinishedEventArgs e)
 	{

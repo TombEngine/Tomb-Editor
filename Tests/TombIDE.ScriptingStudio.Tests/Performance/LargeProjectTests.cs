@@ -96,7 +96,7 @@ public class LargeProjectTests
 		double analysisStall = probe.MaxMilliseconds;
 
 		// An edit at the top: the analysis of the whole project starts again.
-		var view = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		var view = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		probe.Reset();
 		clock.Restart();

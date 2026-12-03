@@ -64,7 +64,7 @@ public class FinishingRulesTests
 	}
 
 	private static string TextOf(DocumentSession documents, string path)
-		=> DocumentSession.ViewOf(documents.Layout.FindTab(DocumentUri.FromLocalPath(path)))?.Editor.Text ?? throw new AssertFailedException(path + " is not open.");
+		=> DocumentSession.GetView(documents.Layout.FindTab(DocumentUri.FromLocalPath(path)))?.Editor.Text ?? throw new AssertFailedException(path + " is not open.");
 
 	private static Task<StudioHarness> StartAsync(RequestCase request)
 		=> StudioHarness.StartAsync(
@@ -100,7 +100,7 @@ public class FinishingRulesTests
 
 		// A closed tab leaves its clean document in the store (the undo history stays); a file that was never opened has none, so the session starts from there.
 		foreach (DocumentSnapshot kept in documents.Store.GetSnapshots().ToList())
-			await documents.ReleaseAsync(kept.DocumentUri);
+			await documents.CloseAsync(kept.DocumentUri);
 
 		if (openTargets)
 		{
@@ -203,7 +203,7 @@ public class FinishingRulesTests
 		string typedFile = request.Expect.First(expect => request.Files.ContainsKey(expect.File)).File;
 		string typedPath = Path.Combine(studio.ScriptFolder, typedFile);
 		string typedOriginal = request.Files[typedFile];
-		var typedView = DocumentSession.ViewOf(documents.Layout.FindTab(DocumentUri.FromLocalPath(typedPath)))!;
+		var typedView = DocumentSession.GetView(documents.Layout.FindTab(DocumentUri.FromLocalPath(typedPath)))!;
 
 		typedView.Editor.Document.Insert(typedView.Editor.Document.TextLength, "\r\n-- typed by the user");
 

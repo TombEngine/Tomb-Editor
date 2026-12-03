@@ -42,13 +42,13 @@ public sealed record CustomEditorContribution(
 	/// </summary>
 	/// <param name="fileName">The name of the file, without its folder.</param>
 	/// <param name="content">The text of the file; it is only read when <see cref="RequiresContent"/> is <see langword="true"/>.</param>
-	/// <param name="comparison">The path comparison policy; defaults to the policy of the current platform.</param>
+	/// <param name="pathComparison">The path comparison policy; defaults to the policy of the current platform.</param>
 	/// <returns>
 	/// <see langword="true"/> when a file pattern matches the name and the content check, when there is one, accepts the text.
 	/// </returns>
-	public bool Matches(string fileName, ITextSnapshot? content = null, LocalPathComparisonPolicy? comparison = null)
+	public bool Matches(string fileName, ITextSnapshot? content = null, LocalPathComparisonPolicy? pathComparison = null)
 	{
-		LocalPathComparisonPolicy policy = comparison ?? LocalPathComparisonPolicy.ForCurrentPlatform;
+		LocalPathComparisonPolicy policy = pathComparison ?? LocalPathComparisonPolicy.ForCurrentPlatform;
 
 		if (!s_filters.GetValue(this, static contribution => new FileFilters(contribution.FilePatterns)).Get(policy).Matches(fileName))
 			return false;

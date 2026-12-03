@@ -40,8 +40,8 @@ public class ReferenceGroupTests
 		Assert.IsTrue(reference.IsPreview, "A reference is a preview tab until the user keeps it.");
 		Assert.AreSame(code, documents.Layout.ActiveTab, "The focus stays in the code.");
 		Assert.AreEqual(EditorSplitDirection.Right, references.Side);
-		Assert.AreEqual("ENEMY_DAMAGE", DocumentSession.TitleOf(reference));
-		Assert.IsNotNull(DocumentSession.ContentOf(reference));
+		Assert.AreEqual("ENEMY_DAMAGE", DocumentSession.GetTitle(reference));
+		Assert.IsNotNull(DocumentSession.GetContent(reference));
 	});
 
 	[TestMethod]
@@ -59,7 +59,7 @@ public class ReferenceGroupTests
 		Assert.AreSame(group, references.ReferenceGroup);
 		Assert.AreSame(group, second.Group);
 		Assert.IsFalse(first.IsOpen, "The preview tab was replaced.");
-		CollectionAssert.AreEqual(new[] { "TWO" }, group.Tabs.Select(DocumentSession.TitleOf).ToArray());
+		CollectionAssert.AreEqual(new[] { "TWO" }, group.Tabs.Select(DocumentSession.GetTitle).ToArray());
 		Assert.AreEqual(2, documents.Layout.Groups.Count);
 
 		// The tab of the group is the one that is shown, and a kept reference stays beside the next lookup.
@@ -68,7 +68,7 @@ public class ReferenceGroupTests
 		EditorTab third = references.Open(Uri("THREE"), Content("THREE"));
 
 		Assert.IsTrue(second.IsOpen);
-		CollectionAssert.AreEqual(new[] { "TWO", "THREE" }, group.Tabs.Select(DocumentSession.TitleOf).ToArray());
+		CollectionAssert.AreEqual(new[] { "TWO", "THREE" }, group.Tabs.Select(DocumentSession.GetTitle).ToArray());
 		Assert.AreSame(third, group.ActiveTab);
 	});
 

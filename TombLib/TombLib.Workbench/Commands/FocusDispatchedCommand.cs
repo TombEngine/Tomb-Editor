@@ -74,7 +74,7 @@ public sealed class FocusDispatchedCommand
             _handlers = [.. _handlers, handler];
         }
 
-        _state?.RaiseStateChanged(_commandId);
+        _state?.RaiseCommandStateChanged(_commandId);
 
         return new Registration(this, handler);
     }
@@ -108,7 +108,7 @@ public sealed class FocusDispatchedCommand
             _handlers = [.. _handlers.Where(existing => !ReferenceEquals(existing, handler))];
         }
 
-        _state?.RaiseStateChanged(_commandId);
+        _state?.RaiseCommandStateChanged(_commandId);
     }
 
     private sealed class Handler(string context, Func<Task> run, Func<string?>? getUnavailableReason)

@@ -33,7 +33,7 @@ public class LevelRequestTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		IScriptingStudioRequests requests = studio.Services.GetRequiredService<ScriptRequestRouter>();
-		var scriptView = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		var scriptView = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		Assert.AreEqual(new LevelScriptStatus(false, false), await requests.GetLevelStatusAsync("Temple"));
 
@@ -64,7 +64,7 @@ public class LevelRequestTests
 		});
 
 		IScriptingStudioRequests requests = studio.Services.GetRequiredService<ScriptRequestRouter>();
-		var scriptView = DocumentSession.ViewOf(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)!;
+		var scriptView = DocumentSession.GetView(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)!;
 
 		await requests.RenameLevelAsync("Caves", "Dungeon");
 

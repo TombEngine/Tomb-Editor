@@ -38,7 +38,7 @@ internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts, IFileDi
 	/// <returns><see cref="EditorTabCloseDecision.Close"/> when the tab may go, <see cref="EditorTabCloseDecision.Keep"/> otherwise.</returns>
 	public async Task<EditorTabCloseDecision> ConfirmAsync(DocumentSession session, EditorTab tab, CancellationToken cancellationToken)
 	{
-		switch (await prompts.AskSaveChangesAsync(DocumentSession.TitleOf(tab), cancellationToken).ConfigureAwait(true))
+		switch (await prompts.AskSaveChangesAsync(DocumentSession.GetTitle(tab), cancellationToken).ConfigureAwait(true))
 		{
 			case MessageBoxOutcome.Yes:
 				return await SaveUntilDoneAsync(session, tab.DocumentUri, cancellationToken).ConfigureAwait(true) ? EditorTabCloseDecision.Close : EditorTabCloseDecision.Keep;

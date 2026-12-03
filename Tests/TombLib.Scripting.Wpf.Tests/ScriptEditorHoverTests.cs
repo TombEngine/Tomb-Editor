@@ -183,7 +183,7 @@ public class ScriptEditorHoverTests
 	{
 		var services = new ScriptEditorServices
 		{
-			DocumentIdentity = new(),
+			IdentityPolicy = new(),
 			CreateHoverLink = static (_, information) => information.SymbolName is { } symbol ? new ScriptHoverLink("Open in Script Catalog", new Uri("tide-catalog://lookup/" + symbol)) : null
 		};
 

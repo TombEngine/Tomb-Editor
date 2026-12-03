@@ -18,7 +18,7 @@ public class CommandHostTests
         var ran = new List<CommandRunCompletedEventArgs>();
 
         host.Register("file", [Action("file.save", () => runs++)]);
-        host.Ran += (_, e) => ran.Add(e);
+        host.CommandRunCompleted += (_, e) => ran.Add(e);
 
         CommandRunResult result = await host.RunAsync(new CommandRunRequest("file.save"));
 
@@ -77,7 +77,7 @@ public class CommandHostTests
         Assert.IsFalse(host.CanRun("edit.unknown"));
 
         hasSelection = true;
-        host.RaiseStateChanged("edit.cut");
+        host.RaiseCommandStateChanged("edit.cut");
 
         Assert.IsTrue(host.CanRun("edit.cut"));
         CollectionAssert.AreEqual(new string?[] { "edit.cut" }, changed);
@@ -254,7 +254,7 @@ public class CommandHostTests
             "build",
             [CommandDescriptor.CreateWithoutResult("build.run", CommandKind.Action, async (_, _) =>
             {
-                whileRunning = host.Operations.CaptureRunning();
+                whileRunning = host.OperationTracker.CaptureRunning();
 
                 await gate.Task;
             }).WithTitle("Build level")]);
@@ -266,7 +266,7 @@ public class CommandHostTests
 
         Assert.AreEqual(1, whileRunning.Count);
         Assert.AreEqual("Build level", whileRunning[0].Title);
-        Assert.AreEqual(0, host.Operations.CaptureRunning().Count, "The operation ends with the run.");
+        Assert.AreEqual(0, host.OperationTracker.CaptureRunning().Count, "The operation ends with the run.");
     }
 
     [TestMethod]
@@ -284,7 +284,7 @@ public class CommandHostTests
         Assert.AreSame(host.Runner, provider.GetRequiredService<CommandRunner>());
         Assert.AreSame(host.Catalog, provider.GetRequiredService<MutableCommandCatalog>());
         Assert.AreSame(host.Catalog, provider.GetRequiredService<ICommandCatalog>());
-        Assert.AreSame(host.Operations, provider.GetRequiredService<OperationTracker>());
+        Assert.AreSame(host.OperationTracker, provider.GetRequiredService<OperationTracker>());
         Assert.IsTrue(host.Catalog.TryGetDescriptor("file.save", out _));
         Assert.IsTrue(host.Catalog.TryGetDescriptor("view.problems", out _));
     }

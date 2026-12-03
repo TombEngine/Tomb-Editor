@@ -34,7 +34,7 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// <para>
 /// The trim spares the line of the caret of every editor of the document, so a user who is typing at the end of a line, in whichever of the editors, does not lose the space
 /// just typed, and the lines inside a multi-line string of the language (a Lua long string), whose whitespace is the text of the string. The library pass takes both as options
-/// (<c>SavePassOptions.ExtraCaretLines</c> and <c>LiteralLines</c>), which <c>ScriptEditingBehaviors.ApplySavePass</c> fills.
+/// (<c>SavePassOptions.ExtraCaretLineNumbers</c> and <c>LiteralLineNumbers</c>), which <c>ScriptEditingBehaviors.ApplySavePass</c> fills.
 /// </para>
 /// </remarks>
 internal sealed class SavePassService : IStudioStartupStep, IDisposable
@@ -116,7 +116,7 @@ internal sealed class SavePassService : IStudioStartupStep, IDisposable
 	private void HandleSaving(object? sender, DocumentSavingEventArgs e)
 	{
 		// The pass edits the editor the user types in: the active one when it shows the document, otherwise the first. The other editors follow the store.
-		List<ScriptEditorView> views = [.. _documents.Views.Where(candidate => candidate.DocumentUri is { } uri && _documents.Identity.Comparer.Equals(uri, e.DocumentUri))];
+		List<ScriptEditorView> views = [.. _documents.Views.Where(candidate => candidate.DocumentUri is { } uri && _documents.IdentityPolicy.Comparer.Equals(uri, e.DocumentUri))];
 		ScriptEditorView? view = _documents.ActiveView is { } active && views.Contains(active) ? active : views.FirstOrDefault();
 
 		// A read-only editor, such as a library stub, is never changed by a save.

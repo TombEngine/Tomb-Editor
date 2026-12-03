@@ -90,8 +90,8 @@ internal sealed class StudioPaletteModes(
 		Add(PaletteModes.DocumentSymbols, new DocumentSymbolQuickPickProvider(GetSymbolDocument, strings.Fill(new DocumentSymbolQuickPickOptions { GroupByKind = false }), ReportFault));
 		Add(PaletteModes.DocumentSymbolsByKind, new DocumentSymbolQuickPickProvider(GetSymbolDocument, strings.Fill(new DocumentSymbolQuickPickOptions { GroupByKind = true }), ReportFault));
 		Add(PaletteModes.Line, new GoToLineQuickPickProvider(GetActiveEditor, strings.Fill(GoToLineQuickPickOptions.Default)));
-		Add(PaletteModes.WorkspaceSymbols, new WorkspaceSymbolQuickPickProvider(GetWorkspaceProviders, OpenSymbolAsync, documents.Identity, strings.Fill(new WorkspaceSymbolQuickPickOptions { RootFolderPaths = [explorer.RootPath] }), ReportFault));
-		Add(PaletteModes.OpenEditors, new OpenEditorsQuickPickProvider(ListOpenTabs, Activate, documents.Identity, strings.Fill(new OpenEditorsQuickPickOptions { RootFolderPaths = [explorer.RootPath], UnsavedText = localization["~TombIDE.Palette.Unsaved"] })));
+		Add(PaletteModes.WorkspaceSymbols, new WorkspaceSymbolQuickPickProvider(GetWorkspaceProviders, OpenSymbolAsync, documents.IdentityPolicy, strings.Fill(new WorkspaceSymbolQuickPickOptions { RootFolderPaths = [explorer.RootPath] }), ReportFault));
+		Add(PaletteModes.OpenEditors, new OpenEditorsQuickPickProvider(ListOpenTabs, Activate, documents.IdentityPolicy, strings.Fill(new OpenEditorsQuickPickOptions { RootFolderPaths = [explorer.RootPath], UnsavedText = localization["~TombIDE.Palette.Unsaved"] })));
 		Add(PaletteModes.ScriptCatalog, new ScriptCatalogQuickPickProvider(catalog, descriptions, localization));
 
 		return Task.CompletedTask;
@@ -153,7 +153,7 @@ internal sealed class StudioPaletteModes(
 		=> [.. documents.Layout.Groups
 			.SelectMany(static group => group.Tabs)
 			.Where(static tab => tab.Tag is IStudioEditor && tab.DocumentUri.LocalPath is not null)
-			.Select(tab => new OpenTabDescriptor(DocumentSession.TitleOf(tab), tab.DocumentUri, documents.IsModified(tab.DocumentUri)))];
+			.Select(tab => new OpenTabDescriptor(DocumentSession.GetTitle(tab), tab.DocumentUri, documents.IsModified(tab.DocumentUri)))];
 
 	private void Activate(OpenTabDescriptor descriptor)
 	{

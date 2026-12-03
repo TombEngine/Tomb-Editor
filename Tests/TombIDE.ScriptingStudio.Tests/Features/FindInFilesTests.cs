@@ -165,7 +165,7 @@ public class FindInFilesTests
 		string more = Path.Combine(studio.ScriptFolder, "Inc", "More.txt");
 		var tab = await documents.OpenAsync(more);
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "; unsaved zzz\r\n");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "; unsaved zzz\r\n");
 
 		FindInFilesViewModel search = await SearchAsync(studio, "zzz");
 
@@ -218,7 +218,7 @@ public class FindInFilesTests
 
 		Assert.IsTrue(File.ReadAllText(english).Contains("pin one", StringComparison.Ordinal), "The file that no tab shows is written.");
 		Assert.IsTrue(File.ReadAllText(more).Contains("needle", StringComparison.Ordinal), "The open document is changed in its editor and stays unsaved.");
-		Assert.IsTrue(DocumentSession.ViewOf(tab)!.Editor.Text.Contains("a pin here", StringComparison.Ordinal));
+		Assert.IsTrue(DocumentSession.GetView(tab)!.Editor.Text.Contains("a pin here", StringComparison.Ordinal));
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 		StringAssert.Contains(search.Status, "Replaced 4 results in 3 files");
 
@@ -228,7 +228,7 @@ public class FindInFilesTests
 		// One undo takes the whole replacement back, in every document.
 		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(tab.DocumentUri));
 
-		Assert.IsTrue(DocumentSession.ViewOf(tab)!.Editor.Text.Contains("a needle here", StringComparison.Ordinal), "The open document is back.");
+		Assert.IsTrue(DocumentSession.GetView(tab)!.Editor.Text.Contains("a needle here", StringComparison.Ordinal), "The open document is back.");
 		Assert.IsTrue(File.ReadAllText(english).Contains("needle one", StringComparison.Ordinal), "The written file is back too.");
 	});
 

@@ -166,7 +166,7 @@ internal sealed class SessionPersistence(
 
 			opened++;
 
-			if (DocumentSession.ViewOf(tab) is { } view)
+			if (DocumentSession.GetView(tab) is { } view)
 				Restore(view, saved);
 
 			if (saved.Pinned)

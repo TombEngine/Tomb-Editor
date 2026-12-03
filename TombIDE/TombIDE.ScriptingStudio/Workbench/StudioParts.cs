@@ -38,9 +38,9 @@ internal sealed class StudioParts(StudioLayoutService layouts, DocumentSession d
 		EditorTab? tab = documents.Layout.ActiveTab;
 
 		if (tab is not null)
-			parts.Add(new StudioPart(StudioPartKind.Editor, "editor", DocumentSession.ContentOf(tab), () => FocusEditor(tab)));
+			parts.Add(new StudioPart(StudioPartKind.Editor, "editor", DocumentSession.GetContent(tab), () => FocusEditor(tab)));
 
-		Rect editor = tab is not null && DocumentSession.ContentOf(tab) is FrameworkElement { IsVisible: true } content
+		Rect editor = tab is not null && DocumentSession.GetContent(tab) is FrameworkElement { IsVisible: true } content
 			? content.TransformToAncestor(dock.Manager).TransformBounds(new Rect(content.RenderSize))
 			: new Rect(dock.Manager.ActualWidth * 0.25, 0.0, dock.Manager.ActualWidth * 0.5, dock.Manager.ActualHeight * 0.6);
 
@@ -132,10 +132,10 @@ internal sealed class StudioParts(StudioLayoutService layouts, DocumentSession d
 
 	private static void FocusEditor(EditorTab tab)
 	{
-		if (DocumentSession.ViewOf(tab) is { } view)
+		if (DocumentSession.GetView(tab) is { } view)
 			_ = view.Editor.TextArea.Focus();
 		else
-			_ = DocumentSession.ContentOf(tab).MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+			_ = DocumentSession.GetContent(tab).MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
 	}
 
 	private static UIElement? FindFocusable(DependencyObject root)

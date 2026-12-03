@@ -54,7 +54,7 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
         [
             new(texts.AllowOnce, AgentApprovalDecision.AllowOnce),
             new(texts.AllowForSession, AgentApprovalDecision.AllowForSession),
-            new(texts.Refuse, AgentApprovalDecision.Refuse, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
+            new(texts.Refuse, AgentApprovalDecision.Deny, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
         ];
 
         try
@@ -63,7 +63,7 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
         }
         catch (OperationCanceledException)
         {
-            return AgentApprovalDecision.Refuse;
+            return AgentApprovalDecision.Deny;
         }
 
         try
@@ -72,7 +72,7 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
         }
         catch (OperationCanceledException)
         {
-            return AgentApprovalDecision.Refuse;
+            return AgentApprovalDecision.Deny;
         }
         finally
         {

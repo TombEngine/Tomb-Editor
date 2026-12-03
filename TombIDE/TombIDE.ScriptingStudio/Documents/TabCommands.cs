@@ -90,7 +90,7 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 	}
 
 	private void HandleChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged();
+		=> host.RaiseCommandStateChanged();
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{

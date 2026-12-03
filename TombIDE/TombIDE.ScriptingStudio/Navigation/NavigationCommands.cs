@@ -64,7 +64,7 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 	}
 
 	private void HandleAvailabilityChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged();
+		=> host.RaiseCommandStateChanged();
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
@@ -132,7 +132,7 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 
 		EditorTab? tab = await documents.OpenAsync(path, cancellationToken: cancellationToken).ConfigureAwait(true);
 
-		if (DocumentSession.ViewOf(tab) is not { } view)
+		if (DocumentSession.GetView(tab) is not { } view)
 			return false;
 
 		view.UpdateLayout();

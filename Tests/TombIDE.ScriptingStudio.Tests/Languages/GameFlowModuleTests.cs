@@ -44,7 +44,7 @@ public class GameFlowModuleTests
 		await using StudioHarness studio = await StartAsync(game);
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		ScriptEditorView script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		Assert.AreEqual("gameFlow", script.ScriptLanguage.Id.Value);
 		Assert.IsNotNull(script.Features!.Completion);

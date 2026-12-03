@@ -23,14 +23,14 @@ internal sealed class SemanticTokenFeature : IDisposable
 	public SemanticTokenFeature(
 		TextEditor editor,
 		DocumentUri documentUri,
-		DocumentIdentityPolicy identity,
+		DocumentIdentityPolicy identityPolicy,
 		ISemanticTokensSource source,
 		ISemanticTokenStyleResolver styleResolver)
 	{
 		_editor = editor;
 
 		// A second view of a document colors the tokens that the source published before it opened.
-		_controller = SemanticTokensControllerFactory.Create(editor.TextArea, documentUri, identity, source, styleResolver);
+		_controller = SemanticTokensControllerFactory.Create(editor.TextArea, documentUri, identityPolicy, source, styleResolver);
 	}
 
 	/// <summary>

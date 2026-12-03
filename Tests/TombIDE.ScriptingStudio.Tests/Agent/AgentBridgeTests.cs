@@ -213,7 +213,7 @@ public class AgentBridgeTests
 
 		McpClient agent = await kit.ConnectAsync();
 
-		kit.Prompt.Answer = AgentApprovalDecision.Refuse;
+		kit.Prompt.Answer = AgentApprovalDecision.Deny;
 
 		CallToolResult refused = await RunAsync(agent, "editor.getContext");
 
@@ -248,7 +248,7 @@ public class AgentBridgeTests
 
 		var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = documents.Layout.ActiveTab!;
-		var view = DocumentSession.ViewOf(tab)!;
+		var view = DocumentSession.GetView(tab)!;
 		string scriptPath = Path.Combine(kit.Studio.ScriptFolder, "Script.txt");
 		McpClient agent = await kit.ConnectAsync();
 
@@ -444,7 +444,7 @@ public class AgentBridgeTests
 			string spelled = Path.Combine(kit.Studio.ScriptFolder, "Inside.txt");
 			string realPath = Path.Combine(real, "Script", "Inside.txt");
 			EditorTab tab = await documents.OpenAsync(spelled) ?? throw new AssertFailedException("The file did not open.");
-			var editor = (DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor;
+			var editor = (DocumentSession.GetView(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor;
 
 			// The user has typed, and has not saved.
 			editor.Document.Text = "in the buffer" + Environment.NewLine;
@@ -520,7 +520,7 @@ public class AgentBridgeTests
 
 		// The user opens the file by the real path (the Open dialog, a drag from Explorer); the studio keys the tab by the spelling of the workspace.
 		EditorTab tab = await documents.OpenAsync(realPath) ?? throw new AssertFailedException("The file did not open.");
-		var editor = (DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor;
+		var editor = (DocumentSession.GetView(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor;
 
 		Assert.AreEqual(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(spelled), tab.DocumentUri, "The tab has the URI of the workspace spelling.");
 

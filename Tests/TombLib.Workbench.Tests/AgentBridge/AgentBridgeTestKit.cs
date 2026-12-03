@@ -126,7 +126,7 @@ internal sealed class AgentBridgeTestKit : IAsyncDisposable
     internal sealed class FakePrompt : IAgentApprovalPrompt
     {
         public Func<AgentApprovalRequest, CancellationToken, Task<AgentApprovalDecision>> Answer { get; set; }
-            = static (_, _) => Task.FromResult(AgentApprovalDecision.Refuse);
+            = static (_, _) => Task.FromResult(AgentApprovalDecision.Deny);
 
         public List<AgentApprovalRequest> Requests { get; } = [];
 

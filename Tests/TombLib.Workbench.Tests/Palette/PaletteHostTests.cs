@@ -59,7 +59,7 @@ public class PaletteHostTests
             using var palette = new PaletteHost(commands);
             var ran = new List<CommandRunCompletedEventArgs>();
 
-            commands.Ran += (_, e) => ran.Add(e);
+            commands.CommandRunCompleted += (_, e) => ran.Add(e);
 
             palette.Open(PaletteModes.Commands, "build");
             WpfTestHost.WaitUntil(() => ItemsOf(palette).Keys.SequenceEqual(["build.run"]), "the build command");

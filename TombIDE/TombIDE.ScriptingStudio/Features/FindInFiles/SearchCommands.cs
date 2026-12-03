@@ -78,8 +78,8 @@ internal sealed class SearchCommands(CommandHost host, FindInFilesViewModel sear
 	// Only these two commands depend on the results.
 	private void HandleResultsChanged(object? sender, EventArgs e)
 	{
-		host.RaiseStateChanged(StudioCommandIds.SearchNextResult);
-		host.RaiseStateChanged(StudioCommandIds.SearchPreviousResult);
+		host.RaiseCommandStateChanged(StudioCommandIds.SearchNextResult);
+		host.RaiseCommandStateChanged(StudioCommandIds.SearchPreviousResult);
 	}
 
 	private Task Open(bool replace)

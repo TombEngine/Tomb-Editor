@@ -95,7 +95,7 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			_history.Changed += HandleUndoChanged;
 		}
 
-		host.RaiseStateChanged();
+		host.RaiseCommandStateChanged();
 	}
 
 	private void Unbind()
@@ -109,8 +109,8 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 
 	private void HandleUndoChanged(object? sender, EventArgs e)
 	{
-		host.RaiseStateChanged(StudioCommandIds.EditUndo);
-		host.RaiseStateChanged(StudioCommandIds.EditRedo);
+		host.RaiseCommandStateChanged(StudioCommandIds.EditUndo);
+		host.RaiseCommandStateChanged(StudioCommandIds.EditRedo);
 	}
 
 	private IEnumerable<CommandDescriptor> CreateCommands()

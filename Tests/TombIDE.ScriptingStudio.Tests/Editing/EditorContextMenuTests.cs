@@ -34,7 +34,7 @@ public class EditorContextMenuTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var menus = studio.Services.GetRequiredService<EditorContextMenus>();
-		ScriptEditorView script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		CollectionAssert.AreEqual(
 			new[] { "edit.cut", "edit.copy", "edit.paste", "-", "document.commentLines", "document.uncommentLines", "-", "edit.toggleBookmark", "-", "irisScript.typeFirstAvailableId", "irisScript.newInclude" },
@@ -51,7 +51,7 @@ public class EditorContextMenuTests
 		var menus = studio.Services.GetRequiredService<EditorContextMenus>();
 		EditorTab notes = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.md")))!;
 
-		CollectionAssert.AreEqual(new[] { "edit.cut", "edit.copy", "edit.paste", "-", "edit.toggleBookmark" }, Ids(menus.CommandIdsOf(DocumentSession.ViewOf(notes)!)));
+		CollectionAssert.AreEqual(new[] { "edit.cut", "edit.copy", "edit.paste", "-", "edit.toggleBookmark" }, Ids(menus.CommandIdsOf(DocumentSession.GetView(notes)!)));
 	});
 
 	[TestMethod]
@@ -61,7 +61,7 @@ public class EditorContextMenuTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
-		ScriptEditorView script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		script.Editor.CaretOffset = script.Editor.Text.IndexOf("FPS", StringComparison.Ordinal);
 

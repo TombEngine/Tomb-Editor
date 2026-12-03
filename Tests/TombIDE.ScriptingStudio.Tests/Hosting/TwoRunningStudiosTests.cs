@@ -61,8 +61,8 @@ public class TwoRunningStudiosTests
 
 		Assert.AreNotSame(firstCommands, secondCommands);
 
-		DocumentSession.ViewOf(firstDocuments.Layout.ActiveTab)!.Editor.Document.Insert(0, "one ");
-		DocumentSession.ViewOf(secondDocuments.Layout.ActiveTab)!.Editor.Document.Insert(0, "two ");
+		DocumentSession.GetView(firstDocuments.Layout.ActiveTab)!.Editor.Document.Insert(0, "one ");
+		DocumentSession.GetView(secondDocuments.Layout.ActiveTab)!.Editor.Document.Insert(0, "two ");
 
 		await WpfTestHost.WaitUntilAsync(() => firstCommands.CanRun(StudioCommandIds.FileSave) && secondCommands.CanRun(StudioCommandIds.FileSave), "Save becomes available in both studios");
 
@@ -140,7 +140,7 @@ public class TwoRunningStudiosTests
 		await clean.Startup;
 		await unsaved.Startup;
 
-		DocumentSession.ViewOf(unsaved.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)!.Editor.Document.Insert(0, "edit ");
+		DocumentSession.GetView(unsaved.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)!.Editor.Document.Insert(0, "edit ");
 
 		await WpfTestHost.WaitUntilAsync(() => unsaved.HasUnsavedWork, "The edit is unsaved");
 
@@ -175,7 +175,7 @@ public class TwoRunningStudiosTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = documents.Layout.ActiveTab!;
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "kept ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "kept ");
 
 		var other = new Border();
 
@@ -187,7 +187,7 @@ public class TwoRunningStudiosTests
 
 		Assert.IsInstanceOfType(other.Child, typeof(WorkbenchView), "The workbench that was built is the child of the new container.");
 		Assert.AreSame(tab, documents.Layout.ActiveTab, "The same tab: nothing was opened again.");
-		Assert.AreEqual("kept " + Script, DocumentSession.ViewOf(tab)!.Editor.Text);
+		Assert.AreEqual("kept " + Script, DocumentSession.GetView(tab)!.Editor.Text);
 		Assert.IsTrue(studio.HasUnsavedWork);
 
 		other.Child = null;
@@ -210,7 +210,7 @@ public class TwoRunningStudiosTests
 		var secondCommands = second.Services.GetRequiredService<CommandHost>();
 		var documents = second.Services.GetRequiredService<DocumentSession>();
 
-		DocumentSession.ViewOf(documents.Layout.ActiveTab)!.Editor.Document.Insert(0, "still ");
+		DocumentSession.GetView(documents.Layout.ActiveTab)!.Editor.Document.Insert(0, "still ");
 
 		await WpfTestHost.WaitUntilAsync(() => secondCommands.CanRun(StudioCommandIds.FileSave), "Save becomes available in the studio that is left");
 

@@ -258,8 +258,8 @@ public class IndentationTests
 		_ = documents.Layout.MoveToNewGroup(first, original, EditorSplitDirection.Right);
 
 		EditorTab second = (await documents.OpenAsync(path, original))!;
-		ScriptEditorView firstView = DocumentSession.ViewOf(first)!;
-		ScriptEditorView secondView = DocumentSession.ViewOf(second)!;
+		ScriptEditorView firstView = DocumentSession.GetView(first)!;
+		ScriptEditorView secondView = DocumentSession.GetView(second)!;
 
 		Assert.AreNotSame(firstView, secondView);
 
@@ -284,7 +284,7 @@ public class IndentationTests
 		_ = documents.Layout.MoveToNewGroup(second, original, EditorSplitDirection.Down);
 
 		EditorTab third = (await documents.OpenAsync(path, original))!;
-		ScriptEditorView thirdView = DocumentSession.ViewOf(third)!;
+		ScriptEditorView thirdView = DocumentSession.GetView(third)!;
 
 		Assert.AreNotSame(firstView, thirdView);
 		Assert.AreNotSame(secondView, thirdView);

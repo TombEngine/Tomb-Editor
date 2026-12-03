@@ -47,7 +47,7 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 	{
 		ShellCommandCatalog catalog = _shell.Commands;
 
-		catalog.AvailabilityChanged += (_, _) => state.RaiseStateChanged();
+		catalog.AvailabilityChanged += (_, _) => state.RaiseCommandStateChanged();
 
 		return [.. catalog.Commands.Select(command => CreateCommand(catalog, command))];
 	}

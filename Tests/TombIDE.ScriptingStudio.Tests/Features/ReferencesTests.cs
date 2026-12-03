@@ -66,7 +66,7 @@ public class ReferencesTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
-		var view = DocumentSession.ViewOf(await documents.OpenAsync(Path_(studio, "Strings.lua")))!;
+		var view = DocumentSession.GetView(await documents.OpenAsync(Path_(studio, "Strings.lua")))!;
 
 		view.Editor.CaretOffset = 10;
 		_ = await documents.OpenAsync(Path_(studio, "Strings.lua"));
@@ -107,7 +107,7 @@ public class ReferencesTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
-		var view = DocumentSession.ViewOf(await documents.OpenAsync(Path_(studio, "Level.lua")))!;
+		var view = DocumentSession.GetView(await documents.OpenAsync(Path_(studio, "Level.lua")))!;
 
 		Assert.IsTrue(commands.CanRun(StudioCommandIds.EditFindReferences));
 		Assert.IsTrue(commands.CanRun(StudioCommandIds.EditRename));
@@ -141,7 +141,7 @@ public class ReferencesTests
 		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
 		var strings = (await documents.OpenAsync(Path_(studio, "Strings.lua")))!;
 		var level = await documents.OpenAsync(Path_(studio, "Level.lua"));
-		var view = DocumentSession.ViewOf(strings)!;
+		var view = DocumentSession.GetView(strings)!;
 
 		await references.RenameAsync(view);
 
@@ -152,13 +152,13 @@ public class ReferencesTests
 		StringAssert.Contains(messages.Questions[1].Message, "3 places in 2 files");
 
 		Assert.IsTrue(view.Editor.Text.StartsWith("function OnLoop()", StringComparison.Ordinal));
-		Assert.IsTrue(DocumentSession.ViewOf(level)!.Editor.Text.Contains("OnLoop", StringComparison.Ordinal));
+		Assert.IsTrue(DocumentSession.GetView(level)!.Editor.Text.Contains("OnLoop", StringComparison.Ordinal));
 
 		// One undo takes the whole rename back, in both documents.
 		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(strings.DocumentUri));
 
 		Assert.IsTrue(view.Editor.Text.StartsWith("function OnStart()", StringComparison.Ordinal));
-		Assert.IsTrue(DocumentSession.ViewOf(level)!.Editor.Text.Contains("OnStart", StringComparison.Ordinal));
+		Assert.IsTrue(DocumentSession.GetView(level)!.Editor.Text.Contains("OnStart", StringComparison.Ordinal));
 	});
 
 	[TestMethod]
@@ -175,7 +175,7 @@ public class ReferencesTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
-		var view = DocumentSession.ViewOf(await documents.OpenAsync(Path_(studio, "Level.lua")))!;
+		var view = DocumentSession.GetView(await documents.OpenAsync(Path_(studio, "Level.lua")))!;
 
 		created[0].RenameOnlyThisDocument = true;
 
@@ -253,7 +253,7 @@ public class ReferencesTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
-		var view = DocumentSession.ViewOf(await documents.OpenAsync(Path_(studio, "Strings.lua")))!;
+		var view = DocumentSession.GetView(await documents.OpenAsync(Path_(studio, "Strings.lua")))!;
 
 		view.Editor.CaretOffset = 10;
 

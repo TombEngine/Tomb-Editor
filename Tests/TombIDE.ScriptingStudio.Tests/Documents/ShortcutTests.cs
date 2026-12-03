@@ -30,7 +30,7 @@ public class ShortcutTests
 		string path = Path.Combine(studio.Root, "Notes.txt");
 		EditorTab tab = (await documents.OpenAsync(path))!;
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 		Assert.IsFalse(studio.Provider.GetRequiredService<IEditorFocusProbe>().IsEditorFocused, "No editor has the focus, as when a pane of the side bar has it.");
@@ -56,7 +56,7 @@ public class ShortcutTests
 		string path = Path.Combine(studio.Root, "Notes.txt");
 		EditorTab tab = (await documents.OpenAsync(path))!;
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 
 		Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(Press(KeyCode.W)));
 
@@ -91,7 +91,7 @@ public class ShortcutTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
-		var editor = DocumentSession.ViewOf(tab)!.Editor;
+		var editor = DocumentSession.GetView(tab)!.Editor;
 
 		editor.Document.Insert(0, "typed ");
 

@@ -38,7 +38,7 @@ public class EngineRequestTests
 		// The harness has no default language file for this project: the integration looks at Strings.lua below the script folder through its own default.
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		IScriptingStudioRequests requests = studio.Services.GetRequiredService<ScriptRequestRouter>();
-		var script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		var script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 		var reload = studio.Services.GetRequiredService<DocumentReloadService>();
 		Task passesBefore = reload.LastPass;
 
@@ -93,7 +93,7 @@ public class EngineRequestTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		IScriptingStudioRequests requests = studio.Services.GetRequiredService<ScriptRequestRouter>();
-		var script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		var script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 		string path = Path.Combine(studio.ScriptFolder, "Script.txt");
 
 		Assert.IsFalse(await requests.HasUnsavedChangesAsync(path), "The script is open and equals its file.");
@@ -119,7 +119,7 @@ public class EngineRequestTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		IScriptingStudioRequests requests = studio.Services.GetRequiredService<ScriptRequestRouter>();
-		var script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		var script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		await requests.RegisterLevelAsync(s_level);
 

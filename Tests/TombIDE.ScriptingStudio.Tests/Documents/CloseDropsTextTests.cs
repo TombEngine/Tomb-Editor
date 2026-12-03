@@ -28,7 +28,7 @@ public class CloseDropsTextTests
 	{
 		DocumentUri uri = tab.DocumentUri;
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, text);
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, text);
 
 		await WpfTestHost.WaitUntilAsync(() => documents.Store.TryGetSnapshot(uri, out var snapshot) && snapshot.IsDirty, "The typed text reaches the store");
 	}
@@ -69,7 +69,7 @@ public class CloseDropsTextTests
 		// The next open reads the file again.
 		EditorTab reopened = (await documents.OpenAsync(path))!;
 
-		Assert.AreEqual(original, DocumentSession.ViewOf(reopened)!.Editor.Document.Text);
+		Assert.AreEqual(original, DocumentSession.GetView(reopened)!.Editor.Document.Text);
 		Assert.IsFalse(documents.IsModified(reopened.DocumentUri));
 	});
 

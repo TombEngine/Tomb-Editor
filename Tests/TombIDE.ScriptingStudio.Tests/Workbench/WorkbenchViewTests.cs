@@ -88,7 +88,7 @@ public class WorkbenchViewTests
 		EditorTab? tab = await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt"));
 
 		Assert.IsNotNull(tab);
-		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(tab));
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(tab));
 		Assert.AreSame(tab, documents.Layout.ActiveTab);
 		Assert.AreEqual("some notes\r\n", documents.ActiveView!.Editor.Text);
 
@@ -152,10 +152,10 @@ public class WorkbenchViewTests
 
 		EditorTab reopened = (await documents.OpenAsync(path))!;
 
-		Assert.AreEqual("some notes\r\n", DocumentSession.ViewOf(reopened)!.Editor.Text);
+		Assert.AreEqual("some notes\r\n", DocumentSession.GetView(reopened)!.Editor.Text);
 
 		// Yes saves, then closes.
-		DocumentSession.ViewOf(reopened)!.Editor.Document.Insert(0, "saved ");
+		DocumentSession.GetView(reopened)!.Editor.Document.Insert(0, "saved ");
 
 		EditorTabCloseResult saved = await documents.Closer.CloseAsync(reopened);
 

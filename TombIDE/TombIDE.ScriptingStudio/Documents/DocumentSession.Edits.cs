@@ -60,7 +60,7 @@ internal sealed partial class DocumentSession
 		}
 
 		// Which documents a tab shows without unsaved text, before the edit changes them. An editor that did not publish its typing yet counts as unsaved text.
-		HashSet<DocumentUri> openClean = new(Identity.Comparer);
+		HashSet<DocumentUri> openClean = new(IdentityPolicy.Comparer);
 
 		if (saveOpenCleanDocuments)
 		{
@@ -89,7 +89,7 @@ internal sealed partial class DocumentSession
 		{
 			RaiseSaved(committed.DocumentUri, DocumentSaveOrigin.Automation);
 
-			if (applied.OpenedDocuments.Contains(committed.DocumentUri, Identity.Comparer) && !await ReleaseAsync(committed.DocumentUri, CancellationToken.None).ConfigureAwait(true))
+			if (applied.OpenedDocuments.Contains(committed.DocumentUri, IdentityPolicy.Comparer) && !await CloseAsync(committed.DocumentUri, CancellationToken.None).ConfigureAwait(true))
 				held.Add(NameOf(committed.DocumentUri));
 		}
 
@@ -120,8 +120,8 @@ internal sealed partial class DocumentSession
 		// A file that this edit created and whose first commit failed on a stamp that changed (a watcher or an indexer touched the empty file between its creation and the commit), or
 		// because a file operation held the document at that moment (the reload that the watcher starts for the file just written; seen in a full run of the suite as OperationInProgress),
 		// is committed again: the file is ours, and it is still empty, so no text of anybody is overwritten (visual/iris review 15). The reason of every failed commit is logged.
-		HashSet<DocumentUri> created = new(edit.Changes.OfType<CreateFile>().Select(static change => change.DocumentUri), Identity.Comparer);
-		Dictionary<DocumentUri, DocumentSaveResult> failedCommits = new(applied.FailedSaves, Identity.Comparer);
+		HashSet<DocumentUri> created = new(edit.Changes.OfType<CreateFile>().Select(static change => change.DocumentUri), IdentityPolicy.Comparer);
+		Dictionary<DocumentUri, DocumentSaveResult> failedCommits = new(applied.FailedSaves, IdentityPolicy.Comparer);
 
 		foreach ((DocumentUri uri, DocumentSaveResult commit) in applied.FailedSaves)
 		{
@@ -133,18 +133,18 @@ internal sealed partial class DocumentSession
 			_ = failedCommits.Remove(uri);
 			RaiseSaved(uri, DocumentSaveOrigin.Automation);
 
-			if (applied.OpenedDocuments.Contains(uri, Identity.Comparer) && !await ReleaseAsync(uri, CancellationToken.None).ConfigureAwait(true))
+			if (applied.OpenedDocuments.Contains(uri, IdentityPolicy.Comparer) && !await CloseAsync(uri, CancellationToken.None).ConfigureAwait(true))
 				held.Add(NameOf(uri));
 		}
 
 		// A closed file that the apply opened and could not write (a character that its encoding cannot store: Windows-1252 for an ASCII game script) must not stay behind as a
 		// tracked document with unsaved text and no tab: it is released again, so the file and the store are as they were (review of phase 8, finding 13). A file that this edit
 		// created is deleted again when it is still empty, so the next attempt creates it with its content instead of finding an empty file and leaving it as it is.
-		foreach (DocumentUri failed in failedCommits.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, Identity.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
+		foreach (DocumentUri failed in failedCommits.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, IdentityPolicy.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
 		{
 			_ = await DiscardAsync(failed, CancellationToken.None).ConfigureAwait(true);
 
-			if (!await ReleaseAsync(failed, CancellationToken.None).ConfigureAwait(true))
+			if (!await CloseAsync(failed, CancellationToken.None).ConfigureAwait(true))
 				held.Add(NameOf(failed));
 
 			if (created.Contains(failed))

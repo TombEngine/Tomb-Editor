@@ -135,7 +135,7 @@ public class PopupHighlightingTests
 
 		using ScriptEditorView view = CreateView(new ScriptEditorServices
 		{
-			DocumentIdentity = new(),
+			IdentityPolicy = new(),
 			ResolveGrammar = name =>
 			{
 				asked = name;

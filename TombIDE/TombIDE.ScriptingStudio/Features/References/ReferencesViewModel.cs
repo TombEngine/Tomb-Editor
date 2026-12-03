@@ -183,7 +183,7 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		}
 
 		int places = edit.DocumentEdits.Sum(static documentEdit => documentEdit.TextEdits.Count);
-		bool reachesOtherFiles = edit.DocumentEdits.Any(documentEdit => view.DocumentUri is not { } own || !_documents.Identity.Comparer.Equals(documentEdit.DocumentUri, own));
+		bool reachesOtherFiles = edit.DocumentEdits.Any(documentEdit => view.DocumentUri is not { } own || !_documents.IdentityPolicy.Comparer.Equals(documentEdit.DocumentUri, own));
 
 		if (reachesOtherFiles)
 		{

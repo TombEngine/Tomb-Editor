@@ -18,7 +18,7 @@ namespace TombLib.Workbench.Commands;
 /// <remarks>
 /// <para>
 /// The host holds no feature code. A surface asks <see cref="CanRun"/> and calls <see cref="Start"/>, and a feature reads the
-/// outcome of every run from <see cref="Ran"/>, which is the single history of the workbench. A failed run is logged here once.
+/// outcome of every run from <see cref="CommandRunCompleted"/>, which is the single history of the workbench. A failed run is logged here once.
 /// </para>
 /// <para>
 /// A run opens the undo groups of every source added with <see cref="AddUndoGroupSource"/>, in the order they were added, and
@@ -46,11 +46,11 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
         _logger = logger ?? NullLogger<CommandHost>.Instance;
 
         Catalog = new MutableCommandCatalog(options.ReportFault);
-        Operations = new OperationTracker(options.Dispatcher, options.ReportFault);
+        OperationTracker = new OperationTracker(options.Dispatcher, options.ReportFault);
 
         Runner = CreateRunner();
 
-        Runner.CommandRunCompleted += HandleRan;
+        Runner.CommandRunCompleted += HandleCommandRunCompleted;
     }
 
     /// <summary>Gets the catalog that every command is registered into and that surfaces follow.</summary>
@@ -60,7 +60,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     public CommandRunner Runner { get; }
 
     /// <summary>Gets the tracker that lists each run as an operation, which a progress bar or a taskbar button shows.</summary>
-    public OperationTracker Operations { get; }
+    public OperationTracker OperationTracker { get; }
 
     /// <summary>
     /// Gets a value indicating whether the host runs handlers on a UI dispatcher. Without one a handler runs on the thread that starts
@@ -69,7 +69,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     public bool HasDispatcher => _options.Dispatcher is not null;
 
     /// <summary>Raised once for every run, whatever the outcome, with the request and the result.</summary>
-    public event EventHandler<CommandRunCompletedEventArgs>? Ran
+    public event EventHandler<CommandRunCompletedEventArgs>? CommandRunCompleted
     {
         add => Runner.CommandRunCompleted += value;
         remove => Runner.CommandRunCompleted -= value;
@@ -92,7 +92,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     /// <summary>
     /// Creates another runner over the same catalog, with the dispatcher, the undo groups and the operation tracker of the host.
     /// </summary>
-    /// <returns>The runner, which raises its own <c>Ran</c> for the runs it starts.</returns>
+    /// <returns>The runner, which raises its own <c>CommandRunCompleted</c> for the runs it starts.</returns>
     /// <remarks>
     /// A surface that wants a trail of its own, such as the agent bridge, runs through a runner of its own, so its runs are not mixed
     /// with the keys and the menus. The host does not log the failed runs of such a runner; its owner does.
@@ -104,7 +104,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
             {
                 Dispatcher = _options.Dispatcher,
                 BeginUndoGroup = OpenUndoGroups,
-                OperationTracker = Operations,
+                OperationTracker = OperationTracker,
                 ReportFault = _options.ReportFault
             });
 
@@ -143,7 +143,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
 
     /// <summary>Starts a command with no arguments and returns, as a key press or a menu click does.</summary>
     /// <param name="commandId">The id of the command.</param>
-    /// <remarks><see cref="Ran"/> reports how the run ended.</remarks>
+    /// <remarks><see cref="CommandRunCompleted"/> reports how the run ended.</remarks>
     public void Start(string commandId)
         => Runner.Start(new CommandRunRequest(commandId));
 
@@ -158,12 +158,12 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     /// Tells the surfaces that the state of a command changed, such as its availability, check mark or title.
     /// </summary>
     /// <param name="commandId">The command that changed, or <see langword="null"/> when any may have changed.</param>
-    public void RaiseStateChanged(string? commandId = null)
+    public void RaiseCommandStateChanged(string? commandId = null)
         => Runner.RaiseCommandStateChanged(commandId);
 
     /// <inheritdoc />
     public void Dispose()
-        => Runner.CommandRunCompleted -= HandleRan;
+        => Runner.CommandRunCompleted -= HandleCommandRunCompleted;
 
     private static void CloseInReverse(List<IDisposable> groups)
     {
@@ -222,7 +222,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
         return groups.Count == 0 ? null : new UndoGroupSet(groups);
     }
 
-    private void HandleRan(object? sender, CommandRunCompletedEventArgs e)
+    private void HandleCommandRunCompleted(object? sender, CommandRunCompletedEventArgs e)
     {
         if (e.Result.Outcome is CommandRunOutcome.Failed)
             LogCommandFailed(_logger, e.Result.Exception, e.Request.ToString());

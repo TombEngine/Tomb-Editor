@@ -6,7 +6,7 @@ namespace TombLib.Workbench.AgentBridge;
 public enum AgentApprovalDecision
 {
     /// <summary>The agent may not run the command. The same command is not asked again for a short while.</summary>
-    Refuse = 0,
+    Deny = 0,
 
     /// <summary>The agent may run the command for this call only; the next call asks again.</summary>
     AllowOnce = 1,

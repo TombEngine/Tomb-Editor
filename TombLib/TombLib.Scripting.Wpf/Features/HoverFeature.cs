@@ -218,12 +218,12 @@ internal sealed class HoverFeature : IDisposable
 		return new MarkdownRenderOptions
 		{
 			SupportedLinkSchemes = schemes,
-			OpenLink = link => OpenHyperlink(diagnostic, hostLink, link),
+			OpenLink = link => OpenLink(diagnostic, hostLink, link),
 			OpenExternalUri = OpenInBrowser
 		};
 	}
 
-	private bool OpenHyperlink(Diagnostic? diagnostic, ScriptHoverLink? hostLink, Uri link)
+	private bool OpenLink(Diagnostic? diagnostic, ScriptHoverLink? hostLink, Uri link)
 	{
 		if (hostLink is not null && link == hostLink.Target)
 		{

@@ -126,7 +126,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_resources = resources;
 		_themedTokenStyles = CreateThemedTokenStyles(language);
 
-		_services = services ?? new ScriptEditorServices { DocumentIdentity = new() };
+		_services = services ?? new ScriptEditorServices { IdentityPolicy = new() };
 		_settings = settings ?? ScriptEditorSettings.Default;
 		_presentation = new ScriptEditorPresentation(_services.Labels);
 		_logger = _services.Logger ?? NullLogger.Instance;
@@ -443,7 +443,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
 		Debug.Assert(
-			DocumentView.DocumentUri is not { } opened || _services.DocumentIdentity.Comparer.Equals(opened, documentUri),
+			DocumentView.DocumentUri is not { } opened || _services.IdentityPolicy.Comparer.Equals(opened, documentUri),
 			"The controllers of the view must carry the URI that its document view was opened with.");
 
 		if (language is not null)
@@ -949,7 +949,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		if (_isDisposed || _features is not { } features || DocumentView.DocumentUri is not { } renamed)
 			return;
 
-		if (DocumentUri is { } current && _services.DocumentIdentity.Comparer.Equals(current, renamed))
+		if (DocumentUri is { } current && _services.IdentityPolicy.Comparer.Equals(current, renamed))
 			return;
 
 		Attach(renamed, features);

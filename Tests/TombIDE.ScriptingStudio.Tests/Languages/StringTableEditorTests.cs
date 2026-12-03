@@ -45,7 +45,7 @@ public class StringTableEditorTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = (await documents.OpenAsync(EnglishPath(studio), editorId: TextStudioEditor.Id))!;
 
-		return DocumentSession.ViewOf(tab)!;
+		return DocumentSession.GetView(tab)!;
 	}
 
 	[TestMethod]
@@ -56,7 +56,7 @@ public class StringTableEditorTests
 		(StringTableEditor table, EditorTab tab) = await OpenTableAsync(studio);
 
 		Assert.AreEqual(IrisScriptLanguage.StringTableEditorId, DocumentSession.EditorOf(tab)!.EditorId);
-		Assert.IsNull(DocumentSession.ViewOf(tab), "The table has no text view.");
+		Assert.IsNull(DocumentSession.GetView(tab), "The table has no text view.");
 		CollectionAssert.AreEqual(new[] { "Strings", "PSXStrings", "ExtraNG" }, table.ViewModel.Sections.Select(static section => section.Name).ToArray());
 		Assert.AreEqual("Two", table.ViewModel.Sections[0].Rows[1].Text);
 		Assert.AreEqual("$0002", table.ViewModel.Sections[1].Rows[0].Hex, "The numbering continues across the sections.");
@@ -160,7 +160,7 @@ public class StringTableEditorTests
 
 		code.Editor.Document.Replace(code.Editor.Text.IndexOf("Uno", StringComparison.Ordinal), 3, "Eins");
 		await code.DocumentView.PublishPendingEditsAsync();
-		documents.Layout.Activate(documents.Layout.FindTabs(code.DocumentUri!).Single(static tab => DocumentSession.ViewOf(tab) is not null));
+		documents.Layout.Activate(documents.Layout.FindTabs(code.DocumentUri!).Single(static tab => DocumentSession.GetView(tab) is not null));
 		_ = await commands.RunAsync(new CommandRunRequest("file.save"));
 
 		StringAssert.Contains(File.ReadAllText(EnglishPath(studio)), "Eins");
@@ -360,7 +360,7 @@ public class StringTableEditorTests
 		Assert.AreEqual(2, documents.Layout.FindTabs(tabOfTable.DocumentUri).Count);
 
 		// The file can be shown as a table again from the text tab.
-		documents.Layout.Activate(tabs.Single(static tab => DocumentSession.ViewOf(tab) is not null));
+		documents.Layout.Activate(tabs.Single(static tab => DocumentSession.GetView(tab) is not null));
 
 		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable));
 	});

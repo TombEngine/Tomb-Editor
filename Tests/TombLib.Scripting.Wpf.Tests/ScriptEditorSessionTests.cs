@@ -39,7 +39,7 @@ namespace TombLib.Scripting.Wpf.Tests;
 [TestClass]
 public class ScriptEditorSessionTests
 {
-	private static readonly ScriptEditorServices s_applyingEdits = new() { DocumentIdentity = new(), ApplyEditAsync = static _ => Task.FromResult(true) };
+	private static readonly ScriptEditorServices s_applyingEdits = new() { IdentityPolicy = new(), ApplyEditAsync = static _ => Task.FromResult(true) };
 
 	private static ISemanticTokensSource CreateTokenSource()
 	{
@@ -433,7 +433,7 @@ public class ScriptEditorSessionTests
 		List<DocumentUri> opened = [];
 		ScriptEditorServices services = new()
 		{
-			DocumentIdentity = new(),
+			IdentityPolicy = new(),
 			OpenLinkAsync = (uri, _) =>
 			{
 				opened.Add(uri);
@@ -531,7 +531,7 @@ public class ScriptEditorSessionTests
 		List<DefinitionLocation> shown = [];
 		ScriptEditorServices services = new()
 		{
-			DocumentIdentity = new(),
+			IdentityPolicy = new(),
 			NavigateToLocationAsync = (location, _) =>
 			{
 				shown.Add(location);
@@ -718,7 +718,7 @@ public class ScriptEditorSessionTests
 		using ScriptEditorView view = fixture.CreateView(
 			new LanguageFeatures { DocumentColors = colors.Object, ColorPresentations = presentations.Object },
 			"color #ff0000",
-			new ScriptEditorServices { DocumentIdentity = new(), ApplyEditAsync = static _ => Task.FromResult(true) });
+			new ScriptEditorServices { IdentityPolicy = new(), ApplyEditAsync = static _ => Task.FromResult(true) });
 
 		view.Editor.CaretOffset = 8;
 
@@ -788,7 +788,7 @@ public class ScriptEditorSessionTests
 
 		ScriptEditorServices services = new()
 		{
-			DocumentIdentity = new(),
+			IdentityPolicy = new(),
 			RunCommandAsync = (command, _) =>
 			{
 				asked.Add(command.Name);

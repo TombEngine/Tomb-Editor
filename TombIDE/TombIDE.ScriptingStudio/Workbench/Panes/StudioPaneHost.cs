@@ -91,7 +91,7 @@ internal sealed class StudioPaneHost(CommandHost commands) : IStudioPaneRegistry
 					// The same rule as the panes of the studio: a pane that the command shows takes the focus.
 					dock.TogglePane(pane.Id);
 
-					commands.RaiseStateChanged();
+					commands.RaiseCommandStateChanged();
 				}
 
 				return Task.CompletedTask;

@@ -131,7 +131,7 @@ public class WorkbenchSurfaceTests
         Assert.AreEqual("Nothing to save.", save.UnavailableReason);
 
         available = true;
-        kit.Host.RaiseStateChanged("ui.save");
+        kit.Host.RaiseCommandStateChanged("ui.save");
 
         Assert.IsTrue(save.IsEnabled);
     }

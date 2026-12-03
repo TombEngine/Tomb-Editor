@@ -14,5 +14,5 @@ public interface ICommandStateNotifier
     /// Tells the surfaces that the state of a command changed, such as its availability, check mark or title.
     /// </summary>
     /// <param name="commandId">The command that changed, or <see langword="null"/> when any may have changed.</param>
-    void RaiseStateChanged(string? commandId = null);
+    void RaiseCommandStateChanged(string? commandId = null);
 }

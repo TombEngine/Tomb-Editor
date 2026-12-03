@@ -32,7 +32,7 @@ public class SessionTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 
 		Assert.AreEqual(1, documents.Views.Count);
-		Assert.AreEqual("Script.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 	});
 
 	[TestMethod]
@@ -51,7 +51,7 @@ public class SessionTests
 
 		var documents = second.Services.GetRequiredService<DocumentSession>();
 
-		CollectionAssert.AreEqual(new[] { "Notes.txt" }, documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.TitleOf).ToArray());
+		CollectionAssert.AreEqual(new[] { "Notes.txt" }, documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.GetTitle).ToArray());
 	});
 
 	[TestMethod]
@@ -67,7 +67,7 @@ public class SessionTests
 		// The saved list is empty, so it holds nothing to restore, and WinForms opens the main script then too.
 		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
 
-		Assert.AreEqual("Script.txt", DocumentSession.TitleOf(second.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab!));
+		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(second.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab!));
 	});
 
 	[TestMethod]
@@ -84,14 +84,14 @@ public class SessionTests
 		EditorTab script = documents.Layout.ActiveTab!;
 		EditorTab notes = (await documents.OpenAsync(Path.Combine(first.Root, "Notes.txt")))!;
 
-		DocumentSession.ViewOf(script)!.Editor.CaretOffset = DocumentSession.ViewOf(script)!.Editor.Document.GetLineByNumber(40).Offset + 3;
-		DocumentSession.ViewOf(notes)!.Editor.CaretOffset = DocumentSession.ViewOf(notes)!.Editor.Document.GetLineByNumber(120).Offset + 5;
+		DocumentSession.GetView(script)!.Editor.CaretOffset = DocumentSession.GetView(script)!.Editor.Document.GetLineByNumber(40).Offset + 3;
+		DocumentSession.GetView(notes)!.Editor.CaretOffset = DocumentSession.GetView(notes)!.Editor.Document.GetLineByNumber(120).Offset + 5;
 
 		// The notes are the shown tab: scroll them so that line 100 is the first visible line.
 		first.View.UpdateLayout();
 		WpfTestHost.Flush();
 
-		var notesView = DocumentSession.ViewOf(notes)!;
+		var notesView = DocumentSession.GetView(notes)!;
 
 		notesView.Editor.ScrollToVerticalOffset(notesView.Editor.TextArea.TextView.GetVisualTopByDocumentLine(100));
 		WpfTestHost.Flush();
@@ -105,9 +105,9 @@ public class SessionTests
 		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
 
 		var restored = second.Services.GetRequiredService<DocumentSession>();
-		Dictionary<string, EditorTab> tabs = restored.Layout.Groups.SelectMany(static group => group.Tabs).ToDictionary(DocumentSession.TitleOf);
-		ScriptEditorView scriptView = DocumentSession.ViewOf(tabs["Script.txt"])!;
-		ScriptEditorView restoredNotes = DocumentSession.ViewOf(tabs["Notes.txt"])!;
+		Dictionary<string, EditorTab> tabs = restored.Layout.Groups.SelectMany(static group => group.Tabs).ToDictionary(DocumentSession.GetTitle);
+		ScriptEditorView scriptView = DocumentSession.GetView(tabs["Script.txt"])!;
+		ScriptEditorView restoredNotes = DocumentSession.GetView(tabs["Notes.txt"])!;
 
 		Assert.AreEqual(new ICSharpCode.AvalonEdit.Document.TextLocation(40, 4), scriptView.Editor.TextArea.Caret.Location);
 		Assert.AreEqual(new ICSharpCode.AvalonEdit.Document.TextLocation(120, 6), restoredNotes.Editor.TextArea.Caret.Location);
@@ -139,8 +139,8 @@ public class SessionTests
 
 		var restored = second.Services.GetRequiredService<DocumentSession>();
 
-		Assert.IsTrue(restored.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Notes.txt").IsPinned);
-		Assert.IsFalse(restored.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt").IsPinned);
+		Assert.IsTrue(restored.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Notes.txt").IsPinned);
+		Assert.IsFalse(restored.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Script.txt").IsPinned);
 	});
 
 	[TestMethod]
@@ -265,7 +265,7 @@ public class SessionTests
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 
 			// Nothing outside the project opened, so the main script did.
-			CollectionAssert.AreEqual(new[] { "Script.txt" }, documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.TitleOf).ToArray());
+			CollectionAssert.AreEqual(new[] { "Script.txt" }, documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.GetTitle).ToArray());
 		}
 		finally
 		{

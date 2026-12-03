@@ -46,8 +46,8 @@ public class LegacyBackupTests
 		EditorTab english = documents.Layout.FindTab(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "English.txt")))!;
 
 		Assert.IsTrue(documents.IsModified(script.DocumentUri), "The tab stays dirty: the user saves the restored text or not.");
-		StringAssert.Contains(DocumentSession.ViewOf(script)!.Editor.Text, "typed before the crash");
-		Assert.AreEqual("[Strings]\r\nHello\r\n", DocumentSession.ViewOf(english)!.Editor.Text);
+		StringAssert.Contains(DocumentSession.GetView(script)!.Editor.Text, "typed before the crash");
+		Assert.AreEqual("[Strings]\r\nHello\r\n", DocumentSession.GetView(english)!.Editor.Text);
 		Assert.AreEqual("[Language]\r\nFile= 0,English.txt\r\n", File.ReadAllText(Path.Combine(studio.ScriptFolder, "Script.txt")), "Restoring writes no file.");
 
 		// Offered once: the backups are gone from the script folder (in the recycle bin).
@@ -100,7 +100,7 @@ public class LegacyBackupTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 
 		Assert.AreEqual(0, messages.TabCountAtTheQuestion, "No tab is open when the question is asked.");
-		Assert.AreEqual("Script.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!), "The main script opens after the answer.");
+		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!), "The main script opens after the answer.");
 	});
 
 	[TestMethod]

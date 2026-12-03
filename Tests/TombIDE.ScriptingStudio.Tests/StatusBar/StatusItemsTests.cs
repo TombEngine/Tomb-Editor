@@ -165,7 +165,7 @@ public class StatusItemsTests
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
 		var ran = new List<string>();
 
-		commands.Ran += (_, e) => ran.Add(e.Request.CommandId);
+		commands.CommandRunCompleted += (_, e) => ran.Add(e.Request.CommandId);
 
 		_ = await OpenAsync(studio, "Crlf.txt");
 

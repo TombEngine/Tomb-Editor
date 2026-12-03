@@ -20,7 +20,7 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// they touch other documents, the workspace or the shell.
 /// </summary>
 /// <remarks>
-/// Every member is optional except <see cref="DocumentIdentity"/>, which the application must pass so that the editors compare
+/// Every member is optional except <see cref="IdentityPolicy"/>, which the application must pass so that the editors compare
 /// documents as its store does. A feature that needs a missing callback is not wired (a code action without
 /// <see cref="ApplyEditAsync"/> has nowhere to put its edit, so there is no light bulb), and the editor keeps working
 /// without it.
@@ -79,7 +79,7 @@ public sealed record ScriptEditorServices
 	/// Gets what gives a row of the completion popup its icon by the kind of the item, or <see langword="null"/> for rows without one. The popup asks on each read, on the UI thread, so
 	/// the application keeps the images it returns.
 	/// </summary>
-	public Func<CompletionItem, ImageSource?>? CompletionImageFor { get; init; }
+	public Func<CompletionItem, ImageSource?>? GetCompletionImage { get; init; }
 
 	/// <summary>
 	/// Gets the store that keeps the bookmarks of the documents, or <see langword="null"/> to keep them in memory only. The studio
@@ -108,7 +108,7 @@ public sealed record ScriptEditorServices
 	/// default, because a studio that forgot to pass the policy of its store would drift without a sign. A view built without services
 	/// uses <see cref="DocumentIdentityPolicy"/> as it comes, which is right for a window with no store of its own.
 	/// </summary>
-	public required DocumentIdentityPolicy DocumentIdentity { get; init; }
+	public required DocumentIdentityPolicy IdentityPolicy { get; init; }
 
 	/// <summary>
 	/// Gets the logger that receives the contained failures of the feature controllers, or <see langword="null"/> to log nothing.

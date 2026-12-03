@@ -55,14 +55,14 @@ public class TrxAndLuaWorkspaceTests
 		await using StudioHarness studio = await StartTrxAsync(servers);
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		ScriptEditorView trx = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView trx = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		Assert.AreEqual("trx", trx.ScriptLanguage.Id.Value);
 		Assert.IsNotNull(trx.Features!.DocumentSymbols);
 		Assert.AreEqual(0, servers.Count, "No Lua file is open, so no Lua server exists.");
 		Assert.IsFalse(File.Exists(Path.Combine(studio.ScriptFolder, ".luarc.json")), "The project has no .luarc.json: the server must start without one.");
 
-		ScriptEditorView lua = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "level1.lua")))!;
+		ScriptEditorView lua = DocumentSession.GetView(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "level1.lua")))!;
 
 		Assert.AreEqual("lua", lua.ScriptLanguage.Id.Value);
 		Assert.AreEqual(1, servers.Count);
@@ -114,11 +114,11 @@ public class TrxAndLuaWorkspaceTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var registry = studio.Services.GetRequiredService<LanguageBindingRegistry>();
 
-		ScriptEditorView a = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Scripts", "a.lua")))!;
+		ScriptEditorView a = DocumentSession.GetView(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Scripts", "a.lua")))!;
 
 		Assert.AreEqual(1, servers.Count, "The first binding has its server; the second binding has none yet.");
 
-		ScriptEditorView b = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Extras", "b.lua")))!;
+		ScriptEditorView b = DocumentSession.GetView(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Extras", "b.lua")))!;
 
 		Assert.AreEqual(2, servers.Count);
 		Assert.AreNotSame(a.Features!.DocumentSynchronization, b.Features!.DocumentSynchronization);

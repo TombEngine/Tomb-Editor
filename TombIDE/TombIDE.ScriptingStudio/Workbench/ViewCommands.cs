@@ -37,9 +37,9 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings, Documen
 		_registration = host.Register("studio.view", CreateCommands());
 
 		// The check of the menu item follows the setting, whoever changed it.
-		_toolbarSubscription = settings.Subscribe(StudioSettings.WorkbenchToolbarVisible, _ => host.RaiseStateChanged(StudioCommandIds.ViewToolbar));
+		_toolbarSubscription = settings.Subscribe(StudioSettings.WorkbenchToolbarVisible, _ => host.RaiseCommandStateChanged(StudioCommandIds.ViewToolbar));
 
-		_statusBarSubscription = settings.Subscribe(StudioSettings.WorkbenchStatusBarVisible, _ => host.RaiseStateChanged(StudioCommandIds.ViewStatusBar));
+		_statusBarSubscription = settings.Subscribe(StudioSettings.WorkbenchStatusBarVisible, _ => host.RaiseCommandStateChanged(StudioCommandIds.ViewStatusBar));
 
 		documents.ActiveViewChanged += HandleActiveViewChanged;
 
@@ -62,9 +62,9 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings, Documen
 
 	private void HandleActiveViewChanged(object? sender, EventArgs e)
 	{
-		host.RaiseStateChanged(StudioCommandIds.ViewZoomIn);
-		host.RaiseStateChanged(StudioCommandIds.ViewZoomOut);
-		host.RaiseStateChanged(StudioCommandIds.ViewZoomReset);
+		host.RaiseCommandStateChanged(StudioCommandIds.ViewZoomIn);
+		host.RaiseCommandStateChanged(StudioCommandIds.ViewZoomOut);
+		host.RaiseCommandStateChanged(StudioCommandIds.ViewZoomReset);
 	}
 
 	private IEnumerable<CommandDescriptor> CreateCommands()

@@ -27,7 +27,7 @@ public class SaveConflictTests
 		string path = Path.Combine(studio.Root, "Notes.txt");
 		EditorTab tab = (await documents.OpenAsync(path))!;
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 
 		await File.WriteAllTextAsync(path, "written by another program\r\n");
 
@@ -80,7 +80,7 @@ public class SaveConflictTests
 		Assert.IsTrue(await confirmation.SaveUntilDoneAsync(documents, tab.DocumentUri, CancellationToken.None), "Nothing is unsaved any more, so TombIDE can close.");
 
 		Assert.AreEqual("written by another program\r\n", File.ReadAllText(path));
-		Assert.AreEqual("written by another program\r\n", DocumentSession.ViewOf(tab)!.Editor.Text);
+		Assert.AreEqual("written by another program\r\n", DocumentSession.GetView(tab)!.Editor.Text);
 		Assert.IsFalse(documents.IsModified(tab.DocumentUri));
 		Assert.AreEqual(1, dropped.Count);
 	});
@@ -137,7 +137,7 @@ public class SaveConflictTests
 		Assert.AreEqual(2, messages.Questions.Count, "The question comes back, so the user always has a way out.");
 		Assert.AreEqual("written by another program\r\n", File.ReadAllText(path));
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri), "The typed text is still there.");
-		Assert.AreEqual("typed some notes\r\n", DocumentSession.ViewOf(tab)!.Editor.Text);
+		Assert.AreEqual("typed some notes\r\n", DocumentSession.GetView(tab)!.Editor.Text);
 	});
 
 	[TestMethod]

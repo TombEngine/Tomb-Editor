@@ -40,7 +40,7 @@ internal sealed class FindWidgetState : IDisposable
 
 		RequestedWidth = double.NaN;
 
-		SearchHistory.Changed += HandleSearchHistoryChanged;
+		FindHistory.Changed += HandleSearchHistoryChanged;
 		ReplaceHistory.Changed += HandleReplaceHistoryChanged;
 	}
 
@@ -49,7 +49,7 @@ internal sealed class FindWidgetState : IDisposable
 	/// </summary>
 	public void Load()
 	{
-		SearchHistory.Restore(_settings.Get(FindWidgetSettings.SearchHistory));
+		FindHistory.Restore(_settings.Get(FindWidgetSettings.SearchHistory));
 		ReplaceHistory.Restore(_settings.Get(FindWidgetSettings.ReplaceHistory));
 
 		double width = _settings.Get(FindWidgetSettings.Width);
@@ -60,7 +60,7 @@ internal sealed class FindWidgetState : IDisposable
 	/// <summary>
 	/// Gets the last search texts, the newest first.
 	/// </summary>
-	public FindHistory SearchHistory { get; } = new();
+	public FindHistory FindHistory { get; } = new();
 
 	/// <summary>
 	/// Gets the last replacement texts, the newest first.
@@ -80,7 +80,7 @@ internal sealed class FindWidgetState : IDisposable
 	{
 		ArgumentNullException.ThrowIfNull(bar);
 
-		bar.FindHistory = SearchHistory;
+		bar.FindHistory = FindHistory;
 		bar.ReplaceHistory = ReplaceHistory;
 		bar.RequestedWidth = RequestedWidth;
 		bar.ResizeCompleted += HandleResizeCompleted;
@@ -107,7 +107,7 @@ internal sealed class FindWidgetState : IDisposable
 
 		_isDisposed = true;
 
-		SearchHistory.Changed -= HandleSearchHistoryChanged;
+		FindHistory.Changed -= HandleSearchHistoryChanged;
 		ReplaceHistory.Changed -= HandleReplaceHistoryChanged;
 
 		foreach (FindBar bar in _bars.ToList())
@@ -115,7 +115,7 @@ internal sealed class FindWidgetState : IDisposable
 	}
 
 	private void HandleSearchHistoryChanged(object? sender, EventArgs e)
-		=> Save(FindWidgetSettings.SearchHistory, [.. SearchHistory.Items]);
+		=> Save(FindWidgetSettings.SearchHistory, [.. FindHistory.Items]);
 
 	private void HandleReplaceHistoryChanged(object? sender, EventArgs e)
 		=> Save(FindWidgetSettings.ReplaceHistory, [.. ReplaceHistory.Items]);

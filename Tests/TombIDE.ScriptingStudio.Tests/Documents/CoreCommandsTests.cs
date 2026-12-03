@@ -81,7 +81,7 @@ public class CoreCommandsTests
 		Assert.AreEqual("untitled.txt", messages.Questions.Single().InitialValue, "The name starts with the extension of the first language of the profile.");
 		Assert.IsTrue(File.Exists(path));
 		CollectionAssert.AreEqual(System.Text.Encoding.ASCII.GetBytes("; FILE: Script\\Intro.txt\r\n"), File.ReadAllBytes(path), "The header comment in the comment style of IrisScript; Windows-1252 has no byte-order mark.");
-		Assert.AreEqual("Intro.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Intro.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 
 		// The prompt validates the name as it is typed: the empty name, an illegal character and an existing file are refused.
 		Func<string, string?> validate = messages.Questions.Single().Validation!;
@@ -150,7 +150,7 @@ public class CoreCommandsTests
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.FileOpen));
 
-		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab!));
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab!));
 
 		// Cancelling the dialog opens nothing.
 		dialogs.OpenPath = null;
@@ -173,7 +173,7 @@ public class CoreCommandsTests
 
 		documents.Saved += (_, e) => saved.Add(e);
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 		dialogs.SavePath = copy;
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.FileSaveAs));
@@ -181,7 +181,7 @@ public class CoreCommandsTests
 		Assert.AreEqual("typed some notes\r\n", File.ReadAllText(copy));
 		Assert.AreEqual("some notes\r\n", File.ReadAllText(original), "The original file is left alone.");
 		Assert.AreEqual(DocumentSaveOrigin.User, saved.Single().Origin);
-		await WpfTestHost.WaitUntilAsync(() => DocumentSession.TitleOf(documents.Layout.ActiveTab!) == "Copy.txt", "the tab shows the new file");
+		await WpfTestHost.WaitUntilAsync(() => DocumentSession.GetTitle(documents.Layout.ActiveTab!) == "Copy.txt", "the tab shows the new file");
 		Assert.IsFalse(documents.IsModified(documents.Layout.ActiveTab!.DocumentUri));
 	});
 
@@ -207,7 +207,7 @@ public class CoreCommandsTests
 		Assert.AreEqual(1, messages.Questions.Count);
 		StringAssert.Contains(messages.Questions[0].Message, "Destination");
 		Assert.AreEqual("[Language]\r\nFile= 0,English.txt\r\n", File.ReadAllText(Path.Combine(studio.ScriptFolder, "Script.txt")));
-		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(tab));
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(tab));
 	});
 
 	[TestMethod]
@@ -221,8 +221,8 @@ public class CoreCommandsTests
 
 		Assert.IsFalse(Commands(studio).CanRun(StudioCommandIds.FileSaveAll), "Nothing is unsaved.");
 
-		DocumentSession.ViewOf(notes)!.Editor.Document.Insert(0, "a ");
-		DocumentSession.ViewOf(script)!.Editor.Document.Insert(0, "b ");
+		DocumentSession.GetView(notes)!.Editor.Document.Insert(0, "a ");
+		DocumentSession.GetView(script)!.Editor.Document.Insert(0, "b ");
 
 		await WpfTestHost.WaitUntilAsync(() => Commands(studio).CanRun(StudioCommandIds.FileSaveAll), "Save All becomes available");
 
@@ -253,7 +253,7 @@ public class CoreCommandsTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
-		var editor = DocumentSession.ViewOf(tab)!.Editor;
+		var editor = DocumentSession.GetView(tab)!.Editor;
 
 		Assert.IsFalse(Commands(studio).CanRun(StudioCommandIds.EditUndo), "There is nothing to undo.");
 		Assert.IsFalse(Commands(studio).CanRun(StudioCommandIds.EditRedo));
@@ -307,7 +307,7 @@ public class CoreCommandsTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
-		var editor = DocumentSession.ViewOf(tab)!.Editor;
+		var editor = DocumentSession.GetView(tab)!.Editor;
 
 		editor.Document.Text = "one   \r\ntwo\t\r\nthree\r\n";
 
@@ -391,14 +391,14 @@ public class CoreCommandsTests
 		string target = Path.Combine(studio.Root, "Notes.txt");
 		var location = new DefinitionLocation(new TextPositionRange(new TextPosition(0, 5), new TextPosition(0, 10)), DocumentUri.FromLocalPath(target));
 
-		DocumentSession.ViewOf(tab)!.Attach(tab.DocumentUri, new LanguageFeatures { TypeDefinitions = new FakeTypeDefinitions(location), Implementations = new FakeImplementations(location) });
+		DocumentSession.GetView(tab)!.Attach(tab.DocumentUri, new LanguageFeatures { TypeDefinitions = new FakeTypeDefinitions(location), Implementations = new FakeImplementations(location) });
 
 		Assert.IsTrue(Commands(studio).CanRun(StudioCommandIds.EditGoToTypeDefinition));
 		Assert.IsTrue(Commands(studio).CanRun(StudioCommandIds.EditGoToImplementation));
 		Assert.IsFalse(Commands(studio).CanRun(StudioCommandIds.EditExpandSelection), "That provider is not there.");
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.EditGoToTypeDefinition));
-		await WpfTestHost.WaitUntilAsync(() => DocumentSession.TitleOf(documents.Layout.ActiveTab!) == "Notes.txt", "the file of the type definition is shown");
+		await WpfTestHost.WaitUntilAsync(() => DocumentSession.GetTitle(documents.Layout.ActiveTab!) == "Notes.txt", "the file of the type definition is shown");
 	});
 
 	[TestMethod]

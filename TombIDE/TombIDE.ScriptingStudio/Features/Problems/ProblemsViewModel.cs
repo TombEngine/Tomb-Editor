@@ -383,10 +383,10 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 		switch (Scope)
 		{
 			case ProblemScope.CurrentDocument:
-				return _documents.Layout.ActiveTab is { } active ? new HashSet<DocumentUri>(_documents.Identity.Comparer) { active.DocumentUri } : new HashSet<DocumentUri>(_documents.Identity.Comparer);
+				return _documents.Layout.ActiveTab is { } active ? new HashSet<DocumentUri>(_documents.IdentityPolicy.Comparer) { active.DocumentUri } : new HashSet<DocumentUri>(_documents.IdentityPolicy.Comparer);
 
 			case ProblemScope.OpenDocuments:
-				return new HashSet<DocumentUri>(_documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(static tab => tab.DocumentUri), _documents.Identity.Comparer);
+				return new HashSet<DocumentUri>(_documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(static tab => tab.DocumentUri), _documents.IdentityPolicy.Comparer);
 
 			default:
 				return null;

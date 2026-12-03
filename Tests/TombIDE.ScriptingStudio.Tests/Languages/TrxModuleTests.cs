@@ -43,7 +43,7 @@ public class TrxModuleTests
 			engineVersion: engineVersion);
 
 	private static ScriptEditorView ScriptOf(StudioHarness studio)
-		=> DocumentSession.ViewOf(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)!;
+		=> DocumentSession.GetView(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)!;
 
 	[TestMethod]
 	public void TheGameFlowFile_OpensWithTheTrxFeatures() => WpfTestHost.RunAsync(async () =>

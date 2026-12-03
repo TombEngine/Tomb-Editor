@@ -135,7 +135,7 @@ internal sealed class LineEndingStatusContributor : IStatusBarContributor, IDisp
 
 	private void HandleDocumentChanged(object? sender, AttachedDocumentChangedEventArgs e)
 	{
-		if (_documents.ActiveEditor?.DocumentUri is { } active && _documents.Identity.Comparer.Equals(active, e.Snapshot.DocumentUri))
+		if (_documents.ActiveEditor?.DocumentUri is { } active && _documents.IdentityPolicy.Comparer.Equals(active, e.Snapshot.DocumentUri))
 			Update();
 	}
 

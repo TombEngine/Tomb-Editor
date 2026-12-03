@@ -23,7 +23,7 @@ public class ScriptEditorNavigationTests
 		=> view.Editor.CaretOffset = view.Editor.Document.GetLineByNumber(line).Offset;
 
 	private static ScriptEditorServices WithHistory(NavigationHistory history)
-		=> new() { DocumentIdentity = new(), NavigationHistory = history };
+		=> new() { IdentityPolicy = new(), NavigationHistory = history };
 
 	[TestMethod]
 	public void NavigationObserver_IsNullWithoutAHistoryOrBeforeAttach() => WpfTest.Run(() =>

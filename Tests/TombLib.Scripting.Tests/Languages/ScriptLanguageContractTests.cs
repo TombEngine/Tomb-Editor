@@ -142,7 +142,7 @@ public class ScriptLanguageContractTests
 
 		Assert.IsFalse(editor.RequiresContent);
 		Assert.IsTrue(editor.Matches("gameflow.json5"));
-		Assert.IsTrue(editor.Matches("GAMEFLOW.JSON", comparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseInsensitive));
+		Assert.IsTrue(editor.Matches("GAMEFLOW.JSON", pathComparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseInsensitive));
 		Assert.IsFalse(editor.Matches("gameflow.txt"));
 	}
 
@@ -153,9 +153,9 @@ public class ScriptLanguageContractTests
 
 		for (int i = 0; i < 3; i++)
 		{
-			Assert.IsTrue(editor.Matches("a.json", comparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseSensitive));
-			Assert.IsFalse(editor.Matches("A.JSON", comparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseSensitive));
-			Assert.IsTrue(editor.Matches("A.JSON", comparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseInsensitive));
+			Assert.IsTrue(editor.Matches("a.json", pathComparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseSensitive));
+			Assert.IsFalse(editor.Matches("A.JSON", pathComparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseSensitive));
+			Assert.IsTrue(editor.Matches("A.JSON", pathComparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseInsensitive));
 		}
 	}
 

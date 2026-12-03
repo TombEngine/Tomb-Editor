@@ -245,7 +245,7 @@ internal sealed partial class KeyboardPageViewModel : ObservableObject
 				: await _keys.Service.ApplyAsync(commandId, chords, KeyBindingConflictPolicy.Replace, cancellationToken).ConfigureAwait(true);
 
 			if (outcome != KeyBindingOutcome.Succeeded)
-				return _localization.Format("~TombIDE.Settings.Keys.NotApplied", TitleOf(commandId), outcome);
+				return _localization.Format("~TombIDE.Settings.Keys.NotApplied", TitleOf(commandId));
 
 			_ = _staged.Remove(commandId);
 		}
@@ -354,7 +354,7 @@ internal sealed partial class KeyboardPageViewModel : ObservableObject
 			KeyBindingOutcome.Succeeded => null,
 			KeyBindingOutcome.HostReservedCommand => _localization["~TombIDE.Settings.Keys.Reserved"],
 			KeyBindingOutcome.PrefixConflict => result.ConflictingCommandId is { } other ? _localization.Format("~TombIDE.Settings.Keys.Prefix", TitleOf(other)) : _localization["~TombIDE.Settings.Keys.Reserved"],
-			_ => _localization.Format("~TombIDE.Settings.Keys.Refused", result.Outcome)
+			_ => _localization["~TombIDE.Settings.Keys.Refused"]
 		};
 	}
 }

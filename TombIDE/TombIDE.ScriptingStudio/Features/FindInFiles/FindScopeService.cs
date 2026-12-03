@@ -51,7 +51,7 @@ internal sealed class FindScopeService(
 	/// <param name="state">The state of the widget.</param>
 	/// <param name="forward">Whether the search goes toward the end of the documents.</param>
 	/// <returns><see langword="true"/> when another document was opened with a match selected.</returns>
-	public async Task<bool> StepAsync(ScriptEditorView from, FindScopeKind kind, FindBarState state, bool forward)
+	public async Task<bool> TryContinueInOtherDocumentAsync(ScriptEditorView from, FindScopeKind kind, FindBarState state, bool forward)
 	{
 		if (from.DocumentUri?.LocalPath is not { } current || search.CreateScopeQuery(state.Query) is not { } query)
 			return false;
@@ -66,7 +66,7 @@ internal sealed class FindScopeService(
 
 		EditorTab? tab = await documents.OpenAsync(target, editorId: TextStudioEditor.Id).ConfigureAwait(true);
 
-		if (DocumentSession.ViewOf(tab) is not { } view || ReferenceEquals(view, from))
+		if (DocumentSession.GetView(tab) is not { } view || ReferenceEquals(view, from))
 			return false;
 
 		from.FindBar.Close();

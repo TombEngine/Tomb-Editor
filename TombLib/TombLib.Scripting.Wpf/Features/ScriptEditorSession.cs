@@ -309,7 +309,7 @@ internal sealed class ScriptEditorSession : IDisposable
 		_semanticTokens = null;
 
 		if (_features.SemanticTokens is { } source && styleResolver is not null)
-			_semanticTokens = new SemanticTokenFeature(_editor, _documentUri, _services.DocumentIdentity, source, styleResolver);
+			_semanticTokens = new SemanticTokenFeature(_editor, _documentUri, _services.IdentityPolicy, source, styleResolver);
 	}
 
 	/// <inheritdoc/>
@@ -352,7 +352,7 @@ internal sealed class ScriptEditorSession : IDisposable
 			Diagnostics = DiagnosticsControllerFactory.Create(
 				_editor.TextArea,
 				_documentUri,
-				_services.DocumentIdentity,
+				_services.IdentityPolicy,
 				provider: _features.Diagnostics,
 				source: _features.DiagnosticsSource,
 				logger: _services.Logger);
@@ -398,7 +398,7 @@ internal sealed class ScriptEditorSession : IDisposable
 	private void CreateCompletion()
 	{
 		if (_settings.AutocompleteEnabled && _features.Completion is { } completion)
-			Completion = new CompletionFeature(_editor, completion, _documentUri, _comments, _presentation, _services.Logger, _services.CompletionImageFor);
+			Completion = new CompletionFeature(_editor, completion, _documentUri, _comments, _presentation, _services.Logger, _services.GetCompletionImage);
 	}
 
 	private void HandleCaretMoved(object? sender, EventArgs e)

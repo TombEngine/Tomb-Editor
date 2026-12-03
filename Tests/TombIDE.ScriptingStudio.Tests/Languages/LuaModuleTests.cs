@@ -76,7 +76,7 @@ public class LuaModuleTests
 		StringAssert.Contains(ServerText(studio), "not started");
 
 		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
-		ScriptEditorView script = DocumentSession.ViewOf(tab)!;
+		ScriptEditorView script = DocumentSession.GetView(tab)!;
 
 		Assert.AreEqual(1, created.Count);
 		Assert.AreEqual("lua", script.ScriptLanguage.Id.Value);
@@ -144,7 +144,7 @@ public class LuaModuleTests
 
 		Assert.IsFalse(commands.CanRun(LuaCommandIds.RestartServer), "No server runs yet, so there is nothing to restart.");
 
-		ScriptEditorView script = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+		ScriptEditorView script = DocumentSession.GetView(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
 
 		Assert.IsTrue(commands.CanRun(LuaCommandIds.RestartServer));
 
@@ -245,7 +245,7 @@ public class LuaModuleTests
 
 		_ = await studio.Services.GetRequiredService<ISettings>().SetAsync(LuaSettings.UseServer, false);
 
-		ScriptEditorView script = DocumentSession.ViewOf(await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+		ScriptEditorView script = DocumentSession.GetView(await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
 
 		Assert.AreEqual(0, created.Count, "No server was created.");
 		Assert.IsNull(script.Features!.Completion);
@@ -268,8 +268,8 @@ public class LuaModuleTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 
-		ScriptEditorView stub = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, ".API", "stub.lua")))!;
-		ScriptEditorView level = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+		ScriptEditorView stub = DocumentSession.GetView(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, ".API", "stub.lua")))!;
+		ScriptEditorView level = DocumentSession.GetView(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
 
 		Assert.IsTrue(stub.Editor.IsReadOnly, "A library file is read, never edited.");
 		Assert.IsFalse(level.Editor.IsReadOnly);
@@ -299,7 +299,7 @@ public class LuaModuleTests
 		_ = await settings.SetValueAsync(EditorSettings.TrimTrailingWhitespaceOnSave, true);
 		_ = await settings.SetValueAsync(EditorSettings.InsertFinalNewlineOnSave, true);
 
-		ScriptEditorView stub = DocumentSession.ViewOf(await documents.OpenAsync(stubPath))!;
+		ScriptEditorView stub = DocumentSession.GetView(await documents.OpenAsync(stubPath))!;
 		string text = stub.Editor.Text;
 		byte[] file = File.ReadAllBytes(stubPath);
 
@@ -350,7 +350,7 @@ public class LuaModuleTests
 
 		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
 
-		ScriptEditorView outside = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.Root, "Stubs", "outside.lua")))!;
+		ScriptEditorView outside = DocumentSession.GetView(await documents.OpenAsync(Path.Combine(studio.Root, "Stubs", "outside.lua")))!;
 
 		Assert.IsTrue(outside.Editor.IsReadOnly, "A library file outside the root of the binding opens with no binding, and is still read-only.");
 		Assert.IsTrue(documents.IsReadOnlyPath(Path.Combine(studio.Root, "Stubs", "outside.lua")));
@@ -411,7 +411,7 @@ public class LuaModuleTests
 		await using StudioHarness studio = await StartAsync(created);
 
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
-		ScriptEditorView script = DocumentSession.ViewOf(await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+		ScriptEditorView script = DocumentSession.GetView(await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
 
 		Assert.IsNotNull(script.Features?.Hover, "The server answers hovers, so the old rule offered the lookup.");
 		Assert.IsFalse(commands.CanRun(StudioCommandIds.EditLookUpInCatalog), "The TEN profile has no catalog.");

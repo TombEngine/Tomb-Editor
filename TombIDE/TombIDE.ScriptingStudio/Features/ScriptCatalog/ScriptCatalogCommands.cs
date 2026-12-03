@@ -61,7 +61,7 @@ internal sealed class ScriptCatalogCommands(CommandHost host, ReferenceDescripti
 	}
 
 	private void HandleActiveViewChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged();
+		=> host.RaiseCommandStateChanged();
 }
 
 /// <summary>

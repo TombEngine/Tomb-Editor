@@ -31,7 +31,7 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 	/// <returns>The view, which the caller disposes.</returns>
 	public ScriptEditorView Create(IScriptLanguage language, ScriptEditorSettings settings, ScriptTheme? theme)
 	{
-		var services = new ScriptEditorServices { DocumentIdentity = documents.Identity };
+		var services = new ScriptEditorServices { IdentityPolicy = documents.IdentityPolicy };
 		var view = new ScriptEditorView("preview-" + language.Id.Value, language, workspace.Resources, services, settings);
 
 		view.Editor.Text = PreviewSamples.For(language.Id.Value);

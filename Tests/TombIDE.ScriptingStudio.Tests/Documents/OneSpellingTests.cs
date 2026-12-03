@@ -54,7 +54,7 @@ public class OneSpellingTests
 		=> documents.Layout.Groups.SelectMany(static group => group.Tabs).Count();
 
 	private static string DraftFolderOf(StudioHarness studio, string root)
-		=> WorkspaceStateStore.CreateInUserData(root, studio.DraftsFolder, studio.Services.GetRequiredService<DocumentSession>().Identity.DefaultPathComparison).StateFolderPath;
+		=> WorkspaceStateStore.CreateInUserData(root, studio.DraftsFolder, studio.Services.GetRequiredService<DocumentSession>().IdentityPolicy.DefaultPathComparison).StateFolderPath;
 
 	private static DocumentUri UriOf(string path)
 		=> DocumentUri.FromLocalPath(path);
@@ -97,7 +97,7 @@ public class OneSpellingTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		string realPath = Path.Combine(real, "Script", "Inside.txt");
 		EditorTab tab = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Inside.txt")) ?? throw new AssertFailedException("The file did not open.");
-		var editor = (DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor;
+		var editor = (DocumentSession.GetView(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor;
 
 		// The user has typed and has not saved.
 		editor.Document.Text = "in the buffer" + Environment.NewLine;
@@ -147,13 +147,13 @@ public class OneSpellingTests
 			await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: alias, beforeSteps: studio => CopyDrafts(firstFolder, target = DraftFolderOf(studio, alias)));
 
 			var documents = second.Services.GetRequiredService<DocumentSession>();
-			EditorTab restored = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+			EditorTab restored = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Script.txt");
 			string[] drafts = Directory.GetFiles(target, "*", SearchOption.AllDirectories);
 
 			Assert.AreEqual(1, TabCount(documents), "One tab holds the file.");
 			Assert.AreEqual(UriOf(Path.Combine(second.ScriptFolder, "Script.txt")), restored.DocumentUri);
 			Assert.IsTrue(documents.IsModified(restored.DocumentUri), "The draft opens as unsaved text.");
-			StringAssert.EndsWith((DocumentSession.ViewOf(restored) ?? throw new AssertFailedException("The tab has no editor.")).Editor.Text, "typed before the crash", StringComparison.Ordinal);
+			StringAssert.EndsWith((DocumentSession.GetView(restored) ?? throw new AssertFailedException("The tab has no editor.")).Editor.Text, "typed before the crash", StringComparison.Ordinal);
 			Assert.IsFalse(File.Exists(Path.Combine(target, oldDraft)), "The draft of the real spelling is gone.");
 			Assert.AreEqual(1, drafts.Length, "One draft is left.");
 			Assert.IsTrue(File.Exists(drafts[0]), "The draft of the spelling of the workspace exists.");
@@ -176,7 +176,7 @@ public class OneSpellingTests
 		StudioHarness first = await StudioHarness.StartAsync();
 		var documents = first.Services.GetRequiredService<DocumentSession>();
 		EditorTab opened = await documents.OpenAsync(Path.Combine(first.ScriptFolder, "Script.txt")) ?? throw new AssertFailedException("The file did not open.");
-		var view = DocumentSession.ViewOf(opened) ?? throw new AssertFailedException("The tab has no editor.");
+		var view = DocumentSession.GetView(opened) ?? throw new AssertFailedException("The tab has no editor.");
 
 		view.Editor.Document.Insert(view.Editor.Document.TextLength, text);
 
@@ -224,7 +224,7 @@ public class OneSpellingTests
 			{
 				var documents = second.Services.GetRequiredService<DocumentSession>();
 				string target = DraftFolderOf(second, alias);
-				EditorTab restored = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+				EditorTab restored = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Script.txt");
 
 				Assert.IsTrue(documents.IsModified(restored.DocumentUri), "The draft was restored as unsaved text.");
 				Assert.AreEqual(Directory.GetFiles(firstFolder, "*", SearchOption.AllDirectories).Length, Directory.GetFiles(target, "*", SearchOption.AllDirectories).Length, "The old draft is still there, because the new one was not written.");
@@ -278,8 +278,8 @@ public class OneSpellingTests
 				});
 
 			var documents = third.Services.GetRequiredService<DocumentSession>();
-			EditorTab restored = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
-			string text = (DocumentSession.ViewOf(restored) ?? throw new AssertFailedException("The tab has no editor.")).Editor.Text;
+			EditorTab restored = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Script.txt");
+			string text = (DocumentSession.GetView(restored) ?? throw new AssertFailedException("The tab has no editor.")).Editor.Text;
 			string[] drafts = Directory.GetFiles(thirdFolder, "*", SearchOption.AllDirectories);
 
 			Assert.AreEqual(1, TabCount(documents), "One tab holds the file.");
@@ -306,8 +306,8 @@ public class OneSpellingTests
 	private static async Task TypeMoreAsync(StudioHarness studio, string draftFolder, string text)
 	{
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		EditorTab tab = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
-		var view = DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.");
+		EditorTab tab = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Script.txt");
+		var view = DocumentSession.GetView(tab) ?? throw new AssertFailedException("The tab has no editor.");
 
 		view.Editor.Document.Insert(view.Editor.Document.TextLength, text);
 
@@ -329,9 +329,9 @@ public class OneSpellingTests
 	private static string EditorTextOf(StudioHarness studio)
 	{
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		EditorTab tab = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+		EditorTab tab = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Script.txt");
 
-		return (DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor.Text;
+		return (DocumentSession.GetView(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor.Text;
 	}
 
 	[TestMethod]

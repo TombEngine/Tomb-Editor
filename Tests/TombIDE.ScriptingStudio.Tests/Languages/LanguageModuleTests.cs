@@ -256,8 +256,8 @@ public class LanguageModuleTests
 		string dataPath = Path.Combine(studio.ScriptFolder, "Data.json");
 		File.WriteAllText(dataPath, "{}\r\n");
 
-		ScriptEditorView script = DocumentSession.ViewOf(documents.Layout.FindTab(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Script.txt"))))!;
-		ScriptEditorView data = DocumentSession.ViewOf(await documents.OpenAsync(dataPath))!;
+		ScriptEditorView script = DocumentSession.GetView(documents.Layout.FindTab(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Script.txt"))))!;
+		ScriptEditorView data = DocumentSession.GetView(await documents.OpenAsync(dataPath))!;
 
 		Assert.AreEqual("irisScript", script.ScriptLanguage.Id.Value);
 		Assert.AreEqual(PlainTextLanguage.LanguageId, data.ScriptLanguage.Id);
@@ -280,7 +280,7 @@ public class LanguageModuleTests
 		File.WriteAllText(notes, "x\r\n");
 
 		var tab = (await documents.OpenAsync(notes))!;
-		ScriptEditorView view = DocumentSession.ViewOf(tab)!;
+		ScriptEditorView view = DocumentSession.GetView(tab)!;
 
 		Assert.AreEqual("irisScript", view.ScriptLanguage.Id.Value);
 

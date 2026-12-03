@@ -24,7 +24,7 @@ internal sealed class StudioFindHost(ScriptEditorView view, FindScopeService sco
 
 	/// <inheritdoc/>
 	public Task<bool> TryContinueInOtherDocumentAsync(FindScopeKind kind, FindBarState state, bool forward)
-		=> scopes.StepAsync(view, kind, state, forward);
+		=> scopes.TryContinueInOtherDocumentAsync(view, kind, state, forward);
 
 	/// <inheritdoc/>
 	public Task FindAllAsync(FindScopeKind kind, FindBarState state, TextRange? range)

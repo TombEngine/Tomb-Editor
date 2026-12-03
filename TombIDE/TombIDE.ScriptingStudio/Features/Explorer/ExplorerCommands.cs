@@ -105,10 +105,10 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 	}
 
 	private void HandleStateChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged();
+		=> host.RaiseCommandStateChanged();
 
 	private void HandleExplorerChanged(object? sender, PropertyChangedEventArgs e)
-		=> host.RaiseStateChanged(StudioCommandIds.ExplorerShowAllFiles);
+		=> host.RaiseCommandStateChanged(StudioCommandIds.ExplorerShowAllFiles);
 
 	private void HandleShowRequested(object? sender, EventArgs e)
 	{

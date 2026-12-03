@@ -68,7 +68,7 @@ internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts
 	}
 
 	private void HandleArrangementChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged();
+		=> host.RaiseCommandStateChanged();
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
@@ -101,7 +101,7 @@ internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts
 			dock.TogglePane(paneId);
 
 			// The check follows at once; a change the dock reports later (the close button of a pane) comes through the arrangement event.
-			host.RaiseStateChanged();
+			host.RaiseCommandStateChanged();
 		}
 
 		return Task.CompletedTask;

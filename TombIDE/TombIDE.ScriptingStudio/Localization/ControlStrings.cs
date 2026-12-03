@@ -39,7 +39,7 @@ internal sealed class ControlStrings(ILocalizationService localization, ILogger<
 	/// <summary>
 	/// Gets the language tag that the forms of a plural text are written in; defaults to the language of the loaded string table.
 	/// </summary>
-	public string? Language { get; init; }
+	public string? LanguageTag { get; init; }
 
 	/// <summary>
 	/// Gets the key of a text of a record.
@@ -115,8 +115,8 @@ internal sealed class ControlStrings(ILocalizationService localization, ILogger<
 			return null;
 		}
 
-		string language = Language ?? TombLib.WPF.Localizer.Instance.Language?.ToLowerInvariant() ?? "en";
+		string languageTag = LanguageTag ?? TombLib.WPF.Localizer.Instance.Language?.ToLowerInvariant() ?? "en";
 
-		return PluralText.FromForms(language, form => ReadText(key + "." + form));
+		return PluralText.FromForms(languageTag, form => ReadText(key + "." + form));
 	}
 }

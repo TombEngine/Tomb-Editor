@@ -54,8 +54,8 @@ public class EditorSeamTests
 		IStudioEditor editor = DocumentSession.EditorOf(tab)!;
 
 		Assert.AreEqual(TableEditorId, editor.EditorId);
-		Assert.IsNull(DocumentSession.ViewOf(tab), "A custom editor is no text editor: the Edit commands see no view.");
-		Assert.AreSame(editor.Element, DocumentSession.ContentOf(tab));
+		Assert.IsNull(DocumentSession.GetView(tab), "A custom editor is no text editor: the Edit commands see no view.");
+		Assert.AreSame(editor.Element, DocumentSession.GetContent(tab));
 
 		string notes = Path.Combine(studio.ScriptFolder, "Notes.txt");
 

@@ -23,9 +23,9 @@ internal sealed class NewFileFormatPolicy
 	/// Initializes a new instance of the <see cref="NewFileFormatPolicy"/> class.
 	/// </summary>
 	/// <param name="workspace">The workspace, whose engine profile says which language owns a file.</param>
-	/// <param name="identity">The identity policy, which gives the case rule of the paths.</param>
-	public NewFileFormatPolicy(ScriptWorkspace workspace, DocumentIdentityPolicy identity)
-		=> _matcher = new ScriptEngineProfileMatcher(workspace.Profile, workspace.ScriptFolder, identity.DefaultPathComparison);
+	/// <param name="identityPolicy">The identity policy, which gives the case rule of the paths.</param>
+	public NewFileFormatPolicy(ScriptWorkspace workspace, DocumentIdentityPolicy identityPolicy)
+		=> _matcher = new ScriptEngineProfileMatcher(workspace.Profile, workspace.ScriptFolder, identityPolicy.DefaultPathComparison);
 
 	/// <summary>
 	/// Tells whether the engine profile gives a file to the IrisScript or the GameFlow language, which the games and their compilers read as Windows-1252.

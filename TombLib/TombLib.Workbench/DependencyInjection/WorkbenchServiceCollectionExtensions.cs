@@ -46,7 +46,7 @@ public static class WorkbenchServiceCollectionExtensions
         services.TryAddSingleton<ICommandCatalog>(provider => provider.GetRequiredService<CommandHost>().Catalog);
         services.TryAddSingleton(provider => provider.GetRequiredService<CommandHost>().Catalog);
         services.TryAddSingleton(provider => provider.GetRequiredService<CommandHost>().Runner);
-        services.TryAddSingleton(provider => provider.GetRequiredService<CommandHost>().Operations);
+        services.TryAddSingleton(provider => provider.GetRequiredService<CommandHost>().OperationTracker);
 
         return services;
     }

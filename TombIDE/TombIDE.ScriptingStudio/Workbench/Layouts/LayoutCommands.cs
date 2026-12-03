@@ -62,7 +62,7 @@ internal sealed class LayoutCommands(CommandHost host, StudioLayoutService servi
 	}
 
 	private void HandleStateChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged();
+		=> host.RaiseCommandStateChanged();
 
 	private void Register()
 		=> _registration = host.Register("studio.layouts", CreateCommands());

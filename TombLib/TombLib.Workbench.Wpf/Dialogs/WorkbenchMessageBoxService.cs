@@ -22,7 +22,7 @@ namespace TombLib.Workbench.Wpf.Dialogs;
 /// <remarks>
 /// <para>
 /// The look comes from the theme bridge (the colours of <c>MessageBoxContent</c>) and from the DarkUI window style that the box
-/// takes in place of the system frame (<see cref="WindowStyleKey"/>), so a box follows Dark, Black, Light and Classic.
+/// takes in place of the system frame (<see cref="WindowStyleResourceKey"/>), so a box follows Dark, Black, Light and Classic.
 /// </para>
 /// <para>
 /// A call from another thread is marshalled to the dispatcher of the application (or the one given in the options), and a call
@@ -40,9 +40,9 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
 {
     /// <summary>
     /// Gets the key of the DarkUI window style (<c>DarkUI.WPF</c> <c>Window.xaml</c>), which a box takes through
-    /// <see cref="ModalOptions.WindowStyleOverrideKey"/> because an implicit window style never reaches the box's type.
+    /// <see cref="ModalOptions.WindowStyleKey"/> because an implicit window style never reaches the box's type.
     /// </summary>
-    public const string WindowStyleKey = "CustomWindowStyle";
+    public const string WindowStyleResourceKey = "CustomWindowStyle";
 
     // The icons of Tomb Editor (TombLib.Icons) replace the system icons of the boxes: the old Windows question mark does not belong on a dark dialog.
     private const string QuestionIcon = "Misc/DarkUI/question";
@@ -151,7 +151,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
                 Presentation = closer.IsCancelable ? ModalPresentationMode.Window : _options.Presentation,
 
                 OwnerHandle = owner is null ? _options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle : 0,
-                WindowStyleKey = Application.Current?.TryFindResource(WindowStyleKey) is Style ? WindowStyleKey : null
+                WindowStyleKey = Application.Current?.TryFindResource(WindowStyleResourceKey) is Style ? WindowStyleResourceKey : null
             },
 
             QuestionIconOverride = IconSources.Load(QuestionIcon),

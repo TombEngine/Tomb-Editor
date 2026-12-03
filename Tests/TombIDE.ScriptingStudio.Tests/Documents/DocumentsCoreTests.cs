@@ -30,7 +30,7 @@ public class DocumentsCoreTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
-		var view = DocumentSession.ViewOf(tab)!;
+		var view = DocumentSession.GetView(tab)!;
 
 		Assert.IsTrue(documents.Undo.TryGetHistory(tab.DocumentUri, out UndoHistory? history), "Opening a tab gives its document a history.");
 
@@ -58,7 +58,7 @@ public class DocumentsCoreTests
 		var saved = new List<DocumentSavedEventArgs>();
 		documents.Saved += (_, e) => saved.Add(e);
 
-		var openView = DocumentSession.ViewOf(documents.Layout.FindTab(script))!;
+		var openView = DocumentSession.GetView(documents.Layout.FindTab(script))!;
 
 		DocumentEditResult result = await documents.ApplyEditAsync(Replace((script, 1, "<"), (closed, 4, "SOME")), "Rename");
 
@@ -74,7 +74,7 @@ public class DocumentsCoreTests
 		DocumentSavedEventArgs automation = saved.Single();
 
 		Assert.AreEqual(DocumentSaveOrigin.Automation, automation.Origin);
-		Assert.IsTrue(documents.Identity.Comparer.Equals(closed, automation.DocumentUri));
+		Assert.IsTrue(documents.IdentityPolicy.Comparer.Equals(closed, automation.DocumentUri));
 
 		// One undo step reverts both files.
 		UndoResult undone = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(script));
@@ -199,20 +199,20 @@ public class DocumentsCoreTests
 		documents.Saved += (_, e) => saved.Add(e);
 
 		// The script has unsaved text of the user; the notes are open and clean.
-		DocumentSession.ViewOf(documents.Layout.FindTab(script))!.Editor.Document.Insert(0, "mine ");
+		DocumentSession.GetView(documents.Layout.FindTab(script))!.Editor.Document.Insert(0, "mine ");
 
 		await sink.ApplyAsync(Replace((clean.DocumentUri, 4, "SOME"), (script, 0, "x")), "Rename", CancellationToken.None);
 
 		Assert.AreEqual("SOME notes\r\n", File.ReadAllText(cleanPath), "An open file that was clean is saved, as WinForms saved it.");
 		Assert.IsFalse(documents.IsModified(clean.DocumentUri), "The tab is clean again, not left dirty by the automation.");
-		Assert.AreEqual("SOME notes\r\n", DocumentSession.ViewOf(clean)!.Editor.Text);
+		Assert.AreEqual("SOME notes\r\n", DocumentSession.GetView(clean)!.Editor.Text);
 
 		Assert.IsTrue(documents.IsModified(script), "The user's unsaved text is never written by an automation.");
 
 		DocumentSavedEventArgs only = saved.Single();
 
 		Assert.AreEqual(DocumentSaveOrigin.Automation, only.Origin, "An automation save never triggers build on save.");
-		Assert.IsTrue(documents.Identity.Comparer.Equals(clean.DocumentUri, only.DocumentUri));
+		Assert.IsTrue(documents.IdentityPolicy.Comparer.Equals(clean.DocumentUri, only.DocumentUri));
 	});
 
 	[TestMethod]
@@ -243,7 +243,7 @@ public class DocumentsCoreTests
 
 		documents.Saved += (_, e) => saved.Add(e);
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 
 		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
 		Assert.AreEqual(DocumentSaveOrigin.User, saved.Single().Origin);
@@ -262,7 +262,7 @@ public class DocumentsCoreTests
 		string path = Path.Combine(studio.Root, "Notes.txt");
 		EditorTab tab = (await documents.OpenAsync(path))!;
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 
 		await File.WriteAllTextAsync(path, "written by another program\r\n");
 

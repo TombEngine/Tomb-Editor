@@ -47,7 +47,7 @@ public class IrisScriptModuleTests
 		await using StudioHarness studio = await StartAsync();
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		ScriptEditorView script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		Assert.AreEqual("irisScript", script.ScriptLanguage.Id.Value);
 		Assert.IsNotNull(script.Features!.Completion);
@@ -78,7 +78,7 @@ public class IrisScriptModuleTests
 		await using StudioHarness studio = await StartAsync();
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		ScriptEditorView view = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView view = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 		DocumentUri uri = view.DocumentUri!;
 
 		const string text = ScriptText + "#INCLUDE \"";
@@ -111,7 +111,7 @@ public class IrisScriptModuleTests
 		await using StudioHarness studio = await StartAsync();
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		ScriptEditorView view = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView view = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 		SectionSeparatorRenderer renderer = view.Editor.TextArea.TextView.BackgroundRenderers.OfType<SectionSeparatorRenderer>().Single();
 
 		await renderer.RefreshAsync();
@@ -138,7 +138,7 @@ public class IrisScriptModuleTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var settings = studio.Services.GetRequiredService<ISettings>();
-		SectionSeparatorRenderer renderer = DocumentSession.ViewOf(documents.Layout.ActiveTab)!.Editor.TextArea.TextView.BackgroundRenderers.OfType<SectionSeparatorRenderer>().Single();
+		SectionSeparatorRenderer renderer = DocumentSession.GetView(documents.Layout.ActiveTab)!.Editor.TextArea.TextView.BackgroundRenderers.OfType<SectionSeparatorRenderer>().Single();
 
 		Assert.IsTrue(renderer.IsEnabled, "On by default.");
 
@@ -174,7 +174,7 @@ public class IrisScriptModuleTests
 		await using StudioHarness studio = await StartAsync(services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		ScriptEditorView view = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView view = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		view.Editor.CaretOffset = view.Editor.Document.TextLength;
 
@@ -218,7 +218,7 @@ public class IrisScriptModuleTests
 			configure: static services => services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua)));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		ScriptEditorView view = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView view = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
 		Assert.IsNotNull(view.Features!.DiagnosticsSource, "The TRNG dialect has the project analysis of IrisScript.");
 

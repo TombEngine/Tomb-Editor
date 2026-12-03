@@ -133,5 +133,5 @@ internal sealed class EditorViewCommands(
 	}
 
 	private void Follow(SettingDescriptor<bool> descriptor, string commandId)
-		=> _subscriptions.Add(settings.Subscribe(descriptor, _ => host.RaiseStateChanged(commandId)));
+		=> _subscriptions.Add(settings.Subscribe(descriptor, _ => host.RaiseCommandStateChanged(commandId)));
 }

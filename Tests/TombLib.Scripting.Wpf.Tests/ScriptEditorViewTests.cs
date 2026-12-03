@@ -88,7 +88,7 @@ public class ScriptEditorViewTests
 		ListLogger logger = new();
 		ScriptEditorFixture.FakeLanguage missing = new("missing");
 
-		using ScriptEditorView view = new("missing #1", missing, fixture.Resources, new ScriptEditorServices { DocumentIdentity = new(), Logger = logger });
+		using ScriptEditorView view = new("missing #1", missing, fixture.Resources, new ScriptEditorServices { IdentityPolicy = new(), Logger = logger });
 
 		Assert.AreEqual(default, view.Behaviors.Configuration.Comments);
 		Assert.AreEqual(2, logger.Warnings.Count, "the configuration and the grammar are both missing");
@@ -104,7 +104,7 @@ public class ScriptEditorViewTests
 		ListLogger logger = new();
 		ScriptEditorFixture.FakeLanguage broken = fixture.CreateLanguage("broken", "{ not json");
 
-		using ScriptEditorView view = new("broken #1", broken, fixture.Resources, new ScriptEditorServices { DocumentIdentity = new(), Logger = logger });
+		using ScriptEditorView view = new("broken #1", broken, fixture.Resources, new ScriptEditorServices { IdentityPolicy = new(), Logger = logger });
 
 		Assert.AreEqual(1, logger.Warnings.Count);
 		StringAssert.Contains(logger.Warnings[0], "not valid");
@@ -116,7 +116,7 @@ public class ScriptEditorViewTests
 		using ScriptEditorFixture fixture = new();
 		ListLogger logger = new();
 
-		using ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { DocumentIdentity = new(), Logger = logger });
+		using ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { IdentityPolicy = new(), Logger = logger });
 
 		Assert.AreEqual(0, logger.Warnings.Count);
 		Assert.AreEqual(";", view.Behaviors.Configuration.Comments.LineCommentDelimiter);

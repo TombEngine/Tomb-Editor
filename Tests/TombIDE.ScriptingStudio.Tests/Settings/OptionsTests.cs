@@ -194,7 +194,7 @@ public class OptionsTests
 
 		File.WriteAllText(other, "[Level]\r\n");
 
-		ScriptEditorView fresh = DocumentSession.ViewOf(await documents.OpenAsync(other))!;
+		ScriptEditorView fresh = DocumentSession.GetView(await documents.OpenAsync(other))!;
 
 		Assert.AreEqual(22.0, fresh.Settings.FontSize, "An editor that opens later takes the settings too.");
 		Assert.IsTrue(fresh.Settings.WordWrap);
@@ -708,7 +708,7 @@ public class OptionsTests
 
 			Assert.AreEqual(EditorSettings.FontSize.Default, settings.Get(EditorSettings.FontSize), "The old configuration is never read.");
 			Assert.AreEqual(EditorSettings.UndoStackSize.Default, settings.Get(EditorSettings.UndoStackSize));
-			Assert.AreEqual(EditorSettings.FontSize.Default, DocumentSession.ViewOf((await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Script.txt")))!)!.Settings.FontSize);
+			Assert.AreEqual(EditorSettings.FontSize.Default, DocumentSession.GetView((await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Script.txt")))!)!.Settings.FontSize);
 
 			foreach (string file in oldFiles)
 				before[file] = File.ReadAllText(file);

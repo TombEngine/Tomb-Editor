@@ -33,8 +33,8 @@ public class DocumentCloseConfirmationTests
 		EditorTab script = documents.Layout.ActiveTab!;
 		EditorTab notes = (await documents.OpenAsync(notesPath))!;
 
-		DocumentSession.ViewOf(script)!.Editor.Document.Insert(0, "saved ");
-		DocumentSession.ViewOf(notes)!.Editor.Document.Insert(0, "dropped ");
+		DocumentSession.GetView(script)!.Editor.Document.Insert(0, "saved ");
+		DocumentSession.GetView(notes)!.Editor.Document.Insert(0, "dropped ");
 
 		bool mayClose = await confirmation.ConfirmAllAsync(documents, CancellationToken.None);
 
@@ -47,7 +47,7 @@ public class DocumentCloseConfirmationTests
 		Assert.AreEqual("saved " + originalScript, File.ReadAllText(scriptPath));
 		Assert.AreEqual(OriginalNotes, File.ReadAllText(notesPath), "A dropped document leaves its file alone.");
 		Assert.AreEqual(0, documents.GetModifiedDocuments().Count);
-		Assert.AreEqual(OriginalNotes, DocumentSession.ViewOf(notes)!.Editor.Text, "The editor shows the file again.");
+		Assert.AreEqual(OriginalNotes, DocumentSession.GetView(notes)!.Editor.Text, "The editor shows the file again.");
 	});
 
 	[TestMethod]
@@ -65,8 +65,8 @@ public class DocumentCloseConfirmationTests
 		EditorTab script = documents.Layout.ActiveTab!;
 		EditorTab notes = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
 
-		DocumentSession.ViewOf(script)!.Editor.Document.Insert(0, "typed ");
-		DocumentSession.ViewOf(notes)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(script)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(notes)!.Editor.Document.Insert(0, "typed ");
 
 		Assert.IsFalse(await confirmation.ConfirmAllAsync(documents, CancellationToken.None));
 
@@ -88,7 +88,7 @@ public class DocumentCloseConfirmationTests
 		EditorTab notes = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
 
 		// The notes are active and clean; the script, in another tab, has unsaved text.
-		DocumentSession.ViewOf(script)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(script)!.Editor.Document.Insert(0, "typed ");
 		Assert.AreSame(notes, documents.Layout.ActiveTab);
 
 		_ = await confirmation.ConfirmAllAsync(documents, CancellationToken.None);
@@ -108,7 +108,7 @@ public class DocumentCloseConfirmationTests
 		string notesPath = Path.Combine(studio.Root, "Notes.txt");
 		EditorTab notes = (await documents.OpenAsync(notesPath))!;
 
-		DocumentSession.ViewOf(notes)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(notes)!.Editor.Document.Insert(0, "typed ");
 
 		// The file cannot be written (a read-only file), however often it is tried. A file that another program changed is a different question (SaveConflictTests).
 		File.SetAttributes(notesPath, FileAttributes.ReadOnly);

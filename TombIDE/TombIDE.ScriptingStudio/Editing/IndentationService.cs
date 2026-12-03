@@ -134,5 +134,5 @@ internal sealed class IndentationService : IStudioStartupStep, IDisposable
 	}
 
 	private IEnumerable<ScriptEditorView> OtherViewsOf(ScriptEditorView view, DocumentUri documentUri)
-		=> _documents.Views.Where(other => !ReferenceEquals(other, view) && other.DocumentUri is { } uri && _documents.Identity.Comparer.Equals(uri, documentUri));
+		=> _documents.Views.Where(other => !ReferenceEquals(other, view) && other.DocumentUri is { } uri && _documents.IdentityPolicy.Comparer.Equals(uri, documentUri));
 }

@@ -38,7 +38,7 @@ public class NavigationServiceTests
 		bool went = await navigation.GoToAsync(NavigationTarget.ForPosition(Path.Combine(studio.Root, "Notes.txt"), line: 9, character: 2, length: 4));
 
 		Assert.IsTrue(went);
-		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 
 		var editor = documents.ActiveView!.Editor;
 
@@ -63,7 +63,7 @@ public class NavigationServiceTests
 		Assert.IsTrue(await navigation.GoToAsync(NavigationTarget.ForPosition(notes, 3)));
 
 		Assert.AreEqual(2, documents.Layout.Groups.Sum(static group => group.Tabs.Count));
-		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 	});
 
 	[TestMethod]
@@ -91,7 +91,7 @@ public class NavigationServiceTests
 
 		Assert.IsFalse(went);
 		Assert.IsFalse(documents.History.CanGoBack);
-		Assert.AreEqual("Script.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 	});
 
 	[TestMethod]
@@ -107,7 +107,7 @@ public class NavigationServiceTests
 		_ = await navigation.GoToAsync(NavigationTarget.ForFile(Path.Combine(studio.Root, "Notes.txt")), new NavigationOptions(Preview: true));
 		_ = await navigation.GoToAsync(NavigationTarget.ForFile(Path.Combine(studio.Root, "Other.txt")), new NavigationOptions(Preview: true));
 
-		string[] titles = documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.TitleOf).ToArray();
+		string[] titles = documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.GetTitle).ToArray();
 
 		CollectionAssert.AreEquivalent(new[] { "Script.txt", "Other.txt" }, titles, "The second preview replaced the first.");
 		Assert.IsTrue(documents.Layout.ActiveTab!.IsPreview);
@@ -158,7 +158,7 @@ public class NavigationServiceTests
 		string notes = Path.Combine(studio.Root, "Notes.txt");
 
 		Assert.IsTrue(await requests.OpenAtAsync(notes, line: 11, column: 3));
-		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 		Assert.AreEqual(documents.ActiveView!.Editor.Document.GetLineByNumber(12).Offset + 3, documents.ActiveView.Editor.CaretOffset, "The caret is at the line and column, which count from 0.");
 
 		// The script again, then the notes again: the tab that exists is shown and the caret goes to the new place.

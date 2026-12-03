@@ -70,7 +70,7 @@ public class ReloadTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		(EditorTab tab, string path) = await OpenOtherAsync(studio);
-		var view = DocumentSession.ViewOf(tab)!;
+		var view = DocumentSession.GetView(tab)!;
 
 		await File.WriteAllTextAsync(path, "written by another program\r\n");
 
@@ -91,7 +91,7 @@ public class ReloadTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		(EditorTab tab, string path) = await OpenOtherAsync(studio);
-		var view = DocumentSession.ViewOf(tab)!;
+		var view = DocumentSession.GetView(tab)!;
 		var dropped = new List<DocumentDroppedEventArgs>();
 
 		documents.TextDropped += (_, e) => dropped.Add(e);
@@ -127,7 +127,7 @@ public class ReloadTests
 
 		documents.Saved += (_, e) => saved.Add(e);
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "mine ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "mine ");
 
 		await File.WriteAllTextAsync(path, "disk text\r\n");
 
@@ -150,7 +150,7 @@ public class ReloadTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		(EditorTab tab, string path) = await OpenOtherAsync(studio);
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "mine ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "mine ");
 
 		await File.WriteAllTextAsync(path, "disk text\r\n");
 
@@ -161,7 +161,7 @@ public class ReloadTests
 
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 		Assert.AreEqual("disk text\r\n", File.ReadAllText(path));
-		Assert.AreEqual("mine other file\r\n", DocumentSession.ViewOf(tab)!.Editor.Text);
+		Assert.AreEqual("mine other file\r\n", DocumentSession.GetView(tab)!.Editor.Text);
 		Assert.AreEqual(DocumentSessionSaveOutcome.Conflict, (await documents.SaveAsync(tab.DocumentUri)).Outcome);
 	});
 
@@ -178,7 +178,7 @@ public class ReloadTests
 		var reload = studio.Services.GetRequiredService<DocumentReloadService>();
 		(EditorTab tab, string path) = await OpenOtherAsync(studio);
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "mine ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "mine ");
 
 		// The user works in another program: TombIDE is not in the foreground.
 		scope.NotifyMainWindowFocusChanged(false);
@@ -252,7 +252,7 @@ public class ReloadTests
 		// The real IrisScript module of the project serves the editor of the file.
 		EditorTab tab = (await documents.OpenAsync(frenchPath))!;
 		DocumentUri uri = tab.DocumentUri;
-		LanguageFeatures features = DocumentSession.ViewOf(tab)!.Features!;
+		LanguageFeatures features = DocumentSession.GetView(tab)!.Features!;
 
 		var tokens = new List<IReadOnlyList<SemanticToken>>();
 

@@ -17,7 +17,7 @@ public class AgentApprovalPromptTests
     [DataTestMethod]
     [DataRow("Allow once", AgentApprovalDecision.AllowOnce)]
     [DataRow("Allow for this session", AgentApprovalDecision.AllowForSession)]
-    [DataRow("Refuse", AgentApprovalDecision.Refuse)]
+    [DataRow("Refuse", AgentApprovalDecision.Deny)]
     public void TheButtonTheUserClicksIsTheDecision(string button, AgentApprovalDecision expected)
     {
         WpfTestHost.Run(() =>
@@ -44,7 +44,7 @@ public class AgentApprovalPromptTests
                 box.Close();
             });
 
-            Assert.AreEqual(AgentApprovalDecision.Refuse, WpfTestHost.Await(prompt.AskAsync(s_request, CancellationToken.None)), "A closed box is a refusal.");
+            Assert.AreEqual(AgentApprovalDecision.Deny, WpfTestHost.Await(prompt.AskAsync(s_request, CancellationToken.None)), "A closed box is a refusal.");
             Assert.AreEqual("Refuse", defaultButton, "The safe choice is the one Enter answers.");
         });
     }
@@ -59,7 +59,7 @@ public class AgentApprovalPromptTests
 
             MessageBoxTestKit.WhenBoxOpens(_ => source.Cancel());
 
-            Assert.AreEqual(AgentApprovalDecision.Refuse, WpfTestHost.Await(prompt.AskAsync(s_request, source.Token)));
+            Assert.AreEqual(AgentApprovalDecision.Deny, WpfTestHost.Await(prompt.AskAsync(s_request, source.Token)));
             Assert.AreEqual(0, MessageBoxTestKit.OpenBoxes().Count);
         });
     }
@@ -148,7 +148,7 @@ public class AgentApprovalPromptTests
 
         source.Cancel();
 
-        Assert.AreEqual(AgentApprovalDecision.Refuse, await second);
+        Assert.AreEqual(AgentApprovalDecision.Deny, await second);
         Assert.AreEqual(1, messages.Shown, "The refused question never reached a box.");
 
         messages.AnswerCurrent(AgentApprovalDecision.AllowOnce);

@@ -128,7 +128,7 @@ public class ControlStringsTests
 			[key + ".other"] = "Kopiuj {0} elementu"
 		}), NullLogger<ControlStrings>.Instance)
 		{
-			Language = "pl"
+			LanguageTag = "pl"
 		};
 
 		PluralText text = strings.Fill(FileOperationMessages.Default).CopyItemsLabelFormat;

@@ -20,7 +20,7 @@ namespace TombIDE.ScriptingStudio.Tests.Documents;
 public class TabTests
 {
 	private static string[] Titles(DocumentSession documents)
-		=> [.. documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.TitleOf)];
+		=> [.. documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(DocumentSession.GetTitle)];
 
 	private static async Task<CommandRunOutcome> RunAsync(StudioHarness studio, string id)
 		=> (await studio.Provider.GetRequiredService<CommandHost>().RunAsync(new CommandRunRequest(id))).Outcome;
@@ -56,7 +56,7 @@ public class TabTests
 			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabCloseOthers));
 
 			CollectionAssert.AreEquivalent(new[] { "A.txt", "C.txt" }, Titles(documents), "The active tab stays, and so does the pinned one.");
-			Assert.AreEqual("C.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+			Assert.AreEqual("C.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 		}
 	});
 
@@ -85,7 +85,7 @@ public class TabTests
 
 		await using (studio)
 		{
-			DocumentSession.ViewOf(tabs[2])!.Editor.Document.Insert(0, "typed ");
+			DocumentSession.GetView(tabs[2])!.Editor.Document.Insert(0, "typed ");
 			documents.Layout.Activate(tabs[4]);
 
 			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabCloseSaved));
@@ -103,7 +103,7 @@ public class TabTests
 
 		await using (studio)
 		{
-			DocumentSession.ViewOf(tabs[2])!.Editor.Document.Insert(0, "typed ");
+			DocumentSession.GetView(tabs[2])!.Editor.Document.Insert(0, "typed ");
 			documents.Layout.Activate(tabs[4]);
 
 			// Close Others meets the unsaved A.txt... B.txt: Cancel stops the rule at that tab (the tabs before it stay closed, the rest stay open).
@@ -143,7 +143,7 @@ public class TabTests
 		var restored = second.Services.GetRequiredService<DocumentSession>();
 		EditorTab pinned = restored.Layout.Groups.SelectMany(static group => group.Tabs).Single();
 
-		Assert.AreEqual("C.txt", DocumentSession.TitleOf(pinned));
+		Assert.AreEqual("C.txt", DocumentSession.GetTitle(pinned));
 		Assert.IsTrue(pinned.IsPinned, "The pinned tab survives a restart (tabs.json).");
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(second, StudioCommandIds.TabUnpin));
@@ -161,18 +161,18 @@ public class TabTests
 			documents.Layout.Activate(tabs[3]);
 			documents.Layout.Activate(tabs[2]);
 
-			Assert.AreEqual("B.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+			Assert.AreEqual("B.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 
 			// Ctrl+Tab shows the tab used before the active one (C), and again goes back (B): it alternates between the two latest tabs.
 			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabRecent));
-			Assert.AreEqual("C.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+			Assert.AreEqual("C.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 
 			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabRecent));
-			Assert.AreEqual("B.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+			Assert.AreEqual("B.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 
 			// Ctrl+Shift+Tab shows the tab used least recently.
 			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabLeastRecent));
-			Assert.AreEqual("Script.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+			Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 
 			var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 
@@ -218,7 +218,7 @@ public class TabTests
 
 		Assert.IsFalse(commands.CanRun(StudioCommandIds.FileSave), "Nothing is unsaved.");
 
-		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 
 		await WpfTestHost.WaitUntilAsync(() => commands.CanRun(StudioCommandIds.FileSave), "Save becomes available with the first change");
 

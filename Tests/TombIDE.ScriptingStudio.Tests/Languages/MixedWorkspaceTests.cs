@@ -69,10 +69,10 @@ public class MixedWorkspaceTests
 	private static async Task<(ScriptEditorView Script, ScriptEditorView Lua)> OpenBothAsync(StudioHarness studio)
 	{
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		ScriptEditorView script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		ScriptEditorView script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 		EditorTab lua = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Levels.lua")))!;
 
-		return (script, DocumentSession.ViewOf(lua)!);
+		return (script, DocumentSession.GetView(lua)!);
 	}
 
 	[TestMethod]

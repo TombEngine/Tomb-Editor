@@ -28,7 +28,7 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// Floating dock windows are top-level WPF windows outside the WinForms host. <see cref="WorkbenchKeyRouter.AttachFloatingWindows"/> is the
 /// one mechanism that gives them the key bindings and the modeless keyboard interop of the host (plan section 7); the presenter's
 /// <c>AttachWindow</c> hook stays unset, because the presenter calls it for restored windows too and a second wiring would attach each window
-/// twice. The ghost window cleanup and the return of the focus to the editor are library duties; <c>FocusTargetOf</c> names the text area.
+/// twice. The ghost window cleanup and the return of the focus to the editor are library duties; <c>GetFocusTarget</c> names the text area.
 /// </para>
 /// </remarks>
 internal sealed class StudioDock : IDisposable
@@ -63,10 +63,10 @@ internal sealed class StudioDock : IDisposable
 
 		var hooks = new EditorAvalonDockPresenterHooks
 		{
-			GetTitle = DocumentSession.TitleOf,
-			GetContent = DocumentSession.ContentOf,
+			GetTitle = DocumentSession.GetTitle,
+			GetContent = DocumentSession.GetContent,
 			IsDirty = tab => documents.IsModified(tab.DocumentUri),
-			GetFocusTarget = static tab => DocumentSession.ViewOf(tab)?.Editor.TextArea,
+			GetFocusTarget = static tab => DocumentSession.GetView(tab)?.Editor.TextArea,
 			GetContextMenu = tabMenu
 		};
 

@@ -81,7 +81,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="languages">The language bindings of the project: which language and which features a file opens with.</param>
 	/// <param name="editors">The custom editors of the language modules.</param>
 	/// <param name="access">What the language features read of the documents; this session attaches itself to it.</param>
-	/// <param name="identity">The identity policy that the store, the layout, the history and the editors compare documents with.</param>
+	/// <param name="identityPolicy">The identity policy that the store, the layout, the history and the editors compare documents with.</param>
 	/// <param name="dispatcher">The UI dispatcher.</param>
 	/// <param name="history">The navigation history of the workbench, which the editors feed.</param>
 	/// <param name="closeConfirmation">Asks what becomes of the unsaved text of a tab that closes.</param>
@@ -97,7 +97,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		LanguageBindingRegistry languages,
 		StudioEditorRegistry editors,
 		DocumentAccess access,
-		DocumentIdentityPolicy identity,
+		DocumentIdentityPolicy identityPolicy,
 		IUiDispatcher dispatcher,
 		NavigationHistory history,
 		DocumentCloseConfirmation closeConfirmation,
@@ -124,7 +124,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		// The code pages of the Windows-1252 text files need the provider, which the runtime never registers on its own.
 		DocumentFormats.RegisterCodePages();
 
-		Identity = identity;
+		IdentityPolicy = identityPolicy;
 
 		// Strict UTF-8 first, then Windows-1252 (T47a); each file keeps the format it was detected in (encoding, byte-order mark, line terminators) when it
 		// is saved. The format of a new file depends on the language of the path (OpenOptionsFor). The selector is part of the options that every part of the
@@ -137,7 +137,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		};
 
 		// A delete goes to the recycle bin, as in WinForms: the user can bring the file back.
-		Store = new DocumentStore(new RecycleBinDocumentFileSystem(new LocalDocumentFileSystem(), recycleBin), new DocumentStoreOptions { IdentityPolicy = Identity });
+		Store = new DocumentStore(new RecycleBinDocumentFileSystem(new LocalDocumentFileSystem(), recycleBin), new DocumentStoreOptions { IdentityPolicy = IdentityPolicy });
 		_coordinator = new DocumentViewCoordinator(Store, dispatcher);
 
 		// One history for the project: the recorders of the editors mirror their undo stacks into it, and an edit over several files is one group.
@@ -156,7 +156,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 				Histories = Undo
 			});
 
-		Layout = new EditorLayout(Identity);
+		Layout = new EditorLayout(IdentityPolicy);
 		Closer = new EditorTabCloser(Layout, _coordinator.IsDocumentDirty, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
 		History = history;
 
@@ -164,14 +164,14 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		// through this session, so it cannot be a constructor argument of it.
 		_services = new ScriptEditorServices
 		{
-			DocumentIdentity = Identity,
+			IdentityPolicy = IdentityPolicy,
 			NavigationHistory = history,
 			BookmarkStore = bookmarks,
 			ApplyEditAsync = async edit => (await ApplyEditAsync(edit).ConfigureAwait(true)).Succeeded,
 			ConfirmAsync = prompts.ConfirmAsync,
 			NavigateToLocationAsync = (location, cancellationToken) => Navigation?.NavigateToLocationAsync(location, cancellationToken) ?? Task.FromResult(false),
 			OpenLinkAsync = (target, cancellationToken) => Navigation?.OpenLinkAsync(target, cancellationToken) ?? Task.FromResult(false),
-			CompletionImageFor = static item => StudioIcons.Get(SymbolIcons.For(item.Kind)),
+			GetCompletionImage = static item => StudioIcons.Get(SymbolIcons.For(item.Kind)),
 			BreadcrumbIconFor = static symbol => StudioIcons.Get(SymbolIcons.For(symbol.Kind)),
 			CreateHoverLink = (documentUri, information) => HoverLinkFactory?.Invoke(documentUri, information),
 			OpenHoverLinkAsync = (link, cancellationToken) => HoverLinkOpener?.Invoke(link, cancellationToken) ?? Task.FromResult(false),
@@ -254,7 +254,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <summary>
 	/// Gets the identity policy that every part of the session compares documents with.
 	/// </summary>
-	public DocumentIdentityPolicy Identity { get; }
+	public DocumentIdentityPolicy IdentityPolicy { get; }
 
 	/// <summary>
 	/// Gets the options that every document of the session is opened with: the encodings to try for a file with no byte-order mark, and the format of a new file.
@@ -309,7 +309,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <summary>
 	/// Gets the view of the tab that is shown in the active group, or <see langword="null"/> when no tab is open.
 	/// </summary>
-	public ScriptEditorView? ActiveView => ViewOf(Layout.ActiveTab);
+	public ScriptEditorView? ActiveView => GetView(Layout.ActiveTab);
 
 	/// <summary>
 	/// Gets the editor of the active tab, whatever its kind, or <see langword="null"/> when no tab is shown.
@@ -319,14 +319,14 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <summary>
 	/// Gets the views of every open tab, in layout order.
 	/// </summary>
-	public IReadOnlyList<ScriptEditorView> Views => [.. Layout.Groups.SelectMany(static group => group.Tabs).Select(ViewOf).OfType<ScriptEditorView>()];
+	public IReadOnlyList<ScriptEditorView> Views => [.. Layout.Groups.SelectMany(static group => group.Tabs).Select(GetView).OfType<ScriptEditorView>()];
 
 	/// <summary>
 	/// Gets the view of a tab.
 	/// </summary>
 	/// <param name="tab">The tab, or <see langword="null"/>.</param>
 	/// <returns>The view, or <see langword="null"/> when the tab is <see langword="null"/> or has none.</returns>
-	public static ScriptEditorView? ViewOf(EditorTab? tab)
+	public static ScriptEditorView? GetView(EditorTab? tab)
 		=> (tab?.Tag as IStudioEditor)?.TextView;
 
 	/// <summary>
@@ -350,7 +350,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// </summary>
 	/// <param name="tab">The tab.</param>
 	/// <returns>The file name, or the title of a reference.</returns>
-	public static string TitleOf(EditorTab tab)
+	public static string GetTitle(EditorTab tab)
 		=> tab.Tag is ReferenceTabContent reference ? reference.Title : tab.DocumentUri.LocalPath is { } path ? Path.GetFileName(path) : tab.DocumentUri.ToString();
 
 	/// <summary>
@@ -358,7 +358,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// </summary>
 	/// <param name="tab">The tab.</param>
 	/// <returns>The editor view of the tab, or the description view of a reference.</returns>
-	public static UIElement ContentOf(EditorTab tab)
+	public static UIElement GetContent(EditorTab tab)
 		=> tab.Tag is ReferenceTabContent reference ? reference.View : EditorOf(tab)?.Element ?? throw new InvalidOperationException("The tab has no editor.");
 
 	/// <summary>
@@ -562,9 +562,9 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// Drops a document from the store with its unsaved text, so the next open reads the file again.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
-	/// <param name="cancellationToken">A token that cancels the release.</param>
+	/// <param name="cancellationToken">A token that cancels the close.</param>
 	/// <returns>A task whose result is <see langword="false"/> when a file operation of the store held the document for every try, so it stays tracked; <see langword="true"/> otherwise.</returns>
-	public async Task<bool> ReleaseAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
+	public async Task<bool> CloseAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
 	{
 		// A file operation can hold the document at that moment (the reload that the watcher starts for a file that was just written), and the store then keeps it tracked: the release is
 		// asked again for a moment, and a document that stays held is logged and reported to the caller, not forgotten.
@@ -655,12 +655,12 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	{
 		try
 		{
-			// The store releases only a document without unsaved changes (DocumentReleaseOutcome.UnsavedChanges), so the text is discarded first: a release alone
+			// The store closes only a document without unsaved changes (DocumentCloseOutcome.UnsavedChanges), so the text is discarded first: a release alone
 			// left the dirty document tracked, and the exit of TombIDE asked about its text again. The discard tells that the text is dropped.
 			if (!await DiscardAsync(documentUri).ConfigureAwait(true))
 				_logger.LogWarning("The unsaved text of {Document} could not be discarded, so the document stays tracked.", documentUri);
 
-			_ = await ReleaseAsync(documentUri).ConfigureAwait(true);
+			_ = await CloseAsync(documentUri).ConfigureAwait(true);
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
@@ -670,7 +670,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 	private void HandleAttachedDocumentChanged(object? sender, AttachedDocumentChangedEventArgs e)
 	{
-		if (e.Kind != AttachedDocumentChangeKind.Renamed || e.OldDocumentUri is not { } oldUri || Identity.Comparer.Equals(oldUri, e.Snapshot.DocumentUri))
+		if (e.Kind != AttachedDocumentChangeKind.Renamed || e.OldDocumentUri is not { } oldUri || IdentityPolicy.Comparer.Equals(oldUri, e.Snapshot.DocumentUri))
 			return;
 
 		// The calls are idempotent: the explicit rename of the session did them already.
@@ -690,7 +690,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 		ActiveBinding? binding = _languages.FindBinding(path);
 
-		foreach (ScriptEditorView view in Views.Where(view => view.DocumentUri is { } viewUri && Identity.Comparer.Equals(viewUri, documentUri)))
+		foreach (ScriptEditorView view in Views.Where(view => view.DocumentUri is { } viewUri && IdentityPolicy.Comparer.Equals(viewUri, documentUri)))
 		{
 			if (_viewBindings.TryGetValue(view, out ActiveBinding? current) && ReferenceEquals(current, binding))
 				continue;
