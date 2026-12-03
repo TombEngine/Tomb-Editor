@@ -335,21 +335,21 @@ parity inventory.
 | Need | Package | Notes |
 | --- | --- | --- |
 | One command catalog for menus, toolbar, context menus, shortcuts, palette, agent | `Toolkit.Commands`, `Commands.Surface(.Wpf)`, `KeyBindings(.Wpf)`, `QuickPick(.Wpf/.Commands)` | Commands bound to menus, keys or palette run with no arguments (use `Preset`). A command must not open a dialog; collect input first. `WithFormerIds` migrates old ids. |
-| Shortcut overrides, palette recents, settings files | `Toolkit.Settings(.KeyBindings/.QuickPick)` | Storage only (`JsonDocumentStore<T>` with upgrades, conflict policy). No settings UI. |
+| Shortcut overrides, palette recents, settings files | `Toolkit.Settings(.KeyBindings/.QuickPick)` | Storage only (`JsonSettingsStore<T>` with upgrades, conflict policy). No settings UI. |
 | Command palette, quick open, go to symbol, go to line | `QuickPick.Wpf`, `QuickPick.Files`, CodeKit `DocumentSymbolQuickPickProvider`, `GoToLineQuickPickProvider` | Prefix modes. |
 | Document store, tabs, dirty state, external changes, autosave, drafts | `CodeKit.Documents`, `Documents.Views`, `Documents.Views.Wpf` | Already partly used. `EditorLayout`, `EditorTabCloser`, `DocumentAutosaver`, `FileReloadCoordinator`, `DocumentDraftStore`. |
 | Docking host with document tabs and tool panels | `Toolkit.Docking(.AvalonDock.Wpf)` (editor groups: `Toolkit.EditorGroups`) | `EditorAvalonDockPresenter`, `DockedPanel`, `DockingLayoutStore`. Requires AvalonDock `[5.0.2, 6.0.0)`; this repo uses 5.0.2 (D1). |
 | Editor behaviours | `CodeKit.Editor(.Wpf)` | `FindBar`, `LineEditing`, comments, auto-closing, indentation, bookmarks, navigation history, `OutputLinkScanner`, `ProblemTracker`. |
 | Language feature UI | `CodeKit.LanguageFeatures(.Controllers/.Wpf)` | In-process providers get completion, hover, signature help, squiggles, folding, breadcrumbs, sticky scroll, code actions for free. Outline and Problems views are host-built over `IDocumentSymbolProvider` and `ProblemTracker`. |
-| Highlighting and themes | `CodeKit.TextMate(.Wpf)`, `CodeKit.Themes`, `CodeKit.Editor` `RegexHighlightingRuleSet` | TextMate grammar files per language; VS Code theme JSON; Light/Dark dictionaries per package. |
+| Highlighting and themes | `CodeKit.TextMate(.Wpf)`, `CodeKit.ColorThemes`, `CodeKit.Editor` `RegexHighlightingRuleSet` | TextMate grammar files per language; VS Code theme JSON; Light/Dark dictionaries per package. |
 | Lua | `Lsp.Lua`, `Lsp.Provider`, `Lsp.Client` | Restart policy, document sync, workspace watching. Host still owns exe path, provider lifetime, event marshalling, restart command, startup failure UI. |
 | File explorer | `Toolkit.TreeList(.Wpf/.Files)`, `Toolkit.FileOperations`, `CodeKit.Documents.Views.FileOperations` | Virtualized tree, inline rename, fuzzy filter, drag and drop, cut/copy/paste, undoable file operations that keep open tabs in step. Rows draw glyph text: real icons need a custom row. Participant steps run on a pool thread. |
-| Find in files | `Toolkit.FileSearch`, `Toolkit.TextSearch` | Streaming, globs, reads unsaved buffers, plans replacements. Results view is host-built. |
+| Find in files | `Toolkit.FileSearch`, `Toolkit.FindPattern` | Streaming, globs, reads unsaved buffers, plans replacements. Results view is host-built. |
 | Build output to problems | `Toolkit.Tasks`, `CodeKit.Editor.Tasks` | Problem matchers; feed `ProblemTracker`. |
 | Undo for non-text operations | `Toolkit.Undo(.Commands)` | One command run is one undo step. |
 | Message boxes, prompts | `Toolkit.MessageBox.Wpf` | Async, themed, overlay mode. |
 | Per-project UI state | `Toolkit.WorkspaceState`, CodeKit `BookmarkWorkspaceStore` | `<project root>\.tide\state` (the `WorkspaceStateStore` constructor takes the state folder path and a `WorkspaceStateStoreOptions`), bookmarks through `BookmarkWorkspaceStore`; drafts through `CreateInUserData` (T46). |
-| Progress | `Toolkit.Operations`, `Windowing.Operations` | Status bar and taskbar progress. |
+| Progress | `Toolkit.OperationTracking`, `Windowing.OperationTracking` | Status bar and taskbar progress. |
 | AI agent bridge | `Toolkit.Commands.Mcp` (+ `.Mcp.Lua`), `CodeKit.Editor.Commands` | MCP over a current-user named pipe; explicit allow rule; optional per-run approval; `--mcp-relay` launch mode. |
 
 ### 1.5 NG_Scripter.NET as the ClassicScript (TRNG) language backend
@@ -1956,7 +1956,7 @@ design steps, Haiku for mechanical moves and renames.
       (all with `Version="$(NickelonyVersion)"`): `Toolkit.Commands`, `Commands.Surface`,
       `Commands.Surface.Wpf`, `Commands.Mcp`, `QuickPick`, `QuickPick.Wpf`, `QuickPick.Commands`,
       `QuickPick.Files`, `Settings`, `Settings.KeyBindings`, `Settings.QuickPick`, `TreeList`, `TreeList.Wpf`,
-      `TreeList.Files`, `FileOperations`, `FileSearch`, `TextSearch`, `FileEnumeration`, `FuzzyMatching`,
+      `TreeList.Files`, `FileOperations`, `FileSearch`, `FindPattern`, `FileEnumeration`, `FuzzyMatching`,
       `DragAndDrop`, `DragAndDrop.Wpf`, `Tasks`, `Undo`, `Undo.Commands`, `Operations`, `MessageBox.Wpf`,
       `WorkspaceState`, `CodeKit.Documents.Views.Wpf`, `Toolkit.Docking`,
       `Toolkit.Docking.AvalonDock.Wpf`, `Documents.Views.FileOperations`, `CodeKit.Editor.Tasks`,

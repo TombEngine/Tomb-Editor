@@ -1,7 +1,7 @@
 # Bundled editor colour themes
 
 Editor colour themes in the Visual Studio Code colour theme format, read with `ColorThemeReader` from
-`Nickelony.CodeKit.Themes` and applied with `EditorThemeColorApplier` (see `SCRIPTING-STUDIO-REDESIGN-PLAN.md`,
+`Nickelony.CodeKit.ColorThemes` and applied with `EditorThemeColorApplier` (see `SCRIPTING-STUDIO-REDESIGN-PLAN.md`,
 section 2.3 and phase 3). The folder is content of the `TombLib.Scripting.Wpf` project: it is copied to `Configs/Themes` next to
 the application (without this README), and `ScriptThemeCatalog.LoadBundled` reads it.
 

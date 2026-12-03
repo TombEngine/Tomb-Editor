@@ -294,5 +294,5 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 /// The reference group in the layout state of a project (plan 2.6): the id of the group and the side of the code it stands on.
 /// </summary>
 /// <param name="GroupId">The id of the group, or <see langword="null"/> when no reference was open.</param>
-/// <param name="Side">The side, as the name of an <see cref="EditorSplitKind"/>.</param>
+/// <param name="Side">The side, as the name of an <see cref="EditorSplitDirection"/>.</param>
 internal sealed record ReferenceGroupState(string? GroupId, string Side);

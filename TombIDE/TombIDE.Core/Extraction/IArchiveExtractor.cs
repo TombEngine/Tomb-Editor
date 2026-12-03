@@ -23,7 +23,7 @@ public interface IArchiveExtractor
 	/// <param name="progress">Receives the progress after every entry.</param>
 	/// <param name="cancellationToken">A token that stops the extraction between two entries, or inside a large one. The file that was being written is deleted; the files that were done stay.</param>
 	/// <returns>What was written.</returns>
-	/// <exception cref="InvalidDataException">An entry would be written outside of the target folder (see <see cref="ConfinedPath"/>).</exception>
+	/// <exception cref="InvalidDataException">An entry would be written outside of the target folder (see <see cref="ConfinedPathResolver"/>).</exception>
 	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
 	Task<ArchiveExtractionResult> ExtractAsync(
 		IEnumerable<ZipArchiveEntry> entries,

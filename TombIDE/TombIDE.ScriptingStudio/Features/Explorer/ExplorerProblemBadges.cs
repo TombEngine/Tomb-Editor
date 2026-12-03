@@ -16,7 +16,7 @@ namespace TombIDE.ScriptingStudio.Features.Explorer;
 /// <remarks>
 /// <para>
 /// The badge is the number of errors when the file has any, else the number of warnings; the tooltip says both. A folder shows the sum of the files below it
-/// (<see cref="TreeListDecoration.PropagatesToAncestors"/>). Messages and hints count for nothing: the badge is for what stops a build or deserves a look.
+/// (<see cref="TreeListDecoration.PropagateToAncestors"/>). Messages and hints count for nothing: the badge is for what stops a build or deserves a look.
 /// The counts follow the tracker of <see cref="ProblemsService"/>, one rebuild for a burst of changes.
 /// </para>
 /// </remarks>

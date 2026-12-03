@@ -9,11 +9,11 @@ using System.Threading.Tasks;
 namespace TombIDE.Core.Extraction;
 
 /// <summary>
-/// The extraction of zip entries into a folder: <see cref="ArchiveExtractor"/> of the Toolkit, which resolves every entry through <see cref="ConfinedPath"/> before it writes anything and
+/// The extraction of zip entries into a folder: <see cref="ArchiveExtractor"/> of the Toolkit, which resolves every entry through <see cref="ConfinedPathResolver"/> before it writes anything and
 /// publishes each file whole. This class is the <see cref="IArchiveExtractor"/> that the IDE injects, so that its services are tested with an extractor that fails.
 /// </summary>
 /// <remarks>
-/// An entry name that is not a path at all (only blanks, a device name that the system refuses) makes <see cref="ConfinedPath"/> throw <see cref="ArgumentException"/> or
+/// An entry name that is not a path at all (only blanks, a device name that the system refuses) makes <see cref="ConfinedPathResolver"/> throw <see cref="ArgumentException"/> or
 /// <see cref="NotSupportedException"/> while the extraction is planned, before anything is written; the contract of <see cref="IArchiveExtractor"/> calls every refused entry an
 /// <see cref="InvalidDataException"/>, which the callers report as an archive that cannot be extracted safely.
 /// </remarks>

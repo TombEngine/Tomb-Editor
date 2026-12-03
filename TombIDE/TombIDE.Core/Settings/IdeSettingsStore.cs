@@ -33,7 +33,7 @@ public interface IIdeSettingsStore
 }
 
 /// <summary>
-/// The settings of the IDE in <c>IdeSettings.json</c> of the configuration folder, over <see cref="JsonDocumentStore{T}"/> of the Toolkit (the parse, the defaults and the atomic write), and safe for two
+/// The settings of the IDE in <c>IdeSettings.json</c> of the configuration folder, over <see cref="JsonSettingsStore{T}"/> of the Toolkit (the parse, the defaults and the atomic write), and safe for two
 /// processes: a change takes the turn on the file (<see cref="CrossProcessFileLock"/>) and is applied to what the file holds then.
 /// </summary>
 /// <remarks>

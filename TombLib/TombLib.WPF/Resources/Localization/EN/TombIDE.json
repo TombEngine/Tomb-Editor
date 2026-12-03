@@ -218,7 +218,7 @@
 			"DeleteUnpublishedFormat": "\"{0}\" was not deleted: a view of it holds edits that it has not published.",
 			"FileNotEmptyFormat": "The file \"{0}\" is not empty.",
 			"MoveFailedFormat": "\"{0}\" was not moved: {1}.",
-			"MoveLeaseFormat": "\"{0}\" was not moved: a view below it could not enter its lease for the move.",
+			"MoveLeaseFormat": "\"{0}\" was not moved: a view below it could not acquire its lease for the move.",
 			"MoveReplacesDocumentFormat": "\"{0}\" was not moved: a document shows \"{1}\" or an item below it, which the move would replace.",
 			"NoReasonFormat": "The operation did not complete ({0})",
 			"UnsavedFormat": "\"{0}\" has unsaved changes.",

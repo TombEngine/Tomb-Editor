@@ -12,7 +12,7 @@ namespace TombIDE.ScriptingStudio.Features.Explorer;
 /// renamed (plan T33).
 /// </summary>
 /// <remarks>
-/// A move by drag and drop asks through <c>FileTreePolicy.ConfirmMove</c> (set by the view model), and a delete asks in
+/// A move by drag and drop asks through <c>FileTreePolicy.ConfirmMoveAsync</c> (set by the view model), and a delete asks in
 /// <see cref="ExplorerFileOperations.DeleteAsync"/>; the rename is the one operation the library policy commits itself, so the question is asked here, after the name
 /// was typed. A refused question leaves the edit box open with the reason.
 /// </remarks>

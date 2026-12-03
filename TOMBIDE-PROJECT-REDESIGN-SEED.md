@@ -97,7 +97,7 @@ Rules for the breakup:
 - Project file: keep the `.trproj` extension with a v3 JSON format, or a new extension; schema-validated.
 - Level projects: keep per-level files next to the `.prj2`, or list levels in the project file.
 - TRNG plugins as package references in the project file.
-- Reuse sister-library pieces: `Nickelony.Toolkit.Settings` (`JsonDocumentStore<T>` with upgrades and conflict
+- Reuse sister-library pieces: `Nickelony.Toolkit.Settings` (`JsonSettingsStore<T>` with upgrades and conflict
   policy), `AtomicFiles`, `FileOperations`, `LocalPaths`, `WorkspaceState`.
 
 ## Open questions

@@ -1,5 +1,5 @@
 {
-	"$comment": "Bundled editor colour themes (VS Code colour theme format, read by Nickelony.CodeKit.Themes). uiTheme is authoritative for the theme kind, as in a VS Code extension's package.json (vs, vs-dark, hc-black, hc-light); it overrides a file's own 'type'. Upstream files are kept byte-identical; see README.md.",
+	"$comment": "Bundled editor colour themes (VS Code colour theme format, read by Nickelony.CodeKit.ColorThemes). uiTheme is authoritative for the theme kind, as in a VS Code extension's package.json (vs, vs-dark, hc-black, hc-light); it overrides a file's own 'type'. Upstream files are kept byte-identical; see README.md.",
 	"defaults": {
 		"dark": "tombide.vs15",
 		"light": "vscode.light-modern"
