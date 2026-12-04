@@ -13,24 +13,20 @@ namespace TombLib.Graphics
         // Blend mode prefixes. "TeBl" is kept for backward compatibility with Additive.
         public const string Material_AdditiveBlending            = "TeBl";
         public const string Material_AdditiveBlendingDoubleSided = "TeBlDS";
-        public const string Material_AlphaTest                   = "TeBlAT";
-        public const string Material_AlphaTestDoubleSided        = "TeBlATDS";
-        public const string Material_Distortion                  = "TeBlDis";
-        public const string Material_DistortionDoubleSided       = "TeBlDisDS";
-        public const string Material_NoZTest                     = "TeBlNZ";
-        public const string Material_NoZTestDoubleSided          = "TeBlNZDS";
-        public const string Material_Subtract                    = "TeBlSub";
-        public const string Material_SubtractDoubleSided         = "TeBlSubDS";
-        public const string Material_Wireframe                   = "TeBlWf";
-        public const string Material_WireframeDoubleSided        = "TeBlWfDS";
-        public const string Material_Exclude                     = "TeBlExc";
-        public const string Material_ExcludeDoubleSided          = "TeBlExcDS";
-        public const string Material_Screen                      = "TeBlScr";
-        public const string Material_ScreenDoubleSided           = "TeBlScrDS";
-        public const string Material_Lighten                     = "TeBlLig";
-        public const string Material_LightenDoubleSided          = "TeBlLigDS";
-        public const string Material_AlphaBlend                  = "TeBlAB";
-        public const string Material_AlphaBlendDoubleSided       = "TeBlABDS";
+        public const string Material_AlphaTest                   = "TeAT";
+        public const string Material_AlphaTestDoubleSided        = "TeATDS";
+        public const string Material_Distortion                  = "TeDi";
+        public const string Material_DistortionDoubleSided       = "TeDiDS";
+        public const string Material_Subtract                    = "TeSu";
+        public const string Material_SubtractDoubleSided         = "TeSuDS";
+        public const string Material_Exclude                     = "TeEx";
+        public const string Material_ExcludeDoubleSided          = "TeExDS";
+        public const string Material_Screen                      = "TeSc";
+        public const string Material_ScreenDoubleSided           = "TeScDS";
+        public const string Material_Lighten                     = "TeLi";
+        public const string Material_LightenDoubleSided          = "TeLiDS";
+        public const string Material_AlphaBlend                  = "TeAB";
+        public const string Material_AlphaBlendDoubleSided       = "TeABDS";
 
         // Lookup from prefix to blend mode.
         // Longer (more specific) entries must precede shorter generic ones to prevent
@@ -39,9 +35,7 @@ namespace TombLib.Graphics
         {
             (Material_AlphaTest,        BlendMode.AlphaTest),
             (Material_Distortion,       BlendMode.Distortion),
-            (Material_NoZTest,          BlendMode.NoZTest),
             (Material_Subtract,         BlendMode.Subtract),
-            (Material_Wireframe,        BlendMode.Wireframe),
             (Material_Exclude,          BlendMode.Exclude),
             (Material_Screen,           BlendMode.Screen),
             (Material_Lighten,          BlendMode.Lighten),
