@@ -2,6 +2,7 @@ Version 2.0.3
 =============
 
 Tomb Editor:
+ * Added support for Blend Mode to be set for faces in imported geometry and meshes via material names.
  * Fixed slowdowns when copypasting lights.
 
 Version 2.0.2
