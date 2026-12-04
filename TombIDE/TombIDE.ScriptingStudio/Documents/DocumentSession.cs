@@ -566,7 +566,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <returns>A task whose result is <see langword="false"/> when a file operation of the store held the document for every try, so it stays tracked; <see langword="true"/> otherwise.</returns>
 	public async Task<bool> CloseAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
 	{
-		// A file operation can hold the document at that moment (the reload that the watcher starts for a file that was just written), and the store then keeps it tracked: the release is
+		// A file operation can hold the document at that moment (the reload that the watcher starts for a file that was just written), and the store then keeps it tracked: the close is
 		// asked again for a moment, and a document that stays held is logged and reported to the caller, not forgotten.
 		RetryResult result = await StoreRetries.RunAsync(
 			static () => true,
@@ -575,9 +575,9 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 				if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
 					return RetryAnswer.Done;
 
-				DocumentViewCoordinatorDocumentResult<DocumentCloseResult> released = await _coordinator.CloseAsync(new DocumentCloseRequest(snapshot.Identity), token).ConfigureAwait(true);
+				DocumentViewCoordinatorDocumentResult<DocumentCloseResult> closed = await _coordinator.CloseAsync(new DocumentCloseRequest(snapshot.Identity), token).ConfigureAwait(true);
 
-				return released.StoreResult?.Outcome == DocumentCloseOutcome.OperationInProgress ? RetryAnswer.Busy : RetryAnswer.Done;
+				return closed.StoreResult?.Outcome == DocumentCloseOutcome.OperationInProgress ? RetryAnswer.Busy : RetryAnswer.Done;
 			},
 			Task.Delay,
 			cancellationToken).ConfigureAwait(true);
@@ -626,7 +626,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		// A document that closes with unsaved text was dropped by the user (the close question came first), so its text goes and the next open
 		// reads the file again.
 		if (e.IsLastTabOfDocument && Store.TryGetSnapshot(e.Tab.DocumentUri, out DocumentSnapshot? snapshot) && snapshot.IsDirty)
-			_ = ReleaseDroppedAsync(e.Tab.DocumentUri);
+			_ = CloseDroppedAsync(e.Tab.DocumentUri);
 	}
 
 	// A text editor goes through the recorder and the view; any other editor disposes itself.
@@ -651,11 +651,11 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		view.Dispose();
 	}
 
-	private async Task ReleaseDroppedAsync(DocumentUri documentUri)
+	private async Task CloseDroppedAsync(DocumentUri documentUri)
 	{
 		try
 		{
-			// The store closes only a document without unsaved changes (DocumentCloseOutcome.UnsavedChanges), so the text is discarded first: a release alone
+			// The store closes only a document without unsaved changes (DocumentCloseOutcome.UnsavedChanges), so the text is discarded first: a close alone
 			// left the dirty document tracked, and the exit of TombIDE asked about its text again. The discard tells that the text is dropped.
 			if (!await DiscardAsync(documentUri).ConfigureAwait(true))
 				_logger.LogWarning("The unsaved text of {Document} could not be discarded, so the document stays tracked.", documentUri);

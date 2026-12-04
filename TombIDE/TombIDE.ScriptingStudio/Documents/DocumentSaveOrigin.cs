@@ -11,6 +11,6 @@ internal enum DocumentSaveOrigin
 	/// <summary>The autosaver saved after a delay or when the window lost the focus.</summary>
 	Autosave,
 
-	/// <summary>An automation wrote the file: a script request of ProjectMaster, or the commit of an edit to a file that no tab shows.</summary>
+	/// <summary>An automation wrote the file: a script request of ProjectMaster, or the save of an edit to a file that no tab shows.</summary>
 	Automation
 }

@@ -84,7 +84,7 @@ public class StoreRetriesTests
 		var clock = new Clock();
 		int tries = 0;
 
-		// The file is empty for two tries; then another process writes into it. The commit of a created file is the try, and the empty file is the precondition.
+		// The file is empty for two tries; then another process writes into it. The save of a created file is the try, and the empty file is the precondition.
 		bool fileIsStillEmpty = true;
 
 		RetryResult result = await StoreRetries.RunAsync(
@@ -102,7 +102,7 @@ public class StoreRetriesTests
 			CancellationToken.None);
 
 		Assert.AreEqual(RetryResult.Abandoned, result);
-		Assert.AreEqual(2, tries, "No third commit goes against a file that is no longer empty.");
+		Assert.AreEqual(2, tries, "No third save goes against a file that is no longer empty.");
 	}
 
 	[TestMethod]

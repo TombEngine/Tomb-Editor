@@ -40,7 +40,7 @@ internal sealed class FindWidgetState : IDisposable
 
 		RequestedWidth = double.NaN;
 
-		FindHistory.Changed += HandleSearchHistoryChanged;
+		FindHistory.Changed += HandleFindHistoryChanged;
 		ReplaceHistory.Changed += HandleReplaceHistoryChanged;
 	}
 
@@ -107,14 +107,14 @@ internal sealed class FindWidgetState : IDisposable
 
 		_isDisposed = true;
 
-		FindHistory.Changed -= HandleSearchHistoryChanged;
+		FindHistory.Changed -= HandleFindHistoryChanged;
 		ReplaceHistory.Changed -= HandleReplaceHistoryChanged;
 
 		foreach (FindBar bar in _bars.ToList())
 			Detach(bar);
 	}
 
-	private void HandleSearchHistoryChanged(object? sender, EventArgs e)
+	private void HandleFindHistoryChanged(object? sender, EventArgs e)
 		=> Save(FindWidgetSettings.SearchHistory, [.. FindHistory.Items]);
 
 	private void HandleReplaceHistoryChanged(object? sender, EventArgs e)

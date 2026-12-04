@@ -15,7 +15,7 @@ namespace TombIDE.ScriptingStudio.Tests.Automation;
 
 /// <summary>
 /// The level requests of ProjectMaster on every engine, with the files they change closed, open without unsaved text, and open with unsaved text of the user (plan phase 9, parity
-/// inventory 10, the finishing rules of the silent actions): a file that was not open is saved and released, a file that was open and clean is saved, a file with unsaved text of
+/// inventory 10, the finishing rules of the silent actions): a file that was not open is saved and closed, a file that was open and clean is saved, a file with unsaved text of
 /// the user keeps the change unsaved, the active tab stays active, every save is an automation save (it never builds on save, T36), the sidebar is told once, and one undo
 /// step takes the whole request back.
 /// </summary>
@@ -117,7 +117,7 @@ public class FinishingRulesTests
 
 	[TestMethod]
 	[DynamicData(nameof(Requests), DynamicDataSourceType.Method)]
-	public void WithTheFilesClosed_TheyAreSavedAndReleased_AndTheActiveTabStays(RequestCase request) => WpfTestHost.RunAsync(async () =>
+	public void WithTheFilesClosed_TheyAreSavedAndClosed_AndTheActiveTabStays(RequestCase request) => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync(request);
 
@@ -133,13 +133,13 @@ public class FinishingRulesTests
 
 			StringAssert.Contains(File.ReadAllText(path), contains, file + " on disk");
 
-			// The release follows the write on the dispatcher; under the load of a full run it can trail the call by a moment.
+			// The close follows the write on the dispatcher; under the load of a full run it can trail the call by a moment.
 			DateTime until = DateTime.UtcNow.AddSeconds(8);
 
 			while (documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _) && DateTime.UtcNow < until)
 				await Task.Delay(50);
 
-			Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), file + " is released: a document that nobody shows is not kept. Store: " + string.Join(", ", documents.Store.GetSnapshots().Select(static snapshot => Path.GetFileName(snapshot.DocumentUri.LocalPath) + (snapshot.IsDirty ? "*" : string.Empty))) + "; tabs: " + string.Join(", ", documents.Views.Select(static view => Path.GetFileName(view.DocumentUri?.LocalPath))));
+			Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), file + " is closed: a document that nobody shows is not kept. Store: " + string.Join(", ", documents.Store.GetSnapshots().Select(static snapshot => Path.GetFileName(snapshot.DocumentUri.LocalPath) + (snapshot.IsDirty ? "*" : string.Empty))) + "; tabs: " + string.Join(", ", documents.Views.Select(static view => Path.GetFileName(view.DocumentUri?.LocalPath))));
 
 			Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(path)), file + " opens no tab.");
 		}

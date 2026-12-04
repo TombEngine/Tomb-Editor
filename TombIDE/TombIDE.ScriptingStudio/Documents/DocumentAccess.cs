@@ -54,7 +54,7 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 	}
 
 	/// <summary>
-	/// Tells whether a file is open in an editor tab. A document that only the store holds (an automation that has not released it yet) is not open in this sense.
+	/// Tells whether a file is open in an editor tab. A document that only the store holds (an automation that has not closed it yet) is not open in this sense.
 	/// It belongs to the UI thread.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>

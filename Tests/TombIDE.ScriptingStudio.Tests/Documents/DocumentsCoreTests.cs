@@ -103,7 +103,7 @@ public class DocumentsCoreTests
 	[TestMethod]
 	public void AClosedAsciiGameScript_ThatGetsACharacterWindows1252CannotStore_IsLeftAsItWas_AndNotTrackedAsUnsaved() => WpfTestHost.RunAsync(async () =>
 	{
-		// Review of phase 8, finding 13: the document that the apply opened and could not commit stayed tracked and dirty, with no tab.
+		// Review of phase 8, finding 13: the document that the apply opened and could not save stayed tracked and dirty, with no tab.
 		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio => File.WriteAllBytes(Path.Combine(studio.ScriptFolder, "English.txt"), "[Strings]\r\nCafe\r\n"u8.ToArray()));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
@@ -114,7 +114,7 @@ public class DocumentsCoreTests
 		DocumentEditResult result = await documents.ApplyEditAsync(edit);
 
 		Assert.IsFalse(result.Succeeded, "A character that the file cannot store is a failed edit.");
-		StringAssert.Contains(result.Failure, "English.txt (", "The failure names the reason of the commit, not only the file (visual/iris review 15): " + result.Failure);
+		StringAssert.Contains(result.Failure, "English.txt (", "The failure names the reason of the save, not only the file (visual/iris review 15): " + result.Failure);
 		CollectionAssert.AreEqual(before, File.ReadAllBytes(path), "The file is never changed on the way.");
 		Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), "No invisible document with unsaved text is left behind.");
 	});

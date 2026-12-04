@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.KeyBindings;
 using System.Collections.Generic;
 using System.Threading;
@@ -24,10 +25,11 @@ internal sealed class KeyboardOptionsPage : IOptionsResettablePage
 	/// <param name="keys">The key bindings.</param>
 	/// <param name="localization">The texts.</param>
 	/// <param name="classic">The keys of the classic preset.</param>
-	public KeyboardOptionsPage(WorkbenchKeyBindings keys, ILocalizationService localization, IReadOnlyDictionary<string, IReadOnlyList<KeyChord>> classic)
+	/// <param name="logger">The log of the page.</param>
+	public KeyboardOptionsPage(WorkbenchKeyBindings keys, ILocalizationService localization, IReadOnlyDictionary<string, IReadOnlyList<KeyChord>> classic, ILogger<KeyboardPageViewModel> logger)
 	{
 		_localization = localization;
-		_model = new KeyboardPageViewModel(keys, localization, classic);
+		_model = new KeyboardPageViewModel(keys, localization, classic, logger);
 	}
 
 	/// <inheritdoc/>

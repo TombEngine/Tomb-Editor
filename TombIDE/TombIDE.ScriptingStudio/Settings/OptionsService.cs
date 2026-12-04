@@ -38,7 +38,8 @@ internal sealed class OptionsService(
 	WorkbenchKeyBindingsFactory keysFactory,
 	StudioSettingsOptions options,
 	ProjectScope scope,
-	ILogger<OptionsService> logger)
+	ILogger<OptionsService> logger,
+	ILogger<KeyboardPageViewModel> keyboardLogger)
 {
 	private const string TrngProfile = "trng";
 
@@ -71,7 +72,7 @@ internal sealed class OptionsService(
 				ConfirmReset = title => messages.ConfirmAsync(localization.Format("~TombIDE.Options.ResetPageConfirm", title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
 				PageOrder = PageOrderOf,
 				IsPageAvailable = static page => !string.Equals(page, FindWidgetSettings.PageId, StringComparison.Ordinal),
-				CustomPages = [themePage, new KeyboardOptionsPage(keys, localization, KeyboardClassicPreset.Create(keys))],
+				CustomPages = [themePage, new KeyboardOptionsPage(keys, localization, KeyboardClassicPreset.Create(keys), keyboardLogger)],
 				GetAvailability = GetAvailability,
 				CreatePagePreview = (pageId, owner) => CreatePreview(pageId, owner)
 			},

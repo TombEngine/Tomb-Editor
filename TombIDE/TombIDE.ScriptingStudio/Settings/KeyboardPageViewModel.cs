@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
@@ -59,6 +60,7 @@ internal sealed partial class KeyboardPageViewModel : ObservableObject
 {
 	private readonly WorkbenchKeyBindings _keys;
 	private readonly ILocalizationService _localization;
+	private readonly ILogger<KeyboardPageViewModel> _logger;
 	private readonly Dictionary<string, IReadOnlyList<KeyChord>> _staged = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, KeyboardRow> _rowsById = new(StringComparer.Ordinal);
 	private readonly IReadOnlyDictionary<string, IReadOnlyList<KeyChord>> _classic;
@@ -83,10 +85,12 @@ internal sealed partial class KeyboardPageViewModel : ObservableObject
 	/// <param name="keys">The key bindings of the workbench.</param>
 	/// <param name="localization">The texts.</param>
 	/// <param name="classic">The keys of the classic TombIDE preset, by command, for the commands whose default differs.</param>
-	public KeyboardPageViewModel(WorkbenchKeyBindings keys, ILocalizationService localization, IReadOnlyDictionary<string, IReadOnlyList<KeyChord>> classic)
+	/// <param name="logger">The log that receives the outcome of a key that was refused or not saved.</param>
+	public KeyboardPageViewModel(WorkbenchKeyBindings keys, ILocalizationService localization, IReadOnlyDictionary<string, IReadOnlyList<KeyChord>> classic, ILogger<KeyboardPageViewModel> logger)
 	{
 		_keys = keys;
 		_localization = localization;
+		_logger = logger;
 		_classic = classic;
 
 		foreach (KeyBindingDescriptor descriptor in keys.Descriptors.OrderBy(descriptor => CategoryOf(descriptor.CommandId), StringComparer.CurrentCultureIgnoreCase).ThenBy(descriptor => TitleOf(descriptor.CommandId), StringComparer.CurrentCultureIgnoreCase))
@@ -245,7 +249,11 @@ internal sealed partial class KeyboardPageViewModel : ObservableObject
 				: await _keys.Service.ApplyAsync(commandId, chords, KeyBindingConflictPolicy.Replace, cancellationToken).ConfigureAwait(true);
 
 			if (outcome != KeyBindingOutcome.Succeeded)
+			{
+				_logger.LogWarning("The shortcut of {Command} was not saved: {Outcome}", commandId, outcome);
+
 				return _localization.Format("~TombIDE.Settings.Keys.NotApplied", TitleOf(commandId));
+			}
 
 			_ = _staged.Remove(commandId);
 		}
@@ -352,9 +360,16 @@ internal sealed partial class KeyboardPageViewModel : ObservableObject
 		return result.Outcome switch
 		{
 			KeyBindingOutcome.Succeeded => null,
-			KeyBindingOutcome.HostReservedCommand => _localization["~TombIDE.Settings.Keys.Reserved"],
+			KeyBindingOutcome.HostReservedCommand or KeyBindingOutcome.HostManagedCommand => _localization["~TombIDE.Settings.Keys.ReservedCommand"],
 			KeyBindingOutcome.PrefixConflict => result.ConflictingCommandId is { } other ? _localization.Format("~TombIDE.Settings.Keys.Prefix", TitleOf(other)) : _localization["~TombIDE.Settings.Keys.Reserved"],
-			_ => _localization["~TombIDE.Settings.Keys.Refused"]
+			_ => Refuse(commandId, result.Outcome)
 		};
+	}
+
+	private string Refuse(string commandId, KeyBindingOutcome outcome)
+	{
+		_logger.LogWarning("The shortcut of {Command} was refused: {Outcome}", commandId, outcome);
+
+		return _localization["~TombIDE.Settings.Keys.Refused"];
 	}
 }

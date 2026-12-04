@@ -43,7 +43,7 @@ internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts, IFileDi
 			case MessageBoxOutcome.Yes:
 				return await SaveUntilDoneAsync(session, tab.DocumentUri, cancellationToken).ConfigureAwait(true) ? EditorTabCloseDecision.Close : EditorTabCloseDecision.Keep;
 
-			// The unsaved text is dropped with the last tab of the document (DocumentSession releases it once the tab is closed).
+			// The unsaved text is dropped with the last tab of the document (DocumentSession closes its document once the tab is closed).
 			case MessageBoxOutcome.No:
 				return EditorTabCloseDecision.Close;
 

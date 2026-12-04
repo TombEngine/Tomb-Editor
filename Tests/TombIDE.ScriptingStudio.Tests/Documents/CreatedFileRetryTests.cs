@@ -16,7 +16,7 @@ namespace TombIDE.ScriptingStudio.Tests.Documents;
 public class CreatedFileRetryTests
 {
 	[TestMethod]
-	public void AFileThatGotContentWhileTheStoreWasBusy_IsNotCommittedOver() => WpfTestHost.RunAsync(async () =>
+	public void AFileThatGotContentWhileTheStoreWasBusy_IsNotSavedOver() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
@@ -31,9 +31,9 @@ public class CreatedFileRetryTests
 		Assert.IsNotNull(tab);
 		Assert.IsTrue(documents.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot));
 
-		// The first commit found the store held by a file operation; before the retry the other process writes into the file.
+		// The first save found the store held by a file operation; before the retry the other process writes into the file.
 		var first = new DocumentSaveResult(DocumentSaveOutcome.OperationInProgress, snapshot.Identity, snapshot, null, null);
-		Task<bool> again = documents.CommitCreatedFileAgainAsync(uri, first);
+		Task<bool> again = documents.SaveCreatedFileAgainAsync(uri, first);
 
 		File.WriteAllText(path, "written by another process");
 

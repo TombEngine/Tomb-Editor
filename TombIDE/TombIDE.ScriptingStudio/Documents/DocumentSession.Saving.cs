@@ -90,11 +90,11 @@ internal sealed partial class DocumentSession
 				current.FileFormat.EncodingDisplayName);
 		}
 
-		DocumentViewCoordinatorDocumentResult<DocumentSaveResult> committed = await _coordinator
+		DocumentViewCoordinatorDocumentResult<DocumentSaveResult> saved = await _coordinator
 			.SaveAsync(new DocumentSaveRequest(current.Identity, current.OnDiskStamp), cancellationToken)
 			.ConfigureAwait(true);
 
-		if (committed.StoreResult is not { } result)
+		if (saved.StoreResult is not { } result)
 			return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
 
 		switch (result.Outcome)
@@ -215,11 +215,11 @@ internal sealed partial class DocumentSession
 			current = changed;
 		}
 
-		var committed = await _coordinator
+		var saved = await _coordinator
 			.SaveAsync(new DocumentSaveRequest(current.Identity, current.OnDiskStamp), cancellationToken)
 			.ConfigureAwait(true);
 
-		if (committed.StoreResult is { Outcome: DocumentSaveOutcome.Saved })
+		if (saved.StoreResult is { Outcome: DocumentSaveOutcome.Saved })
 		{
 			RaiseSaved(current.DocumentUri, origin);
 
@@ -227,10 +227,10 @@ internal sealed partial class DocumentSession
 		}
 
 		// The file was not written: the document goes back to the format it had.
-		if (target != previous && (committed.StoreResult?.Snapshot ?? committed.BlockedSnapshot) is { } kept)
+		if (target != previous && (saved.StoreResult?.Snapshot ?? saved.BlockedSnapshot) is { } kept)
 			_ = await _coordinator.ReplaceAsync(new DocumentReplaceRequest(kept.Identity, kept.Content, previous), CancellationToken.None).ConfigureAwait(true);
 
-		DocumentSaveResult? result = committed.StoreResult;
+		DocumentSaveResult? result = saved.StoreResult;
 
 		return result is null
 			? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.")
@@ -304,7 +304,7 @@ internal sealed partial class DocumentSession
 		var applied = false;
 
 		// A file operation can hold the document at that moment (the reload that the watcher starts for a file that was just written): the discard is asked again for
-		// a moment, as the release is.
+		// a moment, as the close is.
 		_ = await StoreRetries.RunAsync(
 			static () => true,
 			async token =>

@@ -30,7 +30,7 @@ internal sealed partial class DocumentSession
 	/// <remarks>
 	/// A document that a tab shows keeps its edited text unsaved (the user decides), unless <paramref name="saveOpenCleanDocuments"/> asks for the
 	/// save of the ones that were clean: a document with unsaved text of the user is never written by an automation. A document that no tab shows is
-	/// written to its file by the apply (an <see cref="DocumentSaveOrigin.Automation"/> save), and released again, so the store keeps no clean
+	/// written to its file by the apply (an <see cref="DocumentSaveOrigin.Automation"/> save), and closed again, so the store keeps no clean
 	/// document that nobody sees.
 	/// </remarks>
 	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, bool saveOpenCleanDocuments = false, CancellationToken cancellationToken = default)
@@ -82,15 +82,15 @@ internal sealed partial class DocumentSession
 		await SettleViewsAsync().ConfigureAwait(true);
 
 		// Whatever the apply wrote or opened is settled first, so a failure below does not leave a clean document tracked or a save unannounced. A document that the store keeps held
-		// (every release answered "in progress") is reported with the result, and not forgotten.
+		// (every close answered "in progress") is reported with the result, and not forgotten.
 		List<string> held = [];
 
-		foreach (DocumentSnapshot committed in applied.SavedDocuments)
+		foreach (DocumentSnapshot saved in applied.SavedDocuments)
 		{
-			RaiseSaved(committed.DocumentUri, DocumentSaveOrigin.Automation);
+			RaiseSaved(saved.DocumentUri, DocumentSaveOrigin.Automation);
 
-			if (applied.OpenedDocuments.Contains(committed.DocumentUri, IdentityPolicy.Comparer) && !await CloseAsync(committed.DocumentUri, CancellationToken.None).ConfigureAwait(true))
-				held.Add(NameOf(committed.DocumentUri));
+			if (applied.OpenedDocuments.Contains(saved.DocumentUri, IdentityPolicy.Comparer) && !await CloseAsync(saved.DocumentUri, CancellationToken.None).ConfigureAwait(true))
+				held.Add(NameOf(saved.DocumentUri));
 		}
 
 		// The open documents that were clean are written as automation saves, after a completed replacement only (a file never holds half of an edit).
@@ -117,20 +117,20 @@ internal sealed partial class DocumentSession
 			}
 		}
 
-		// A file that this edit created and whose first commit failed on a stamp that changed (a watcher or an indexer touched the empty file between its creation and the commit), or
+		// A file that this edit created and whose first save failed on a stamp that changed (a watcher or an indexer touched the empty file between its creation and the commit), or
 		// because a file operation held the document at that moment (the reload that the watcher starts for the file just written; seen in a full run of the suite as OperationInProgress),
-		// is committed again: the file is ours, and it is still empty, so no text of anybody is overwritten (visual/iris review 15). The reason of every failed commit is logged.
+		// is saved again: the file is ours, and it is still empty, so no text of anybody is overwritten (visual/iris review 15). The reason of every failed save is logged.
 		HashSet<DocumentUri> created = new(edit.Changes.OfType<CreateFile>().Select(static change => change.DocumentUri), IdentityPolicy.Comparer);
-		Dictionary<DocumentUri, DocumentSaveResult> failedCommits = new(applied.FailedSaves, IdentityPolicy.Comparer);
+		Dictionary<DocumentUri, DocumentSaveResult> failedSaves = new(applied.FailedSaves, IdentityPolicy.Comparer);
 
-		foreach ((DocumentUri uri, DocumentSaveResult commit) in applied.FailedSaves)
+		foreach ((DocumentUri uri, DocumentSaveResult save) in applied.FailedSaves)
 		{
-			_logger.LogWarning("The commit of {Document} failed: {Reason}", uri, DescribeCommit(commit));
+			_logger.LogWarning("The save of {Document} failed: {Reason}", uri, DescribeSave(save));
 
-			if (!created.Contains(uri) || !IsEmptyFile(uri.LocalPath) || !await CommitCreatedFileAgainAsync(uri, commit).ConfigureAwait(true))
+			if (!created.Contains(uri) || !IsEmptyFile(uri.LocalPath) || !await SaveCreatedFileAgainAsync(uri, save).ConfigureAwait(true))
 				continue;
 
-			_ = failedCommits.Remove(uri);
+			_ = failedSaves.Remove(uri);
 			RaiseSaved(uri, DocumentSaveOrigin.Automation);
 
 			if (applied.OpenedDocuments.Contains(uri, IdentityPolicy.Comparer) && !await CloseAsync(uri, CancellationToken.None).ConfigureAwait(true))
@@ -138,9 +138,9 @@ internal sealed partial class DocumentSession
 		}
 
 		// A closed file that the apply opened and could not write (a character that its encoding cannot store: Windows-1252 for an ASCII game script) must not stay behind as a
-		// tracked document with unsaved text and no tab: it is released again, so the file and the store are as they were (review of phase 8, finding 13). A file that this edit
+		// tracked document with unsaved text and no tab: it is closed again, so the file and the store are as they were (review of phase 8, finding 13). A file that this edit
 		// created is deleted again when it is still empty, so the next attempt creates it with its content instead of finding an empty file and leaving it as it is.
-		foreach (DocumentUri failed in failedCommits.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, IdentityPolicy.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
+		foreach (DocumentUri failed in failedSaves.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, IdentityPolicy.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
 		{
 			_ = await DiscardAsync(failed, CancellationToken.None).ConfigureAwait(true);
 
@@ -180,9 +180,9 @@ internal sealed partial class DocumentSession
 			return new DocumentEditResult(Succeeded: false, ChangedDocuments: changed, Failure: $"The edit was applied to {changed} document(s) only: {replaced.Failure?.Message}");
 		}
 
-		if (failedCommits.Count > 0 || unsaved.Count > 0)
+		if (failedSaves.Count > 0 || unsaved.Count > 0)
 		{
-			string names = string.Join(", ", failedCommits.Select(pair => $"{NameOf(pair.Key)} ({DescribeCommit(pair.Value)})").Concat(unsaved));
+			string names = string.Join(", ", failedSaves.Select(pair => $"{NameOf(pair.Key)} ({DescribeSave(pair.Value)})").Concat(unsaved));
 
 			_logger.LogWarning("A workspace edit changed documents that could not be written: {Documents}.", names);
 
@@ -194,7 +194,7 @@ internal sealed partial class DocumentSession
 			string names = string.Join(", ", held);
 
 			// The files are written; what is wrong is the store, which still holds a document that no tab shows.
-			return new DocumentEditResult(Succeeded: false, ChangedDocuments: changed, Failure: $"The edit was written, but the store still holds {names} after {StoreRetries.MaxAttempts} tries to release it.");
+			return new DocumentEditResult(Succeeded: false, ChangedDocuments: changed, Failure: $"The edit was written, but the store still holds {names} after {StoreRetries.MaxAttempts} tries to close it.");
 		}
 
 		return new DocumentEditResult(Succeeded: true, ChangedDocuments: changed);
@@ -242,9 +242,9 @@ internal sealed partial class DocumentSession
 	public bool IsReadOnlyPath(string path)
 		=> _readOnlyPolicies.Any(policy => policy(path));
 
-	// Commits a file that the edit created once more, up to a second, while a stamp conflict or a file operation of the store stands in the way. The file must still be the empty file
+	// Saves a file that the edit created once more, up to a second, while a stamp conflict or a file operation of the store stands in the way. The file must still be the empty file
 	// that this edit created before every try: a file that another process wrote into meanwhile is never taken for ours, whatever stamp the store observed (phase 9 review 6).
-	internal async Task<bool> CommitCreatedFileAgainAsync(DocumentUri uri, DocumentSaveResult first)
+	internal async Task<bool> SaveCreatedFileAgainAsync(DocumentUri uri, DocumentSaveResult first)
 	{
 		DocumentSaveResult last = first;
 
@@ -262,12 +262,12 @@ internal sealed partial class DocumentSession
 				var expected = last.Outcome == DocumentSaveOutcome.ExternalFileConflict && last.ObservedOnDiskStamp is { } observed ? observed : current.OnDiskStamp;
 				DocumentViewCoordinatorDocumentResult<DocumentSaveResult> again = await _coordinator.SaveAsync(new DocumentSaveRequest(current.Identity, expected), CancellationToken.None).ConfigureAwait(true);
 
-				if (again.StoreResult is not { } committed)
+				if (again.StoreResult is not { } saved)
 					return RetryAnswer.Failed;
 
-				last = committed;
+				last = saved;
 
-				return committed.Outcome switch
+				return saved.Outcome switch
 				{
 					DocumentSaveOutcome.Saved => RetryAnswer.Done,
 					DocumentSaveOutcome.OperationInProgress => RetryAnswer.Busy,
@@ -284,12 +284,12 @@ internal sealed partial class DocumentSession
 				return true;
 
 			case RetryResult.GaveUp:
-				_logger.LogWarning("The created file {Document} could not be committed after {Count} tries: {Reason}", uri, StoreRetries.MaxAttempts, DescribeCommit(last));
+				_logger.LogWarning("The created file {Document} could not be saved after {Count} tries: {Reason}", uri, StoreRetries.MaxAttempts, DescribeSave(last));
 
 				break;
 
 			default:
-				_logger.LogWarning("The created file {Document} is not committed again: it is no longer the empty file that the edit created, or the store cannot commit it ({Reason}).", uri, DescribeCommit(last));
+				_logger.LogWarning("The created file {Document} is not saved again: it is no longer the empty file that the edit created, or the store cannot save it ({Reason}).", uri, DescribeSave(last));
 
 				break;
 		}
@@ -297,9 +297,9 @@ internal sealed partial class DocumentSession
 		return false;
 	}
 
-	// The outcome and the message of a failed commit, so a failure names its reason and not only its file.
-	private static string DescribeCommit(DocumentSaveResult commit)
-		=> commit.Failure is { } failure ? $"{commit.Outcome}: {failure.Message}" : commit.ObservedOnDiskStamp is { } stamp ? $"{commit.Outcome}, the file on disk changed ({stamp})" : commit.Outcome.ToString();
+	// The outcome and the message of a failed save, so a failure names its reason and not only its file.
+	private static string DescribeSave(DocumentSaveResult save)
+		=> save.Failure is { } failure ? $"{save.Outcome}: {failure.Message}" : save.ObservedOnDiskStamp is { } stamp ? $"{save.Outcome}, the file on disk changed ({stamp})" : save.Outcome.ToString();
 
 	private static bool IsEmptyFile(string? path)
 		=> path is not null && File.Exists(path) && new FileInfo(path).Length == 0;

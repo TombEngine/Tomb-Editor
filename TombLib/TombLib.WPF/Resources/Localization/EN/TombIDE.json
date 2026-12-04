@@ -832,6 +832,7 @@
 			"Refused": "These keys cannot be used.",
 			"Remove": "Remove",
 			"Reserved": "The window keeps these keys.",
+			"ReservedCommand": "The shortcut of this command cannot be changed.",
 			"Reset": "Reset",
 			"ResetAll": "Reset all",
 			"Scope": "Works",
