@@ -1,7 +1,6 @@
 <ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -21,11 +20,7 @@
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness
-					Bottom="{x:Static local:Defaults.SmallThicknessWidth}"
-					Left="{x:Static local:Defaults.MediumThicknessWidth}"
-					Right="{x:Static local:Defaults.MediumThicknessWidth}"
-					Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_Padding_SmallByMedium" />
 			</Setter.Value>
 		</Setter>
 
