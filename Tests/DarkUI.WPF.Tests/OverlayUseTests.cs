@@ -15,6 +15,16 @@ public class OverlayUseTests
 {
     private static readonly string[] s_overlayKeys = ["Brush_HoverHighlight", "Brush_PressHighlight", "Color_HoveredHighlight", "Color_PressedHighlight"];
 
+    // The keys of the overlay and opacity pairs that the DarkUI.WPF templates read before the state layers (phase R3d). The aliases of the
+    // palettes keep them for the consumers outside DarkUI.WPF, which move in a later phase.
+    private static readonly string[] s_retiredKeys =
+    [
+        "Brush_HoverHighlight", "Brush_PressHighlight", "Brush_CheckedHighlight", "Color_HoveredHighlight", "Color_PressedHighlight",
+        "Opacity_HoveredHighlight", "Opacity_PressedHighlight", "Opacity_CheckedHighlight"
+    ];
+
+    private static readonly Regex s_retiredReference = new(@"(?<![\w.])(?:" + string.Join('|', s_retiredKeys) + @")(?!\w)", RegexOptions.Compiled);
+
     // The properties that paint with the value. A brush reference in any of them needs the opacity of an overlay.
     private static readonly string[] s_paintingProperties = ["Background", "BorderBrush", "Foreground", "Fill", "Stroke", "Color", "OpacityMask"];
 
@@ -75,19 +85,33 @@ public class OverlayUseTests
     }
 
     [TestMethod]
-    public void TheScan_SeesTheOverlaysOfDarkUi_AndTellsThemFromTheMisuse()
+    public void NoDarkUiTemplate_ReadsTheRetiredOverlayKeys()
     {
-        // The DarkUI templates paint these brushes correctly, at an opacity. The scan has to see them as overlays, or it would pass by finding nothing.
-        int overlays = 0;
+        // A hover, press or checked overlay of DarkUI.WPF is a state layer (a Border named StateLayer, at Opacity 0 at rest) whose brush carries the
+        // alpha. The Brush_*Highlight brushes and the Opacity_*Highlight numbers are not read by any style, template or code of DarkUI.WPF any more.
+        var problems = new List<string>();
 
-        foreach (SourceFile file in SourceScanner.FilesBelow("DarkUI/DarkUI.WPF/Styles").Where(static file => file.IsXaml))
+        foreach (SourceFile file in SourceScanner.FilesBelow("DarkUI/DarkUI.WPF").Where(file => !s_palettes.Contains(file.RelativePath, StringComparer.Ordinal)))
         {
-            XElement root = Parse(file);
-
-            overlays += root.DescendantsAndSelf().Count(static element => element.Attributes().Any(static attribute => s_overlayReference.IsMatch(attribute.Value)) && element.Attribute("Opacity") is not null);
+            foreach (Match match in s_retiredReference.Matches(file.Code))
+                problems.Add($"{file.RelativePath} line {file.LineOf(match.Index)} reads {match.Value}");
         }
 
-        Assert.IsTrue(overlays >= 20, $"The scan sees {overlays} overlays in the DarkUI styles; there are more than 20.");
+        Assert.AreEqual(0, problems.Count, "DarkUI.WPF reads retired overlay keys; use the overlay token of the family instead:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
+    }
+
+    [TestMethod]
+    public void TheScan_SeesTheStateLayersOfDarkUi_AndTellsTheMisuseFromTheOverlays()
+    {
+        // The DarkUI templates draw their overlays as state layers. The scan has to see them, or the test above would pass by finding nothing.
+        int layers = 0;
+
+        foreach (SourceFile file in SourceScanner.FilesBelow("DarkUI/DarkUI.WPF/Styles").Where(static file => file.IsXaml))
+            layers += Parse(file).DescendantsAndSelf().Count(static element => element.Attributes().Any(static attribute => attribute.Name.LocalName == "Name" && attribute.Value == "StateLayer"));
+
+        Assert.IsTrue(layers >= 14, $"The scan sees {layers} state layers in the DarkUI styles; there are at least 14.");
+        Assert.IsTrue(s_retiredReference.IsMatch("Fill=\"{DynamicResource Brush_CheckedHighlight}\" Opacity=\"{DynamicResource Opacity_CheckedHighlight}\""));
+        Assert.IsFalse(s_retiredReference.IsMatch("Background=\"{DynamicResource Brush_Button_Overlay_Checked}\""));
 
         // A hover painted as a solid background is a misuse, an overlay with an opacity is not.
         var misuse = XElement.Parse("<Border Background=\"{DynamicResource Brush_HoverHighlight}\" />");
