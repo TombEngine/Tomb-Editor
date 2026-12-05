@@ -172,14 +172,19 @@ Design:
    User files go through CodeKit's reader in the host. This needs one upstream addition, already
    listed in the old plan: `ColorTheme.WorkbenchColors`, the raw `colors` after the includes are
    resolved.
-3. **DarkUI's own tokens live inside `colors`, prefixed `darkui.`** (for example
-   `darkui.control.hoverOverlay`), not in a top-level `darkui` object. Then
-   `ColorTheme.WorkbenchColors` carries them for free, and CodeKit stays free of anything
-   DarkUI-specific.
+3. **DarkUI's own tokens live in a top-level `darkui` object** (checked against VS Code's source,
+   2026-12-05).
+   - VS Code loads both forms and ignores the extra entries at runtime.
+   - A `darkui.*` key inside `colors` gets a "Property is not allowed" warning when the theme file is
+     edited in VS Code, because the theme schema sets `colors` to `additionalProperties: false`.
+   - A top-level object gets no warning; the loader reads only `include`, `settings`, `colors`,
+     `tokenColors` and `semanticTokenColors`.
 
-   To verify in R4: that VS Code loads such a file without errors. It is expected to ignore unknown
-   colour ids in a theme file, at most with a schema warning in the editor. If it reports an error,
-   fall back to the top-level object and ask CodeKit to expose unknown top-level sections instead.
+   DarkUI reads the `darkui` object itself, with `System.Text.Json`: comments skipped, trailing
+   commas allowed. CodeKit then still needs only `WorkbenchColors` and knows nothing of DarkUI.
+
+   Limit: a `darkui` object in an included file is not merged. The built-in files keep it in the
+   top file.
 4. **`TombLib.Theming.Wpf`**, a new project, references DarkUI.WPF, `Nickelony.CodeKit.ColorThemes` and
    `Nickelony.Toolkit.Theming.Wpf`.
    - It holds an `AppThemeService`: the theme catalog (bundled, user folder, file watching),
