@@ -138,6 +138,72 @@ phase.
   removes them.
 - Radii are metrics, not theme values: themes stay colour only, as the old plan's rule says.
 
+## One theme for the chrome and the code editors (added 2026-12-05)
+
+The owner asked whether one theme selection can also colour the AvalonEdit editors that CodeKit themes
+(ScriptingStudio today, and Tomb Editor later), and whether a `DarkUI.AvalonEdit` package is the right
+middle layer.
+
+**Recommendation: one selection, one parse, and no `DarkUI.AvalonEdit`.** The middle layer is a
+small host project that owns the selection: `TombLib.Theming.Wpf`. You can veto the name or the split.
+
+What exists today:
+- `Nickelony.CodeKit.ColorThemes` (`LS/CodeKit/Themes`) reads VS Code theme files completely: the
+  `include` chains, JSON with comments, `tokenColors`, `semanticTokenColors`, and the `colors` mapped
+  onto CodeKit's resource keys, with alpha composed where a surface must be opaque.
+- `Nickelony.CodeKit.Editor.Wpf` is CodeKit's editor control, built on AvalonEdit, and already themed
+  through those keys.
+- In the host:
+  - `TombLib.Scripting.Wpf/Theming` (`ScriptThemeService`, catalog, loader) owns the bundled and
+    user theme folders and watches them;
+  - `TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge` maps DarkUI tokens onto CodeKit's keys, so
+    editor popups, menus and scroll bars match the chrome.
+
+Design:
+1. **The theme file is one VS Code theme for both.** DarkUI's built-in themes (Dark, Light, Black,
+   Classic) become full VS Code theme files with `tokenColors`, so the code colours come with the theme.
+   The editor needs no separate selection, matching VS Code.
+
+   A separate "code theme" override for ScriptingStudio is possible later, if users ask for one.
+2. **CodeKit parses; DarkUI never sees JSON from outside.** DarkUI's `ThemeResolver` takes plain data:
+   the kind, the workbench colours as a dictionary, and the DarkUI extension colours. DarkUI reads its
+   own embedded built-in files with `System.Text.Json`; those are plain JSON without includes.
+
+   User files go through CodeKit's reader in the host. This needs one upstream addition, already
+   listed in the old plan: `ColorTheme.WorkbenchColors`, the raw `colors` after the includes are
+   resolved.
+3. **DarkUI's own tokens live inside `colors`, prefixed `darkui.`** (for example
+   `darkui.control.hoverOverlay`), not in a top-level `darkui` object. Then
+   `ColorTheme.WorkbenchColors` carries them for free, and CodeKit stays free of anything
+   DarkUI-specific.
+
+   To verify in R4: that VS Code loads such a file without errors. It is expected to ignore unknown
+   colour ids in a theme file, at most with a schema warning in the editor. If it reports an error,
+   fall back to the top-level object and ask CodeKit to expose unknown top-level sections instead.
+4. **`TombLib.Theming.Wpf`**, a new project, references DarkUI.WPF, `Nickelony.CodeKit.ColorThemes` and
+   `Nickelony.Toolkit.Theming.Wpf`.
+   - It holds an `AppThemeService`: the theme catalog (bundled, user folder, file watching),
+     the current selection and its persistence, and one `Apply`.
+   - `Apply` reads the file once through CodeKit, gives the workbench colours to DarkUI's resolver,
+     writes CodeKit's editor keys, then runs the bridge for the editor chrome keys the theme leaves out.
+   - `ScriptThemeService`, its catalog and loader, and `NickelonyThemeBridge` move into it. They are
+     not script-specific: a theme is a theme. TombIDE, Tomb Editor and WadTool reference it.
+5. **Why not `DarkUI.AvalonEdit`:**
+   - DarkUI.WPF must stay free of AvalonEdit and CodeKit, because WadTool, SoundTool and the WinForms
+     tools load it without an editor.
+   - CodeKit must stay free of DarkUI: it is a public package with its own theming.
+   - CodeKit's editor already wraps AvalonEdit with theming, and the glue between the two is
+     theme-level, not control-level.
+   - Tomb Editor should host CodeKit's editor control rather than raw AvalonEdit; then it gets
+     themes, folding and the rest for free.
+
+Effect on the phases:
+- R4 uses this split. The resolver takes dictionaries, and the built-in files gain `tokenColors`:
+  Dark from the current bundled dark script theme, Light from Light Modern.
+- R9 becomes "create `TombLib.Theming.Wpf`, move the catalog and the bridge, one picker in every app".
+- The upstream `WorkbenchColors` addition joins R8 (upstream package fixes), before R4 needs it for
+  user files. The built-in files do not need it.
+
 ## Phases
 
 Sizes: S is up to 1 agent-day, M is 2 to 4, L is 1 to 2 weeks. Sonnet does the work. Opus reviews
