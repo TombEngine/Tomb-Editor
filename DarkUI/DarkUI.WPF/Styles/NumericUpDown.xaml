@@ -20,36 +20,35 @@
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Template  -->
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type RepeatButton}">
-					<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<Border
-							Background="{TemplateBinding Background}"
-							BorderBrush="{TemplateBinding BorderBrush}"
-							BorderThickness="{TemplateBinding BorderThickness}" />
-
-						<Border
-							x:Name="StateLayer"
-							Margin="{TemplateBinding BorderThickness}"
-							Background="{DynamicResource Brush_Overlay_Hover}"
-							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-							Opacity="0" />
-
-						<Border Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}">
-							<ContentPresenter
-								x:Name="contentPresenter"
-								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-								Content="{TemplateBinding Content}"
-								ContentTemplate="{TemplateBinding ContentTemplate}" />
-						</Border>
-					</Grid>
+					<!--  One element draws the background, the frame (a flat line on every theme), the state fill and the outline; the spinner has no keyboard focus ring of its own, so the border takes the focus colour.  -->
+					<controls:ControlChrome
+						x:Name="Chrome"
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BevelStyle="None"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						OutlineBrush="{DynamicResource Brush_Outline}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
+						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+						<ContentPresenter
+							x:Name="contentPresenter"
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+							Content="{TemplateBinding Content}"
+							ContentTemplate="{TemplateBinding ContentTemplate}" />
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
@@ -57,18 +56,22 @@
 							<Setter Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
 						</Trigger>
 
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+						</Trigger>
+
+						<!--  State fill, weakest first: hover, press (a pressed spinner hides the hover)  -->
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
 								<Condition Property="IsMouseOver" Value="True" />
 								<Condition Property="IsPressed" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Overlay_Pressed}" />
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Pressed}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -95,14 +98,18 @@
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 
 		<!--  Template  -->
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type controls:NumericUpDown}">
-					<Border
-						x:Name="border"
+					<controls:ControlChrome
+						x:Name="Chrome"
+						BevelStyle="None"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						OutlineBrush="{DynamicResource Brush_Outline}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Grid>
@@ -173,7 +180,7 @@
 									UseLayoutRounding="False" />
 							</RepeatButton>
 						</Grid>
-					</Border>
+					</controls:ControlChrome>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
