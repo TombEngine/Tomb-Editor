@@ -6,7 +6,6 @@
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
-
 	<Style TargetType="{x:Type ContextMenu}">
 		<!--  Layout  -->
 		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />

@@ -7,7 +7,6 @@
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
-
 	<Style TargetType="{x:Type StatusBar}">
 		<!--  Layout  -->
 		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
