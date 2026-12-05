@@ -4,18 +4,22 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
 
 	<Style TargetType="{x:Type DataGrid}">
 		<!--  Control properties  -->
 		<Setter Property="AlternationCount" Value="2" />
 		<Setter Property="CanUserReorderColumns" Value="False" />
-		<Setter Property="FontSize" Value="{x:Static local:Defaults.DefaultFontSize}" />
+		<Setter Property="FontSize" Value="{StaticResource Metric_DefaultFontSize}" />
 		<Setter Property="RowDetailsVisibilityMode" Value="VisibleWhenSelected" />
 
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
@@ -25,7 +29,7 @@
 		<Setter Property="VerticalGridLinesBrush" Value="{DynamicResource Brush_Border_Low}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 
 		<!--  ScrollViewer  -->
 		<Setter Property="ScrollViewer.CanContentScroll" Value="True" />
@@ -126,8 +130,8 @@
 
 	<Style x:Key="EditableDataGridCell" TargetType="{x:Type TextBox}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
@@ -172,8 +176,8 @@
 
 	<Style TargetType="{x:Type DataGridCell}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="Transparent" />
@@ -232,7 +236,7 @@
 				<Setter Property="Template">
 					<Setter.Value>
 						<ControlTemplate TargetType="{x:Type DataGridCell}">
-							<Border Padding="{x:Static local:Defaults.TinyThickness}">
+							<Border Padding="{StaticResource Metric_TinyThickness}">
 								<TextBox
 									FocusManager.FocusedElement="{Binding RelativeSource={RelativeSource Self}}"
 									Style="{StaticResource EditableDataGridCell}"
@@ -247,8 +251,8 @@
 
 	<Style TargetType="{x:Type DataGridRow}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="Transparent" />
@@ -343,9 +347,9 @@
 		<Setter Property="Cursor" Value="SizeWE" />
 
 		<!--  Layout  -->
-		<Setter Property="Width" Value="{x:Static local:Defaults.DataGrid_ColumnHeader_GripperWidth}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="Width" Value="{StaticResource Metric_DataGrid_ColumnHeader_GripperWidth}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="Transparent" />
@@ -367,8 +371,8 @@
 	<Style TargetType="{x:Type DataGridColumnHeader}">
 		<!--  Layout  -->
 		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background">
@@ -408,7 +412,7 @@
 								<Path
 									x:Name="sortingArrow"
 									Grid.Column="1"
-									Width="{x:Static local:Defaults.DataGrid_ColumnHeader_SortingArrowWidth}"
+									Width="{StaticResource Metric_DataGrid_ColumnHeader_SortingArrowWidth}"
 									HorizontalAlignment="Center"
 									VerticalAlignment="Center"
 									Fill="{DynamicResource Brush_Text}">
@@ -448,8 +452,8 @@
 
 	<Style TargetType="{x:Type DataGridColumnHeadersPresenter}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
