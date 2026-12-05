@@ -21,7 +21,7 @@
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness">
 			<Setter.Value>
-				<Thickness Bottom="{x:Static local:Defaults.BorderThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_BorderThickness_Bottom" />
 			</Setter.Value>
 		</Setter>
 
@@ -217,11 +217,7 @@
 					RecognizesAccessKey="True"
 					local:TextBlockForeground.Inherit="{DynamicResource Flag_MenuHeaderTextFollowsForeground}">
 					<ContentPresenter.Margin>
-						<Thickness
-							Bottom="{x:Static local:Defaults.SmallThicknessWidth}"
-							Left="{x:Static local:Defaults.MediumThicknessWidth}"
-							Right="{x:Static local:Defaults.MediumThicknessWidth}"
-							Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+						<StaticResource ResourceKey="Metric_Padding_SmallByMedium" />
 					</ContentPresenter.Margin>
 				</ContentPresenter>
 				<Popup
@@ -292,11 +288,7 @@
 					RecognizesAccessKey="True"
 					local:TextBlockForeground.Inherit="{DynamicResource Flag_MenuHeaderTextFollowsForeground}">
 					<ContentPresenter.Margin>
-						<Thickness
-							Bottom="{x:Static local:Defaults.SmallThicknessWidth}"
-							Left="{x:Static local:Defaults.MediumThicknessWidth}"
-							Right="{x:Static local:Defaults.MediumThicknessWidth}"
-							Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+						<StaticResource ResourceKey="Metric_Padding_SmallByMedium" />
 					</ContentPresenter.Margin>
 				</ContentPresenter>
 			</Grid>
@@ -374,7 +366,7 @@
 					ContentSource="Header"
 					RecognizesAccessKey="True">
 					<ContentPresenter.Margin>
-						<Thickness Left="{x:Static local:Defaults.MediumThicknessWidth}" />
+						<StaticResource ResourceKey="Metric_MediumThickness_Left" />
 					</ContentPresenter.Margin>
 				</ContentPresenter>
 				<TextBlock
@@ -383,7 +375,7 @@
 					VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 					Text="{TemplateBinding InputGestureText}">
 					<TextBlock.Margin>
-						<Thickness Left="{x:Static local:Defaults.LargeThicknessWidth}" Right="{x:Static local:Defaults.LargeThicknessWidth}" />
+						<StaticResource ResourceKey="Metric_LargeThickness_LeftRight" />
 					</TextBlock.Margin>
 				</TextBlock>
 			</Grid>
@@ -446,7 +438,7 @@
 					ContentSource="Header"
 					RecognizesAccessKey="True">
 					<ContentPresenter.Margin>
-						<Thickness Left="{x:Static local:Defaults.MediumThicknessWidth}" />
+						<StaticResource ResourceKey="Metric_MediumThickness_Left" />
 					</ContentPresenter.Margin>
 				</ContentPresenter>
 				<Path
