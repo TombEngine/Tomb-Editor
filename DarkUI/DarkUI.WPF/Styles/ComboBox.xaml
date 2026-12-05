@@ -1,6 +1,7 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -20,15 +21,22 @@
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 
 		<!--  Template  -->
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ToggleButton}">
-					<Border
-						x:Name="border"
+					<!--  One element draws the face and the frame (the combo box is the tab stop, so the focus ring is not the toggle's) and the outline; Classic keeps its own template.  -->
+					<controls:ControlChrome
+						x:Name="Chrome"
 						Background="{TemplateBinding Background}"
+						BevelStyle="Sunken"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						DarkEdgeBrush="{DynamicResource Brush_Edge_Shadow}"
+						LightEdgeBrush="{DynamicResource Brush_Edge_Highlight}"
+						OutlineBrush="{DynamicResource Brush_Outline}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Border
@@ -48,12 +56,17 @@
 								Fill="{DynamicResource Brush_Text}"
 								Stretch="Uniform" />
 						</Border>
-					</Border>
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="arrowDown" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
+						</Trigger>
+
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>

@@ -1104,6 +1104,7 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
@@ -1166,6 +1167,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
@@ -1993,6 +1995,7 @@
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
@@ -2018,6 +2021,7 @@
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
