@@ -24,6 +24,84 @@ public class MetricParityTests
         ["Metric_Button_LargeIconOnly_Padding"] = "6,6,6,6"
     };
 
+    // Thicknesses that a style built edge by edge from members of Defaults: left, top, right and bottom, null for an edge of 0.
+    private static readonly Dictionary<string, (string? Left, string? Top, string? Right, string? Bottom)> s_compositeThicknesses = new(StringComparer.Ordinal)
+    {
+        ["Metric_BorderThickness_Bottom"] = (null, null, null, "BorderThicknessWidth"),
+
+        ["Metric_BorderThickness_Left"] = ("BorderThicknessWidth", null, null, null),
+
+        ["Metric_BorderThickness_LeftBottom"] = ("BorderThicknessWidth", null, null, "BorderThicknessWidth"),
+
+        ["Metric_BorderThickness_LeftRight"] = ("BorderThicknessWidth", null, "BorderThicknessWidth", null),
+
+        ["Metric_BorderThickness_LeftRightBottom"] = ("BorderThicknessWidth", null, "BorderThicknessWidth", "BorderThicknessWidth"),
+
+        ["Metric_BorderThickness_LeftTop"] = ("BorderThicknessWidth", "BorderThicknessWidth", null, null),
+
+        ["Metric_BorderThickness_LeftTopBottom"] = ("BorderThicknessWidth", "BorderThicknessWidth", null, "BorderThicknessWidth"),
+
+        ["Metric_BorderThickness_LeftTopRight"] = ("BorderThicknessWidth", "BorderThicknessWidth", "BorderThicknessWidth", null),
+
+        ["Metric_BorderThickness_Top"] = (null, "BorderThicknessWidth", null, null),
+
+        ["Metric_BorderThickness_TopRightBottom"] = (null, "BorderThicknessWidth", "BorderThicknessWidth", "BorderThicknessWidth"),
+
+        ["Metric_Button_ContentPadding"] = ("InputControl_LargePaddingWidth", "InputControl_DefaultPaddingWidth", "InputControl_LargePaddingWidth", "InputControl_DefaultPaddingWidth"),
+
+        ["Metric_InputControl_DefaultPadding_Left"] = ("InputControl_DefaultPaddingWidth", null, null, null),
+
+        ["Metric_InputControl_DefaultPadding_TopBottom"] = (null, "InputControl_DefaultPaddingWidth", null, "InputControl_DefaultPaddingWidth"),
+
+        ["Metric_LargeThickness_LeftRight"] = ("LargeThicknessWidth", null, "LargeThicknessWidth", null),
+
+        ["Metric_MediumThickness_Left"] = ("MediumThicknessWidth", null, null, null),
+
+        ["Metric_MediumThickness_LeftRight"] = ("MediumThicknessWidth", null, "MediumThicknessWidth", null),
+
+        ["Metric_Padding_SmallByLarge"] = ("LargeThicknessWidth", "SmallThicknessWidth", "LargeThicknessWidth", "SmallThicknessWidth"),
+
+        ["Metric_Padding_SmallByMedium"] = ("MediumThicknessWidth", "SmallThicknessWidth", "MediumThicknessWidth", "SmallThicknessWidth"),
+
+        ["Metric_Padding_SmallByTiny"] = ("TinyThicknessWidth", "SmallThicknessWidth", "TinyThicknessWidth", "SmallThicknessWidth"),
+
+        ["Metric_Padding_TinyBySmall"] = ("SmallThicknessWidth", "TinyThicknessWidth", "SmallThicknessWidth", "TinyThicknessWidth"),
+
+        ["Metric_SmallThickness_Left"] = ("SmallThicknessWidth", null, null, null),
+
+        ["Metric_SmallThickness_LeftRight"] = ("SmallThicknessWidth", null, "SmallThicknessWidth", null),
+
+        ["Metric_SmallThickness_Right"] = (null, null, "SmallThicknessWidth", null),
+
+        ["Metric_SmallThickness_Top"] = (null, "SmallThicknessWidth", null, null),
+
+        ["Metric_SmallThickness_TopBottom"] = (null, "SmallThicknessWidth", null, "SmallThicknessWidth"),
+
+        ["Metric_TabControl_SelectedTabOffset_LeftRightBottom"] = ("TabControl_SelectedTabMarginOffset", null, "TabControl_SelectedTabMarginOffset", "TabControl_SelectedTabMarginOffset"),
+
+        ["Metric_TabControl_SelectedTabOffset_LeftTopBottom"] = ("TabControl_SelectedTabMarginOffset", "TabControl_SelectedTabMarginOffset", null, "TabControl_SelectedTabMarginOffset"),
+
+        ["Metric_TabControl_SelectedTabOffset_LeftTopRight"] = ("TabControl_SelectedTabMarginOffset", "TabControl_SelectedTabMarginOffset", "TabControl_SelectedTabMarginOffset", null),
+
+        ["Metric_TabControl_SelectedTabOffset_TopRightBottom"] = (null, "TabControl_SelectedTabMarginOffset", "TabControl_SelectedTabMarginOffset", "TabControl_SelectedTabMarginOffset"),
+
+        ["Metric_TinyThickness_LeftBottom"] = ("TinyThicknessWidth", null, null, "TinyThicknessWidth"),
+
+        ["Metric_TinyThickness_LeftRightBottom"] = ("TinyThicknessWidth", null, "TinyThicknessWidth", "TinyThicknessWidth"),
+
+        ["Metric_TinyThickness_LeftTopBottom"] = ("TinyThicknessWidth", "TinyThicknessWidth", null, "TinyThicknessWidth"),
+
+        ["Metric_TinyThickness_LeftTopRight"] = ("TinyThicknessWidth", "TinyThicknessWidth", "TinyThicknessWidth", null),
+
+        ["Metric_TinyThickness_TopBottom"] = (null, "TinyThicknessWidth", null, "TinyThicknessWidth"),
+
+        ["Metric_TinyThickness_TopRight"] = (null, "TinyThicknessWidth", "TinyThicknessWidth", null),
+
+        ["Metric_TinyThickness_TopRightBottom"] = (null, "TinyThicknessWidth", "TinyThicknessWidth", "TinyThicknessWidth"),
+
+        ["Metric_Window_TitleMargin"] = ("MediumThicknessWidth", null, "TitleBar_ButtonsWidth", null)
+    };
+
     private static readonly string[] s_cornerRadiusTokens = ["Control", "Input", "ListItem", "Popup", "Tab", "ScrollThumb", "Focus"];
 
     [TestMethod]
@@ -55,7 +133,7 @@ public class MetricParityTests
             foreach (string key in metrics.Keys.Cast<string>())
             {
                 Assert.IsTrue(key.StartsWith("Metric_", StringComparison.Ordinal), $"{key} does not start with Metric_.");
-                Assert.IsTrue(members.Contains(key) || s_additionalMetrics.ContainsKey(key) || IsCornerRadiusToken(key), $"{key} maps to no member of Defaults.");
+                Assert.IsTrue(members.Contains(key) || s_additionalMetrics.ContainsKey(key) || s_compositeThicknesses.ContainsKey(key) || IsCornerRadiusToken(key), $"{key} maps to no member of Defaults.");
             }
         });
     }
@@ -69,6 +147,23 @@ public class MetricParityTests
 
             foreach ((string key, string value) in s_additionalMetrics)
                 Assert.AreEqual(value, Describe(metrics[key]), key);
+        });
+    }
+
+    [TestMethod]
+    public void CompositeThicknesses_AreBuiltFromTheirDefaultsMembers()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            ResourceDictionary metrics = LoadMetrics();
+
+            foreach ((string key, var edges) in s_compositeThicknesses)
+            {
+                var expected = new Thickness(ReadEdge(edges.Left), ReadEdge(edges.Top), ReadEdge(edges.Right), ReadEdge(edges.Bottom));
+
+                Assert.IsTrue(metrics.Contains(key), key);
+                Assert.AreEqual(expected, (Thickness)metrics[key], key);
+            }
         });
     }
 
@@ -97,6 +192,9 @@ public class MetricParityTests
                 Assert.IsNotNull(Application.Current.TryFindResource("Metric_" + field.Name), field.Name);
         });
     }
+
+    private static double ReadEdge(string? member)
+        => member is null ? 0.0 : (double)typeof(Defaults).GetField(member, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
     private static ResourceDictionary LoadMetrics()
         => new() { Source = new Uri(MetricsSource, UriKind.Absolute) };

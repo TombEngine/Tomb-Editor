@@ -142,6 +142,45 @@
 	<sys:Double x:Key="Metric_Button_LargeIconOnly_IconSize">24</sys:Double>
 	<Thickness x:Key="Metric_Button_LargeIconOnly_Padding">6,6,6,6</Thickness>
 
+	<!-- Thicknesses that the styles built from members of Defaults, edge by edge. MetricParityTests lists what each one is built from. -->
+	<Thickness x:Key="Metric_BorderThickness_Bottom">0,0,0,1</Thickness>
+	<Thickness x:Key="Metric_BorderThickness_Left">1,0,0,0</Thickness>
+	<Thickness x:Key="Metric_BorderThickness_LeftBottom">1,0,0,1</Thickness>
+	<Thickness x:Key="Metric_BorderThickness_LeftRight">1,0,1,0</Thickness>
+	<Thickness x:Key="Metric_BorderThickness_LeftRightBottom">1,0,1,1</Thickness>
+	<Thickness x:Key="Metric_BorderThickness_LeftTop">1,1,0,0</Thickness>
+	<Thickness x:Key="Metric_BorderThickness_LeftTopBottom">1,1,0,1</Thickness>
+	<Thickness x:Key="Metric_BorderThickness_LeftTopRight">1,1,1,0</Thickness>
+	<Thickness x:Key="Metric_BorderThickness_Top">0,1,0,0</Thickness>
+	<Thickness x:Key="Metric_BorderThickness_TopRightBottom">0,1,1,1</Thickness>
+	<Thickness x:Key="Metric_Button_ContentPadding">6,3,6,3</Thickness>
+	<Thickness x:Key="Metric_InputControl_DefaultPadding_Left">3,0,0,0</Thickness>
+	<Thickness x:Key="Metric_InputControl_DefaultPadding_TopBottom">0,3,0,3</Thickness>
+	<Thickness x:Key="Metric_LargeThickness_LeftRight">16,0,16,0</Thickness>
+	<Thickness x:Key="Metric_MediumThickness_Left">8,0,0,0</Thickness>
+	<Thickness x:Key="Metric_MediumThickness_LeftRight">8,0,8,0</Thickness>
+	<Thickness x:Key="Metric_Padding_SmallByLarge">16,4,16,4</Thickness>
+	<Thickness x:Key="Metric_Padding_SmallByMedium">8,4,8,4</Thickness>
+	<Thickness x:Key="Metric_Padding_SmallByTiny">2,4,2,4</Thickness>
+	<Thickness x:Key="Metric_Padding_TinyBySmall">4,2,4,2</Thickness>
+	<Thickness x:Key="Metric_SmallThickness_Left">4,0,0,0</Thickness>
+	<Thickness x:Key="Metric_SmallThickness_LeftRight">4,0,4,0</Thickness>
+	<Thickness x:Key="Metric_SmallThickness_Right">0,0,4,0</Thickness>
+	<Thickness x:Key="Metric_SmallThickness_Top">0,4,0,0</Thickness>
+	<Thickness x:Key="Metric_SmallThickness_TopBottom">0,4,0,4</Thickness>
+	<Thickness x:Key="Metric_TabControl_SelectedTabOffset_LeftRightBottom">-2,0,-2,-2</Thickness>
+	<Thickness x:Key="Metric_TabControl_SelectedTabOffset_LeftTopBottom">-2,-2,0,-2</Thickness>
+	<Thickness x:Key="Metric_TabControl_SelectedTabOffset_LeftTopRight">-2,-2,-2,0</Thickness>
+	<Thickness x:Key="Metric_TabControl_SelectedTabOffset_TopRightBottom">0,-2,-2,-2</Thickness>
+	<Thickness x:Key="Metric_TinyThickness_LeftBottom">2,0,0,2</Thickness>
+	<Thickness x:Key="Metric_TinyThickness_LeftRightBottom">2,0,2,2</Thickness>
+	<Thickness x:Key="Metric_TinyThickness_LeftTopBottom">2,2,0,2</Thickness>
+	<Thickness x:Key="Metric_TinyThickness_LeftTopRight">2,2,2,0</Thickness>
+	<Thickness x:Key="Metric_TinyThickness_TopBottom">0,2,0,2</Thickness>
+	<Thickness x:Key="Metric_TinyThickness_TopRight">0,2,2,0</Thickness>
+	<Thickness x:Key="Metric_TinyThickness_TopRightBottom">0,2,2,2</Thickness>
+	<Thickness x:Key="Metric_Window_TitleMargin">8,0,135,0</Thickness>
+
 	<!-- Corner radius tokens. Every control is square today, so all of them are 0; the templates do not use them yet. -->
 	<CornerRadius x:Key="Metric_CornerRadius_Control">0</CornerRadius>
 	<CornerRadius x:Key="Metric_CornerRadius_Input">0</CornerRadius>
