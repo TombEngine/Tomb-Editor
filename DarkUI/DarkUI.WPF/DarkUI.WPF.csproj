@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Theming\VsCode\vscode-color-defaults.json" />
   </ItemGroup>
 
   <ItemGroup>
