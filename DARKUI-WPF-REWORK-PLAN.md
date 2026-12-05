@@ -43,7 +43,7 @@ This file says what still holds, what changes, the target architecture, the phas
   `MetricParityTests` checks them, and the palette snapshot skips `Metric_*` (`a8c482c11`). **For the review:**
   - Each style file merges its own copy of `Metrics.xaml`. The `Generic.xaml` load went from a median of 49.3 ms to 54.6 ms (+5.3 ms). Share one instance or accept it.
   - In `TabControl.xaml`, the whole-Thickness metric makes the Disabled+Top trigger's opacity take effect where the golden shows that it did not. The golden may encode a defect (disabled tab headers not dimmed). It is kept as the element form for now (`f151fe43f`). |
-| R6 | Started 2026-12-05 (Sonnet), first two templates. `BevelBorder` (`CustomControls/BevelBorder.cs`), the default `Button` template for every theme (the Classic template copy is gone; the Dark, Black, Light and Classic goldens of Button are byte-identical), and the `ListBoxItem` template with a hover state layer, an outline slot and the S7 suppression (the new `ListBox/Hover` golden cell is the only changed or new cell). The pattern is in "R6 template pattern"; an Opus review follows before the other templates copy it. |
+| R6 | Started 2026-12-05 (Sonnet), first two templates, now in the `ControlChrome` form after Opus review 2. `ControlChrome` (`CustomControls/ControlChrome.cs`, derived from `Border`) is one element for the background, the bevel (`BevelStyle`), the state fill, the outline above the content (solid, dashed or dotted) and an optional fade; it replaces `BevelBorder` and the layered `Grid` of `Border`s. The default `Button` template and the `ListBoxItem` template are built on it (`50e014155` device-pixel snapping, `aa1ac94ec` the element, `0eaa1e2ff` the two templates and the `Color_Outline_Focus` token, the guard tests after it). No golden cell changed: the Dark, Black, Light and Classic pixels of Button and ListBox, and every size, are byte-identical. A `ListBoxItem` is back to 4 visuals and 479 ms for 5,000 non-virtualized items (the layered form had 8 and 690 ms; before R6, 4 and 505 ms). Tests: 141 of 141. The pattern is in "R6 template pattern". Next: the remaining templates copy it, ToggleButton first (three overlay states). |
 | R7 to R10 | Not started. |
 
 The merge, this plan and the inventory are the only changes. Nothing is pushed.
@@ -164,48 +164,75 @@ phase.
   removes them.
 - Radii are metrics, not theme values: themes stay colour only, as the old plan's rule says.
 
-## R6 template pattern (Button and ListBoxItem, 2026-12-05)
+## R6 template pattern (Button and ListBoxItem; the ControlChrome form after review 2, 2026-12-05)
 
 This is what the remaining templates copy. Reference implementations: `Styles/Button.xaml` (the default `Button` template) and the
-`ListBoxItem` template in `Styles/ListBox.xaml`. Tests: `BevelBorderTests`, `FocusVisualPixelTests`, `ListBoxItemStateTests` and the pixel goldens.
+`ListBoxItem` template in `Styles/ListBox.xaml`; the element is `CustomControls/ControlChrome.cs`. Tests: `ControlChromeTests`,
+`ControlChromeLayerTests`, `ControlChromeTemplateTests`, `ListBoxItemStateTests`, `FocusVisualPixelTests` and the pixel goldens.
 
-**Layer order, bottom to top.** Layers are siblings in one `Grid` (a layer cannot be a parent of the content, because its `Opacity` would dim the content).
+**One element draws the chrome.** `ControlChrome` derives from `Border`, so measure, arrange and the default rendering are `Border`'s; the
+single child is the content (the `ContentPresenter`), inset by `BorderThickness` and `Padding`. It replaces the background, the bevel, the
+state layer, the outline and the padding wrapper of the layered form (the `Grid` of `Border`s of the first R6 cut is gone).
 
-| # | Layer | Element | Reads |
-|---|---|---|---|
-| 1 | Background | `BevelBorder` (Button) or `Border` (list item), `x:Name` `border` or unnamed | `Background`, `BorderBrush`, `BorderThickness` by TemplateBinding; `Metric_CornerRadius_<Family>` |
-| 2 | Bevel | the same `BevelBorder`, no extra element | `Brush_Edge_Highlight` (top, left), `Brush_Edge_Shadow` (bottom, right); transparent on every theme but Classic, which BevelBorder treats as no bevel and then draws exactly like `Border` |
-| 3 | State layer | `Border x:Name="StateLayer"`, `Opacity` 0 at rest, `Margin` = `BorderThickness` when the host has a border | `Brush_<Family>_Overlay_Hover` at rest; `_Pressed`, `_Checked`, `_CheckedHover` are swapped in by a trigger; the same corner radius token |
-| 4 | Outline | `Border x:Name="Outline"`, no margin, `IsHitTestVisible` false | `Brush_Outline` (Button at rest; a list item rests transparent), `Brush_Outline_Hover`, `Brush_Outline_Active`; thickness `Metric_OutlineThickness`; the same corner radius token. All outline tokens are transparent on the built-in themes, so the layer draws nothing there. |
-| 5 | Content | `Border` with `Padding`, holding the `ContentPresenter` | `Padding` by TemplateBinding; disabled dims the presenter with `Opacity_DisabledContent` |
-| 6 | Focus visual | the adorner of `FocusVisualStyle` (`ControlFocusVisualStyle`, a `Border`), plus the `IsFocused` trigger that sets `BorderBrush` | `Brush_FocusHighlight`, `Metric_BorderThickness`, the same corner radius token |
+| Layer, bottom to top | How it is drawn | Property |
+|---|---|---|
+| Background and border | `Border`'s own rendering | `Background`, `BorderBrush`, `BorderThickness`, `CornerRadius` |
+| Bevel | two-tone edges inside the border thickness, square corners only; then `BorderBrush` is not used | `BevelStyle` (`None`, `Raised`, `Sunken`), `LightEdgeBrush`, `DarkEdgeBrush` |
+| State fill | `OverlayBrush`, clipped to the background's own rounded geometry (inner radius = `r` - t/2) | `OverlayBrush` |
+| Content | the child | `Padding` |
+| Outline | a zero-size visual child after the content, so it is drawn above it; solid is a ring, dashed and dotted are a dashed line on the middle of the band | `OutlineBrush`, `OutlineThickness`, `OutlineStyle` (`Solid`, `Dashed`, `Dotted`), `OutlineOpacity` |
+| Focus visual | the adorner of `FocusVisualStyle` (`ControlFocusVisualStyle` for Button) | the radius token of its own family |
 
-Rules for all layers:
-- The background, the bevel, the state layer, the outline and the focus visual of one family read the same radius token (`Metric_CornerRadius_Control` for Button, `_ListItem` for list items).
-- The state layer and the outline are drawn inside the border thickness or over the border; neither takes part in measure or arrange. A template must keep the size of the element it replaces (the size goldens pin this).
-- A bevel is for square corners only: with a non-zero `CornerRadius` `BevelBorder` falls back to a plain `Border`. Classic keeps radius 0.
+Rules:
+- Templates set brushes from triggers (`OverlayBrush`, `OutlineBrush`, `Background`); nothing is animated and no shared brush is mutated. A `null` or fully transparent brush draws nothing, which is the state at rest.
+- The outline and the fill are inside the bounds: no layer takes layout space, and an empty unpadded element measures as a plain `Border` (guarded, also with an outline that draws). The outline layer is created only when an outline first draws, so the built-in themes (all outline tokens transparent) add no element.
+- The background, the fill, the outline and the focus visual of one family read the same radius token (`Metric_CornerRadius_Control` for Button, `_ListItem` for list items); a scan test fails a `ControlChrome` template that reads two radii, or whose `FocusVisualStyle` is not `<Family>FocusVisualStyle`. Radii are metrics, not theme values.
+- With layout rounding every thickness lies on whole device pixels as `Border` draws it (review 2, M1; guarded at 1.25, 1.5 and 1.75).
+- The whole area of the chrome is hit testable, as the old state layer made it, whatever the background.
+- `BevelStyle` is an attached property with a default of `Raised`, bound with `TemplateBinding controls:ControlChrome.BevelStyle`; a flat style sets `controls:ControlChrome.BevelStyle` to `None` instead of shadowing the edge keys (so a button inside its content keeps its bevel). Input templates will set `Sunken`.
 - Templates read `Brush_*` only, never a `Color_*` and never a VS Code key.
 
+```xml
+<controls:ControlChrome x:Name="Chrome" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
+    BevelStyle="{TemplateBinding controls:ControlChrome.BevelStyle}" BorderBrush="{TemplateBinding BorderBrush}"
+    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+    DarkEdgeBrush="{DynamicResource Brush_Edge_Shadow}" LightEdgeBrush="{DynamicResource Brush_Edge_Highlight}"
+    OutlineBrush="{DynamicResource Brush_Outline}" OutlineThickness="{StaticResource Metric_OutlineThickness}"
+    SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+    <ContentPresenter x:Name="contentPresenter" ... />
+</controls:ControlChrome>
+```
+
 **Trigger priority.** In a template, a later trigger wins over an earlier one for the same property, and a `Style.Trigger` (a keyed style such as the tool bar button) wins over a template trigger. Order, weakest first:
-1. `IsEnabled` false: disabled background, content dimmed (and the outline).
-2. Variants: `IsDefault` (background, text, the default hover brush), `Alternation` (list).
+1. `IsEnabled` false: disabled background, content dimmed, `OutlineOpacity` dimmed.
+2. Variants: `IsDefault` (background, text), `Alternation` (list).
 3. Selection (list): the active selection brush, the inactive selection brush.
-4. Hover: `IsMouseOver` and not `IsPressed` raises the state layer; for a list item also not `IsSelected` (review 1, S7: no hover tint on a selected row).
-5. Press or check: `IsPressed` (or `IsChecked`) swaps the layer brush and raises it. A pressed state hides the hover state because it comes later.
-6. Outline: hovered, then keyboard focused, then selected or active; the strongest wins. The outline hover trigger does not depend on `IsPressed`, so the outline stays while pressed.
+4. Hover: `IsMouseOver` and not `IsPressed` sets `OverlayBrush` to the hover brush (a list item: also not `IsSelected`, review 1 S7), then the default button's hover brush.
+5. Press or check: `IsPressed` (or `IsChecked`) sets `OverlayBrush` to the pressed (checked) brush. A pressed state hides the hover state because it comes later.
+6. Outline: hovered, then keyboard focused (items without a focus visual only), then selected or active; the strongest wins. The outline hover trigger does not depend on `IsPressed`, so the outline stays while pressed.
 
-**Tokens and metrics a new template needs.** A family needs `Color_<Family>_Overlay_Hover` (and `_Pressed` or `_Checked` where it has them), none of which is created in the template. The outline and bevel tokens are shared (`Color_Outline*`, `Color_Edge_*`). The radius is `Metric_CornerRadius_<Family>`, and `Metric_OutlineThickness` is the one outline thickness.
+**One focus channel per control (review 2, S2 and S5).** A control with a focus visual does not use the outline for focus: Button draws its focus ring with `ControlFocusVisualStyle` (the `Control` radius) and the `IsFocused` border trigger, and has no outline-on-focus trigger. A control without one uses the outline: the list item sets `OutlineBrush` to `Brush_Outline_Focus` (token `Color_Outline_Focus`, VS Code `list.focusOutline`) on keyboard focus, in every theme that defines the token; the built-in themes keep it transparent, as they show no focus ring on a row today. Each family gets its own keyed focus visual style, `<Family>FocusVisualStyle`, reading `Metric_CornerRadius_<Family>` (a test checks the name against the radius).
 
-**How a `VisualStateManager` transition plugs in later (not built).**
-- The state layer already has the form a transition needs: one element whose only moving part is `Opacity`. `CommonStates` (Normal, MouseOver, Pressed, Disabled) becomes a `VisualStateGroup`, with a `DoubleAnimation` of `StateLayer.Opacity` for each state and a `VisualTransition` for the duration. The triggers for the layer are then removed; the triggers for variants, selection and outline stay.
-- The brush must not be animated or keyframed: a `DiscreteObjectKeyFrame` holds a resolved brush and goes stale after a runtime theme switch (review 1, later item 5). When hover and press need different brushes, use two layers, `HoverLayer` and `PressedLayer`, each with a fixed `DynamicResource` brush, and animate only their opacities. The golden harness forces states by setting the read-only properties by reflection; check that the forced state reaches the VSM before the goldens are re-recorded.
-- Honour the OS "show animations" setting and `MotionPreference` (later item 11) by giving the transitions a zero duration when animations are off.
+**Tokens and metrics a new template needs.** A family needs `Color_<Family>_Overlay_Hover` (and `_Pressed` or `_Checked` where it has them), none of which is created in the template. The outline and bevel tokens are shared (`Color_Outline`, `_Hover`, `_Active`, `_Focus`; `Color_Edge_*`). The radius is `Metric_CornerRadius_<Family>`, and `Metric_OutlineThickness` is the one outline thickness.
 
-**Known deviations (for the review).**
-- Classic: `ButtonFlatLargeIconOnly` sets `Brush_Edge_Highlight` and `Brush_Edge_Shadow` to transparent in its style resources, so that it stays flat as today. Without that, every flat style that inherits the template gains the bevel. `ClassicRoomEdit/Button.xaml` keeps one `Style` (no template), the tool bar button, because the shared style makes a disabled tool bar button transparent and the Classic copy does not. Both are the "intended Classic changes" of the old plan (3a) and wait for the R7 Classic tweak.
-- The default Classic button does not invert its bevel when pressed (it fills with `Brush_Button_Overlay_Pressed`, as today). `BevelBorder.IsInverted` exists for the sunken controls and for a later pressed look.
-- `ControlFocusVisualStyle` draws a `Border` where the global focus visual draws a `Rectangle`; a test shows the same pixels at radius 0. The other templates move to it with their family.
-- `ButtonFlatIconOnly`, `ButtonFlatIconAndText`, `ButtonOutline` and `ButtonLink` keep their own templates for now (they are not the default template).
+**State transitions are decided and built, not used.** When `OverlayBrush` changes on a chrome that has been arranged and `TransitionDuration` is not zero, the chrome fades from the previous brush to the new one in its own render (`TransitionProgress` from 0 to 1, driven by a `DispatcherTimer` at render priority). No template sets a duration yet (the default is 0, the switch is immediate). A template that wants one reads the motion preference (later item 11) and gives 0 when animations are off. Tests: zero duration is immediate; a duration starts at 0, renders the half-way mix, and ends at 1. No `VisualStateManager` storyboard is needed for this pattern.
+
+**Measurements** (probe, Release, 5,000 string items, non-virtualized `ListBox`, window shown off-screen, median of 5 runs; visuals per `ListBoxItem` count the item, the template and the content's `TextBlock`):
+
+| Template | Visuals per item | Create and lay out, 5,000 items | Virtualized page scroll, Standard mode |
+|---|---|---|---|
+| Before R6 (Border, ContentPresenter) | 4 | 505 ms | 4.5 ms/page |
+| Layered form (Border, Grid, state layer, outline, padding Border) | 8 | 690 ms (+37%) | 6.0 ms/page |
+| `ControlChrome` (current) | 4 | 479 ms | 4.3 ms/page |
+
+The review's own numbers (654, 951 and 674 ms) came from a slower run of the same probe; the ratios agree. The chrome form is at the cost of the old template.
+
+**Known deviations.**
+- Classic: `ButtonFlatLargeIconOnly` sets `BevelStyle` to `None`, so that it stays flat as today. `ClassicRoomEdit/Button.xaml` keeps one `Style` (no template), the tool bar button, because the shared style makes a disabled tool bar button transparent and the Classic copy does not. Both are the "intended Classic changes" of the old plan (3a) and wait for the R7 Classic tweak.
+- The default Classic button does not invert its bevel when pressed (it fills with `Brush_Button_Overlay_Pressed`, as today). `BevelStyle.Sunken` is there for the sunken controls and for a later pressed look.
+- `ControlFocusVisualStyle` draws a `Border` where the global focus visual draws a `Rectangle`; a test shows the same pixels at radius 0. The other templates move to their family style with their family.
+- `ButtonFlatIconOnly`, `ButtonFlatIconAndText`, `ButtonOutline` and `ButtonLink` keep their own templates for now (they are not the default template); `ToggleButton` and the other `StateLayer` templates move next, with the three overlay states of ToggleButton as the first test of the pattern.
+- The hover tint is also drawn on the keyboard-focused row; VS Code suppresses it there (review 2, low). Decide it with the list focus colours in R7.
 
 ## One theme for the chrome and the code editors (added 2026-12-05)
 
@@ -376,6 +403,7 @@ finding. These decisions override "R6 template pattern" where the two differ:
 - Classic: both deviations stay. `FlatLargeIconOnly` moves to `BevelStyle=None`. The leftover Classic
   toolbar-button style waits for the R7 Classic pass.
 - Review 1 "Later" items 3 (one radius rule) and 4 (element cost) are met by `ControlChrome`.
+- **Done (2026-12-05, Sonnet):** M1 in `50e014155`; M2, S1, S3 and S4 in `aa1ac94ec` (`BevelBorder` retired); the two templates, S2 and S5 in `0eaa1e2ff`, with `Color_Outline_Focus` (transparent on the built-in themes, so no golden cell changed and none was re-recorded); S6 in the guard tests after it. The S3 transition is built into the chrome (default 0, no template uses it yet).
 
 ## Phases
 
