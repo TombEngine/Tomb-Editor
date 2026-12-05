@@ -406,6 +406,23 @@ finding. These decisions override "R6 template pattern" where the two differ:
 - Review 1 "Later" items 3 (one radius rule) and 4 (element cost) are met by `ControlChrome`.
 - **Done (2026-12-05, Sonnet):** M1 in `50e014155`; M2, S1, S3 and S4 in `aa1ac94ec` (`BevelBorder` retired); the two templates, S2 and S5 in `0eaa1e2ff`, with `Color_Outline_Focus` (transparent on the built-in themes, so no golden cell changed and none was re-recorded); S6 in the guard tests after it. The S3 transition is built into the chrome (default 0, no template uses it yet).
 
+## Classic remainders: decision (2026-12-05)
+
+The R6 batch left Classic template copies for TextBox, ColorPickerButton, ComboBox and CheckBox, and
+setters-only styles for the toolbar Button and ToggleButton. Reproducing them in the shared templates
+would need Classic-only additions to `ControlChrome`:
+- a bevel whose hover recolours only the dark edges;
+- fixed 1 px edges inside a zero `BorderThickness`;
+- box-background and combo-face tokens.
+
+**Decision (Opus; the owner can veto):** do not add those. The owner ranked the retro bevel below a
+clean design.
+- In R6, the flat templates migrate fully, and the Classic copies stay as they are.
+- In R7 (the Classic pass), Classic moves onto the shared templates with Classic colours and the plain
+  `BevelStyle` Raised or Sunken. Its goldens are then re-recorded on purpose, with the changed cells
+  listed.
+- Only a Classic difference the owner asks to keep gets a token, and only when it fits the token rules.
+
 ## Phases
 
 Sizes: S is up to 1 agent-day, M is 2 to 4, L is 1 to 2 weeks. Sonnet does the work. Opus reviews
