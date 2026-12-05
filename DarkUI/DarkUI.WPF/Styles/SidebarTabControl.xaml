@@ -3,6 +3,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
     <!--
         Side-tab look that emulates the previous FormOptions: a flat, DarkListView-like
         vertical list of category names on the left (optionsList + DarkSectionPanel) driving a
@@ -11,8 +15,8 @@
     -->
 
     <Style x:Key="SidebarTabItemStyle" TargetType="{x:Type TabItem}">
-        <Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-        <Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+        <Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+        <Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -59,13 +63,13 @@
     </Style>
 
     <Style x:Key="SidebarTabControlStyle" TargetType="{x:Type TabControl}">
-        <Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-        <Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+        <Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+        <Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
         <Setter Property="Background" Value="{DynamicResource Brush_Background}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-        <Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
-        <Setter Property="Padding" Value="{x:Static local:Defaults.SmallThickness}" />
+        <Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+        <Setter Property="Padding" Value="{StaticResource Metric_SmallThickness}" />
         <Setter Property="TabStripPlacement" Value="Left" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource SidebarTabItemStyle}" />
         <Setter Property="Template">
