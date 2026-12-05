@@ -153,11 +153,17 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type controls:AlternatingTreeViewItem}">
 					<StackPanel>
-						<Border
-							x:Name="border"
+						<!--
+							One element draws the row background (selection, alternation), the hover fill and, above the content, the outline. The item has no focus visual, so the outline is its
+							keyboard focus signal. The row is the chrome only: the hover of the item itself would also be true over its child rows.
+						-->
+						<controls:ControlChrome
+							x:Name="Chrome"
 							Background="{TemplateBinding Background}"
 							BorderBrush="{TemplateBinding BorderBrush}"
 							BorderThickness="{TemplateBinding BorderThickness}"
+							CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+							OutlineThickness="{StaticResource Metric_OutlineThickness}"
 							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 							UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 							<Grid x:Name="contentRoot">
@@ -184,7 +190,7 @@
 									ContentSource="Header"
 									SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
 							</Grid>
-						</Border>
+						</controls:ControlChrome>
 
 						<ItemsPresenter x:Name="ItemsHost" />
 					</StackPanel>
@@ -207,8 +213,8 @@
 						</Trigger>
 
 						<Trigger Property="IsSelected" Value="True">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection}" />
-							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Selection}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Selection}" />
 						</Trigger>
 
 						<MultiTrigger>
@@ -216,9 +222,33 @@
 								<Condition Property="IsSelected" Value="True" />
 								<Condition Property="IsSelectionActive" Value="False" />
 							</MultiTrigger.Conditions>
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
-							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Selection_LostFocus}" />
+
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Selection_LostFocus}" />
 						</MultiTrigger>
+
+						<!--  Hover fill: not on a selected row, which keeps its selection colour  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition SourceName="Chrome" Property="IsMouseOver" Value="True" />
+								<Condition Property="IsSelected" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_List_Overlay_Hover}" />
+						</MultiTrigger>
+
+						<!--  Outlines, weakest first: hovered, then keyboard focused, then selected  -->
+						<Trigger SourceName="Chrome" Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+						</Trigger>
+
+						<Trigger Property="IsKeyboardFocused" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Focus}" />
+						</Trigger>
+
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
