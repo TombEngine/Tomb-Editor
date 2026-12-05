@@ -44,12 +44,12 @@
 							BorderThickness="1,1,0,0" />
 						<Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="0,0,1,1" />
 
-						<Rectangle
-							x:Name="pressRect"
+						<Border
+							x:Name="StateLayer"
 							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_Background_Low}"
-							Opacity="{DynamicResource Opacity_PressedHighlight}"
-							Visibility="Hidden" />
+							Background="{DynamicResource Brush_Button_Overlay_Hover}"
+							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+							Opacity="0" />
 
 						<Border Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}">
 							<ContentPresenter
@@ -77,7 +77,8 @@
 						</Trigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Button_Overlay_Pressed}" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
