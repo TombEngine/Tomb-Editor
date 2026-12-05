@@ -15,7 +15,10 @@ This file says what still holds, what changes, the target architecture, the phas
 | R0b. Overlay inventory with composed Dark values | Done 2026-12-05 (Sonnet): see "Overlay inventory" below |
 | R1. Guard tests | Done on `DarkUI-modernization` (old phase 0, commits `70a2269a5` to `abaff9ea3`), merged here. Still to do for this plan: relax the Dark A/B and pixel goldens to tolerance 1, and list the stacked-state differences as expected (both in R3). |
 | R2. Defect fixes | Mostly done on `DarkUI-modernization` (old phase 1, up to `36f67f3f7`): phantom keys, square flat controls, FlatControls states, the Command Center press overlay. Left: the `Menu.xaml` `Margin` bound to `BorderBrush` (6 sites). |
-| R3 to R10 | Not started. Next step: the Opus review of this file (see "Review"), then R3. |
+| R3 | Not started: waits for the Opus review of this file (see "Review"). |
+| R4 | Groundwork started 2026-12-05: VS Code's registered colour defaults collected as data (`vscode-color-defaults.json` in the shared notes folder, to be moved into the repo when R4 starts). |
+| R5. Metrics | Started 2026-12-05 by a Sonnet worker: metrics dictionary, `MetricParityTests`, corner radius tokens (all 0), then one commit per migrated style file. See `git log` for how far it got. |
+| R6 to R10 | Not started. |
 
 The merge, this plan and the inventory are the only changes. Nothing is pushed.
 
