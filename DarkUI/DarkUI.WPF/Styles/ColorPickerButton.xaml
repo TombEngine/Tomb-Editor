@@ -23,25 +23,36 @@
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 
 		<!--  Template  -->
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type controls:ColorPickerButton}">
-					<Border
-						x:Name="border"
+					<!--  One element draws the swatch, the frame (Classic keeps its own template) and the outline; the focus ring comes from the focus visual.  -->
+					<controls:ControlChrome
+						x:Name="Chrome"
 						Background="{TemplateBinding Background}"
+						BevelStyle="Sunken"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						DarkEdgeBrush="{DynamicResource Brush_Edge_Shadow}"
+						LightEdgeBrush="{DynamicResource Brush_Edge_Highlight}"
+						OutlineBrush="{DynamicResource Brush_Outline}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}" />
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="border" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="Chrome" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+						</Trigger>
+
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 						</Trigger>
 
 						<Trigger Property="IsFocused" Value="True">
-							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
 						</Trigger>
 
 						<MultiTrigger>
@@ -50,11 +61,11 @@
 								<Condition Property="IsPressed" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
