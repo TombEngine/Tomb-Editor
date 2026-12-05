@@ -19,9 +19,15 @@ namespace DarkUI.WPF.Theming;
 /// <remarks>
 /// When two tokens want the same key with different colours, the key goes to the token whose primary key (the first of its chain) it is. When
 /// that does not decide, the token that comes first in the table wins. Each skipped colour is reported as a <see cref="VsCodeKeyConflict"/>.
+/// The editor area is the exception: every <c>editor*</c> key of the paired code theme is written from that theme and wins over the tokens, as in
+/// the script editors. When the code theme sets no current line colours, the line gets a faint lighter background and no border.
 /// </remarks>
 public static class VsCodeThemeWriter
 {
+    // The current line when the code theme sets none: a gentle lift over the editor background and no border (VS Code's own dark default is a dark border).
+    private const string LineHighlightBackground = "#FFFFFF0D";
+    private const string LineHighlightBorder = "#00000000";
+
     private static readonly JsonWriterOptions s_writerOptions = new()
     {
         Indented = true,
@@ -45,6 +51,8 @@ public static class VsCodeThemeWriter
 
         var conflicts = new List<VsCodeKeyConflict>();
         var keyed = MapKeys(definition, table, conflicts);
+
+        ApplyEditorColors(keyed, codeColors);
 
         using var stream = new MemoryStream();
 
@@ -107,6 +115,15 @@ public static class VsCodeThemeWriter
             VsCodeThemeKind.HighContrastLight => "hcLight",
             _ => "dark"
         };
+
+    private static void ApplyEditorColors(SortedDictionary<string, string> keyed, VsCodeCodeColors? codeColors)
+    {
+        foreach (var pair in codeColors?.EditorColors ?? new Dictionary<string, string>())
+            keyed[pair.Key] = pair.Value;
+
+        keyed.TryAdd("editor.lineHighlightBackground", LineHighlightBackground);
+        keyed.TryAdd("editor.lineHighlightBorder", LineHighlightBorder);
+    }
 
     // Primary keys first, so a key goes to the token it is the primary key of; then the rest of each chain in table order.
     private static SortedDictionary<string, string> MapKeys(ThemeDefinition definition, TokenTable table, List<VsCodeKeyConflict> conflicts)
