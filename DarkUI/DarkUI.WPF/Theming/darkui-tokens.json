@@ -1,0 +1,2377 @@
+{
+  "description": "DarkUI.WPF colour tokens (rework step R3b). Values are today's resolved colours per built-in theme; overlay alpha = round(opacity * 255), half away from zero. See DARKUI-WPF-TOKEN-TABLE.md.",
+  "valueFormat": "#RRGGBB (opaque) or #AARRGGBB",
+  "ruleGrammar": "VS Code colour default grammar (vscode-color-defaults.md). @Color_X names a DarkUI token, @a.b a VS Code key. A rule is one string for every kind or an object per kind (dark, light, hcDark, hcLight).",
+  "resolution": [
+    "1. darkui overrides of mapped tokens are written back as the token's first vscode key; VsCodeColorResolver resolves all keys.",
+    "2. A mapped token takes the first key of its chain that the theme defines; otherwise the first key of its chain that has a default for the theme's kind; otherwise its rule.",
+    "3. DarkUI-only tokens (empty chain) take their rule, in table order; then the remaining darkui overrides apply.",
+    "4. A translucent surface is composed over its resolved parent; a root surface (parent null) over the base kind's root surface."
+  ],
+  "tokens": [
+    {
+      "name": "Color_Surface",
+      "kind": "surface",
+      "parent": null,
+      "vscode": [
+        "sideBar.background",
+        "panel.background",
+        "editor.background"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#3C3F41",
+        "Light": "#FFFFFF",
+        "Black": "#000000",
+        "Classic": "#989898"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/CustomControls/FloatingToolbox.cs",
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
+        "SoundTool/MainWindow.xaml",
+        "SoundTool/Views/OptionsWindow.xaml",
+        "TombEditor/Features/Dialogs/BumpMaps/BumpMapsWindow.xaml",
+        "TombEditor/Features/Dialogs/Camera/CameraWindow.xaml",
+        "TombEditor/Features/Dialogs/ChooseRoom/ChooseRoomWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/EventSetEditorWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
+        "TombEditor/Features/Dialogs/FindTextures/FindTexturesWindow.xaml",
+        "TombEditor/Features/Dialogs/FlybyCamera/FlybyCameraWindow.xaml",
+        "TombEditor/Features/Dialogs/FootStepSounds/FootStepSoundsWindow.xaml",
+        "TombEditor/Features/Dialogs/ImportPrj/ImportPrjWindow.xaml",
+        "TombEditor/Features/Dialogs/ImportedGeometryEditor/ImportedGeometryWindow.xaml",
+        "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
+        "TombEditor/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml",
+        "TombEditor/Features/Dialogs/Memo/MemoWindow.xaml",
+        "TombEditor/Features/Dialogs/Moveable/MoveableWindow.xaml",
+        "TombEditor/Features/Dialogs/Operation/OperationDialogWindow.xaml",
+        "TombEditor/Features/Dialogs/Options/OptionsWindow.xaml",
+        "TombEditor/Features/Dialogs/Portal/PortalWindow.xaml",
+        "TombEditor/Features/Dialogs/QuickItemGroup/QuickItemGroupWindow.xaml",
+        "TombEditor/Features/Dialogs/ReplaceObject/ReplaceObjectWindow.xaml",
+        "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
+        "TombEditor/Features/Dialogs/RoomProperties/RoomPropertiesWindow.xaml",
+        "TombEditor/Features/Dialogs/Search/SearchWindow.xaml",
+        "TombEditor/Features/Dialogs/SelectRoomByTags/SelectRoomByTagsWindow.xaml",
+        "TombEditor/Features/Dialogs/Sink/SinkWindow.xaml",
+        "TombEditor/Features/Dialogs/SoundSource/SoundSourceWindow.xaml",
+        "TombEditor/Features/Dialogs/Sprite/SpriteWindow.xaml",
+        "TombEditor/Features/Dialogs/Static/StaticWindow.xaml",
+        "TombEditor/Features/Dialogs/TexturePreview/TexturePreviewWindow.xaml",
+        "TombEditor/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml",
+        "TombEditor/Features/Dialogs/ToolBarLayout/ToolBarLayoutWindow.xaml",
+        "TombEditor/Features/Dialogs/Transform/TransformWindow.xaml",
+        "TombEditor/Features/Dialogs/Trigger/TriggerWindow.xaml",
+        "TombEditor/Features/Dialogs/WadPreview/WadPreviewWindow.xaml",
+        "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+        "TombEditor/Features/DockableViews/ImportedGeometryBrowser/ImportedGeometryBrowserView.xaml",
+        "TombEditor/Features/DockableViews/ItemBrowser/ItemBrowserView.xaml",
+        "TombEditor/Features/DockableViews/ItemPropertiesPanel/ItemPropertiesView.xaml",
+        "TombEditor/Features/DockableViews/LightingPanel/LightingView.xaml",
+        "TombEditor/Features/DockableViews/ObjectList/ObjectListView.xaml",
+        "TombEditor/Features/DockableViews/PalettePanel/PaletteView.xaml",
+        "TombEditor/Features/DockableViews/RoomOptionsPanel/RoomOptionsView.xaml",
+        "TombEditor/Features/DockableViews/RoomsPanel/RoomsView.xaml",
+        "TombEditor/Features/DockableViews/SectorOptionsPanel/SectorOptionsView.xaml",
+        "TombEditor/Features/DockableViews/TexturePanel/TexturePanelView.xaml",
+        "TombEditor/Features/DockableViews/TriggerList/TriggerListView.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelineView.xaml",
+        "TombEditor/Features/Panel3D/ObjectBrush/ObjectBrushToolboxView.xaml",
+        "TombEditor/Features/Panel3D/ToolPalette/ToolboxView.xaml",
+        "TombEditor/Features/StatisticsBar/StatisticsBarView.xaml",
+        "TombEditor/Features/Toolbar/EditorToolbarView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Agent/AgentChangeReviewWindow.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/WorkbenchView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ScriptPageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellWindow.xaml",
+        "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml",
+        "TombLib/TombLib.WPF/Controls/Rendering/RenderingPanel.Errors.cs",
+        "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
+        "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
+        "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
+        "TombLib/TombLib.WPF/Features/AnimatedTextures/InputDialog.xaml",
+        "TombLib/TombLib.WPF/Features/ColorPicker/ColorPickerWindow.xaml",
+        "TombLib/TombLib.WPF/Features/Pickers/ComboPickerDialog.xaml",
+        "TombLib/TombLib.WPF/PopUpInfo.cs",
+        "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
+        "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml",
+        "TombLib/TombLib.WPF/Views/InputBoxWindow.xaml",
+        "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
+        "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Controls/BezierCurveEditor.cs",
+        "WadTool/Features/Dialogs/AnimCommandsEditor/AnimCommandsEditorWindow.xaml",
+        "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
+        "WadTool/Features/Dialogs/AnimationFixer/AnimationFixerWindow.xaml",
+        "WadTool/Features/Dialogs/BlendCurveEditor/BlendCurveEditorWindow.xaml",
+        "WadTool/Features/Dialogs/LuaProperties/LuaPropertiesWindow.xaml",
+        "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml",
+        "WadTool/Features/Dialogs/NewWad2/NewWad2Window.xaml",
+        "WadTool/Features/Dialogs/Options/OptionsWindow.xaml",
+        "WadTool/Features/Dialogs/ReplaceAnimCommands/ReplaceAnimCommandsWindow.xaml",
+        "WadTool/Features/Dialogs/SelectSlot/SelectSlotWindow.xaml",
+        "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
+        "WadTool/Features/Dialogs/SpriteSequenceEditor/SpriteSequenceEditorWindow.xaml",
+        "WadTool/Features/Dialogs/StateChangesEditor/StateChangesEditorWindow.xaml",
+        "WadTool/Features/Dialogs/StaticEditor/StaticEditorWindow.xaml",
+        "WadTool/MainWindow.xaml"
+      ],
+      "notes": "Root (window). Also the floating dock window background: AvalonDock floating windows draw Color_Surface on all four palettes, so they need no own root token. From Color_Background."
+    },
+    {
+      "name": "Color_Surface_Header",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "sideBarSectionHeader.background",
+        "panelSectionHeader.background"
+      ],
+      "rule": "@Color_Surface",
+      "values": {
+        "Dark": "#393C3E",
+        "Light": "#F8F8F8",
+        "Black": "#0A0A0A",
+        "Classic": "#989898"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
+        "TombEditor/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml",
+        "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultListView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PublishView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml",
+        "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
+        "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
+        "TombLib/TombLib.WPF/WPFInitializer.cs",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
+        "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml",
+        "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
+        "WadTool/MainWindow.xaml"
+      ],
+      "notes": "Section header band, inactive tool window caption, dialog button row. From Color_Background_Alternative (the alias target of that key)."
+    },
+    {
+      "name": "Color_Surface_Sunken",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "editorGroupHeader.tabsBackground"
+      ],
+      "rule": "@Color_Surface",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#DEDEDE",
+        "Black": "#0A0A0A",
+        "Classic": "#7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
+        "DarkUI/DarkUI.WPF.Demo/MainWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml.cs",
+        "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
+        "TombEditor/Features/StatusBar/StatusBarView.xaml",
+        "TombEditor/MainWindow.xaml",
+        "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ImportLevelView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombIDE/TombIDE.Wpf/Views/SidebarView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
+        "TombLib/TombLib.WPF/PopUpInfo.cs",
+        "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/MainWindow.xaml"
+      ],
+      "notes": "Recessed areas: tab strips, tracks, the dock gap. From Color_Background_Low. GroupBox.xaml and Window.xaml use it as a border colour today; those reads become Color_Window_Frame and stay on the alias otherwise."
+    },
+    {
+      "name": "Color_Surface_Raised",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [],
+      "rule": "mix(@Color_Surface, @Color_Text, 0.25)",
+      "values": {
+        "Dark": "#5F6566",
+        "Light": "#A0A0A0",
+        "Black": "#444444",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml"
+      ],
+      "notes": "Slider thumb, auto-hide tab hover. DarkUI-only (VS Code has no raised surface). From Color_Background_High."
+    },
+    {
+      "name": "Color_Surface_Accent",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [],
+      "rule": "mix(@Color_Surface, @Color_Selection, 0.3)",
+      "values": {
+        "Dark": "#424D5F",
+        "Light": "#BCD4E6",
+        "Black": "#141A25",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
+        "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
+        "WadTool/MainWindow.xaml"
+      ],
+      "notes": "Active tool window caption and the frame of floating and modal windows. From Color_WindowBorder. Not the same as Color_Window_Frame (the DarkUI Window border), despite the old name."
+    },
+    {
+      "name": "Color_Popup_Background",
+      "kind": "surface",
+      "parent": null,
+      "vscode": [
+        "menu.background",
+        "editorWidget.background",
+        "quickInput.background"
+      ],
+      "rule": "@Color_Surface",
+      "values": {
+        "Dark": "#3C3F41",
+        "Light": "#FFFFFF",
+        "Black": "#000000",
+        "Classic": "#989898"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/AutoCompleteBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml"
+      ],
+      "notes": "Root (popup): menus, drop-down lists, the dock navigator window. From Color_Background."
+    },
+    {
+      "name": "Color_ToolTip_Background",
+      "kind": "surface",
+      "parent": null,
+      "vscode": [
+        "editorHoverWidget.background"
+      ],
+      "rule": "@Color_Popup_Background",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#DEDEDE",
+        "Black": "#0A0A0A",
+        "Classic": "#7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml"
+      ],
+      "notes": "Root (tool tip). From Color_Background_Low."
+    },
+    {
+      "name": "Color_Selection",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "list.activeSelectionBackground"
+      ],
+      "rule": "@Color_Surface",
+      "values": {
+        "Dark": "#4B6EAF",
+        "Light": "#B0C9E4",
+        "Black": "#192F71",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
+        "TombEditor/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml",
+        "TombEditor/Features/Dialogs/Options/OptionsWindow.xaml",
+        "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Features/Dialogs/Options/OptionsWindow.xaml"
+      ],
+      "notes": "Selected row, tab or item with focus. Keeps its old name. The hc defaults have no selection background (outlines instead), hence the rule."
+    },
+    {
+      "name": "Color_Selection_Inactive",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "list.inactiveSelectionBackground"
+      ],
+      "rule": "@Color_Surface",
+      "values": {
+        "Dark": "#5C5C5C",
+        "Light": "#CCCCCC",
+        "Black": "#232323",
+        "Classic": "#888888"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Selection without focus. From Color_Selection_LostFocus."
+    },
+    {
+      "name": "Color_Control_Background",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "dropdown.background"
+      ],
+      "rule": "mix(@Color_Surface, @Color_Text, 0.08)",
+      "values": {
+        "Dark": "#45494A",
+        "Light": "#DDDDDD",
+        "Black": "#282828",
+        "Classic": "#989898"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml"
+      ],
+      "notes": "Face of a clickable control. From Brush_Background_ClickableControl, which reads Color_Background on Classic (#989898), not Color_Background_Control (White). dropdown.background is the semantic control face; buttons override it through Color_Button_Background."
+    },
+    {
+      "name": "Color_Control_Background_Disabled",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [],
+      "rule": {
+        "dark": "mix(@Color_Control_Background, @Color_Text, 0.1)",
+        "light": "mix(@Color_Control_Background, @Color_Surface, 0.8)",
+        "hcDark": "@Color_Control_Background",
+        "hcLight": "@Color_Control_Background"
+      },
+      "values": {
+        "Dark": "#525252",
+        "Light": "#F1EDED",
+        "Black": "#2F2C2C",
+        "Classic": "#888888"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
+        "WadTool/Controls/BezierCurveEditor.cs"
+      ],
+      "notes": "Disabled control face (content still dims with Opacity_DisabledContent). DarkUI-only: VS Code dims disabled controls with opacity only. A variant, not a state layer: it replaces the face. From Color_Background_Disabled."
+    },
+    {
+      "name": "Color_Border",
+      "kind": "border",
+      "vscode": [
+        "panel.border",
+        "editorGroup.border"
+      ],
+      "rule": "mix(@Color_Surface, @Color_Text, 0.25)",
+      "values": {
+        "Dark": "#5C5C5C",
+        "Light": "#A0A0A0",
+        "Black": "#444444",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/CustomControls/FloatingToolbox.cs",
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
+        "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
+        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
+        "DarkUI/DarkUI.WPF.Demo/MainWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/EventSetEditorWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
+        "TombEditor/Features/Dialogs/ImportedGeometryEditor/ImportedGeometryWindow.xaml",
+        "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
+        "TombEditor/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml",
+        "TombEditor/Features/Dialogs/ReplaceObject/ReplaceObjectWindow.xaml",
+        "TombEditor/Features/Dialogs/Sprite/SpriteWindow.xaml",
+        "TombEditor/Features/Dialogs/TexturePreview/TexturePreviewWindow.xaml",
+        "TombEditor/Features/Dialogs/WadPreview/WadPreviewWindow.xaml",
+        "TombEditor/Features/DockableViews/ItemBrowser/ItemBrowserView.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelineView.xaml",
+        "TombEditor/Features/Panel3D/ToolPalette/ToolboxView.xaml",
+        "TombEditor/Features/StatusBar/StatusBarView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
+        "TombIDE/TombIDE.Wpf/Controls/ColorField.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSplashSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSplashSectionView.xaml.cs",
+        "TombIDE/TombIDE.Wpf/Views/ImportProjectView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelManagerView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PublishView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/RenameDialogView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ScriptSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/SetupPageResources.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombIDE/TombIDE.Wpf/Views/SidebarView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml",
+        "TombLib/TombLib.WPF/CustomControls/TriggerParameterView.xaml",
+        "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
+        "TombLib/TombLib.WPF/PopUpInfo.cs",
+        "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
+        "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Controls/BezierCurveEditor.cs",
+        "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
+        "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml",
+        "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
+        "WadTool/Features/Dialogs/SpriteSequenceEditor/SpriteSequenceEditorWindow.xaml",
+        "WadTool/Features/Dialogs/StaticEditor/StaticEditorWindow.xaml",
+        "WadTool/Features/DockableViews/AnimationEditor/AnimationBlendingPanel.xaml",
+        "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",
+        "WadTool/MainWindow.xaml"
+      ],
+      "notes": "Default border. Keeps its old name. panel.border is translucent in VS Code's defaults; borders keep user alpha (S2)."
+    },
+    {
+      "name": "Color_Border_Strong",
+      "kind": "border",
+      "vscode": [],
+      "rule": "mix(@Color_Surface, @Color_Text, 0.75)",
+      "values": {
+        "Dark": "#B2B2B2",
+        "Light": "#333333",
+        "Black": "#CCCCCC",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
+        "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
+        "WadTool/Controls/BezierCurveEditor.cs"
+      ],
+      "notes": "High-contrast border (radio ring, dock compass ring). DarkUI-only. From Color_Border_High; the Classic reads are its bevel highlight today and move to Color_Edge_Highlight in R6."
+    },
+    {
+      "name": "Color_Border_Subtle",
+      "kind": "border",
+      "vscode": [],
+      "rule": "@Color_Surface_Sunken",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#DEDEDE",
+        "Black": "#333333",
+        "Classic": "#888888"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/CustomControls/ColorPicker.xaml",
+        "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ImportLevelView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PublishView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombLib/TombLib.WPF/Features/ColorPicker/ColorPickerWindow.xaml",
+        "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml",
+        "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml"
+      ],
+      "notes": "Low-contrast separator. DarkUI-only. From Brush_Border_Low, which reads Color_Background_Low on Light (#DEDEDE), not Color_Border_Low (#B2B2B2); the colour key keeps the Light quirk through Legacy_Color_Border_Low."
+    },
+    {
+      "name": "Color_Focus",
+      "kind": "border",
+      "vscode": [
+        "focusBorder"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#6897BB",
+        "Light": "#3355AA",
+        "Black": "#2B5482",
+        "Classic": "#333333"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/FocusVisualStyle.xaml",
+        "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
+        "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+        "TombEditor/Features/DockableViews/TriggerList/TriggerListView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSplashSectionView.xaml.cs",
+        "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Keyboard focus and the hover border of check boxes and radio buttons. From Color_Highlight (Brush_FocusHighlight)."
+    },
+    {
+      "name": "Color_Accent",
+      "kind": "border",
+      "vscode": [
+        "tab.activeBorderTop",
+        "activityBarBadge.background"
+      ],
+      "rule": "@Color_Focus",
+      "values": {
+        "Dark": "#72AFEB",
+        "Light": "#0B5CAD",
+        "Black": "#5AA0E8",
+        "Classic": "#000080"
+      },
+      "consumers": [
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Accent stroke (active editor tab bar, badges). No DarkUI template reads it yet; the bridge's tab accent reads Color_Text_Info today, so the built-in values are Color_Text_Info's."
+    },
+    {
+      "name": "Color_Text",
+      "kind": "text",
+      "vscode": [
+        "foreground"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#DCDCDC",
+        "Light": "#000000",
+        "Black": "#DCDCDC",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGridDetails.xaml",
+        "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
+        "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Icon.xaml",
+        "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Label.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBlock.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
+        "TombEditor/Features/Dialogs/Operation/OperationDialogWindow.xaml",
+        "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
+        "TombEditor/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml",
+        "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+        "TombEditor/Features/DockableViews/ItemBrowser/ItemBrowserView.xaml",
+        "TombEditor/Features/DockableViews/ObjectList/ObjectListView.xaml",
+        "TombEditor/Features/DockableViews/TriggerList/TriggerListView.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelineView.xaml",
+        "TombEditor/Features/Panel3D/ObjectBrush/ObjectBrushToolboxView.xaml",
+        "TombEditor/Features/Panel3D/ToolPalette/ToolboxView.xaml",
+        "TombEditor/Features/StatisticsBar/StatisticsBarView.xaml",
+        "TombEditor/Features/StatusBar/StatusBarView.xaml",
+        "TombEditor/Features/Toolbar/EditorToolbarView.xaml.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/Panes/PlaceholderPaneView.cs",
+        "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/EmptySessionPageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameImagesSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameProjectSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSectionHeader.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSplashSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ImportLevelView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ImportProjectView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelManagerView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelNameFields.xaml",
+        "TombIDE/TombIDE.Wpf/Views/NewLevelView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PublishView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ScriptSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
+        "TombLib/TombLib.WPF/Controls/Rendering/RenderingPanel.Errors.cs",
+        "TombLib/TombLib.WPF/CustomControls/TriggerParameterView.xaml",
+        "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
+        "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
+        "TombLib/TombLib.WPF/PopUpInfo.cs",
+        "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
+        "TombLib/TombLib.WPF/Theming/HostedThemeRoots.cs",
+        "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Controls/AnimCommandEditor.xaml",
+        "WadTool/Controls/PanelTextureMap.cs",
+        "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
+        "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml",
+        "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
+        "WadTool/Features/Dialogs/StateChangesEditor/StateChangesEditorWindow.xaml",
+        "WadTool/Features/Dialogs/StaticEditor/StaticEditorWindow.xaml",
+        "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",
+        "WadTool/MainWindow.xaml"
+      ],
+      "notes": "Keeps its old name."
+    },
+    {
+      "name": "Color_Text_Muted",
+      "kind": "text",
+      "vscode": [
+        "descriptionForeground"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#A9A9A9",
+        "Light": "#5F5F5F",
+        "Black": "#9A9A9A",
+        "Classic": "#303030"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/DataGridDetails.xaml",
+        "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
+        "TombIDE/TombIDE.Wpf/Controls/ColorField.xaml",
+        "TombIDE/TombIDE.Wpf/Controls/ListSearchBox.xaml",
+        "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/EmptySessionPageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameProjectSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameResources.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSectionHeader.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GameSplashSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ImportLevelView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ImportProjectView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelManagerView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelNameFields.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LoadingView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ModePageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PublishView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/RenameDialogView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ScriptSectionView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/SetupPageResources.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShortcutsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/SubPageHeadingView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+        "WadTool/Controls/BezierCurveEditor.cs"
+      ],
+      "notes": "Keeps its old name."
+    },
+    {
+      "name": "Color_Text_Error",
+      "kind": "text",
+      "vscode": [
+        "errorForeground"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#FF6B6B",
+        "Light": "#C42B31",
+        "Black": "#FF6B6B",
+        "Classic": "#700000"
+      },
+      "consumers": [
+        "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Settings/ThemeOptionsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/RenameDialogView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/SetupPageResources.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShortcutsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/StatusBarView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Keeps its old name; read by the hosts and the bridge only."
+    },
+    {
+      "name": "Color_Text_Warning",
+      "kind": "text",
+      "vscode": [
+        "editorWarning.foreground",
+        "list.warningForeground"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#FFB200",
+        "Light": "#C06800",
+        "Black": "#FFB200",
+        "Classic": "#5A3000"
+      },
+      "consumers": [
+        "TombEditor/Features/Dialogs/EventSetEditor/LevelScriptView.xaml",
+        "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
+        "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml",
+        "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Keeps its old name; read by the hosts and the bridge only."
+    },
+    {
+      "name": "Color_Text_Info",
+      "kind": "text",
+      "vscode": [
+        "editorInfo.foreground"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#72AFEB",
+        "Light": "#0B5CAD",
+        "Black": "#5AA0E8",
+        "Classic": "#000080"
+      },
+      "consumers": [
+        "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Settings/KeyboardOptionsView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Keeps its old name; read by the hosts and the bridge only (the bridge uses it for links too)."
+    },
+    {
+      "name": "Color_Text_Highlight",
+      "kind": "text",
+      "vscode": [
+        "list.highlightForeground"
+      ],
+      "rule": "@Color_Focus",
+      "values": {
+        "Dark": "#FFFF00",
+        "Light": "#0050C0",
+        "Black": "#FFFF00",
+        "Classic": "#000080"
+      },
+      "consumers": [
+        "TombEditor/Features/StatisticsBar/StatisticsBarView.xaml",
+        "TombEditor/Features/StatusBar/StatusBarView.xaml",
+        "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml"
+      ],
+      "notes": "Emphasised or matched text. Keeps its old name; read by the hosts only."
+    },
+    {
+      "name": "Color_Text_Link",
+      "kind": "text",
+      "vscode": [
+        "textLink.foreground"
+      ],
+      "rule": "@Color_Focus",
+      "values": {
+        "Dark": "#6897BB",
+        "Light": "#3355AA",
+        "Black": "#2B5482",
+        "Classic": "#333333"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
+      "notes": "ButtonLink text. Its built-in values are Color_Highlight's (ButtonLink reads Brush_FocusHighlight today), which differ from the bridge's link colour (Color_Text_Info)."
+    },
+    {
+      "name": "Color_Selection_Text",
+      "kind": "text",
+      "vscode": [
+        "list.activeSelectionForeground"
+      ],
+      "rule": "@Color_Text",
+      "values": {
+        "Dark": "#FFFFFF",
+        "Light": "#000000",
+        "Black": "#FFFFFF",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
+        "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginListView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/SetupPageResources.xaml",
+        "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Text on Color_Selection. From Color_Text_OnHighlight."
+    },
+    {
+      "name": "Color_Glyph",
+      "kind": "text",
+      "vscode": [
+        "icon.foreground"
+      ],
+      "rule": "@Color_Border_Strong",
+      "values": {
+        "Dark": "#B2B2B2",
+        "Light": "#333333",
+        "Black": "#CCCCCC",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
+        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml"
+      ],
+      "notes": "Drawn glyphs: radio mark, splitter grip, toolbar gripper. From Color_Border_High."
+    },
+    {
+      "name": "Color_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": "transparent(@Color_Text, 0.15)",
+      "values": {
+        "Dark": "#26FFFFFF",
+        "Light": "#26000000",
+        "Black": "#26FFFFFF",
+        "Classic": "#4DFFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Generic hover layer (spinners, toolbar overflow, dock buttons). DarkUI-only rule: the VS Code hover keys go to the family tokens. Color_HoveredHighlight at Opacity_HoveredHighlight."
+    },
+    {
+      "name": "Color_Overlay_Pressed",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": {
+        "dark": "transparent(#000000, 0.5)",
+        "light": "transparent(#000000, 0.25)",
+        "hcDark": "transparent(#000000, 0.5)",
+        "hcLight": "transparent(#000000, 0.25)"
+      },
+      "values": {
+        "Dark": "#80000000",
+        "Light": "#40000000",
+        "Black": "#80000000",
+        "Classic": "#FF000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Generic pressed layer; also the open top-level menu header. Color_PressedHighlight at Opacity_PressedHighlight."
+    },
+    {
+      "name": "Color_Overlay_Checked",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": {
+        "dark": "transparent(@Color_Focus, 0.4)",
+        "light": "transparent(@Color_Focus, 0.2)",
+        "hcDark": "transparent(@Color_Focus, 0.4)",
+        "hcLight": "transparent(@Color_Focus, 0.2)"
+      },
+      "values": {
+        "Dark": "#404B6EAF",
+        "Light": "#333355AA",
+        "Black": "#40192F71",
+        "Classic": "#FF000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Generic checked layer (menu check fill, focused section header). The rule follows VS Code's inputOption.activeBackground. Brush_CheckedHighlight (Light: Color_Highlight) at Opacity_CheckedHighlight."
+    },
+    {
+      "name": "Color_Overlay_CheckedHover",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": "@Color_Overlay_Checked",
+      "values": {
+        "Dark": "#404B6EAF",
+        "Light": "#333355AA",
+        "Black": "#40192F71",
+        "Classic": "#FF000000"
+      },
+      "consumers": [],
+      "notes": "Checked and hovered. Today a checked control hides its hover, so it equals Checked on every palette."
+    },
+    {
+      "name": "Color_Overlay_Drop",
+      "kind": "overlay",
+      "vscode": [
+        "editorGroup.dropBackground",
+        "list.dropBackground"
+      ],
+      "rule": "transparent(@Color_Selection, 0.3)",
+      "values": {
+        "Dark": "#4D4B6EAF",
+        "Light": "#4DB0C9E4",
+        "Black": "#4D192F71",
+        "Classic": "#4D000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
+      ],
+      "notes": "Drop target highlight (dock preview box). Color_Selection at the literal 0.3 of PreviewBoxBackgroundBrushKey."
+    },
+    {
+      "name": "Color_Outline",
+      "kind": "outline",
+      "vscode": [
+        "contrastBorder"
+      ],
+      "rule": "#00000000",
+      "values": {
+        "Dark": "#00000000",
+        "Light": "#00000000",
+        "Black": "#00000000",
+        "Classic": "#00000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
+      ],
+      "notes": "High-contrast outline around regions and controls at rest. Transparent on the built-in themes; R6 reserves the template slot. The dock PanelBorderBrush (literal Transparent) aliases to it."
+    },
+    {
+      "name": "Color_Outline_Active",
+      "kind": "outline",
+      "vscode": [
+        "contrastActiveBorder"
+      ],
+      "rule": "#00000000",
+      "values": {
+        "Dark": "#00000000",
+        "Light": "#00000000",
+        "Black": "#00000000",
+        "Classic": "#00000000"
+      },
+      "consumers": [],
+      "notes": "High-contrast outline of the selected, checked or active item. Transparent on the built-in themes."
+    },
+    {
+      "name": "Color_Outline_Hover",
+      "kind": "outline",
+      "vscode": [
+        "toolbar.hoverOutline",
+        "menu.selectionBorder",
+        "menubar.selectionBorder"
+      ],
+      "rule": "#00000000",
+      "values": {
+        "Dark": "#00000000",
+        "Light": "#00000000",
+        "Black": "#00000000",
+        "Classic": "#00000000"
+      },
+      "consumers": [],
+      "notes": "High-contrast outline of the hovered item. Transparent on the built-in themes."
+    },
+    {
+      "name": "Color_Shadow",
+      "kind": "shadow",
+      "vscode": [
+        "widget.shadow"
+      ],
+      "rule": "transparent(#000000, 0.3)",
+      "values": {
+        "Dark": "#4D000000",
+        "Light": "#4D000000",
+        "Black": "#4D000000",
+        "Classic": "#4D000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
+        "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml"
+      ],
+      "notes": "Popup drop shadow: DropShadowEffect's default Black at Metric_DropShadow_Opacity (0.3). The effect takes the colour's RGB as Color and its alpha as Opacity."
+    },
+    {
+      "name": "Color_Button_Background",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "button.secondaryBackground"
+      ],
+      "rule": "@Color_Control_Background",
+      "values": {
+        "Dark": "#45494A",
+        "Light": "#DDDDDD",
+        "Black": "#282828",
+        "Classic": "#989898"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
+      "notes": "Secondary (normal) button face."
+    },
+    {
+      "name": "Color_Button_Text",
+      "kind": "text",
+      "vscode": [
+        "button.secondaryForeground"
+      ],
+      "rule": "@Color_Text",
+      "values": {
+        "Dark": "#DCDCDC",
+        "Light": "#000000",
+        "Black": "#DCDCDC",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Color_Button_Border",
+      "kind": "border",
+      "vscode": [
+        "button.secondaryBorder"
+      ],
+      "rule": "@Color_Border",
+      "values": {
+        "Dark": "#5C5C5C",
+        "Light": "#A0A0A0",
+        "Black": "#444444",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Color_Button_Border_Checked",
+      "kind": "border",
+      "vscode": [
+        "inputOption.activeBorder"
+      ],
+      "rule": "@Color_Focus",
+      "values": {
+        "Dark": "#4B6EAF",
+        "Light": "#3355AA",
+        "Black": "#192F71",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml"
+      ],
+      "notes": "Border of a checked toggle and of a checked menu check box. From Brush_CheckedHighlight (Light: Color_Highlight)."
+    },
+    {
+      "name": "Color_Button_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [
+        "button.secondaryHoverBackground"
+      ],
+      "rule": "@Color_Overlay_Hover",
+      "values": {
+        "Dark": "#26FFFFFF",
+        "Light": "#26000000",
+        "Black": "#26FFFFFF",
+        "Classic": "#00000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+      ],
+      "notes": "Classic buttons draw no hover today (ClassicRoomEdit/Button.xaml, ToggleButton.xaml), hence transparent there."
+    },
+    {
+      "name": "Color_Button_Overlay_Pressed",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": "@Color_Overlay_Pressed",
+      "values": {
+        "Dark": "#80000000",
+        "Light": "#40000000",
+        "Black": "#80000000",
+        "Classic": "#FF7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
+      "notes": "Exists because Classic presses with Brush_Background_Low at 1.0 (#7C7C7C), not Black. Default buttons share it."
+    },
+    {
+      "name": "Color_Button_Overlay_Checked",
+      "kind": "overlay",
+      "vscode": [
+        "inputOption.activeBackground"
+      ],
+      "rule": "@Color_Overlay_Checked",
+      "values": {
+        "Dark": "#404B6EAF",
+        "Light": "#333355AA",
+        "Black": "#40192F71",
+        "Classic": "#FF7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+      ],
+      "notes": "Checked toggle; a pressed toggle shows it too (kept). Classic fills with Brush_Background_Low at 1.0."
+    },
+    {
+      "name": "Color_Button_Overlay_CheckedHover",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": "@Color_Button_Overlay_Checked",
+      "values": {
+        "Dark": "#404B6EAF",
+        "Light": "#333355AA",
+        "Black": "#40192F71",
+        "Classic": "#FF7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+      ],
+      "notes": "A checked toggle hides its hover today, so it equals Checked."
+    },
+    {
+      "name": "Color_Button_Default_Background",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "button.background"
+      ],
+      "rule": "@Color_Control_Background",
+      "values": {
+        "Dark": "#343942",
+        "Light": "#BCD4E6",
+        "Black": "#16191F",
+        "Classic": "#646464"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
+      "notes": "Primary (IsDefault) button face. From Color_Background_Defaulted."
+    },
+    {
+      "name": "Color_Button_Default_Text",
+      "kind": "text",
+      "vscode": [
+        "button.foreground"
+      ],
+      "rule": "@Color_Button_Text",
+      "values": {
+        "Dark": "#DCDCDC",
+        "Light": "#000000",
+        "Black": "#DCDCDC",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
+      "notes": "Today a default button keeps Color_Text."
+    },
+    {
+      "name": "Color_Button_Default_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [
+        "button.hoverBackground"
+      ],
+      "rule": "@Color_Button_Overlay_Hover",
+      "values": {
+        "Dark": "#26FFFFFF",
+        "Light": "#26000000",
+        "Black": "#26FFFFFF",
+        "Classic": "#00000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
+      "notes": "VS Code's button.hoverBackground is opaque (lighten of button.background); an opaque value is an overlay at full alpha."
+    },
+    {
+      "name": "Color_Input_Background",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "input.background"
+      ],
+      "rule": "@Color_Control_Background",
+      "values": {
+        "Dark": "#45494A",
+        "Light": "#FFFFFF",
+        "Black": "#000000",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ],
+      "notes": "Text box face. From Color_Background_TextControl."
+    },
+    {
+      "name": "Color_Input_Text",
+      "kind": "text",
+      "vscode": [
+        "input.foreground"
+      ],
+      "rule": "@Color_Text",
+      "values": {
+        "Dark": "#DCDCDC",
+        "Light": "#000000",
+        "Black": "#DCDCDC",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Color_Input_Border",
+      "kind": "border",
+      "vscode": [
+        "input.border"
+      ],
+      "rule": "@Color_Border",
+      "values": {
+        "Dark": "#5C5C5C",
+        "Light": "#A0A0A0",
+        "Black": "#444444",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
+      ],
+      "notes": "input.border has no dark or light default, so sparse themes take the rule."
+    },
+    {
+      "name": "Color_Dropdown_Border",
+      "kind": "border",
+      "vscode": [
+        "dropdown.border"
+      ],
+      "rule": "@Color_Border",
+      "values": {
+        "Dark": "#5C5C5C",
+        "Light": "#A0A0A0",
+        "Black": "#444444",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml"
+      ],
+      "notes": "VS Code's dark default equals dropdown.background, so a sparse dark theme shows borderless combo boxes, as VS Code does."
+    },
+    {
+      "name": "Color_CheckBox_Border",
+      "kind": "border",
+      "vscode": [
+        "checkbox.border"
+      ],
+      "rule": "@Color_Border_Strong",
+      "values": {
+        "Dark": "#B2B2B2",
+        "Light": "#333333",
+        "Black": "#CCCCCC",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml"
+      ],
+      "notes": "Box border. Modern template: Color_Border_High; Classic template: Brush_Border (Black) inside its sunken bevel, so Classic differs from Color_Border_Strong."
+    },
+    {
+      "name": "Color_CheckBox_Foreground",
+      "kind": "text",
+      "vscode": [
+        "checkbox.foreground"
+      ],
+      "rule": "@Color_Glyph",
+      "values": {
+        "Dark": "#B2B2B2",
+        "Light": "#333333",
+        "Black": "#CCCCCC",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml"
+      ],
+      "notes": "Check mark and indeterminate mark. Classic draws them with Brush_Border (Black)."
+    },
+    {
+      "name": "Color_List_Background_Alternate",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "tree.tableOddRowsBackground"
+      ],
+      "rule": "@Color_Surface",
+      "values": {
+        "Dark": "#393C3E",
+        "Light": "#F8F8F8",
+        "Black": "#0A0A0A",
+        "Classic": "#989898"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
+      ],
+      "notes": "Alternating row. VS Code's default is translucent (foreground at 0.04) and is composed over the parent."
+    },
+    {
+      "name": "Color_List_Header_Background",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [],
+      "rule": "@Color_Surface_Sunken",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#DEDEDE",
+        "Black": "#0A0A0A",
+        "Classic": "#C0C0C0"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml"
+      ],
+      "notes": "Column header. No VS Code key (keybindingTable.headerBackground is not in the registry set); exists because Classic differs (#C0C0C0 against #7C7C7C). From Color_Background_ColumnHeader."
+    },
+    {
+      "name": "Color_List_GridLine",
+      "kind": "border",
+      "vscode": [
+        "tree.tableColumnsBorder"
+      ],
+      "rule": "@Color_Border_Subtle",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#DEDEDE",
+        "Black": "#333333",
+        "Classic": "#888888"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Color_List_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [
+        "list.hoverBackground"
+      ],
+      "rule": "@Color_Overlay_Hover",
+      "values": {
+        "Dark": "#26FFFFFF",
+        "Light": "#26000000",
+        "Black": "#26FFFFFF",
+        "Classic": "#4DFFFFFF"
+      },
+      "consumers": [],
+      "notes": "No list row has a hover today; R6 adds it (a visible change for the owner's approval). Suppressed while IsSelected (S7). VS Code's dark default is opaque (#2A2D2E)."
+    },
+    {
+      "name": "Color_Menu_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [
+        "menu.selectionBackground"
+      ],
+      "rule": "@Color_Overlay_Hover",
+      "values": {
+        "Dark": "#26FFFFFF",
+        "Light": "#26000000",
+        "Black": "#26FFFFFF",
+        "Classic": "#4DFFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
+      ],
+      "notes": "Highlighted submenu item. VS Code paints it with the list selection colour (opaque)."
+    },
+    {
+      "name": "Color_MenuBar_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [
+        "menubar.selectionBackground"
+      ],
+      "rule": "@Color_Overlay_Hover",
+      "values": {
+        "Dark": "#26FFFFFF",
+        "Light": "#26000000",
+        "Black": "#26FFFFFF",
+        "Classic": "#4DFFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
+      ],
+      "notes": "Highlighted top-level item. Pressed (open) uses Color_Overlay_Pressed alone (stacking ends, listed in the inventory)."
+    },
+    {
+      "name": "Color_Menu_Text_Highlight",
+      "kind": "text",
+      "vscode": [
+        "menu.selectionForeground",
+        "menubar.selectionForeground"
+      ],
+      "rule": "@Color_Selection_Text",
+      "values": {
+        "Dark": "#FFFFFF",
+        "Light": "#000000",
+        "Black": "#FFFFFF",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
+      ],
+      "notes": "Text of a highlighted or open item. From Color_Text_OnHighlight."
+    },
+    {
+      "name": "Color_Menu_Separator",
+      "kind": "border",
+      "vscode": [
+        "menu.separatorBackground"
+      ],
+      "rule": "@Color_Border",
+      "values": {
+        "Dark": "#5C5C5C",
+        "Light": "#A0A0A0",
+        "Black": "#444444",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Color_Tab_Background_Active",
+      "kind": "surface",
+      "parent": "Color_Surface_Sunken",
+      "vscode": [
+        "tab.activeBackground"
+      ],
+      "rule": "@Color_Surface",
+      "values": {
+        "Dark": "#3C3F41",
+        "Light": "#FFFFFF",
+        "Black": "#000000",
+        "Classic": "#989898"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml"
+      ],
+      "notes": "Selected tab (TabItem, dock tool window tab)."
+    },
+    {
+      "name": "Color_Tab_Background_Inactive",
+      "kind": "surface",
+      "parent": "Color_Surface_Sunken",
+      "vscode": [
+        "tab.inactiveBackground"
+      ],
+      "rule": "@Color_Surface_Sunken",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#DEDEDE",
+        "Black": "#0A0A0A",
+        "Classic": "#7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml"
+      ],
+      "notes": "Unselected TabItem; also the hovered unselected dock tool tab."
+    },
+    {
+      "name": "Color_Tab_Text_Active",
+      "kind": "text",
+      "vscode": [
+        "tab.activeForeground"
+      ],
+      "rule": "@Color_Text",
+      "values": {
+        "Dark": "#DCDCDC",
+        "Light": "#000000",
+        "Black": "#DCDCDC",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Color_Tab_Text_Inactive",
+      "kind": "text",
+      "vscode": [
+        "tab.inactiveForeground"
+      ],
+      "rule": "@Color_Text_Muted",
+      "values": {
+        "Dark": "#B2B2B2",
+        "Light": "#333333",
+        "Black": "#CCCCCC",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml"
+      ],
+      "notes": "Unselected, not hovered TabItem text, Color_Border_High today. The embedded tabs use Color_Text_Muted and the dock tool tabs Color_Text, through their aliases."
+    },
+    {
+      "name": "Color_Tab_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [
+        "tab.hoverBackground"
+      ],
+      "rule": "@Color_Overlay_Hover",
+      "values": {
+        "Dark": "#FF393C3E",
+        "Light": "#FFF8F8F8",
+        "Black": "#FF0A0A0A",
+        "Classic": "#FF989898"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml"
+      ],
+      "notes": "Sidebar tab hover, opaque Color_Background_Alternative today. A TabItem changes only its text on hover; R6 must not add this layer there without approval."
+    },
+    {
+      "name": "Color_Toolbar_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [
+        "toolbar.hoverBackground"
+      ],
+      "rule": "@Color_Overlay_Hover",
+      "values": {
+        "Dark": "#FF5F6566",
+        "Light": "#FFA0A0A0",
+        "Black": "#FF444444",
+        "Classic": "#FFFFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
+      "notes": "ButtonFlatIconOnly and ButtonFlatIconAndText hover: opaque Color_Background_High today."
+    },
+    {
+      "name": "Color_Toolbar_Overlay_Pressed",
+      "kind": "overlay",
+      "vscode": [
+        "toolbar.activeBackground"
+      ],
+      "rule": "@Color_Overlay_Pressed",
+      "values": {
+        "Dark": "#FF313335",
+        "Light": "#FFDEDEDE",
+        "Black": "#FF0A0A0A",
+        "Classic": "#FF7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
+      ],
+      "notes": "Flat button and menu scroll button pressed: opaque Color_Background_Low today."
+    },
+    {
+      "name": "Color_Toolbar_Border_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": "@Color_Outline_Hover",
+      "values": {
+        "Dark": "#FF5C5C5C",
+        "Light": "#FFA0A0A0",
+        "Black": "#FF444444",
+        "Classic": "#FF000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
+      "notes": "The state layer's border while a flat button is hovered (Color_Border today). Sparse VS Code themes have no hover outline, so the rule makes it transparent."
+    },
+    {
+      "name": "Color_ScrollBar_Track",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "scrollbar.background"
+      ],
+      "rule": "@Color_Surface_Sunken",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#DEDEDE",
+        "Black": "#0A0A0A",
+        "Classic": "#7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ScrollViewer.xaml"
+      ],
+      "notes": "scrollbar.background has no default in any kind, so the rule applies unless a theme sets it."
+    },
+    {
+      "name": "Color_ScrollBar_Thumb",
+      "kind": "surface",
+      "parent": "Color_ScrollBar_Track",
+      "vscode": [
+        "scrollbarSlider.background"
+      ],
+      "rule": "@Color_Border",
+      "values": {
+        "Dark": "#5C5C5C",
+        "Light": "#A0A0A0",
+        "Black": "#444444",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ScrollViewer.xaml"
+      ],
+      "notes": "Thumb and the arrow glyphs at rest. VS Code's default is translucent and is composed over the track."
+    },
+    {
+      "name": "Color_ScrollBar_Thumb_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [
+        "scrollbarSlider.hoverBackground"
+      ],
+      "rule": "@Color_Border_Strong",
+      "values": {
+        "Dark": "#FFB2B2B2",
+        "Light": "#FF333333",
+        "Black": "#FFCCCCCC",
+        "Classic": "#FFFFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ScrollViewer.xaml"
+      ],
+      "notes": "Replaces the thumb fill (VS Code semantics), not stacked over it. Also the hovered arrow glyph."
+    },
+    {
+      "name": "Color_ScrollBar_Thumb_Overlay_Pressed",
+      "kind": "overlay",
+      "vscode": [
+        "scrollbarSlider.activeBackground"
+      ],
+      "rule": "@Color_Border_Strong",
+      "values": {
+        "Dark": "#FFB2B2B2",
+        "Light": "#FF333333",
+        "Black": "#FFCCCCCC",
+        "Classic": "#FFFFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ScrollViewer.xaml"
+      ],
+      "notes": "Dragged thumb, pressed arrow glyph. Replaces the thumb fill."
+    },
+    {
+      "name": "Color_ProgressBar_Fill",
+      "kind": "surface",
+      "parent": "Color_Surface_Sunken",
+      "vscode": [
+        "progressBar.background"
+      ],
+      "rule": "@Color_Focus",
+      "values": {
+        "Dark": "#5F6566",
+        "Light": "#A0A0A0",
+        "Black": "#444444",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml"
+      ],
+      "notes": "Determinate fill. VS Code's default is blue (#0E70C0)."
+    },
+    {
+      "name": "Color_StatusBar_Background",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "statusBar.background"
+      ],
+      "rule": "@Color_Surface",
+      "values": {
+        "Dark": "#3C3F41",
+        "Light": "#FFFFFF",
+        "Black": "#000000",
+        "Classic": "#989898"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml"
+      ],
+      "notes": "VS Code's default is blue (#007ACC); see the open questions."
+    },
+    {
+      "name": "Color_StatusBar_Text",
+      "kind": "text",
+      "vscode": [
+        "statusBar.foreground"
+      ],
+      "rule": "@Color_Text",
+      "values": {
+        "Dark": "#DCDCDC",
+        "Light": "#000000",
+        "Black": "#DCDCDC",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Color_Window_Frame",
+      "kind": "border",
+      "vscode": [
+        "window.activeBorder"
+      ],
+      "rule": "@Color_Surface_Sunken",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#DEDEDE",
+        "Black": "#0A0A0A",
+        "Classic": "#7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml"
+      ],
+      "notes": "The DarkUI Window border (Window.xaml BorderBrush, Color_Background_Low today). Not the old Color_WindowBorder, which is Color_Surface_Accent."
+    },
+    {
+      "name": "Color_Edge_Highlight",
+      "kind": "border",
+      "vscode": [],
+      "rule": "#00000000",
+      "values": {
+        "Dark": "#00000000",
+        "Light": "#00000000",
+        "Black": "#00000000",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml"
+      ],
+      "notes": "Classic bevel light edge (BevelBorder, R6). Flat themes: transparent, which BevelBorder treats as no bevel (old plan: null). Classic draws it with Color_Border_High today."
+    },
+    {
+      "name": "Color_Edge_Shadow",
+      "kind": "border",
+      "vscode": [],
+      "rule": "#00000000",
+      "values": {
+        "Dark": "#00000000",
+        "Light": "#00000000",
+        "Black": "#00000000",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml"
+      ],
+      "notes": "Classic bevel dark edge. Classic draws it with Color_Border today."
+    },
+    {
+      "name": "Color_Dock_Tab_Background_Inactive",
+      "kind": "surface",
+      "parent": "Color_Surface_Sunken",
+      "vscode": [],
+      "rule": "@Color_Tab_Background_Inactive",
+      "values": {
+        "Dark": "#2B2D2F",
+        "Light": "#C3C3C3",
+        "Black": "#272727",
+        "Classic": "#6D6D6D"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
+      ],
+      "notes": "Unselected tool window tab: today Color_Tab_Unselected at the literal 0.12 over the tab strip (Color_Background_Low), composed here to an opaque value. Exists because it differs from Color_Tab_Background_Inactive."
+    },
+    {
+      "name": "Color_Dock_Button_Overlay_Checked",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": "@Color_Button_Border_Checked",
+      "values": {
+        "Dark": "#FF4B6EAF",
+        "Light": "#FF3355AA",
+        "Black": "#FF192F71",
+        "Classic": "#FF000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
+      ],
+      "notes": "AvalonDockThemeVs2013ToolButtonStyle checked or pressed: opaque Brush_CheckedHighlight, which also covers the hover (so no CheckedHover token)."
+    },
+    {
+      "name": "Color_Dock_Overlay_Compass",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": "transparent(@Color_Surface_Sunken, 0.7)",
+      "values": {
+        "Dark": "#B3313335",
+        "Light": "#B3DEDEDE",
+        "Black": "#B30A0A0A",
+        "Classic": "#B37C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
+      ],
+      "notes": "Docking compass backdrop (DockingButtonStarBackgroundBrushKey): Color_Background_Low at the literal 0.7."
+    }
+  ],
+  "aliases": {
+    "Brush_Background": "Color_Surface",
+    "Brush_Background_Alternative": "Color_Surface_Header",
+    "Brush_Background_ClickableControl": "Color_Control_Background",
+    "Brush_Background_Defaulted": "Color_Button_Default_Background",
+    "Brush_Background_Disabled": "Color_Control_Background_Disabled",
+    "Brush_Background_High": "Color_Surface_Raised",
+    "Brush_Background_Low": "Color_Surface_Sunken",
+    "Brush_Background_TextControl": "Color_Input_Background",
+    "Brush_Border_High": "Color_Border_Strong",
+    "Brush_Border_Low": "Color_Border_Subtle",
+    "Brush_CheckedHighlight": "Color_Button_Border_Checked",
+    "Brush_FocusHighlight": "Color_Focus",
+    "Brush_HoverHighlight": "Legacy_Overlay_Hover_Opaque",
+    "Brush_PressHighlight": "Legacy_Overlay_Pressed_Opaque",
+    "Brush_Selection_LostFocus": "Color_Selection_Inactive",
+    "Brush_Text_OnHighlight": "Color_Selection_Text",
+    "Brush_WindowBorder": "Color_Surface_Accent",
+    "Color_Background": "Color_Surface",
+    "Color_Background_Alternative": "Color_Surface_Header",
+    "Color_Background_ColumnHeader": "Color_List_Header_Background",
+    "Color_Background_Control": "Legacy_Color_Background_Control",
+    "Color_Background_Defaulted": "Color_Button_Default_Background",
+    "Color_Background_Disabled": "Color_Control_Background_Disabled",
+    "Color_Background_High": "Color_Surface_Raised",
+    "Color_Background_Low": "Color_Surface_Sunken",
+    "Color_Background_TextControl": "Color_Input_Background",
+    "Color_Border_High": "Color_Border_Strong",
+    "Color_Border_Low": "Legacy_Color_Border_Low",
+    "Color_Highlight": "Color_Focus",
+    "Color_HoveredHighlight": "Legacy_Overlay_Hover_Opaque",
+    "Color_PressedHighlight": "Legacy_Overlay_Pressed_Opaque",
+    "Color_Selection_LostFocus": "Color_Selection_Inactive",
+    "Color_Tab_Unselected": "Legacy_Color_Tab_Unselected",
+    "Color_Text_OnHighlight": "Color_Selection_Text",
+    "Color_WindowBorder": "Color_Surface_Accent",
+    "DarkUIAutoHideTabActiveBackground": "Color_Selection",
+    "DarkUIAutoHideTabActiveBorder": "Color_Focus",
+    "DarkUIAutoHideTabActiveText": "Color_Selection_Text",
+    "DarkUIAutoHideTabBackground": "Legacy_Color_Background_Control",
+    "DarkUIAutoHideTabBorder": "Color_Border",
+    "DarkUIAutoHideTabHoveredBackground": "Color_Surface_Raised",
+    "DarkUIAutoHideTabHoveredBorder": "Color_Focus",
+    "DarkUIAutoHideTabHoveredText": "Color_Text",
+    "DarkUIAutoHideTabText": "Color_Text",
+    "Dock_Gap": "Color_Surface_Sunken",
+    "Dock_HeaderDark": "Legacy_Color_Border_Low",
+    "Dock_HeaderLight": "Color_Border",
+    "Dock_TabStrip": "Color_Surface_Sunken",
+    "DropShadow_Opacity": "Color_Shadow",
+    "Opacity_CheckedHighlight": "Color_Overlay_Checked",
+    "Opacity_HoveredHighlight": "Color_Overlay_Hover",
+    "Opacity_PressedHighlight": "Color_Overlay_Pressed",
+    "[ResourceKeys.Background]": "Color_Surface",
+    "[ResourceKeys.DockingButtonForegroundArrowBrushKey]": "Color_Text",
+    "[ResourceKeys.DockingButtonForegroundBrushKey]": "Color_Text",
+    "[ResourceKeys.DockingButtonStarBackgroundBrushKey]": "Color_Dock_Overlay_Compass",
+    "[ResourceKeys.DockingButtonStarBorderBrushKey]": "Color_Border_Strong",
+    "[ResourceKeys.DocumentWellTabButtonSelectedActiveGlyph]": "Color_Selection_Text",
+    "[ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBackground]": "Color_Overlay_Hover",
+    "[ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBorder]": "Color_Overlay_Hover",
+    "[ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredGlyph]": "Color_Selection_Text",
+    "[ResourceKeys.DocumentWellTabButtonSelectedActivePressedBackground]": "Color_Overlay_Pressed",
+    "[ResourceKeys.DocumentWellTabButtonSelectedActivePressedBorder]": "Color_Overlay_Pressed",
+    "[ResourceKeys.DocumentWellTabButtonSelectedActivePressedGlyph]": "Color_Selection_Text",
+    "[ResourceKeys.DocumentWellTabButtonSelectedInactiveGlyph]": "Color_Text",
+    "[ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBackground]": "Color_Overlay_Hover",
+    "[ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBorder]": "Color_Overlay_Hover",
+    "[ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredGlyph]": "Color_Text",
+    "[ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBackground]": "Color_Overlay_Pressed",
+    "[ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBorder]": "Color_Overlay_Pressed",
+    "[ResourceKeys.DocumentWellTabButtonSelectedInactivePressedGlyph]": "Color_Text",
+    "[ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBackground]": "Color_Overlay_Hover",
+    "[ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBorder]": "Color_Overlay_Hover",
+    "[ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredGlyph]": "Color_Text",
+    "[ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBackground]": "Color_Overlay_Pressed",
+    "[ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBorder]": "Color_Overlay_Pressed",
+    "[ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedGlyph]": "Color_Text",
+    "[ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredGlyph]": "Color_Text",
+    "[ResourceKeys.DocumentWellTabSelectedActiveBackground]": "Color_Selection",
+    "[ResourceKeys.DocumentWellTabSelectedActiveText]": "Color_Selection_Text",
+    "[ResourceKeys.DocumentWellTabSelectedInactiveText]": "Color_Text",
+    "[ResourceKeys.FloatingDocumentWindowBackground]": "Color_Surface",
+    "[ResourceKeys.FloatingDocumentWindowBorder]": "Color_Surface_Accent",
+    "[ResourceKeys.FloatingToolWindowBackground]": "Color_Surface",
+    "[ResourceKeys.FloatingToolWindowBorder]": "Color_Surface_Accent",
+    "[ResourceKeys.NavigatorWindowBackground]": "Color_Popup_Background",
+    "[ResourceKeys.NavigatorWindowForeground]": "Color_Text",
+    "[ResourceKeys.NavigatorWindowSelectedBackground]": "Color_Selection",
+    "[ResourceKeys.NavigatorWindowSelectedText]": "Color_Selection_Text",
+    "[ResourceKeys.PanelBorderBrush]": "Color_Outline",
+    "[ResourceKeys.PreviewBoxBackgroundBrushKey]": "Color_Overlay_Drop",
+    "[ResourceKeys.PreviewBoxBorderBrushKey]": "Color_Selection",
+    "[ResourceKeys.TabBackground]": "Color_Surface_Sunken",
+    "[ResourceKeys.ToolWindowCaptionActiveBackground]": "Color_Surface_Accent",
+    "[ResourceKeys.ToolWindowCaptionActiveText]": "Color_Text",
+    "[ResourceKeys.ToolWindowCaptionButtonActiveGlyph]": "Color_Selection_Text",
+    "[ResourceKeys.ToolWindowCaptionButtonActiveHoveredBackground]": "Color_Overlay_Hover",
+    "[ResourceKeys.ToolWindowCaptionButtonActiveHoveredBorder]": "Color_Overlay_Hover",
+    "[ResourceKeys.ToolWindowCaptionButtonActiveHoveredGlyph]": "Color_Selection_Text",
+    "[ResourceKeys.ToolWindowCaptionButtonActivePressedBackground]": "Color_Overlay_Pressed",
+    "[ResourceKeys.ToolWindowCaptionButtonActivePressedBorder]": "Color_Overlay_Pressed",
+    "[ResourceKeys.ToolWindowCaptionButtonActivePressedGlyph]": "Color_Selection_Text",
+    "[ResourceKeys.ToolWindowCaptionButtonInactiveGlyph]": "Color_Text",
+    "[ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBackground]": "Color_Overlay_Hover",
+    "[ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBorder]": "Color_Overlay_Hover",
+    "[ResourceKeys.ToolWindowCaptionButtonInactiveHoveredGlyph]": "Color_Text",
+    "[ResourceKeys.ToolWindowCaptionInactiveBackground]": "Color_Surface_Header",
+    "[ResourceKeys.ToolWindowCaptionInactiveText]": "Color_Text",
+    "[ResourceKeys.ToolWindowTabSelectedActiveBackground]": "Color_Tab_Background_Active",
+    "[ResourceKeys.ToolWindowTabSelectedActiveText]": "Color_Tab_Text_Active",
+    "[ResourceKeys.ToolWindowTabSelectedInactiveBackground]": "Color_Tab_Background_Active",
+    "[ResourceKeys.ToolWindowTabSelectedInactiveText]": "Color_Tab_Text_Active",
+    "[ResourceKeys.ToolWindowTabUnselectedBackground]": "Color_Dock_Tab_Background_Inactive",
+    "[ResourceKeys.ToolWindowTabUnselectedHoveredBackground]": "Color_Tab_Background_Inactive",
+    "[ResourceKeys.ToolWindowTabUnselectedHoveredText]": "Color_Tab_Text_Active",
+    "[ResourceKeys.ToolWindowTabUnselectedText]": "Color_Text"
+  },
+  "aliasNotes": {
+    "Brush_Background_ClickableControl": "Classic reads Color_Background",
+    "Brush_Border_Low": "Light reads Color_Background_Low",
+    "Brush_CheckedHighlight": "Light reads Color_Highlight; overlay readers pair it with Opacity_CheckedHighlight",
+    "Brush_HoverHighlight": "opaque until the readers drop Opacity_HoveredHighlight",
+    "Brush_PressHighlight": "opaque until the readers drop Opacity_PressedHighlight",
+    "Color_Background_Control": "twin disagreement: Classic White",
+    "Color_Border_Low": "twin disagreement: Light #B2B2B2",
+    "Color_HoveredHighlight": "opaque until the readers drop Opacity_HoveredHighlight",
+    "Color_PressedHighlight": "opaque until the readers drop Opacity_PressedHighlight",
+    "Color_Tab_Unselected": "no token has Black, Black, White, Black; its only reader moves to Color_Dock_Tab_Background_Inactive",
+    "DropShadow_Opacity": "number: alpha of the token / 255; no XAML reader left (Metric_DropShadow_Opacity)",
+    "Opacity_CheckedHighlight": "number: alpha of the token / 255",
+    "Opacity_HoveredHighlight": "number: alpha of the token / 255",
+    "Opacity_PressedHighlight": "number: alpha of the token / 255"
+  },
+  "legacy": [
+    {
+      "name": "Legacy_Color_Background_Control",
+      "base": "Color_Control_Background",
+      "rule": "@Color_Control_Background",
+      "values": {
+        "Dark": "#45494A",
+        "Light": "#DDDDDD",
+        "Black": "#282828",
+        "Classic": "#FFFFFF"
+      },
+      "differsOn": [
+        "Classic"
+      ],
+      "notes": "Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover).",
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ]
+    },
+    {
+      "name": "Legacy_Color_Border_Low",
+      "base": "Color_Border_Subtle",
+      "rule": "@Color_Border_Subtle",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#B2B2B2",
+        "Black": "#333333",
+        "Classic": "#888888"
+      },
+      "differsOn": [
+        "Light"
+      ],
+      "notes": "Color_Border_Low is #B2B2B2 on Light, while Brush_Border_Low reads Color_Background_Low (#DEDEDE). Read by Dock_HeaderDark and the brightness code.",
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
+      ]
+    },
+    {
+      "name": "Legacy_Overlay_Hover_Opaque",
+      "base": "Color_Overlay_Hover",
+      "rule": "withOpacity(@Color_Overlay_Hover, 1)",
+      "values": {
+        "Dark": "#FFFFFF",
+        "Light": "#000000",
+        "Black": "#FFFFFF",
+        "Classic": "#FFFFFF"
+      },
+      "differsOn": [
+        "Dark",
+        "Light",
+        "Black",
+        "Classic"
+      ],
+      "notes": "The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls.",
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
+        "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ]
+    },
+    {
+      "name": "Legacy_Overlay_Pressed_Opaque",
+      "base": "Color_Overlay_Pressed",
+      "rule": "withOpacity(@Color_Overlay_Pressed, 1)",
+      "values": {
+        "Dark": "#000000",
+        "Light": "#000000",
+        "Black": "#000000",
+        "Classic": "#000000"
+      },
+      "differsOn": [
+        "Dark",
+        "Light",
+        "Black",
+        "Classic"
+      ],
+      "notes": "The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader.",
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+      ]
+    },
+    {
+      "name": "Legacy_Color_Tab_Unselected",
+      "base": null,
+      "rule": "#000000",
+      "values": {
+        "Dark": "#000000",
+        "Light": "#000000",
+        "Black": "#FFFFFF",
+        "Classic": "#000000"
+      },
+      "differsOn": [
+        "Black"
+      ],
+      "notes": "The veil colour of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10.",
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
+      ]
+    }
+  ],
+  "dropped": {
+    "legacyWinFormsColours": {
+      "keys": [
+        "ActiveControlColor",
+        "ActiveTabTextColor",
+        "BlueBackgroundColor",
+        "BlueHighlightColor",
+        "BlueSelectionColor",
+        "DarkBackgroundColor",
+        "DarkBlueBackgroundColor",
+        "DarkBlueBorderColor",
+        "DarkBorderColor",
+        "DarkGreySelectionColor",
+        "DisabledTextColor",
+        "GreyBackgroundColor",
+        "GreyHighlightColor",
+        "GreySelectionColor",
+        "HighlightFillColor",
+        "LightBlueBorderColor",
+        "LightBorderColor",
+        "LighterBackgroundColor",
+        "LightestBackgroundColor",
+        "LightTextColor",
+        "MediumBackgroundColor"
+      ],
+      "reason": "No reader: only the palette files (Dark, Classic) and the KeyExistenceTests exemption list name them."
+    },
+    "classicTitleBar": {
+      "keys": [
+        "Color_TitleBar_Active",
+        "Color_TitleBar_Inactive",
+        "Color_TitleBar_Text"
+      ],
+      "reason": "Read only by the Classic AvalonDock copy, which Theme.xaml shadows (below)."
+    },
+    "classicDockCopy": {
+      "keys": [
+        "[ResourceKeys.AutoHideTabDefaultBackground]",
+        "[ResourceKeys.AutoHideTabDefaultBorder]",
+        "[ResourceKeys.AutoHideTabDefaultText]",
+        "[ResourceKeys.AutoHideTabHoveredBackground]",
+        "[ResourceKeys.AutoHideTabHoveredBorder]",
+        "[ResourceKeys.AutoHideTabHoveredText]",
+        "[ResourceKeys.ControlAccentBrushKey]",
+        "[ResourceKeys.ControlAccentColorKey]",
+        "[ResourceKeys.DockingButtonBackgroundBrushKey]",
+        "[ResourceKeys.DocumentWellOverflowButtonDefaultGlyph]",
+        "[ResourceKeys.DocumentWellOverflowButtonHoveredBackground]",
+        "[ResourceKeys.DocumentWellOverflowButtonHoveredBorder]",
+        "[ResourceKeys.DocumentWellOverflowButtonHoveredGlyph]",
+        "[ResourceKeys.DocumentWellOverflowButtonPressedBackground]",
+        "[ResourceKeys.DocumentWellOverflowButtonPressedBorder]",
+        "[ResourceKeys.DocumentWellOverflowButtonPressedGlyph]",
+        "[ResourceKeys.DocumentWellTabSelectedInactiveBackground]",
+        "[ResourceKeys.DocumentWellTabUnselectedBackground]",
+        "[ResourceKeys.DocumentWellTabUnselectedHoveredBackground]",
+        "[ResourceKeys.DocumentWellTabUnselectedHoveredText]",
+        "[ResourceKeys.DocumentWellTabUnselectedText]",
+        "[ResourceKeys.ToolWindowCaptionButtonInactivePressedBackground]",
+        "[ResourceKeys.ToolWindowCaptionButtonInactivePressedBorder]",
+        "[ResourceKeys.ToolWindowCaptionButtonInactivePressedGlyph]"
+      ],
+      "reason": "The 24 keys that only ClassicColors.xaml:120-557 defines; Theme.xaml's templates read none of them. The Classic copy's other 66 definitions go too, but those keys stay (aliased above): DarkUIDockTheme merges Styles/AvalonDock/Theme.xaml into every DockingManager and floating window, so Theme.xaml's definitions already win wherever the dock draws."
+    },
+    "vs2013MenuBrushes": {
+      "keys": [
+        "[ResourceKeys.CheckMarkBackgroundBrushKey]",
+        "[ResourceKeys.CheckMarkBorderBrushKey]",
+        "[ResourceKeys.CheckMarkForegroundBrushKey]",
+        "[ResourceKeys.DisabledSubMenuItemBackgroundBrushKey]",
+        "[ResourceKeys.DisabledSubMenuItemBorderBrushKey]",
+        "[ResourceKeys.ItemBackgroundHoverKey]",
+        "[ResourceKeys.ItemBackgroundSelectedKey]",
+        "[ResourceKeys.ItemTextDisabledKey]",
+        "[ResourceKeys.MenuItemHighlightedBackgroundKey]",
+        "[ResourceKeys.MenuSeparatorBorderBrushKey]",
+        "[ResourceKeys.SubmenuItemBackgroundHighlightedKey]",
+        "[ResourceKeys.SubmenuItemBackgroundKey]",
+        "[ResourceKeys.TextBrushKey]"
+      ],
+      "reason": "Pulled into Classic only by its merge of AvalonDock.Themes.VS2013 Themes/Menu/DarkBrushs.xaml; DarkUI's menu styles read none of them."
+    },
+    "dockLiterals": {
+      "keys": [
+        "[ResourceKeys.ToolWindowCaptionActiveGrip]",
+        "[ResourceKeys.ToolWindowCaptionInactiveGrip]"
+      ],
+      "reason": "Literal Transparent in Theme.xaml (caption grips); not a palette colour. They stay literals in the dock map."
+    }
+  },
+  "nonColour": {
+    "Opacity_DisabledContent": "per-theme number, unchanged: the content opacity of a disabled control",
+    "Opacity_Icon": "per-theme number, unchanged: the brightness option writes it on Dark",
+    "Flag_MenuHeaderTextFollowsForeground": "per-theme flag, unchanged: true on Classic",
+    "DropShadow_Depth": "per-theme number with no XAML reader left (Metric_DropShadow_Depth); kept until R10"
+  }
+}
