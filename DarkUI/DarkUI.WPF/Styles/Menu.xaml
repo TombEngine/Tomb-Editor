@@ -202,13 +202,11 @@
 			<Grid>
 				<Border
 					x:Name="hoverIndicatingBorder"
-					Margin="{TemplateBinding BorderBrush}"
 					Background="{DynamicResource Brush_HoverHighlight}"
 					Opacity="{DynamicResource Opacity_HoveredHighlight}"
 					Visibility="Hidden" />
 				<Border
 					x:Name="pressIndicatingBorder"
-					Margin="{TemplateBinding BorderBrush}"
 					Background="{DynamicResource Brush_PressHighlight}"
 					Opacity="{DynamicResource Opacity_PressedHighlight}"
 					Visibility="Hidden" />
@@ -273,13 +271,11 @@
 			<Grid>
 				<Border
 					x:Name="hoverIndicatingBorder"
-					Margin="{TemplateBinding BorderBrush}"
 					Background="{DynamicResource Brush_HoverHighlight}"
 					Opacity="{DynamicResource Opacity_HoveredHighlight}"
 					Visibility="Hidden" />
 				<Border
 					x:Name="pressIndicatingBorder"
-					Margin="{TemplateBinding BorderBrush}"
 					Background="{DynamicResource Brush_PressHighlight}"
 					Opacity="{DynamicResource Opacity_PressedHighlight}"
 					Visibility="Hidden" />
@@ -327,7 +323,6 @@
 				<Border
 					x:Name="hoverIndicatingBorder"
 					Grid.ColumnSpan="4"
-					Margin="{TemplateBinding BorderBrush}"
 					Background="{DynamicResource Brush_HoverHighlight}"
 					Opacity="{DynamicResource Opacity_HoveredHighlight}"
 					Visibility="Hidden" />
@@ -423,7 +418,6 @@
 				<Border
 					x:Name="hoverIndicatingBorder"
 					Grid.ColumnSpan="3"
-					Margin="{TemplateBinding BorderBrush}"
 					Background="{DynamicResource Brush_HoverHighlight}"
 					Opacity="{DynamicResource Opacity_HoveredHighlight}"
 					Visibility="Hidden" />
