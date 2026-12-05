@@ -4,12 +4,16 @@
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<Style x:Key="NumericUpDownSpinnerButton" TargetType="{x:Type RepeatButton}">
 		<!--  Layout  -->
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
@@ -80,21 +84,21 @@
 
 	<Style TargetType="{x:Type controls:NumericUpDown}">
 		<!--  Control properties  -->
-		<Setter Property="FontSize" Value="{x:Static local:Defaults.DefaultFontSize}" />
+		<Setter Property="FontSize" Value="{StaticResource Metric_DefaultFontSize}" />
 		<Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
 		<Setter Property="Focusable" Value="False" />
 
 		<!--  Layout  -->
-		<Setter Property="Height" Value="{x:Static local:Defaults.InputControl_Height}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
@@ -133,10 +137,10 @@
 								Focusable="False"
 								Height="Auto"
 								Interval="{TemplateBinding RepeatInterval}"
-								Padding="{x:Static local:Defaults.NumericUpDown_RepeatButtonPadding}"
+								Padding="{StaticResource Metric_NumericUpDown_RepeatButtonPadding}"
 								Style="{StaticResource NumericUpDownSpinnerButton}"
 								ToolTip="{TemplateBinding ToolTip}"
-								Width="{x:Static local:Defaults.NumericUpDown_SpinnerWidth}">
+								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}">
 								<RepeatButton.BorderThickness>
 									<Thickness Bottom="{x:Static local:Defaults.BorderThicknessWidth}" Left="{x:Static local:Defaults.BorderThicknessWidth}" />
 								</RepeatButton.BorderThickness>
@@ -158,10 +162,10 @@
 								Focusable="False"
 								Height="Auto"
 								Interval="{TemplateBinding RepeatInterval}"
-								Padding="{x:Static local:Defaults.NumericUpDown_RepeatButtonPadding}"
+								Padding="{StaticResource Metric_NumericUpDown_RepeatButtonPadding}"
 								Style="{StaticResource NumericUpDownSpinnerButton}"
 								ToolTip="{TemplateBinding ToolTip}"
-								Width="{x:Static local:Defaults.NumericUpDown_SpinnerWidth}">
+								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}">
 								<RepeatButton.BorderThickness>
 									<Thickness Left="{x:Static local:Defaults.BorderThicknessWidth}" Top="{x:Static local:Defaults.BorderThicknessWidth}" />
 								</RepeatButton.BorderThickness>
