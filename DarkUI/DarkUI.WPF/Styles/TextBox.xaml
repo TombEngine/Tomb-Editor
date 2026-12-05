@@ -1,6 +1,7 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -31,15 +32,22 @@
 		</Setter>
 
 		<!--  Template  -->
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type TextBox}">
-					<Border
-						x:Name="border"
+					<!--  One element draws the background, the sunken bevel (Classic only), and above the content the outline; the focus ring comes from the focus visual.  -->
+					<controls:ControlChrome
+						x:Name="Chrome"
 						Background="{TemplateBinding Background}"
+						BevelStyle="Sunken"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						DarkEdgeBrush="{DynamicResource Brush_Edge_Shadow}"
+						LightEdgeBrush="{DynamicResource Brush_Edge_Highlight}"
+						OutlineBrush="{DynamicResource Brush_Outline}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<ScrollViewer
@@ -55,12 +63,17 @@
 								</DataTemplate>
 							</ScrollViewer.ContentTemplate>
 						</ScrollViewer>
-					</Border>
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 							<Setter TargetName="PART_ContentHost" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+						</Trigger>
+
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>

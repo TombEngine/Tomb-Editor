@@ -14,17 +14,19 @@ namespace DarkUI.WPF.Tests;
 public class FocusVisualPixelTests
 {
     [DataTestMethod]
-    [DataRow(Theme.Dark)]
-    [DataRow(Theme.Light)]
-    [DataRow(Theme.WinRoomEdit)]
-    public void ControlFocusVisualStyle_DrawsTheSamePixelsAsTheSystemFocusVisual(Theme theme)
+    [DataRow(Theme.Dark, "ControlFocusVisualStyle")]
+    [DataRow(Theme.Light, "ControlFocusVisualStyle")]
+    [DataRow(Theme.WinRoomEdit, "ControlFocusVisualStyle")]
+    [DataRow(Theme.Dark, "InputFocusVisualStyle")]
+    [DataRow(Theme.WinRoomEdit, "InputFocusVisualStyle")]
+    public void FamilyFocusVisualStyle_DrawsTheSamePixelsAsTheSystemFocusVisual(Theme theme, string styleKey)
     {
         DarkUiTestHost.WithTheme(theme, () =>
         {
             foreach (Size size in new Size[] { new(60, 24), new(40, 40), new(17, 9) })
             {
                 byte[] expected = ImageFiles.ReadPixels(Render(SystemParameters.FocusVisualStyleKey, size));
-                byte[] actual = ImageFiles.ReadPixels(Render("ControlFocusVisualStyle", size));
+                byte[] actual = ImageFiles.ReadPixels(Render(styleKey, size));
 
                 CollectionAssert.AreEqual(expected, actual, $"{size}");
             }

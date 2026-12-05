@@ -1103,6 +1103,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": "High-contrast outline around regions and controls at rest. Transparent on the built-in themes; R6 reserves the template slot. The dock PanelBorderBrush (literal Transparent) aliases to it."
@@ -1163,6 +1164,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": "High-contrast outline of the hovered item. Transparent on the built-in themes."
@@ -1986,6 +1988,7 @@
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": "Classic bevel light edge (BevelBorder, R6). Flat themes: transparent, which BevelBorder treats as no bevel (old plan: null). Classic draws it with Color_Border_High today."
@@ -2009,6 +2012,7 @@
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": "Classic bevel dark edge. Classic draws it with Color_Border today."

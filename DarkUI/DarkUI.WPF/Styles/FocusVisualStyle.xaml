@@ -38,4 +38,20 @@
 			</Setter.Value>
 		</Setter>
 	</Style>
+
+	<!--  The focus visual of the input controls (text box, combo box, numeric field): the Control one with the radius of the Input family.  -->
+	<Style x:Key="InputFocusVisualStyle">
+		<Setter Property="Control.Template">
+			<Setter.Value>
+				<ControlTemplate>
+					<Border
+						BorderBrush="{DynamicResource Brush_FocusHighlight}"
+						BorderThickness="{StaticResource Metric_BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+						UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}" />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
 </ResourceDictionary>
