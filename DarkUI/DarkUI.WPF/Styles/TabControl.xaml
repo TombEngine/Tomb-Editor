@@ -478,18 +478,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{StaticResource Metric_BorderThicknessWidth}"
-										Right="{StaticResource Metric_BorderThicknessWidth}"
-										Top="{StaticResource Metric_BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{StaticResource Metric_BorderThicknessWidth}"
-										Right="{StaticResource Metric_BorderThicknessWidth}"
-										Top="{StaticResource Metric_BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -510,18 +504,12 @@
 							</Setter>
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{StaticResource Metric_BorderThicknessWidth}"
-										Right="{StaticResource Metric_BorderThicknessWidth}"
-										Top="{StaticResource Metric_BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{StaticResource Metric_BorderThicknessWidth}"
-										Right="{StaticResource Metric_BorderThicknessWidth}"
-										Top="{StaticResource Metric_BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
