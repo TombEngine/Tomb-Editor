@@ -64,10 +64,7 @@
 									<AdornerDecorator>
 										<TextBox x:Name="PART_SearchTextBox" Text="{Binding SearchText, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}, UpdateSourceTrigger=PropertyChanged}">
 											<TextBox.BorderThickness>
-												<Thickness
-													Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-													Left="{x:Static local:Defaults.BorderThicknessWidth}"
-													Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+												<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 											</TextBox.BorderThickness>
 
 											<local:WatermarkService.Watermark>
@@ -99,7 +96,7 @@
 										BorderBrush="{DynamicResource Brush_Border}"
 										BorderThickness="{StaticResource Metric_BorderThickness}">
 										<Border.Margin>
-											<Thickness Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+											<StaticResource ResourceKey="Metric_SmallThickness_Top" />
 										</Border.Margin>
 
 										<Grid>
