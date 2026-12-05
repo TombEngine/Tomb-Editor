@@ -18,7 +18,7 @@ public class PrimitiveSizeTests
     private const string ClassicBevelCause =
         "The Classic TextBox and ComboBox templates (ClassicRoomEdit/TextBox.xaml, ComboBox.xaml) draw their sunken bevel as a border of 1,1,0,0 plus an overlay edge of 0,0,1,1, "
         + "so the content host is one pixel wider and taller, and the arrow one pixel further right, than inside the 1 px frame of the shared template. Phase 3a replaces them with "
-        + "BevelBorder, which takes the Dark rectangle, and removes these entries.";
+        + "ControlChrome, which takes the Dark rectangle, and removes these entries.";
 
     private const string ClassicComboBoxPopupCause =
         "The Classic ComboBox popup is the old template copy (ClassicRoomEdit/ComboBox.xaml, plan section 2.2): it has no MinWidth bound to the box "

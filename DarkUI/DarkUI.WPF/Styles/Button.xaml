@@ -37,7 +37,7 @@
 				<ControlTemplate TargetType="{x:Type Button}">
 					<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<!--  Background and bevel: the bevel brushes are transparent on every theme but Classic, where they draw the two-tone frame in place of the border brush  -->
-						<controls:BevelBorder
+						<controls:ControlChrome
 							Background="{TemplateBinding Background}"
 							BorderBrush="{TemplateBinding BorderBrush}"
 							BorderThickness="{TemplateBinding BorderThickness}"

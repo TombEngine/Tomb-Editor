@@ -8,11 +8,11 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="BevelBorder"/> measures and renders exactly like <see cref="Border"/> when it has no bevel, and draws the same pixels as the
+/// <see cref="ControlChrome"/> measures and renders exactly like <see cref="Border"/> when it has no bevel, and draws the same pixels as the
 /// two stacked borders of the old Classic button template when it has one (modernization plan, section 3.2).
 /// </summary>
 [TestClass]
-public class BevelBorderTests
+public class ControlChromeTests
 {
     private const int Side = 24;
 
@@ -34,7 +34,7 @@ public class BevelBorderTests
                 foreach (Thickness padding in s_paddings)
                 {
                     var border = new Border { BorderThickness = thickness, Padding = padding, Child = new FixedElement() };
-                    var bevel = new BevelBorder { BorderThickness = thickness, Padding = padding, Child = new FixedElement() };
+                    var bevel = new ControlChrome { BorderThickness = thickness, Padding = padding, Child = new FixedElement() };
 
                     border.Measure(new Size(200, 200));
                     bevel.Measure(new Size(200, 200));
@@ -58,14 +58,14 @@ public class BevelBorderTests
                 {
                     foreach (bool inverted in new[] { false, true })
                     {
-                        var bevel = new BevelBorder
+                        var bevel = new ControlChrome
                         {
                             BorderThickness = thickness,
                             Background = s_background,
                             BorderBrush = s_borderBrush,
                             LightEdgeBrush = light,
                             DarkEdgeBrush = dark,
-                            IsInverted = inverted
+                            BevelStyle = inverted ? BevelStyle.Sunken : BevelStyle.Raised
                         };
 
                         CollectionAssert.AreEqual(expected, ImageFiles.ReadPixels(Render(bevel)), $"thickness {thickness}, inverted {inverted}");
@@ -90,14 +90,14 @@ public class BevelBorderTests
                 stacked.Children.Add(new Border { Background = s_background, BorderBrush = light, BorderThickness = new Thickness(1, 1, 0, 0) });
                 stacked.Children.Add(new Border { BorderBrush = dark, BorderThickness = new Thickness(0, 0, 1, 1) });
 
-                var bevel = new BevelBorder
+                var bevel = new ControlChrome
                 {
                     Background = s_background,
                     BorderBrush = s_borderBrush,
                     BorderThickness = new Thickness(1),
                     LightEdgeBrush = s_light,
                     DarkEdgeBrush = s_dark,
-                    IsInverted = inverted
+                    BevelStyle = inverted ? BevelStyle.Sunken : BevelStyle.Raised
                 };
 
                 CollectionAssert.AreEqual(ImageFiles.ReadPixels(Render(stacked)), ImageFiles.ReadPixels(Render(bevel)), $"inverted {inverted}");
@@ -110,7 +110,7 @@ public class BevelBorderTests
     {
         DarkUiTestHost.Run(() =>
         {
-            var bevel = new BevelBorder
+            var bevel = new ControlChrome
             {
                 Background = s_background,
                 BorderBrush = s_borderBrush,
@@ -137,7 +137,7 @@ public class BevelBorderTests
         {
             var radius = new CornerRadius(4);
             byte[] expected = ImageFiles.ReadPixels(Render(new Border { BorderThickness = new Thickness(1), Background = s_background, BorderBrush = s_borderBrush, CornerRadius = radius }));
-            var bevel = new BevelBorder
+            var bevel = new ControlChrome
             {
                 BorderThickness = new Thickness(1),
                 Background = s_background,
@@ -160,7 +160,7 @@ public class BevelBorderTests
         DarkUiTestHost.Run(() =>
         {
             var border = new Border { Background = s_background, BorderBrush = s_dark, BorderThickness = new Thickness(1) };
-            var bevel = new BevelBorder
+            var bevel = new ControlChrome
             {
                 Background = s_background,
                 BorderThickness = new Thickness(1),
