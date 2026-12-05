@@ -52,7 +52,8 @@ internal static class PaletteSnapshot
             // The value is looked up the way WPF resolves it, so a key that two merged dictionaries define reads as the one that wins.
             string? line = Describe(Application.Current.TryFindResource(entry.Key));
 
-            if (line is not null)
+            // The Metric_ keys are sizes, not palette: a style file that merges Metrics.xaml into the palettes must not change the snapshot.
+            if (line is not null && !(entry.Key is string name && name.StartsWith("Metric_", StringComparison.Ordinal)))
                 lines[FormatKey(entry.Key)] = line;
         }
     }
