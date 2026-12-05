@@ -21,8 +21,8 @@
       "rule": null,
       "values": {
         "Dark": "#3C3F41",
-        "Light": "#FFFFFF",
-        "Black": "#000000",
+        "Light": "#F8F8F8",
+        "Black": "#0D0D0D",
         "Classic": "#989898"
       },
       "consumers": [
@@ -143,7 +143,7 @@
       "values": {
         "Dark": "#393C3E",
         "Light": "#F8F8F8",
-        "Black": "#0A0A0A",
+        "Black": "#121212",
         "Classic": "#989898"
       },
       "consumers": [
@@ -179,8 +179,8 @@
       "rule": "@Color_Surface",
       "values": {
         "Dark": "#313335",
-        "Light": "#DEDEDE",
-        "Black": "#0A0A0A",
+        "Light": "#F8F8F8",
+        "Black": "#0D0D0D",
         "Classic": "#7C7C7C"
       },
       "consumers": [
@@ -225,8 +225,8 @@
       "rule": "mix(@Color_Surface, @Color_Text, 0.25)",
       "values": {
         "Dark": "#5F6566",
-        "Light": "#A0A0A0",
-        "Black": "#444444",
+        "Light": "#C8C8C8",
+        "Black": "#3F3F3F",
         "Classic": "#FFFFFF"
       },
       "consumers": [
@@ -246,8 +246,8 @@
       "rule": "mix(@Color_Surface, @Color_Selection, 0.3)",
       "values": {
         "Dark": "#424D5F",
-        "Light": "#BCD4E6",
-        "Black": "#141A25",
+        "Light": "#F3F3F3",
+        "Black": "#121A25",
         "Classic": "#FFFFFF"
       },
       "consumers": [
@@ -270,8 +270,8 @@
       "rule": "@Color_Surface",
       "values": {
         "Dark": "#3C3F41",
-        "Light": "#FFFFFF",
-        "Black": "#000000",
+        "Light": "#F8F8F8",
+        "Black": "#141414",
         "Classic": "#989898"
       },
       "consumers": [
@@ -296,8 +296,8 @@
       "rule": "@Color_Popup_Background",
       "values": {
         "Dark": "#313335",
-        "Light": "#DEDEDE",
-        "Black": "#0A0A0A",
+        "Light": "#F8F8F8",
+        "Black": "#141414",
         "Classic": "#7C7C7C"
       },
       "consumers": [
@@ -315,8 +315,8 @@
       "rule": "@Color_Surface",
       "values": {
         "Dark": "#4B6EAF",
-        "Light": "#B0C9E4",
-        "Black": "#192F71",
+        "Light": "#E8E8E8",
+        "Black": "#1E3A5F",
         "Classic": "#000000"
       },
       "consumers": [
@@ -351,8 +351,8 @@
       "rule": "@Color_Surface",
       "values": {
         "Dark": "#5C5C5C",
-        "Light": "#CCCCCC",
-        "Black": "#232323",
+        "Light": "#E4E6F1",
+        "Black": "#222222",
         "Classic": "#888888"
       },
       "consumers": [
@@ -378,8 +378,8 @@
       "rule": "mix(@Color_Surface, @Color_Text, 0.08)",
       "values": {
         "Dark": "#45494A",
-        "Light": "#DDDDDD",
-        "Black": "#282828",
+        "Light": "#FFFFFF",
+        "Black": "#161616",
         "Classic": "#989898"
       },
       "consumers": [
@@ -408,8 +408,8 @@
       },
       "values": {
         "Dark": "#525252",
-        "Light": "#F1EDED",
-        "Black": "#2F2C2C",
+        "Light": "#F9F9F9",
+        "Black": "#292929",
         "Classic": "#888888"
       },
       "consumers": [
@@ -443,8 +443,8 @@
       "rule": "mix(@Color_Surface, @Color_Text, 0.25)",
       "values": {
         "Dark": "#5C5C5C",
-        "Light": "#A0A0A0",
-        "Black": "#444444",
+        "Light": "#E5E5E5",
+        "Black": "#262626",
         "Classic": "#000000"
       },
       "consumers": [
@@ -531,8 +531,8 @@
       "rule": "mix(@Color_Surface, @Color_Text, 0.75)",
       "values": {
         "Dark": "#B2B2B2",
-        "Light": "#333333",
-        "Black": "#CCCCCC",
+        "Light": "#6A6A6A",
+        "Black": "#A3A3A3",
         "Classic": "#FFFFFF"
       },
       "consumers": [
@@ -556,8 +556,8 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#DEDEDE",
-        "Black": "#333333",
+        "Light": "#F8F8F8",
+        "Black": "#0D0D0D",
         "Classic": "#888888"
       },
       "consumers": [
@@ -595,8 +595,8 @@
       "rule": null,
       "values": {
         "Dark": "#6897BB",
-        "Light": "#3355AA",
-        "Black": "#2B5482",
+        "Light": "#005FB8",
+        "Black": "#3B82F6",
         "Classic": "#333333"
       },
       "consumers": [
@@ -636,8 +636,8 @@
       "rule": "@Color_Focus",
       "values": {
         "Dark": "#72AFEB",
-        "Light": "#0B5CAD",
-        "Black": "#5AA0E8",
+        "Light": "#005FB8",
+        "Black": "#007ACC",
         "Classic": "#000080"
       },
       "consumers": [
@@ -654,8 +654,8 @@
       "rule": null,
       "values": {
         "Dark": "#DCDCDC",
-        "Light": "#000000",
-        "Black": "#DCDCDC",
+        "Light": "#3B3B3B",
+        "Black": "#D6D6D6",
         "Classic": "#000000"
       },
       "consumers": [
@@ -764,8 +764,8 @@
       "rule": null,
       "values": {
         "Dark": "#A9A9A9",
-        "Light": "#5F5F5F",
-        "Black": "#9A9A9A",
+        "Light": "#3B3B3B",
+        "Black": "#8C8C8C",
         "Classic": "#303030"
       },
       "consumers": [
@@ -823,8 +823,8 @@
       "rule": null,
       "values": {
         "Dark": "#FF6B6B",
-        "Light": "#C42B31",
-        "Black": "#FF6B6B",
+        "Light": "#F85149",
+        "Black": "#F48771",
         "Classic": "#700000"
       },
       "consumers": [
@@ -855,8 +855,8 @@
       "rule": null,
       "values": {
         "Dark": "#FFB200",
-        "Light": "#C06800",
-        "Black": "#FFB200",
+        "Light": "#BF8803",
+        "Black": "#CCA700",
         "Classic": "#5A3000"
       },
       "consumers": [
@@ -882,8 +882,8 @@
       "rule": null,
       "values": {
         "Dark": "#72AFEB",
-        "Light": "#0B5CAD",
-        "Black": "#5AA0E8",
+        "Light": "#0063D3",
+        "Black": "#3794FF",
         "Classic": "#000080"
       },
       "consumers": [
@@ -906,8 +906,8 @@
       "rule": "@Color_Focus",
       "values": {
         "Dark": "#FFFF00",
-        "Light": "#0050C0",
-        "Black": "#FFFF00",
+        "Light": "#0066BF",
+        "Black": "#2AAAFF",
         "Classic": "#000080"
       },
       "consumers": [
@@ -926,8 +926,8 @@
       "rule": "@Color_Focus",
       "values": {
         "Dark": "#6897BB",
-        "Light": "#3355AA",
-        "Black": "#2B5482",
+        "Light": "#005FB8",
+        "Black": "#4C9AFF",
         "Classic": "#333333"
       },
       "consumers": [
@@ -969,8 +969,8 @@
       "rule": "@Color_Border_Strong",
       "values": {
         "Dark": "#B2B2B2",
-        "Light": "#333333",
-        "Black": "#CCCCCC",
+        "Light": "#3B3B3B",
+        "Black": "#C5C5C5",
         "Classic": "#FFFFFF"
       },
       "consumers": [
@@ -987,8 +987,8 @@
       "rule": "transparent(@Color_Text, 0.15)",
       "values": {
         "Dark": "#26FFFFFF",
-        "Light": "#26000000",
-        "Black": "#26FFFFFF",
+        "Light": "#263B3B3B",
+        "Black": "#26D6D6D6",
         "Classic": "#4DFFFFFF"
       },
       "consumers": [
@@ -1041,8 +1041,8 @@
       },
       "values": {
         "Dark": "#404B6EAF",
-        "Light": "#333355AA",
-        "Black": "#40192F71",
+        "Light": "#33005FB8",
+        "Black": "#663B82F6",
         "Classic": "#FF000000"
       },
       "consumers": [
@@ -1061,8 +1061,8 @@
       "rule": "@Color_Overlay_Checked",
       "values": {
         "Dark": "#404B6EAF",
-        "Light": "#333355AA",
-        "Black": "#40192F71",
+        "Light": "#33005FB8",
+        "Black": "#663B82F6",
         "Classic": "#FF000000"
       },
       "consumers": [],
@@ -1078,8 +1078,8 @@
       "rule": "transparent(@Color_Selection, 0.3)",
       "values": {
         "Dark": "#4D4B6EAF",
-        "Light": "#4DB0C9E4",
-        "Black": "#4D192F71",
+        "Light": "#2E2677CB",
+        "Black": "#8053595D",
         "Classic": "#4D000000"
       },
       "consumers": [
@@ -1140,7 +1140,7 @@
       "rule": "#00000000",
       "values": {
         "Dark": "#00000000",
-        "Light": "#00000000",
+        "Light": "#005FB8",
         "Black": "#00000000",
         "Classic": "#00000000"
       },
@@ -1184,8 +1184,8 @@
       "rule": "transparent(#000000, 0.3)",
       "values": {
         "Dark": "#4D000000",
-        "Light": "#4D000000",
-        "Black": "#4D000000",
+        "Light": "#29000000",
+        "Black": "#5C000000",
         "Classic": "#4D000000"
       },
       "consumers": [
@@ -1209,8 +1209,8 @@
       "rule": "@Color_Control_Background",
       "values": {
         "Dark": "#45494A",
-        "Light": "#DDDDDD",
-        "Black": "#282828",
+        "Light": "#E5E5E5",
+        "Black": "#1F1F1F",
         "Classic": "#989898"
       },
       "consumers": [
@@ -1228,8 +1228,8 @@
       "rule": "@Color_Text",
       "values": {
         "Dark": "#DCDCDC",
-        "Light": "#000000",
-        "Black": "#DCDCDC",
+        "Light": "#3B3B3B",
+        "Black": "#D6D6D6",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1247,8 +1247,8 @@
       "rule": "@Color_Border",
       "values": {
         "Dark": "#5C5C5C",
-        "Light": "#A0A0A0",
-        "Black": "#444444",
+        "Light": "#263B3B3B",
+        "Black": "#26D6D6D6",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1268,8 +1268,8 @@
       "rule": "@Color_Focus",
       "values": {
         "Dark": "#4B6EAF",
-        "Light": "#3355AA",
-        "Black": "#192F71",
+        "Light": "#005FB8",
+        "Black": "#007ACC",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1290,8 +1290,8 @@
       "rule": "@Color_Overlay_Hover",
       "values": {
         "Dark": "#26FFFFFF",
-        "Light": "#26000000",
-        "Black": "#26FFFFFF",
+        "Light": "#CCCCCC",
+        "Black": "#0FFFFFFF",
         "Classic": "#00000000"
       },
       "consumers": [
@@ -1326,8 +1326,8 @@
       "rule": "@Color_Overlay_Checked",
       "values": {
         "Dark": "#404B6EAF",
-        "Light": "#333355AA",
-        "Black": "#40192F71",
+        "Light": "#BED6ED",
+        "Black": "#663B82F6",
         "Classic": "#FF7C7C7C"
       },
       "consumers": [
@@ -1343,8 +1343,8 @@
       "rule": "@Color_Button_Overlay_Checked",
       "values": {
         "Dark": "#404B6EAF",
-        "Light": "#333355AA",
-        "Black": "#40192F71",
+        "Light": "#BED6ED",
+        "Black": "#663B82F6",
         "Classic": "#FF7C7C7C"
       },
       "consumers": [
@@ -1362,8 +1362,8 @@
       "rule": "@Color_Control_Background",
       "values": {
         "Dark": "#343942",
-        "Light": "#BCD4E6",
-        "Black": "#16191F",
+        "Light": "#005FB8",
+        "Black": "#2F6FD1",
         "Classic": "#646464"
       },
       "consumers": [
@@ -1381,8 +1381,8 @@
       "rule": "@Color_Button_Text",
       "values": {
         "Dark": "#DCDCDC",
-        "Light": "#000000",
-        "Black": "#DCDCDC",
+        "Light": "#FFFFFF",
+        "Black": "#FFFFFF",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1400,8 +1400,8 @@
       "rule": "@Color_Button_Overlay_Hover",
       "values": {
         "Dark": "#26FFFFFF",
-        "Light": "#26000000",
-        "Black": "#26FFFFFF",
+        "Light": "#0258A8",
+        "Black": "#3B7BE0",
         "Classic": "#00000000"
       },
       "consumers": [
@@ -1420,7 +1420,7 @@
       "values": {
         "Dark": "#45494A",
         "Light": "#FFFFFF",
-        "Black": "#000000",
+        "Black": "#161616",
         "Classic": "#FFFFFF"
       },
       "consumers": [
@@ -1443,8 +1443,8 @@
       "rule": "@Color_Text",
       "values": {
         "Dark": "#DCDCDC",
-        "Light": "#000000",
-        "Black": "#DCDCDC",
+        "Light": "#3B3B3B",
+        "Black": "#D6D6D6",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1462,8 +1462,8 @@
       "rule": "@Color_Border",
       "values": {
         "Dark": "#5C5C5C",
-        "Light": "#A0A0A0",
-        "Black": "#444444",
+        "Light": "#CECECE",
+        "Black": "#333333",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1481,8 +1481,8 @@
       "rule": "@Color_Border",
       "values": {
         "Dark": "#5C5C5C",
-        "Light": "#A0A0A0",
-        "Black": "#444444",
+        "Light": "#CECECE",
+        "Black": "#333333",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1501,8 +1501,8 @@
       "rule": "@Color_Border_Strong",
       "values": {
         "Dark": "#B2B2B2",
-        "Light": "#333333",
-        "Black": "#CCCCCC",
+        "Light": "#CECECE",
+        "Black": "#333333",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1520,8 +1520,8 @@
       "rule": "@Color_Glyph",
       "values": {
         "Dark": "#B2B2B2",
-        "Light": "#333333",
-        "Black": "#CCCCCC",
+        "Light": "#3B3B3B",
+        "Black": "#F0F0F0",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1540,8 +1540,8 @@
       "rule": "@Color_Surface",
       "values": {
         "Dark": "#393C3E",
-        "Light": "#F8F8F8",
-        "Black": "#0A0A0A",
+        "Light": "#F1F1F1",
+        "Black": "#151515",
         "Classic": "#989898"
       },
       "consumers": [
@@ -1561,8 +1561,8 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#DEDEDE",
-        "Black": "#0A0A0A",
+        "Light": "#F8F8F8",
+        "Black": "#0D0D0D",
         "Classic": "#C0C0C0"
       },
       "consumers": [
@@ -1579,8 +1579,8 @@
       "rule": "@Color_Border_Subtle",
       "values": {
         "Dark": "#313335",
-        "Light": "#DEDEDE",
-        "Black": "#333333",
+        "Light": "#20616161",
+        "Black": "#20CCCCCC",
         "Classic": "#888888"
       },
       "consumers": [
@@ -1597,8 +1597,8 @@
       "rule": "@Color_Overlay_Hover",
       "values": {
         "Dark": "#26FFFFFF",
-        "Light": "#26000000",
-        "Black": "#26FFFFFF",
+        "Light": "#F2F2F2",
+        "Black": "#0FFFFFFF",
         "Classic": "#4DFFFFFF"
       },
       "consumers": [
@@ -1615,8 +1615,8 @@
       "rule": "@Color_Overlay_Hover",
       "values": {
         "Dark": "#26FFFFFF",
-        "Light": "#26000000",
-        "Black": "#26FFFFFF",
+        "Light": "#005FB8",
+        "Black": "#1E3A5F",
         "Classic": "#4DFFFFFF"
       },
       "consumers": [
@@ -1633,8 +1633,8 @@
       "rule": "@Color_Overlay_Hover",
       "values": {
         "Dark": "#26FFFFFF",
-        "Light": "#26000000",
-        "Black": "#26FFFFFF",
+        "Light": "#50B8B8B8",
+        "Black": "#14FFFFFF",
         "Classic": "#4DFFFFFF"
       },
       "consumers": [
@@ -1652,7 +1652,7 @@
       "rule": "@Color_Selection_Text",
       "values": {
         "Dark": "#FFFFFF",
-        "Light": "#000000",
+        "Light": "#FFFFFF",
         "Black": "#FFFFFF",
         "Classic": "#FFFFFF"
       },
@@ -1670,8 +1670,8 @@
       "rule": "@Color_Border",
       "values": {
         "Dark": "#5C5C5C",
-        "Light": "#A0A0A0",
-        "Black": "#444444",
+        "Light": "#333B3B3B",
+        "Black": "#33D6D6D6",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1690,7 +1690,7 @@
       "values": {
         "Dark": "#3C3F41",
         "Light": "#FFFFFF",
-        "Black": "#000000",
+        "Black": "#0D0D0D",
         "Classic": "#989898"
       },
       "consumers": [
@@ -1709,8 +1709,8 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#DEDEDE",
-        "Black": "#0A0A0A",
+        "Light": "#F8F8F8",
+        "Black": "#080808",
         "Classic": "#7C7C7C"
       },
       "consumers": [
@@ -1728,8 +1728,8 @@
       "rule": "@Color_Text",
       "values": {
         "Dark": "#DCDCDC",
-        "Light": "#000000",
-        "Black": "#DCDCDC",
+        "Light": "#3B3B3B",
+        "Black": "#FFFFFF",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1747,8 +1747,8 @@
       "rule": "@Color_Text_Muted",
       "values": {
         "Dark": "#B2B2B2",
-        "Light": "#333333",
-        "Black": "#CCCCCC",
+        "Light": "#616161",
+        "Black": "#80FFFFFF",
         "Classic": "#FFFFFF"
       },
       "consumers": [
@@ -1765,8 +1765,8 @@
       "rule": "@Color_Overlay_Hover",
       "values": {
         "Dark": "#FF393C3E",
-        "Light": "#FFF8F8F8",
-        "Black": "#FF0A0A0A",
+        "Light": "#FFFFFF",
+        "Black": "#26D6D6D6",
         "Classic": "#FF989898"
       },
       "consumers": [
@@ -1783,8 +1783,8 @@
       "rule": "@Color_Overlay_Hover",
       "values": {
         "Dark": "#FF5F6566",
-        "Light": "#FFA0A0A0",
-        "Black": "#FF444444",
+        "Light": "#50B8B8B8",
+        "Black": "#14FFFFFF",
         "Classic": "#FFFFFFFF"
       },
       "consumers": [
@@ -1801,8 +1801,8 @@
       "rule": "@Color_Overlay_Pressed",
       "values": {
         "Dark": "#FF313335",
-        "Light": "#FFDEDEDE",
-        "Black": "#FF0A0A0A",
+        "Light": "#50A6A6A6",
+        "Black": "#1FFFFFFF",
         "Classic": "#FF7C7C7C"
       },
       "consumers": [
@@ -1818,8 +1818,8 @@
       "rule": "@Color_Outline_Hover",
       "values": {
         "Dark": "#FF5C5C5C",
-        "Light": "#FFA0A0A0",
-        "Black": "#FF444444",
+        "Light": "#00000000",
+        "Black": "#00000000",
         "Classic": "#FF000000"
       },
       "consumers": [
@@ -1837,8 +1837,8 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#DEDEDE",
-        "Black": "#0A0A0A",
+        "Light": "#F8F8F8",
+        "Black": "#0D0D0D",
         "Classic": "#7C7C7C"
       },
       "consumers": [
@@ -1856,8 +1856,8 @@
       "rule": "@Color_Border",
       "values": {
         "Dark": "#5C5C5C",
-        "Light": "#A0A0A0",
-        "Black": "#444444",
+        "Light": "#BDBDBD",
+        "Black": "#262626",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1874,8 +1874,8 @@
       "rule": "@Color_Border_Strong",
       "values": {
         "Dark": "#FFB2B2B2",
-        "Light": "#FF333333",
-        "Black": "#FFCCCCCC",
+        "Light": "#B3646464",
+        "Black": "#2EFFFFFF",
         "Classic": "#FFFFFFFF"
       },
       "consumers": [
@@ -1892,8 +1892,8 @@
       "rule": "@Color_Border_Strong",
       "values": {
         "Dark": "#FFB2B2B2",
-        "Light": "#FF333333",
-        "Black": "#FFCCCCCC",
+        "Light": "#99000000",
+        "Black": "#40FFFFFF",
         "Classic": "#FFFFFFFF"
       },
       "consumers": [
@@ -1911,8 +1911,8 @@
       "rule": "@Color_Focus",
       "values": {
         "Dark": "#5F6566",
-        "Light": "#A0A0A0",
-        "Black": "#444444",
+        "Light": "#005FB8",
+        "Black": "#0E70C0",
         "Classic": "#FFFFFF"
       },
       "consumers": [
@@ -1930,8 +1930,8 @@
       "rule": "@Color_Surface",
       "values": {
         "Dark": "#3C3F41",
-        "Light": "#FFFFFF",
-        "Black": "#000000",
+        "Light": "#F8F8F8",
+        "Black": "#080808",
         "Classic": "#989898"
       },
       "consumers": [
@@ -1948,8 +1948,8 @@
       "rule": "@Color_Text",
       "values": {
         "Dark": "#DCDCDC",
-        "Light": "#000000",
-        "Black": "#DCDCDC",
+        "Light": "#3B3B3B",
+        "Black": "#FFFFFF",
         "Classic": "#000000"
       },
       "consumers": [
@@ -1966,8 +1966,8 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#DEDEDE",
-        "Black": "#0A0A0A",
+        "Light": "#F8F8F8",
+        "Black": "#0D0D0D",
         "Classic": "#7C7C7C"
       },
       "consumers": [
@@ -2035,8 +2035,8 @@
       "rule": "@Color_Tab_Background_Inactive",
       "values": {
         "Dark": "#2B2D2F",
-        "Light": "#C3C3C3",
-        "Black": "#272727",
+        "Light": "#F8F8F8",
+        "Black": "#080808",
         "Classic": "#6D6D6D"
       },
       "consumers": [
@@ -2051,8 +2051,8 @@
       "rule": "@Color_Button_Border_Checked",
       "values": {
         "Dark": "#FF4B6EAF",
-        "Light": "#FF3355AA",
-        "Black": "#FF192F71",
+        "Light": "#005FB8",
+        "Black": "#007ACC",
         "Classic": "#FF000000"
       },
       "consumers": [
@@ -2067,8 +2067,8 @@
       "rule": "transparent(@Color_Surface_Sunken, 0.7)",
       "values": {
         "Dark": "#B3313335",
-        "Light": "#B3DEDEDE",
-        "Black": "#B30A0A0A",
+        "Light": "#B3F8F8F8",
+        "Black": "#B30D0D0D",
         "Classic": "#B37C7C7C"
       },
       "consumers": [
@@ -2218,8 +2218,8 @@
       "rule": "@Color_Control_Background",
       "values": {
         "Dark": "#45494A",
-        "Light": "#DDDDDD",
-        "Black": "#282828",
+        "Light": "#FFFFFF",
+        "Black": "#161616",
         "Classic": "#FFFFFF"
       },
       "differsOn": [
@@ -2237,8 +2237,8 @@
       "rule": "@Color_Border_Subtle",
       "values": {
         "Dark": "#313335",
-        "Light": "#B2B2B2",
-        "Black": "#333333",
+        "Light": "#F8F8F8",
+        "Black": "#0D0D0D",
         "Classic": "#888888"
       },
       "differsOn": [
@@ -2255,8 +2255,8 @@
       "rule": "withOpacity(@Color_Overlay_Hover, 1)",
       "values": {
         "Dark": "#FFFFFF",
-        "Light": "#000000",
-        "Black": "#FFFFFF",
+        "Light": "#3B3B3B",
+        "Black": "#D6D6D6",
         "Classic": "#FFFFFF"
       },
       "differsOn": [
@@ -2314,7 +2314,7 @@
       "values": {
         "Dark": "#000000",
         "Light": "#000000",
-        "Black": "#FFFFFF",
+        "Black": "#000000",
         "Classic": "#000000"
       },
       "differsOn": [

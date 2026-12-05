@@ -1,6 +1,6 @@
 {
   "$schema": "vscode://schemas/color-theme",
-  "name": "DarkUI Black (proposal)",
+  "name": "DarkUI Black",
   "type": "dark",
   "colors": {
     "button.background": "#2F6FD1",

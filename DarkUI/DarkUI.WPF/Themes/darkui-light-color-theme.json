@@ -1,6 +1,6 @@
 {
   "$schema": "vscode://schemas/color-theme",
-  "name": "DarkUI Light (proposal)",
+  "name": "DarkUI Light",
   "type": "light",
   "colors": {
     "actionBar.toggledBackground": "#dddddd",

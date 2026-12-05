@@ -17,11 +17,11 @@ namespace DarkUI.WPF.Tests;
 [TestClass]
 public class RuntimeThemeSwitchTests
 {
-    // The values of Color_Background_Control and Color_Selection_LostFocus in DarkColors.xaml and LightColors.xaml.
+    // The values of Color_Control_Background and Color_Selection_Inactive on Dark (DarkColors.xaml) and on Light (the Light theme file, R7).
     private static readonly Dictionary<Theme, (Color Control, Color SelectionLostFocus)> s_expected = new()
     {
         [Theme.Dark] = (Color.FromRgb(0x45, 0x49, 0x4A), Color.FromRgb(0x5C, 0x5C, 0x5C)),
-        [Theme.Light] = (Color.FromRgb(0xDD, 0xDD, 0xDD), Color.FromRgb(0xCC, 0xCC, 0xCC))
+        [Theme.Light] = (Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xE4, 0xE6, 0xF1))
     };
 
     [TestMethod]

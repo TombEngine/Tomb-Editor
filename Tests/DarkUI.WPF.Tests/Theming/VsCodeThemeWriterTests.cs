@@ -41,6 +41,26 @@ public class VsCodeThemeWriterTests
     }
 
     [TestMethod]
+    [DataRow(Theme.Light)]
+    [DataRow(Theme.Black)]
+    public void TheLightAndBlackExports_ResolveToExactlyTheBuiltInValues_WithTheDarkUiSection(Theme theme)
+    {
+        // Light and Black are sourced from their theme files (R7), so their exports are not committed: the file in Themes is the source.
+        // The exporter still round-trips them, which is checked here without code colours.
+        var builtIn = ThemeDefinition.FromBuiltIn(theme);
+        string text = VsCodeThemeWriter.Write(builtIn, null).Text;
+        var section = DarkUiSectionReader.Read(text);
+
+        var definition = ThemeResolver.Resolve("export", section.Kind ?? VsCodeThemeKind.Dark, ReadColors(text), section);
+
+        Assert.AreEqual(builtIn.Kind, definition.Kind);
+        Assert.AreEqual(0, definition.Issues.Count);
+
+        foreach (var pair in builtIn.Colors)
+            Assert.AreEqual(pair.Value, definition.Colors[pair.Key], $"{theme}: {pair.Key}");
+    }
+
+    [TestMethod]
     public void TheDarkExport_WithoutTheDarkUiSection_CarriesEveryMappedSurfaceAndTextTokenInTheVsCodeKeys()
     {
         var export = s_export.Value;

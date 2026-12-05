@@ -9,22 +9,26 @@ namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
 /// The code-built theme dictionary (rework step R3c) holds every key of the committed palette snapshot with the value that the palette
-/// XAML gives it, on every theme. This is the gate for switching <see cref="ThemeManager"/> to the built dictionary.
+/// XAML gives it, on Dark and Classic. Light and Black are sourced from the theme files in <c>Themes</c> since R7, so their palette XAML
+/// no longer matches by design: the built dictionary of those two is compared with the resolved theme files instead.
 /// </summary>
 [TestClass]
 public class ThemeDictionaryParityTests
 {
     private const string GoldenFile = "palette-values.json";
 
+    // Light and Black are sourced from the theme files since R7; only these two still have a palette XAML that is the reference.
+    private static readonly Theme[] s_xamlThemes = [Theme.Dark, Theme.WinRoomEdit];
+
     [TestMethod]
-    public void BuiltDictionary_MatchesThePaletteXaml_ForEveryKeyOfTheSnapshot()
+    public void BuiltDictionary_MatchesThePaletteXaml_ForEveryKeyOfTheSnapshot_OnDarkAndClassic()
     {
         var failures = new List<string>();
         int compared = 0;
 
         DarkUiTestHost.Run(() =>
         {
-            foreach (Theme theme in DarkUiTestHost.Themes)
+            foreach (Theme theme in s_xamlThemes)
             {
                 var reference = ReferencePalette.Describe(ReferencePalette.Load(theme));
                 var built = ReferencePalette.Describe(ThemeDictionaryBuilder.Build(theme, TokenTable.Instance, false));
@@ -44,7 +48,27 @@ public class ThemeDictionaryParityTests
         });
 
         Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
-        Assert.IsTrue(compared > 380, $"Only {compared} keys were compared.");
+        Assert.IsTrue(compared > 190, $"Only {compared} keys were compared.");
+    }
+
+    [TestMethod]
+    public void BuiltDictionary_OfLightAndBlack_HoldsTheColoursOfTheThemeFiles()
+    {
+        var definitions = BuiltInThemeSources.ResolveAll();
+
+        DarkUiTestHost.Run(() =>
+        {
+            foreach ((Theme theme, var definition) in definitions)
+            {
+                var dictionary = ThemeDictionaryBuilder.Build(theme, TokenTable.Instance, false);
+
+                foreach ((string name, var color) in definition.Colors)
+                {
+                    Assert.AreEqual(color, (Color)dictionary[name], $"{theme}: {name}");
+                    Assert.AreEqual(color, ((SolidColorBrush)dictionary[ThemeDictionaryBuilder.BrushKey(name)]).Color, $"{theme}: brush of {name}");
+                }
+            }
+        });
     }
 
     [TestMethod]

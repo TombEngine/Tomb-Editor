@@ -15,6 +15,10 @@ public class PaletteValueSnapshotTests
 {
     private const string GoldenFile = "palette-values.json";
 
+    // Black is sourced from its theme file since R7. Brush_CheckedHighlight read Color_Selection in the old Black palette, but its alias now reads
+    // Color_Button_Border_Checked (VS Code's inputOption.activeBorder, #007ACC), which no old colour key reproduces, so the snapshot label is stale.
+    private static readonly HashSet<(Theme Theme, string Key)> s_staleLabels = [(Theme.Black, "Brush_CheckedHighlight")];
+
     [TestMethod]
     public void EveryPalette_KeepsEveryKeyAndValue()
     {
@@ -39,6 +43,9 @@ public class PaletteValueSnapshotTests
 
                 foreach ((string key, string line) in palette.Where(static pair => pair.Value.StartsWith("brush <- ", StringComparison.Ordinal)))
                 {
+                    if (s_staleLabels.Contains((theme, key)))
+                        continue;
+
                     string source = line["brush <- ".Length..].Split(' ')[0];
 
                     if (!palette.TryGetValue(source, out string? colour) || !colour.StartsWith("color ", StringComparison.Ordinal))

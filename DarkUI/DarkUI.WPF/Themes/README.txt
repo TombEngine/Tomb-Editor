@@ -1,0 +1,12 @@
+These are the built-in Light and Black themes of DarkUI.WPF, as VS Code colour themes. Their resolved colours are the Light and
+Black values of Theming/darkui-tokens.json; the test class BuiltInThemeValuesTests rewrites those values from these files
+(set DARKUI_REGENERATE=1) and fails when they differ. Dark and Classic have no theme file here except the export below.
+
+darkui-light-color-theme.json holds the colours of VS Code's Light Modern theme, unchanged (the "colors" of light_modern.json
+merged over those of light_vs.json, its include chain). VS Code is copyright Microsoft Corporation and licensed under the MIT
+License; see TombLib/TombLib.Scripting.Wpf/Themes/VSCode/LICENSE.txt.
+
+darkui-black-color-theme.json is a soft true-black dark theme designed for DarkUI. Every key it does not set comes from VS Code's
+dark defaults through the theme resolver.
+
+darkui-dark-color-theme.json is the export of the built-in Dark theme (VsCodeThemeWriter), not a source.
