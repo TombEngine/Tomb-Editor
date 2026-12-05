@@ -38,7 +38,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <TextBlock
-                            Foreground="{DynamicResource Brush_Error}"
+                            Foreground="{DynamicResource Brush_Text_Error}"
                             Text="{Binding}"
                             TextWrapping="Wrap" />
                     </DataTemplate>

@@ -196,7 +196,7 @@ go (O1).
 
 | Problem | Evidence |
 |---|---|
-| Every palette repeats all 30 `Brush_*` definitions. Each is just `{DynamicResource Color_*}`. | `DUI/Dictionaries/DarkColors.xaml:53-83`, the same in `BlackColors.xaml`, `LightColors.xaml`, `CL/ClassicColors.xaml:66-95` |
+| Every palette repeats all 25 `Brush_*` definitions (counted by `PaletteValueSnapshotTests`; the first audit said 30). Each is just `{DynamicResource Color_*}`. | `DUI/Dictionaries/DarkColors.xaml:53-83`, the same in `BlackColors.xaml`, `LightColors.xaml`, `CL/ClassicColors.xaml:66-95` |
 | A brush and its colour twin disagree on some palettes. A consumer that reads `Color_X`, as the bridge does, gets another value than `Brush_X`. | Light `Brush_Border_Low` reads `Color_Background_Low` (`LightColors.xaml:72`). Light `Brush_CheckedHighlight` reads `Color_Highlight` (`:80`; the others read `Color_Selection`). Classic `Brush_Background_ClickableControl` reads `Color_Background` (`CL/ClassicColors.xaml:77`), while `Color_Background_Control` is White. |
 | Names describe values or mechanics, not roles. | `High` and `Low` flip meaning between palettes: on Classic `Color_Background_High` is White. `Brush_FocusHighlight` reads `Color_Highlight`. `Brush_Text_Highlight` is yellow while `Color_Highlight` is the focus blue. The tokens mix "Hovered" and "Hover" spellings. `Color_Tab_Unselected` has 1 use. |
 | Transparency is the mechanism, so the raw tokens are unusable alone. | `Color_HoveredHighlight` is White (Dark, Black, Classic) or Black (Light), and `Color_PressedHighlight` is Black. They are meant only for an overlay at `Opacity_*` (`DarkColors.xaml:34-35,41-43`). Every direct use as a `Background` paints a solid block (D1, D4). |
@@ -209,7 +209,7 @@ go (O1).
 
 **Sizes and metrics**
 
-- `DUI/Defaults.cs` holds 87 public members: `const` doubles and bools, `static readonly` doubles,
+- `DUI/Defaults.cs` holds 86 public members (`metrics.json` counts them; the first audit said 87): `const` doubles and bools, `static readonly` doubles,
   `Thickness`, `GridLength` and `Rect` values, and one mutable public field, `CurrentTheme`.
 - XAML reads them through `{x:Static}` 1,064 times. The most used are `SmallThicknessWidth` (199),
   `MediumThicknessWidth` (141) and `BorderThicknessWidth` (114), mostly as panel spacing.
@@ -352,6 +352,22 @@ These are written in phase 0, before anything changes. They run on the GPU-free 
     swatch inset, is listed in the phase 0 allow-list until phase 3b removes it. Any other
     difference between themes that phase 0 finds (the Classic template copies may hold some) joins
     that allow-list and takes the Dark value when 3a merges the templates.
+  - **Phase 0 result: the cross-theme allow-list.** `PrimitiveSizeTests.AllowedThemeDifferences` holds
+    24 metric cells that differ between the themes, in four groups. Each cell is pinned per theme in the
+    golden (`themeSpecific`), and a cell that stops differing fails the test, so the list only shrinks.
+    Every other measured cell is the same on all four themes. The Classic theme is the `WinRoomEdit`
+    member of the `Theme` enum.
+
+    | Cells | Dark, Black, Light | Classic | Cause | Removed by |
+    |---|---|---|---|---|
+    | `ColorPickerButton/Empty` `.border` and `.desired` | border 1, desired 2 x 24 | border 3, desired 1 x 24 | The Classic swatch inset (`CL/ColorPickerButton.xaml:20`) | 3b, with O10 |
+    | `TextBox`, `TextBox.FlatDark`, `AutoCompleteBox` (its input), `NumericUpDown` (its input), each `.content` and `.desired` | content host 198 x 22 at 1,1; desired width 6 (20 with text) | content host 199 x 23; desired width 5 (19 with text); the NumericUpDown host is 180 x 21 at 2,2 | The Classic TextBox draws the sunken bevel as a border of 1,1,0,0 plus an overlay edge of 0,0,1,1, so the host is one pixel larger (`CL/TextBox.xaml:36-50`) | 3a (`BevelBorder` takes the Dark rectangle) |
+    | `ComboBox` `.part-arrow` (4 content cells) | arrow glyph at x 186 | x 187 | The same 1,1,0,0 border in the Classic ComboBox toggle (`CL/ComboBox.xaml:27-34`) | 3a |
+    | `ComboBox` `.popup` (4 content cells) | 200 wide, with the box width as its minimum | 8 to 34 wide, no minimum width | The Classic popup is the old template copy with its own padding (section 2.2) | 3a (the modern popup) |
+
+    The title bar of `Window` (`Defaults.TitleBar_*`) is not measured here, because a window cannot be laid out
+    without showing it; `metrics.json` pins those values, and a size golden of the window chrome belongs to
+    phase 3d.
 - **Metric snapshot:** every `Defaults` member and its value goes to `metrics.json`. Phase 2c then
   checks every `Metric_*` resource against it (section 3.9).
 - **Primitives and the values they must keep** (from `DUI/Defaults.cs` and the style setters):
@@ -389,6 +405,15 @@ These are written in phase 0, before anything changes. They run on the GPU-free 
   Instead, a gallery window (every primitive, state and new control, with text) is rendered under Dark
   twice in the same CI job: once from the phase 0 baseline commit and once from the change. The two
   must be byte-identical. This is the smoke-test harness pattern (baseline against patched build).
+  - **How to run it (phase 0).** `./Tests/DarkUI.WPF.Tests/Scripts/Compare-DarkRender.ps1 -Baseline <commit>`
+    creates a detached git worktree of the baseline commit, copies the gallery code of this tree into it
+    (`Tools/DarkUiAbRender` and `Tests/DarkUI.WPF.Tests/Infrastructure`), builds `DarkUiAbRender.exe` there and
+    in this tree, draws the gallery on both (`artifacts/ab/baseline/Dark.png` and `artifacts/ab/current/Dark.png`),
+    compares the two files byte by byte, and removes the worktree. It exits with 1 on any difference. `-Baseline HEAD`
+    compares the working tree with its last commit; `-Themes Dark,Black,Light,WinRoomEdit` draws more themes.
+    CI runs it on pull requests against the base commit (`.github/workflows/job_build.yml`). The same gallery is
+    `DarkAbRenderTests` in the test project, which proves it is repeatable in one process. Its mutation check: a
+    changed button padding in the working tree makes the script report the difference and exit with 1.
 - **Rule from phase 0 on:** a change that moves a size golden is rejected unless the owner approved
   that specific size change.
 
@@ -526,7 +551,7 @@ they can take it after phase 6 has shipped (O2, decided).
 |---|---|---|---|
 | Status | WPF native | Community Group format, not a W3C Recommendation; no .NET or WPF tooling (Style Dictionary is a Node tool) | De facto standard for editor themes; a reader already exists (`LS/CodeKit/Themes/`) |
 | Types and aliases | Typed (`Color`, `sys:Double`, `Thickness`); aliases through `DynamicResource` | Typed (`$type`), aliases (`{group.token}`), descriptions | Colours only in `colors`; the `darkui` section adds typed groups and DTCG-style `{Token}` aliases |
-| Authoring and review | Verbose; 30 brushes repeated per palette; diffs mix markup and values | Compact | Compact JSONC with comments; VS Code edits it with colour previews |
+| Authoring and review | Verbose; 25 brushes repeated per palette; diffs mix markup and values | Compact | Compact JSONC with comments; VS Code edits it with colour previews |
 | User themes | Unsafe: loading user XAML with `XamlReader` runs arbitrary object graphs | Possible, but no user has such files | Users already have these files; one reader for built-in and user themes |
 | Interop with phase 6 | None | None | The built-in file and a user VS Code theme have the same shape; phase 6 adds only the map |
 | Designer and load cost | Best: BAML, designer support | Needs a generator anyway | Needs a generator (section 3.6.3) |
@@ -812,7 +837,7 @@ mechanism change.
   it like any DarkUI resource.
 
 **Migration that keeps every size identical (phase 2c)**
-1. Generate `Metrics.xaml` from `Defaults` (87 members) with a one-off script. `MetricParityTests`
+1. Generate `Metrics.xaml` from `Defaults` (86 members) with a one-off script. `MetricParityTests`
    assert that each `Metric_*` resource equals its `Defaults` member and the phase 0 `metrics.json`.
 2. Replace `{x:Static local:Defaults.X}` with `{StaticResource Metric_X}` inside DarkUI, one style file
    per commit (36 files, 668 uses). The size goldens and the Dark A/B render must be unchanged after
@@ -922,19 +947,24 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 
 ### Phase 0. Guard tests (before any change)
 
-- [ ] Create `Tests/DarkUI.WPF.Tests` (MSTest, net8.0-windows, GPU-free), add it to `Tomb Editor.sln`
+- [x] Create `Tests/DarkUI.WPF.Tests` (MSTest, net8.0-windows, GPU-free), add it to `Tomb Editor.sln`
       and CI.
-- [ ] `PrimitiveSizeTests`: the matrix and golden file of section 3.3, including popup content sizes.
-- [ ] `metrics.json`: every `Defaults` member and value.
-- [ ] `PaletteValueSnapshotTests`: every key and value per palette, including the brush-to-colour
+- [x] `PrimitiveSizeTests`: the matrix and golden file of section 3.3, including popup content sizes.
+- [x] `metrics.json`: every `Defaults` member and value.
+- [x] `PaletteValueSnapshotTests`: every key and value per palette, including the brush-to-colour
       bindings. Appendix B is the expected starting table.
-- [ ] `TemplatePixelTests`: forced states, text-free content, tolerance 0, per theme.
-- [ ] Dark A/B render job: the gallery window under Dark, baseline commit against change, byte-identical.
-- [ ] `KeyExistenceTests`: source scan of XAML and C#. It starts with an allow-list of the 5 phantom
+- [x] `TemplatePixelTests`: forced states, text-free content, tolerance 0, per theme.
+- [x] Dark A/B render job: the gallery window under Dark, baseline commit against change, byte-identical.
+- [x] `KeyExistenceTests`: source scan of XAML and C#. It starts with an allow-list of the 5 phantom
       keys and 31 sites.
-- [ ] `OverlayUseTests`: source scan. It starts with an allow-list of the 4 sites.
-- [ ] `AnimationScanTests`: source scan with the allow-list of section 3.10.
-- [ ] `ContrastReport` (section 3.6.5). Convert every contrast assertion listed in section 3.1 into a
+- [x] `OverlayUseTests`: source scan. It starts with an allow-list of the 4 sites. (This branch was cut
+      after the white-hover fix, so the 4 sites already use `Workbench_FlatHoverBrush`. The list holds the one
+      site that is left in the tree: the solid black press of the Command Center box,
+      `CommandCenterBox.xaml:73`. The scan also covers `Color_HoveredHighlight` and `Color_PressedHighlight`.)
+- [x] `AnimationScanTests`: source scan with the allow-list of section 3.10. (It reads `DUI/`, `TLW/`, `WB/`,
+      `SS/` and the other `TombLib` projects, `TE/`, `WT/` and `ST/`; it finds only the three allowed files
+      and the two dormant `PopupAnimation="Slide"`, and it fails on a transparent popup that animates.)
+- [x] `ContrastReport` (section 3.6.5). Convert every contrast assertion listed in section 3.1 into a
       report entry. That includes the 44 pairs of `ThemeBridgeCoverageTests`; its coverage asserts stay
       hard. Retire `ThemeTestKit.MinimumContrast` as a gate in both test kits.
 
@@ -945,30 +975,138 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 | Size | M |
 | Model | Sonnet writes; Opus reviews the primitive and state list before the goldens are committed. |
 
+#### Phase 0 result
+
+The guard tests live in `Tests/DarkUI.WPF.Tests` (28 tests, about 6 seconds): they use DarkUI.WPF alone, run on one STA thread, never
+show a window and draw with `RenderTargetBitmap` (the software rasterizer), so they need no GPU. A golden is
+rewritten only with `DARKUI_REGENERATE=1`; a failing comparison writes what it measured to `artifacts/` and
+prints the command to regenerate it. A failure message says that size goldens and Dark goldens change only
+with the owner's approval.
+
+| Test | What it pins | Committed file |
+|---|---|---|
+| `PrimitiveSizeTests` | for each primitive below, on all four themes: the desired size, the size in a slot of 200 x 100, the content rectangle, the effective border and padding, named parts and the popup content; one shared value per cell | `Goldens/primitive-sizes.json`: 45 primitives, 137 content cells, 752 metric cells; 24 of them differ in Classic (allow-list in section 3.3) |
+| `DefaultsMetricsTests` | the 86 members of `Defaults` | `Goldens/metrics.json` |
+| `PaletteValueSnapshotTests` | every colour, brush, opacity, flag, drop shadow key and legacy key of each palette, and the colour each brush reads; the golden matches appendix B (128 cells checked by script) | `Goldens/palette-values.json` |
+| `TemplatePixelTests` | the pixels of every primitive in each state, text-free, at tolerance 0 | `Goldens/pixels/{Dark,Black,Light,WinRoomEdit}.png`, 123 cells each |
+| `DarkAbRenderTests` | the gallery with text is repeatable; the comparison across two builds is the script of section 3.3 | none (rendered at run time) |
+| `KeyExistenceTests` | every referenced `Brush_`, `Color_`, `Opacity_`, `Flag_`, `Metric_` and `DropShadow_` key, and the 21 legacy colour names, exists on every theme | the allow-list in the test |
+| `OverlayUseTests` | no overlay brush is painted without its opacity | the allow-list in the test (1 site) |
+| `AnimationScanTests` | the animations of section 3.10 and no others | the allow-list in the test |
+| `PaletteContrastReportTests` and the converted tests | contrast goes to `artifacts/contrast-report.md` (see below) | none |
+
+**The primitive and state list that the goldens cover.** Content variants: empty, the text "Ag", a 16 px icon, a
+10 x 10 rectangle, and for the icon-and-text variants an icon next to "Ag". The pixel goldens draw the empty and
+rectangle contents only. States are forced on the element (the hover through `IsMouseOver`, the press through the
+protected `IsPressed` setter, the focus through `IsFocused`, and so on), on the first item for the menus.
+
+| Primitive (keyed variants after a dot) | Contents measured | Pixel states besides normal | Parts and popup measured |
+|---|---|---|---|
+| `Button` | 4 | hover, pressed, focused, disabled, default | |
+| `Button.WithIconAndText`, `Button.FlatIconAndText` | 5 | hover, pressed, disabled | |
+| `Button.WithIconOnly`, `.FlatIconOnly`, `.FlatLargeIconOnly`, `.ToolBar` | 4 | hover, pressed, disabled | |
+| `ToggleButton` | 4 | hover, pressed, checked, disabled | |
+| `ToggleButton.WithIconAndText` | 5 | hover, checked, disabled | |
+| `ToggleButton.WithIconOnly`, `.ToolBar` | 4 | hover, checked, disabled | |
+| `CheckBox`, `RadioButton` | 4 | hover, pressed, checked, focused, disabled | the box |
+| `CheckBox.DataGrid` | empty | hover, checked, disabled | |
+| `TextBox`, `TextBox.FlatDark` | empty, text | disabled | |
+| `ComboBox` | 4 | disabled | the arrow, the popup |
+| `SearchableComboBox`, `AutoCompleteBox` | empty, text | disabled | the popup |
+| `NumericUpDown` | empty | hover and pressed on the up button, disabled | the up and down buttons |
+| `ColorPickerButton` | empty | hover, focused, disabled | |
+| `ProgressBar`, `ProgressBar.TombRaiderBar`, `Slider.Horizontal`, `Slider.Vertical` | empty | none (no state is drawn) | |
+| `ScrollBar.Vertical`, `ScrollBar.Horizontal` | empty | disabled | |
+| `ScrollViewer` | empty | none | |
+| `Label`, `GroupBox`, `GroupBox.Section` | 4 | none | |
+| `TextBlock` | empty, text | not drawn (text only) | |
+| `TabControl`, `TabControl.Sidebar` | 4 | disabled | the tab item |
+| `StatusBar` | 4 | none | the item |
+| `ToolBar` | empty, icon, rectangle | disabled | the button |
+| `ListBox` | 4 | selected, disabled | the item |
+| `TreeView`, `TreeView.AlternatingUnstyled` | 4 | disabled | the item |
+| `DataGrid` | empty, text | disabled | row, cell, header |
+| `Menu` | 4 | hover, pressed, disabled | the item, the sub-menu popup |
+| `ContextMenu` | 4 | hover, disabled | the item |
+| `ToolTip` | 4 | none | |
+| `GridSplitter` | empty | hover | |
+| `DropDownButton` | 4 | hover, pressed, disabled | the popup |
+
+Not covered, on purpose: the `Window` title bar (a window cannot be laid out without showing it; `metrics.json`
+pins `Defaults.TitleBar_*`), the AvalonDock chrome (phase 3d), the indeterminate progress bar (it animates), the
+text of a `NumericUpDown` (the pixel golden blanks it with a format of one space), and states that no template
+draws (the hover and focus of text inputs and combo boxes, the hover of a slider).
+
+**What phase 0 found** (each item is a decision or a later step; the first was fixed after the owner's approval):
+
+| Finding | Where it goes |
+|---|---|
+| `Brush_Border_Focused` (3 sites: `ColorPickerButton.xaml` modern and Classic, `Menu.xaml`) and `Brush_Background_Pressed` (`Menu.xaml:106`) are phantom keys in DarkUI itself, which the audit missed. The focused `ColorPickerButton` therefore draws no focus border (its pixel cell is inert). | [x] Fixed with the owner's approval (2026-11-24): the focus border reads `Brush_FocusHighlight`, as the focused `Button` does, and the pressed menu scroll button reads `Brush_Background_Low`, the pressed fill of the flat buttons (`Brush_PressHighlight` is an overlay, so `OverlayUseTests` rejects it as a solid fill). The pixel goldens were regenerated on purpose, and only the `ColorPickerButton/Focused` cell changed, on all four themes. The four sites left the `KeyExistenceTests` allow-list. The pressed menu scroll button has no golden cell |
+| The `AlternatingTreeView` of `EventSetEditorWindow` and `FunctionListWindow` has no `Style`, and an implicit `TreeView` style does not reach a derived type. It draws the system default; its disabled state is near white on Dark (`TreeView.AlternatingUnstyled` in the pixel golden). | Phase 4c (give it the style, as `WadTreeView` and `MeshEditorWindow` do by hand) |
+| The audit counted 30 palette brushes and 87 `Defaults` members; the tests count 25 and 86. | Corrected in sections 2.2 and 3.9 |
+| `Window` is not measured, so the title bar sizes are pinned only as `Defaults` values. | Phase 3d adds a size golden of the window chrome |
+| The contrast pairs of `ThemeBridgeCoverageTests` keep the former level of 3:1 as their target; the bridge pairs of body text would be 4.5:1 by section 3.6.5. | Phase 2a sets each pair's target when it moves the bridge to semantic tokens |
+| The existing CI test steps in `.github/workflows/job_build.yml` point at `TombLib/TombLib.Test` and `TombEditor.Tests`, which do not exist in this tree, and only the .NET 6 SDK is set up. The new `DarkUI.WPF.Tests` step and the pull request A/B step were added next to them with the correct path, and could not be run here. | The owner or the CI owner checks the workflow before it is relied on |
+
+**The contrast report.** `Tests/Shared/ContrastReport.cs` is one helper, linked into `TombLib.Workbench.Tests`,
+`TombIDE.ScriptingStudio.Tests` and `DarkUI.WPF.Tests`. A test records a pair with its ratio and its target (4.5:1,
+3:1 or 7:1); a pair below its target is logged as a warning and never fails the test. Each test assembly writes
+`artifacts/contrast-report/<assembly>.tsv` when its run ends, and the merged table is `artifacts/contrast-report.md`.
+Every contrast assertion was converted: `PaletteTokenTests`, the 44 pairs and the flat hover pair of
+`ThemeBridgeCoverageTests` (their coverage asserts stay hard), both `TextContrastTests`, `ThemeRenderTests`,
+`WorkbenchThemeTests`, `ResultPanesPaletteTests`, `DataGridHeaderPaletteTests`, `OptionsTests`, `StatusBarTests`,
+`HoverFillTests` and `VisualPassTests`. `ThemeTestKit.MinimumContrast` is deleted from both kits. What stays
+hard is defect detection: a text token that equals its surface, a missing key, a null brush. `ColorContrastTests`
+(the arithmetic) is unchanged.
+
 ### Phase 1. Defect fixes (no design change)
 
 Start this after the parallel agent's fixes land: the white hovers (D1, D4), the breadcrumbs, the
 lightbulb icon, the hover highlighting, the theme preview background and the close-tab prompt. Then
 re-check D1 and D4.
 
-- [ ] Phantom keys go to existing tokens:
+- [x] Phantom keys go to existing tokens:
   - `Brush_Text_Low` to `Brush_Text_Muted`;
   - `Brush_BackgroundSlightlyDark` to `Brush_Background_Alternative`;
   - `Brush_Highlight` to `Brush_FocusHighlight`;
   - `Brush_Accent` to `Brush_Text_Info`;
   - `Brush_Error` to `Brush_Text_Error`.
   - The `KeyExistenceTests` allow-list is now empty.
-- [ ] Rounded primitives in the host go square: `FlatControls.xaml:21,54` and `CommandCenterBox.xaml:26`.
+  - Status: done, all 31 sites (Tomb Editor 5, WadTool 18, studio 4, Workbench options 4), each commit
+    listing its visible consumer change. The last site was `SS/Features/FindInFiles/FindInFilesView.xaml:95`
+    (`Brush_Accent`), which waited for the find widget work of the `Toolkit-preview.50` branch: the dot
+    on the filter button of Find in Files, which showed when filters were active but painted nothing, now
+    paints `Brush_Text_Info`. The scan found no new phantom key from the find widget. The four DarkUI phantom
+    references that phase 0 found were fixed after the owner's approval (see "What phase 0 found").
+- [x] Rounded primitives in the host go square: `FlatControls.xaml:21,54` and `CommandCenterBox.xaml:26`.
       The package radius keys keep their values: they round frames, badges and the selection, which
-      the rounded-corner rule in section 1 allows.
-- [ ] `FlatControls.xaml`:
+      the rounded-corner rule in section 1 allows. (Done. The two flat templates and the Command Center box
+      lost their `CornerRadius="3"`; the border thickness, the padding and the box sizes did not change.)
+- [x] `FlatControls.xaml`:
   - the checked look differs from focus;
   - the template reads `BorderThickness` and `Background`;
   - disabled uses `Opacity_DisabledContent`.
-- [ ] Legacy-key readers go to tokens: `NodeEditorView.xaml.cs:91`, `BezierCurveEditor.cs:105-109`.
-      `OperationDialogWindow.xaml:57` uses `Brush_Text`.
-- [ ] If the parallel fix did not cover it, the white hover sites use `Workbench_FlatHoverBrush`
+  - Done. The checked toggle takes the border of the DarkUI `ToggleButton` (`Brush_CheckedHighlight`) and
+    keeps `Brush_FocusHighlight` for focus, so on Dark, Black and Classic the two borders differ. On Light the two
+    tokens are the same colour in the palette, as they are for the DarkUI `ToggleButton`, and a checked toggle
+    differs from a focused one by its tint. The styles now set `BorderThickness` 1 and a transparent `BorderBrush`,
+    and the template binds the thickness, the border brush and the background, so the sizes are unchanged.
+    `FlatControlsTests` pins it.
+- [x] Legacy-key readers go to tokens: `NodeEditorView.xaml.cs:91`, `BezierCurveEditor.cs:105-109`.
+      `OperationDialogWindow.xaml:57` uses `Brush_Text`. (Done. The node editor canvas takes
+      `Color_Background_Low`; the Bezier editor takes `Color_Background`, `Color_Border`,
+      `Color_Background_Disabled`, `Color_Border_High` and `Color_Text_Muted`. Dark changes are in the commit messages.)
+- Not in phase 1, listed for later: the three windows that override `Brush_Selection` as `#5C5C5C` (D8:
+  `LevelSettingsWindow.xaml:29`, TE `OptionsWindow.xaml:28`, WT `OptionsWindow.xaml:28`) close in phase 4c with
+  the sidebar tab key.
+- [x] If the parallel fix did not cover it, the white hover sites use `Workbench_FlatHoverBrush`
       (`FlatControls.xaml:10`). The `OverlayUseTests` allow-list is now empty.
+      (Done. The re-check after the find widget work found no white or solid hover: every hover fill of the
+      studio and the Workbench is `Workbench_FlatHoverBrush`. The last entry of the allow-list, the solid
+      black press of the Command Center box, is now an overlay rectangle that paints `Brush_PressHighlight` at
+      `Opacity_PressedHighlight` between the frame and the content, as the pressRect of the DarkUI `Button`,
+      and the allow-list is empty. `CommandCenterBoxChromeTests` pins the square frame, the overlay and its
+      place under the content.)
 
 | | |
 |---|---|
@@ -976,6 +1114,16 @@ re-check D1 and D4.
 | Consumers | IDE, TE, WT. Keep each PORT-touching diff small and separate. |
 | Size | S to M |
 | Model | Haiku for the key and radius replacements; Sonnet for FlatControls. |
+
+**Phase 1 status: done (2026-11-24).** Every box above is ticked.
+- Both allow-lists (`AllowedPhantoms`, `AllowedMisuse`) are empty.
+- The size goldens and the DarkUI primitive pixel goldens are unchanged (`DarkUI.WPF.Tests` passes without a
+  regenerated cell), and `Compare-DarkRender.ps1` against `b18e4a592` reports the Dark gallery byte-identical.
+- The host changes were checked in the real TombIDE, before and after, in the states normal, hover, pressed,
+  focused and checked: the Problems severity toggles and Group by file, a status bar button and the Command
+  Center box. Only corners, the checked border colour and the Command Center press changed.
+- Not reachable in the real studio, and so checked only by the template tests: the disabled state of the flat
+  buttons and toggles (none of the checked items could be disabled in a session), the Light and Classic palettes (TombIDE starts Dark).
 
 ### Phase 2a. Colour token layer (no visual change)
 
@@ -1137,6 +1285,16 @@ fine today and may be refined too.
 
 ### Phase 4. Generic controls and consumer migration
 
+- [ ] **Combo box wheel on hover becomes DarkUI behaviour** (added 2026-11-25, after the NEW-WPF merge).
+      NEW-WPF added `TombLib.WPF/ComboBoxWheelHandler`: a class handler, installed app-wide by
+      `WPFInitializer`, that steps a closed combo box through its items with the wheel on hover, with an
+      attached `IsEnabled` opt-out (the node editor combos use it). It reaches every `ComboBox` of the
+      process, including the non-DarkUI ones of the Nickelony packages (the find bar scope list). Move it
+      to DarkUI.WPF as an attached property, set to on by the DarkUI `ComboBox` and `SearchableComboBox`
+      styles and turned off per control by a local value, so the behaviour belongs to the DarkUI control.
+      Keep the current rule (closed combo only; an open list scrolls normally). Owner question: a combo
+      inside a scrolling panel takes the wheel, so the panel stops scrolling under the cursor. Keep that,
+      or step only when the combo has focus?
 - [ ] **4a, IDE and Workbench.** Closes D1 (restyle), D3, D4, D5, D13 (host side), D15 (IDE sites),
       D19 and D20.
   - Add `FlatButton` and `FlatToggleButton`, `SearchBox`, `EmptyState`, `MutedText` and `CaptionText`,
@@ -1411,7 +1569,7 @@ component's own hover or focus visuals.
 | SpacingSetter | `DUI/SpacingSetter.cs` | 0 | SpacedGrid | n/a | delete (phase 7) |
 | `Defaults` | `DUI/Defaults.cs` | 1,064 XAML uses, 7 C# uses outside DarkUI | none | mutable `CurrentTheme` field | Metrics dictionary (2c); facade until O1 |
 | Classic templates (6) | `CL/{Button,CheckBox,ColorPickerButton,ComboBox,TextBox,ToggleButton}.xaml` | Classic | the modern templates (92%) | two-tone borders | delete (phase 3a) |
-| Palettes | `DUI/Dictionaries/*Colors.xaml`, `CL/ClassicColors.xaml` | all | each other (30 brushes x 4) | 21 legacy keys, quirks (section 2.2) | Theme files (phase 2b) |
+| Palettes | `DUI/Dictionaries/*Colors.xaml`, `CL/ClassicColors.xaml` | all | each other (25 brushes x 4) | 21 legacy keys, quirks (section 2.2) | Theme files (phase 2b) |
 | Brightness copy of the WinForms colours | `DUI/Config/Colors.cs` | `DarkColors.xaml.cs` | `WF/Config/Colors.cs` | n/a | K; parity test (2b) |
 | AvalonDock theme | `DUI/Styles/AvalonDock/Theme.xaml` (2617 lines) | TE, IDE docks | Classic map copy | 1 hex literal, no radius | K; tokens |
 | Demo app | `DarkUI/DarkUI.WPF.Demo/App.xaml.cs:10-22` | n/a | bypasses ThemeManager | n/a | R (phase 7) |

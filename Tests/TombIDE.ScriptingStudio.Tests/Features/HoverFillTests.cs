@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
+using TestSupport;
 using TombIDE.ScriptingStudio.Features.Results;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
@@ -79,8 +80,7 @@ public class HoverFillTests
 
 					double ratio = ThemeTestKit.ContrastRatio(text, tinted);
 
-					if (ratio < 3.0)
-						failures.Add($"{palette}: the text on the hover fill of the {part} ({key}) is {ratio:0.0}:1");
+					ContrastReport.Record("HoverFill", $"text on the hover fill of the {part} ({key})", palette.ToString(), $"{text} on {tinted}", ratio, ContrastReport.Secondary);
 				}
 			}
 		}

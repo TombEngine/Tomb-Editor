@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using DarkUI.WPF;
 using DarkUI.WPF.Dictionaries;
+using TestSupport;
 using TombLib.Workbench.Tests.Infrastructure;
 
 namespace TombLib.Workbench.Tests.Theming;
@@ -116,7 +117,7 @@ public class PaletteTokenTests
     }
 
     [TestMethod]
-    public void ErrorMutedAndInfoText_ReadOnTheBackgroundOfEveryPalette()
+    public void ErrorMutedAndInfoText_AreMeasuredOnTheBackgroundOfEveryPalette()
     {
         WpfTestHost.Run(() =>
         {
@@ -127,9 +128,12 @@ public class PaletteTokenTests
 
                 foreach (string token in new[] { "Color_Text_Error", "Color_Text_Muted", "Color_Text_Info" })
                 {
+                    Assert.IsInstanceOfType(palette[token], typeof(Color), $"{theme} does not define {token}.");
+
+                    // The contrast is guidance, not a gate (decision O3): it goes to the report.
                     double ratio = ThemeTestKit.ContrastRatio((Color)palette[token], background);
 
-                    Assert.IsTrue(ratio >= ThemeTestKit.MinimumContrast, $"{theme} {token} has a contrast of {ratio:0.0} on the background.");
+                    ContrastReport.Record("PaletteToken", $"{token} on Color_Background", theme.ToString(), $"{palette[token]} on {background}", ratio, ContrastReport.Secondary);
                 }
             }
         });

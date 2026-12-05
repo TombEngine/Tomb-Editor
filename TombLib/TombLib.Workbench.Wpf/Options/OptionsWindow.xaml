@@ -116,7 +116,7 @@
                     Margin="0,6,0,0"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Top"
-                    Fill="{DynamicResource Brush_Accent}"
+                    Fill="{DynamicResource Brush_Text_Info}"
                     ToolTip="{Binding DataContext.Labels.ModifiedTip, RelativeSource={RelativeSource AncestorType=Window}}"
                     Visibility="{Binding IsModified, Converter={StaticResource BoolToVis}}" />
 
@@ -132,7 +132,7 @@
                         Text="{Binding DefaultText}" />
                     <TextBlock
                         Margin="0,2,0,0"
-                        Foreground="{DynamicResource Brush_Accent}"
+                        Foreground="{DynamicResource Brush_Text_Info}"
                         Text="{Binding Note}"
                         TextWrapping="Wrap">
                         <TextBlock.Style>
@@ -148,7 +148,7 @@
                     </TextBlock>
                     <TextBlock
                         Margin="0,2,0,0"
-                        Foreground="{DynamicResource Brush_Error}"
+                        Foreground="{DynamicResource Brush_Text_Error}"
                         Text="{Binding Error}"
                         TextWrapping="Wrap"
                         Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" />
@@ -210,7 +210,7 @@
             <TextBlock
                 Margin="150,0,260,0"
                 VerticalAlignment="Center"
-                Foreground="{DynamicResource Brush_Error}"
+                Foreground="{DynamicResource Brush_Text_Error}"
                 Text="{Binding Status}"
                 TextTrimming="CharacterEllipsis"
                 ToolTip="{Binding Status}" />

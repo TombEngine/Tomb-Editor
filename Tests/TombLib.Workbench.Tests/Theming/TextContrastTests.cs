@@ -6,20 +6,20 @@ using AvalonDock.Themes.VS2013.Themes;
 using DarkUI.WPF;
 using Nickelony.CodeKit.LanguageFeatures.Wpf;
 using Nickelony.CodeKit.Markdown.Wpf;
+using TestSupport;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Theming;
 
 namespace TombLib.Workbench.Tests.Theming;
 
 /// <summary>
-/// The text that a person reads most (body text, the documentation of a hover, the text of a tab) is held to 4.5:1, the WCAG level for normal text, on every
-/// palette. The measured table is written to the temp folder, for the record of the visual pass.
+/// The text that a person reads most (body text, the documentation of a hover, the text of a tab) is measured against 4.5:1, the WCAG level for normal text, on
+/// every palette. The ratio is guidance and goes to the contrast report (decision O3); the measured table is written to the temp folder too, for the
+/// record of the visual pass.
 /// </summary>
 [TestClass]
 public class TextContrastTests
 {
-    private const double Required = 4.5;
-
     private static readonly (string Name, object Foreground, object Background, object? Backdrop)[] s_pairs =
     [
         ("Body text", "Brush_Text", "Brush_Background", null),
@@ -36,7 +36,7 @@ public class TextContrastTests
     ];
 
     [TestMethod]
-    public void BodyHoverAndTabTextReadAtFourPointFiveToOneOnEveryPalette()
+    public void BodyHoverAndTabTextAreMeasuredAgainstFourPointFiveToOneOnEveryPalette()
     {
         WpfTestHost.Run(() =>
         {
@@ -44,7 +44,6 @@ public class TextContrastTests
 
             try
             {
-                var failures = new List<string>();
                 var table = new List<string> { "| Text | " + string.Join(" | ", ThemeTestKit.Themes) + " |", "| --- | --- | --- | --- | --- |" };
                 var rows = new Dictionary<string, List<string>>();
 
@@ -69,8 +68,7 @@ public class TextContrastTests
 
                         row.Add($"{ratio:0.00}:1");
 
-                        if (ratio < Required)
-                            failures.Add($"{theme}: {name} is {ratio:0.00}:1 ({front} on {back})");
+                        ContrastReport.Record("TextContrast", name, theme.ToString(), $"{front} on {back}", ratio, ContrastReport.BodyText);
                     }
 
                     Application.Current.Resources.MergedDictionaries.Remove(dock);
@@ -84,7 +82,7 @@ public class TextContrastTests
                 Directory.CreateDirectory(ThemeTestKit.RenderFolder);
                 File.WriteAllLines(Path.Combine(ThemeTestKit.RenderFolder, "text-contrast.md"), table);
 
-                Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
+                Assert.AreEqual(s_pairs.Length, rows.Count, "Every pair is measured.");
             }
             finally
             {

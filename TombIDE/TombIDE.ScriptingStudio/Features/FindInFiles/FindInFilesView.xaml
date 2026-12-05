@@ -92,7 +92,7 @@
 						Margin="0,-2,-2,0"
 						HorizontalAlignment="Right"
 						VerticalAlignment="Top"
-						Fill="{DynamicResource Brush_Accent}"
+						Fill="{DynamicResource Brush_Text_Info}"
 						Visibility="{Binding HasActiveFilters, Converter={StaticResource VisibleIfTrue}}" />
 				</Grid>
 			</ToggleButton>

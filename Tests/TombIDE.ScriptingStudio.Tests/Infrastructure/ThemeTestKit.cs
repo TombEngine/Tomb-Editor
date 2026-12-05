@@ -8,14 +8,12 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
 /// <summary>
-/// Offscreen rendering and contrast arithmetic for the theme tests of the studio.
+/// Offscreen rendering and contrast arithmetic for the theme tests of the studio. Contrast is guidance (decision O3): measure it with <see cref="ContrastRatio"/> or
+/// <see cref="InkContrast"/> and record it with <c>TestSupport.ContrastReport</c>; no test gates on a ratio.
 /// </summary>
 internal static class ThemeTestKit
 {
 	public static readonly Theme[] Themes = [Theme.Dark, Theme.Black, Theme.Light, Theme.WinRoomEdit];
-
-	/// <summary>The contrast the tests call readable: 3:1, the WCAG level for large text and for the parts of a control (as in the workbench tests).</summary>
-	public const double MinimumContrast = 3.0;
 
 	/// <summary>The folder the renders of a run are written to, for a person to look at.</summary>
 	public static string RenderFolder { get; } = Path.Combine(Path.GetTempPath(), "studio-theme-renders");

@@ -24,6 +24,11 @@
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
   </ItemGroup>
 
+  <!-- The contrast report: one helper for every test project that measures a contrast (plan, section 3.6.5). -->
+  <ItemGroup>
+    <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>

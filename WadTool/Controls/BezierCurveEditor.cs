@@ -102,11 +102,11 @@ public class BezierCurveEditor : FrameworkElement
         if (w <= 0 || h <= 0)
             return;
 
-        Color background = GetColor("GreyBackgroundColor", Color.FromRgb(0x3C, 0x3F, 0x41));
-        Color lightBorder = GetColor("LightBorderColor", Color.FromRgb(0x51, 0x51, 0x51));
-        Color disabled = GetColor("DarkGreySelectionColor", Color.FromRgb(0x52, 0x52, 0x52));
-        Color curveColor = IsEnabled ? GetColor("LightestBackgroundColor", Color.FromRgb(0xB2, 0xB2, 0xB2)) : disabled;
-        Color handleLine = IsEnabled ? GetColor("GreyHighlightColor", Color.FromRgb(0x7A, 0x80, 0x84)) : disabled;
+        Color background = GetColor("Color_Background", Color.FromRgb(0x3C, 0x3F, 0x41));
+        Color lightBorder = GetColor("Color_Border", Color.FromRgb(0x51, 0x51, 0x51));
+        Color disabled = GetColor("Color_Background_Disabled", Color.FromRgb(0x52, 0x52, 0x52));
+        Color curveColor = IsEnabled ? GetColor("Color_Border_High", Color.FromRgb(0xB2, 0xB2, 0xB2)) : disabled;
+        Color handleLine = IsEnabled ? GetColor("Color_Text_Muted", Color.FromRgb(0x7A, 0x80, 0x84)) : disabled;
 
         var backgroundBrush = new SolidColorBrush(background);
         backgroundBrush.Freeze();
