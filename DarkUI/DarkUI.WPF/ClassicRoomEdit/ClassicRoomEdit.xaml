@@ -3,13 +3,12 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
 	<!--
-		Aggregator for the WinRoomEdit-style skin. Pulls in the classic color palette
-		plus the chunky 90s control templates (implicit styles override the modern
-		Generic.xaml ones for any merged scope).
+		Aggregator for the WinRoomEdit-style skin: the chunky 90s control templates
+		(implicit styles override the modern Generic.xaml ones for any merged scope).
+		The classic palette is built in code by ThemeDictionaryBuilder; ClassicColors.xaml
+		is only the parity reference of that dictionary.
 	-->
 	<ResourceDictionary.MergedDictionaries>
-		<ResourceDictionary Source="/DarkUI.WPF;component/ClassicRoomEdit/ClassicColors.xaml" />
-
 		<ResourceDictionary Source="/DarkUI.WPF;component/ClassicRoomEdit/Button.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/ClassicRoomEdit/CheckBox.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/ClassicRoomEdit/ColorPickerButton.xaml" />

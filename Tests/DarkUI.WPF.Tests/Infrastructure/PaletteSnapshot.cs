@@ -1,32 +1,74 @@
 using System.Collections;
 using System.Globalization;
+using System.IO;
 using System.Reflection;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// Reads the palette of the active theme into text: every colour, opacity, flag and brush that the theme dictionaries define, and the
-/// resource key that each brush reads its colour from.
+/// Reads the palette of the active theme into text: every colour, opacity, flag and brush that <see cref="ThemeManager"/> applied, for the
+/// keys of the committed snapshot, and the resource key that each brush reads its colour from.
 /// </summary>
+/// <remarks>
+/// The code-built dictionary has more keys than the snapshot (the tokens) and its frozen brushes hold no binding, so the snapshot decides
+/// which keys are read and which colour key a brush is said to read; the values are always those of the applied dictionary. A new key is
+/// therefore not picked up by regenerating the golden: it needs its own test.
+/// </remarks>
 internal static class PaletteSnapshot
 {
     private static readonly PropertyInfo? s_resourceKey = Type.GetType("System.Windows.ResourceReferenceExpression, PresentationFramework")
         ?.GetProperty("ResourceKey", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
 
     /// <summary>
-    /// Reads the theme dictionaries that <see cref="ThemeManager.Apply(Theme)"/> merged after the DarkUI styles. Run it on the dispatcher
-    /// thread of <see cref="DarkUiTestHost"/>.
+    /// Reads the theme dictionaries that <see cref="ThemeManager.Apply(Theme)"/> merged after the DarkUI styles, for the keys that the
+    /// committed snapshot holds for the active theme. Run it on the dispatcher thread of <see cref="DarkUiTestHost"/>.
     /// </summary>
     /// <returns>The lines of the palette by key, such as <c>Color_Text</c> to <c>#FFDCDCDC</c>.</returns>
     public static SortedDictionary<string, string> Capture()
+    {
+        var applied = CaptureApplied();
+        var lines = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
+        foreach ((string key, string expected) in ReadSnapshot(Defaults.CurrentTheme))
+        {
+            if (!applied.TryGetValue(key, out string? line))
+                continue;
+
+            // A frozen brush holds no binding: the snapshot names the colour key that the brush stood for.
+            const string Arrow = "brush <- ";
+
+            if (line.StartsWith("brush #", StringComparison.Ordinal) && expected.StartsWith(Arrow, StringComparison.Ordinal))
+                line = Arrow + expected[Arrow.Length..].Split(' ')[0] + " " + line["brush ".Length..];
+
+            lines[key] = line;
+        }
+
+        return lines;
+    }
+
+    /// <summary>Reads every entry that <see cref="ThemeManager.Apply(Theme)"/> merged after the DarkUI styles, whatever the snapshot holds.</summary>
+    public static SortedDictionary<string, string> CaptureApplied()
     {
         var lines = new SortedDictionary<string, string>(StringComparer.Ordinal);
 
         // The first merged dictionary is Generic.xaml, which holds the styles. Everything after it is a palette of the active theme.
         foreach (ResourceDictionary palette in Application.Current.Resources.MergedDictionaries.Skip(1))
             Collect(palette, lines);
+
+        return lines;
+    }
+
+    /// <summary>Reads the committed snapshot of a theme: its keys and lines.</summary>
+    public static SortedDictionary<string, string> ReadSnapshot(Theme theme)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Goldens, "palette-values.json")));
+        var lines = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var property in document.RootElement.GetProperty(theme.ToString()).EnumerateObject())
+            lines[property.Name] = property.Value.GetString() ?? string.Empty;
 
         return lines;
     }

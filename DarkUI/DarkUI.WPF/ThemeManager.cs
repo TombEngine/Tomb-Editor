@@ -1,15 +1,17 @@
-using DarkUI.WPF.Dictionaries;
+using DarkUI.WPF.Theming;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 
 namespace DarkUI.WPF;
 
 /// <summary>
 /// Swaps the active theme <see cref="ResourceDictionary"/> set in
-/// <see cref="Application.Current"/>.Resources at runtime. Control templates
-/// reference brushes via <c>DynamicResource</c>, so every control re-resolves
-/// the new palette without a reload.
+/// <see cref="Application.Current"/>.Resources at runtime. The palette is built in code
+/// by <see cref="ThemeDictionaryBuilder"/> and replaces the previous one in a single step.
+/// Control templates reference brushes via <c>DynamicResource</c>, so every control
+/// re-resolves the new palette without a reload.
 /// </summary>
 public static class ThemeManager
 {
@@ -22,15 +24,26 @@ public static class ThemeManager
         var app = Application.Current
             ?? throw new InvalidOperationException("ThemeManager.Apply requires Application.Current. Call after WPFInitializer.InitializeWPF().");
 
-        foreach (var dict in _current)
-            app.Resources.MergedDictionaries.Remove(dict);
-        _current.Clear();
+        var next = Load(theme).ToList();
+        var merged = app.Resources.MergedDictionaries;
 
-        foreach (var dict in Load(theme))
+        if (next.Count == _current.Count && _current.All(merged.Contains))
         {
-            app.Resources.MergedDictionaries.Add(dict);
-            _current.Add(dict);
+            // One replace per dictionary keeps the position of the palette and invalidates the resources once.
+            for (int i = 0; i < next.Count; i++)
+                merged[merged.IndexOf(_current[i])] = next[i];
         }
+        else
+        {
+            foreach (var dict in _current)
+                merged.Remove(dict);
+
+            foreach (var dict in next)
+                merged.Add(dict);
+        }
+
+        _current.Clear();
+        _current.AddRange(next);
 
         Defaults.CurrentTheme = theme;
         ThemeChanged?.Invoke(theme);
@@ -38,26 +51,14 @@ public static class ThemeManager
 
     private static IEnumerable<ResourceDictionary> Load(Theme theme)
     {
-        switch (theme)
-        {
-            case Theme.Dark:
-                // DarkColors has codebehind that mirrors legacy palette colors
-                // when the user changed brightness in the shared options.
-                yield return new DarkColors();
-                break;
-            case Theme.Black:
-                yield return new ResourceDictionary { Source = Pack("Dictionaries/BlackColors.xaml") };
-                break;
-            case Theme.Light:
-                yield return new ResourceDictionary { Source = Pack("Dictionaries/LightColors.xaml") };
-                break;
-            case Theme.WinRoomEdit:
-                // Single aggregator that pulls in ClassicColors + classic control templates.
-                yield return new ResourceDictionary { Source = Pack("ClassicRoomEdit/ClassicRoomEdit.xaml") };
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(theme), theme, null);
-        }
+        if (!Enum.IsDefined(theme))
+            throw new ArgumentOutOfRangeException(nameof(theme), theme, null);
+
+        yield return ThemeDictionaryBuilder.Build(theme);
+
+        // The classic skin adds its control templates on top of the palette (implicit styles override the modern Generic.xaml ones).
+        if (theme == Theme.WinRoomEdit)
+            yield return new ResourceDictionary { Source = Pack("ClassicRoomEdit/ClassicRoomEdit.xaml") };
     }
 
     private static Uri Pack(string relativePath)

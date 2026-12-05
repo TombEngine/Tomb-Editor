@@ -3,6 +3,8 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
+	<!--  Parity reference only: ThemeManager no longer merges this palette (the theme dictionary is built in code by ThemeDictionaryBuilder from darkui-tokens.json). Delete it after R3d.  -->
+
 	<!--  Base Colors  -->
 	<Color x:Key="Color_Text">Black</Color>
 	<Color x:Key="Color_Text_Highlight">#0050C0</Color>

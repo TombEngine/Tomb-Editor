@@ -3,6 +3,7 @@ using System.Windows;
 
 namespace DarkUI.WPF.Dictionaries;
 
+// Parity reference only: ThemeManager no longer merges this dictionary (see DarkBrightness for the port of the brightness logic). Delete it after R3d.
 public partial class DarkColors : ResourceDictionary
 {
     public DarkColors()

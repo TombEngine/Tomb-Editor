@@ -5,6 +5,8 @@
 	xmlns:reskeys="clr-namespace:AvalonDock.Themes.VS2013.Themes;assembly=AvalonDock.Themes.VS2013"
 	xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
+	<!--  Parity reference only: ThemeManager no longer merges this palette (the theme dictionary is built in code by ThemeDictionaryBuilder from darkui-tokens.json). Delete it after R3d.  -->
+
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/AvalonDock.Themes.VS2013;component/Themes/Menu/DarkBrushs.xaml" />
 	</ResourceDictionary.MergedDictionaries>

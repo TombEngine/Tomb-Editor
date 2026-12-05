@@ -43,6 +43,8 @@ public class PaletteValueSnapshotTests
 
                     if (!palette.TryGetValue(source, out string? colour) || !colour.StartsWith("color ", StringComparison.Ordinal))
                         failures.Add($"{theme}: {key} reads {source}, which the palette does not define as a colour.");
+                    else if (!string.Equals(colour["color ".Length..], line["brush <- ".Length..].Split(' ')[1], StringComparison.Ordinal))
+                        failures.Add($"{theme}: {key} is {line}, but {source} is {colour}.");
                 }
             });
         }
