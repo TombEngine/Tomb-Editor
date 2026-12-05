@@ -60,24 +60,24 @@
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabSelectedActiveText}" Color="{DynamicResource Color_Text_OnHighlight}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabSelectedInactiveText}" Color="{DynamicResource Color_Text}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBackground}" Color="{DynamicResource Color_Overlay_Hover}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBorder}" Color="{DynamicResource Color_Overlay_Hover}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedBackground}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedBorder}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedBackground}" Color="{DynamicResource Color_Overlay_Pressed}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedBorder}" Color="{DynamicResource Color_Overlay_Pressed}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBackground}" Color="{DynamicResource Color_Overlay_Hover}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBorder}" Color="{DynamicResource Color_Overlay_Hover}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBackground}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBorder}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBackground}" Color="{DynamicResource Color_Overlay_Pressed}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBorder}" Color="{DynamicResource Color_Overlay_Pressed}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBackground}" Color="{DynamicResource Color_Overlay_Hover}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBorder}" Color="{DynamicResource Color_Overlay_Hover}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBackground}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBorder}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBackground}" Color="{DynamicResource Color_Overlay_Pressed}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBorder}" Color="{DynamicResource Color_Overlay_Pressed}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedGlyph}" Color="{DynamicResource Color_Text}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredGlyph}" Color="{DynamicResource Color_Text}" />
 
@@ -94,7 +94,7 @@
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.NavigatorWindowSelectedText}" Color="{DynamicResource Color_Text_OnHighlight}" />
 
     <!--  Drag preview.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.PreviewBoxBackgroundBrushKey}" Color="{DynamicResource Color_Selection}" Opacity="0.3" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.PreviewBoxBackgroundBrushKey}" Color="{DynamicResource Color_Overlay_Drop}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.PreviewBoxBorderBrushKey}" Color="{DynamicResource Color_Selection}" />
 
     <!--  Tool window captions.  -->
@@ -102,15 +102,15 @@
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionActiveGrip}" Color="Transparent" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionActiveText}" Color="{DynamicResource Color_Text}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBackground}" Color="{DynamicResource Color_Overlay_Hover}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBorder}" Color="{DynamicResource Color_Overlay_Hover}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedBackground}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedBorder}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedBackground}" Color="{DynamicResource Color_Overlay_Pressed}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedBorder}" Color="{DynamicResource Color_Overlay_Pressed}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedGlyph}" Color="{DynamicResource Color_Text_OnHighlight}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveGlyph}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBackground}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBorder}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBackground}" Color="{DynamicResource Color_Overlay_Hover}" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBorder}" Color="{DynamicResource Color_Overlay_Hover}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredGlyph}" Color="{DynamicResource Color_Text}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveBackground}" Color="{DynamicResource Color_Background_Alternative}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveGrip}" Color="Transparent" />
@@ -121,7 +121,7 @@
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabSelectedActiveText}" Color="{DynamicResource Color_Text}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabSelectedInactiveBackground}" Color="{DynamicResource Color_Background}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabSelectedInactiveText}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabUnselectedBackground}" Color="{DynamicResource Color_Tab_Unselected}" Opacity="0.12" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabUnselectedBackground}" Color="{DynamicResource Color_Dock_Tab_Background_Inactive}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabUnselectedHoveredBackground}" Color="{DynamicResource Color_Background_Low}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabUnselectedHoveredText}" Color="{DynamicResource Color_Text}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowTabUnselectedText}" Color="{DynamicResource Color_Text}" />
@@ -129,7 +129,7 @@
     <!--  Docking guides, drawn over the layout while dragging.  -->
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}" Color="{DynamicResource Color_Text}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonForegroundArrowBrushKey}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}" Color="{DynamicResource Color_Background_Low}" Opacity="0.7" />
+    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}" Color="{DynamicResource Color_Dock_Overlay_Compass}" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}" Color="{DynamicResource Color_Border_High}" />
 
     <Style x:Key="DropDownControlArea" TargetType="avalonDockControls:DropDownControlArea" />
@@ -159,15 +159,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid Background="Transparent">
-                        <Rectangle
-                            x:Name="hoverRect"
-                            Fill="{DynamicResource Brush_HoverHighlight}"
-                            Opacity="{DynamicResource Opacity_HoveredHighlight}"
-                            Visibility="Hidden" />
-                        <Rectangle
-                            x:Name="checkedRect"
-                            Fill="{DynamicResource Brush_CheckedHighlight}"
-                            Visibility="Hidden" />
+                        <Border
+                            x:Name="StateLayer"
+                            Background="{DynamicResource Brush_Overlay_Hover}"
+                            CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+                            Opacity="0" />
 
                         <Border Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -176,15 +172,18 @@
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
-                        </Trigger>
-
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="checkedRect" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
                         </Trigger>
 
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="checkedRect" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Dock_Button_Overlay_Checked}" />
+                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+                        </Trigger>
+
+                        <!--  A pressed tool button shows the checked look  -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Dock_Button_Overlay_Checked}" />
+                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -201,16 +200,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid Background="Transparent">
-                        <Rectangle
-                            x:Name="hoverRect"
-                            Fill="{DynamicResource Brush_HoverHighlight}"
-                            Opacity="{DynamicResource Opacity_HoveredHighlight}"
-                            Visibility="Hidden" />
-                        <Rectangle
-                            x:Name="pressRect"
-                            Fill="{DynamicResource Brush_PressHighlight}"
-                            Opacity="{DynamicResource Opacity_PressedHighlight}"
-                            Visibility="Hidden" />
+                        <Border
+                            x:Name="StateLayer"
+                            Background="{DynamicResource Brush_Overlay_Hover}"
+                            CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+                            Opacity="0" />
 
                         <Border Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -219,11 +213,12 @@
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
                         </Trigger>
 
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Overlay_Pressed}" />
+                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
