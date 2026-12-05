@@ -1,7 +1,8 @@
 ﻿<ResourceDictionary
 	x:Class="DarkUI.WPF.Styles.DataGrid"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -257,11 +258,17 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type DataGridRow}">
-					<Border
-						x:Name="border"
+					<!--
+						One element draws the row background (alternation, selection through the visual states), the hover fill and, above the content, the outline. The row has no focus visual: its cells
+						show the keyboard focus.
+					-->
+					<controls:ControlChrome
+						x:Name="Chrome"
 						Background="{TemplateBinding Background}"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<SelectiveScrollingGrid>
@@ -284,7 +291,7 @@
 
 								<VisualState x:Name="Normal_AlternatingRow">
 									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="Background">
+										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
 											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Background_Alternative}" />
 										</ObjectAnimationUsingKeyFrames>
 									</Storyboard>
@@ -292,7 +299,7 @@
 
 								<VisualState x:Name="Normal_Selected">
 									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="Background">
+										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
 											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection}" />
 										</ObjectAnimationUsingKeyFrames>
 									</Storyboard>
@@ -300,7 +307,7 @@
 
 								<VisualState x:Name="Normal_Editing">
 									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="Background">
+										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
 											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection_LostFocus}" />
 										</ObjectAnimationUsingKeyFrames>
 									</Storyboard>
@@ -308,7 +315,7 @@
 
 								<VisualState x:Name="Unfocused_Selected">
 									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="Background">
+										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
 											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection_LostFocus}" />
 										</ObjectAnimationUsingKeyFrames>
 									</Storyboard>
@@ -316,7 +323,7 @@
 
 								<VisualState x:Name="MouseOver_Selected">
 									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="Background">
+										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
 											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection}" />
 										</ObjectAnimationUsingKeyFrames>
 									</Storyboard>
@@ -324,15 +331,36 @@
 
 								<VisualState x:Name="MouseOver_Unfocused_Selected">
 									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="Background">
+										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
 											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection_LostFocus}" />
 										</ObjectAnimationUsingKeyFrames>
 									</Storyboard>
 								</VisualState>
 							</VisualStateGroup>
 						</VisualStateManager.VisualStateGroups>
-					</Border>
-				</ControlTemplate>
+					</controls:ControlChrome>
+
+					<ControlTemplate.Triggers>
+						<!--  Hover fill: not on a selected row, which keeps its selection colour  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsMouseOver" Value="True" />
+								<Condition Property="IsSelected" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_List_Overlay_Hover}" />
+						</MultiTrigger>
+
+						<!--  Outlines, weakest first: hovered, then selected  -->
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+						</Trigger>
+
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+								</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
