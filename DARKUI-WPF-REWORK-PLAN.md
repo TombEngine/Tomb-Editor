@@ -1,6 +1,8 @@
 # DarkUI.WPF rework plan (VS Code themes, architecture)
 
-Written 2026-12-05 by Opus at `tomb-gate4` HEAD `74631b030`, branch `Nickelony/Toolkit-preview.50`.
+Written 2026-12-05 by Opus. Branch `Nickelony/DarkUI-rework` (worktree `tomb-gate4-rework`): it starts
+from `Nickelony/TombIDE-Rewrite` `ccb608351` (the newest WPF TombIDE) and merges
+`Nickelony/DarkUI-modernization` `549a38656`, which holds the old plan's phase 0 and phase 1 work.
 It builds on `DARKUI-WPF-MODERNIZATION-PLAN.md` (the "old plan", 2026-11-24). It does not replace it:
 the old plan keeps its findings (section 2), inventory (appendix A) and palette snapshot (appendix B).
 This file says what still holds, what changes, the target architecture, the phases, and the status.
@@ -11,9 +13,11 @@ This file says what still holds, what changes, the target architecture, the phas
 |---|---|
 | R0. Decisions and architecture (this file) | Done 2026-12-05 (Opus) |
 | R0b. Overlay inventory with composed Dark values | Done 2026-12-05 (Sonnet): see "Overlay inventory" below |
-| R1 to R10 | Not started. Next step: the Opus review of this file (see "Review"), then R1. |
+| R1. Guard tests | Done on `DarkUI-modernization` (old phase 0, commits `70a2269a5` to `abaff9ea3`), merged here. Still to do for this plan: relax the Dark A/B and pixel goldens to tolerance 1, and list the stacked-state differences as expected (both in R3). |
+| R2. Defect fixes | Mostly done on `DarkUI-modernization` (old phase 1, up to `36f67f3f7`): phantom keys, square flat controls, FlatControls states, the Command Center press overlay. Left: the `Menu.xaml` `Margin` bound to `BorderBrush` (6 sites). |
+| R3 to R10 | Not started. Next step: the Opus review of this file (see "Review"), then R3. |
 
-No code changed. Nothing is pushed.
+The merge, this plan and the inventory are the only changes. Nothing is pushed.
 
 ## Answers to the owner's questions
 
@@ -188,8 +192,8 @@ marked "checked" against the source. The rest is unverified input for R3.
 - A pressed ToggleButton shows the checked look. Keep it.
 - Defects for R2:
   - `Menu.xaml` binds `Margin` to `BorderBrush` (lines 204, 209, 278, 284, 336, 432; checked);
-  - `CommandCenterBox.xaml:73` uses `Brush_PressHighlight` as an opaque background, which is one of
-    the white or black block defects (checked).
+  - `CommandCenterBox.xaml:73` used `Brush_PressHighlight` as an opaque background. The inventory
+    ran on the older branch; `36f67f3f7` (merged here) already fixed it.
 - Palettes differ in ways the resolver must keep:
   - Light's overlays are Black, and its checked state uses `Color_Highlight`;
   - Black's `Color_Tab_Unselected` is White;
