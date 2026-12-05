@@ -46,10 +46,7 @@
 							IsItemsHost="True"
 							KeyboardNavigation.TabIndex="1">
 							<TabPanel.Margin>
-								<Thickness
-									Left="{x:Static local:Defaults.TinyThicknessWidth}"
-									Right="{x:Static local:Defaults.TinyThicknessWidth}"
-									Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+								<StaticResource ResourceKey="Metric_TinyThickness_LeftTopRight" />
 							</TabPanel.Margin>
 						</TabPanel>
 						<Border
@@ -81,10 +78,7 @@
 
 							<Setter TargetName="headerPanel" Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TinyThicknessWidth}"
-										Left="{x:Static local:Defaults.TinyThicknessWidth}"
-										Right="{x:Static local:Defaults.TinyThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_TinyThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</Trigger>
@@ -101,10 +95,7 @@
 
 							<Setter TargetName="headerPanel" Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TinyThicknessWidth}"
-										Left="{x:Static local:Defaults.TinyThicknessWidth}"
-										Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_TinyThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</Trigger>
@@ -121,10 +112,7 @@
 
 							<Setter TargetName="headerPanel" Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TinyThicknessWidth}"
-										Right="{x:Static local:Defaults.TinyThicknessWidth}"
-										Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_TinyThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</Trigger>
@@ -147,11 +135,7 @@
 		<!--  Thicknesses  -->
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness
-					Bottom="{x:Static local:Defaults.SmallThicknessWidth}"
-					Left="{x:Static local:Defaults.MediumThicknessWidth}"
-					Right="{x:Static local:Defaults.MediumThicknessWidth}"
-					Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_Padding_SmallByMedium" />
 			</Setter.Value>
 		</Setter>
 
@@ -192,18 +176,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -218,18 +196,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -244,18 +216,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -270,18 +236,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -296,18 +256,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -322,18 +276,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -348,18 +296,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -374,18 +316,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -401,18 +337,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -428,26 +358,17 @@
 
 							<Setter Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Left="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Top="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}" />
+									<StaticResource ResourceKey="Metric_TabControl_SelectedTabOffset_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTopBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -463,18 +384,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -490,26 +405,17 @@
 
 							<Setter Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Left="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Right="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}" />
+									<StaticResource ResourceKey="Metric_TabControl_SelectedTabOffset_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Left="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -525,18 +431,12 @@
 
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -552,26 +452,17 @@
 
 							<Setter Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Right="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Top="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}" />
+									<StaticResource ResourceKey="Metric_TabControl_SelectedTabOffset_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="mainBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="innerBorder" Property="BorderThickness">
 								<Setter.Value>
-									<Thickness
-										Bottom="{x:Static local:Defaults.BorderThicknessWidth}"
-										Right="{x:Static local:Defaults.BorderThicknessWidth}"
-										Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_TopRightBottom" />
 								</Setter.Value>
 							</Setter>
 						</MultiDataTrigger>
@@ -614,10 +505,7 @@
 
 							<Setter Property="Margin">
 								<Setter.Value>
-									<Thickness
-										Left="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Right="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}"
-										Top="{x:Static local:Defaults.TabControl_SelectedTabMarginOffset}" />
+									<StaticResource ResourceKey="Metric_TabControl_SelectedTabOffset_LeftTopRight" />
 								</Setter.Value>
 							</Setter>
 							<Setter TargetName="mainBorder" Property="BorderThickness">
