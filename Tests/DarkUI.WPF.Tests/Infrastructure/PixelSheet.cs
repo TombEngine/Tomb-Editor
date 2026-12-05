@@ -181,6 +181,12 @@ internal sealed class PixelSheet
         element.Measure(size);
         element.Arrange(new Rect(size));
         element.UpdateLayout();
+
+        ElementKit.Settle();
+
+        element.Measure(size);
+        element.Arrange(new Rect(size));
+        element.UpdateLayout();
     }
 
     private static void Layout(FrameworkElement surface)
@@ -190,6 +196,12 @@ internal sealed class PixelSheet
         surface.Measure(size);
         surface.Arrange(new Rect(size));
         surface.UpdateLayout();
+        surface.Measure(size);
+        surface.Arrange(new Rect(size));
+        surface.UpdateLayout();
+
+        ElementKit.Settle();
+
         surface.Measure(size);
         surface.Arrange(new Rect(size));
         surface.UpdateLayout();

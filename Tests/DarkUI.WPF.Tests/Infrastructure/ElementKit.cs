@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace DarkUI.WPF.Tests.Infrastructure;
 
@@ -87,6 +88,15 @@ internal static class ElementKit
     /// <summary>Finds a part of the template by its name.</summary>
     public static FrameworkElement? FindPart(FrameworkElement root, string name)
         => Descendants(root).OfType<FrameworkElement>().FirstOrDefault(element => string.Equals(element.Name, name, StringComparison.Ordinal));
+
+    /// <summary>Runs the dispatcher down to <see cref="DispatcherPriority.ApplicationIdle"/>, so that triggers and bindings settle as in a real window.</summary>
+    public static void Settle()
+    {
+        var frame = new DispatcherFrame();
+
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => frame.Continue = false);
+        Dispatcher.PushFrame(frame);
+    }
 
     /// <summary>Forces a state on an element. The element is not shown, so no real input can change it again.</summary>
     public static void ForceState(FrameworkElement element, PrimitiveState state)

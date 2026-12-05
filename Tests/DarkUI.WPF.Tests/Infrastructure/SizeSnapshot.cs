@@ -57,6 +57,12 @@ internal static class SizeSnapshot
         element.Measure(slot);
         element.Arrange(new Rect(slot));
         element.UpdateLayout();
+
+        ElementKit.Settle();
+
+        element.Measure(slot);
+        element.Arrange(new Rect(slot));
+        element.UpdateLayout();
     }
 
     private static Size MeasureDesired(Primitive primitive, ContentKind content)
