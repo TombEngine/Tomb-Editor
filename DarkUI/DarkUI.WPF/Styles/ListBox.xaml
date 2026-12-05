@@ -1,6 +1,7 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -89,38 +90,25 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ListBoxItem}">
-					<!--  Layers, bottom to top: background (selection, alternation), state layer, outline, content  -->
-					<Border
-						x:Name="border"
+					<!--
+						One element draws the background (selection, alternation), the hover fill and, above the content, the outline. The item has no focus visual, so the outline
+						is its keyboard focus signal; it is transparent on the built-in themes, and the VS Code themes colour it through list.focusOutline.
+					-->
+					<controls:ControlChrome
+						x:Name="Chrome"
+						Padding="{TemplateBinding Padding}"
 						Background="{TemplateBinding Background}"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
 						CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<Grid>
-							<Border
-								x:Name="StateLayer"
-								Background="{DynamicResource Brush_List_Overlay_Hover}"
-								CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
-								Opacity="0" />
-
-							<!--  Outline slot: transparent at rest and on the built-in themes; the high-contrast themes outline the hovered, focused and selected item  -->
-							<Border
-								x:Name="Outline"
-								BorderBrush="Transparent"
-								BorderThickness="{StaticResource Metric_OutlineThickness}"
-								CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
-								IsHitTestVisible="False" />
-
-							<Border Padding="{TemplateBinding Padding}">
-								<ContentPresenter
-									x:Name="contentPresenter"
-									HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-									VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-							</Border>
-						</Grid>
-					</Border>
+						<ContentPresenter
+							x:Name="contentPresenter"
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
@@ -128,7 +116,7 @@
 						</Trigger>
 
 						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
 						</Trigger>
 
 						<MultiTrigger>
@@ -137,7 +125,7 @@
 								<Condition Property="IsSelected" Value="True" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection}" />
 						</MultiTrigger>
 
 						<MultiTrigger>
@@ -146,30 +134,30 @@
 								<Condition Property="IsSelected" Value="True" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
 						</MultiTrigger>
 
-						<!--  Hover tint: not on a selected item, which keeps its selection colour  -->
+						<!--  Hover fill: not on a selected item, which keeps its selection colour  -->
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
 								<Condition Property="IsMouseOver" Value="True" />
 								<Condition Property="IsSelected" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_List_Overlay_Hover}" />
 						</MultiTrigger>
 
-						<!--  Outlines, weakest first: hovered, then focused or selected  -->
+						<!--  Outlines, weakest first: hovered, then keyboard focused, then selected  -->
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="Outline" Property="BorderBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 						</Trigger>
 
 						<Trigger Property="IsKeyboardFocused" Value="True">
-							<Setter TargetName="Outline" Property="BorderBrush" Value="{DynamicResource Brush_Outline_Active}" />
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Focus}" />
 						</Trigger>
 
 						<Trigger Property="IsSelected" Value="True">
-							<Setter TargetName="Outline" Property="BorderBrush" Value="{DynamicResource Brush_Outline_Active}" />
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>

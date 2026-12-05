@@ -87,7 +87,7 @@ public class OverlayUseTests
     [TestMethod]
     public void NoDarkUiTemplate_ReadsTheRetiredOverlayKeys()
     {
-        // A hover, press or checked overlay of DarkUI.WPF is a state layer (a Border named StateLayer, at Opacity 0 at rest) whose brush carries the
+        // A hover, press or checked overlay of DarkUI.WPF is a state layer (a Border named StateLayer at Opacity 0 at rest, or the OverlayBrush of a ControlChrome) whose brush carries the
         // alpha. The Brush_*Highlight brushes and the Opacity_*Highlight numbers are not read by any style, template or code of DarkUI.WPF any more.
         var problems = new List<string>();
 
@@ -103,11 +103,11 @@ public class OverlayUseTests
     [TestMethod]
     public void TheScan_SeesTheStateLayersOfDarkUi_AndTellsTheMisuseFromTheOverlays()
     {
-        // The DarkUI templates draw their overlays as state layers. The scan has to see them, or the test above would pass by finding nothing.
+        // The DarkUI templates draw their overlays as state layers: a Border named StateLayer, or the OverlayBrush of a ControlChrome (the migrated templates). The scan has to see them, or the test above would pass by finding nothing.
         int layers = 0;
 
         foreach (SourceFile file in SourceScanner.FilesBelow("DarkUI/DarkUI.WPF/Styles").Where(static file => file.IsXaml))
-            layers += Parse(file).DescendantsAndSelf().Count(static element => element.Attributes().Any(static attribute => attribute.Name.LocalName == "Name" && attribute.Value == "StateLayer"));
+            layers += Parse(file).DescendantsAndSelf().Count(static element => element.Name.LocalName == "ControlChrome" || element.Attributes().Any(static attribute => attribute.Name.LocalName == "Name" && attribute.Value == "StateLayer"));
 
         Assert.IsTrue(layers >= 14, $"The scan sees {layers} state layers in the DarkUI styles; there are at least 14.");
         Assert.IsTrue(s_retiredReference.IsMatch("Fill=\"{DynamicResource Brush_CheckedHighlight}\" Opacity=\"{DynamicResource Opacity_CheckedHighlight}\""));

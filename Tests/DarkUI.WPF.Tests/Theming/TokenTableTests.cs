@@ -18,7 +18,7 @@ public class TokenTableTests
     {
         var table = TokenTable.Instance;
 
-        Assert.AreEqual(80, table.Tokens.Count);
+        Assert.AreEqual(81, table.Tokens.Count);
         Assert.AreEqual(116, table.Aliases.Count);
         Assert.AreEqual(5, table.LegacyTokens.Count);
     }

@@ -1,31 +1,32 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Tests.Infrastructure;
 
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state layer and the outline slot of the ListBoxItem template (rework plan, "R6 template pattern"): the hover tint is new, and it is
-/// suppressed on a selected item (review 1, S7); the outline is transparent until a theme defines the outline tokens.
+/// The state fill and the outline of the ListBoxItem template (rework plan, "R6 template pattern"): the hover fill is new, and it is
+/// suppressed on a selected item (review 1, S7); the outline is transparent until a theme defines the outline tokens, and the keyboard
+/// focused item takes the list focus outline (review 2, S2).
 /// </summary>
 [TestClass]
 public class ListBoxItemStateTests
 {
     [TestMethod]
-    public void Hover_ShowsTheStateLayer_OnAnUnselectedItem()
+    public void Hover_ShowsTheStateFill_OnAnUnselectedItem()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
-            (ListBoxItem item, FrameworkElement layer) = Build(selected: false);
+            (ListBoxItem item, ControlChrome chrome) = Build(selected: false);
 
-            Assert.AreEqual(0.0, layer.Opacity, "at rest");
+            Assert.IsNull(chrome.OverlayBrush, "at rest");
 
             ElementKit.ForceState(item, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(1.0, layer.Opacity, "hovered");
-            Assert.AreEqual(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)((Border)layer).Background).Color);
+            Assert.AreEqual(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color);
         });
     }
 
@@ -34,12 +35,12 @@ public class ListBoxItemStateTests
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
-            (ListBoxItem item, FrameworkElement layer) = Build(selected: true);
+            (ListBoxItem item, ControlChrome chrome) = Build(selected: true);
 
             ElementKit.ForceState(item, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(0.0, layer.Opacity);
+            Assert.IsNull(chrome.OverlayBrush);
         });
     }
 
@@ -48,34 +49,38 @@ public class ListBoxItemStateTests
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
-            var hover = new SolidColorBrush(Colors.Yellow);
-            var active = new SolidColorBrush(Colors.Orange);
             var resources = Application.Current.Resources;
+            string[] keys = ["Brush_Outline_Hover", "Brush_Outline_Focus", "Brush_Outline_Active"];
 
-            resources["Brush_Outline_Hover"] = hover;
-            resources["Brush_Outline_Active"] = active;
+            resources[keys[0]] = new SolidColorBrush(Colors.Yellow);
+            resources[keys[1]] = new SolidColorBrush(Colors.Cyan);
+            resources[keys[2]] = new SolidColorBrush(Colors.Orange);
 
             try
             {
-                (ListBoxItem item, FrameworkElement _) = Build(selected: false);
-                var outline = (Border)ElementKit.FindPart(item, "Outline")!;
+                (ListBoxItem item, ControlChrome chrome) = Build(selected: false);
 
-                Assert.AreEqual(Colors.Transparent, ((SolidColorBrush)outline.BorderBrush).Color, "at rest");
+                Assert.IsNull(chrome.OutlineBrush, "at rest");
 
                 ElementKit.ForceState(item, PrimitiveState.Hover);
                 ElementKit.Settle();
 
-                Assert.AreEqual(Colors.Yellow, ((SolidColorBrush)outline.BorderBrush).Color, "hovered");
+                Assert.AreEqual(Colors.Yellow, ((SolidColorBrush)chrome.OutlineBrush!).Color, "hovered");
+
+                ElementKit.ForceState(item, PrimitiveState.Focused);
+                ElementKit.Settle();
+
+                Assert.AreEqual(Colors.Cyan, ((SolidColorBrush)chrome.OutlineBrush!).Color, "keyboard focused wins over hovered");
 
                 item.IsSelected = true;
                 ElementKit.Settle();
 
-                Assert.AreEqual(Colors.Orange, ((SolidColorBrush)outline.BorderBrush).Color, "selected wins over hovered");
+                Assert.AreEqual(Colors.Orange, ((SolidColorBrush)chrome.OutlineBrush!).Color, "selected wins over focused");
             }
             finally
             {
-                resources.Remove("Brush_Outline_Hover");
-                resources.Remove("Brush_Outline_Active");
+                foreach (string key in keys)
+                    resources.Remove(key);
             }
         });
     }
@@ -87,15 +92,18 @@ public class ListBoxItemStateTests
         {
             DarkUiTestHost.WithTheme(theme, () =>
             {
-                (ListBoxItem item, FrameworkElement _) = Build(selected: true);
-                var outline = (Border)ElementKit.FindPart(item, "Outline")!;
+                (ListBoxItem item, ControlChrome chrome) = Build(selected: true);
 
-                Assert.AreEqual(0, ((SolidColorBrush)outline.BorderBrush).Color.A, theme.ToString());
+                ElementKit.ForceState(item, PrimitiveState.Hover);
+                ElementKit.ForceState(item, PrimitiveState.Focused);
+                ElementKit.Settle();
+
+                Assert.AreEqual(0, ((SolidColorBrush)chrome.OutlineBrush!).Color.A, theme.ToString());
             });
         }
     }
 
-    private static (ListBoxItem Item, FrameworkElement Layer) Build(bool selected)
+    private static (ListBoxItem Item, ControlChrome Chrome) Build(bool selected)
     {
         var list = new ListBox { Width = 120, Height = 60 };
         var first = new ListBoxItem { Content = ElementKit.CreateContent(ContentKind.Rectangle) };
@@ -115,6 +123,6 @@ public class ListBoxItemStateTests
 
         ListBoxItem item = ElementKit.FindFirst<ListBoxItem>(list)!;
 
-        return (item, ElementKit.FindPart(item, "StateLayer")!);
+        return (item, (ControlChrome)ElementKit.FindPart(item, "Chrome")!);
     }
 }

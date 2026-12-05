@@ -5,7 +5,7 @@ machine-readable source is `DarkUI/DarkUI.WPF/Theming/darkui-tokens.json`; the t
 it. Nothing else changed: no template, palette, test or project file. The JSON is not yet in the csproj; R3c
 decides how the code reads it (see the open questions).
 
-**Summary:** 80 tokens (23 surface, 21 overlay, 15 border, 17 text, 3 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
+**Summary:** 81 tokens (23 surface, 21 overlay, 15 border, 17 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
 
 ## Rules applied
 
@@ -155,6 +155,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Outline` | outline | - | `contrastBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 1 |
 | `Color_Outline_Active` | outline | - | `contrastActiveBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 0 |
+| `Color_Outline_Focus` | outline | - | `list.focusOutline` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 1 |
 | `Color_Outline_Hover` | outline | - | `toolbar.hoverOutline`, `menu.selectionBorder`, `menubar.selectionBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 0 |
 | `Color_Shadow` | shadow | - | `widget.shadow` | `transparent(#000000, 0.3)` | #4D000000 | #4D000000 | #4D000000 | #4D000000 | 7 |
 

@@ -1126,6 +1126,24 @@
       "notes": "High-contrast outline of the selected, checked or active item. Transparent on the built-in themes."
     },
     {
+      "name": "Color_Outline_Focus",
+      "kind": "outline",
+      "vscode": [
+        "list.focusOutline"
+      ],
+      "rule": "#00000000",
+      "values": {
+        "Dark": "#00000000",
+        "Light": "#00000000",
+        "Black": "#00000000",
+        "Classic": "#00000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml"
+      ],
+      "notes": "High-contrast and VS Code outline of the item that has the keyboard focus, for items without a focus visual of their own (list rows). Transparent on the built-in themes, which show no focus ring on a row today."
+    },
+    {
       "name": "Color_Outline_Hover",
       "kind": "outline",
       "vscode": [
