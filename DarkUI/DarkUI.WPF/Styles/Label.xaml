@@ -1,17 +1,17 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
 
 	<Style TargetType="{x:Type Label}">
 		<Setter Property="VerticalAlignment" Value="Center" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness
-					Bottom="{x:Static local:Defaults.TinyThicknessWidth}"
-					Right="{x:Static local:Defaults.TinyThicknessWidth}"
-					Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_TinyThickness_TopRightBottom" />
 			</Setter.Value>
 		</Setter>
 	</Style>
@@ -22,7 +22,7 @@
 		TargetType="{x:Type Label}">
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Left="{x:Static local:Defaults.SmallThicknessWidth}" Right="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_SmallThickness_LeftRight" />
 			</Setter.Value>
 		</Setter>
 	</Style>
