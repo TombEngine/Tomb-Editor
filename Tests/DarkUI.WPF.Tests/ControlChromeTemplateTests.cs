@@ -65,7 +65,7 @@ public partial class ControlChromeTemplateTests
             }
         }
 
-        Assert.IsTrue(templates >= 17, $"The scan sees {templates} ControlChrome templates, the TabItem included; Button, ListBoxItem, ToggleButton, TextBox, ColorPickerButton, the combo box toggle, NumericUpDown, its spinner, TreeViewItem and the four MenuItem templates and the menu scroll button are fourteen.");
+        Assert.IsTrue(templates >= 19, $"The scan sees {templates} ControlChrome templates; the migrated ones are Button, ListBoxItem, ToggleButton, TextBox, ColorPickerButton, the combo box toggle, NumericUpDown with its spinner, TreeViewItem, the four MenuItem templates with the menu scroll button, the three tab items and the two scroll thumbs, which are nineteen.");
         Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
     }
 

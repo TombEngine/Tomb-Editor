@@ -1,6 +1,7 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -97,23 +98,25 @@
 						Width="{TemplateBinding Width}"
 						Height="{TemplateBinding Height}"
 						Background="{TemplateBinding Background}">
-						<Rectangle
-							x:Name="rectangle"
+						<!--  The thumb is one element: its colour is the background and its hover and drag colours are the state fill  -->
+						<controls:ControlChrome
+							x:Name="Chrome"
 							Margin="{TemplateBinding Padding}"
-							Fill="{DynamicResource Brush_Border}" />
+							Background="{DynamicResource Brush_Border}"
+							CornerRadius="{StaticResource Metric_CornerRadius_ScrollThumb}" />
 					</Border>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="rectangle" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="Chrome" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="rectangle" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_ScrollBar_Thumb_Overlay_Hover}" />
 						</Trigger>
 
 						<Trigger Property="IsDragging" Value="True">
-							<Setter TargetName="rectangle" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_ScrollBar_Thumb_Overlay_Pressed}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -136,23 +139,25 @@
 						Width="{TemplateBinding Width}"
 						Height="{TemplateBinding Height}"
 						Background="{TemplateBinding Background}">
-						<Rectangle
-							x:Name="rectangle"
+						<!--  The thumb is one element: its colour is the background and its hover and drag colours are the state fill  -->
+						<controls:ControlChrome
+							x:Name="Chrome"
 							Margin="{TemplateBinding Padding}"
-							Fill="{DynamicResource Brush_Border}" />
+							Background="{DynamicResource Brush_Border}"
+							CornerRadius="{StaticResource Metric_CornerRadius_ScrollThumb}" />
 					</Border>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="rectangle" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="Chrome" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="rectangle" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_ScrollBar_Thumb_Overlay_Hover}" />
 						</Trigger>
 
 						<Trigger Property="IsDragging" Value="True">
-							<Setter TargetName="rectangle" Property="Fill" Value="{DynamicResource Brush_Border_High}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_ScrollBar_Thumb_Overlay_Pressed}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
