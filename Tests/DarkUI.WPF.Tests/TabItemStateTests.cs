@@ -13,12 +13,14 @@ namespace DarkUI.WPF.Tests;
 [TestClass]
 public class TabItemStateTests
 {
-    [TestMethod]
-    public void Hover_ShowsTheTabOverlay_OnAnUnselectedTab_AndNotOnTheSelectedOne()
+    [DataTestMethod]
+    [DataRow(null)]
+    [DataRow("SidebarTabControlStyle")]
+    public void Hover_ShowsTheTabOverlay_OnAnUnselectedTab_AndNotOnTheSelectedOne(string? styleKey)
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
-            ControlChrome[] chromes = Build(styleKey: null);
+            ControlChrome[] chromes = Build(styleKey);
 
             Assert.IsNull(chromes[1].OverlayBrush, "at rest");
 
