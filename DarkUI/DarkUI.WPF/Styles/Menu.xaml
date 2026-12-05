@@ -201,15 +201,10 @@
 			Background="{TemplateBinding Background}">
 			<Grid>
 				<Border
-					x:Name="hoverIndicatingBorder"
-					Background="{DynamicResource Brush_HoverHighlight}"
-					Opacity="{DynamicResource Opacity_HoveredHighlight}"
-					Visibility="Hidden" />
-				<Border
-					x:Name="pressIndicatingBorder"
-					Background="{DynamicResource Brush_PressHighlight}"
-					Opacity="{DynamicResource Opacity_PressedHighlight}"
-					Visibility="Hidden" />
+					x:Name="StateLayer"
+					Background="{DynamicResource Brush_MenuBar_Overlay_Hover}"
+					CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+					Opacity="0" />
 				<ContentPresenter
 					ContentSource="Header"
 					RecognizesAccessKey="True"
@@ -248,11 +243,12 @@
 			</Trigger>
 
 			<Trigger Property="IsHighlighted" Value="True">
-				<Setter TargetName="hoverIndicatingBorder" Property="Visibility" Value="Visible" />
+				<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 			</Trigger>
 
 			<Trigger Property="IsSubmenuOpen" Value="True">
-				<Setter TargetName="pressIndicatingBorder" Property="Visibility" Value="Visible" />
+				<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Overlay_Pressed}" />
+				<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
 			</Trigger>
 
@@ -270,15 +266,10 @@
 			Background="{TemplateBinding Background}">
 			<Grid>
 				<Border
-					x:Name="hoverIndicatingBorder"
-					Background="{DynamicResource Brush_HoverHighlight}"
-					Opacity="{DynamicResource Opacity_HoveredHighlight}"
-					Visibility="Hidden" />
-				<Border
-					x:Name="pressIndicatingBorder"
-					Background="{DynamicResource Brush_PressHighlight}"
-					Opacity="{DynamicResource Opacity_PressedHighlight}"
-					Visibility="Hidden" />
+					x:Name="StateLayer"
+					Background="{DynamicResource Brush_MenuBar_Overlay_Hover}"
+					CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+					Opacity="0" />
 				<ContentPresenter
 					ContentSource="Header"
 					RecognizesAccessKey="True"
@@ -296,11 +287,12 @@
 			</Trigger>
 
 			<Trigger Property="IsFocused" Value="True">
-				<Setter TargetName="hoverIndicatingBorder" Property="Visibility" Value="Visible" />
+				<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 			</Trigger>
 
 			<Trigger Property="IsPressed" Value="True">
-				<Setter TargetName="pressIndicatingBorder" Property="Visibility" Value="Visible" />
+				<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Overlay_Pressed}" />
+				<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
 			</Trigger>
 		</ControlTemplate.Triggers>
@@ -321,11 +313,11 @@
 				</Grid.ColumnDefinitions>
 
 				<Border
-					x:Name="hoverIndicatingBorder"
+					x:Name="StateLayer"
 					Grid.ColumnSpan="4"
-					Background="{DynamicResource Brush_HoverHighlight}"
-					Opacity="{DynamicResource Opacity_HoveredHighlight}"
-					Visibility="Hidden" />
+					Background="{DynamicResource Brush_Menu_Overlay_Hover}"
+					CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+					Opacity="0" />
 				<Border
 					x:Name="checkBorder"
 					Width="{StaticResource Metric_MenuItem_CheckBoxWidth}"
@@ -334,11 +326,11 @@
 					BorderThickness="{StaticResource Metric_BorderThickness}"
 					Visibility="Collapsed">
 					<Grid>
-						<Rectangle
+						<Border
 							x:Name="checkFill"
-							Fill="{DynamicResource Brush_CheckedHighlight}"
-							Opacity="{DynamicResource Opacity_CheckedHighlight}"
-							Visibility="Hidden" />
+							Background="{DynamicResource Brush_Overlay_Checked}"
+							CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+							Opacity="0" />
 						<Path
 							x:Name="checkMark"
 							Width="{StaticResource Metric_Path_MaxIconWidth}"
@@ -391,15 +383,24 @@
 			</Trigger>
 
 			<Trigger Property="IsChecked" Value="True">
-				<Setter TargetName="checkBorder" Property="BorderBrush" Value="{DynamicResource Brush_CheckedHighlight}" />
-				<Setter TargetName="checkFill" Property="Visibility" Value="Visible" />
+				<Setter TargetName="checkBorder" Property="BorderBrush" Value="{DynamicResource Brush_Button_Border_Checked}" />
+				<Setter TargetName="checkFill" Property="Opacity" Value="1" />
 				<Setter TargetName="checkMark" Property="Visibility" Value="Visible" />
 			</Trigger>
 
 			<Trigger Property="IsHighlighted" Value="True">
-				<Setter TargetName="hoverIndicatingBorder" Property="Visibility" Value="Visible" />
+				<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
 			</Trigger>
+
+			<MultiTrigger>
+				<MultiTrigger.Conditions>
+					<Condition Property="IsChecked" Value="True" />
+					<Condition Property="IsHighlighted" Value="True" />
+				</MultiTrigger.Conditions>
+
+				<Setter TargetName="checkFill" Property="Background" Value="{DynamicResource Brush_Overlay_CheckedHover}" />
+			</MultiTrigger>
 		</ControlTemplate.Triggers>
 	</ControlTemplate>
 
@@ -416,11 +417,11 @@
 				</Grid.ColumnDefinitions>
 
 				<Border
-					x:Name="hoverIndicatingBorder"
+					x:Name="StateLayer"
 					Grid.ColumnSpan="3"
-					Background="{DynamicResource Brush_HoverHighlight}"
-					Opacity="{DynamicResource Opacity_HoveredHighlight}"
-					Visibility="Hidden" />
+					Background="{DynamicResource Brush_Menu_Overlay_Hover}"
+					CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+					Opacity="0" />
 				<ContentPresenter
 					x:Name="icon"
 					ContentSource="Icon"
@@ -479,7 +480,7 @@
 			</Trigger>
 
 			<Trigger Property="IsHighlighted" Value="True">
-				<Setter TargetName="hoverIndicatingBorder" Property="Visibility" Value="Visible" />
+				<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
 			</Trigger>
 		</ControlTemplate.Triggers>
