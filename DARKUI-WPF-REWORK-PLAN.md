@@ -341,6 +341,42 @@ New R3 order:
    change.
 4. R3d: the templates move from the overlay `Rectangle`s to overlay tokens (tolerance 1, once).
 
+## Review 2 decisions (2026-12-05, the R6 template pattern)
+
+`DARKUI-WPF-REWORK-REVIEW-2.md` said "copy with changes". The planning session (Opus) accepted every
+finding. These decisions override "R6 template pattern" where the two differ:
+
+- **M1.** `BevelBorder` (and its successor) snaps its edge thicknesses to device pixels as `Border` does.
+  A pixel test at 1.5 scale guards this; the goldens are all rendered at 96 DPI and missed it.
+- **M2. One element instead of layers.** `ControlChrome`, a DarkUI.WPF control derived from (or
+  replacing) `BevelBorder`, draws in one `OnRender`:
+  - the background and the bevel (`BevelStyle`: None, Raised or Sunken, which replaces `IsInverted`
+    and the per-style edge-key overrides, review 2 S1);
+  - the state fill (`OverlayBrush`) clipped to the same rounded geometry as the background;
+  - the outline (`OutlineBrush`, `OutlineThickness`, `OutlineStyle` Solid, Dashed or Dotted, so high
+    contrast can tell hover, focus and selection apart as VS Code does), drawn above the content (S4)
+    and inside the bounds, so the outline never takes layout space.
+
+  A ListBoxItem goes back to about its old element count. An empty, unpadded element keeps its old
+  size.
+- **S3. The transition form is decided now.** `ControlChrome` owns any future state transition: when
+  `OverlayBrush` changes, it may cross-fade from the previous brush to the new one in its own render,
+  with a `TransitionDuration` of 0 today. Templates only set brushes from triggers; no
+  `VisualStateManager` storyboards are needed, and no shared brush is ever mutated.
+- **S2.** List item keyboard focus uses `list.focusOutline` (a token that maps to it) in every theme,
+  not only high contrast. Button drops its outline-on-focus trigger, because the focus visual already
+  draws that ring.
+- **S5.** Each focus visual style reads the radius token of its own family.
+- **S6.** New guard tests:
+  - one radius per template;
+  - an empty element's size is unchanged;
+  - the 1.5-scale DPI test;
+  - Button states;
+  - a theme switch while an element is hovered.
+- Classic: both deviations stay. `FlatLargeIconOnly` moves to `BevelStyle=None`. The leftover Classic
+  toolbar-button style waits for the R7 Classic pass.
+- Review 1 "Later" items 3 (one radius rule) and 4 (element cost) are met by `ControlChrome`.
+
 ## Phases
 
 Sizes: S is up to 1 agent-day, M is 2 to 4, L is 1 to 2 weeks. Sonnet does the work. Opus reviews
