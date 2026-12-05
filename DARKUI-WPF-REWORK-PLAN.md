@@ -29,7 +29,11 @@ This file says what still holds, what changes, the target architecture, the phas
   - `DesignTime.xaml` generation;
   - the resolver reads the kind only when it is passed explicitly.
 
-  Base theme per kind: Dark, Light, Black for `hc`, and Light for `hcLight`. |
+  Base theme per kind: Dark, Light, Black for `hc`, and Light for `hcLight`.
+
+  Preview renders of six themes (in the session notes folder, `previews/`) led to `44ac81912`: the default button's text now follows `button.foreground`.
+
+  Known gap for R6: in `hc` themes a selected list row shows no background, because VS Code uses an outline there (`contrastActiveBorder` and `list.focusOutline`). The outline tokens and the template slot (review S4) are needed. |
 | R5. Metrics | Done 2026-12-05 (Sonnet, `e9a9837ff` to `09ec815a6`); guard tests 52 of 52, no golden changed. No `{x:Static ...Defaults.*}` is left in DarkUI.WPF's XAML. `Dictionaries/Metrics.xaml` holds:
   - 86 `Metric_*` mirroring `Defaults`;
   - 37 composite Thickness metrics;
