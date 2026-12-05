@@ -19,12 +19,38 @@ public static class ThemeManager
 
     public static event Action<Theme>? ThemeChanged;
 
+    /// <summary>Applies a built-in theme: its palette comes from the embedded token table.</summary>
     public static void Apply(Theme theme)
+    {
+        var next = Load(theme).ToList();
+
+        Swap(next);
+
+        Defaults.CurrentTheme = theme;
+        ThemeChanged?.Invoke(theme);
+    }
+
+    /// <summary>
+    /// Applies a resolved theme. Its base built-in theme supplies the resources that no token reproduces and, for the classic skin, its control
+    /// templates.
+    /// </summary>
+    public static void Apply(ThemeDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+
+        var next = Load(definition).ToList();
+
+        Swap(next);
+
+        Defaults.CurrentTheme = definition.BaseTheme;
+        ThemeChanged?.Invoke(definition.BaseTheme);
+    }
+
+    private static void Swap(List<ResourceDictionary> next)
     {
         var app = Application.Current
             ?? throw new InvalidOperationException("ThemeManager.Apply requires Application.Current. Call after WPFInitializer.InitializeWPF().");
 
-        var next = Load(theme).ToList();
         var merged = app.Resources.MergedDictionaries;
 
         if (next.Count == _current.Count && _current.All(merged.Contains))
@@ -44,9 +70,6 @@ public static class ThemeManager
 
         _current.Clear();
         _current.AddRange(next);
-
-        Defaults.CurrentTheme = theme;
-        ThemeChanged?.Invoke(theme);
     }
 
     private static IEnumerable<ResourceDictionary> Load(Theme theme)
@@ -56,10 +79,21 @@ public static class ThemeManager
 
         yield return ThemeDictionaryBuilder.Build(theme);
 
-        // The classic skin adds its control templates on top of the palette (implicit styles override the modern Generic.xaml ones).
         if (theme == Theme.WinRoomEdit)
-            yield return new ResourceDictionary { Source = Pack("ClassicRoomEdit/ClassicRoomEdit.xaml") };
+            yield return LoadClassicTemplates();
     }
+
+    private static IEnumerable<ResourceDictionary> Load(ThemeDefinition definition)
+    {
+        yield return ThemeDictionaryBuilder.Build(definition);
+
+        if (definition.BaseTheme == Theme.WinRoomEdit)
+            yield return LoadClassicTemplates();
+    }
+
+    // The classic skin adds its control templates on top of the palette (implicit styles override the modern Generic.xaml ones).
+    private static ResourceDictionary LoadClassicTemplates()
+        => new() { Source = Pack("ClassicRoomEdit/ClassicRoomEdit.xaml") };
 
     private static Uri Pack(string relativePath)
         => new($"pack://application:,,,/DarkUI.WPF;component/{relativePath}", UriKind.Absolute);

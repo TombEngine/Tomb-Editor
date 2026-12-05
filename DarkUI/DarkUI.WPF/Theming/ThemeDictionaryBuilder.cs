@@ -32,19 +32,43 @@ public static class ThemeDictionaryBuilder
     /// <param name="applyBrightness">Whether the DarkUI brightness option moves the Dark colours; ignored on the other themes.</param>
     public static ResourceDictionary Build(Theme theme, TokenTable table, bool applyBrightness)
     {
-        var values = new Dictionary<string, Color>(StringComparer.Ordinal);
-
-        foreach (var token in table.Tokens)
-            values[token.Name] = token.Values[theme];
-
-        foreach (var token in table.LegacyTokens)
-            values[token.Name] = token.Values[theme];
-
+        var values = new Dictionary<string, Color>(ThemeDefinition.FromBuiltIn(theme, table).Colors, StringComparer.Ordinal);
         bool brightness = applyBrightness && theme == Theme.Dark;
 
         if (brightness)
             DarkBrightness.Apply(values, table);
 
+        return BuildDictionary(theme, values, table, brightness);
+    }
+
+    /// <summary>Builds the palette of a theme definition from the embedded token table.</summary>
+    public static ResourceDictionary Build(ThemeDefinition definition)
+        => Build(definition, TokenTable.Instance);
+
+    /// <summary>
+    /// Builds the palette of a theme definition: the colours of the definition, and the old keys, numbers and flags of its base built-in theme.
+    /// A token that the definition lacks takes the value of the base theme.
+    /// </summary>
+    /// <param name="definition">The definition.</param>
+    /// <param name="table">The tokens, aliases and compat entries.</param>
+    public static ResourceDictionary Build(ThemeDefinition definition, TokenTable table)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(table);
+
+        var values = new Dictionary<string, Color>(StringComparer.Ordinal);
+
+        foreach (var token in table.Tokens)
+            values[token.Name] = definition.Colors.TryGetValue(token.Name, out var color) ? color : token.Values[definition.BaseTheme];
+
+        foreach (var token in table.LegacyTokens)
+            values[token.Name] = definition.Colors.TryGetValue(token.Name, out var color) ? color : token.Values[definition.BaseTheme];
+
+        return BuildDictionary(definition.BaseTheme, values, table, false);
+    }
+
+    private static ResourceDictionary BuildDictionary(Theme theme, Dictionary<string, Color> values, TokenTable table, bool brightness)
+    {
         var dictionary = new ResourceDictionary();
         var brushes = new Dictionary<string, SolidColorBrush>(StringComparer.Ordinal);
 
