@@ -33,8 +33,11 @@ public class TabItemStateTests
         });
     }
 
-    [TestMethod]
-    public void Outline_FollowsTheOutlineTokens_WhenTheThemeDefinesThem()
+    [DataTestMethod]
+    [DataRow(null)]
+    [DataRow("SidebarTabControlStyle")]
+    [DataRow("EmbeddedTabControlStyle")]
+    public void Outline_FollowsTheOutlineTokens_WhenTheThemeDefinesThem(string? styleKey)
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
@@ -46,7 +49,7 @@ public class TabItemStateTests
 
             try
             {
-                ControlChrome[] chromes = Build(styleKey: null);
+                ControlChrome[] chromes = Build(styleKey);
 
                 Assert.IsNull(chromes[1].OutlineBrush, "at rest");
 
@@ -61,6 +64,20 @@ public class TabItemStateTests
                 foreach (string key in keys)
                     resources.Remove(key);
             }
+        });
+    }
+
+    [TestMethod]
+    public void TheEmbeddedTab_HasNoHoverFill_BecauseItWouldCutTheRuleOfTheStrip()
+    {
+        DarkUiTestHost.WithTheme(Theme.Dark, () =>
+        {
+            ControlChrome[] chromes = Build("EmbeddedTabControlStyle");
+
+            ElementKit.ForceState(Item(chromes[1]), PrimitiveState.Hover);
+            ElementKit.Settle();
+
+            Assert.IsNull(chromes[1].OverlayBrush);
         });
     }
 

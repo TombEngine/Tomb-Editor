@@ -1,6 +1,7 @@
 <ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -34,11 +35,17 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type TabItem}">
-					<Border
-						x:Name="border"
+					<!--
+						One element draws the tab background, its rule and, above the content, the outline. The item has no focus visual, so the outline is its keyboard focus signal. It has no hover fill: the tab spans
+						the rule row of the strip, and the opaque tab hover overlay would cut the rule under a hovered tab; the hover stays the text colour.
+					-->
+					<controls:ControlChrome
+						x:Name="Chrome"
 						Padding="{TemplateBinding Padding}"
 						Background="{TemplateBinding Background}"
 						BorderBrush="{DynamicResource Brush_Border_Low}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Tab}"
+						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<ContentPresenter
@@ -47,7 +54,7 @@
 							VerticalAlignment="Center"
 							ContentSource="Header"
 							RecognizesAccessKey="True" />
-					</Border>
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
@@ -59,8 +66,8 @@
 							<Setter Property="Panel.ZIndex" Value="1" />
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 							<Setter Property="Margin" Value="0,0,0,-1" />
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Low}" />
-							<Setter TargetName="border" Property="BorderThickness">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
 									<StaticResource ResourceKey="Metric_BorderThickness_LeftRight" />
 								</Setter.Value>
@@ -69,6 +76,19 @@
 
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+						</Trigger>
+
+						<!--  Outlines, weakest first: hovered, then keyboard focused, then selected  -->
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+						</Trigger>
+
+						<Trigger Property="IsKeyboardFocused" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Focus}" />
+						</Trigger>
+
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
 						</Trigger>
 
 						<!--  A strip at the bottom: the selected tab opens upward into the content, so it overlaps the rule above the strip.  -->
