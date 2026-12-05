@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Media;
+using AvalonDock.Themes.VS2013.Themes;
+
+namespace DarkUI.WPF.Theming;
+
+/// <summary>
+/// Builds the palette of a theme as one detached <see cref="ResourceDictionary"/>: a <c>Color_*</c> colour and a frozen <c>Brush_*</c> brush
+/// for every token, every old key as a second key on the same instance as its token, and the resources that no token reproduces. The
+/// dictionary is swapped in with one replace of a merged dictionary, so a brush never has to follow a colour at run time (review 1, B1).
+/// </summary>
+public static class ThemeDictionaryBuilder
+{
+    private const string ComponentKeyPrefix = "[ResourceKeys.";
+    private const string ColorPrefix = "Color_";
+    private const string BrushPrefix = "Brush_";
+    private const string LegacyPrefix = "Legacy_";
+
+    /// <summary>
+    /// Builds the palette of a theme from the embedded token table. On Dark the DarkUI brightness option is applied, as the code-behind of
+    /// <c>DarkColors.xaml</c> applied it.
+    /// </summary>
+    public static ResourceDictionary Build(Theme theme)
+        => Build(theme, TokenTable.Instance, theme == Theme.Dark && DarkBrightness.IsActive);
+
+    /// <summary>Builds the palette of a theme from a token table.</summary>
+    /// <param name="theme">The theme.</param>
+    /// <param name="table">The tokens, aliases and compat entries.</param>
+    /// <param name="applyBrightness">Whether the DarkUI brightness option moves the Dark colours; ignored on the other themes.</param>
+    public static ResourceDictionary Build(Theme theme, TokenTable table, bool applyBrightness)
+    {
+        var values = new Dictionary<string, Color>(StringComparer.Ordinal);
+
+        foreach (var token in table.Tokens)
+            values[token.Name] = token.Values[theme];
+
+        foreach (var token in table.LegacyTokens)
+            values[token.Name] = token.Values[theme];
+
+        bool brightness = applyBrightness && theme == Theme.Dark;
+
+        if (brightness)
+            DarkBrightness.Apply(values, table);
+
+        var dictionary = new ResourceDictionary();
+        var brushes = new Dictionary<string, SolidColorBrush>(StringComparer.Ordinal);
+
+        foreach ((string name, var color) in values)
+        {
+            var brush = new SolidColorBrush(color);
+
+            brush.Freeze();
+            brushes[name] = brush;
+
+            Define(dictionary, name, color);
+            Define(dictionary, BrushKey(name), brush);
+        }
+
+        var overridden = new Dictionary<string, CompatEntry>(StringComparer.Ordinal);
+
+        foreach (var entry in table.Compat)
+        {
+            if (entry.Values.ContainsKey(theme))
+                overridden[entry.Key] = entry;
+        }
+
+        foreach (var alias in table.Aliases)
+        {
+            if (overridden.ContainsKey(alias.Key))
+                continue;
+
+            var color = values[alias.Target];
+
+            if (alias.Key.StartsWith(ColorPrefix, StringComparison.Ordinal))
+                Define(dictionary, alias.Key, color);
+            else if (alias.Key.StartsWith("Opacity_", StringComparison.Ordinal) || alias.Key.StartsWith("DropShadow_", StringComparison.Ordinal))
+                Define(dictionary, alias.Key, color.A / 255.0);
+            else
+                Define(dictionary, alias.Key, brushes[alias.Target]);
+        }
+
+        foreach (var entry in overridden.Values)
+            Define(dictionary, entry.Key, CreateCompat(entry, entry.Values[theme]));
+
+        if (brightness)
+            Define(dictionary, "Opacity_Icon", DarkBrightness.IconOpacity, true);
+
+        return dictionary;
+    }
+
+    /// <summary>Gets the key of the brush that goes with a token, such as <c>Brush_Surface</c> for <c>Color_Surface</c>.</summary>
+    public static string BrushKey(string tokenName)
+    {
+        if (tokenName.StartsWith(LegacyPrefix, StringComparison.Ordinal))
+            return LegacyPrefix + BrushKey(tokenName[LegacyPrefix.Length..]);
+
+        return tokenName.StartsWith(ColorPrefix, StringComparison.Ordinal)
+            ? BrushPrefix + tokenName[ColorPrefix.Length..]
+            : BrushPrefix + tokenName;
+    }
+
+    private static object CreateCompat(CompatEntry entry, CompatValue value)
+    {
+        switch (entry.Kind)
+        {
+            case CompatKind.Color:
+                return value.Color;
+
+            case CompatKind.Brush:
+                var brush = new SolidColorBrush(value.Color) { Opacity = value.Opacity };
+
+                brush.Freeze();
+
+                return brush;
+
+            case CompatKind.Number:
+                return value.Number;
+
+            default:
+                return value.Flag;
+        }
+    }
+
+    private static void Define(ResourceDictionary dictionary, string key, object value, bool replace = false)
+    {
+        object resourceKey = ParseKey(key);
+
+        if (!replace && dictionary.Contains(resourceKey))
+            throw new InvalidOperationException($"The key {key} is defined twice in the palette.");
+
+        dictionary[resourceKey] = value;
+    }
+
+    private static object ParseKey(string key)
+    {
+        if (!key.StartsWith(ComponentKeyPrefix, StringComparison.Ordinal))
+            return key;
+
+        string id = key[ComponentKeyPrefix.Length..^1];
+
+        return typeof(ResourceKeys).GetProperty(id, BindingFlags.Public | BindingFlags.Static)?.GetValue(null)
+            ?? new ComponentResourceKey(typeof(ResourceKeys), id);
+    }
+}

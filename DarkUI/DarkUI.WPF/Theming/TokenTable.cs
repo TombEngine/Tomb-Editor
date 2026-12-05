@@ -11,7 +11,7 @@ namespace DarkUI.WPF.Theming;
 
 /// <summary>
 /// The colour tokens of the built-in themes, read once from the embedded <c>darkui-tokens.json</c>: the tokens with their value on each
-/// theme, the aliases from old keys to tokens, and the legacy tokens.
+/// theme, the aliases from old keys to tokens, the legacy tokens, the resources that no token reproduces, and the brightness rules of the Dark theme.
 /// </summary>
 public sealed class TokenTable
 {
@@ -39,11 +39,29 @@ public sealed class TokenTable
     /// <summary>The aliases from old keys to tokens, in the order of the file.</summary>
     public IReadOnlyList<TokenAlias> Aliases { get; }
 
-    private TokenTable(IReadOnlyList<ColorToken> tokens, IReadOnlyList<LegacyToken> legacyTokens, IReadOnlyList<TokenAlias> aliases)
+    /// <summary>The resources that no token reproduces, with their values on the themes they apply to.</summary>
+    public IReadOnlyList<CompatEntry> Compat { get; }
+
+    /// <summary>The tokens that follow each colour of the brightness option on the Dark theme.</summary>
+    public IReadOnlyList<BrightnessRule> BrightnessRules { get; }
+
+    /// <summary>The tokens that are recomposed when the brightness option changes.</summary>
+    public IReadOnlyList<BrightnessComposition> BrightnessCompositions { get; }
+
+    private TokenTable(
+        IReadOnlyList<ColorToken> tokens,
+        IReadOnlyList<LegacyToken> legacyTokens,
+        IReadOnlyList<TokenAlias> aliases,
+        IReadOnlyList<CompatEntry> compat,
+        IReadOnlyList<BrightnessRule> brightnessRules,
+        IReadOnlyList<BrightnessComposition> brightnessCompositions)
     {
         Tokens = tokens;
         LegacyTokens = legacyTokens;
         Aliases = aliases;
+        Compat = compat;
+        BrightnessRules = brightnessRules;
+        BrightnessCompositions = brightnessCompositions;
     }
 
     /// <summary>Reads a token table from a stream of the JSON format of <c>darkui-tokens.json</c>.</summary>
@@ -56,7 +74,12 @@ public sealed class TokenTable
         var legacy = root.GetProperty("legacy").EnumerateArray().Select(ReadLegacy).ToArray();
         var aliases = root.GetProperty("aliases").EnumerateObject().Select(static pair => new TokenAlias(pair.Name, pair.Value.GetString() ?? string.Empty)).ToArray();
 
-        return new TokenTable(tokens, legacy, aliases);
+        var compat = root.GetProperty("compat").EnumerateObject().Select(static pair => ReadCompat(pair.Name, pair.Value)).ToArray();
+        var brightness = root.GetProperty("brightness");
+        var rules = brightness.GetProperty("sources").EnumerateObject().Select(static pair => ReadRule(pair.Name, pair.Value)).ToArray();
+        var compositions = brightness.GetProperty("composed").EnumerateArray().Select(ReadComposition).ToArray();
+
+        return new TokenTable(tokens, legacy, aliases, compat, rules, compositions);
     }
 
     /// <summary>Parses a colour of the form <c>#RRGGBB</c> or <c>#AARRGGBB</c>.</summary>
@@ -95,6 +118,40 @@ public sealed class TokenTable
             element.GetProperty("name").GetString() ?? string.Empty,
             element.TryGetProperty("base", out var baseElement) ? baseElement.GetString() : null,
             ReadValues(element.GetProperty("values")));
+
+    private static CompatEntry ReadCompat(string key, JsonElement element)
+    {
+        var kind = Enum.Parse<CompatKind>(element.GetProperty("kind").GetString() ?? string.Empty, true);
+        var values = new Dictionary<Theme, CompatValue>();
+        var opacities = element.TryGetProperty("opacity", out var opacityElement) ? opacityElement : default;
+
+        foreach ((string jsonName, var theme) in s_themeNames)
+        {
+            if (!element.GetProperty("values").TryGetProperty(jsonName, out var value))
+                continue;
+
+            double opacity = opacities.ValueKind == JsonValueKind.Object && opacities.TryGetProperty(jsonName, out var opacityValue) ? opacityValue.GetDouble() : 1.0;
+
+            values[theme] = kind switch
+            {
+                CompatKind.Number => new CompatValue(default, value.GetDouble(), false, 1.0),
+                CompatKind.Flag => new CompatValue(default, 0.0, value.GetBoolean(), 1.0),
+                _ => new CompatValue(ParseColor(value.GetString() ?? string.Empty), 0.0, false, opacity)
+            };
+        }
+
+        return new CompatEntry(key, kind, values.ToFrozenDictionary());
+    }
+
+    private static BrightnessRule ReadRule(string source, JsonElement tokens)
+        => new(source, tokens.EnumerateArray().Select(static token => token.GetString() ?? string.Empty).ToArray());
+
+    private static BrightnessComposition ReadComposition(JsonElement element)
+        => new(
+            element.GetProperty("token").GetString() ?? string.Empty,
+            element.GetProperty("over").GetString() ?? string.Empty,
+            element.GetProperty("veil").GetString() ?? string.Empty,
+            element.GetProperty("alpha").GetDouble());
 
     private static IReadOnlyDictionary<Theme, Color> ReadValues(JsonElement values)
     {
