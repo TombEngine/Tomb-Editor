@@ -1,0 +1,148 @@
+﻿<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:sys="clr-namespace:System;assembly=mscorlib"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<!--
+		Every metric of DarkUI.WPF. The key is Metric_ plus the name of the member of Defaults, which stays as a compatibility facade.
+		The values are the same as in Defaults (MetricParityTests). Themes hold colours only, so no metric differs per theme.
+	-->
+
+	<sys:Boolean x:Key="Metric_SnapsToDevicePixels">True</sys:Boolean>
+
+	<sys:Boolean x:Key="Metric_UseLayoutRounding">True</sys:Boolean>
+
+	<sys:Double x:Key="Metric_SmallFontSize">10</sys:Double>
+
+	<sys:Double x:Key="Metric_DefaultFontSize">11</sys:Double>
+
+	<sys:Double x:Key="Metric_LargeFontSize">13</sys:Double>
+
+	<sys:Double x:Key="Metric_H1FontSize">20</sys:Double>
+
+	<sys:Double x:Key="Metric_H2FontSize">16</sys:Double>
+
+	<sys:Double x:Key="Metric_BorderThicknessWidth">1</sys:Double>
+
+	<sys:Double x:Key="Metric_TinyThicknessWidth">2</sys:Double>
+
+	<sys:Double x:Key="Metric_SmallThicknessWidth">4</sys:Double>
+
+	<sys:Double x:Key="Metric_MediumThicknessWidth">8</sys:Double>
+
+	<sys:Double x:Key="Metric_LargeThicknessWidth">16</sys:Double>
+
+	<sys:Double x:Key="Metric_ExtraLargeThicknessWidth">24</sys:Double>
+
+	<sys:Double x:Key="Metric_JumboThicknessWidth">32</sys:Double>
+
+	<sys:Double x:Key="Metric_StandardButtonWidth">75</sys:Double>
+
+	<Thickness x:Key="Metric_BorderThickness">1,1,1,1</Thickness>
+
+	<Thickness x:Key="Metric_TinyThickness">2,2,2,2</Thickness>
+
+	<Thickness x:Key="Metric_SmallThickness">4,4,4,4</Thickness>
+
+	<Thickness x:Key="Metric_MediumThickness">8,8,8,8</Thickness>
+
+	<Thickness x:Key="Metric_LargeThickness">16,16,16,16</Thickness>
+
+	<Thickness x:Key="Metric_ExtraLargeThickness">24,24,24,24</Thickness>
+
+	<Thickness x:Key="Metric_JumboThickness">32,32,32,32</Thickness>
+
+	<Thickness x:Key="Metric_InvertedBorderThickness">-1,-1,-1,-1</Thickness>
+
+	<sys:Double x:Key="Metric_InputControl_Width">75</sys:Double>
+	<sys:Double x:Key="Metric_InputControl_Height">24</sys:Double>
+	<sys:Double x:Key="Metric_InputControl_DefaultPaddingWidth">3</sys:Double>
+	<sys:Double x:Key="Metric_InputControl_LargePaddingWidth">6</sys:Double>
+	<Thickness x:Key="Metric_InputControl_DefaultPadding">3,3,3,3</Thickness>
+
+	<sys:Double x:Key="Metric_CheckBox_BoxWidth">13</sys:Double>
+	<sys:Double x:Key="Metric_CheckBox_BoxHeight">13</sys:Double>
+	<sys:Double x:Key="Metric_CheckBox_CheckMarkStrokeWidth">2</sys:Double>
+	<Thickness x:Key="Metric_CheckBox_CheckMarkMargin">0.5,0.5,0.5,0.5</Thickness>
+	<Thickness x:Key="Metric_CheckBox_IndeterminateMarkMargin">2,2,2,2</Thickness>
+
+	<sys:Double x:Key="Metric_ComboBox_ArrowBox_Width">17</sys:Double>
+	<sys:Double x:Key="Metric_ComboBox_Popup_MaxHeight">300</sys:Double>
+	<sys:Double x:Key="Metric_ComboBox_Popup_NoItemsHeight">40</sys:Double>
+	<Thickness x:Key="Metric_ComboBox_ArrowBox_Padding">3,3,3,3</Thickness>
+
+	<sys:Double x:Key="Metric_DataGrid_ColumnHeader_GripperWidth">8</sys:Double>
+	<sys:Double x:Key="Metric_DataGrid_ColumnHeader_SortingArrowWidth">10</sys:Double>
+
+	<sys:Double x:Key="Metric_DropShadow_Depth">3</sys:Double>
+	<sys:Double x:Key="Metric_DropShadow_Opacity">0.3</sys:Double>
+
+	<sys:Double x:Key="Metric_GroupBox_BorderSpacingWidth">6</sys:Double>
+	<GridLength x:Key="Metric_GroupBox_BorderSpacing">6</GridLength>
+
+	<sys:Double x:Key="Metric_Image_MaxIconWidth">16</sys:Double>
+	<sys:Double x:Key="Metric_Image_MaxIconHeight">16</sys:Double>
+
+	<sys:Double x:Key="Metric_MenuItem_Height">24</sys:Double>
+	<sys:Double x:Key="Metric_MenuItem_CheckBoxWidth">20</sys:Double>
+	<sys:Double x:Key="Metric_MenuItem_CheckBoxHeight">20</sys:Double>
+
+	<sys:Double x:Key="Metric_SubMenuPopup_HorizontalOffset">-4</sys:Double>
+	<sys:Double x:Key="Metric_SubMenuPopup_ScrollButton_MinWidth">10</sys:Double>
+	<sys:Double x:Key="Metric_SubMenuPopup_ScrollButton_MinHeight">10</sys:Double>
+
+	<GridLength x:Key="Metric_SubMenuItem_ArrowArea_Width">12</GridLength>
+	<GridLength x:Key="Metric_SubMenuItem_IconArea_Width">24</GridLength>
+	<Thickness x:Key="Metric_SubMenuItem_Arrow_Margin">4,4,4,4</Thickness>
+
+	<sys:Double x:Key="Metric_NumericUpDown_SpinnerWidth">17</sys:Double>
+	<Thickness x:Key="Metric_NumericUpDown_RepeatButtonPadding">3,3,3,3</Thickness>
+
+	<sys:Double x:Key="Metric_Path_MaxIconWidth">12</sys:Double>
+	<sys:Double x:Key="Metric_Path_MaxIconHeight">12</sys:Double>
+
+	<sys:Double x:Key="Metric_RadioButton_BoxWidth">13</sys:Double>
+	<sys:Double x:Key="Metric_RadioButton_BoxHeight">13</sys:Double>
+	<Thickness x:Key="Metric_RadioButton_CheckMarkMargin">2,2,2,2</Thickness>
+
+	<sys:Double x:Key="Metric_ShadowMarginThicknessWidth">6</sys:Double>
+
+	<Thickness x:Key="Metric_Thickness_ShadowMargin">0,0,6,6</Thickness>
+
+	<GridLength x:Key="Metric_TreeView_Indentation">19</GridLength>
+	<Thickness x:Key="Metric_TreeView_ExpanderIconNormalMargin">1.5,1.5,1.5,1.5</Thickness>
+	<Thickness x:Key="Metric_TreeView_ExpanderIconCheckedMargin">2.75,2.75,2.75,2.75</Thickness>
+
+	<sys:Double x:Key="Metric_ScrollBar_Width">17</sys:Double>
+	<sys:Double x:Key="Metric_ScrollBar_Height">17</sys:Double>
+
+	<sys:Double x:Key="Metric_TitleBar_Height">30</sys:Double>
+	<sys:Double x:Key="Metric_TitleBar_ChromeHeight">25</sys:Double>
+	<sys:Double x:Key="Metric_TitleBar_PathIconStrokeWidth">1</sys:Double>
+	<sys:Double x:Key="Metric_TitleBar_ButtonWidth">45</sys:Double>
+	<sys:Double x:Key="Metric_TitleBar_ButtonsWidth">135</sys:Double>
+	<sys:Double x:Key="Metric_TitleBar_FontSize">12</sys:Double>
+	<sys:Double x:Key="Metric_TitleBar_IconWidth">18</sys:Double>
+	<sys:Double x:Key="Metric_TitleBar_IconVerticalOffset">-12</sys:Double>
+
+	<sys:Double x:Key="Metric_TabControl_SelectedTabMarginOffset">-2</sys:Double>
+
+	<sys:Double x:Key="Metric_ToolBar_GripperSize">6</sys:Double>
+	<sys:Double x:Key="Metric_ToolBar_GripperMarginWidth">3</sys:Double>
+	<Thickness x:Key="Metric_ToolBar_GripperMargin">3,3,3,3</Thickness>
+	<Rect x:Key="Metric_ToolBar_GripperPatternViewbox">0,0,4,4</Rect>
+	<Rect x:Key="Metric_ToolBar_GripperPatternViewport">0,0,4,4</Rect>
+	<sys:Double x:Key="Metric_ToolBar_OverflowButtonSize">14</sys:Double>
+	<sys:Double x:Key="Metric_ToolBar_MaxOverflowPopupWidth">200</sys:Double>
+	<sys:Double x:Key="Metric_ToolBar_DropDownButtonArrowWidth">6</sys:Double>
+	<Thickness x:Key="Metric_ToolBar_DropDownButtonContentMargin">0,0,3,0</Thickness>
+
+	<!-- Corner radius tokens. Every control is square today, so all of them are 0; the templates do not use them yet. -->
+	<CornerRadius x:Key="Metric_CornerRadius_Control">0</CornerRadius>
+	<CornerRadius x:Key="Metric_CornerRadius_Input">0</CornerRadius>
+	<CornerRadius x:Key="Metric_CornerRadius_ListItem">0</CornerRadius>
+	<CornerRadius x:Key="Metric_CornerRadius_Popup">0</CornerRadius>
+	<CornerRadius x:Key="Metric_CornerRadius_Tab">0</CornerRadius>
+	<CornerRadius x:Key="Metric_CornerRadius_ScrollThumb">0</CornerRadius>
+	<CornerRadius x:Key="Metric_CornerRadius_Focus">0</CornerRadius>
+</ResourceDictionary>
