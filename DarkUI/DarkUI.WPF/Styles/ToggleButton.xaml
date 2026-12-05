@@ -39,18 +39,12 @@
 							BorderBrush="{TemplateBinding BorderBrush}"
 							BorderThickness="{TemplateBinding BorderThickness}" />
 
-						<Rectangle
-							x:Name="hoverRect"
+						<Border
+							x:Name="StateLayer"
 							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_HoverHighlight}"
-							Opacity="{DynamicResource Opacity_HoveredHighlight}"
-							Visibility="Hidden" />
-						<Rectangle
-							x:Name="checkedRect"
-							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_CheckedHighlight}"
-							Opacity="{DynamicResource Opacity_CheckedHighlight}"
-							Visibility="Hidden" />
+							Background="{DynamicResource Brush_Button_Overlay_Hover}"
+							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+							Opacity="0" />
 
 						<Border Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}">
 							<ContentPresenter
@@ -76,17 +70,29 @@
 								<Condition Property="IsChecked" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</MultiTrigger>
 
 						<Trigger Property="IsChecked" Value="True">
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_CheckedHighlight}" />
-							<Setter TargetName="checkedRect" Property="Visibility" Value="Visible" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border_Checked}" />
+							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
 
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsMouseOver" Value="True" />
+								<Condition Property="IsChecked" Value="True" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Button_Overlay_CheckedHover}" />
+						</MultiTrigger>
+
+						<!--  A pressed toggle shows the checked look  -->
 						<Trigger Property="IsPressed" Value="True">
 							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-							<Setter TargetName="checkedRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
