@@ -65,8 +65,10 @@ phase.
    these that applies wins:
    1. the token in the file's `darkui` section;
    2. the mapped VS Code key (the old plan's table in section 3.5, extended to the state tokens);
-   3. a **derivation rule** from tokens already resolved, for example
-      `Control_Hover = Text at 10% alpha` or `Border_Subtle = mix(Surface, Text, 12%)`;
+   3. a **derivation rule** from tokens already resolved. For a mapped VS Code key, the rule is
+      VS Code's own default expression for that key: its colour registry (MIT) defines defaults
+      with `transparent()`, `lighten()`, `darken()` and `oneOf()`. A DarkUI-only token gets a rule
+      in the same style, for example `Border_Subtle = mix(Surface, Text, 12%)`;
    4. the base built-in theme of the same `type`.
 
    Step 3 is new. It makes sparse themes (most user themes set 5 to 40 keys) look like themselves
@@ -91,8 +93,16 @@ phase.
 
 ### State model (transparency, and the hook for animations)
 
-- Rest colours are opaque: surfaces, control backgrounds, borders, text and selection. No token
-  without "Overlay" in its name may have alpha below 255. A test checks it.
+- In the **built-in** themes, rest colours are opaque: surfaces, control backgrounds, borders, text
+  and selection. No token without "Overlay" in its name may have alpha below 255 there, and a test
+  checks the built-in files.
+- **User VS Code themes keep their alpha.** VS Code colours are `#RRGGBBAA`, and its own defaults
+  use alpha in places: the scroll bar slider, toolbar hover, widget shadow, find matches, and the
+  `transparent()` defaults. The browser composes them over whatever is beneath. WPF composes alpha
+  the same way, so the resolver passes alpha through unchanged, and DarkUI stacks its surfaces the
+  way VS Code stacks its parts (sidebar over the workbench, widget over the editor). The one
+  exception is the root window background: nothing is beneath it, so an alpha value there is
+  composed over the base theme's background.
 - Interactive states are **state layers**: one `Border` per template, above the background and
   below the content. Its `Background` is an overlay token with the alpha in the colour, for example
   `Color_Button_Overlay_Hover = #26FFFFFF` (today's White at 0.15). A trigger switches the layer's
