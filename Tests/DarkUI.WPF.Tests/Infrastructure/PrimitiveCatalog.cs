@@ -267,7 +267,9 @@ internal static class PrimitiveCatalog
             {
                 Name = "ListBox",
                 Create = MakeListBox,
-                States = [PrimitiveState.Selected, PrimitiveState.Disabled],
+                States = [PrimitiveState.Selected, PrimitiveState.Disabled, PrimitiveState.Hover],
+                // The hover goes on the second item, which is not selected: the first is the one that the Selected state selects.
+                StateTarget = (element, state) => state == PrimitiveState.Hover ? ElementKit.Descendants(element).OfType<ListBoxItem>().ElementAt(1) : element,
                 Parts = Part("item", element => ElementKit.FindFirst<ListBoxItem>(element)),
                 Cell = new Size(104, 70)
             },

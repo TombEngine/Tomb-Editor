@@ -85,7 +85,7 @@ public class TemplatePixelTests
 
         Assert.AreEqual(44, drawn.Length, "primitives drawn");
         Assert.AreEqual(45, PrimitiveCatalog.All.Count, "primitives listed");
-        Assert.AreEqual(123, drawn.Sum(static primitive => 1 + primitive.States.Length), "cells per theme");
+        Assert.AreEqual(124, drawn.Sum(static primitive => 1 + primitive.States.Length), "cells per theme");
     }
 
     [TestMethod]
