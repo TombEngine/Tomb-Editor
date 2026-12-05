@@ -154,6 +154,7 @@
 	<Thickness x:Key="Metric_BorderThickness_Top">0,1,0,0</Thickness>
 	<Thickness x:Key="Metric_BorderThickness_TopRightBottom">0,1,1,1</Thickness>
 	<Thickness x:Key="Metric_Button_ContentPadding">6,3,6,3</Thickness>
+	<Thickness x:Key="Metric_OutlineThickness">1,1,1,1</Thickness>
 	<Thickness x:Key="Metric_InputControl_DefaultPadding_Left">3,0,0,0</Thickness>
 	<Thickness x:Key="Metric_InputControl_DefaultPadding_TopBottom">0,3,0,3</Thickness>
 	<Thickness x:Key="Metric_LargeThickness_LeftRight">16,0,16,0</Thickness>

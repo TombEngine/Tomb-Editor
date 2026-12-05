@@ -19,4 +19,23 @@
 			</Setter.Value>
 		</Setter>
 	</Style>
+
+	<!--
+		The focus visual of the controls that follow the shape tokens (Button first). The system key above is one global style, so it cannot take a radius from a family; this one draws
+		the same frame as a Border that reads the corner radius of the control. It is the same pixels as the Rectangle above while the radius is 0.
+	-->
+	<Style x:Key="ControlFocusVisualStyle">
+		<Setter Property="Control.Template">
+			<Setter.Value>
+				<ControlTemplate>
+					<Border
+						BorderBrush="{DynamicResource Brush_FocusHighlight}"
+						BorderThickness="{StaticResource Metric_BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+						UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}" />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
 </ResourceDictionary>

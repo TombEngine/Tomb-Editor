@@ -1101,7 +1101,8 @@
         "Classic": "#00000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
       ],
       "notes": "High-contrast outline around regions and controls at rest. Transparent on the built-in themes; R6 reserves the template slot. The dock PanelBorderBrush (literal Transparent) aliases to it."
     },
@@ -1118,7 +1119,9 @@
         "Black": "#00000000",
         "Classic": "#00000000"
       },
-      "consumers": [],
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
       "notes": "High-contrast outline of the selected, checked or active item. Transparent on the built-in themes."
     },
     {
@@ -1136,7 +1139,9 @@
         "Black": "#00000000",
         "Classic": "#00000000"
       },
-      "consumers": [],
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+      ],
       "notes": "High-contrast outline of the hovered item. Transparent on the built-in themes."
     },
     {
@@ -1954,7 +1959,8 @@
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
       ],
       "notes": "Classic bevel light edge (BevelBorder, R6). Flat themes: transparent, which BevelBorder treats as no bevel (old plan: null). Classic draws it with Color_Border_High today."
     },
@@ -1975,7 +1981,8 @@
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
       ],
       "notes": "Classic bevel dark edge. Classic draws it with Color_Border today."
     },
