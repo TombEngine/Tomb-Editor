@@ -1,0 +1,188 @@
+# DarkUI.WPF rework plan (VS Code themes, architecture)
+
+Written 2026-12-05 by Opus at `tomb-gate4` HEAD `74631b030`, branch `Nickelony/Toolkit-preview.50`.
+It builds on `DARKUI-WPF-MODERNIZATION-PLAN.md` (the "old plan", 2026-11-24). It does not replace it:
+the old plan keeps its findings (section 2), inventory (appendix A) and palette snapshot (appendix B).
+This file says what still holds, what changes, the target architecture, the phases, and the status.
+
+## Status
+
+| Phase | State |
+|---|---|
+| R0. Decisions and architecture (this file) | Done 2026-12-05 (Opus) |
+| R0b. Overlay inventory with composed Dark values | Done 2026-12-05 (Sonnet): see "Overlay inventory" below |
+| R1 to R10 | Not started. Next step: the Opus review of this file (see "Review"), then R1. |
+
+No code changed. Nothing is pushed.
+
+## Answers to the owner's questions
+
+**Feasible?** Yes. The old plan already prepared most of it: semantic tokens, themes as VS Code JSON
+files with a `darkui` section, a mapper, and the guard tests. The new part is that a VS Code theme
+should colour all of DarkUI, not only an opt-in for TombIDE. The token design makes that a
+resolver rule, not more work in every control.
+
+**How far does today's budget go?** Only the design: this file and one Sonnet inventory. Weekly
+usage was 95% at the start. The rework is about 6 to 9 agent-weeks of Sonnet work. That estimate adds
+up the old plan's phase sizes, minus the parts this file drops.
+
+**Skipping Opus reviews between phases:** agreed for the mechanical phases (R1, R2, R5, R8, R10).
+Your worry is real at exactly one point: the token vocabulary, the state model and the VS Code
+resolver (R3, R4 and R6). Every template and every theme file builds on them, so a flaw there spreads
+everywhere and is expensive to undo. Today's work stops before any of that is built, so tomorrow's
+review comes at the cheapest moment. Recommendation: review this file before R3 starts, review once
+more after R6's first two templates (Button, ListBoxItem), and then run reviews only at the end of a
+phase.
+
+## What holds from the old plan, and what changes
+
+| Old plan | Verdict |
+|---|---|
+| Hard gates: sizes identical on every theme, key existence, a size golden set | Holds |
+| "Dark does not change a pixel" at tolerance 0 | **Changes.** Tolerance 1 per channel for R3 (alpha moves into the colour, which can round one unit differently). The A/B gallery stays as the check. Deliberate Dark changes still wait for R7. |
+| No animations; `AnimationScanTests` forbids them | **Changes.** None today, but the state model (below) is built so transitions are an opacity animation later. The scan stays as a ratchet: it lists today's animations and fails on new ones until you lift it. |
+| Rounded-corner rule (primitives square, frames may be round) | Holds as today's values. **Changes** in mechanism: every radius becomes a metric token (below), so rounding later is a value change. |
+| Semantic `Color_*` tokens, one shared `Brushes.xaml`, `Compat.xaml` aliases | Holds |
+| Translucent state overlays, opacity carried by the brush | Holds, refined: the alpha goes into the colour (`#26FFFFFF`), one token per state, not a colour key plus an `Opacity_*` double. Your own suggestion was opaque states; see "State model" for why this is better. |
+| Themes are VS Code JSON files with a `darkui` section | Holds, and becomes the only theme source |
+| Generated, committed theme XAML plus a sync test | **Changes.** Built-in themes are embedded JSON, resolved at runtime into one dictionary. A test generates one committed `DesignTime.xaml` (Dark) for the XAML designer only. One code path serves built-in and user themes. |
+| VS Code import as a TombIDE opt-in (phase 6) | **Changes.** Every app can take any VS Code theme. A missing key is derived from the theme's own colours first, and only then taken from the base theme (see "Resolver"). |
+| Light rebuilt on VS Code Light Modern | Holds (your "from scratch"; softer borders are part of it) |
+| Black becomes high contrast | **Changes** (recommendation, you can veto): Black becomes a true-black *dark* theme with soft borders. You named harsh borders as the problem; high contrast makes them harsher. Anyone who needs high contrast loads VS Code's own HC Black theme, which the importer now supports. |
+| Classic: `BevelBorder` decorator, one template per primitive, the six Classic copies deleted | Holds. It costs one `Border` subclass and two brush tokens, and it compromises nothing: flat themes set the bevel brushes to null. Not a priority; it lands in R6 only because it deletes 691 duplicated lines. |
+| Phase 0 guard tests, phase 1 defect fixes | Hold, as R1 and R2 |
+| Metrics dictionary replacing `Defaults` | Holds (R5), plus the corner radius tokens |
+
+## Architecture
+
+### Layers
+
+1. **Theme source.** A VS Code colour theme JSON file: `type` (`dark`, `light`, `hc`), `colors`
+   (workbench keys) and an optional top-level `darkui` object with DarkUI tokens by name. VS Code
+   ignores unknown top-level keys, so the built-in files stay valid VS Code themes and load in VS Code.
+2. **Resolver** (`ThemeResolver`, plain C#, no WPF types, unit-testable). It turns a file into a
+   complete `ThemeDefinition`, which is every token mapped to a colour. For each token, the first of
+   these that applies wins:
+   1. the token in the file's `darkui` section;
+   2. the mapped VS Code key (the old plan's table in section 3.5, extended to the state tokens);
+   3. a **derivation rule** from tokens already resolved, for example
+      `Control_Hover = Text at 10% alpha` or `Border_Subtle = mix(Surface, Text, 12%)`;
+   4. the base built-in theme of the same `type`.
+
+   Step 3 is new. It makes sparse themes (most user themes set 5 to 40 keys) look like themselves
+   instead of a patchwork of the base theme. The rules live in one table in code, with tests.
+3. **Applier** (`ThemeManager.Apply(ThemeDefinition)`). It writes `Color_*` values into one
+   `ResourceDictionary`. `Brushes.xaml` (shared, static, `DynamicResource` colours) does not change
+   at runtime, and `Apply(Theme)` stays as an overload.
+4. **Templates** read `Brush_*` component tokens only. They never read a VS Code key and never
+   compute a colour.
+
+### Token levels
+
+- **Semantic tokens** (surfaces, text, borders, accent, selection, status): the old plan's
+  section 3.1 table.
+- **Component tokens** where a control family needs its own value: `Button_*`, `Input_*`,
+  `List_*`, `Tab_*`, `Menu_*`, `ScrollBar_*`, `Toolbar_*`, `Dock_*`. Each defaults to a semantic token
+  through a resolver rule. That gives each VS Code component key (`button.background`,
+  `list.hoverBackground`) a 1:1 target without templates knowing about VS Code.
+- Naming: `Color_<Family>_<Part>[_<State>]`, for example `Color_Button_Background_Hover`.
+  The target is about 90 tokens. A test lists them; a new token needs an entry in the resolver
+  table, with a rule or a base value.
+
+### State model (transparency, and the hook for animations)
+
+- Rest colours are opaque: surfaces, control backgrounds, borders, text and selection. No token
+  without "Overlay" in its name may have alpha below 255. A test checks it.
+- Interactive states are **state layers**: one `Border` per template, above the background and
+  below the content. Its `Background` is an overlay token with the alpha in the colour, for example
+  `Color_Button_Overlay_Hover = #26FFFFFF` (today's White at 0.15). A trigger switches the layer's
+  brush between `Overlay_Hover`, `Overlay_Pressed` and `Overlay_Checked`. The layer is
+  `Transparent` at rest.
+- Why translucent wins here (your question):
+  - One hover token works on every surface. A flat toolbar button over a panel, a header or a popup
+    then needs no per-surface opaque token, which the opaque scheme would multiply.
+  - VS Code itself uses translucent hovers (`toolbar.hoverBackground`, `list.hoverBackground` in
+    several themes). An opaque VS Code value also works: it is an overlay at full alpha.
+  - **Animations later:** a transition is a `DoubleAnimation` on the layer's `Opacity` in a
+    `VisualStateManager` transition. It never mutates a shared brush. WPF cannot animate the colour of
+    a shared `DynamicResource` brush in a template, so opaque swaps would need a custom behaviour.
+  - What was wrong today was the carrying, not the transparency: a colour and a separate opacity
+    double, where one used alone paints a solid white block (the D1 and D4 defects).
+- Disabled stays `Opacity_DisabledContent` on the content presenter.
+
+### Shape tokens (rounded corners later)
+
+- `Metric_CornerRadius_Control`, `_Input`, `_ListItem`, `_Popup`, `_Tab`, `_ScrollThumb` and
+  `_Focus`, all `0` today. The established radii keep their values: Slider, ProgressBar, the
+  RadioButton circle and the package frames.
+- Rule: in a template, the background border, the state layer and the focus visual all read the
+  same radius token, and padding is at least the radius, so content never needs clipping. Overlays
+  drawn as separate `Rectangle`s with no radius are what would break rounding today; the state layer
+  removes them.
+- Radii are metrics, not theme values: themes stay colour only, as the old plan's rule says.
+
+## Phases
+
+Sizes: S is up to 1 agent-day, M is 2 to 4, L is 1 to 2 weeks. Sonnet does the work. Opus reviews
+only where the "Review" section says so.
+
+| Phase | Content | Old plan | Size |
+|---|---|---|---|
+| R1 | Guard tests: sizes, palette snapshot, key existence, animation ratchet, Dark A/B gallery (tolerance 1), contrast report | 0 | M |
+| R2 | Defect fixes: phantom keys, white hovers, FlatControls | 1 | S |
+| R3 | Token layer: semantic and component tokens, `Brushes.xaml`, `Compat.xaml`, overlay tokens with alpha in the colour, the 21 legacy colours deleted. Dark keeps its look (tolerance 1). | 2a | M |
+| R4 | Theme files and resolver: `ThemeResolver` with derivation rules, `dark.json`, today's `light.json` and `black.json` as files, the brightness code moved into the resolver, runtime apply, `DesignTime.xaml` | 2b, 3.5 | M |
+| R5 | Metrics and corner radius tokens; `{x:Static Defaults.*}` gone from DarkUI | 2c | M |
+| R6 | One template per primitive: state layer, radius tokens, `BevelBorder`, Classic copies deleted. Button and ListBoxItem first, then Opus review, then the rest. | 3a | L |
+| R7 | New Light and Black palettes; subtle Dark refinement (owner-approved images); Classic tweak | 3b, 3c | M |
+| R8 | Generic controls into DarkUI.WPF, consumer migration, upstream package fixes | 4, 5 | L |
+| R9 | User VS Code themes in every app: picker UI and the user themes folder (the resolver is done in R4) | 6 | S to M |
+| R10 | Cleanup: aliases removed after the WPF port merges, lock-in tests | 7 | S |
+
+Order: R1, R2, R3, then R4 and R5 in parallel, then R6, then R7 and R8 in parallel, then R9 and R10.
+R3d (chrome layout refinement) and the colour picker items stay as the old plan describes them,
+under R7 and R8.
+
+## Review
+
+- Before R3: an Opus review of this file. Check the token levels, the state-layer model, the
+  resolver order and its derivation rules, and the Black recommendation.
+- After R6's Button and ListBoxItem: one Opus review of the template pattern before the remaining
+  templates copy it.
+- Otherwise, a review only at the end of a phase.
+
+## Overlay inventory (R0b)
+
+The full tables are in `DARKUI-WPF-OVERLAY-INVENTORY.md`: every use, the composed Dark, Light and
+Black colours, and the proposed tokens. It was written by Sonnet; Opus checked the two anomalies
+marked "checked" against the source. The rest is unverified input for R3.
+
+- 35 uses inside DarkUI.WPF:
+  - 21 overlay `Rectangle`s or `Border`s that use element opacity: Button, ToggleButton,
+    NumericUpDown, the ToolBar overflow, GroupBox, Menu, the AvalonDock buttons and Classic;
+  - 19 AvalonDock brush keys that use `Brush.Opacity`, one of them at a hard-coded 0.12;
+  - a few opaque uses.
+
+  There are 12 hits outside DarkUI.WPF. No ListBoxItem, TreeViewItem, DataGrid or ComboBox template
+  uses an overlay. Those have opaque or no hover today, so R6 adds their hover with the state layer.
+- **The inventory confirms the state-layer decision.** Opaque states would need two colours for
+  every state, because the surface beneath differs. Hover on a control is `#616465` over
+  `#45494A`, but `#595C5E` over the window background. Several overlays also sit on a transparent
+  background (the AvalonDock buttons, the ToolBar overflow), where no single opaque colour can match
+  today. One translucent token per family and state reproduces all of these.
+- Stacking exists today: top-level MenuItem hover plus press, a submenu check over hover, and the
+  AvalonDock button hover while it is pressed. The state layer shows one state at a time, with this
+  priority: pressed, then checked-hover, then checked, then hover. Pressed stays darker than rest on
+  every surface. That changes these few combinations by more than tolerance 1; R1 lists them as
+  expected differences, so R3 and R6 do not fail on them.
+- A pressed ToggleButton shows the checked look. Keep it.
+- Defects for R2:
+  - `Menu.xaml` binds `Margin` to `BorderBrush` (lines 204, 209, 278, 284, 336, 432; checked);
+  - `CommandCenterBox.xaml:73` uses `Brush_PressHighlight` as an opaque background, which is one of
+    the white or black block defects (checked).
+- Palettes differ in ways the resolver must keep:
+  - Light's overlays are Black, and its checked state uses `Color_Highlight`;
+  - Black's `Color_Tab_Unselected` is White;
+  - Classic uses the opacities 0.3, 1.0 and 1.0 over `Brush_Background_Low`.
+
+  After R3, each of these is just a different overlay colour (alpha included) in its theme file.
