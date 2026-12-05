@@ -1,0 +1,11 @@
+using System.Collections.Generic;
+using System.Windows.Media;
+using DarkUI.WPF.Theming.VsCode;
+
+namespace DarkUI.WPF.Theming;
+
+/// <summary>The DarkUI part of a VS Code colour theme file: its theme type and the token overrides of the top-level <c>darkui</c> object.</summary>
+/// <param name="Kind">The theme type of the file, or <see langword="null"/> when the file has no valid <c>type</c>.</param>
+/// <param name="Overrides">The overridden token colours by token name. Only valid names and colours are in it.</param>
+/// <param name="Issues">The problems that were found while reading.</param>
+public sealed record DarkUiSection(VsCodeThemeKind? Kind, IReadOnlyDictionary<string, Color> Overrides, IReadOnlyList<ThemeIssue> Issues);
