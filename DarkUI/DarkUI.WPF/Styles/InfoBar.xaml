@@ -1,8 +1,11 @@
 <ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
 
 	<!--
 		The notice of a page (DarkUI.WPF InfoBar): a 1 px highlight frame, 12 px padding, a 16 px glyph, 8 px to the text. The glyph, the first line of the text and the actions share one 24 px band
@@ -13,12 +16,12 @@
 		<Setter Property="Focusable" Value="False" />
 		<Setter Property="IsTabStop" Value="False" />
 		<Setter Property="Padding" Value="12" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<Setter Property="Template">
