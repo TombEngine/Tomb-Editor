@@ -99,11 +99,27 @@ public class BevelBorder : Border
         return radius.TopLeft > 0.0 || radius.TopRight > 0.0 || radius.BottomRight > 0.0 || radius.BottomLeft > 0.0;
     }
 
+    // The rule of UIElement.RoundLayoutValue, which Border applies to its border thickness: whole pixels at 100 percent, nearest device pixel otherwise.
+    private static double RoundToDevicePixel(double value, double scale)
+        => Math.Abs(scale - 1.0) < 0.0001 ? Math.Round(value) : Math.Round(value * scale) / scale;
+
     private void DrawBevel(DrawingContext drawingContext, Brush? topLeft, Brush? bottomRight)
     {
         double width = RenderSize.Width;
         double height = RenderSize.Height;
         var border = BorderThickness;
+
+        // With layout rounding the edges lie on whole device pixels, as Border draws its border, so that they stay crisp at 125, 150 and 175 percent.
+        if (UseLayoutRounding)
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+
+            border = new Thickness(
+                RoundToDevicePixel(border.Left, dpi.DpiScaleX),
+                RoundToDevicePixel(border.Top, dpi.DpiScaleY),
+                RoundToDevicePixel(border.Right, dpi.DpiScaleX),
+                RoundToDevicePixel(border.Bottom, dpi.DpiScaleY));
+        }
 
         double left = Math.Min(border.Left, width);
         double top = Math.Min(border.Top, height);

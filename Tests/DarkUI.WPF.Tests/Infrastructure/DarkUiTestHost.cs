@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using DarkUI.WPF;
 
@@ -79,6 +80,10 @@ internal static class DarkUiTestHost
 
         var thread = new Thread(() =>
         {
+            // The first DPI that is registered in a process becomes the default of every visual that has none, so a test that renders at
+            // another scale (SetRootDpi) would otherwise move all later tests to that scale. Register 96 dpi before anything else can.
+            VisualTreeHelper.SetRootDpi(new DrawingVisual(), new DpiScale(1.0, 1.0));
+
             var application = new Application
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown

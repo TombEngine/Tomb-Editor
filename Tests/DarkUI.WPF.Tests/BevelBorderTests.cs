@@ -151,6 +151,69 @@ public class BevelBorderTests
         });
     }
 
+    [DataTestMethod]
+    [DataRow(1.25)]
+    [DataRow(1.5)]
+    [DataRow(1.75)]
+    public void AtFractionalScales_TheEdgesStayOnWholeDevicePixels_AsTheBorderDrawsThem(double scale)
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var border = new Border { Background = s_background, BorderBrush = s_dark, BorderThickness = new Thickness(1) };
+            var bevel = new BevelBorder
+            {
+                Background = s_background,
+                BorderThickness = new Thickness(1),
+                LightEdgeBrush = s_light,
+                DarkEdgeBrush = s_dark
+            };
+
+            var stacked = new Grid();
+
+            stacked.Children.Add(new Border { Background = s_background, BorderBrush = s_light, BorderThickness = new Thickness(1, 1, 0, 0) });
+            stacked.Children.Add(new Border { BorderBrush = s_dark, BorderThickness = new Thickness(0, 0, 1, 1) });
+
+            byte[] bevelPixels = ImageFiles.ReadPixels(RenderAt(bevel, scale));
+
+            Assert.AreEqual(0, CountBlendedPixels(ImageFiles.ReadPixels(RenderAt(border, scale))), "a plain Border is crisp");
+            Assert.AreEqual(0, CountBlendedPixels(bevelPixels), "the bevel is crisp");
+            CollectionAssert.AreEqual(ImageFiles.ReadPixels(RenderAt(stacked, scale)), bevelPixels, "the bevel equals the old stacked borders");
+        });
+    }
+
+    private static int CountBlendedPixels(byte[] pixels)
+    {
+        Color[] pure = [Colors.White, Colors.Black, ((SolidColorBrush)s_background).Color];
+        int count = 0;
+
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            if (!pure.Any(color => color.B == pixels[i] && color.G == pixels[i + 1] && color.R == pixels[i + 2]))
+                count++;
+        }
+
+        return count;
+    }
+
+    private static BitmapSource RenderAt(FrameworkElement element, double scale)
+    {
+        var host = new Border { Width = Side, Height = Side, Child = element, SnapsToDevicePixels = true, UseLayoutRounding = true };
+        var size = new Size(Side, Side);
+        int pixels = (int)Math.Round(Side * scale);
+
+        // The scale is that of this tree only; DarkUiTestHost keeps the default of the process at 96 dpi.
+        VisualTreeHelper.SetRootDpi(host, new DpiScale(scale, scale));
+        host.Measure(size);
+        host.Arrange(new Rect(size));
+        host.UpdateLayout();
+
+        var bitmap = new RenderTargetBitmap(pixels, pixels, 96.0 * scale, 96.0 * scale, PixelFormats.Pbgra32);
+
+        bitmap.Render(host);
+
+        return bitmap;
+    }
+
     private static (byte R, byte G, byte B, byte A) Pixel(byte[] pixels, int x, int y)
     {
         int index = ((y * Side) + x) * 4;
