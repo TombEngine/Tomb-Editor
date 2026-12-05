@@ -1353,7 +1353,7 @@
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml"
       ],
-      "notes": "Today a default button keeps Color_Text."
+      "notes": "Text of an IsDefault button (the IsDefault trigger of both Button templates sets Foreground to Brush_Button_Default_Text and TextBlockForeground.Inherit on the content, because the implicit TextBlock style beats an inherited foreground). The built-in values are Color_Text (a default button kept it before); under a VS Code theme it reads button.foreground."
     },
     {
       "name": "Color_Button_Default_Overlay_Hover",

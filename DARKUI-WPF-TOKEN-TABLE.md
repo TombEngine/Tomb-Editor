@@ -52,6 +52,9 @@ targets it (see "Disagreements").
   no selected-hover token (S7). See "Disagreements" for the text, border and disabled cases.
 - Buttons have a secondary (normal) variant, `Color_Button_*`, and a primary variant, `Color_Button_Default_*`,
   which follows `IsDefault`. The Default variant defines only what differs; it shares the pressed and checked layers.
+  The IsDefault trigger of both Button templates sets the face (`Color_Button_Default_Background`) and the text
+  (`Color_Button_Default_Text`, `button.foreground`; the content also takes `TextBlockForeground.Inherit`, because the implicit
+  TextBlock style beats an inherited foreground); the built-in text values equal `Color_Text`.
 
 ### VS Code key chain and rule
 
