@@ -4,13 +4,17 @@
 	xmlns:converters="clr-namespace:DarkUI.WPF.Converters"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<converters:ValueToPercentConverter x:Key="ValueToPercentConverter" />
 
 	<Style TargetType="{x:Type ProgressBar}">
 		<!--  Layout  -->
-		<Setter Property="Height" Value="{x:Static local:Defaults.InputControl_Height}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
@@ -18,7 +22,7 @@
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -35,7 +39,7 @@
 						<Rectangle x:Name="PART_Track" />
 						<Grid
 							x:Name="PART_Indicator"
-							Margin="{x:Static local:Defaults.TinyThickness}"
+							Margin="{StaticResource Metric_TinyThickness}"
 							HorizontalAlignment="Left"
 							ClipToBounds="True"
 							SnapsToDevicePixels="False"
@@ -57,7 +61,7 @@
 						</Grid>
 						<TextBlock
 							x:Name="percentText"
-							Margin="{x:Static local:Defaults.SmallThickness}"
+							Margin="{StaticResource Metric_SmallThickness}"
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center">
 							<TextBlock.Text>
@@ -67,7 +71,7 @@
 								</MultiBinding>
 							</TextBlock.Text>
 						</TextBlock>
-						<TextBlock x:Name="xOfNText" Margin="{x:Static local:Defaults.SmallThickness}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"><TextBlock.Text><MultiBinding StringFormat="{}{0:0} / {1:0}"><Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}" /><Binding Path="Maximum" RelativeSource="{RelativeSource TemplatedParent}" /></MultiBinding></TextBlock.Text></TextBlock>
+						<TextBlock x:Name="xOfNText" Margin="{StaticResource Metric_SmallThickness}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"><TextBlock.Text><MultiBinding StringFormat="{}{0:0} / {1:0}"><Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}" /><Binding Path="Maximum" RelativeSource="{RelativeSource TemplatedParent}" /></MultiBinding></TextBlock.Text></TextBlock>
 
 						<VisualStateManager.VisualStateGroups>
 							<VisualStateGroup x:Name="CommonStates">
