@@ -3,10 +3,14 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<Style TargetType="{x:Type ScrollViewer}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -159,10 +163,10 @@
 
 	<Style TargetType="{x:Type ScrollBar}">
 		<!--  Layout  -->
-		<Setter Property="Width" Value="{x:Static local:Defaults.ScrollBar_Width}" />
-		<Setter Property="MinWidth" Value="{x:Static local:Defaults.ScrollBar_Width}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="Width" Value="{StaticResource Metric_ScrollBar_Width}" />
+		<Setter Property="MinWidth" Value="{StaticResource Metric_ScrollBar_Width}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
@@ -173,9 +177,9 @@
 				<ControlTemplate TargetType="{x:Type ScrollBar}">
 					<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Grid.RowDefinitions>
-							<RowDefinition MaxHeight="{x:Static local:Defaults.ScrollBar_Height}" />
+							<RowDefinition MaxHeight="{StaticResource Metric_ScrollBar_Height}" />
 							<RowDefinition />
-							<RowDefinition MaxHeight="{x:Static local:Defaults.ScrollBar_Height}" />
+							<RowDefinition MaxHeight="{StaticResource Metric_ScrollBar_Height}" />
 						</Grid.RowDefinitions>
 
 						<Border Grid.RowSpan="3" Background="{TemplateBinding Background}" />
@@ -185,7 +189,7 @@
 							Style="{StaticResource ScrollBarButton}">
 							<Path
 								x:Name="arrowUpGlyph"
-								Margin="{x:Static local:Defaults.SmallThickness}"
+								Margin="{StaticResource Metric_SmallThickness}"
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
 								Data="{DynamicResource WideArrowUp}"
@@ -213,7 +217,7 @@
 							Style="{StaticResource ScrollBarButton}">
 							<Path
 								x:Name="arrowDownGlyph"
-								Margin="{x:Static local:Defaults.SmallThickness}"
+								Margin="{StaticResource Metric_SmallThickness}"
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
 								Data="{DynamicResource WideArrowDown}"
@@ -272,11 +276,11 @@
 			<Trigger Property="Orientation" Value="Horizontal">
 				<!--  Layout  -->
 				<Setter Property="Width" Value="Auto" />
-				<Setter Property="Height" Value="{x:Static local:Defaults.ScrollBar_Height}" />
+				<Setter Property="Height" Value="{StaticResource Metric_ScrollBar_Height}" />
 				<Setter Property="MinWidth" Value="0" />
-				<Setter Property="MinHeight" Value="{x:Static local:Defaults.ScrollBar_Height}" />
-				<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-				<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+				<Setter Property="MinHeight" Value="{StaticResource Metric_ScrollBar_Height}" />
+				<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+				<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 				<!--  Template  -->
 				<Setter Property="Template">
@@ -284,9 +288,9 @@
 						<ControlTemplate TargetType="{x:Type ScrollBar}">
 							<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 								<Grid.ColumnDefinitions>
-									<ColumnDefinition MaxWidth="{x:Static local:Defaults.ScrollBar_Width}" />
+									<ColumnDefinition MaxWidth="{StaticResource Metric_ScrollBar_Width}" />
 									<ColumnDefinition />
-									<ColumnDefinition MaxWidth="{x:Static local:Defaults.ScrollBar_Width}" />
+									<ColumnDefinition MaxWidth="{StaticResource Metric_ScrollBar_Width}" />
 								</Grid.ColumnDefinitions>
 
 								<Border Grid.ColumnSpan="3" Background="{TemplateBinding Background}" />
@@ -296,7 +300,7 @@
 									Style="{StaticResource ScrollBarButton}">
 									<Path
 										x:Name="arrowLeftGlyph"
-										Margin="{x:Static local:Defaults.SmallThickness}"
+										Margin="{StaticResource Metric_SmallThickness}"
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
 										Data="{DynamicResource WideArrowLeft}"
@@ -321,7 +325,7 @@
 									Style="{StaticResource ScrollBarButton}">
 									<Path
 										x:Name="arrowRightGlyph"
-										Margin="{x:Static local:Defaults.SmallThickness}"
+										Margin="{StaticResource Metric_SmallThickness}"
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
 										Data="{DynamicResource WideArrowRight}"
