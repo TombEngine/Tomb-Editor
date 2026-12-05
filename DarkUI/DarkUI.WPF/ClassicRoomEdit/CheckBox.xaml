@@ -1,13 +1,16 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
 
 	<Style TargetType="{x:Type CheckBox}">
 		<!--  Layout  -->
 		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="Transparent" />
@@ -16,7 +19,7 @@
 		<!--  Thicknesses  -->
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Left="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_SmallThickness_Left" />
 			</Setter.Value>
 		</Setter>
 
@@ -33,15 +36,15 @@
 
 						<Rectangle
 							x:Name="boxBackgroundRect"
-							Width="{x:Static local:Defaults.CheckBox_BoxWidth}"
-							Height="{x:Static local:Defaults.CheckBox_BoxHeight}"
+							Width="{StaticResource Metric_CheckBox_BoxWidth}"
+							Height="{StaticResource Metric_CheckBox_BoxHeight}"
 							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
 							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 							Fill="{TemplateBinding Background}" />
 						<Border
 							x:Name="boxBorder"
-							Width="{x:Static local:Defaults.CheckBox_BoxWidth}"
-							Height="{x:Static local:Defaults.CheckBox_BoxHeight}"
+							Width="{StaticResource Metric_CheckBox_BoxWidth}"
+							Height="{StaticResource Metric_CheckBox_BoxHeight}"
 							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
 							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 							Background="{DynamicResource Brush_Background_TextControl}"
@@ -50,18 +53,18 @@
 							<Grid>
 								<Path
 									x:Name="checkMark"
-									Margin="{x:Static local:Defaults.CheckBox_CheckMarkMargin}"
+									Margin="{StaticResource Metric_CheckBox_CheckMarkMargin}"
 									Data="{DynamicResource CheckMark}"
 									FlowDirection="LeftToRight"
 									SnapsToDevicePixels="False"
 									Stretch="Uniform"
 									Stroke="{DynamicResource Brush_Border}"
-									StrokeThickness="{x:Static local:Defaults.CheckBox_CheckMarkStrokeWidth}"
+									StrokeThickness="{StaticResource Metric_CheckBox_CheckMarkStrokeWidth}"
 									UseLayoutRounding="False"
 									Visibility="Hidden" />
 								<Rectangle
 									x:Name="indeterminateMark"
-									Margin="{x:Static local:Defaults.CheckBox_IndeterminateMarkMargin}"
+									Margin="{StaticResource Metric_CheckBox_IndeterminateMarkMargin}"
 									Fill="{DynamicResource Brush_Border}"
 									SnapsToDevicePixels="False"
 									Stretch="Uniform"
@@ -70,8 +73,8 @@
 							</Grid>
 						</Border>
 						<Border
-							Width="{x:Static local:Defaults.CheckBox_BoxWidth}"
-							Height="{x:Static local:Defaults.CheckBox_BoxHeight}"
+							Width="{StaticResource Metric_CheckBox_BoxWidth}"
+							Height="{StaticResource Metric_CheckBox_BoxHeight}"
 							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
 							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 							BorderBrush="{DynamicResource Brush_Border_High}"
