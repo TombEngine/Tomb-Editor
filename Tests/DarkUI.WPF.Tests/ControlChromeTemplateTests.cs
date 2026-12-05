@@ -65,7 +65,7 @@ public partial class ControlChromeTemplateTests
             }
         }
 
-        Assert.IsTrue(templates >= 2, $"The scan sees {templates} ControlChrome templates; Button and ListBoxItem are two.");
+        Assert.IsTrue(templates >= 8, $"The scan sees {templates} ControlChrome templates; Button, ListBoxItem, ToggleButton, TextBox, ColorPickerButton, the combo box toggle, NumericUpDown and its spinner are eight.");
         Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
     }
 
