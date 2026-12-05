@@ -137,6 +137,11 @@
 	<sys:Double x:Key="Metric_ToolBar_DropDownButtonArrowWidth">6</sys:Double>
 	<Thickness x:Key="Metric_ToolBar_DropDownButtonContentMargin">0,0,3,0</Thickness>
 
+	<!-- Sizes that Button.xaml had as literals, with the same values. They have no member in Defaults. -->
+	<sys:Double x:Key="Metric_Button_LargeIconOnly_Size">40</sys:Double>
+	<sys:Double x:Key="Metric_Button_LargeIconOnly_IconSize">24</sys:Double>
+	<Thickness x:Key="Metric_Button_LargeIconOnly_Padding">6,6,6,6</Thickness>
+
 	<!-- Corner radius tokens. Every control is square today, so all of them are 0; the templates do not use them yet. -->
 	<CornerRadius x:Key="Metric_CornerRadius_Control">0</CornerRadius>
 	<CornerRadius x:Key="Metric_CornerRadius_Input">0</CornerRadius>
