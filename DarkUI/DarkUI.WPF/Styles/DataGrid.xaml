@@ -1,8 +1,7 @@
 ﻿<ResourceDictionary
 	x:Class="DarkUI.WPF.Styles.DataGrid"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -142,7 +141,7 @@
 		<Setter Property="BorderThickness" Value="0" />
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Bottom="{x:Static local:Defaults.TinyThicknessWidth}" Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_TinyThickness_TopBottom" />
 			</Setter.Value>
 		</Setter>
 
@@ -187,11 +186,7 @@
 		<!--  Thicknesses  -->
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness
-					Bottom="{x:Static local:Defaults.SmallThicknessWidth}"
-					Left="{x:Static local:Defaults.TinyThicknessWidth}"
-					Right="{x:Static local:Defaults.TinyThicknessWidth}"
-					Top="{x:Static local:Defaults.SmallThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_Padding_SmallByTiny" />
 			</Setter.Value>
 		</Setter>
 
@@ -385,11 +380,7 @@
 		<Setter Property="BorderThickness" Value="0" />
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness
-					Bottom="{x:Static local:Defaults.TinyThicknessWidth}"
-					Left="{x:Static local:Defaults.SmallThicknessWidth}"
-					Right="{x:Static local:Defaults.SmallThicknessWidth}"
-					Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_Padding_TinyBySmall" />
 			</Setter.Value>
 		</Setter>
 
@@ -417,7 +408,7 @@
 									VerticalAlignment="Center"
 									Fill="{DynamicResource Brush_Text}">
 									<Path.Margin>
-										<Thickness Left="{x:Static local:Defaults.InputControl_DefaultPaddingWidth}" />
+										<StaticResource ResourceKey="Metric_InputControl_DefaultPadding_Left" />
 									</Path.Margin>
 								</Path>
 							</Grid>
