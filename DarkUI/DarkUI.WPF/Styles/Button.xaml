@@ -4,16 +4,17 @@
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
 	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/Icon.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
 	<Style TargetType="{x:Type Button}">
 		<!--  Layout  -->
-		<Setter Property="Height" Value="{x:Static local:Defaults.InputControl_Height}" />
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
@@ -21,7 +22,7 @@
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Padding">
 			<Setter.Value>
 				<Thickness
@@ -113,8 +114,8 @@
 		x:Key="ButtonWithIconOnly"
 		BasedOn="{StaticResource {x:Type Button}}"
 		TargetType="{x:Type Button}">
-		<Setter Property="MinWidth" Value="{x:Static local:Defaults.InputControl_Height}" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.InputControl_DefaultPadding}" />
+		<Setter Property="MinWidth" Value="{StaticResource Metric_InputControl_Height}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
 
 		<Style.Resources>
 			<Style BasedOn="{StaticResource SmallImageIcon}" TargetType="{x:Type Image}" />
