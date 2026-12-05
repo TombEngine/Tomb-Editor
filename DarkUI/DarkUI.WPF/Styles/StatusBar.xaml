@@ -1,7 +1,6 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -20,7 +19,7 @@
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness">
 			<Setter.Value>
-				<Thickness Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_BorderThickness_Top" />
 			</Setter.Value>
 		</Setter>
 
