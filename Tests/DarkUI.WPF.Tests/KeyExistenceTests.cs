@@ -126,7 +126,7 @@ public class KeyExistenceTests
         {
             HashSet<string> own = [];
 
-            DarkUiTestHost.WithTheme(theme, () => own = [.. PaletteSnapshot.Capture().Keys.Where(static key => !key.StartsWith('['))]);
+            DarkUiTestHost.WithTheme(theme, () => own = [.. PaletteSnapshot.CaptureApplied().Keys.Where(static key => !key.StartsWith('['))]);
 
             keys = keys is null ? own : [.. keys.Intersect(own)];
         }
