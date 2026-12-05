@@ -1,8 +1,7 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -142,7 +141,7 @@
 								ToolTip="{TemplateBinding ToolTip}"
 								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}">
 								<RepeatButton.BorderThickness>
-									<Thickness Bottom="{x:Static local:Defaults.BorderThicknessWidth}" Left="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftBottom" />
 								</RepeatButton.BorderThickness>
 
 								<Path
@@ -167,7 +166,7 @@
 								ToolTip="{TemplateBinding ToolTip}"
 								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}">
 								<RepeatButton.BorderThickness>
-									<Thickness Left="{x:Static local:Defaults.BorderThicknessWidth}" Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+									<StaticResource ResourceKey="Metric_BorderThickness_LeftTop" />
 								</RepeatButton.BorderThickness>
 
 								<Path
