@@ -30,18 +30,12 @@
 							BorderBrush="{TemplateBinding BorderBrush}"
 							BorderThickness="{TemplateBinding BorderThickness}" />
 
-						<Rectangle
-							x:Name="hoverRect"
+						<Border
+							x:Name="StateLayer"
 							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_HoverHighlight}"
-							Opacity="{DynamicResource Opacity_HoveredHighlight}"
-							Visibility="Hidden" />
-						<Rectangle
-							x:Name="pressRect"
-							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_PressHighlight}"
-							Opacity="{DynamicResource Opacity_PressedHighlight}"
-							Visibility="Hidden" />
+							Background="{DynamicResource Brush_Overlay_Hover}"
+							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+							Opacity="0" />
 
 						<Border Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}">
 							<ContentPresenter
@@ -69,11 +63,12 @@
 								<Condition Property="IsPressed" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Overlay_Pressed}" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
