@@ -16,7 +16,7 @@ This file says what still holds, what changes, the target architecture, the phas
 | R1. Guard tests | Done on `DarkUI-modernization` (old phase 0, commits `70a2269a5` to `abaff9ea3`), merged here. Still to do for this plan: relax the Dark A/B and pixel goldens to tolerance 1, and list the stacked-state differences as expected (both in R3). |
 | R2. Defect fixes | Mostly done on `DarkUI-modernization` (old phase 1, up to `36f67f3f7`): phantom keys, square flat controls, FlatControls states, the Command Center press overlay. Left: the `Menu.xaml` `Margin` bound to `BorderBrush` (6 sites). |
 | R3 | Not started: waits for the Opus review of this file (see "Review"). |
-| R4 | Groundwork done 2026-12-05: VS Code's registered colour defaults, all 462 keys with their expressions, are in `DARKUI-WPF-VSCODE-DEFAULTS.json` (microsoft/vscode `42fb26898829`, MIT). The notes on the expression functions and the flagged entries are in `DARKUI-WPF-VSCODE-DEFAULTS.md`. Opus spot-checked six values. The resolver itself is not started. |
+| R4 | Groundwork done 2026-12-05: VS Code's registered colour defaults, all 462 keys with their expressions, are in `DarkUI/DarkUI.WPF/Theming/VsCode/vscode-color-defaults.json` (microsoft/vscode `42fb26898829`, MIT). The notes on the expression functions and the flagged entries are in `DarkUI/DarkUI.WPF/Theming/VsCode/vscode-color-defaults.md`. Opus spot-checked six values. The resolver itself is not started. |
 | R5. Metrics | Started 2026-12-05 by a Sonnet worker: metrics dictionary, `MetricParityTests`, corner radius tokens (all 0), then one commit per migrated style file. See `git log` for how far it got. |
 | R6 to R10 | Not started. |
 
