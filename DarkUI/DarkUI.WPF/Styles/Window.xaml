@@ -77,7 +77,7 @@
 											Opacity="{DynamicResource Opacity_DisabledContent}"
 											Source="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}">
 											<Image.Margin>
-												<Thickness Left="{x:Static local:Defaults.MediumThicknessWidth}" />
+												<StaticResource ResourceKey="Metric_MediumThickness_Left" />
 											</Image.Margin>
 										</Image>
 										<TextBlock
@@ -89,7 +89,7 @@
 											Foreground="{TemplateBinding Foreground}"
 											Text="{Binding Title, RelativeSource={RelativeSource TemplatedParent}}" TextTrimming="CharacterEllipsis">
 											<TextBlock.Margin>
-												<Thickness Left="{x:Static local:Defaults.MediumThicknessWidth}" Right="{x:Static local:Defaults.TitleBar_ButtonsWidth}" />
+												<StaticResource ResourceKey="Metric_Window_TitleMargin" />
 											</TextBlock.Margin>
 										</TextBlock>
 									</Grid>
@@ -129,7 +129,7 @@
 												<Grid x:Name="iconRestore" Visibility="Collapsed">
 													<Rectangle Stroke="{DynamicResource Brush_Text}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
 														<Rectangle.Margin>
-															<Thickness Bottom="{x:Static local:Defaults.TinyThicknessWidth}" Left="{x:Static local:Defaults.TinyThicknessWidth}" />
+															<StaticResource ResourceKey="Metric_TinyThickness_LeftBottom" />
 														</Rectangle.Margin>
 													</Rectangle>
 													<Rectangle
@@ -137,7 +137,7 @@
 														Stroke="{DynamicResource Brush_Text}"
 														StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
 														<Rectangle.Margin>
-															<Thickness Right="{x:Static local:Defaults.TinyThicknessWidth}" Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+															<StaticResource ResourceKey="Metric_TinyThickness_TopRight" />
 														</Rectangle.Margin>
 													</Rectangle>
 												</Grid>
@@ -155,7 +155,7 @@
 											WindowChrome.IsHitTestVisibleInChrome="True">
 											<Grid>
 												<Grid.Margin>
-													<Thickness Top="{x:Static local:Defaults.BorderThicknessWidth}" />
+													<StaticResource ResourceKey="Metric_BorderThickness_Top" />
 												</Grid.Margin>
 
 												<Line
