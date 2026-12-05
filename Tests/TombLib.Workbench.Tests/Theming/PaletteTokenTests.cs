@@ -86,7 +86,7 @@ public class PaletteTokenTests
             (Theme Theme, Color Expected)[] expected =
             [
                 (Theme.Dark, Color.FromRgb(0x45, 0x49, 0x4A)),
-                (Theme.Black, Colors.Black),
+                (Theme.Black, Color.FromRgb(0x16, 0x16, 0x16)),
                 (Theme.Light, Colors.White),
                 (Theme.WinRoomEdit, Colors.White)
             ];
