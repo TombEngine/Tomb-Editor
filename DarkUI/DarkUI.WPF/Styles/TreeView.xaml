@@ -5,6 +5,10 @@
 	xmlns:converters="clr-namespace:DarkUI.WPF.Converters"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<converters:IndentToMarginConverter x:Key="IndentToMarginConverter" />
 
 	<Style TargetType="{x:Type TreeView}">
@@ -12,8 +16,8 @@
 		<Setter Property="AlternationCount" Value="2" />
 
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="Transparent" />
@@ -21,7 +25,7 @@
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Padding" Value="0" />
 
 		<!--  ScrollViewer  -->
@@ -81,8 +85,8 @@
 		<Setter Property="Focusable" Value="False" />
 
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Text}" />
@@ -93,14 +97,14 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ToggleButton}">
 					<Border
-						Width="{x:Static local:Defaults.Path_MaxIconWidth}"
-						Height="{x:Static local:Defaults.Path_MaxIconHeight}"
+						Width="{StaticResource Metric_Path_MaxIconWidth}"
+						Height="{StaticResource Metric_Path_MaxIconHeight}"
 						Background="Transparent"
 						SnapsToDevicePixels="False"
 						UseLayoutRounding="False">
 						<Path
 							x:Name="expandPath"
-							Margin="{x:Static local:Defaults.TreeView_ExpanderIconNormalMargin}"
+							Margin="{StaticResource Metric_TreeView_ExpanderIconNormalMargin}"
 							Data="{DynamicResource TreeArrow}"
 							Stretch="Uniform"
 							Stroke="{DynamicResource Brush_Text}" />
@@ -109,7 +113,7 @@
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsChecked" Value="True">
 							<Setter TargetName="expandPath" Property="Data" Value="{DynamicResource TreeArrowChecked}" />
-							<Setter TargetName="expandPath" Property="Margin" Value="{x:Static local:Defaults.TreeView_ExpanderIconCheckedMargin}" />
+							<Setter TargetName="expandPath" Property="Margin" Value="{StaticResource Metric_TreeView_ExpanderIconCheckedMargin}" />
 							<Setter TargetName="expandPath" Property="Fill" Value="{DynamicResource Brush_Text}" />
 							<Setter TargetName="expandPath" Property="Stroke" Value="{DynamicResource Brush_Text}" />
 						</Trigger>
@@ -131,8 +135,8 @@
 		<!--  Layout  -->
 		<Setter Property="HorizontalContentAlignment" Value="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
 		<Setter Property="VerticalContentAlignment" Value="{Binding VerticalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
@@ -164,7 +168,7 @@
 									</Style>
 								</Grid.Style>
 								<Grid.ColumnDefinitions>
-									<ColumnDefinition Width="{x:Static local:Defaults.TreeView_Indentation}" />
+									<ColumnDefinition Width="{StaticResource Metric_TreeView_Indentation}" />
 									<ColumnDefinition />
 								</Grid.ColumnDefinitions>
 
