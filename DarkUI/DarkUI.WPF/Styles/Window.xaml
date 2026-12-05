@@ -4,6 +4,10 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<Style x:Key="CustomWindowStyle" TargetType="{x:Type Window}">
 		<!--  Window properties  -->
 		<Setter Property="ResizeMode" Value="CanResizeWithGrip" />
@@ -12,16 +16,16 @@
 		<Setter Property="WindowChrome.WindowChrome">
 			<Setter.Value>
 				<WindowChrome
-					CaptionHeight="{x:Static local:Defaults.TitleBar_ChromeHeight}"
-					GlassFrameThickness="{x:Static local:Defaults.MediumThickness}"
-					ResizeBorderThickness="{x:Static local:Defaults.SmallThickness}"
+					CaptionHeight="{StaticResource Metric_TitleBar_ChromeHeight}"
+					GlassFrameThickness="{StaticResource Metric_MediumThickness}"
+					ResizeBorderThickness="{StaticResource Metric_SmallThickness}"
 					UseAeroCaptionButtons="False" />
 			</Setter.Value>
 		</Setter>
 
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
@@ -30,7 +34,7 @@
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -67,8 +71,8 @@
 
 										<Image
 											x:Name="titleIcon"
-											Width="{x:Static local:Defaults.TitleBar_IconWidth}"
-											Height="{x:Static local:Defaults.TitleBar_IconWidth}"
+											Width="{StaticResource Metric_TitleBar_IconWidth}"
+											Height="{StaticResource Metric_TitleBar_IconWidth}"
 											VerticalAlignment="Center"
 											Opacity="{DynamicResource Opacity_DisabledContent}"
 											Source="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}">
@@ -81,7 +85,7 @@
 											Grid.Column="1"
 											HorizontalAlignment="Stretch"
 											VerticalAlignment="Center"
-											FontSize="{x:Static local:Defaults.TitleBar_FontSize}"
+											FontSize="{StaticResource Metric_TitleBar_FontSize}"
 											Foreground="{TemplateBinding Foreground}"
 											Text="{Binding Title, RelativeSource={RelativeSource TemplatedParent}}" TextTrimming="CharacterEllipsis">
 											<TextBlock.Margin>
@@ -99,7 +103,7 @@
 										Orientation="Horizontal">
 										<Button
 											x:Name="btnMinimize"
-											Width="{x:Static local:Defaults.TitleBar_ButtonWidth}"
+											Width="{StaticResource Metric_TitleBar_ButtonWidth}"
 											Height="Auto"
 											Background="Transparent"
 											BorderBrush="Transparent"
@@ -107,23 +111,23 @@
 												Focusable="False"
 											WindowChrome.IsHitTestVisibleInChrome="True">
 											<Rectangle
-												Width="{x:Static local:Defaults.Path_MaxIconWidth}"
+												Width="{StaticResource Metric_Path_MaxIconWidth}"
 												Stroke="{DynamicResource Brush_Text}"
-												StrokeThickness="{x:Static local:Defaults.TitleBar_PathIconStrokeWidth}" />
+												StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
 										</Button>
 										<Button
 											x:Name="btnRestore"
-											Width="{x:Static local:Defaults.TitleBar_ButtonWidth}"
+											Width="{StaticResource Metric_TitleBar_ButtonWidth}"
 											Height="Auto"
 											Background="Transparent"
 											BorderBrush="Transparent"
 											Click="AutoMinimize_Event"
 												Focusable="False"
 											WindowChrome.IsHitTestVisibleInChrome="True">
-											<Grid Width="{x:Static local:Defaults.Path_MaxIconWidth}" Height="{x:Static local:Defaults.Path_MaxIconHeight}">
-												<Rectangle x:Name="iconMaximize" Stroke="{DynamicResource Brush_Text}" StrokeThickness="{x:Static local:Defaults.TitleBar_PathIconStrokeWidth}" />
+											<Grid Width="{StaticResource Metric_Path_MaxIconWidth}" Height="{StaticResource Metric_Path_MaxIconHeight}">
+												<Rectangle x:Name="iconMaximize" Stroke="{DynamicResource Brush_Text}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
 												<Grid x:Name="iconRestore" Visibility="Collapsed">
-													<Rectangle Stroke="{DynamicResource Brush_Text}" StrokeThickness="{x:Static local:Defaults.TitleBar_PathIconStrokeWidth}">
+													<Rectangle Stroke="{DynamicResource Brush_Text}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
 														<Rectangle.Margin>
 															<Thickness Bottom="{x:Static local:Defaults.TinyThicknessWidth}" Left="{x:Static local:Defaults.TinyThicknessWidth}" />
 														</Rectangle.Margin>
@@ -131,7 +135,7 @@
 													<Rectangle
 														Fill="{DynamicResource Brush_WindowBorder}"
 														Stroke="{DynamicResource Brush_Text}"
-														StrokeThickness="{x:Static local:Defaults.TitleBar_PathIconStrokeWidth}">
+														StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
 														<Rectangle.Margin>
 															<Thickness Right="{x:Static local:Defaults.TinyThicknessWidth}" Top="{x:Static local:Defaults.TinyThicknessWidth}" />
 														</Rectangle.Margin>
@@ -141,7 +145,7 @@
 										</Button>
 										<Button
 											x:Name="btnClose"
-											Width="{x:Static local:Defaults.TitleBar_ButtonWidth}"
+											Width="{StaticResource Metric_TitleBar_ButtonWidth}"
 											Height="Auto"
 											Background="Transparent"
 											BorderBrush="Transparent"
@@ -156,17 +160,17 @@
 
 												<Line
 													Stroke="{DynamicResource Brush_Text}"
-													StrokeThickness="{x:Static local:Defaults.TitleBar_PathIconStrokeWidth}"
+													StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}"
 													X1="0"
-													X2="{x:Static local:Defaults.Path_MaxIconWidth}"
+													X2="{StaticResource Metric_Path_MaxIconWidth}"
 													Y1="0"
-													Y2="{x:Static local:Defaults.Path_MaxIconHeight}" />
+													Y2="{StaticResource Metric_Path_MaxIconHeight}" />
 												<Line
 													Stroke="{DynamicResource Brush_Text}"
-													StrokeThickness="{x:Static local:Defaults.TitleBar_PathIconStrokeWidth}"
+													StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}"
 													X1="0"
-													X2="{x:Static local:Defaults.Path_MaxIconWidth}"
-													Y1="{x:Static local:Defaults.Path_MaxIconHeight}"
+													X2="{StaticResource Metric_Path_MaxIconWidth}"
+													Y1="{StaticResource Metric_Path_MaxIconHeight}"
 													Y2="0" />
 											</Grid>
 										</Button>
