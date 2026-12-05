@@ -1120,7 +1120,8 @@
         "Classic": "#00000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml"
       ],
       "notes": "High-contrast outline of the selected, checked or active item. Transparent on the built-in themes."
     },
@@ -1140,7 +1141,8 @@
         "Classic": "#00000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml"
       ],
       "notes": "High-contrast outline of the hovered item. Transparent on the built-in themes."
     },
@@ -1570,8 +1572,10 @@
         "Black": "#26FFFFFF",
         "Classic": "#4DFFFFFF"
       },
-      "consumers": [],
-      "notes": "No list row has a hover today; R6 adds it (a visible change for the owner's approval). Suppressed while IsSelected (S7). VS Code's dark default is opaque (#2A2D2E)."
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml"
+      ],
+      "notes": "The hover tint of a list row (ListBoxItem), new in R6: no list row had a hover before. Suppressed while IsSelected (S7). VS Code's dark default is opaque (#2A2D2E)."
     },
     {
       "name": "Color_Menu_Overlay_Hover",

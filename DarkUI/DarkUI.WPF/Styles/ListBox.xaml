@@ -89,18 +89,37 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ListBoxItem}">
+					<!--  Layers, bottom to top: background (selection, alternation), state layer, outline, content  -->
 					<Border
 						x:Name="border"
-						Padding="{TemplateBinding Padding}"
 						Background="{TemplateBinding Background}"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<ContentPresenter
-							x:Name="contentPresenter"
-							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-							VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+						<Grid>
+							<Border
+								x:Name="StateLayer"
+								Background="{DynamicResource Brush_List_Overlay_Hover}"
+								CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+								Opacity="0" />
+
+							<!--  Outline slot: transparent at rest and on the built-in themes; the high-contrast themes outline the hovered, focused and selected item  -->
+							<Border
+								x:Name="Outline"
+								BorderBrush="Transparent"
+								BorderThickness="{StaticResource Metric_OutlineThickness}"
+								CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+								IsHitTestVisible="False" />
+
+							<Border Padding="{TemplateBinding Padding}">
+								<ContentPresenter
+									x:Name="contentPresenter"
+									HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+									VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+							</Border>
+						</Grid>
 					</Border>
 
 					<ControlTemplate.Triggers>
@@ -129,6 +148,29 @@
 
 							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
 						</MultiTrigger>
+
+						<!--  Hover tint: not on a selected item, which keeps its selection colour  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsMouseOver" Value="True" />
+								<Condition Property="IsSelected" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+						</MultiTrigger>
+
+						<!--  Outlines, weakest first: hovered, then focused or selected  -->
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Outline" Property="BorderBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+						</Trigger>
+
+						<Trigger Property="IsKeyboardFocused" Value="True">
+							<Setter TargetName="Outline" Property="BorderBrush" Value="{DynamicResource Brush_Outline_Active}" />
+						</Trigger>
+
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="Outline" Property="BorderBrush" Value="{DynamicResource Brush_Outline_Active}" />
+						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
