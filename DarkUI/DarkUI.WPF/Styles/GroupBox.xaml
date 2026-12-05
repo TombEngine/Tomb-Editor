@@ -3,12 +3,16 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<BorderGapMaskConverter x:Key="BorderGapMaskConverter" />
 
 	<Style TargetType="{x:Type GroupBox}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="Transparent" />
@@ -16,8 +20,8 @@
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.SmallThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_SmallThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -25,16 +29,16 @@
 				<ControlTemplate TargetType="{x:Type GroupBox}">
 					<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="{x:Static local:Defaults.GroupBox_BorderSpacing}" />
+							<ColumnDefinition Width="{StaticResource Metric_GroupBox_BorderSpacing}" />
 							<ColumnDefinition Width="Auto" />
 							<ColumnDefinition />
-							<ColumnDefinition Width="{x:Static local:Defaults.GroupBox_BorderSpacing}" />
+							<ColumnDefinition Width="{StaticResource Metric_GroupBox_BorderSpacing}" />
 						</Grid.ColumnDefinitions>
 						<Grid.RowDefinitions>
 							<RowDefinition Height="Auto" />
 							<RowDefinition Height="Auto" />
 							<RowDefinition />
-							<RowDefinition Height="{x:Static local:Defaults.GroupBox_BorderSpacing}" />
+							<RowDefinition Height="{StaticResource Metric_GroupBox_BorderSpacing}" />
 						</Grid.RowDefinitions>
 
 						<Border
@@ -42,7 +46,7 @@
 							Grid.RowSpan="3"
 							Grid.ColumnSpan="4">
 							<Border.OpacityMask>
-								<MultiBinding Converter="{StaticResource BorderGapMaskConverter}" ConverterParameter="{x:Static local:Defaults.GroupBox_BorderSpacingWidth}">
+								<MultiBinding Converter="{StaticResource BorderGapMaskConverter}" ConverterParameter="{StaticResource Metric_GroupBox_BorderSpacingWidth}">
 									<Binding ElementName="headerBorder" Path="ActualWidth" />
 									<Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
 									<Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
@@ -74,8 +78,8 @@
 
 	<Style x:Key="SectionGroupBox" TargetType="{x:Type GroupBox}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="Transparent" />
@@ -84,7 +88,7 @@
 
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness" Value="0" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.SmallThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_SmallThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -97,7 +101,7 @@
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<!--  Inner dark border  -->
-						<Border BorderBrush="{DynamicResource Brush_Background_Low}" BorderThickness="{x:Static local:Defaults.BorderThickness}">
+						<Border BorderBrush="{DynamicResource Brush_Background_Low}" BorderThickness="{StaticResource Metric_BorderThickness}">
 							<Grid>
 								<Grid.RowDefinitions>
 									<RowDefinition Height="Auto" />
@@ -130,7 +134,7 @@
 										Visibility="Hidden" />
 
 									<!--  Actual content container  -->
-									<Border Padding="{x:Static local:Defaults.SmallThickness}">
+									<Border Padding="{StaticResource Metric_SmallThickness}">
 										<ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
 									</Border>
 								</Grid>
