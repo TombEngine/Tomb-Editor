@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Theming\VsCode\vscode-color-defaults.json" />
+    <EmbeddedResource Include="Theming/darkui-tokens.json" />
   </ItemGroup>
 
   <ItemGroup>
