@@ -7,108 +7,11 @@
 		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/Icon.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
-	<Style TargetType="{x:Type ToggleButton}">
-		<!--  Layout  -->
-		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
-		<Setter Property="HorizontalContentAlignment" Value="Center" />
-		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
-
-		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-
-		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
-		<Setter Property="Padding">
-			<Setter.Value>
-				<Thickness
-					Bottom="{StaticResource Metric_InputControl_DefaultPaddingWidth}"
-					Left="{StaticResource Metric_InputControl_LargePaddingWidth}"
-					Right="{StaticResource Metric_InputControl_LargePaddingWidth}"
-					Top="{StaticResource Metric_InputControl_DefaultPaddingWidth}" />
-			</Setter.Value>
-		</Setter>
-
-		<!--  Template  -->
-		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
-		<Setter Property="Template">
-			<Setter.Value>
-				<ControlTemplate TargetType="{x:Type ToggleButton}">
-					<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<Border
-							Background="{TemplateBinding Background}"
-							BorderBrush="{DynamicResource Brush_Border_High}"
-							BorderThickness="1,1,0,0" />
-						<Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="0,0,1,1" />
-
-						<Border
-							x:Name="StateLayer"
-							Margin="{TemplateBinding BorderThickness}"
-							Background="{DynamicResource Brush_Button_Overlay_Hover}"
-							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-							Opacity="0" />
-
-						<Border Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}">
-							<ContentPresenter
-								x:Name="contentPresenter"
-								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-								Content="{TemplateBinding Content}"
-								ContentTemplate="{TemplateBinding ContentTemplate}"
-								RecognizesAccessKey="True" />
-						</Border>
-					</Grid>
-
-					<ControlTemplate.Triggers>
-						<Trigger Property="IsEnabled" Value="False">
-							<Setter Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
-							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
-						</Trigger>
-
-						<Trigger Property="IsChecked" Value="True">
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border_Checked}" />
-							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
-						</Trigger>
-
-						<!--  A pressed toggle shows the checked look  -->
-						<Trigger Property="IsPressed" Value="True">
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
-						</Trigger>
-					</ControlTemplate.Triggers>
-				</ControlTemplate>
-			</Setter.Value>
-		</Setter>
-	</Style>
-
-	<Style
-		x:Key="ToggleButtonWithIconAndText"
-		BasedOn="{StaticResource {x:Type ToggleButton}}"
-		TargetType="{x:Type ToggleButton}">
-		<Style.Resources>
-			<Style BasedOn="{StaticResource SmallImageIconForButtonsWithText}" TargetType="{x:Type Image}" />
-			<Style BasedOn="{StaticResource SmallPathIconForButtonsWithText}" TargetType="{x:Type Path}" />
-		</Style.Resources>
-	</Style>
-
-	<Style
-		x:Key="ToggleButtonWithIconOnly"
-		BasedOn="{StaticResource {x:Type ToggleButton}}"
-		TargetType="{x:Type ToggleButton}">
-		<Setter Property="MinWidth" Value="{StaticResource Metric_InputControl_Height}" />
-		<Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
-
-		<Style.Resources>
-			<Style BasedOn="{StaticResource SmallImageIcon}" TargetType="{x:Type Image}" />
-			<Style BasedOn="{StaticResource SmallPathIcon}" TargetType="{x:Type Path}" />
-		</Style.Resources>
-	</Style>
-
+	<!--
+		The Classic skin has no ToggleButton template of its own: the shared template in Styles/ToggleButton.xaml draws the two-tone frame from the edge tokens. What stays is the one
+		keyed style that differs in behaviour: a disabled tool bar toggle keeps its disabled face here, where the shared style makes it transparent. Remove it when the Classic tweak
+		(plan R7) settles that difference.
+	-->
 	<Style
 		x:Key="{x:Static ToolBar.ToggleButtonStyleKey}"
 		BasedOn="{StaticResource ToggleButtonWithIconOnly}"
