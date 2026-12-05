@@ -4,11 +4,15 @@
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<Style TargetType="{x:Type controls:SearchableComboBox}">
 		<!--  Layout  -->
-		<Setter Property="Height" Value="{x:Static local:Defaults.InputControl_Height}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
@@ -16,8 +20,8 @@
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.SmallThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_SmallThickness}" />
 
 		<!--  ScrollViewer  -->
 		<Setter Property="ScrollViewer.CanContentScroll" Value="True" />
@@ -36,14 +40,14 @@
 						</Grid.ColumnDefinitions>
 
 						<Popup
-							MaxHeight="{x:Static local:Defaults.ComboBox_Popup_MaxHeight}"
+							MaxHeight="{StaticResource Metric_ComboBox_Popup_MaxHeight}"
 							AllowsTransparency="False"
 							IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
 							Placement="Bottom"
 							PopupAnimation="Slide">
 							<Border
 								MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
-								Padding="{x:Static local:Defaults.SmallThickness}"
+								Padding="{StaticResource Metric_SmallThickness}"
 								Background="{DynamicResource Brush_Background_Low}"
 								BorderBrush="{TemplateBinding BorderBrush}"
 								BorderThickness="{TemplateBinding BorderThickness}">
@@ -93,7 +97,7 @@
 										Grid.ColumnSpan="2"
 										Background="{DynamicResource Brush_Background}"
 										BorderBrush="{DynamicResource Brush_Border}"
-										BorderThickness="{x:Static local:Defaults.BorderThickness}">
+										BorderThickness="{StaticResource Metric_BorderThickness}">
 										<Border.Margin>
 											<Thickness Top="{x:Static local:Defaults.SmallThicknessWidth}" />
 										</Border.Margin>
@@ -110,7 +114,7 @@
 												Text="No items found.">
 												<TextBlock.Style>
 													<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
-														<Setter Property="FontSize" Value="{x:Static local:Defaults.DefaultFontSize}" />
+														<Setter Property="FontSize" Value="{StaticResource Metric_DefaultFontSize}" />
 														<Setter Property="Visibility" Value="Collapsed" />
 
 														<Style.Triggers>
@@ -152,7 +156,7 @@
 						</Trigger>
 
 						<Trigger Property="HasItems" Value="False">
-							<Setter TargetName="itemsPresenterBorder" Property="Height" Value="{x:Static local:Defaults.ComboBox_Popup_NoItemsHeight}" />
+							<Setter TargetName="itemsPresenterBorder" Property="Height" Value="{StaticResource Metric_ComboBox_Popup_NoItemsHeight}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
