@@ -16,6 +16,7 @@
     xmlns:avalonDockControls="clr-namespace:AvalonDock.Controls;assembly=AvalonDock"
     xmlns:avalonDockConverters="clr-namespace:AvalonDock.Converters;assembly=AvalonDock"
     xmlns:avalonDockProperties="clr-namespace:AvalonDock.Properties;assembly=AvalonDock"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
     xmlns:reskeys="clr-namespace:AvalonDock.Themes.VS2013.Themes;assembly=AvalonDock.Themes.VS2013"
     xmlns:shell="clr-namespace:Microsoft.Windows.Shell;assembly=AvalonDock">
     <ResourceDictionary.MergedDictionaries>
@@ -158,32 +159,30 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Grid Background="Transparent">
-                        <Border
-                            x:Name="StateLayer"
-                            Background="{DynamicResource Brush_Overlay_Hover}"
-                            CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-                            Opacity="0" />
-
-                        <Border Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </Grid>
+                    <!--  One element draws the hover, checked and pressed fill under the content, and the outline above it  -->
+                    <controls:ControlChrome
+                        x:Name="Chrome"
+                        Padding="{TemplateBinding Padding}"
+                        CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+                        OutlineThickness="{StaticResource Metric_OutlineThickness}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </controls:ControlChrome>
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
                         </Trigger>
 
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Dock_Button_Overlay_Checked}" />
-                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Dock_Button_Overlay_Checked}" />
                         </Trigger>
 
                         <!--  A pressed tool button shows the checked look  -->
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Dock_Button_Overlay_Checked}" />
-                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Dock_Button_Overlay_Checked}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -199,26 +198,24 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid Background="Transparent">
-                        <Border
-                            x:Name="StateLayer"
-                            Background="{DynamicResource Brush_Overlay_Hover}"
-                            CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-                            Opacity="0" />
-
-                        <Border Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </Grid>
+                    <!--  One element draws the hover, checked and pressed fill under the content, and the outline above it  -->
+                    <controls:ControlChrome
+                        x:Name="Chrome"
+                        Padding="{TemplateBinding Padding}"
+                        CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+                        OutlineThickness="{StaticResource Metric_OutlineThickness}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </controls:ControlChrome>
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
                         </Trigger>
 
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Overlay_Pressed}" />
-                            <Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+                            <Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+                            <Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Pressed}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
