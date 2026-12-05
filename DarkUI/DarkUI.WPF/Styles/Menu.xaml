@@ -3,6 +3,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/Icon.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
@@ -10,8 +11,8 @@
 
 	<Style TargetType="{x:Type Menu}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
@@ -46,16 +47,16 @@
 
 	<Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="{x:Type Separator}">
 		<!--  Layout  -->
-		<Setter Property="Height" Value="{x:Static local:Defaults.BorderThicknessWidth}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="Height" Value="{StaticResource Metric_BorderThicknessWidth}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
-		<Setter Property="Margin" Value="{x:Static local:Defaults.TinyThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="Margin" Value="{StaticResource Metric_TinyThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -72,20 +73,20 @@
 		<Setter Property="ClickMode" Value="Hover" />
 
 		<!--  Layout  -->
-		<Setter Property="MinWidth" Value="{x:Static local:Defaults.SubMenuPopup_ScrollButton_MinWidth}" />
-		<Setter Property="MinHeight" Value="{x:Static local:Defaults.SubMenuPopup_ScrollButton_MinHeight}" />
+		<Setter Property="MinWidth" Value="{StaticResource Metric_SubMenuPopup_ScrollButton_MinWidth}" />
+		<Setter Property="MinHeight" Value="{StaticResource Metric_SubMenuPopup_ScrollButton_MinHeight}" />
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.TinyThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_TinyThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -118,14 +119,14 @@
 		<Setter Property="VerticalScrollBarVisibility" Value="Auto" />
 
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="Padding" Value="{x:Static local:Defaults.TinyThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_TinyThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -229,14 +230,14 @@
 					IsOpen="{TemplateBinding IsSubmenuOpen}"
 					Placement="Bottom">
 					<Border
-						Margin="{x:Static local:Defaults.Thickness_ShadowMargin}"
+						Margin="{StaticResource Metric_Thickness_ShadowMargin}"
 						Background="{TemplateBinding Background}"
 						BorderBrush="{TemplateBinding BorderBrush}"
-						BorderThickness="{x:Static local:Defaults.BorderThickness}"
+						BorderThickness="{StaticResource Metric_BorderThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Border.Effect>
-							<DropShadowEffect Opacity="{x:Static local:Defaults.DropShadow_Opacity}" ShadowDepth="{x:Static local:Defaults.DropShadow_Depth}" />
+							<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 						</Border.Effect>
 
 						<ScrollViewer CanContentScroll="True" Style="{StaticResource MenuScrollViewer}">
@@ -325,10 +326,10 @@
 			Background="{TemplateBinding Background}">
 			<Grid>
 				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="{x:Static local:Defaults.SubMenuItem_IconArea_Width}" />
+					<ColumnDefinition Width="{StaticResource Metric_SubMenuItem_IconArea_Width}" />
 					<ColumnDefinition />
 					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="{x:Static local:Defaults.SubMenuItem_ArrowArea_Width}" />
+					<ColumnDefinition Width="{StaticResource Metric_SubMenuItem_ArrowArea_Width}" />
 				</Grid.ColumnDefinitions>
 
 				<Border
@@ -340,10 +341,10 @@
 					Visibility="Hidden" />
 				<Border
 					x:Name="checkBorder"
-					Width="{x:Static local:Defaults.MenuItem_CheckBoxWidth}"
-					Height="{x:Static local:Defaults.MenuItem_CheckBoxHeight}"
-					Margin="{x:Static local:Defaults.TinyThickness}"
-					BorderThickness="{x:Static local:Defaults.BorderThickness}"
+					Width="{StaticResource Metric_MenuItem_CheckBoxWidth}"
+					Height="{StaticResource Metric_MenuItem_CheckBoxHeight}"
+					Margin="{StaticResource Metric_TinyThickness}"
+					BorderThickness="{StaticResource Metric_BorderThickness}"
 					Visibility="Collapsed">
 					<Grid>
 						<Rectangle
@@ -353,12 +354,12 @@
 							Visibility="Hidden" />
 						<Path
 							x:Name="checkMark"
-							Width="{x:Static local:Defaults.Path_MaxIconWidth}"
-							Height="{x:Static local:Defaults.Path_MaxIconHeight}"
+							Width="{StaticResource Metric_Path_MaxIconWidth}"
+							Height="{StaticResource Metric_Path_MaxIconHeight}"
 							FlowDirection="LeftToRight"
 							Stretch="Uniform"
 							Stroke="{TemplateBinding Foreground}"
-							StrokeThickness="{x:Static local:Defaults.CheckBox_CheckMarkStrokeWidth}"
+							StrokeThickness="{StaticResource Metric_CheckBox_CheckMarkStrokeWidth}"
 							Visibility="Hidden" />
 					</Grid>
 				</Border>
@@ -422,9 +423,9 @@
 			Background="{TemplateBinding Background}">
 			<Grid>
 				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="{x:Static local:Defaults.SubMenuItem_IconArea_Width}" />
+					<ColumnDefinition Width="{StaticResource Metric_SubMenuItem_IconArea_Width}" />
 					<ColumnDefinition />
-					<ColumnDefinition Width="{x:Static local:Defaults.SubMenuItem_ArrowArea_Width}" />
+					<ColumnDefinition Width="{StaticResource Metric_SubMenuItem_ArrowArea_Width}" />
 				</Grid.ColumnDefinitions>
 
 				<Border
@@ -450,7 +451,7 @@
 				</ContentPresenter>
 				<Path
 					Grid.Column="2"
-					Margin="{x:Static local:Defaults.SubMenuItem_Arrow_Margin}"
+					Margin="{StaticResource Metric_SubMenuItem_Arrow_Margin}"
 					HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
 					VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 					Data="{DynamicResource NarrowArrowRight}"
@@ -459,19 +460,19 @@
 				<Popup
 					x:Name="popup"
 					AllowsTransparency="True"
-					HorizontalOffset="{x:Static local:Defaults.SubMenuPopup_HorizontalOffset}"
+					HorizontalOffset="{StaticResource Metric_SubMenuPopup_HorizontalOffset}"
 					IsOpen="{TemplateBinding IsSubmenuOpen}"
 					Placement="Right">
 					<Border
 						x:Name="submenuBorder"
-						Margin="{x:Static local:Defaults.Thickness_ShadowMargin}"
+						Margin="{StaticResource Metric_Thickness_ShadowMargin}"
 						Background="{TemplateBinding Background}"
 						BorderBrush="{TemplateBinding BorderBrush}"
-						BorderThickness="{x:Static local:Defaults.BorderThickness}"
+						BorderThickness="{StaticResource Metric_BorderThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Border.Effect>
-							<DropShadowEffect Opacity="{x:Static local:Defaults.DropShadow_Opacity}" ShadowDepth="{x:Static local:Defaults.DropShadow_Depth}" />
+							<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 						</Border.Effect>
 
 						<ScrollViewer CanContentScroll="True" Style="{StaticResource MenuScrollViewer}">
@@ -500,11 +501,11 @@
 
 	<Style TargetType="{x:Type MenuItem}">
 		<!--  Layout  -->
-		<Setter Property="Height" Value="{x:Static local:Defaults.MenuItem_Height}" />
+		<Setter Property="Height" Value="{StaticResource Metric_MenuItem_Height}" />
 		<Setter Property="HorizontalContentAlignment" Value="Left" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
