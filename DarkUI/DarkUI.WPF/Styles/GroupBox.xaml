@@ -126,11 +126,11 @@
 									</Border>
 
 									<!--  Focused highlight  -->
-									<Rectangle
-										x:Name="checkedRect"
-										Fill="{DynamicResource Brush_CheckedHighlight}"
-										Opacity="{DynamicResource Opacity_CheckedHighlight}"
-										Visibility="Hidden" />
+									<Border
+										x:Name="StateLayer"
+										Background="{DynamicResource Brush_Overlay_Checked}"
+										CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+										Opacity="0" />
 
 									<!--  Actual content container  -->
 									<Border Padding="{StaticResource Metric_SmallThickness}">
@@ -145,7 +145,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsKeyboardFocusWithin" Value="True">
-							<Setter TargetName="checkedRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
