@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Windows.Media;
+using DarkUI.WPF.Theming.VsCode;
 
 namespace DarkUI.WPF.Theming;
 
@@ -18,6 +19,16 @@ public sealed class TokenTable
     private const string ResourceSuffix = "darkui-tokens.json";
 
     private static readonly Lazy<TokenTable> s_instance = new(Load, true);
+
+    private static readonly IReadOnlyDictionary<VsCodeThemeKind, VsCodeColorExpression> s_noRules = new Dictionary<VsCodeThemeKind, VsCodeColorExpression>().ToFrozenDictionary();
+
+    private static readonly (string JsonName, VsCodeThemeKind Kind)[] s_kindNames =
+    [
+        ("dark", VsCodeThemeKind.Dark),
+        ("light", VsCodeThemeKind.Light),
+        ("hcDark", VsCodeThemeKind.HighContrastDark),
+        ("hcLight", VsCodeThemeKind.HighContrastLight)
+    ];
 
     private static readonly (string JsonName, Theme Theme)[] s_themeNames =
     [
@@ -110,14 +121,45 @@ public sealed class TokenTable
         var kind = Enum.Parse<TokenKind>(element.GetProperty("kind").GetString() ?? string.Empty, true);
         string? parent = element.TryGetProperty("parent", out var parentElement) ? parentElement.GetString() : null;
 
-        return new ColorToken(name, kind, parent, ReadValues(element.GetProperty("values")));
+        string[] keys = element.TryGetProperty("vscode", out var keyElements) && keyElements.ValueKind == JsonValueKind.Array
+            ? keyElements.EnumerateArray().Select(static key => key.GetString() ?? string.Empty).ToArray()
+            : [];
+
+        return new ColorToken(name, kind, parent, ReadValues(element.GetProperty("values")), keys, ReadRule(element));
     }
 
     private static LegacyToken ReadLegacy(JsonElement element)
         => new(
             element.GetProperty("name").GetString() ?? string.Empty,
             element.TryGetProperty("base", out var baseElement) ? baseElement.GetString() : null,
-            ReadValues(element.GetProperty("values")));
+            ReadValues(element.GetProperty("values")),
+            ReadRule(element));
+
+    private static TokenRule? ReadRule(JsonElement element)
+    {
+        if (!element.TryGetProperty("rule", out var rule))
+            return null;
+
+        switch (rule.ValueKind)
+        {
+            case JsonValueKind.String:
+                return new TokenRule(VsCodeColorExpressionParser.Parse(rule.GetString() ?? string.Empty), s_noRules);
+
+            case JsonValueKind.Object:
+                var byKind = new Dictionary<VsCodeThemeKind, VsCodeColorExpression>();
+
+                foreach ((string jsonName, var kind) in s_kindNames)
+                {
+                    if (rule.TryGetProperty(jsonName, out var text) && text.ValueKind == JsonValueKind.String)
+                        byKind[kind] = VsCodeColorExpressionParser.Parse(text.GetString() ?? string.Empty);
+                }
+
+                return new TokenRule(null, byKind.ToFrozenDictionary());
+
+            default:
+                return null;
+        }
+    }
 
     private static CompatEntry ReadCompat(string key, JsonElement element)
     {

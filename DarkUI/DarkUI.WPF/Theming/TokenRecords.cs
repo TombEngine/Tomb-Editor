@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Windows.Media;
+using DarkUI.WPF.Theming.VsCode;
 
 namespace DarkUI.WPF.Theming;
 
@@ -30,13 +31,27 @@ public enum TokenKind
 /// <param name="Kind">The kind of the token.</param>
 /// <param name="Parent">The parent token of a surface, or <see langword="null"/>.</param>
 /// <param name="Values">The built-in colour on each of the four themes.</param>
-public sealed record ColorToken(string Name, TokenKind Kind, string? Parent, IReadOnlyDictionary<Theme, Color> Values);
+/// <param name="VsCodeKeys">The VS Code colour keys that the token maps to, the primary key first. Empty for a DarkUI-only token.</param>
+/// <param name="Rule">The rule that derives the token from other tokens and VS Code keys, or <see langword="null"/> when it has none.</param>
+public sealed record ColorToken(
+    string Name, TokenKind Kind, string? Parent, IReadOnlyDictionary<Theme, Color> Values, IReadOnlyList<string> VsCodeKeys, TokenRule? Rule);
 
 /// <summary>A token that only exists so that an old key keeps its value: it differs from its base token on some themes.</summary>
 /// <param name="Name">The token name, such as <c>Legacy_Color_Border_Low</c>.</param>
 /// <param name="Base">The token that the legacy token follows in user themes, or <see langword="null"/> when it has a rule of its own.</param>
 /// <param name="Values">The built-in colour on each of the four themes.</param>
-public sealed record LegacyToken(string Name, string? Base, IReadOnlyDictionary<Theme, Color> Values);
+/// <param name="Rule">The rule that derives the token in user themes, or <see langword="null"/> when it has none.</param>
+public sealed record LegacyToken(string Name, string? Base, IReadOnlyDictionary<Theme, Color> Values, TokenRule? Rule);
+
+/// <summary>A derivation rule of a token: one expression for every theme kind, or one expression per kind.</summary>
+/// <param name="Default">The expression for the kinds that have no expression of their own, or <see langword="null"/>.</param>
+/// <param name="ByKind">The expressions of the kinds that differ.</param>
+public sealed record TokenRule(VsCodeColorExpression? Default, IReadOnlyDictionary<VsCodeThemeKind, VsCodeColorExpression> ByKind)
+{
+    /// <summary>Gets the expression for a theme kind, or <see langword="null"/> when the rule has none for it.</summary>
+    public VsCodeColorExpression? For(VsCodeThemeKind kind)
+        => ByKind.TryGetValue(kind, out var expression) ? expression : Default;
+}
 
 /// <summary>An old resource key that reads the value of a token.</summary>
 /// <param name="Key">The old key, such as <c>Brush_Background</c> or <c>[ResourceKeys.Background]</c>.</param>

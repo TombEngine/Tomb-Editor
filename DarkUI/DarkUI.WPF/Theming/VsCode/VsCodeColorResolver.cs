@@ -60,7 +60,28 @@ public static class VsCodeColorResolver
         return new Session(kind, themeColors).Evaluate(expression)?.ToColor();
     }
 
-    private sealed class Session(VsCodeThemeKind kind, IReadOnlyDictionary<string, Color> themeColors)
+    /// <summary>
+    /// Like <see cref="Evaluate(VsCodeThemeKind, VsCodeColorExpression, IReadOnlyDictionary{string, Color})"/>, and a reference that names a DarkUI
+    /// token (<c>@Color_X</c> or <c>@Legacy_X</c>; VS Code keys never start with an upper-case letter) is read from <paramref name="tokenResolver"/>.
+    /// </summary>
+    /// <param name="kind">The theme kind.</param>
+    /// <param name="expression">The expression to evaluate.</param>
+    /// <param name="themeColors">The colours that VS Code keys read first, before their defaults.</param>
+    /// <param name="tokenResolver">Returns the colour of a token, or <see langword="null"/> when it has none.</param>
+    public static Color? Evaluate(
+        VsCodeThemeKind kind, VsCodeColorExpression expression, IReadOnlyDictionary<string, Color> themeColors, Func<string, Color?> tokenResolver)
+    {
+        ArgumentNullException.ThrowIfNull(expression);
+        ArgumentNullException.ThrowIfNull(themeColors);
+        ArgumentNullException.ThrowIfNull(tokenResolver);
+
+        return new Session(kind, themeColors, tokenResolver).Evaluate(expression)?.ToColor();
+    }
+
+    private static bool IsTokenReference(string id)
+        => id.StartsWith("Color_", StringComparison.Ordinal) || id.StartsWith("Legacy_", StringComparison.Ordinal);
+
+    private sealed class Session(VsCodeThemeKind kind, IReadOnlyDictionary<string, Color> themeColors, Func<string, Color?>? tokenResolver = null)
     {
         private readonly Dictionary<string, VsCodeColor?> _memo = new(StringComparer.Ordinal);
         private readonly HashSet<string> _inProgress = new(StringComparer.Ordinal);
@@ -111,6 +132,9 @@ public static class VsCodeColorResolver
                     return VsCodeColor.FromColor(literal.Color);
 
                 case VsCodeReferenceExpression reference:
+                    if (tokenResolver is not null && IsTokenReference(reference.Id))
+                        return tokenResolver(reference.Id) is { } tokenColor ? VsCodeColor.FromColor(tokenColor) : null;
+
                     return ResolveKey(reference.Id);
 
                 case VsCodeTransparentExpression transparent:

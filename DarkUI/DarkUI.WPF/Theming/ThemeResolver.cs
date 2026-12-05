@@ -1,0 +1,231 @@
+using System;
+using System.Collections.Frozen;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Media;
+using DarkUI.WPF.Theming.VsCode;
+
+namespace DarkUI.WPF.Theming;
+
+/// <summary>
+/// Turns the colours of a VS Code colour theme and its <c>darkui</c> overrides into a complete <see cref="ThemeDefinition"/>. It works in VS Code's key
+/// space first, so a sparse theme looks as it does in VS Code (review 1, S3):
+/// <list type="number">
+/// <item>The override of a token that maps to VS Code keys is written back as its primary key, so the keys that depend on it follow it.</item>
+/// <item><see cref="VsCodeColorResolver"/> resolves every VS Code key for the theme kind.</item>
+/// <item>A mapped token takes the first key of its chain that the theme defines, else the first key with a default, else its rule, else the
+/// value of the base built-in theme.</item>
+/// <item>A DarkUI-only token takes its override, else its rule, else the base value. A rule reads tokens that are resolved first.</item>
+/// <item>A surface with alpha is composed over its parent token; a root surface over the base theme's value of the same token (S2).</item>
+/// </list>
+/// Overlay, border, text, outline and shadow tokens keep their alpha.
+/// </summary>
+public static class ThemeResolver
+{
+    /// <summary>Gets the built-in theme that supplies the base values for a theme kind: Dark, Light, Black for high contrast dark, Light for high contrast light.</summary>
+    public static Theme GetBaseTheme(VsCodeThemeKind kind)
+        => kind switch
+        {
+            VsCodeThemeKind.Light or VsCodeThemeKind.HighContrastLight => Theme.Light,
+            VsCodeThemeKind.HighContrastDark => Theme.Black,
+            _ => Theme.Dark
+        };
+
+    /// <summary>Resolves a theme with the embedded token table.</summary>
+    /// <param name="name">The name of the theme.</param>
+    /// <param name="kind">The theme type.</param>
+    /// <param name="workbenchColors">The <c>colors</c> of the theme, with includes resolved.</param>
+    /// <param name="overrides">The token overrides of the <c>darkui</c> object, by token name.</param>
+    public static ThemeDefinition Resolve(
+        string name, VsCodeThemeKind kind, IReadOnlyDictionary<string, Color> workbenchColors, IReadOnlyDictionary<string, Color> overrides)
+        => Resolve(name, kind, workbenchColors, overrides, [], TokenTable.Instance);
+
+    /// <summary>Resolves a theme with the embedded token table and the overrides of a section that <see cref="DarkUiSectionReader"/> read.</summary>
+    /// <param name="name">The name of the theme.</param>
+    /// <param name="kind">The theme type.</param>
+    /// <param name="workbenchColors">The <c>colors</c> of the theme, with includes resolved.</param>
+    /// <param name="section">The section; its issues are added to the issues of the result.</param>
+    public static ThemeDefinition Resolve(string name, VsCodeThemeKind kind, IReadOnlyDictionary<string, Color> workbenchColors, DarkUiSection section)
+    {
+        ArgumentNullException.ThrowIfNull(section);
+
+        return Resolve(name, kind, workbenchColors, section.Overrides, section.Issues, TokenTable.Instance);
+    }
+
+    /// <summary>Resolves a theme.</summary>
+    /// <param name="name">The name of the theme.</param>
+    /// <param name="kind">The theme type.</param>
+    /// <param name="workbenchColors">The <c>colors</c> of the theme, with includes resolved.</param>
+    /// <param name="overrides">The token overrides of the <c>darkui</c> object, by token name. Names that are not tokens of the table are ignored.</param>
+    /// <param name="issues">Problems found earlier, such as while reading the file; they come first in the result.</param>
+    /// <param name="table">The token table.</param>
+    public static ThemeDefinition Resolve(
+        string name,
+        VsCodeThemeKind kind,
+        IReadOnlyDictionary<string, Color> workbenchColors,
+        IReadOnlyDictionary<string, Color> overrides,
+        IReadOnlyList<ThemeIssue> issues,
+        TokenTable table)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(workbenchColors);
+        ArgumentNullException.ThrowIfNull(overrides);
+        ArgumentNullException.ThrowIfNull(issues);
+        ArgumentNullException.ThrowIfNull(table);
+
+        return new Run(name, kind, workbenchColors, overrides, issues, table).Resolve();
+    }
+
+    private sealed class Run
+    {
+        private readonly string _name;
+        private readonly VsCodeThemeKind _kind;
+        private readonly Theme _baseTheme;
+        private readonly IReadOnlyDictionary<string, Color> _overrides;
+        private readonly TokenTable _table;
+        private readonly Dictionary<string, Color> _keyed;
+        private readonly Dictionary<string, ColorToken> _tokens;
+        private readonly Dictionary<string, LegacyToken> _legacyTokens;
+        private readonly Dictionary<string, Color> _colors = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, TokenSource> _sources = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _inProgress = new(StringComparer.Ordinal);
+        private readonly List<ThemeIssue> _issues;
+        private IReadOnlyDictionary<string, Color> _resolvedKeys = FrozenDictionary<string, Color>.Empty;
+
+        public Run(
+            string name,
+            VsCodeThemeKind kind,
+            IReadOnlyDictionary<string, Color> workbenchColors,
+            IReadOnlyDictionary<string, Color> overrides,
+            IReadOnlyList<ThemeIssue> issues,
+            TokenTable table)
+        {
+            _name = name;
+            _kind = kind;
+            _baseTheme = GetBaseTheme(kind);
+            _overrides = overrides;
+            _table = table;
+            _issues = [.. issues];
+            _tokens = table.Tokens.ToDictionary(static token => token.Name, StringComparer.Ordinal);
+            _legacyTokens = table.LegacyTokens.ToDictionary(static token => token.Name, StringComparer.Ordinal);
+            _keyed = new Dictionary<string, Color>(workbenchColors, StringComparer.Ordinal);
+        }
+
+        public ThemeDefinition Resolve()
+        {
+            // Step a: the overrides of mapped tokens become their primary VS Code key, so that dependants follow them.
+            foreach (var token in _table.Tokens)
+            {
+                if (token.VsCodeKeys.Count > 0 && _overrides.TryGetValue(token.Name, out var value))
+                    _keyed[token.VsCodeKeys[0]] = value;
+            }
+
+            // Step b.
+            _resolvedKeys = VsCodeColorResolver.Resolve(_kind, _keyed);
+
+            // Steps c to e.
+            foreach (string tokenName in _tokens.Keys.Concat(_legacyTokens.Keys))
+                Get(tokenName);
+
+            return new ThemeDefinition(_name, _kind, _baseTheme, _colors.ToFrozenDictionary(StringComparer.Ordinal), _sources.ToFrozenDictionary(StringComparer.Ordinal), _issues);
+        }
+
+        private Color? Get(string name)
+        {
+            if (_colors.TryGetValue(name, out var known))
+                return known;
+
+            if (!_tokens.ContainsKey(name) && !_legacyTokens.ContainsKey(name))
+                return null;
+
+            if (!_inProgress.Add(name))
+            {
+                if (!_issues.Any(issue => issue.Kind == ThemeIssueKind.RuleCycle && issue.Subject == name))
+                    _issues.Add(new ThemeIssue(ThemeIssueKind.RuleCycle, name, $"The rule of {name} reads itself through other tokens."));
+
+                return null;
+            }
+
+            var (color, source) = _tokens.TryGetValue(name, out var token) ? ResolveToken(token) : ResolveLegacy(_legacyTokens[name]);
+
+            _inProgress.Remove(name);
+            _colors[name] = color;
+            _sources[name] = source;
+
+            return color;
+        }
+
+        private (Color Color, TokenSource Source) ResolveToken(ColorToken token)
+        {
+            var (color, source) = token.VsCodeKeys.Count > 0 ? ResolveMapped(token) : ResolveUnmapped(token.Name, token.Rule);
+
+            if (token.Kind == TokenKind.Surface && color.A < 255)
+                color = ComposeSurface(token, color);
+
+            return (color, source);
+        }
+
+        private (Color Color, TokenSource Source) ResolveLegacy(LegacyToken token)
+            => ResolveUnmapped(token.Name, token.Rule);
+
+        private (Color Color, TokenSource Source) ResolveMapped(ColorToken token)
+        {
+            foreach (string key in token.VsCodeKeys)
+            {
+                if (_keyed.TryGetValue(key, out var defined))
+                {
+                    bool overridden = key == token.VsCodeKeys[0] && _overrides.ContainsKey(token.Name);
+
+                    return (defined, overridden ? TokenSource.Override : TokenSource.ThemeKey);
+                }
+            }
+
+            foreach (string key in token.VsCodeKeys)
+            {
+                if (_resolvedKeys.TryGetValue(key, out var fallback))
+                    return (fallback, TokenSource.VsCodeDefault);
+            }
+
+            return EvaluateRule(token.Name, token.Rule);
+        }
+
+        private (Color Color, TokenSource Source) ResolveUnmapped(string name, TokenRule? rule)
+            => _overrides.TryGetValue(name, out var value) ? (value, TokenSource.Override) : EvaluateRule(name, rule);
+
+        private (Color Color, TokenSource Source) EvaluateRule(string name, TokenRule? rule)
+        {
+            if (rule?.For(_kind) is { } expression
+                && VsCodeColorResolver.Evaluate(_kind, expression, _resolvedKeys, Get) is { } color)
+            {
+                return (color, TokenSource.Rule);
+            }
+
+            return (BaseValue(name), TokenSource.BaseTheme);
+        }
+
+        private Color BaseValue(string name)
+            => _tokens.TryGetValue(name, out var token) ? token.Values[_baseTheme] : _legacyTokens[name].Values[_baseTheme];
+
+        // A surface with alpha lies over its parent. A root has no parent, so it lies over the base theme's value of the same token.
+        private Color ComposeSurface(ColorToken token, Color color)
+        {
+            var below = token.Parent is not null && Get(token.Parent) is { } parent ? parent : BaseValue(token.Name);
+
+            return Over(color, below);
+        }
+
+        private static Color Over(Color color, Color below)
+        {
+            double alpha = color.A / 255.0;
+
+            return Color.FromArgb(
+                below.A,
+                Mix(color.R, below.R, alpha),
+                Mix(color.G, below.G, alpha),
+                Mix(color.B, below.B, alpha));
+        }
+
+        private static byte Mix(byte top, byte bottom, double alpha)
+            => (byte)Math.Round((top * alpha) + (bottom * (1.0 - alpha)), MidpointRounding.AwayFromZero);
+    }
+}
