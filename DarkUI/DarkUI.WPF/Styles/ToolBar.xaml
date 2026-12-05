@@ -5,6 +5,7 @@
 	xmlns:conv="clr-namespace:DarkUI.WPF.Converters"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/Icon.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
@@ -13,14 +14,14 @@
 
 	<Style TargetType="{x:Type Separator}">
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="Margin" Value="{x:Static local:Defaults.TinyThickness}" />
+		<Setter Property="Margin" Value="{StaticResource Metric_TinyThickness}" />
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -43,7 +44,7 @@
 
 	<Style TargetType="{x:Type ToolBarTray}">
 		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
-		<Setter Property="Margin" Value="{x:Static local:Defaults.TinyThickness}" />
+		<Setter Property="Margin" Value="{StaticResource Metric_TinyThickness}" />
 	</Style>
 
 	<Style x:Key="ToolBarVerticalOverflowButtonStyle" TargetType="{x:Type ToggleButton}">
@@ -53,7 +54,7 @@
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
 
-		<Setter Property="Padding" Value="{x:Static local:Defaults.SmallThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_SmallThickness}" />
 
 		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
 		<Setter Property="Template">
@@ -118,14 +119,14 @@
 	</Style>
 
 	<Style x:Key="ToolBarHorizontalOverflowButtonStyle" TargetType="{x:Type ToggleButton}">
-		<Setter Property="Width" Value="{x:Static local:Defaults.ToolBar_OverflowButtonSize}" />
+		<Setter Property="Width" Value="{StaticResource Metric_ToolBar_OverflowButtonSize}" />
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Bottom" />
 
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
 
-		<Setter Property="Padding" Value="{x:Static local:Defaults.InputControl_DefaultPadding}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
 
 		<Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
 		<Setter Property="Template">
@@ -190,7 +191,7 @@
 	</Style>
 
 	<Style x:Key="ToolBarThumbStyle" TargetType="{x:Type Thumb}">
-		<Setter Property="Margin" Value="{x:Static local:Defaults.ToolBar_GripperMargin}" />
+		<Setter Property="Margin" Value="{StaticResource Metric_ToolBar_GripperMargin}" />
 
 		<Setter Property="Template">
 			<Setter.Value>
@@ -200,9 +201,9 @@
 							<Rectangle.Fill>
 								<DrawingBrush
 									TileMode="Tile"
-									Viewbox="{x:Static local:Defaults.ToolBar_GripperPatternViewbox}"
+									Viewbox="{StaticResource Metric_ToolBar_GripperPatternViewbox}"
 									ViewboxUnits="Absolute"
-									Viewport="{x:Static local:Defaults.ToolBar_GripperPatternViewport}"
+									Viewport="{StaticResource Metric_ToolBar_GripperPatternViewport}"
 									ViewportUnits="Absolute">
 									<DrawingBrush.Drawing>
 										<GeometryDrawing Brush="{DynamicResource Brush_Border_High}" Geometry="{DynamicResource GripperPattern}" />
@@ -231,11 +232,11 @@
 
 		<!--
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		-->
 
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_BorderThickness}" />
 
 		<Setter Property="Template">
 			<Setter.Value>
@@ -259,7 +260,7 @@
 							<DockPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Once">
 								<Thumb
 									x:Name="thumb"
-									Width="{x:Static local:Defaults.ToolBar_GripperSize}"
+									Width="{StaticResource Metric_ToolBar_GripperSize}"
 									Style="{StaticResource ToolBarThumbStyle}" />
 								<ContentPresenter
 									x:Name="header"
@@ -291,23 +292,23 @@
 									Placement="Bottom"
 									StaysOpen="False">
 									<Border
-										Margin="{x:Static local:Defaults.Thickness_ShadowMargin}"
-										Padding="{x:Static local:Defaults.TinyThickness}"
+										Margin="{StaticResource Metric_Thickness_ShadowMargin}"
+										Padding="{StaticResource Metric_TinyThickness}"
 										Background="{DynamicResource Brush_Background}"
 										BorderBrush="{DynamicResource Brush_Border}"
-										BorderThickness="{x:Static local:Defaults.BorderThickness}">
+										BorderThickness="{StaticResource Metric_BorderThickness}">
 										<Border.Effect>
-											<DropShadowEffect Opacity="{x:Static local:Defaults.DropShadow_Opacity}" ShadowDepth="{x:Static local:Defaults.DropShadow_Depth}" />
+											<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 										</Border.Effect>
 
 										<StackPanel>
 											<ToolBarOverflowPanel
 												x:Name="PART_ToolBarOverflowPanel"
-												Margin="{x:Static local:Defaults.TinyThickness}"
+												Margin="{StaticResource Metric_TinyThickness}"
 												HorizontalAlignment="Left"
 												KeyboardNavigation.DirectionalNavigation="Cycle"
 												KeyboardNavigation.TabNavigation="Cycle"
-												WrapWidth="{x:Static local:Defaults.ToolBar_MaxOverflowPopupWidth}" />
+												WrapWidth="{StaticResource Metric_ToolBar_MaxOverflowPopupWidth}" />
 										</StackPanel>
 									</Border>
 								</Popup>
@@ -347,7 +348,7 @@
 
 							<Setter TargetName="thumb" Property="DockPanel.Dock" Value="Top" />
 							<Setter TargetName="thumb" Property="Width" Value="Auto" />
-							<Setter TargetName="thumb" Property="Height" Value="{x:Static local:Defaults.ToolBar_GripperSize}" />
+							<Setter TargetName="thumb" Property="Height" Value="{StaticResource Metric_ToolBar_GripperSize}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -357,12 +358,12 @@
 
 	<Style TargetType="{x:Type controls:DropDownButton}">
 		<!--  The toggle button inside takes the height of the control, 24 px unless the control says otherwise: a fixed 24 px inside a smaller control hung its text below the middle.  -->
-		<Setter Property="Height" Value="{x:Static local:Defaults.InputControl_Height}" />
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
-		<Setter Property="Padding" Value="{x:Static local:Defaults.InputControl_DefaultPadding}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
 
 		<Setter Property="Template">
 			<Setter.Value>
@@ -384,7 +385,7 @@
 
 								<ContentPresenter
 									x:Name="contentPresenter"
-									Margin="{x:Static local:Defaults.ToolBar_DropDownButtonContentMargin}"
+									Margin="{StaticResource Metric_ToolBar_DropDownButtonContentMargin}"
 									HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
 									VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 									Content="{TemplateBinding Content}"
@@ -393,8 +394,8 @@
 									RecognizesAccessKey="True" />
 								<Path
 									Grid.Column="1"
-									Width="{x:Static local:Defaults.ToolBar_DropDownButtonArrowWidth}"
-									Margin="{x:Static local:Defaults.TinyThickness}"
+									Width="{StaticResource Metric_ToolBar_DropDownButtonArrowWidth}"
+									Margin="{StaticResource Metric_TinyThickness}"
 									Data="{DynamicResource NarrowArrowDown}"
 									Fill="{DynamicResource Brush_Text}"
 									Stretch="Uniform" />
@@ -408,13 +409,13 @@
 							StaysOpen="False">
 							<Border
 								MaxHeight="{TemplateBinding MaxDropDownHeight}"
-								Margin="{x:Static local:Defaults.Thickness_ShadowMargin}"
-								Padding="{x:Static local:Defaults.TinyThickness}"
+								Margin="{StaticResource Metric_Thickness_ShadowMargin}"
+								Padding="{StaticResource Metric_TinyThickness}"
 								Background="{DynamicResource Brush_Background}"
 								BorderBrush="{DynamicResource Brush_Border}"
-								BorderThickness="{x:Static local:Defaults.BorderThickness}">
+								BorderThickness="{StaticResource Metric_BorderThickness}">
 								<Border.Effect>
-									<DropShadowEffect Opacity="{x:Static local:Defaults.DropShadow_Opacity}" ShadowDepth="{x:Static local:Defaults.DropShadow_Depth}" />
+									<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 								</Border.Effect>
 
 								<ScrollViewer VerticalScrollBarVisibility="Auto">
