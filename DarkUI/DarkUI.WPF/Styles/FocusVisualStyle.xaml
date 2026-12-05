@@ -54,4 +54,20 @@
 			</Setter.Value>
 		</Setter>
 	</Style>
+
+	<!--  The focus visual of the tab items: the Control one with the radius of the Tab family.  -->
+	<Style x:Key="TabFocusVisualStyle">
+		<Setter Property="Control.Template">
+			<Setter.Value>
+				<ControlTemplate>
+					<Border
+						BorderBrush="{DynamicResource Brush_FocusHighlight}"
+						BorderThickness="{StaticResource Metric_BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Tab}"
+						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+						UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}" />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
 </ResourceDictionary>

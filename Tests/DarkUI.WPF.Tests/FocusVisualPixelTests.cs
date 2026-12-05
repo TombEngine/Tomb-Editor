@@ -19,6 +19,8 @@ public class FocusVisualPixelTests
     [DataRow(Theme.WinRoomEdit, "ControlFocusVisualStyle")]
     [DataRow(Theme.Dark, "InputFocusVisualStyle")]
     [DataRow(Theme.WinRoomEdit, "InputFocusVisualStyle")]
+    [DataRow(Theme.Dark, "TabFocusVisualStyle")]
+    [DataRow(Theme.WinRoomEdit, "TabFocusVisualStyle")]
     public void FamilyFocusVisualStyle_DrawsTheSamePixelsAsTheSystemFocusVisual(Theme theme, string styleKey)
     {
         DarkUiTestHost.WithTheme(theme, () =>
