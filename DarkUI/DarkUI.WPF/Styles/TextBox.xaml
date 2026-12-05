@@ -1,7 +1,6 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -27,7 +26,7 @@
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Bottom="{x:Static local:Defaults.InputControl_DefaultPaddingWidth}" Top="{x:Static local:Defaults.InputControl_DefaultPaddingWidth}" />
+				<StaticResource ResourceKey="Metric_InputControl_DefaultPadding_TopBottom" />
 			</Setter.Value>
 		</Setter>
 
