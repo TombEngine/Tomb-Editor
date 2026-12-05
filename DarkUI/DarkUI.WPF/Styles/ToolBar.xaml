@@ -91,12 +91,12 @@
 							</Grid>
 						</Border>
 
-						<Rectangle
-							x:Name="hoverRect"
+						<Border
+							x:Name="StateLayer"
 							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_HoverHighlight}"
-							Opacity="{DynamicResource Opacity_HoveredHighlight}"
-							Visibility="Hidden" />
+							Background="{DynamicResource Brush_Overlay_Hover}"
+							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+							Opacity="0" />
 					</Grid>
 
 					<ControlTemplate.Triggers>
@@ -105,11 +105,11 @@
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
 
 						<Trigger Property="IsChecked" Value="True">
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -163,12 +163,12 @@
 							</Grid>
 						</Border>
 
-						<Rectangle
-							x:Name="hoverRect"
+						<Border
+							x:Name="StateLayer"
 							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_HoverHighlight}"
-							Opacity="{DynamicResource Opacity_HoveredHighlight}"
-							Visibility="Hidden" />
+							Background="{DynamicResource Brush_Overlay_Hover}"
+							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+							Opacity="0" />
 					</Grid>
 
 					<ControlTemplate.Triggers>
@@ -177,11 +177,11 @@
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
 
 						<Trigger Property="IsChecked" Value="True">
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
