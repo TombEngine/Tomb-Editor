@@ -26,6 +26,7 @@
         "LoadError": "Could not load the material for '{0}'. A default material has been opened.\n{1}",
         "SaveError": "Could not save the material for '{0}'. The previous sidecar has been preserved.\n{1}"
     },
+    "WadTree": { "EmptyMessage": "Click here to load new wad file." },
     "ColorPicker": {
         "Title": "Select color",
         "CustomColors": "Custom colors",
