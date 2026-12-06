@@ -109,6 +109,24 @@ public class TombLibWpfViewTests
         });
     }
 
+    [TestMethod]
+    public void TheGeometrySettingsWindow_LaysOutItsTwoColumnsWithTheSpacedGridOfDarkUI()
+    {
+        UiThread.Run(() =>
+        {
+            var view = new GeometryIOSettingsWindow();
+
+            view.Measure(new Size(400, double.PositiveInfinity));
+            view.Arrange(new Rect(0, 0, 400, view.DesiredSize.Height));
+            view.UpdateLayout();
+
+            SpacedGrid twoColumns = Descendants<SpacedGrid>(view).First(grid => grid.ColumnDefinitions.Count == 2);
+
+            Assert.AreEqual(twoColumns.ColumnDefinitions[0].ActualWidth, twoColumns.ColumnDefinitions[1].ActualWidth, 1.0);
+            Assert.IsTrue(twoColumns.ColumnDefinitions[0].ActualWidth > 100.0, "A column of the settings has no room.");
+        });
+    }
+
     private static Window Host(FrameworkElement content)
     {
         var window = new Window { Content = content, Width = 400, Height = 300 };
