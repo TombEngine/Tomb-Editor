@@ -112,9 +112,9 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 101 |
-| `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F8F8F8 | #121212 | #989898 | 20 |
-| `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #F8F8F8 | #0D0D0D | #7C7C7C | 29 |
-| `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 6 |
+| `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F8F8F8 | #121212 | #989898 | 19 |
+| `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #F8F8F8 | #0D0D0D | #7C7C7C | 30 |
+| `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 7 |
 | `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #F3F3F3 | #121A25 | #FFFFFF | 4 |
 | `Color_Popup_Background` | surface | root | `menu.background`, `editorWidget.background`, `quickInput.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #141414 | #989898 | 7 |
 | `Color_ToolTip_Background` | surface | root | `editorHoverWidget.background` | `@Color_Popup_Background` | #313335 | #F8F8F8 | #141414 | #7C7C7C | 1 |
@@ -128,19 +128,19 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #E5E5E5 | #262626 | #000000 | 67 |
-| `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 5 |
-| `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #888888 | 24 |
-| `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 23 |
+| `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 7 |
+| `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #888888 | 25 |
+| `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 26 |
 | `Color_Accent` | border | - | `tab.activeBorderTop`, `activityBarBadge.background` | `@Color_Focus` | #72AFEB | #005FB8 | #007ACC | #000080 | 0 |
 
 ### Semantic text
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 91 |
-| `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #717171 | #8C8C8C | #303030 | 47 |
-| `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 15 |
-| `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 11 |
+| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 90 |
+| `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #717171 | #8C8C8C | #303030 | 48 |
+| `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 16 |
+| `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 13 |
 | `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 8 |
 | `Color_Text_Highlight` | text | - | `list.highlightForeground` | `@Color_Focus` | #FFFF00 | #0066BF | #2AAAFF | #000080 | 3 |
 | `Color_Text_Link` | text | - | `textLink.foreground` | `@Color_Focus` | #6897BB | #005FB8 | #4C9AFF | #333333 | 1 |
@@ -151,12 +151,12 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Overlay_Hover` | overlay | - | - | `transparent(@Color_Text, 0.15)` | #1AFFFFFF | #263B3B3B | #26D6D6D6 | #4DFFFFFF | 7 |
+| `Color_Overlay_Hover` | overlay | - | - | `transparent(@Color_Text, 0.15)` | #1AFFFFFF | #263B3B3B | #26D6D6D6 | #4DFFFFFF | 8 |
 | `Color_Overlay_Pressed` | overlay | - | - | dark: `transparent(#000000, 0.5)`; light: `transparent(#000000, 0.25)`; hcDark: `transparent(#000000, 0.5)`; hcLight: `transparent(#000000, 0.25)` | #80000000 | #40000000 | #80000000 | #FF000000 | 7 |
 | `Color_Overlay_Checked` | overlay | - | - | dark: `transparent(@Color_Focus, 0.4)`; light: `transparent(@Color_Focus, 0.2)`; hcDark: `transparent(@Color_Focus, 0.4)`; hcLight: `transparent(@Color_Focus, 0.2)` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 6 |
 | `Color_Overlay_CheckedHover` | overlay | - | - | `@Color_Overlay_Checked` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 1 |
 | `Color_Overlay_Drop` | overlay | - | `editorGroup.dropBackground`, `list.dropBackground` | `transparent(@Color_Selection, 0.3)` | #4D4B6EAF | #2E2677CB | #8053595D | #4D000000 | 1 |
-| `Color_Overlay_Marquee` | overlay | - | - | `withOpacity(@Color_Focus, 0.125)` | #206897BB | #20005FB8 | #203B82F6 | #20333333 | 1 |
+| `Color_Overlay_Marquee` | overlay | - | - | `withOpacity(@Color_Focus, 0.125)` | #206897BB | #20005FB8 | #203B82F6 | #20333333 | 2 |
 
 ### Outlines and shadow
 
@@ -166,19 +166,19 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Outline_Active` | outline | - | `contrastActiveBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 10 |
 | `Color_Outline_Focus` | outline | - | `list.focusOutline` | `#00000000` | #00000000 | #005FB8 | #00000000 | #00000000 | 4 |
 | `Color_Outline_Hover` | outline | - | `toolbar.hoverOutline`, `menu.selectionBorder`, `menubar.selectionBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 16 |
-| `Color_Shadow` | shadow | - | `widget.shadow` | `transparent(#000000, 0.3)` | #4D000000 | #29000000 | #5C000000 | #4D000000 | 4 |
+| `Color_Shadow` | shadow | - | `widget.shadow` | `transparent(#000000, 0.3)` | #4D000000 | #29000000 | #5C000000 | #4D000000 | 5 |
 
 ### Status (validation, notices, rows)
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Status_Error_Background` | surface | `Color_Surface` | `inputValidation.errorBackground` | - | #6C2121 | #F2DEDE | #3A1616 | #E8B4B4 | 7 |
+| `Color_Status_Error_Background` | surface | `Color_Surface` | `inputValidation.errorBackground` | - | #6C2121 | #F2DEDE | #3A1616 | #E8B4B4 | 9 |
 | `Color_Status_Error_Border` | border | - | `inputValidation.errorBorder` | - | #BE1100 | #BE1100 | #BE1100 | #B00000 | 5 |
 | `Color_Status_Warning_Background` | surface | `Color_Surface` | `inputValidation.warningBackground` | - | #352A05 | #F6F5D2 | #2A2206 | #E8DCA0 | 7 |
 | `Color_Status_Warning_Border` | border | - | `inputValidation.warningBorder` | - | #B89500 | #B89500 | #B89500 | #8A6A00 | 5 |
 | `Color_Status_Info_Background` | surface | `Color_Surface` | `inputValidation.infoBackground` | - | #063B49 | #D6ECF2 | #052F3A | #B4D4E8 | 7 |
 | `Color_Status_Info_Border` | border | - | `inputValidation.infoBorder` | - | #007ACC | #007ACC | #007ACC | #0060A0 | 5 |
-| `Color_Status_Success_Background` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Status_Success_Border, 0.3)` | #356B35 | #D9EDD7 | #2C4535 | #A8D8A8 | 7 |
+| `Color_Status_Success_Background` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Status_Success_Border, 0.3)` | #356B35 | #D9EDD7 | #2C4535 | #A8D8A8 | 10 |
 | `Color_Status_Success_Border` | border | - | `testing.iconPassed` | dark: `#73C991`; light: `#388A34`; hcDark: `#73C991`; hcLight: `#007100` | #73C991 | #388A34 | #73C991 | #004D00 | 6 |
 
 ### Badge
