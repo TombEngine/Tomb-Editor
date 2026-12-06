@@ -150,9 +150,8 @@
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
-        "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
-        "TombEditor/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultListView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/PublishView.xaml",
@@ -195,7 +194,8 @@
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml.cs",
         "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
-        "TombEditor/Features/StatusBar/StatusBarView.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
+        "TombEditor/Features/Map2D/DepthBar.cs",
         "TombEditor/MainWindow.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ImportLevelView.xaml",
@@ -232,6 +232,7 @@
         "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml"
       ],
@@ -460,9 +461,9 @@
         "TombEditor/Features/Dialogs/TexturePreview/TexturePreviewWindow.xaml",
         "TombEditor/Features/Dialogs/WadPreview/WadPreviewWindow.xaml",
         "TombEditor/Features/DockableViews/ItemBrowser/ItemBrowserView.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelineView.xaml",
-        "TombEditor/Features/Panel3D/ToolPalette/ToolboxView.xaml",
-        "TombEditor/Features/StatusBar/StatusBarView.xaml",
+        "TombEditor/Features/Map2D/DepthBar.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Controls/ColorField.xaml",
@@ -516,6 +517,8 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/ScrollViewer.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
+        "TombEditor/Features/Map2D/DepthBar.cs",
         "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
         "WadTool/Controls/BezierCurveEditor.cs"
       ],
@@ -540,6 +543,7 @@
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
@@ -586,8 +590,11 @@
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/SelectionMarquee.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombEditor/Features/DockableViews/TriggerList/TriggerListView.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
+        "TombEditor/Features/Map2D/DepthBar.cs",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
@@ -660,18 +667,17 @@
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
+        "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
         "TombEditor/Features/Dialogs/Operation/OperationDialogWindow.xaml",
         "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
-        "TombEditor/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombEditor/Features/DockableViews/ItemBrowser/ItemBrowserView.xaml",
         "TombEditor/Features/DockableViews/ObjectList/ObjectListView.xaml",
         "TombEditor/Features/DockableViews/TriggerList/TriggerListView.xaml",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelineView.xaml",
+        "TombEditor/Features/Map2D/DepthBar.cs",
         "TombEditor/Features/Panel3D/ObjectBrush/ObjectBrushToolboxView.xaml",
         "TombEditor/Features/Panel3D/ToolPalette/ToolboxView.xaml",
-        "TombEditor/Features/StatisticsBar/StatisticsBarView.xaml",
-        "TombEditor/Features/StatusBar/StatusBarView.xaml",
         "TombEditor/Features/Toolbar/EditorToolbarView.xaml.cs",
         "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
@@ -746,6 +752,7 @@
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBlock.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
@@ -804,6 +811,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Settings/ThemeOptionsView.xaml",
@@ -838,8 +846,10 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/LevelScriptView.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
         "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
+        "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
@@ -980,6 +990,7 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
@@ -1087,7 +1098,8 @@
         "Classic": "#20333333"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/SelectionMarquee.xaml"
+        "DarkUI/DarkUI.WPF/Styles/SelectionMarquee.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml"
       ],
       "notes": "Veil of the selection rectangle that is dragged over items (content browser, node editor): the focus colour at 12.5 percent. DarkUI-only. The frame of the rectangle is Brush_Focus."
     },
@@ -1216,7 +1228,8 @@
         "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml"
+        "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
+        "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml"
       ],
       "notes": "Popup drop shadow. The popup templates read the RGB of this token as the Color of their DropShadowEffect, and its alpha (as a fraction, to two decimals) from the palette number Opacity_Shadow, because the effect ignores the alpha of its Color: Dark and Classic 0.3, Light 0.16, Black 0.36."
     },
@@ -1242,6 +1255,8 @@
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
+        "TombEditor/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml",
+        "TombEditor/Features/Dialogs/Operation/OperationDialogWindow.xaml",
         "WadTool/Controls/PanelTextureMap.cs"
       ],
       "notes": "Face of an input, row or button that reports an error (Status.Severity Error). Dark is the value of the Level Settings invalid brush; Light is VS Code Light Modern."
@@ -1381,7 +1396,10 @@
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
-        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
+        "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
+        "TombEditor/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml",
+        "TombEditor/Features/Dialogs/Operation/OperationDialogWindow.xaml"
       ],
       "notes": "Face of an input, row or button that reports success (Status.Severity Success). DarkUI-only: VS Code has no validation key for success. Dark is the value of the Level Settings valid brush. Light is a green of the lightness of the other three Light faces, so the InfoBar success glyph reads 3:1 on it."
     },

@@ -2,6 +2,8 @@
 
 using System;
 using System.Windows;
+using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 
 namespace TombEditor.Features.FlybyTimeline.UI;
 
@@ -11,8 +13,30 @@ public partial class FlybyTimelineControl
     /// <summary>
     /// Stops viewport animation when the control is unloaded.
     /// </summary>
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        // Subscribe only while loaded: the event is static and would keep a closed control alive.
+        ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+        ThemeManager.ThemeDefinitionChanged += OnThemeDefinitionChanged;
+
+        // The theme may have changed while the control was not loaded.
+        RefreshPalette();
+    }
+
     private void OnUnloaded(object? sender, RoutedEventArgs e)
-        => StopSmoothViewport(false);
+    {
+        ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+        StopSmoothViewport(false);
+    }
+
+    private void OnThemeDefinitionChanged(ThemeDefinition definition)
+        => RefreshPalette();
+
+    private void RefreshPalette()
+    {
+        _palette = FlybyTimelinePalette.Create();
+        InvalidateVisual();
+    }
 
     /// <summary>
     /// Advances the smooth viewport animation toward its target range.

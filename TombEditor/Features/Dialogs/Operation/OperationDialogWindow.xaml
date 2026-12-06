@@ -19,6 +19,23 @@
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!--  The list takes the status colour of the whole operation (green when it succeeded, red when it failed)  -->
+        <Style x:Key="LogList" BasedOn="{StaticResource {x:Type ListBox}}" TargetType="ListBox">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding LogSeverity}" Value="Success">
+                    <Setter Property="Background" Value="{DynamicResource Brush_Status_Success_Background}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding LogSeverity}" Value="Error">
+                    <Setter Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!--  Every row reports the severity of its entry; the row draws the status colour and keeps its selection colour  -->
+        <Style x:Key="LogRow" BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+            <Setter Property="darkUI:Status.Severity" Value="{Binding Severity}" />
+        </Style>
     </UserControl.Resources>
 
     <controls:SpacedGrid
@@ -35,25 +52,23 @@
             x:Name="logList"
             Grid.Row="0"
             AlternationCount="0"
-            Background="{Binding LogBackground}"
             HorizontalContentAlignment="Stretch"
+            ItemContainerStyle="{StaticResource LogRow}"
             ItemsSource="{Binding LogEntries}"
             KeyDown="LogList_KeyDown"
             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
             SelectionMode="Extended"
-            ScrollViewer.VerticalScrollBarVisibility="Auto">
+            ScrollViewer.VerticalScrollBarVisibility="Auto"
+            Style="{StaticResource LogList}">
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <!--  Full-width coloured row (red = error, yellow = warning) with white text.
-                        HorizontalContentAlignment=Stretch on the ListBox lets the border fill the whole
-                        row, so coloured rows are solid bars rather than partial-width stripes.  -->
-                    <Border Background="{Binding Background}">
-                        <TextBlock
-                            Margin="2,0"
-                            Foreground="{DynamicResource Brush_Text}"
-                            Text="{Binding Text}"
-                            TextWrapping="Wrap" />
-                    </Border>
+                    <!--  The row is a full-width coloured bar (red = error, yellow = warning): HorizontalContentAlignment=Stretch
+                        on the ListBox lets the item fill the whole row, and Status.Severity colours it.  -->
+                    <TextBlock
+                        Margin="2,0"
+                        Foreground="{DynamicResource Brush_Text}"
+                        Text="{Binding Text}"
+                        TextWrapping="Wrap" />
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>

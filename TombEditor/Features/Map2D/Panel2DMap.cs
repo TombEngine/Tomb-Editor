@@ -1,3 +1,5 @@
+using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -137,6 +139,11 @@ namespace TombEditor.Features.Map2D
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            // Subscribe only while loaded: the event is static and would keep a closed panel alive.
+            ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+            ThemeManager.ThemeDefinitionChanged += OnThemeDefinitionChanged;
+            RefreshThemeBrushes();
+
             if (!_viewInitialized && ActualWidth > 0 && ActualHeight > 0)
             {
                 ResetView();
@@ -145,7 +152,19 @@ namespace TombEditor.Features.Map2D
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
-            => _movementTimer.Stop();
+        {
+            ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+            _movementTimer.Stop();
+        }
+
+        private void OnThemeDefinitionChanged(ThemeDefinition definition)
+            => RefreshThemeBrushes();
+
+        private void RefreshThemeBrushes()
+        {
+            _depthBar?.UpdateThemeBrushes();
+            InvalidateVisual();
+        }
 
         public void Dispose()
         {
@@ -154,6 +173,8 @@ namespace TombEditor.Features.Map2D
 
             if (_editor is not null)
                 _editor.EditorEventRaised -= EditorEventRaised;
+
+            ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
 
             _movementTimer.Stop();
             _movementTimer.Tick -= MoveTimerTick;

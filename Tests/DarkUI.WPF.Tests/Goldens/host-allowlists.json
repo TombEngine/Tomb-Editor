@@ -7,12 +7,6 @@
       "reason": "The resize handle of a graph node draws a grip that no DarkUI primitive has; it stays local (R8 plan, section 2.1)."
     },
     {
-      "file": "TombEditor/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml",
-      "target": "GroupBox",
-      "count": 1,
-      "reason": "Replaced by SectionGroupBoxFlat in slice E5."
-    },
-    {
       "file": "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
       "target": "ListBoxItem",
       "count": 1,

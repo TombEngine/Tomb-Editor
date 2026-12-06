@@ -9,6 +9,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using TombLib.WPF;
 using TombLib.WPF.Input;
 
@@ -55,6 +57,30 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _rubberBand = new RubberBandSelection(rootCanvas, selectionRectangle);
             DataContextChanged += OnDataContextChanged;
             canvasScroll.ScrollChanged += OnScrollChanged;
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            // Subscribe only while loaded: the event is static and would keep a closed editor alive.
+            ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+            ThemeManager.ThemeDefinitionChanged += OnThemeDefinitionChanged;
+
+            // The theme may have changed while the editor was not loaded.
+            RefreshGridBrush();
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+            => ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+
+        private void OnThemeDefinitionChanged(ThemeDefinition definition)
+            => RefreshGridBrush();
+
+        private void RefreshGridBrush()
+        {
+            if (ViewModel is { } viewModel)
+                UpdateGridBrush(viewModel);
         }
 
         private NodeEditorViewModel? ViewModel => DataContext as NodeEditorViewModel;
@@ -88,7 +114,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             double step = viewModel.GridStep;
 
             // WinForms draws the canvas in a dark background with grid lines 15% brighter. The canvas takes the lowest surface of the palette.
-            var background = TryFindResource("Color_Background_Low") is Color themeColor ? themeColor : Color.FromRgb(0x2B, 0x2B, 0x2B);
+            var background = TryFindResource("Color_Surface_Sunken") is Color themeColor ? themeColor : Color.FromRgb(0x2B, 0x2B, 0x2B);
             var lineColor = Color.FromRgb(Brighten(background.R), Brighten(background.G), Brighten(background.B));
             rootCanvas.Background = new SolidColorBrush(background);
             gridRectangle.SetValue(RenderOptions.EdgeModeProperty, EdgeMode.Aliased);

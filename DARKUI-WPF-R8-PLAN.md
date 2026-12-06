@@ -43,6 +43,8 @@ nits; all are applied in four commits (2026-12-06), see "Review 4: status of eve
 | S2 search box, `Status.Severity` row, alias reads | Done | `b305a93e7`, `472f61e83` |
 | W and S guards: `host-ratchets.json` lowered (WT alias reads 35 to 23, WT literals 5 to 0, ST 3 to 0, 1 to 0 and 1 to 0), two group box allow-list entries deleted, token reader counts regenerated | Done | `440ac1789`, `b252051b8` |
 | Lanes I, T, E, section 3 | Not started | |
+| Lane E, slices E1 to E11 (Tomb Editor, branch `Nickelony/DarkUI-rework-r8-te`, see "Lane E status" below) | Done except E12 (codemod, later) | `aa36e687b` to `442e45976` |
+| Lanes I, T, W, S, section 3 | Not started | |
 
 Library state after lane L: 94 tokens (was 83: 8 status, 2 badge, 1 marquee); DarkUI.WPF.Tests 320 (was 231); the pixel sheets grew from 2144 to 3518 px (every
 old cell byte-identical except the two `TabControl.Sidebar` cells that L10 names), and `primitive-sizes.json` only gained entries. The `ControlChrome` template
@@ -83,6 +85,36 @@ Where the lane differed from this plan, and what the app lanes must know:
   - W7 skipped item: `MainWindow.xaml:256` (`lblRefLevel`, opacity 0.6). `MainWindow.xaml.cs:277-285` switches `Opacity` between 1.0 and 0.6 for the loaded and not loaded project, and the label is a `Label`, not a `TextBlock`, so `MutedText` cannot be applied without a code-behind change in a PORT file outside this slice. It stays on the opacity.
   - S2: `SearchBox` keeps the neighbouring search button and the Enter behaviour (`SubmitCommand`), sets `IsSearchIconVisible="False"` so the box does not show a second search glyph next to the button, and has no watermark (the origin has none). The "3 alias reads" are two in `MainWindow.xaml` and one in `Views/OptionsWindow.xaml` (its own commit).
   - Tests: WadTool.Tests 43 (was 20) and SoundTool.Tests 15 (was 13). SoundTool.Tests got its own `StaTestHost` and `MainWindowStyleTests`; the S1 change has no test (`ApplyOptions` saves the configuration).
+
+### Lane E status (2026-12-06, branch `Nickelony/DarkUI-rework-r8-te`, base `28a3fb10e`)
+
+| Slice | State | Commits |
+|---|---|---|
+| E9 Flyby timeline and depth bar on token brushes (`FlybyTimelinePalette`, `TokenBrushes`, subscribed while loaded) | Done | `aa36e687b` |
+| E10 status bar on the DarkUI `StatusBar` | Done | `fe6a893d9` |
+| E1 `Brush_Selection` overrides deleted | Done (one commit per file, then the ratchet) | `a904e81fa`, `82e1c9086`, `411a271da` |
+| E2a Level Settings on `Status.Severity` | Done | `87c452f13`, `0655e73e8` |
+| E2b Keyboard Layout conflict row and listening overlay | Done | `935eb651b`, `ccdd7a2e8` |
+| E2c operation dialog: `StatusSeverity` in the view model | Done (view and view model in one commit: the binding contract changes) | `4e1274b6d`, `eadd9964b` |
+| E3 `DataGridCellButton` | Done, one commit per file | `f42dcbcaa`, `b0417d969`, `51b7880b9` |
+| E5 `SectionGroupBoxFlat`, `SectionHeader` | Done | `efd092952`, `f780dee4c`, `5b408ee17` |
+| E6 muted, caption text and D16 `BasedOn` | Done, one commit per file | `13bcd48ab` to `14729dea7`, `4d3986bbc` |
+| E11 toolbox on `ToolBar.RadioButtonStyleKey` and `Separator` | Done | `f567fcdc4`, `82a160dbb` |
+| E7 content browser | Done | `32b62b138`, `a75922d0f` |
+| E8 node editor | Done | `a2053e453`, `fb79f1cd5` |
+| E4 swatches to `ColorPickerButton` | Done after the library fix of the default swatch colour (a swatch bound to white painted nothing); one commit per file | `bda4b4b49`, `7a755ecf4`, `442e45976` |
+| E12 alias rename and `Defaults` codemod | Not done (codemod slice, runs after the codemod script is merged) | |
+
+Deviations and notes:
+- **No `git fetch`.** The PORT re-check of rule 1 (NEW-WPF commits since the base) was not done in this lane: the lane brief forbids fetching. The orchestrating merge must check the PORT files (LevelSettingsWindow, Options window, KeyboardLayoutWindow, ImportedGeometryWindow, OperationDialogWindow(ViewModel), TextureRemapWindow, FunctionListWindow, StatisticsBarView, ContentBrowserView, NodeEditorView(.cs), ToolboxView) against origin.
+- **E9 DepthBar** was a fixed light bar (face 245, outline 80), not a Dark one. It follows the theme now: on Dark and Black the bar is dark, which is the plan's change; the room colours of the configuration are unchanged. FlybyTimeline keeps the Dark look (values in the commit body).
+- **E10** the Dark band is `Brush_StatusBar_Background` (#3C3F41), was `Brush_Background_Low` (#313335). The texts inherit `Brush_StatusBar_Text`; E6 therefore changed only the font size of `StatusText` (to `Metric_CaptionFontSize`) and left it without `BasedOn`, because the implicit TextBlock style would override the inherited foreground.
+- **E1** the other selected rows of the Level Settings window (data grids, combo popups) used the grey override too; they use the theme selection now.
+- **E3** also converted the third browse button of Level Settings (the sound-source grid), which has the same shape as the two the plan names.
+- **E2c** the list of the operation dialog has no default face of its own any more (`#2D2D30` literal removed): it is the list face of the theme.
+- **E7** `ContentBrowserView` search is a `SearchBox` without `ClearButtonToolTip` (the old clear mark had none). `ClearSearchCommand` of the view model has no XAML reader left.
+- **E4** `ArgumentViewModel.ColorBrush` has no reader left; it stays.
+- **Tests.** `WpfTestHost` (one STA thread and one `Application` for the process) is new in `Tests/TombEditor.Tests`; `DialogViewTests` uses it. New view tests: `TimelineThemeTests`, `StatusBarViewThemeTests`, `OperationDialogThemeTests`, `EditorViewsThemeTests`. Ratchets: TE chrome literals in XAML 17 to 1, C# colour literals 116 to 87, alias reads 66 to 62, corner radii 4 to 0, the TextureRemap local template left `host-allowlists.json`.
 
 ### Review 4: status of every finding (2026-12-06)
 

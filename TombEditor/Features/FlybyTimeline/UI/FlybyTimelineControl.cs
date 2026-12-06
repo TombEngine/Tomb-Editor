@@ -7,7 +7,6 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TombEditor.Features.FlybyTimeline.Sequence;
-using TombLib.WPF;
 
 namespace TombEditor.Features.FlybyTimeline.UI;
 
@@ -18,27 +17,6 @@ namespace TombEditor.Features.FlybyTimeline.UI;
 /// </summary>
 public partial class FlybyTimelineControl : Control
 {
-    private static readonly Brush BackgroundBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(43, 43, 43));
-    private static readonly Brush RulerBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(55, 55, 55));
-    private static readonly Brush GridLineBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(65, 65, 65));
-    private static readonly Brush RulerTextBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(180, 180, 180));
-    private static readonly Brush MarkerBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(104, 151, 187));
-    private static readonly Brush MarkerSelectedBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(230, 180, 60));
-    private static readonly Brush MarkerErrorBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(230, 80, 80));
-    private static readonly Brush TrackBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(49, 51, 53));
-    private static readonly Brush SelectionBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(60, 104, 151, 187));
-    private static readonly Brush PlayheadBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(153, 178, 178, 178));
-    private static readonly Brush FreezeRegionBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(96, 120, 120, 120));
-    private static readonly Brush CameraCutRegionRulerBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(88, 96, 96, 96));
-
-    private static readonly Pen MarkerOutlinePen = BrushHelpers.CreateFrozenPen(Color.FromRgb(178, 178, 178), 2.0f);
-    private static readonly Pen CursorLinePen = BrushHelpers.CreateFrozenPen(Color.FromArgb(100, 178, 178, 178), 1.0f);
-    private static readonly Brush SpeedCurveFillBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(64, 104, 151, 187));
-    private static readonly Pen CameraCutPen = BrushHelpers.CreateFrozenPen(Color.FromArgb(80, 160, 160, 160), 1.0f);
-    private static readonly Brush GhostMarkerBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(160, 100, 100, 100));
-    private static readonly Pen GhostMarkerPen = BrushHelpers.CreateFrozenPen(Color.FromArgb(140, 200, 200, 200), 2.0f);
-    private static readonly Pen GridLinePen = BrushHelpers.CreateFrozenPen(GridLineBrush, 1.0f);
-    private static readonly Pen PlayheadPen = BrushHelpers.CreateFrozenPen(PlayheadBrush, 2.0f);
     private static readonly StreamGeometry CameraCutMarkerGeometry = CreateTriangleMarkerGeometry();
 
     private static readonly float[] RulerTickIntervals =
@@ -86,6 +64,9 @@ public partial class FlybyTimelineControl : Control
     private readonly DispatcherTimer _smoothViewportTimer;
     private float _smoothViewportTargetStartSeconds;
     private float _smoothViewportTargetEndSeconds;
+
+    // Brushes resolved from the theme tokens; resolved again when the theme changes.
+    private FlybyTimelinePalette _palette = FlybyTimelinePalette.Create();
 
     // Active interaction mode.
     private InteractionMode _interactionMode;
@@ -148,6 +129,7 @@ public partial class FlybyTimelineControl : Control
     {
         ClipToBounds = true;
         Focusable = true;
+        Loaded += OnLoaded;
         Unloaded += OnUnloaded;
 
         _smoothViewportTimer = new DispatcherTimer(DispatcherPriority.Render)

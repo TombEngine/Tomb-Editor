@@ -2,12 +2,12 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DarkUI.WPF;
 using NLog;
 using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
 using System.Windows.Threading;
 using TombLib;
 using TombLib.Services;
@@ -32,24 +32,11 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
     public sealed class LogEntry
     {
         public string Text { get; init; } = string.Empty;
-        // Full-width row background; the text itself is always white (see the view), so warnings/errors
-        // read as solid coloured rows rather than the old partial-width "striped" highlights.
-        public Brush Background { get; init; } = Brushes.Transparent;
-    }
 
-    private static Brush Frozen(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
+        // The view draws the full-width row in the status colour of the severity, so warnings and errors
+        // read as solid coloured rows rather than partial-width "striped" highlights.
+        public StatusSeverity Severity { get; init; } = StatusSeverity.None;
     }
-
-    // Dark, white-text-readable equivalents of the legacy previous log colours.
-    private static readonly Brush DefaultLogBrush = Frozen(0x2D, 0x2D, 0x30);
-    private static readonly Brush WarningRowBrush = Frozen(0x8F, 0x7A, 0x1E);
-    private static readonly Brush ErrorRowBrush = Frozen(0x8B, 0x3A, 0x3A);
-    private static readonly Brush SuccessLogBrush = Frozen(0x35, 0x6B, 0x35);
-    private static readonly Brush FailureLogBrush = Frozen(0x6E, 0x3A, 0x3A);
 
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -67,7 +54,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
     [ObservableProperty] private OperationState _state = OperationState.Running;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(OkCommand))] private bool _isOkEnabled;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(CancelCommand))] private bool _isCancelEnabled = true;
-    [ObservableProperty] private Brush _logBackground = DefaultLogBrush;
+    [ObservableProperty] private StatusSeverity _logSeverity = StatusSeverity.None;
 
     public ObservableCollection<LogEntry> LogEntries { get; } = new();
 
@@ -114,7 +101,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
             if (ex.InnerException is not null)
                 message += " : " + ex.InnerException.Message;
 
-            AppendLine(message, ErrorRowBrush);
+            AppendLine(message, StatusSeverity.Error);
 #if DEBUG
             throw;
 #endif
@@ -130,7 +117,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
         Progress = 0;
         IsCancelEnabled = true;
         IsOkEnabled = false;
-        LogBackground = FailureLogBrush;
+        LogSeverity = StatusSeverity.Error;
     }
 
     private void OnSuccess()
@@ -140,7 +127,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
         Progress = 100;
         IsOkEnabled = true;
         IsCancelEnabled = false;
-        LogBackground = SuccessLogBrush;
+        LogSeverity = StatusSeverity.Success;
 
         if (_autoCloseWhenDone)
             RequestClose(true);
@@ -157,12 +144,12 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
                 Progress = (int)Math.Round(MathC.Clamp(progress.Value, 0, 100), 0);
 
             if (!string.IsNullOrEmpty(message))
-                AppendLine(message, isWarning ? WarningRowBrush : Brushes.Transparent);
+                AppendLine(message, isWarning ? StatusSeverity.Warning : StatusSeverity.None);
         });
     }
 
-    private void AppendLine(string message, Brush background)
-        => LogEntries.Add(new LogEntry { Text = message, Background = background });
+    private void AppendLine(string message, StatusSeverity severity)
+        => LogEntries.Add(new LogEntry { Text = message, Severity = severity });
 
     void IProgressReporter.ReportWarn(string message)
     {
@@ -206,7 +193,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
     private void EndThread()
     {
         _cts.Cancel();
-        AppendLine(_localizationService["StoppingProcess"], ErrorRowBrush);
+        AppendLine(_localizationService["StoppingProcess"], StatusSeverity.Error);
     }
 
     /// <summary>Asks to end the operation when the user closes the window while it runs, which keeps the window open until it has stopped.</summary>

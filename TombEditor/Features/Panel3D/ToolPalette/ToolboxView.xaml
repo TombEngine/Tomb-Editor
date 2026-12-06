@@ -42,11 +42,18 @@
 
 		<Style
 			x:Key="ToolRadioButton"
-			BasedOn="{StaticResource ToolToggleButton}"
-			TargetType="RadioButton" />
+			BasedOn="{StaticResource {x:Static ToolBar.RadioButtonStyleKey}}"
+			TargetType="RadioButton">
+			<Setter Property="Width" Value="26" />
+			<Setter Property="Height" Value="22" />
+			<Setter Property="Margin" Value="{StaticResource Metric_BorderThickness}" />
+			<Setter Property="Padding" Value="{StaticResource Metric_BorderThickness}" />
+		</Style>
 
-		<Style x:Key="ToolSeparator" TargetType="Border">
-			<Setter Property="Background" Value="{DynamicResource Brush_Border}" />
+		<Style
+			x:Key="ToolSeparator"
+			BasedOn="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}"
+			TargetType="Separator">
 			<Setter Property="Margin" Value="{x:Static darkUI:Defaults.TinyThickness}" />
 		</Style>
 	</UserControl.Resources>
@@ -75,8 +82,7 @@
 			<Image Source="{tomb:Icon Objects/volume-box}" />
 		</RadioButton>
 
-		<Border
-			Height="1"
+		<Separator
 			Style="{StaticResource ToolSeparator}"
 			Visibility="{Binding IsObjectPlacementToolsVisible, Converter={StaticResource BoolToVisConverter}}" />
 
@@ -198,7 +204,7 @@
 			<Image Source="{tomb:Icon Toolbox/Eraser}" />
 		</RadioButton>
 
-		<Border Height="1" Style="{StaticResource ToolSeparator}" />
+		<Separator Style="{StaticResource ToolSeparator}" />
 
 		<!--  Geometry advanced tools  -->
 		<RadioButton
@@ -283,8 +289,7 @@
 			<Image Source="{tomb:Icon Toolbox/Invisible}" />
 		</ToggleButton>
 
-		<Border
-			Height="1"
+		<Separator
 			Style="{StaticResource ToolSeparator}"
 			Visibility="{Binding IsSeparator2Visible, Converter={StaticResource BoolToVisConverter}}" />
 

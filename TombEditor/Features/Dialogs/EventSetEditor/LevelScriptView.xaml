@@ -96,7 +96,7 @@
             Visibility="{Binding HasNotify, Converter={StaticResource BoolToVis}}">
             <TextBlock
                 HorizontalAlignment="Center"
-                Opacity="0.7"
+                Style="{StaticResource MutedText}"
                 Text="{Binding NotifyText}"
                 TextAlignment="Center" />
             <Button
