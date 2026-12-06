@@ -5,8 +5,10 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DarkUI.WPF;
+using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.Toolkit.Dialogs.Wpf;
+using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
 using Nickelony.Toolkit.MessageBox.Wpf;
 using Nickelony.Toolkit.Modal.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
@@ -153,9 +155,11 @@ public class NickelonyThemeBridgeTests
                     AssertBrushIsToken(DialogsResourceKeys.DialogFrameBackground, "Color_Surface", theme);
                     AssertBrushIsToken(DialogsResourceKeys.DialogFrameButtonRowBackground, "Color_Background_Alternative", theme);
                     AssertBrushIsToken(EditorResourceKeys.FindBarSummaryForegroundProblem, "Color_Text_Error", theme);
-                    AssertBrushIsToken(TreeListResourceKeys.TreeListViewEditBackground, "Color_Background_TextControl", theme);
-                    AssertBrushIsToken(EditorResourceKeys.FindBarInputBackground, "Color_Background_TextControl", theme);
+                    AssertBrushIsToken(TreeListResourceKeys.TreeListViewEditBackground, "Color_Input_Background", theme);
+                    AssertBrushIsToken(EditorResourceKeys.FindBarInputBackground, "Color_Input_Background", theme);
                     AssertBrushIsToken(TreeListResourceKeys.TreeListViewEditMessageForegroundWarning, "Color_Text_Warning", theme);
+                    AssertBrushIsToken(DocumentViewsResourceKeys.ChangeReviewPanelButtonBackground, "Color_Control_Background", theme);
+                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover, "Color_Control_Background", theme);
                 }
             }
             finally

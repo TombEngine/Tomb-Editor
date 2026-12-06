@@ -34,7 +34,7 @@
 	<!-- TreeList: DarkUI ListBox and TreeView draw on the panel background, select with Selection and Selection_LostFocus. -->
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewBackground}" Color="{DynamicResource Color_Surface}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewBorderBrush}" Color="Transparent" />
-	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditBackground}" Color="{DynamicResource Color_Background_TextControl}" />
+	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditBackground}" Color="{DynamicResource Color_Input_Background}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditBorderBrush}" Color="{DynamicResource Color_Focus}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditBorderBrushWarning}" Color="{DynamicResource Color_Text_Warning}" />
@@ -44,7 +44,7 @@
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementMutedForeground}" Color="{DynamicResource Color_Text_Muted}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForegroundDimmed}" Color="{DynamicResource Color_Text}" Opacity="{DynamicResource Opacity_DisabledContent}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementBackgroundSelected}" Color="{DynamicResource Color_Selection}" />
-	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementBackgroundSelectedInactive}" Color="{DynamicResource Color_Selection_LostFocus}" />
+	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementBackgroundSelectedInactive}" Color="{DynamicResource Color_Selection_Inactive}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForegroundSelected}" Color="{DynamicResource Color_Selection_Text}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementBorderBrushCurrent}" Color="{DynamicResource Color_Focus}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditBorderBrushError}" Color="{DynamicResource Color_Text_Error}" />
@@ -77,7 +77,7 @@
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarBackground}" Color="{DynamicResource Color_Surface}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarBorderBrush}" Color="{DynamicResource Color_Border}" />
-	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBackground}" Color="{DynamicResource Color_Background_TextControl}" />
+	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBackground}" Color="{DynamicResource Color_Input_Background}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBorderBrush}" Color="Transparent" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBorderBrushFocused}" Color="{DynamicResource Color_Focus}" />
@@ -130,7 +130,7 @@
 	<!-- DocumentViews (ChangeReviewPanel) -->
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelBackground}" Color="{DynamicResource Color_Surface}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelForeground}" Color="{DynamicResource Color_Text}" />
-	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonBackground}" Color="{DynamicResource Color_Background_Control}" />
+	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonBackground}" Color="{DynamicResource Color_Control_Background}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonBorderBrush}" Color="{DynamicResource Color_Border}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonBackgroundHover}" Color="{DynamicResource Color_Surface_Raised}" />
@@ -144,8 +144,8 @@
 	<!-- Docking presenter tabs: same colors as the DarkUIDockTheme document well (Background_Low strip, Selection tab). -->
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground}" Color="{DynamicResource Color_Surface_Sunken}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackground}" Color="{DynamicResource Color_Surface_Sunken}" />
-	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover}" Color="{DynamicResource Color_Background_Control}" />
-	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected}" Color="{DynamicResource Color_Background_TextControl}" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover}" Color="{DynamicResource Color_Control_Background}" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected}" Color="{DynamicResource Color_Input_Background}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundHover}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected}" Color="{DynamicResource Color_Text}" />
@@ -160,7 +160,7 @@
 	-->
 	<sys:Double x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentThickness}">2</sys:Double>
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrush}" Color="{DynamicResource Color_Text_Info}" />
-	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrushInactive}" Color="{DynamicResource Color_Selection_LostFocus}" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrushInactive}" Color="{DynamicResource Color_Selection_Inactive}" />
 	<Thickness x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripPadding}">6,0,0,0</Thickness>
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonBackground}" Color="Transparent" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonForeground}" Color="{DynamicResource Color_Text}" />
