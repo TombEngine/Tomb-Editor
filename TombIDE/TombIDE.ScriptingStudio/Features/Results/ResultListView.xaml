@@ -32,8 +32,7 @@
 						Margin="26,0,8,0"
 						VerticalAlignment="Center"
 						TextAlignment="Right"
-						Opacity="0.7"
-						darkUI:TextBlockForeground.Inherit="True"
+						Style="{StaticResource MutedText}"
 						Text="{Binding Text.Line}" />
 					<local:HighlightedTextBlock
 						VerticalAlignment="Center"

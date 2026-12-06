@@ -14,7 +14,7 @@
 
 	<!--
 		The header of a group: chevron, file icon, name, muted folder, count badge. It is the DarkUI GroupHeaderToggle (the chevron, the band, the hover and the keyboard focus come from there), with its content
-		made from the path and the count of the header. The muted folder is the text colour at a lower opacity, so it stays readable on a selected row.
+		made from the path and the count of the header. The muted folder is MutedText, which takes the foreground of the row while the row is selected.
 	-->
 	<Style TargetType="{x:Type local:ResultGroupHeader}" BasedOn="{StaticResource GroupHeaderToggle}">
 		<Setter Property="Focusable" Value="True" />
@@ -37,7 +37,7 @@
 						<TextBlock
 							Margin="8,0,0,0"
 							VerticalAlignment="Center"
-							Opacity="0.7"
+							Style="{StaticResource MutedText}"
 							TextTrimming="CharacterEllipsis"
 							Text="{Binding Converter={StaticResource Studio_FilePathPart}, ConverterParameter=Folder}"
 							ToolTip="{Binding}" />
