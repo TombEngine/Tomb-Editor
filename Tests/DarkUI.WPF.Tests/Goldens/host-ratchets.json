@@ -1,0 +1,86 @@
+{
+  "HostAliasRead": {
+    "Demo": 1,
+    "Other": 0,
+    "SS": 16,
+    "ST": 3,
+    "TE": 66,
+    "TI": 1,
+    "TIW": 63,
+    "TLW": 28,
+    "WB": 53,
+    "WT": 35
+  },
+  "HostChromeLiteral": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 2,
+    "ST": 1,
+    "TE": 17,
+    "TI": 0,
+    "TIW": 0,
+    "TLW": 4,
+    "WB": 2,
+    "WT": 5
+  },
+  "HostCornerRadiusOther": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 1,
+    "ST": 0,
+    "TE": 4,
+    "TI": 0,
+    "TIW": 4,
+    "TLW": 0,
+    "WB": 0,
+    "WT": 0
+  },
+  "HostCornerRadiusPrimitive": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 0,
+    "ST": 0,
+    "TE": 0,
+    "TI": 0,
+    "TIW": 0,
+    "TLW": 0,
+    "WB": 0,
+    "WT": 0
+  },
+  "HostDefaultsStatic": {
+    "Demo": 71,
+    "Other": 0,
+    "SS": 0,
+    "ST": 0,
+    "TE": 250,
+    "TI": 28,
+    "TIW": 175,
+    "TLW": 31,
+    "WB": 4,
+    "WT": 76
+  },
+  "HostOverlayPair": {
+    "Demo": 0,
+    "Other": 0,
+    "SS": 2,
+    "ST": 0,
+    "TE": 0,
+    "TI": 0,
+    "TIW": 12,
+    "TLW": 0,
+    "WB": 13,
+    "WT": 0
+  },
+  "HostThemeIdentity": {
+    "Demo": 8,
+    "Other": 0,
+    "SS": 20,
+    "ST": 1,
+    "TE": 1,
+    "TI": 0,
+    "TIW": 2,
+    "TLW": 9,
+    "WB": 11,
+    "WT": 0
+  }
+}

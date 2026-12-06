@@ -1,0 +1,90 @@
+{
+  "HostLocalTemplate": [
+    {
+      "file": "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
+      "target": "Thumb",
+      "count": 1,
+      "reason": "The resize handle of a graph node draws a grip that no DarkUI primitive has; it stays local (R8 plan, section 2.1)."
+    },
+    {
+      "file": "TombEditor/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml",
+      "target": "GroupBox",
+      "count": 1,
+      "reason": "Replaced by SectionGroupBoxFlat in slice E5."
+    },
+    {
+      "file": "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+      "target": "ListBoxItem",
+      "count": 1,
+      "reason": "The asset tile of the content browser is a picture card, not a list row; it stays local on the tile tokens (slice E7)."
+    },
+    {
+      "file": "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
+      "target": "ListBoxItem",
+      "count": 1,
+      "reason": "Replaced by the DarkUI ListBoxItem in slice I4."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
+      "target": "Button",
+      "count": 1,
+      "reason": "The jump bar item of the Game page reads overlay pairs; slice I7 moves it onto ControlChrome and it stays local after that (C12)."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+      "target": "Button",
+      "count": 3,
+      "reason": "The command centre, tile and row close buttons of the shell read overlay pairs; slice I7 moves them onto ControlChrome and they stay local after that (C12)."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+      "target": "ListBoxItem",
+      "count": 1,
+      "reason": "The menu list item of the shell reads overlay pairs; slice I7 moves it onto ControlChrome and it stays local after that (C12)."
+    },
+    {
+      "file": "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+      "target": "ButtonBase",
+      "count": 1,
+      "reason": "Deleted with FlatControls in slice I8; the flat styles of DarkUI.WPF replace it."
+    },
+    {
+      "file": "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
+      "target": "ToggleButton",
+      "count": 1,
+      "reason": "Deleted with FlatControls in slice I8; the flat styles of DarkUI.WPF replace it."
+    },
+    {
+      "file": "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
+      "target": "GroupBox",
+      "count": 1,
+      "reason": "Replaced by SectionGroupBoxFlat in slice W2a."
+    },
+    {
+      "file": "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
+      "target": "GroupBox",
+      "count": 1,
+      "reason": "Replaced by SectionGroupBoxFlat in slice W2b."
+    },
+    {
+      "file": "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",
+      "target": "ToggleButton",
+      "count": 1,
+      "reason": "The timeline toggle belongs to the Animation Editor layout of the port (R8 plan, section 2.1); it stays local."
+    }
+  ],
+  "HostChromeLiteral": [
+    {
+      "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+      "fromLine": 160,
+      "toLine": 165,
+      "reason": "The icon preview surfaces: the picture that is previewed decides the surface, not the theme."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+      "fromLine": 213,
+      "toLine": 242,
+      "reason": "The scrim and the text over a picture: the comment of the view gives the reason; the background is a picture, not a theme surface."
+    }
+  ]
+}
