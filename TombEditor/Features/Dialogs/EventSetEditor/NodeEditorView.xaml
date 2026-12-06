@@ -442,7 +442,7 @@
                                                     Text="{tombLib:Localize NoFunctions}"
                                                     TextWrapping="Wrap">
                                                     <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
+                                                        <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding HasNodeFunctions}" Value="False">
