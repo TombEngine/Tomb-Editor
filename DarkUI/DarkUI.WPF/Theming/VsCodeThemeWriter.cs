@@ -13,8 +13,9 @@ namespace DarkUI.WPF.Theming;
 
 /// <summary>
 /// Writes a resolved theme as a VS Code colour theme file. Every token writes its colour to every key of its VS Code chain, so VS Code shows the
-/// theme with DarkUI's colours; the top-level <c>darkui</c> object holds every token colour, so DarkUI itself reproduces the theme exactly. The
-/// code colours come from a script theme (see <see cref="VsCodeCodeColors"/>).
+/// theme with DarkUI's colours; the top-level <c>darkui</c> object holds only the tokens that the <c>colors</c> cannot carry (the DarkUI-only
+/// tokens whose rule does not give the value, and the mapped tokens that lost a shared key), so DarkUI reproduces the theme exactly and an edit
+/// of <c>colors</c> in the exported file takes effect. The code colours come from a script theme (see <see cref="VsCodeCodeColors"/>).
 /// </summary>
 /// <remarks>
 /// When two tokens want the same key with different colours, the key goes to the token whose primary key (the first of its chain) it is. When
@@ -54,6 +55,8 @@ public static class VsCodeThemeWriter
 
         ApplyEditorColors(keyed, codeColors);
 
+        var darkUi = SelectDarkUiColors(definition, keyed, table);
+
         using var stream = new MemoryStream();
 
         using (var writer = new Utf8JsonWriter(stream, s_writerOptions))
@@ -75,8 +78,8 @@ public static class VsCodeThemeWriter
 
             writer.WriteStartObject("darkui");
 
-            foreach (string name in table.Tokens.Select(static token => token.Name).Concat(table.LegacyTokens.Select(static token => token.Name)))
-                writer.WriteString(name, FormatColor(definition.Colors[name]));
+            foreach (var pair in darkUi)
+                writer.WriteString(pair.Key, FormatColor(pair.Value));
 
             writer.WriteEndObject();
 
@@ -123,6 +126,63 @@ public static class VsCodeThemeWriter
 
         keyed.TryAdd("editor.lineHighlightBackground", LineHighlightBackground);
         keyed.TryAdd("editor.lineHighlightBorder", LineHighlightBorder);
+    }
+
+    // The tokens that the keys of the file do not give back, in table order. Each token is added only while the theme, resolved from the keys and
+    // the tokens added so far, still differs from the definition, so a token whose rule follows an added token is not written itself.
+    private static Dictionary<string, Color> SelectDarkUiColors(ThemeDefinition definition, SortedDictionary<string, string> keyed, TokenTable table)
+    {
+        var colors = new Dictionary<string, Color>(StringComparer.Ordinal);
+
+        foreach (var pair in keyed)
+        {
+            if (VsCodeColorExpressionParser.Parse(pair.Value) is VsCodeLiteralExpression literal)
+                colors[pair.Key] = literal.Color;
+        }
+
+        string[] names = [.. table.Tokens.Select(static token => token.Name), .. table.LegacyTokens.Select(static token => token.Name)];
+        var selected = new Dictionary<string, Color>(StringComparer.Ordinal);
+        bool added;
+
+        do
+        {
+            added = false;
+
+            var resolved = ThemeResolver.Resolve(definition.Name, definition.Kind, colors, selected, [], table);
+
+            foreach (string name in names)
+            {
+                if (resolved.Colors[name] == definition.Colors[name])
+                    continue;
+
+                selected[name] = definition.Colors[name];
+                added = true;
+
+                // The new value can change the tokens that follow it, so resolve again before the next token is judged.
+                resolved = ThemeResolver.Resolve(definition.Name, definition.Kind, colors, selected, [], table);
+            }
+        }
+        while (added);
+
+        // A token that was needed when it was added can be redundant once a later one is in: drop it when the theme still resolves exactly without it.
+        foreach (string name in names.Where(selected.ContainsKey).Reverse().ToArray())
+        {
+            var color = selected[name];
+
+            selected.Remove(name);
+
+            if (!Reproduces(definition, colors, selected, names, table))
+                selected[name] = color;
+        }
+
+        return names.Where(selected.ContainsKey).ToDictionary(static name => name, name => selected[name], StringComparer.Ordinal);
+    }
+
+    private static bool Reproduces(ThemeDefinition definition, Dictionary<string, Color> colors, Dictionary<string, Color> selected, string[] names, TokenTable table)
+    {
+        var resolved = ThemeResolver.Resolve(definition.Name, definition.Kind, colors, selected, [], table);
+
+        return names.All(name => resolved.Colors[name] == definition.Colors[name]);
     }
 
     // Primary keys first, so a key goes to the token it is the primary key of; then the rest of each chain in table order.

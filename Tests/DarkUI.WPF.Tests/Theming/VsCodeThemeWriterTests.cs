@@ -10,8 +10,9 @@ namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
 /// The VS Code exporter (rework step R4, "one theme for the chrome and the code editors") writes the built-in Dark theme as a VS Code colour
-/// theme. The round trip reads the file back with the resolver: with the <c>darkui</c> object it must give the built-in values exactly, and without
-/// it the VS Code keys alone give a measurable approximation. The result is also committed as <c>darkui-dark-color-theme.json</c> for VS Code.
+/// theme. The round trip reads the file back with the resolver: with the <c>darkui</c> object it must give the built-in values exactly, and
+/// that object holds only what the VS Code keys cannot carry, so an edit of <c>colors</c> takes effect. The result is also committed as
+/// <c>darkui-dark-color-theme.json</c> for VS Code.
 /// </summary>
 [TestClass]
 public class VsCodeThemeWriterTests
@@ -41,23 +42,82 @@ public class VsCodeThemeWriterTests
     }
 
     [TestMethod]
+    [DataRow(Theme.Dark)]
     [DataRow(Theme.Light)]
     [DataRow(Theme.Black)]
-    public void TheLightAndBlackExports_ResolveToExactlyTheBuiltInValues_WithTheDarkUiSection(Theme theme)
+    [DataRow(Theme.WinRoomEdit)]
+    public void EveryBuiltInExport_ResolvesToExactlyTheBuiltInValues_WithTheDarkUiSection(Theme theme)
     {
         // Light and Black are sourced from their theme files (R7), so their exports are not committed: the file in Themes is the source.
-        // The exporter still round-trips them, which is checked here without code colours.
+        // The exporter still round-trips them, with and without the code colours of the script theme. Classic (WinRoomEdit) has no file at all.
+        var builtIn = ThemeDefinition.FromBuiltIn(theme);
+
+        foreach (VsCodeCodeColors? codeColors in new[] { null, VsCodeCodeColors.Read(DefaultDarkScriptThemePath()) })
+        {
+            string text = VsCodeThemeWriter.Write(builtIn, codeColors).Text;
+            var section = DarkUiSectionReader.Read(text);
+
+            var definition = ThemeResolver.Resolve("export", section.Kind ?? VsCodeThemeKind.Dark, ReadColors(text), section);
+
+            Assert.AreEqual(builtIn.Kind, definition.Kind);
+            Assert.AreEqual(0, definition.Issues.Count);
+
+            foreach (var pair in builtIn.Colors)
+                Assert.AreEqual(pair.Value, definition.Colors[pair.Key], $"{theme}, code colours {codeColors is not null}: {pair.Key}");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(Theme.Dark)]
+    [DataRow(Theme.Light)]
+    [DataRow(Theme.Black)]
+    [DataRow(Theme.WinRoomEdit)]
+    public void TheDarkUiSection_HoldsOnlyWhatTheVsCodeKeysCannotCarry(Theme theme)
+    {
+        var builtIn = ThemeDefinition.FromBuiltIn(theme);
+        string text = VsCodeThemeWriter.Write(builtIn, VsCodeCodeColors.Read(DefaultDarkScriptThemePath())).Text;
+        var section = DarkUiSectionReader.Read(text);
+        var colors = ReadColors(text);
+
+        Assert.IsTrue(section.Overrides.Count < builtIn.Colors.Count / 2, $"{theme}: {section.Overrides.Count} of {builtIn.Colors.Count} tokens are in the darkui section.");
+
+        // Every mapped token that is not in the section is carried by its VS Code key alone.
+        var withoutSection = ThemeResolver.Resolve("export", builtIn.Kind, colors, new Dictionary<string, Color>());
+
+        foreach (var token in TokenTable.Instance.Tokens.Where(token => token.VsCodeKeys.Count > 0 && !section.Overrides.ContainsKey(token.Name)))
+            Assert.AreEqual(builtIn.Colors[token.Name], withoutSection.Colors[token.Name], $"{theme}: {token.Name} is not carried by the keys and not in the section.");
+
+        // Every token in the section is needed: without it the theme no longer resolves to the built-in values.
+        foreach (string name in section.Overrides.Keys)
+        {
+            var others = section.Overrides.Where(pair => pair.Key != name).ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
+            var resolved = ThemeResolver.Resolve("export", builtIn.Kind, colors, others);
+
+            Assert.IsTrue(builtIn.Colors.Any(pair => resolved.Colors[pair.Key] != pair.Value), $"{theme}: {name} is in the section but not needed.");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(Theme.Dark)]
+    [DataRow(Theme.Light)]
+    [DataRow(Theme.Black)]
+    [DataRow(Theme.WinRoomEdit)]
+    public void EditingColorsOfAnExportedTheme_TakesEffect(Theme theme)
+    {
         var builtIn = ThemeDefinition.FromBuiltIn(theme);
         string text = VsCodeThemeWriter.Write(builtIn, null).Text;
         var section = DarkUiSectionReader.Read(text);
+        var colors = ReadColors(text);
+        var surface = TokenTable.Instance.Tokens.Single(static token => token.Name == "Color_Surface");
+        var edited = Color.FromRgb(0x12, 0x34, 0x56);
 
-        var definition = ThemeResolver.Resolve("export", section.Kind ?? VsCodeThemeKind.Dark, ReadColors(text), section);
+        Assert.IsFalse(section.Overrides.ContainsKey(surface.Name), $"{theme}: Color_Surface is pinned by the darkui section.");
 
-        Assert.AreEqual(builtIn.Kind, definition.Kind);
-        Assert.AreEqual(0, definition.Issues.Count);
+        colors[surface.VsCodeKeys[0]] = edited;
 
-        foreach (var pair in builtIn.Colors)
-            Assert.AreEqual(pair.Value, definition.Colors[pair.Key], $"{theme}: {pair.Key}");
+        var definition = ThemeResolver.Resolve("edited", section.Kind ?? VsCodeThemeKind.Dark, colors, section);
+
+        Assert.AreEqual(edited, definition.Colors[surface.Name], $"{theme}: an edit of {surface.VsCodeKeys[0]} did not reach Color_Surface.");
     }
 
     [TestMethod]
@@ -134,7 +194,7 @@ public class VsCodeThemeWriterTests
         Assert.IsTrue(root.GetProperty("colors").EnumerateObject().Any());
         Assert.IsTrue(root.GetProperty("tokenColors").GetArrayLength() > 0);
         Assert.IsTrue(root.GetProperty("semanticTokenColors").EnumerateObject().Any());
-        Assert.AreEqual(TokenTable.Instance.Tokens.Count + TokenTable.Instance.LegacyTokens.Count, root.GetProperty("darkui").EnumerateObject().Count());
+        Assert.IsTrue(root.GetProperty("darkui").EnumerateObject().Count() < (TokenTable.Instance.Tokens.Count + TokenTable.Instance.LegacyTokens.Count) / 2);
 
         var code = VsCodeCodeColors.Read(DefaultDarkScriptThemePath());
 
