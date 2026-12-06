@@ -32,7 +32,6 @@ public class AnimationScanTests
     private static readonly Dictionary<string, (int Constructs, string What)> Allowed = new(StringComparer.Ordinal)
     {
         ["DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml"] = (36, "1: the indeterminate progress bar, a scale and origin key-frame storyboard repeated forever (two templates)"),
-        ["DarkUI/DarkUI.WPF/Styles/DataGrid.xaml"] = (62, "3: visual-state storyboards with discrete key frames; the states change instantly and nothing moves"),
         ["TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml.cs"] = (15, "2: the tile chosen for placement scales to 1.08 and fades to 0.4 over 0.25 s; RestoreLastAnimation clears it")
     };
 

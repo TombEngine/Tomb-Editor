@@ -1,7 +1,15 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
+using AvalonDock;
+using AvalonDock.Controls;
+using AvalonDock.Layout;
+using DarkUI.WPF.AvalonDock;
+using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Tests.Infrastructure;
+using DarkUI.WPF.Theming;
+using DarkUI.WPF.Theming.VsCode;
 
 namespace DarkUI.WPF.Tests;
 
@@ -11,6 +19,9 @@ namespace DarkUI.WPF.Tests;
 /// re-evaluated when only its colour changes, so the test reads the brushes that the visual tree draws with, not the resource lookup.
 /// </summary>
 /// <remarks>
+/// The DataGrid rows (alternation, selection) and the AvalonDock palette follow a switch through <see cref="ThemeManager.Apply(ThemeDefinition)"/> as
+/// well (review 3, M1): a row used to take its fill from a visual state storyboard, which keeps the brush that it resolved when it started.
+///
 /// Not covered here, because the test project references DarkUI.WPF alone: the TombLib.Workbench.Wpf bridge keys and an ElementHost root
 /// (HostedThemeRoots).
 /// </remarks>
@@ -84,6 +95,141 @@ public class RuntimeThemeSwitchTests
         });
     }
 
+    [TestMethod]
+    public void SwitchingThroughAThemeDefinition_RepaintsADataGridAndTheDock()
+    {
+        var sample = ThemeResolver.Resolve(
+            "Sample",
+            VsCodeThemeKind.Light,
+            new Dictionary<string, Color>(),
+            new Dictionary<string, Color>
+            {
+                ["Color_Surface"] = Color.FromRgb(0x20, 0x40, 0x60),
+                ["Color_Surface_Header"] = Color.FromRgb(0x30, 0x60, 0x90),
+                ["Color_Selection_Inactive"] = Color.FromRgb(0x90, 0x30, 0x30),
+                ["Color_Control_Background_Disabled"] = Color.FromRgb(0x30, 0x90, 0x30)
+            });
+
+        DarkUiTestHost.Run(() =>
+        {
+            DataGrid grid = CreateGrid(isEnabled: true);
+            DataGrid disabledGrid = CreateGrid(isEnabled: false);
+            var manager = new DockingManager { Theme = new DarkUIDockTheme(), Layout = CreateDockLayout() };
+            var panel = new StackPanel();
+
+            panel.Children.Add(grid);
+            panel.Children.Add(disabledGrid);
+            panel.Children.Add(manager);
+
+            var window = CreateWindow(panel);
+
+            try
+            {
+                window.Show();
+
+                // Dark, then a theme of another kind with its own colours, then Dark again, then each built-in theme through its definition.
+                var steps = new List<(string Name, Action Apply)>
+                {
+                    ("Dark", () => ThemeManager.Apply(Theme.Dark)),
+                    ("Sample", () => ThemeManager.Apply(sample)),
+                    ("Dark again", () => ThemeManager.Apply(Theme.Dark)),
+                    ("Light definition", () => ThemeManager.Apply(ThemeDefinition.FromBuiltIn(Theme.Light))),
+                    ("Dark definition", () => ThemeManager.Apply(ThemeDefinition.FromBuiltIn(Theme.Dark)))
+                };
+
+                var seen = new HashSet<Color>();
+
+                foreach ((string name, Action apply) in steps)
+                {
+                    apply();
+                    window.UpdateLayout();
+                    ElementKit.Settle();
+
+                    Color header = ResourceColor("Color_Surface_Header");
+
+                    seen.Add(header);
+
+                    DataGridRow[] rows = [.. ElementKit.Descendants(grid).OfType<DataGridRow>()];
+
+                    Assert.AreEqual(3, rows.Length, name);
+                    Assert.AreEqual(ResourceColor("Color_Surface"), DrawnBackground(manager), $"Dock background, {name}");
+                    Assert.AreEqual(header, DrawnBackground(FindRequired<AnchorablePaneTitle>(manager)), $"Dock tool window caption, {name}");
+                    Assert.AreEqual(header, ChromeBackground(rows[1]), $"Alternating row, {name}");
+                    Assert.AreEqual(ResourceColor("Color_Selection_Inactive"), ChromeBackground(rows[0]), $"Selected row, {name}");
+                    Assert.AreEqual(
+                        ResourceColor("Color_Control_Background_Disabled"),
+                        DrawnBackground(FindRequired<Border>(disabledGrid, border => border.Name == "border")),
+                        $"Disabled grid, {name}");
+                }
+
+                Assert.IsTrue(seen.Count >= 3, "The steps must draw different colours, or the test proves nothing.");
+            }
+            finally
+            {
+                window.Close();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    private sealed record GridRow(string First);
+
+    private static DataGrid CreateGrid(bool isEnabled)
+    {
+        var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, IsReadOnly = true, Width = 160, Height = 90, IsEnabled = isEnabled };
+
+        grid.Columns.Add(new DataGridTextColumn { Header = "A", Binding = new Binding(nameof(GridRow.First)), Width = 60 });
+        grid.ItemsSource = new[] { new GridRow("a"), new GridRow("b"), new GridRow("c") };
+        grid.SelectedIndex = 0;
+
+        return grid;
+    }
+
+    private static LayoutRoot CreateDockLayout()
+    {
+        var pane = new LayoutAnchorablePane();
+
+        pane.Children.Add(new LayoutAnchorable { Title = "Tool", Content = new TextBlock { Text = "Tool" } });
+
+        var panel = new LayoutPanel();
+
+        panel.Children.Add(pane);
+
+        return new LayoutRoot { RootPanel = panel };
+    }
+
+    private static Window CreateWindow(object content)
+        => new()
+        {
+            Content = content,
+            Width = 300,
+            Height = 500,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -10000,
+            Top = -10000,
+            ShowInTaskbar = false,
+            ShowActivated = false
+        };
+
+    private static T FindRequired<T>(DependencyObject root, Func<T, bool>? predicate = null)
+        where T : DependencyObject
+    {
+        var found = ElementKit.FindFirst(root, predicate);
+
+        Assert.IsNotNull(found, $"{typeof(T).Name} was not found.");
+
+        return found;
+    }
+
+    private static Color ResourceColor(string key)
+        => (Color)Application.Current.Resources[key];
+
+    private static Color ChromeBackground(DataGridRow row)
+        => ((SolidColorBrush)FindRequired<ControlChrome>(row).Background).Color;
+
     private static Color DrawnBackground(Border border)
         => ((SolidColorBrush)border.Background).Color;
+
+    private static Color DrawnBackground(Control control)
+        => ((SolidColorBrush)control.Background).Color;
 }

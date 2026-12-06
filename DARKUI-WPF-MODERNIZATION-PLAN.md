@@ -862,7 +862,7 @@ mechanism change.
 |---|---|---|---|
 | 1 | `DUI/Styles/ProgressBar.xaml:76-87` and `:196-207` | The indeterminate progress bar: a scale and origin key-frame storyboard, repeated forever | Keep |
 | 2 | `TE/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml.cs:115-130` | The tile chosen for placement scales to 1.08 and fades to 0.4 over 0.25 s (QuadraticEase); `RestoreLastAnimation` clears it | Keep |
-| 3 | `DUI/Styles/DataGrid.xaml:105-109`, `:217-221`, `:287-331` | Visual-state storyboards with discrete `ObjectAnimationUsingKeyFrames`: instant state changes, no visible motion | Keep |
+| 3 | `DUI/Styles/DataGrid.xaml:105-109`, `:217-221`, `:287-331` | Visual-state storyboards with discrete `ObjectAnimationUsingKeyFrames`: instant state changes, no visible motion | Removed 2026-12-06 (review 3, M1): the DataGrid, row and cell templates use triggers |
 | 4 | `DUI/Styles/ComboBox.xaml:100`, `DUI/Styles/SearchableComboBox.xaml:43` | `PopupAnimation="Slide"`, dormant: WPF animates a popup only when `AllowsTransparency` is true, and both are false | Keep as is. A change that turns transparency on must set `PopupAnimation="None"` in the same edit; the scan checks the pair. |
 | 5 | `DUI/Styles/Menu.xaml:264-265` | Sets `PopupAnimation="None"` while menus suspend popup animation; the menu popups set none | Keep |
 | 6 | WPF's own ToolTip and ContextMenu popups | Can fade or slide with the Windows animation setting (`SystemParameters`), outside DarkUI's control | Keep; not touched |

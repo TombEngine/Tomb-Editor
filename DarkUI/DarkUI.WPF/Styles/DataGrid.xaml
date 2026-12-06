@@ -102,21 +102,13 @@
 
 							<ItemsPresenter />
 						</ScrollViewer>
-
-						<VisualStateManager.VisualStateGroups>
-							<VisualStateGroup x:Name="CommonStates">
-								<VisualState x:Name="Disabled">
-									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="Background">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Background_Disabled}" />
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</VisualState>
-
-								<VisualState x:Name="Normal" />
-							</VisualStateGroup>
-						</VisualStateManager.VisualStateGroups>
 					</Border>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
@@ -203,25 +195,6 @@
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<ContentPresenter RenderOptions.ClearTypeHint="Enabled" />
-
-						<VisualStateManager.VisualStateGroups>
-							<VisualStateGroup x:Name="FocusStates">
-								<VisualState x:Name="Unfocused" />
-								<VisualState x:Name="Focused" />
-							</VisualStateGroup>
-
-							<VisualStateGroup x:Name="CurrentStates">
-								<VisualState x:Name="Regular" />
-
-								<VisualState x:Name="Current">
-									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="border" Storyboard.TargetProperty="BorderBrush">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection}" />
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</VisualState>
-							</VisualStateGroup>
-						</VisualStateManager.VisualStateGroups>
 					</Border>
 				</ControlTemplate>
 			</Setter.Value>
@@ -284,63 +257,36 @@
 								SelectiveScrollingGrid.SelectiveScrollingOrientation="{Binding AreRowDetailsFrozen, ConverterParameter={x:Static SelectiveScrollingOrientation.Vertical}, Converter={x:Static DataGrid.RowDetailsScrollingConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
 								Visibility="{TemplateBinding DetailsVisibility}" />
 						</SelectiveScrollingGrid>
-
-						<VisualStateManager.VisualStateGroups>
-							<VisualStateGroup x:Name="CommonStates">
-								<VisualState x:Name="Normal" />
-
-								<VisualState x:Name="Normal_AlternatingRow">
-									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Background_Alternative}" />
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</VisualState>
-
-								<VisualState x:Name="Normal_Selected">
-									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection}" />
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</VisualState>
-
-								<VisualState x:Name="Normal_Editing">
-									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection_LostFocus}" />
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</VisualState>
-
-								<VisualState x:Name="Unfocused_Selected">
-									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection_LostFocus}" />
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</VisualState>
-
-								<VisualState x:Name="MouseOver_Selected">
-									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection}" />
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</VisualState>
-
-								<VisualState x:Name="MouseOver_Unfocused_Selected">
-									<Storyboard>
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="Chrome" Storyboard.TargetProperty="Background">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{DynamicResource Brush_Selection_LostFocus}" />
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</VisualState>
-							</VisualStateGroup>
-						</VisualStateManager.VisualStateGroups>
 					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
+						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+						</Trigger>
+
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="Selector.IsSelectionActive" Value="True" />
+								<Condition Property="IsSelected" Value="True" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection}" />
+						</MultiTrigger>
+
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="Selector.IsSelectionActive" Value="False" />
+								<Condition Property="IsSelected" Value="True" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
+						</MultiTrigger>
+
+						<!--  A row in edit mode shows the unfocused selection colour (the old Normal_Editing state)  -->
+						<Trigger Property="IsEditing" Value="True">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
+						</Trigger>
+
 						<!--  Hover fill: not on a selected row, which keeps its selection colour  -->
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
@@ -360,7 +306,7 @@
 							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
-								</ControlTemplate>
+				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
