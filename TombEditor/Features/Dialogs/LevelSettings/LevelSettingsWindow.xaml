@@ -12,7 +12,7 @@
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:LevelSettingsWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="1000"
     WindowHeight="560">
@@ -141,14 +141,14 @@
         </Style>
     </UserControl.Resources>
 
-    <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
         <controls:SpacedStack
             DockPanel.Dock="Bottom"
             Margin="0,8,0,0"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button Width="80" Command="{Binding ApplyCommand}" Content="{tombLib:Localize ~Common.Apply}" />
             <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" IsDefault="True" />
             <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
@@ -441,7 +441,7 @@
                         Margin="0,6,0,0"
                         HorizontalAlignment="Right"
                         Orientation="Horizontal"
-                        Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+                        Spacing="{StaticResource Metric_SmallThicknessWidth}">
                         <Button Command="{Binding SelectAllButShatterStaticsCommand}" Content="{tombLib:Localize SelectAllButShatterable}" />
                         <Button Command="{Binding SelectAllStaticsCommand}" Content="{tombLib:Localize SelectAll}" />
                         <Button Command="{Binding DeselectAllStaticsCommand}" Content="{tombLib:Localize DeselectAll}" />
@@ -582,11 +582,11 @@
                     </DockPanel>
 
                     <DockPanel Grid.Row="3" Margin="0,0,0,6">
-                        <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+                        <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                             <Button Command="{Binding SelectAllSoundsCommand}" Content="{tombLib:Localize SelectAll}" />
                             <Button Command="{Binding DeselectAllSoundsCommand}" Content="{tombLib:Localize DeselectAll}" />
                         </controls:SpacedStack>
-                        <controls:SpacedStack Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+                        <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                             <Button Command="{Binding AutodetectSoundsCommand}" darkUI:Status.Severity="Success" Style="{DynamicResource ButtonWithIconAndText}">
                                 <StackPanel Orientation="Horizontal">
                                     <Image Source="{tomb:Icon Actions/light_on}" />
