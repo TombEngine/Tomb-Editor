@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Xml.Linq;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Tests.Infrastructure;
@@ -25,6 +26,8 @@ public class TextRenderingTests
     private static readonly XNamespace s_presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
 
     private static readonly Dictionary<string, Color> s_none = [];
+
+    private static readonly FontFamily ClassicFont = new("Tahoma");
 
     [TestMethod]
     [DataRow(ThemeTextRendering.Auto, TextRenderingMode.Auto, TextFormattingMode.Ideal)]
@@ -52,6 +55,79 @@ public class TextRenderingTests
         Assert.AreEqual(TextRenderingMode.Auto, dictionary[ThemeDictionaryBuilder.TextRenderingModeKey]);
         Assert.AreEqual(TextFormattingMode.Ideal, dictionary[ThemeDictionaryBuilder.TextFormattingModeKey]);
         Assert.AreEqual(SystemFonts.MessageFontFamily, dictionary[ThemeDictionaryBuilder.TextFontFamilyKey]);
+    }
+
+    [TestMethod]
+    public void Classic_RendersTheTextAliasedInTahoma_WhetherItIsAppliedAsAThemeOrAsADefinition()
+    {
+        foreach (var dictionary in new[] { ThemeDictionaryBuilder.Build(Theme.WinRoomEdit), ThemeDictionaryBuilder.Build(ThemeDefinition.FromBuiltIn(Theme.WinRoomEdit)) })
+        {
+            Assert.AreEqual(TextRenderingMode.Aliased, dictionary[ThemeDictionaryBuilder.TextRenderingModeKey]);
+            Assert.AreEqual(TextFormattingMode.Display, dictionary[ThemeDictionaryBuilder.TextFormattingModeKey]);
+            Assert.AreEqual(ClassicFont, dictionary[ThemeDictionaryBuilder.TextFontFamilyKey]);
+        }
+
+        Assert.AreEqual(ThemeTextRendering.Aliased, ThemeDefinition.FromBuiltIn(Theme.WinRoomEdit).TextRendering);
+    }
+
+    [TestMethod]
+    public void TheRoots_AreAliasedOnClassic_AndNotOnTheOtherBuiltInThemes()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            try
+            {
+                ThemeManager.Apply(Theme.Dark);
+
+                var live = LiveRoots.Create();
+
+                try
+                {
+                    foreach (Theme theme in new[] { Theme.WinRoomEdit, Theme.Dark, Theme.WinRoomEdit, Theme.Light, Theme.WinRoomEdit, Theme.Black, Theme.Dark })
+                    {
+                        ThemeManager.Apply(theme);
+
+                        if (theme == Theme.WinRoomEdit)
+                            AssertRoots(live, TextRenderingMode.Aliased, TextFormattingMode.Display, ClassicFont, "Classic");
+                        else
+                            AssertRoots(live, TextRenderingMode.Auto, TextFormattingMode.Ideal, SystemFonts.MessageFontFamily, theme.ToString());
+                    }
+                }
+                finally
+                {
+                    live.Dispose();
+                }
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void ClassicText_HasOnlyTheTextColourAndTheBackgroundColour_AndDarkTextHasGreyFringes()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            try
+            {
+                ThemeManager.Apply(Theme.WinRoomEdit);
+
+                int classic = CountColours();
+
+                ThemeManager.Apply(Theme.Dark);
+
+                int dark = CountColours();
+
+                Assert.AreEqual(2, classic, "Aliased text has pixels that are fully on or fully off.");
+                Assert.IsTrue(dark > 2, $"Dark text is anti-aliased ({dark} colours).");
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
     }
 
     [TestMethod]
@@ -130,6 +206,56 @@ public class TextRenderingTests
             },
             setters,
             name);
+    }
+
+    // Draws a line of black text on a white face inside a window of the applied theme and counts the colours inside the face.
+    private static int CountColours()
+    {
+        var text = new TextBlock { Text = "Classic text 1234 gjpqy", Foreground = Brushes.Black, Margin = new Thickness(4) };
+        var face = new Border { Background = Brushes.White, Child = text, SnapsToDevicePixels = true, UseLayoutRounding = true };
+        var window = new Window
+        {
+            Style = (Style)Application.Current.FindResource("CustomWindowStyle"),
+            Content = face,
+            Width = 260,
+            Height = 120,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -10000,
+            Top = -10000,
+            ShowInTaskbar = false,
+            ShowActivated = false
+        };
+
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+
+            // The window is drawn as a whole, because the mode of a root applies to what is drawn from that root: drawing only the face would ignore it.
+            int width = (int)Math.Ceiling(window.ActualWidth);
+            int height = (int)Math.Ceiling(window.ActualHeight);
+            var bitmap = new RenderTargetBitmap(width, height, 96.0, 96.0, PixelFormats.Pbgra32);
+
+            bitmap.Render(window);
+
+            byte[] pixels = ImageFiles.ReadPixels(bitmap);
+            var origin = face.TranslatePoint(new Point(0, 0), window);
+            int left = (int)Math.Round(origin.X);
+            int top = (int)Math.Round(origin.Y);
+            var colours = new HashSet<int>();
+
+            for (int y = top; y < top + (int)face.ActualHeight; y++)
+            {
+                for (int x = left; x < left + (int)face.ActualWidth; x++)
+                    colours.Add(BitConverter.ToInt32(pixels, ((y * width) + x) * 4));
+            }
+
+            return colours.Count;
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static ThemeDefinition Sample(ThemeTextRendering rendering)

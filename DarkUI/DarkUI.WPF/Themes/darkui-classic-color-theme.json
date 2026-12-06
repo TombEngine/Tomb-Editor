@@ -106,6 +106,7 @@
     "window.activeBorder": "#7C7C7C"
   },
   "darkui": {
+    "textRendering": "aliased",
     "Color_Surface_Sunken": "#7C7C7C",
     "Color_Surface_Raised": "#FFFFFF",
     "Color_Surface_Accent": "#FFFFFF",

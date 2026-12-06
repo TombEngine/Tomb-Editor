@@ -9,13 +9,11 @@
     "AutoCompleteBox/Empty.content": "1,39 198x22",
     "AutoCompleteBox/Empty.desired": "6x24",
     "AutoCompleteBox/Empty.padding": "0,0,0,0",
-    "AutoCompleteBox/Empty.popup": "24x21",
     "AutoCompleteBox/Empty.slot": "200x100",
     "AutoCompleteBox/Text.border": "0,0,0,0",
     "AutoCompleteBox/Text.content": "1,39 198x22",
     "AutoCompleteBox/Text.desired": "6x24",
     "AutoCompleteBox/Text.padding": "0,0,0,0",
-    "AutoCompleteBox/Text.popup": "24x21",
     "AutoCompleteBox/Text.slot": "200x100",
     "Badge.Chip/Empty.border": "1,1,1,1",
     "Badge.Chip/Empty.content": "6,1 0x0",
@@ -313,7 +311,6 @@
     "ComboBox/Text.desired": "39x24",
     "ComboBox/Text.padding": "4,4,4,4",
     "ComboBox/Text.part-arrow": "186,9 10x6",
-    "ComboBox/Text.popup": "200x65",
     "ComboBox/Text.slot": "200x24",
     "ContextMenu/Empty.border": "1,1,1,1",
     "ContextMenu/Empty.content": "3,3 188x108",
@@ -335,7 +332,6 @@
     "ContextMenu/Rectangle.slot": "200x120",
     "ContextMenu/Text.border": "1,1,1,1",
     "ContextMenu/Text.content": "3,3 188x108",
-    "ContextMenu/Text.desired": "102x89",
     "ContextMenu/Text.padding": "2,2,2,2",
     "ContextMenu/Text.part-item": "3,3 188x24",
     "ContextMenu/Text.slot": "200x120",
@@ -667,7 +663,6 @@
     "SearchableComboBox/Text.content": "4,4 14x15",
     "SearchableComboBox/Text.desired": "39x24",
     "SearchableComboBox/Text.padding": "4,4,4,4",
-    "SearchableComboBox/Text.popup": "200x103",
     "SearchableComboBox/Text.slot": "200x24",
     "SectionHeader/Empty.border": "0,0,0,1",
     "SectionHeader/Empty.content": "4,50 192x0",
@@ -987,8 +982,6 @@
     "ToolTip/Rectangle.padding": "8,4,8,4",
     "ToolTip/Rectangle.slot": "200x100",
     "ToolTip/Text.border": "1,1,1,1",
-    "ToolTip/Text.content": "9,5 14x15",
-    "ToolTip/Text.desired": "32x25",
     "ToolTip/Text.padding": "8,4,8,4",
     "ToolTip/Text.slot": "200x100",
     "TreeView.AlternatingUnstyled/Empty.border": "1,1,1,1",
@@ -1040,5 +1033,48 @@
     "TreeView/Text.part-item": "1,1 198x38",
     "TreeView/Text.slot": "200x100"
   },
-  "themeSpecific": {}
+  "themeSpecific": {
+    "AutoCompleteBox/Empty.popup": {
+      "Black": "24x21",
+      "Dark": "24x21",
+      "Light": "24x21",
+      "WinRoomEdit": "23x19"
+    },
+    "AutoCompleteBox/Text.popup": {
+      "Black": "24x21",
+      "Dark": "24x21",
+      "Light": "24x21",
+      "WinRoomEdit": "23x19"
+    },
+    "ComboBox/Text.popup": {
+      "Black": "200x65",
+      "Dark": "200x65",
+      "Light": "200x65",
+      "WinRoomEdit": "200x59"
+    },
+    "ContextMenu/Text.desired": {
+      "Black": "102x89",
+      "Dark": "102x89",
+      "Light": "102x89",
+      "WinRoomEdit": "101x89"
+    },
+    "SearchableComboBox/Text.popup": {
+      "Black": "200x103",
+      "Dark": "200x103",
+      "Light": "200x103",
+      "WinRoomEdit": "200x97"
+    },
+    "ToolTip/Text.content": {
+      "Black": "9,5 14x15",
+      "Dark": "9,5 14x15",
+      "Light": "9,5 14x15",
+      "WinRoomEdit": "9,5 13x13"
+    },
+    "ToolTip/Text.desired": {
+      "Black": "32x25",
+      "Dark": "32x25",
+      "Light": "32x25",
+      "WinRoomEdit": "31x23"
+    }
+  }
 }

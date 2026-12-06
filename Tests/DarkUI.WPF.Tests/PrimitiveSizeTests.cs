@@ -8,8 +8,9 @@ namespace DarkUI.WPF.Tests;
 /// <summary>
 /// The size of every primitive is the same on every theme and never changes by accident (plan, section 1 and 3.3): themes are colours only.
 /// One golden file holds one value for each cell, shared by all four themes. A cell whose value differs between themes fails, except
-/// for the cells of <see cref="AllowedThemeDifferences"/>, which each name their cause and the plan step that removes them. The list has
-/// been empty since the Classic templates moved onto the shared ones (plan, R7).
+/// for the cells of <see cref="AllowedThemeDifferences"/>, which each name their cause and the plan step that removes them. The list was
+/// empty from the move of the Classic templates onto the shared ones (plan, R7) until the theme-level text rendering: a cell that measures
+/// text is smaller on Classic, which sets Tahoma and display text formatting on its roots (the owner approved it, 2026-12-06).
 /// </summary>
 [TestClass]
 public class PrimitiveSizeTests
@@ -24,7 +25,18 @@ public class PrimitiveSizeTests
     /// The key is the cell and the metric, such as <c>ColorPickerButton/Empty.border</c>; the value is the cause. The plan lists the same
     /// causes in section 3.3.
     /// </remarks>
-    private static readonly Dictionary<string, string> AllowedThemeDifferences = BuildAllowList();
+    private static readonly Dictionary<string, string> AllowedThemeDifferences = BuildAllowList(
+        (
+            "Classic sets Tahoma and display text formatting on its roots (theme-level text rendering), so a cell that measures text is smaller there.",
+            [
+                "AutoCompleteBox/Empty.popup",
+                "AutoCompleteBox/Text.popup",
+                "ComboBox/Text.popup",
+                "ContextMenu/Text.desired",
+                "SearchableComboBox/Text.popup",
+                "ToolTip/Text.content",
+                "ToolTip/Text.desired"
+            ]));
 
     [TestMethod]
     public void EveryCell_HasOneValueOnAllThemes_ExceptTheAllowList()

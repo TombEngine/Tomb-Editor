@@ -36,7 +36,7 @@ public enum TokenSource
 /// <param name="Colors">The colour of every token and legacy token by name.</param>
 /// <param name="Sources">Where each colour came from, by token name.</param>
 /// <param name="Issues">The problems that were found while reading and resolving the theme.</param>
-/// <param name="TextRendering">How the theme asks WPF to render text. Every built-in theme is <see cref="ThemeTextRendering.Auto"/>.</param>
+/// <param name="TextRendering">How the theme asks WPF to render text. Classic is <see cref="ThemeTextRendering.Aliased"/>, every other built-in theme is <see cref="ThemeTextRendering.Auto"/>.</param>
 public sealed record ThemeDefinition(
     string Name,
     VsCodeThemeKind Kind,
@@ -82,7 +82,7 @@ public sealed record ThemeDefinition(
             [],
             GetBuiltInTextRendering(theme));
 
-    /// <summary>Gets the text rendering of a built-in theme.</summary>
+    /// <summary>Gets the text rendering of a built-in theme: aliased for Classic (the look of Windows XP), auto for the others.</summary>
     public static ThemeTextRendering GetBuiltInTextRendering(Theme theme)
-        => ThemeTextRendering.Auto;
+        => theme is Theme.WinRoomEdit ? ThemeTextRendering.Aliased : ThemeTextRendering.Auto;
 }

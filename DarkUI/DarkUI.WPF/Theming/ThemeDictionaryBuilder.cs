@@ -18,6 +18,7 @@ public static class ThemeDictionaryBuilder
     private const string ColorPrefix = "Color_";
     private const string BrushPrefix = "Brush_";
     private const string LegacyPrefix = "Legacy_";
+    private const string ClassicFontFamilyName = "Tahoma";
 
     /// <summary>The key of the number that holds the strength of a popup drop shadow: the alpha of <c>Color_Shadow</c> as a fraction, to two decimals.</summary>
     public const string ShadowOpacityKey = "Opacity_Shadow";
@@ -28,7 +29,7 @@ public static class ThemeDictionaryBuilder
     /// <summary>The key of the <see cref="TextFormattingMode"/> that the root styles set as <c>TextOptions.TextFormattingMode</c>.</summary>
     public const string TextFormattingModeKey = "Text_FormattingMode";
 
-    /// <summary>The key of the <see cref="FontFamily"/> that the root styles set as <c>FontFamily</c>: the system message font.</summary>
+    /// <summary>The key of the <see cref="FontFamily"/> that the root styles set as <c>FontFamily</c>: Tahoma on Classic, the system message font on the other themes.</summary>
     public const string TextFontFamilyKey = "Text_FontFamily";
 
     /// <summary>
@@ -127,7 +128,7 @@ public static class ThemeDictionaryBuilder
         // The root styles read these with DynamicResource, so a runtime theme switch restores the defaults of the next theme.
         Define(dictionary, TextRenderingModeKey, textRendering.ToRenderingMode());
         Define(dictionary, TextFormattingModeKey, textRendering.ToFormattingMode());
-        Define(dictionary, TextFontFamilyKey, SystemFonts.MessageFontFamily);
+        Define(dictionary, TextFontFamilyKey, theme == Theme.WinRoomEdit ? new FontFamily(ClassicFontFamilyName) : SystemFonts.MessageFontFamily);
 
         if (brightness)
             Define(dictionary, "Opacity_Icon", DarkBrightness.IconOpacity, true);
