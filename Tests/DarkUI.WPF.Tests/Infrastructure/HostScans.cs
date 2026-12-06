@@ -85,22 +85,54 @@ internal static partial class HostScans
         return table;
     }
 
+    /// <summary>A colour read of a host C# file: where it is and what it says.</summary>
+    public sealed record CSharpColourRead(string Project, string File, int Line, string Text);
+
     /// <summary>
-    /// The colour literals of the host C# files that draw with WPF colours: <c>Color.FromRgb</c> and <c>Color.FromArgb</c> with constant arguments (not a colour
-    /// derived from a token), <c>Colors.X</c>, <c>Brushes.X</c> and hex strings, except the transparent ones (<c>HostCSharpColourTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or
-    /// DarkUI.WPF, so the WinForms code with <c>System.Drawing</c> colours is not counted.
+    /// The colour reads of the host C# files that draw with WPF colours: <c>Color.FromRgb</c> and <c>Color.FromArgb</c> with constant arguments (not a colour
+    /// derived from a token), <c>Colors.X</c> and <c>Brushes.X</c> with the name of a colour, and hex strings, except the transparent ones
+    /// (<c>HostCSharpColourTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or DarkUI.WPF, so the WinForms code with
+    /// <c>System.Drawing</c> colours is not counted.
     /// </summary>
+    public static List<CSharpColourRead> CSharpColourReads(IEnumerable<(string Project, SourceFile File)>? files = null)
+    {
+        var found = new List<CSharpColourRead>();
+
+        foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => !pair.File.IsXaml))
+        {
+            if (!file.Code.Contains("System.Windows.Media", StringComparison.Ordinal) && !file.Code.Contains("DarkUI.WPF", StringComparison.Ordinal))
+                continue;
+
+            foreach (Match match in CSharpColourLiteral().Matches(file.Code))
+            {
+                if (IsColourRead(match.Value))
+                    found.Add(new CSharpColourRead(project, file.RelativePath, file.LineOf(match.Index), match.Value));
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>The colour reads of the host C# files by project and file (see <see cref="CSharpColourReads"/>).</summary>
     public static SortedDictionary<string, SortedDictionary<string, int>> CSharpColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var table = HostProjects.NewTable();
 
-        foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => !pair.File.IsXaml))
-        {
-            if (file.Code.Contains("System.Windows.Media", StringComparison.Ordinal) || file.Code.Contains("DarkUI.WPF", StringComparison.Ordinal))
-                Add(table, project, file, CSharpColourLiteral().Count(file.Code));
-        }
+        foreach (CSharpColourRead read in CSharpColourReads(files))
+            table[read.Project][read.File] = table[read.Project].GetValueOrDefault(read.File) + 1;
 
         return table;
+    }
+
+    // Colors.X and Brushes.X count only when X is the name of a colour: Colors.Brightness of the form colours of the editor is not one.
+    private static bool IsColourRead(string text)
+    {
+        int dot = text.IndexOf('.', StringComparison.Ordinal);
+
+        if (dot < 0 || text.StartsWith("Color.", StringComparison.Ordinal) || text[0] == '"')
+            return true;
+
+        return s_colourNames.Value.Contains(text[(dot + 1)..]);
     }
 
     /// <summary>Non-zero literal corner radii of the host XAML that sit in a style or template of a primitive (<c>HostCornerRadiusTests</c>, lock-in).</summary>

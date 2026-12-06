@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF;
 using System;
 using System.Windows;
 using System.Windows.Media;
@@ -21,7 +22,7 @@ public sealed class BlendCurvePreview : FrameworkElement
 
     public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
         nameof(Stroke), typeof(Brush), typeof(BlendCurvePreview),
-        new FrameworkPropertyMetadata(Brushes.Gainsboro, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public BezierCurve2? Curve
     {
@@ -29,9 +30,10 @@ public sealed class BlendCurvePreview : FrameworkElement
         set => SetValue(CurveProperty, value);
     }
 
-    public Brush Stroke
+    /// <summary>Gets or sets the brush of the curve; when it is not set, the text colour of the theme.</summary>
+    public Brush? Stroke
     {
-        get => (Brush)GetValue(StrokeProperty);
+        get => (Brush?)GetValue(StrokeProperty);
         set => SetValue(StrokeProperty, value);
     }
 
@@ -63,7 +65,7 @@ public sealed class BlendCurvePreview : FrameworkElement
         }
         geometry.Freeze();
 
-        var pen = new Pen(Stroke, 1.0)
+        var pen = new Pen(Stroke ?? ThemeTokens.Brush("Brush_Text", scope: this), 1.0)
         {
             StartLineCap = PenLineCap.Round,
             EndLineCap = PenLineCap.Round,

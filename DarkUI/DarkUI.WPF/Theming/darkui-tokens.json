@@ -714,6 +714,7 @@
         "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
         "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml",
         "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
+        "WadTool/Features/Dialogs/StateChangesEditor/BlendCurvePreview.cs",
         "WadTool/Features/Dialogs/StateChangesEditor/StateChangesEditorWindow.xaml",
         "WadTool/Features/Dialogs/StaticEditor/StaticEditorWindow.xaml",
         "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",

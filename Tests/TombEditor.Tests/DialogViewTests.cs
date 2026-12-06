@@ -1,5 +1,10 @@
+using DarkUI.WPF.CustomControls;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
 using TestSupport;
 using TombEditor.Features.Dialogs;
+using TombEditor.Features.Dialogs.KeyboardLayout;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 
@@ -50,5 +55,32 @@ public class DialogViewTests
         });
 
         Assert.AreEqual(0, failures.Count, string.Join("; ", failures));
+    }
+
+    [TestMethod]
+    public void TheKeyboardLayoutSearchIsASearchBoxThatSubmitsTheSearchAndKeepsEscapeForTheDialog()
+        => StaUiThread.Run(() =>
+        {
+            var window = new KeyboardLayoutWindow();
+            var search = Descendants(window).OfType<SearchBox>().Single();
+
+            Assert.AreEqual("SearchCommand", BindingOperations.GetBinding(search, SearchBox.SubmitCommandProperty)?.Path.Path, "Enter runs the search, as the key binding did.");
+            Assert.IsFalse(search.ClearsOnEscape, "Escape was never the clear of this box, so it stays with the dialog.");
+
+            Binding? text = BindingOperations.GetBinding(search, TextBox.TextProperty);
+
+            Assert.AreEqual("SearchText", text?.Path.Path);
+            Assert.AreEqual(UpdateSourceTrigger.PropertyChanged, text?.UpdateSourceTrigger);
+        });
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            yield return child;
+
+            foreach (var descendant in Descendants(child))
+                yield return descendant;
+        }
     }
 }
