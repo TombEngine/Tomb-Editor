@@ -77,11 +77,7 @@
                         <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
                     </StackPanel.Margin>
                     <ComboBox Width="150" DisplayMemberPath="Name" ItemsSource="{Binding LightingModels}" SelectedValue="{Binding LightingModel, Mode=TwoWay}" SelectedValuePath="Value" />
-                    <Button Width="48" Height="22" Command="{Binding PickColorCommand}" ToolTip="{tombLib:Localize ColorTooltip}">
-                        <Button.Background>
-                            <SolidColorBrush Color="{Binding Color}" />
-                        </Button.Background>
-                    </Button>
+                    <controls:ColorPickerButton Width="48" Height="22" Command="{Binding PickColorCommand}" SelectedColor="{Binding Color, Mode=OneWay}" ToolTip="{tombLib:Localize ColorTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize SharpEdges}" IsChecked="{Binding SharpEdges, Mode=TwoWay}" ToolTip="{tombLib:Localize SharpEdgesTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize UseAlphaTest}" IsChecked="{Binding UseAlphaTest, Mode=TwoWay}" IsEnabled="{Binding IsTombEngine}" ToolTip="{tombLib:Localize UseAlphaTestTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize Hidden}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize HiddenTooltip}" />
