@@ -4,7 +4,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
 /// Enforces the Layer A rules of the target layering (plan section 2.1): <c>TombLib.Scripting</c>, the language
-/// libraries and <c>TombLib.Scripting.Engines</c> are UI-free <c>net8.0</c> libraries that reference only the allowed
+/// libraries and <c>TombLib.Scripting.Engines</c> are UI-free <c>net10.0</c> libraries that reference only the allowed
 /// packages, with the direction core, language, engines. The rules look at the compiled references and also at the
 /// project file and the restore result, because the compiled references list only what the code uses.
 /// </summary>
@@ -46,11 +46,11 @@ public class LayerAArchitectureTests
 	// Core.
 
 	[TestMethod]
-	public void Core_TargetsNet8WithoutWindows()
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(ScriptingAssemblies.Core)), "TombLib.Scripting must target net8.0.");
+	public void Core_TargetsNet10WithoutWindows()
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(ScriptingAssemblies.Core)), "TombLib.Scripting must target net10.0.");
 
 	[TestMethod]
-	public void Core_ProjectFile_TargetsNet8AndSwitchesNoUiFrameworkOn()
+	public void Core_ProjectFile_TargetsNet10AndSwitchesNoUiFrameworkOn()
 		=> AssertProjectFileIsUiFree(ScriptingAssemblies.Core);
 
 	[TestMethod]
@@ -146,15 +146,15 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	public void Language_TargetsNet8WithoutWindows(string language)
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(language)), $"{language} must target net8.0.");
+	public void Language_TargetsNet10WithoutWindows(string language)
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(language)), $"{language} must target net10.0.");
 
 	[DataTestMethod]
 	[DataRow("TombLib.Scripting.IrisScript")]
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	public void Language_ProjectFile_TargetsNet8AndSwitchesNoUiFrameworkOn(string language)
+	public void Language_ProjectFile_TargetsNet10AndSwitchesNoUiFrameworkOn(string language)
 		=> AssertProjectFileIsUiFree(language);
 
 	[DataTestMethod]
@@ -216,11 +216,11 @@ public class LayerAArchitectureTests
 	// Engines.
 
 	[TestMethod]
-	public void Engines_TargetNet8WithoutWindows()
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(ScriptingAssemblies.Engines)), "TombLib.Scripting.Engines must target net8.0.");
+	public void Engines_TargetNet10WithoutWindows()
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(ScriptingAssemblies.Engines)), "TombLib.Scripting.Engines must target net10.0.");
 
 	[TestMethod]
-	public void Engines_ProjectFile_TargetsNet8AndSwitchesNoUiFrameworkOn()
+	public void Engines_ProjectFile_TargetsNet10AndSwitchesNoUiFrameworkOn()
 		=> AssertProjectFileIsUiFree(ScriptingAssemblies.Engines);
 
 	[TestMethod]
@@ -258,7 +258,7 @@ public class LayerAArchitectureTests
 	{
 		ProjectFile file = ScriptingProjects.ReadProjectFile(project);
 
-		CollectionAssert.AreEqual(new[] { "net8.0" }, file.TargetFrameworks, $"{project} must set <TargetFramework>net8.0</TargetFramework> explicitly (the repository default is net8.0-windows).");
+		CollectionAssert.AreEqual(new[] { "net10.0" }, file.TargetFrameworks, $"{project} must set <TargetFramework>net10.0</TargetFramework> explicitly (the repository default is net10.0-windows).");
 		Assert.IsFalse(file.UsesWpf, $"{project} must not set UseWPF.");
 		Assert.IsFalse(file.UsesWindowsForms, $"{project} must not set UseWindowsForms.");
 	}

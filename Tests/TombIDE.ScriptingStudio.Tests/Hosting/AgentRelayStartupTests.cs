@@ -81,7 +81,7 @@ public class AgentRelayStartupTests
 		// The test project and the shared output use the same configuration and platform.
 		string configuration = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ? "BuildRelease" : "Build";
 		string platform = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}x86{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ? "x86" : "x64";
-		string path = Path.Combine(directory.FullName, $"{configuration} ({platform})", "net8.0-windows", "TombIDE.exe");
+		string path = Path.Combine(directory.FullName, $"{configuration} ({platform})", "net10.0-windows", "TombIDE.exe");
 
 		return File.Exists(path) ? path : null;
 	}

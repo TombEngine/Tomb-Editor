@@ -3,7 +3,7 @@
   <!-- Layer C core (plan sections 2.1 and 2.4, T38): the command model, key bindings, surfaces model, palette controller and agent
        bridge over the neutral Toolkit packages. No WPF, no TombLib, no scripting reference. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>TombLib.Workbench</RootNamespace>

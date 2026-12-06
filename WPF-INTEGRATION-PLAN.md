@@ -51,7 +51,7 @@
 ## Verification notes
 
 - Merge includes all commits from origin/develop 8c32757740d1477fcaaa85934e327dee35dd33a2.
-- Existing target frameworks remain net6.0/net6.0-windows; framework migration is outside this integration.
+- Target frameworks are net10.0/net10.0-windows.
 - Four Transform cancellation/mode-switch regressions found and covered by tests.
 - Added icon ID, stream-lifetime, viewport and complete embedded-resource coverage tests.
 - Real application interaction and multi-monitor DPI checks remain manual verification tasks.

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Guard tests of DarkUI.WPF (modernization plan, phase 0): primitive sizes, palette values, pixels, metrics, resource keys and animations.
-       net8.0-windows with WPF: every test that touches a control runs on the STA thread of DarkUiTestHost. GPU-free: it draws with
+       net10.0-windows with WPF: every test that touches a control runs on the STA thread of DarkUiTestHost. GPU-free: it draws with
        RenderTargetBitmap, which uses the software rasterizer, and it never shows a window. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>

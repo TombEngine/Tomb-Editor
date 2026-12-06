@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests of TombLib.Workbench (neutral) and TombLib.Workbench.Wpf. net8.0-windows with WPF: the WPF half needs STA threads. -->
+  <!-- Tests of TombLib.Workbench (neutral) and TombLib.Workbench.Wpf. net10.0-windows with WPF: the WPF half needs STA threads. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Tests of the views of the new TombIDE (rewrite plan, phase 4): each view loads on an STA thread with the DarkUI theme and renders offscreen. GPU-free, no window on the screen.
-       net8.0-windows with WPF, like the app it tests. -->
+       net10.0-windows with WPF, like the app it tests. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

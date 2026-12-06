@@ -4,6 +4,7 @@ using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 using System;
 using System.Drawing;
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -28,6 +29,8 @@ public partial class RenderingPanel : HwndHost
     private RenderingSwapChain? _swapChain;
     private bool _antialias;
     private bool _renderPending;
+    private readonly Stopwatch _frameClock = Stopwatch.StartNew();
+    private TimeSpan _lastFrame;
     private bool _disposing;
 
     /// <summary>Raised when the render surface draws a frame.</summary>
@@ -42,11 +45,15 @@ public partial class RenderingPanel : HwndHost
     /// <summary>Gets or sets whether pending frames may be rendered.</summary>
     public bool AllowRendering { get; set; } = true;
 
-    /// <summary>Gets the client area in device pixels.</summary>
+    /// <summary>Gets the client area in device pixels, as the native child window reports it.</summary>
     public Size ClientSize
     {
         get
         {
+            // The native window is the authority: DPI arithmetic on a not yet fully hosted element can lag behind it.
+            if (_windowHandle != IntPtr.Zero && GetClientRect(_windowHandle, out var rect) && rect.Right > 0 && rect.Bottom > 0)
+                return new Size(rect.Right, rect.Bottom);
+
             var dpi = VisualTreeHelper.GetDpi(this);
             return new Size(Math.Max(1, (int)Math.Round(ActualWidth * dpi.DpiScaleX)), Math.Max(1, (int)Math.Round(ActualHeight * dpi.DpiScaleY)));
         }
@@ -130,17 +137,37 @@ public partial class RenderingPanel : HwndHost
         _windowHandle = IntPtr.Zero;
     }
 
-    /// <summary>Queues one frame on the owning dispatcher, combining repeated invalidations.</summary>
+    /// <summary>
+    /// Queues one frame for the next composition tick, combining repeated invalidations. Native mouse input is delivered
+    /// after dispatcher work, so rendering at a dispatcher priority would draw a frame per mouse event with no frame cap.
+    /// </summary>
     public void Invalidate()
     {
         if (_disposing || _renderPending)
             return;
 
         _renderPending = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() => {
-            _renderPending = false;
-            RenderFrame();
-        }));
+        CompositionTarget.Rendering += OnCompositionRendering;
+    }
+
+    private void OnCompositionRendering(object? sender, EventArgs e)
+    {
+        if (!_renderPending)
+        {
+            CompositionTarget.Rendering -= OnCompositionRendering;
+            return;
+        }
+
+        // Stay subscribed until the display refresh interval has passed, so a flood of invalidations cannot out-run the monitor.
+        var now = _frameClock.Elapsed;
+
+        if (now - _lastFrame < DisplayRefresh.MinFrameInterval)
+            return;
+
+        CompositionTarget.Rendering -= OnCompositionRendering;
+        _renderPending = false;
+        _lastFrame = now;
+        RenderFrame();
     }
 
     private void RenderFrame()
@@ -177,7 +204,16 @@ public partial class RenderingPanel : HwndHost
 
         try
         {
-            _swapChain.Resize(new VectorInt2(Width, Height));
+            var size = ClientSize;
+
+            if (_swapChain.Size.X != size.Width || _swapChain.Size.Y != size.Height)
+            {
+                _swapChain.Resize(new VectorInt2(size.Width, size.Height));
+
+                // Draw the new size synchronously, so the resized area never shows stale or cleared content for a frame.
+                RenderFrame();
+            }
+
             Invalidate();
         }
         catch (Exception exception)
@@ -232,6 +268,8 @@ public partial class RenderingPanel : HwndHost
     protected override void Dispose(bool disposing)
     {
         _disposing = true;
+        CompositionTarget.Rendering -= OnCompositionRendering;
+        _renderPending = false;
         if (disposing)
         {
             _swapChain?.Dispose();
@@ -240,6 +278,19 @@ public partial class RenderingPanel : HwndHost
 
         base.Dispose(disposing);
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetClientRect(IntPtr window, out NativeRect rect);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr CreateWindowEx(int extendedStyle, string className, string windowName, int style,

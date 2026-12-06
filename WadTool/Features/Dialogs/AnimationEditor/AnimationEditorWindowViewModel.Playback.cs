@@ -90,6 +90,7 @@ public partial class AnimationEditorWindowViewModel
         IsPlaying = !IsPlaying;
         if (IsPlaying)
         {
+            _playNextTick = _playClock.Elapsed + PlayStep;
             _playTimer.Start();
             if (_editor.CurrentAnim?.WadAnimation is not null)
             {
@@ -156,11 +157,45 @@ public partial class AnimationEditorWindowViewModel
         return true;
     }
 
-    private void OnPlayTick()
+    private static readonly TimeSpan PlayStep = TimeSpan.FromMilliseconds(30);
+    private const int MaxCatchUpSteps = 3;
+
+    /// <summary>
+    /// Advances playback by whole 30 ms steps of the wall clock. Ticks delayed by camera dragging or heavy rendering are made up
+    /// for, so the playback speed does not depend on how busy the dispatcher is (the legacy timer was served ahead of painting).
+    /// </summary>
+    private void OnPlayTimerTick()
+    {
+        var now = _playClock.Elapsed;
+        var steps = 0;
+
+        while (now >= _playNextTick && steps < MaxCatchUpSteps && IsPlaying)
+        {
+            _playNextTick += PlayStep;
+            steps++;
+
+            // An animation switch is much heavier than a normal tick. Do not make up for it with a burst of
+            // ticks, which would look like a freeze followed by a jump.
+            if (OnPlayTick())
+            {
+                _playNextTick = _playClock.Elapsed + PlayStep;
+                return;
+            }
+        }
+
+        // After a long stall, drop the backlog instead of fast-forwarding through it.
+        if (now >= _playNextTick)
+            _playNextTick = now + PlayStep;
+    }
+
+    /// <summary>Advances playback by one step. Returns true when the step switched to another animation.</summary>
+    private bool OnPlayTick()
     {
         if (_panel is null || _timeline is null ||
             _editor.CurrentAnim?.WadAnimation is null || _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count < 1)
-            return;
+            return false;
+
+        var switchedAnimation = false;
 
         int realFrameNumber = _editor.GetRealNumberOfFrames();
         int realRangeNumber = _editor.CurrentAnim.WadAnimation.EndFrame > realFrameNumber - 1 ? realFrameNumber : _editor.CurrentAnim.WadAnimation.EndFrame + 1;
@@ -215,7 +250,10 @@ public partial class AnimationEditorWindowViewModel
                         .ForEach(cmd => _panel.GridPosition += new System.Numerics.Vector3(cmd.Parameter1, cmd.Parameter2, cmd.Parameter3));
 
                     if (nextNode != _editor.CurrentAnim)
+                    {
                         SelectAnimByIndex(nextIndex);
+                        switchedAnimation = true;
+                    }
 
                     var maxFrameNumber = _editor.GetRealNumberOfFrames(nextIndex);
                     if (nextFrame >= maxFrameNumber)
@@ -225,6 +263,9 @@ public partial class AnimationEditorWindowViewModel
                     }
                     else
                         _frameCount = nextFrame;
+
+                    if (switchedAnimation)
+                        SyncTimelineToFrameCount();
                 }
                 else
                     ShowPopup(L("MsgChainBroken", nextIndex), PopupType.Warning);
@@ -296,6 +337,29 @@ public partial class AnimationEditorWindowViewModel
         }
 
         UpdateStatusLabel();
+        return switchedAnimation;
+    }
+
+    /// <summary>
+    /// After a switch to another animation the timeline still holds the keyframe index of the previous one, so the pose built
+    /// from it (and the interpolation base of the following ticks) is wrong. Moves the timeline to the keyframe of the new
+    /// position without disturbing the frame counter.
+    /// </summary>
+    private void SyncTimelineToFrameCount()
+    {
+        if (_timeline is null || _editor.CurrentAnim is null)
+            return;
+
+        var frameRate = Math.Max((int)_editor.CurrentAnim.WadAnimation.FrameRate, 1);
+        var keyFrameIndex = Math.Clamp(_frameCount / frameRate, 0, Math.Max(_timeline.Maximum, 0));
+        var frameCount = _frameCount;
+
+        if (_timeline.Value != keyFrameIndex)
+            _timeline.Value = keyFrameIndex;
+        else
+            SelectFrame();
+
+        _frameCount = frameCount;
     }
 
     private Vector3 GetPreviewVelocity(Vector3 velocity) => _editor.CurrentAnim.WadAnimation.StateId switch

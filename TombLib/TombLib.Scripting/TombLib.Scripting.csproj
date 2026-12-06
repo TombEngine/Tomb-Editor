@@ -2,7 +2,7 @@
 
   <!-- Layer A core: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference (plan section 2.1). -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

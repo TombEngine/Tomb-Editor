@@ -21,6 +21,8 @@ public partial class StateChangesEditorWindow : DialogView
     {
         InitializeComponent();
         dataGrid.AddHandler(PreviewTextInputEvent, new TextCompositionEventHandler(OnGridPreviewTextInput), true);
+        // A cell in edit mode (the text box) handles the double click, so it has to be received even when handled.
+        dataGrid.AddHandler(MouseDoubleClickEvent, new MouseButtonEventHandler(OnGridMouseDoubleClick), true);
 
         DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;

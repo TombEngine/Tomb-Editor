@@ -15,7 +15,7 @@ precedence for the files they cover.
 
 ## Project Context
 
-- Language: **C# targeting .NET 8** in a Windows desktop application.
+- Language: **C# targeting .NET 10** in a Windows desktop application.
 - This is a level editor suite for several 3D game engines used by the classic
     Tomb Raider series.
 - Level formats are grid-based, room-based, and portal-based.

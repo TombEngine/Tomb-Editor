@@ -459,3 +459,26 @@ Legend: BOTH = opened in the WPF and in the WinForms editor and compared on scre
 
 - Sidebar tab pages (WadTool Options, TombEditor Level Settings/Options): the page content was laid out at its desired width because the tab item style sets `HorizontalContentAlignment=Left`, which WPF copies to the content host. The tab item now uses `Stretch` (header text stays left through its own alignment), so pages and their scrollbar fill the whole width.
 - Skeleton Editor: the "Current mesh" controls follow the legacy anchoring: the three pivot fields share the row width and the light mode combo fills the space up to the "Set to all" button.
+
+- Rendering panels: frames are now requested on the next composition tick (`CompositionTarget.Rendering`, one-shot per invalidation) instead of at dispatcher `Render` priority, which drew one uncapped frame per native mouse event (the swap chain presents without vsync) and spiked CPU/GPU while orbiting. Animation Editor: gizmo hover/picking is skipped while the camera is orbited or panned with the right/middle button.
+
+- Item previews (main preview, Skeleton/Static editors): the auto-spin advanced a fixed step per timer tick, and the dispatcher timer ran at background priority, so under load the spin crawled. Rotation and sprite frame changes now follow the wall clock (scaled to the legacy 15 ms tick) and the timer runs at render priority.
+- Animation Editor: the default layout puts the Timeline across the full window width at the very bottom (side panels sit above it), and the XAML minimum pane heights match the runtime ones so the stacked layout fits a short window. Saved layouts keep their arrangement; "Reset layout" restores the new default.
+- Rendering panels: the swap chain size now follows the native child window (`GetClientRect`, also on `WM_SIZE`) instead of DPI arithmetic, so a viewport can no longer end up smaller than its window (transparent strips at the bottom/right on first open).
+
+- Animation Editor: layouts saved before the Timeline moved to the bottom full-width slot are ignored once (layout version 2), otherwise the old arrangement with the timeline between the side panels kept overriding the new default.
+
+- Rendering panels: presented frames are now paced to the fastest attached display refresh (a flood of invalidations, for example a 1 kHz mouse, previously rendered ~1000 frames per second regardless of the monitor); the frame is redrawn synchronously after a resize so the new area never shows stale content.
+
+- Animation Editor playback: the 30 ms play timer ran at background priority and advanced one frame per tick, so rotating the camera while playing starved it and slowed the animation. It now runs at input priority and advances by whole 30 ms steps of the wall clock (at most three per tick, a longer stall is dropped), so speed and smoothness no longer depend on how busy the dispatcher is.
+
+- Node Editor / Event Set Editor: the volume option check boxes (Enable volume, Detect in adjacent rooms) now share one row with the activator check boxes.
+
+- Animation Editor: the Anim Commands and State Changes editors are modeless again (one instance each, reused if already open), so they can be edited live while previewing; the animation list, current animation and playback keep updating them.
+
+- Animation Editor chain playback: after switching to the next animation the timeline is moved to the keyframe of the new position, so the first frames after a state change no longer interpolate from a keyframe of the previous animation (garbage frames); a slow switch no longer triggers a burst of catch-up ticks (freeze followed by a jump).
+
+- State changes editor: the double click that plays a state change in chain playback is now received also when the cell is in edit mode (the cell text box handled it, so the transition was not triggered).
+
+- Solution upgraded to .NET 10 (net10.0-windows): all projects, publish profiles, CI workflows, installer script (install_script_x64.nsi; the NET10 rename of NEW-WPF is not kept, the name stays version-neutral) and docs; Directory.Build.props suppresses the new WinForms designer-serialization analyzer WFO1000 on the legacy DarkUI controls. Build output is now in "Build (x64)
+et10.0-windows".

@@ -233,9 +233,18 @@ public partial class AnimationEditorWindowViewModel
     public void EditAnimCommands(WadAnimCommand? command)
     {
         if (_editor.CurrentAnim is null) return;
+
+        // The window is modeless and follows the current animation live, so reuse an open one.
+        var dialogs = DialogHost.Current;
+
+        if (dialogs.FindTool<AnimCommandsEditorWindowViewModel>() is { } open && dialogs.ActivateTool(open))
+        {
+            open.SelectCommandOrAdd(command);
+            return;
+        }
+
         var vm = new AnimCommandsEditorWindowViewModel(_editor, _editor.CurrentAnim, command);
-        DialogHost.Show(vm, Owner);
-        _editor.Tool.AnimationEditorAnimationChanged(_editor.CurrentAnim, false);
+        dialogs.ShowTool(vm, Owner, () => _editor.Tool.AnimationEditorAnimationChanged(_editor.CurrentAnim, false));
     }
 
     [RelayCommand]
@@ -244,8 +253,14 @@ public partial class AnimationEditorWindowViewModel
     private void EditStateChanges(WadStateChange? newStateChange)
     {
         if (_editor.CurrentAnim is null) return;
+
+        var dialogs = DialogHost.Current;
+
+        if (dialogs.FindTool<StateChangesEditorWindowViewModel>() is { } open && dialogs.ActivateTool(open))
+            return;
+
         var vm = new StateChangesEditorWindowViewModel(_editor, _editor.CurrentAnim, newStateChange);
-        DialogHost.Show(vm, Owner);
+        dialogs.ShowTool(vm, Owner);
     }
 
     [RelayCommand]

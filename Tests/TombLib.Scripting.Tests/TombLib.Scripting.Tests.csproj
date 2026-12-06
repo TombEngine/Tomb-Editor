@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Plain net8.0: the language projects are UI-free. The legacy editor framework is only built before the tests and read as metadata
+  <!-- Plain net10.0: the language projects are UI-free. The legacy editor framework is only built before the tests and read as metadata
        by the architecture tests, never referenced, so editor tests stay in TombLib.Tests. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 

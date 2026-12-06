@@ -157,7 +157,10 @@ public partial class AnimationEditorWindow : DialogView
     private void OnClosed(object? sender, EventArgs e)
     {
         if (_vm is not null)
+        {
             _vm.Configuration.AnimationEditor_DockLayout = _dock.Serialize();
+            _vm.Configuration.AnimationEditor_DockLayoutVersion = DockLayoutVersion;
+        }
 
         _panel.Dispose();
 

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Tests of TombIDE.Core (rewrite plan, phase 1 onwards), the architecture rules of the new projects, and the shared fixtures. GPU-free, no UI, no
-       message boxes. net8.0-windows like the projects it tests. -->
+       message boxes. net10.0-windows like the projects it tests. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

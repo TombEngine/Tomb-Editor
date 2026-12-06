@@ -268,6 +268,13 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         _editor.Tool.AnimationEditorAnimcommandChanged();
     }
 
+    /// <summary>Selects the given command (appending it when missing) in an already open window; null is ignored.</summary>
+    public void SelectCommandOrAdd(WadAnimCommand? command)
+    {
+        if (command is not null)
+            SelectCommand(command);
+    }
+
     private void SelectCommand(WadAnimCommand command)
     {
         AnimCommandRow? match = Rows.FirstOrDefault(r => r.Command.Equals(command));

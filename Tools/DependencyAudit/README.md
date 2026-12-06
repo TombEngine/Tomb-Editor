@@ -3,7 +3,7 @@
 Run after restoring and building the three WPF applications:
 
 ```powershell
-dotnet run --project Tools/DependencyAudit -- "Build (x64)/net6.0-windows/TombEditor.dll" "Build (x64)/net6.0-windows/WadTool.dll" "Build (x64)/net6.0-windows/SoundTool.dll"
+dotnet run --project Tools/DependencyAudit -- "Build (x64)/net10.0-windows/TombEditor.dll" "Build (x64)/net10.0-windows/WadTool.dll" "Build (x64)/net10.0-windows/SoundTool.dll"
 ```
 
 The audit reads each application's generated dependency manifest, checks its declared local runtime assemblies and follows their managed assembly references. It also checks the runtime framework configuration. It rejects references to the previous presentation assemblies and the Windows Forms assemblies. It does not mistake unrelated binaries left in the shared build directory for application dependencies.

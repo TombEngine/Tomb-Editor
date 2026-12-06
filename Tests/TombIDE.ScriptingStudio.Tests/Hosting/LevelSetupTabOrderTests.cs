@@ -81,7 +81,7 @@ public class LevelSetupTabOrderTests
 
 		string configuration = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ? "BuildRelease" : "Build";
 		string platform = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}x86{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ? "x86" : "x64";
-		string path = Path.Combine(directory.FullName, $"{configuration} ({platform})", "net8.0-windows", "TombIDE.ProjectMaster.dll");
+		string path = Path.Combine(directory.FullName, $"{configuration} ({platform})", "net10.0-windows", "TombIDE.ProjectMaster.dll");
 
 		Assert.IsTrue(File.Exists(path), "TombIDE.ProjectMaster.dll was not built next to the shared output folder.");
 

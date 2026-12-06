@@ -1,6 +1,6 @@
 # TombLib.Icons asset pipeline
 
-`IconPipeline` inventories the SVG catalog, maps legacy PNGs, checks the checked-in raster buckets, renders PNGs, and creates review sheets. It uses the same SharpVectors package and WPF renderer as `TombLib.Icons`. The utility targets `net8.0-windows`; major-version runtime roll-forward lets it run on newer installed .NET Windows runtimes.
+`IconPipeline` inventories the SVG catalog, maps legacy PNGs, checks the checked-in raster buckets, renders PNGs, and creates review sheets. It uses the same SharpVectors package and WPF renderer as `TombLib.Icons`. The utility targets `net10.0-windows`; major-version runtime roll-forward lets it run on newer installed .NET Windows runtimes.
 
 Run from the repository root:
 

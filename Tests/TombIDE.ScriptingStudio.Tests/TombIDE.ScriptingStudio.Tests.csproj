@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Tests of the new Scripting Studio (TombIDE.ScriptingStudio) and its hosting contract. Every new studio
-       test goes here (plan phase 5). net8.0-windows with WPF: the composition and the views need STA threads (StaTest). -->
+       test goes here (plan phase 5). net10.0-windows with WPF: the composition and the views need STA threads (StaTest). -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

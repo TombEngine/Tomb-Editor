@@ -2,7 +2,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
 /// Enforces the Layer C rules (plan sections 2.1 and 2.4, T38): the shared workbench infrastructure has no scripting
-/// references; <c>TombLib.Workbench</c> is a <c>net8.0</c> library over the neutral Toolkit packages only, and
+/// references; <c>TombLib.Workbench</c> is a <c>net10.0</c> library over the neutral Toolkit packages only, and
 /// <c>TombLib.Workbench.Wpf</c> adds the WPF half. Both projects are built before the tests and read as metadata
 /// (<see cref="OutputAssemblies"/>), like the editor host, so the test host does not load their packages.
 /// </summary>
@@ -33,12 +33,12 @@ public class WorkbenchArchitectureTests
 	];
 
 	[TestMethod]
-	public void Workbench_TargetsNet8WithoutWindows()
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(OutputAssemblies.LoadFromOutput(Workbench)), "TombLib.Workbench must target net8.0.");
+	public void Workbench_TargetsNet10WithoutWindows()
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(OutputAssemblies.LoadFromOutput(Workbench)), "TombLib.Workbench must target net10.0.");
 
 	[TestMethod]
 	public void WorkbenchWpf_TargetsWindows()
-		=> Assert.IsTrue(ScriptingAssemblies.IsWindowsTargeted(OutputAssemblies.LoadFromOutput(WorkbenchWpf)), "TombLib.Workbench.Wpf must target net8.0-windows.");
+		=> Assert.IsTrue(ScriptingAssemblies.IsWindowsTargeted(OutputAssemblies.LoadFromOutput(WorkbenchWpf)), "TombLib.Workbench.Wpf must target net10.0-windows.");
 
 	[TestMethod]
 	public void Workbench_OnlyReferencesNeutralToolkitPackages()

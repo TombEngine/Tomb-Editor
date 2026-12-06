@@ -28,8 +28,8 @@ public class EditorHostArchitectureTests
 		Assert.IsTrue(file.UsesWpf, "The editor host is a WPF library.");
 		Assert.IsFalse(file.UsesWindowsForms, "The editor host must not use Windows Forms.");
 		Assert.IsTrue(
-			file.TargetFrameworks.Length == 0 || file.TargetFrameworks.All(static framework => framework == "net8.0-windows"),
-			"The editor host targets net8.0-windows (the repository default).");
+			file.TargetFrameworks.Length == 0 || file.TargetFrameworks.All(static framework => framework == "net10.0-windows"),
+			"The editor host targets net10.0-windows (the repository default).");
 		Assert.AreEqual("enable", ScriptingProjects.ReadProperty(ScriptingAssemblies.EditorHost, "Nullable"), "New projects set <Nullable>enable</Nullable> in the project file (plan section 0).");
 	}
 

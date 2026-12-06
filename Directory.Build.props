@@ -1,7 +1,9 @@
 <Project>
   <PropertyGroup>
-    <TargetFramework Condition="'$(TargetFramework)' == ''">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0-windows</TargetFramework>
     <LangVersion Condition="'$(LangVersion)' == ''">12</LangVersion>
+    <!-- WinForms designer serialization analyzer (.NET 9+) flags every legacy control property; the legacy controls are not edited in the designer. -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
     <Configurations Condition="'$(Configurations)' == ''">Debug;Release</Configurations>
     <Platforms Condition="'$(Platforms)' == ''">x64;x86</Platforms>
     <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'Any CPU' or '$(Platform)' == 'AnyCPU'">x64</Platform>

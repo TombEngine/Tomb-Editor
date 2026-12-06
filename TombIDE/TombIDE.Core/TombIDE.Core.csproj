@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The domain, persistence, engine catalog, packages, sessions and services of the new TombIDE (rewrite plan, section 2). No UI types: the namespace
-       and reference rules are enforced by the architecture tests of TombIDE.Core.Tests, not by the target framework. net8.0-windows like the rest of the
+       and reference rules are enforced by the architecture tests of TombIDE.Core.Tests, not by the target framework. net10.0-windows like the rest of the
        repository, because .prj2 access, executable version reading and the TEN API builder come from TombLib. Nullable is enabled, so no file carries a
        #nullable directive. -->
   <PropertyGroup>

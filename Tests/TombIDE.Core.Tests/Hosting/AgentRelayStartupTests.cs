@@ -80,8 +80,8 @@ public class AgentRelayStartupTests
 
 		bool release = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase);
 		string configuration = release ? "Release" : "Debug";
-		string shared = Path.Combine(directory.FullName, (release ? "BuildRelease" : "Build") + " (x64)", "net8.0-windows", "TombIDE.Wpf.exe");
-		string own = Path.Combine(directory.FullName, "TombIDE", "TombIDE.Wpf", "bin", "x64", configuration, "net8.0-windows", "TombIDE.Wpf.exe");
+		string shared = Path.Combine(directory.FullName, (release ? "BuildRelease" : "Build") + " (x64)", "net10.0-windows", "TombIDE.Wpf.exe");
+		string own = Path.Combine(directory.FullName, "TombIDE", "TombIDE.Wpf", "bin", "x64", configuration, "net10.0-windows", "TombIDE.Wpf.exe");
 
 		return new[] { shared, own }.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
 	}

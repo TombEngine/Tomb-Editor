@@ -5,7 +5,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
 /// Loads the WPF projects (the editor host and the workbench) as metadata only, so this test project needs no reference to them: it is a plain
-/// <c>net8.0</c> project, and nothing here runs WPF code.
+/// <c>net10.0</c> project, and nothing here runs WPF code.
 /// </summary>
 /// <remarks>
 /// Each project is built by a project reference that does not reference its assembly (see the project file), which makes the solution
@@ -16,8 +16,8 @@ internal static class OutputAssemblies
 	private static readonly Lazy<MetadataLoadContext> s_context = new(CreateContext);
 
 	/// <summary>
-	/// Loads a project of the shared output folder as metadata, such as <c>TombLib.Workbench</c> (<c>net8.0</c>) or
-	/// <c>TombLib.Workbench.Wpf</c> (<c>net8.0-windows</c>).
+	/// Loads a project of the shared output folder as metadata, such as <c>TombLib.Workbench</c> (<c>net10.0</c>) or
+	/// <c>TombLib.Workbench.Wpf</c> (<c>net10.0-windows</c>).
 	/// </summary>
 	/// <param name="assemblyName">The assembly name without the extension.</param>
 	/// <returns>The assembly; its types can be inspected but not run.</returns>
@@ -37,7 +37,7 @@ internal static class OutputAssemblies
 		string output = Path.GetDirectoryName(FindOutputFile(ScriptingAssemblies.EditorHost + ".dll")) ?? string.Empty;
 
 		// The first folder that holds an assembly name wins: runtime, then the desktop runtime, the test output, the build output.
-		string[] folders = [runtime, .. FindDesktopRuntime(runtime), AppContext.BaseDirectory, output, Path.Combine(Path.GetDirectoryName(output) ?? string.Empty, "net8.0")];
+		string[] folders = [runtime, .. FindDesktopRuntime(runtime), AppContext.BaseDirectory, output, Path.Combine(Path.GetDirectoryName(output) ?? string.Empty, "net10.0")];
 		string[] files = [.. folders.Where(Directory.Exists).SelectMany(static folder => Directory.EnumerateFiles(folder, "*.dll"))];
 
 		return new(new PathAssemblyResolver(files), typeof(object).Assembly.GetName().Name);
@@ -65,10 +65,10 @@ internal static class OutputAssemblies
 		string folder = AppContext.BaseDirectory.Contains(Path.DirectorySeparatorChar + "Release" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
 			? "BuildRelease (x64)"
 			: "Build (x64)";
-		string path = Path.Combine(root, folder, "net8.0-windows", fileName);
+		string path = Path.Combine(root, folder, "net10.0-windows", fileName);
 
-		// The net8.0 projects build to their own folder next to it.
-		string neutralPath = Path.Combine(root, folder, "net8.0", fileName);
+		// The net10.0 projects build to their own folder next to it.
+		string neutralPath = Path.Combine(root, folder, "net10.0", fileName);
 
 		return File.Exists(path)
 			? path

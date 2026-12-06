@@ -4,7 +4,7 @@
        profile data and reader, the builder registry and, from phase 6, the engine script integrations.
        Explicit usings (repository standard; implicit usings are not used). -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

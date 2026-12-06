@@ -14,7 +14,7 @@ namespace TombLib.Workbench.Tests.Exit;
 
 /// <summary>
 /// The exit criteria of phase 4, one test each: a window shows the emitted menu and toolbar in the DarkUI style, shortcuts work from an
-/// editor and from a non-editor control, the palette lists the commands, and <c>TombLib.Workbench</c> builds as <c>net8.0</c> with no
+/// editor and from a non-editor control, the palette lists the commands, and <c>TombLib.Workbench</c> builds as <c>net10.0</c> with no
 /// WPF reference. <c>Manual_ShowTheWorkbenchWindow</c> shows the same window on screen.
 /// </summary>
 [TestClass]
@@ -141,7 +141,7 @@ public class Phase4ExitTests
     }
 
     [TestMethod]
-    public void TombLibWorkbenchBuildsAsNet8WithNoWpfReference()
+    public void TombLibWorkbenchBuildsAsNet10WithNoWpfReference()
     {
         Assembly workbench = typeof(CommandHost).Assembly;
         string[] wpfAndWindows = ["PresentationFramework", "PresentationCore", "WindowsBase", "System.Xaml", "System.Windows.Forms", "System.Windows.Forms.Primitives", "System.Drawing.Common", "UIAutomationTypes", "UIAutomationProvider"];
@@ -150,15 +150,15 @@ public class Phase4ExitTests
 
         Assert.AreEqual("TombLib.Workbench", workbench.GetName().Name);
         Assert.AreEqual(0, references.Intersect(wpfAndWindows, StringComparer.Ordinal).Count(), "TombLib.Workbench references WPF: " + string.Join(", ", references.Intersect(wpfAndWindows)));
-        Assert.AreEqual(".NETCoreApp,Version=v8.0", workbench.GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>()?.FrameworkName);
-        Assert.IsFalse(workbench.GetCustomAttributesData().Any(static data => data.AttributeType.Name == "TargetPlatformAttribute"), "net8.0, not net8.0-windows.");
+        Assert.AreEqual(".NETCoreApp,Version=v10.0", workbench.GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>()?.FrameworkName);
+        Assert.IsFalse(workbench.GetCustomAttributesData().Any(static data => data.AttributeType.Name == "TargetPlatformAttribute"), "net10.0, not net10.0-windows.");
 
         // The project file says the same: no windows suffix, no WPF.
         string project = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.Workbench", "TombLib.Workbench.csproj"));
 
-        StringAssert.Contains(project, "<TargetFramework>net8.0</TargetFramework>");
+        StringAssert.Contains(project, "<TargetFramework>net10.0</TargetFramework>");
         Assert.IsFalse(project.Contains("UseWPF", StringComparison.Ordinal));
-        Assert.IsFalse(project.Contains("net8.0-windows", StringComparison.Ordinal));
+        Assert.IsFalse(project.Contains("net10.0-windows", StringComparison.Ordinal));
     }
 
     // A person runs this to look at the window on screen and try the keys: set TOMB_WORKBENCH_HARNESS=1 and filter on Manual.
