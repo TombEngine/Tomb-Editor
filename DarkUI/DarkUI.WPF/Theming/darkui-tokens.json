@@ -823,7 +823,7 @@
       "rule": null,
       "values": {
         "Dark": "#FF6B6B",
-        "Light": "#F85149",
+        "Light": "#C02A0C",
         "Black": "#F48771",
         "Classic": "#700000"
       },
@@ -855,7 +855,7 @@
       "rule": null,
       "values": {
         "Dark": "#FFB200",
-        "Light": "#BF8803",
+        "Light": "#855B00",
         "Black": "#CCA700",
         "Classic": "#5A3000"
       },
@@ -1247,8 +1247,8 @@
       "rule": "@Color_Border",
       "values": {
         "Dark": "#5C5C5C",
-        "Light": "#263B3B3B",
-        "Black": "#26D6D6D6",
+        "Light": "#CECECE",
+        "Black": "#262626",
         "Classic": "#000000"
       },
       "consumers": [

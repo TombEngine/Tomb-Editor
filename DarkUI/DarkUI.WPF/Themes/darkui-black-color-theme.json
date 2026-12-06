@@ -49,5 +49,8 @@
     "toolbar.activeBackground": "#FFFFFF1F",
     "toolbar.hoverBackground": "#FFFFFF14",
     "widget.border": "#262626"
+  },
+  "darkui": {
+    "Color_Button_Border": "#262626"
   }
 }

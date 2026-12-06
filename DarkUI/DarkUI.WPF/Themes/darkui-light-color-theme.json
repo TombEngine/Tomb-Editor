@@ -169,5 +169,10 @@
     "titleBar.inactiveForeground": "#8B949E",
     "welcomePage.tileBackground": "#F3F3F3",
     "widget.border": "#E5E5E5"
+  },
+  "darkui": {
+    "Color_Text_Error": "#C02A0C",
+    "Color_Text_Warning": "#855B00",
+    "Color_Button_Border": "#CECECE"
   }
 }

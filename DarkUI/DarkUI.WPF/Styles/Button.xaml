@@ -19,7 +19,7 @@
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
@@ -71,6 +71,7 @@
 
 						<Trigger Property="IsDefault" Value="True">
 							<Setter Property="Background" Value="{DynamicResource Brush_Background_Defaulted}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Button_Default_Text}" />
 							<Setter TargetName="contentPresenter" Property="local:TextBlockForeground.Inherit" Value="True" />
 						</Trigger>
