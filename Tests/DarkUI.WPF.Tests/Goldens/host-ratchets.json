@@ -31,7 +31,6 @@
       "TombIDE/TombIDE.Wpf/Controls/SplashPreview.cs": 3,
       "TombIDE/TombIDE.Wpf/Converters/SplashColorConverter.cs": 1,
       "TombLib/TombLib.Icons/Tools/IconPipeline/Program.cs": 12,
-      "TombLib/TombLib.WPF/Controls/Rendering/RenderingPanel.Errors.cs": 2,
       "TombLib/TombLib.WPF/Controls/TextureMapBase.cs": 7,
       "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTextureSetsPainter.cs": 4,
       "TombLib/TombLib.WPF/Services/ColorPickerService.cs": 1,
@@ -72,7 +71,7 @@
     "TE": 52,
     "TI": 0,
     "TIW": 22,
-    "TLW": 14,
+    "TLW": 12,
     "WB": 0,
     "WT": 10
   },

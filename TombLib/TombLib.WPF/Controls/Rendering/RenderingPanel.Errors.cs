@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF;
 using NLog;
 using System;
 using System.Globalization;
@@ -50,8 +51,8 @@ public partial class RenderingPanel
         if (RenderingError is null)
             return;
 
-        var background = TryFindResource("Brush_Surface") as Brush ?? Brushes.Black;
-        var foreground = TryFindResource("Brush_Text") as Brush ?? Brushes.LightGray;
+        var background = ThemeTokens.Brush("Brush_Surface", scope: this);
+        var foreground = ThemeTokens.Brush("Brush_Text", scope: this);
         drawingContext.DrawRectangle(background, null, new Rect(RenderSize));
         var message = new FormattedText(Localizer.Instance["TombLib.Rendering.FatalError"], CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight, new Typeface(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
