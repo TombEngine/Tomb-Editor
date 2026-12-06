@@ -20,9 +20,6 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-        <SolidColorBrush x:Key="ValidBrush" Color="#FF356B35" />
-        <SolidColorBrush x:Key="InvalidBrush" Color="#FF6C2121" />
-
         <!--  A labeled "path text + browse button" row  -->
         <Style x:Key="PathLabel" TargetType="TextBlock">
             <Setter Property="Width" Value="150" />
@@ -33,49 +30,49 @@
         <Style x:Key="LevelFileBox" BasedOn="{StaticResource {x:Type TextBox}}" TargetType="TextBox">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding LevelFilePathValid}" Value="False">
-                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                    <Setter Property="darkUI:Status.Severity" Value="Error" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="CustomResourceBox" BasedOn="{StaticResource {x:Type TextBox}}" TargetType="TextBox">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsPreviewValid}" Value="False">
-                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                    <Setter Property="darkUI:Status.Severity" Value="Error" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="GameDirBox" BasedOn="{StaticResource {x:Type TextBox}}" TargetType="TextBox">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding GameDirectoryValid}" Value="False">
-                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                    <Setter Property="darkUI:Status.Severity" Value="Error" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="GameExeBox" BasedOn="{StaticResource {x:Type TextBox}}" TargetType="TextBox">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding GameExecutableValid}" Value="False">
-                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                    <Setter Property="darkUI:Status.Severity" Value="Error" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="GameLevelBox" BasedOn="{StaticResource {x:Type TextBox}}" TargetType="TextBox">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding GameLevelFilePathValid}" Value="False">
-                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                    <Setter Property="darkUI:Status.Severity" Value="Error" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="ScriptBox" BasedOn="{StaticResource {x:Type TextBox}}" TargetType="TextBox">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding ScriptDirectoryValid}" Value="False">
-                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                    <Setter Property="darkUI:Status.Severity" Value="Error" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="LuaBox" BasedOn="{StaticResource {x:Type TextBox}}" TargetType="TextBox">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding LuaValid}" Value="False">
-                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                    <Setter Property="darkUI:Status.Severity" Value="Error" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -95,7 +92,7 @@
                         <Style TargetType="Border">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsPreviewValid}" Value="False">
-                                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -128,17 +125,17 @@
         <Style x:Key="InvalidPathCell" BasedOn="{StaticResource {x:Type DataGridCell}}" TargetType="DataGridCell">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsValid}" Value="False">
-                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="StatusCell" BasedOn="{StaticResource {x:Type DataGridCell}}" TargetType="DataGridCell">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsValid}" Value="True">
-                    <Setter Property="Background" Value="{StaticResource ValidBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource Brush_Status_Success_Background}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsValid}" Value="False">
-                    <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -590,7 +587,7 @@
                             <Button Command="{Binding DeselectAllSoundsCommand}" Content="{tombLib:Localize DeselectAll}" />
                         </controls:SpacedStack>
                         <controls:SpacedStack Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
-                            <Button Background="{StaticResource ValidBrush}" Command="{Binding AutodetectSoundsCommand}" Style="{DynamicResource ButtonWithIconAndText}">
+                            <Button Command="{Binding AutodetectSoundsCommand}" darkUI:Status.Severity="Success" Style="{DynamicResource ButtonWithIconAndText}">
                                 <StackPanel Orientation="Horizontal">
                                     <Image Source="{tomb:Icon Actions/light_on}" />
                                     <TextBlock Text="{tombLib:Localize Autodetect}" />
@@ -627,10 +624,10 @@
                                             found, red when it is missing - independent of the Selected (assigned)
                                             checkbox, so a row is never left at the default grey background.  -->
                                         <DataTrigger Binding="{Binding IsMissing}" Value="False">
-                                            <Setter Property="Background" Value="{StaticResource ValidBrush}" />
+                                            <Setter Property="darkUI:Status.Severity" Value="Success" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsMissing}" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource InvalidBrush}" />
+                                            <Setter Property="darkUI:Status.Severity" Value="Error" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
