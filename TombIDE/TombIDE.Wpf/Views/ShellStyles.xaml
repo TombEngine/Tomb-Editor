@@ -3,7 +3,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging"
 	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation">
 
@@ -62,29 +62,23 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type Button}">
-					<Grid SnapsToDevicePixels="True">
-						<Border
-							x:Name="frame"
-							Background="{TemplateBinding Background}"
-							BorderBrush="{TemplateBinding BorderBrush}"
-							BorderThickness="{TemplateBinding BorderThickness}" />
-						<Rectangle
-							x:Name="hoverRect"
-							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_HoverHighlight}"
-							Opacity="{DynamicResource Opacity_HoveredHighlight}"
-							Visibility="Hidden" />
-						<ContentPresenter
-							Margin="{TemplateBinding Padding}"
-							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-							VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-					</Grid>
+					<darkUI:ControlChrome
+						x:Name="frame"
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BevelStyle="None"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						SnapsToDevicePixels="True">
+						<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+					</darkUI:ControlChrome>
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="frame" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
 						</Trigger>
 						<Trigger Property="IsKeyboardFocused" Value="True">
-							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -157,26 +151,17 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type Button}">
-					<Border
+					<darkUI:ControlChrome
 						x:Name="frame"
+						Padding="{TemplateBinding Padding}"
 						Background="{TemplateBinding Background}"
+						BevelStyle="None"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
-						Padding="{TemplateBinding Padding}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
 						SnapsToDevicePixels="True">
-						<Grid>
-							<Rectangle
-								x:Name="pressRect"
-								Margin="{x:Static darkUI:Defaults.InvertedBorderThickness}"
-								Fill="{DynamicResource Brush_CheckedHighlight}"
-								IsHitTestVisible="False"
-								Opacity="{DynamicResource Opacity_CheckedHighlight}"
-								Visibility="Hidden" />
-							<ContentPresenter
-								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-								VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-						</Grid>
-					</Border>
+						<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+					</darkUI:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
@@ -184,10 +169,10 @@
 							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 						</Trigger>
 						<Trigger Property="IsKeyboardFocused" Value="True">
-							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="frame" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
 							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Selection}" />
 						</Trigger>
 						<Trigger Property="IsEnabled" Value="False">
@@ -291,8 +276,8 @@
 	</Style>
 
 	<!--
-		A row of a list that opens as a menu (the list of the logo button): the DarkUI list box item with the hover fill of the DarkUI menu items on top (Brush_HoverHighlight at
-		Opacity_HoveredHighlight), so that the row under the pointer is marked. The DarkUI list box item has no hover look of its own. The fill is not drawn on the selected row: as in the DarkUI
+		A row of a list that opens as a menu (the list of the logo button): the DarkUI list box item with the hover overlay of the DarkUI lists on top (Brush_List_Overlay_Hover),
+		so that the row under the pointer is marked. The DarkUI list box item has no hover look of its own. The fill is not drawn on the selected row: as in the DarkUI
 		list and tree items, a selected row shows only its selection colour, and the menu items have no selection to compete with.
 	-->
 	<Style
@@ -302,27 +287,21 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ListBoxItem}">
-					<Border
+					<darkUI:ControlChrome
 						x:Name="border"
 						Padding="{TemplateBinding Padding}"
 						Background="{TemplateBinding Background}"
+						BevelStyle="None"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<Grid>
-							<Rectangle
-								x:Name="hoverRect"
-								Fill="{DynamicResource Brush_HoverHighlight}"
-								IsHitTestVisible="False"
-								Opacity="{DynamicResource Opacity_HoveredHighlight}"
-								Visibility="Hidden" />
-							<ContentPresenter
-								x:Name="contentPresenter"
-								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-								VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-						</Grid>
-					</Border>
+						<ContentPresenter
+							x:Name="contentPresenter"
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+					</darkUI:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
@@ -335,7 +314,7 @@
 								<Condition Property="IsSelected" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="border" Property="OverlayBrush" Value="{DynamicResource Brush_List_Overlay_Hover}" />
 						</MultiTrigger>
 
 						<MultiTrigger>
@@ -363,7 +342,7 @@
 
 	<!--
 		The close button of a row of the switcher list: the DarkUI flat icon button (24 by 24, no fill until the pointer is over it) with its hover and pressed fills drawn as the translucent
-		overlays of the DarkUI menu items (Brush_HoverHighlight at Opacity_HoveredHighlight; pressed: Brush_PressHighlight at Opacity_PressedHighlight), instead of the opaque Background_High and
+		overlays of the palette (Brush_Overlay_Hover; pressed: Brush_Overlay_Pressed), instead of the opaque Background_High and
 		Background_Low fills, which clash with the blue of the selected row. Only the hover and pressed looks differ from ButtonFlatIconOnly; the translucent fill has no frame edge, as the menu items have none.
 	-->
 	<Style
@@ -373,32 +352,20 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type Button}">
-					<Border
+					<darkUI:ControlChrome
 						x:Name="frame"
 						Padding="{TemplateBinding Padding}"
 						Background="{TemplateBinding Background}"
+						BevelStyle="None"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
 						SnapsToDevicePixels="True">
-						<Grid>
-							<Rectangle
-								x:Name="hoverRect"
-								Fill="{DynamicResource Brush_HoverHighlight}"
-								IsHitTestVisible="False"
-								Opacity="{DynamicResource Opacity_HoveredHighlight}"
-								Visibility="Hidden" />
-							<Rectangle
-								x:Name="pressRect"
-								Fill="{DynamicResource Brush_PressHighlight}"
-								IsHitTestVisible="False"
-								Opacity="{DynamicResource Opacity_PressedHighlight}"
-								Visibility="Hidden" />
-							<ContentPresenter
-								x:Name="content"
-								HorizontalAlignment="Center"
-								VerticalAlignment="Center" />
-						</Grid>
-					</Border>
+						<ContentPresenter
+							x:Name="content"
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center" />
+					</darkUI:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<MultiTrigger>
@@ -407,11 +374,11 @@
 								<Condition Property="IsPressed" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="frame" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="frame" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Pressed}" />
 						</Trigger>
 
 						<Trigger Property="IsEnabled" Value="False">

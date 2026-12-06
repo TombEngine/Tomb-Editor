@@ -3,7 +3,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:game="clr-namespace:TombIDE.Presentation.Game;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -27,20 +27,15 @@
 					Command="{Binding JumpCommand}">
 					<Button.Template>
 						<ControlTemplate TargetType="{x:Type Button}">
-							<Border
+							<darkUI:ControlChrome
 								x:Name="Underline"
 								Height="32"
 								Padding="12,0"
 								Background="Transparent"
+								BevelStyle="None"
 								BorderBrush="Transparent"
-								BorderThickness="0,0,0,2">
-								<Grid>
-								<Rectangle
-									x:Name="Hover"
-									Fill="{DynamicResource Brush_HoverHighlight}"
-									IsHitTestVisible="False"
-									Opacity="{DynamicResource Opacity_HoveredHighlight}"
-									Visibility="Hidden" />
+								BorderThickness="0,0,0,2"
+								CornerRadius="{StaticResource Metric_CornerRadius_Control}">
 								<StackPanel
 									VerticalAlignment="Center"
 									Orientation="Horizontal">
@@ -66,15 +61,14 @@
 											Text="{Binding ProblemCount}" />
 									</StackPanel>
 								</StackPanel>
-								</Grid>
-							</Border>
+							</darkUI:ControlChrome>
 							<ControlTemplate.Triggers>
 								<DataTrigger Binding="{Binding IsCurrent}" Value="True">
 									<Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
 									<Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Brush_Text}" />
 								</DataTrigger>
 								<Trigger Property="IsMouseOver" Value="True">
-									<Setter TargetName="Hover" Property="Visibility" Value="Visible" />
+									<Setter TargetName="Underline" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
 								</Trigger>
 								<Trigger Property="IsKeyboardFocused" Value="True">
 									<Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />

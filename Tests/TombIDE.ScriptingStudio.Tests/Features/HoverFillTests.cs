@@ -13,8 +13,9 @@ using TombLib.Workbench.Wpf.Theming;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The fill of a hovered part of the studio (the row and the group header of the result lists, the command center box) is a translucent tint of the palette. The
-/// studio painted them with Brush_HoverHighlight, the opaque brush of DarkUI, which is solid white on the Dark palette: a hovered result was a white bar with its text lost on it.
+/// The fill of a hovered part of the studio (the row and the group header of the result lists, the command center box) is an overlay of the palette that paints something, and
+/// the text of the palette reads on the surface with it. The studio painted them with Brush_HoverHighlight, the opaque brush of DarkUI, which is solid white on the Dark palette:
+/// a hovered result was a white bar with its text lost on it.
 /// </summary>
 [TestClass]
 public class HoverFillTests
@@ -69,7 +70,7 @@ public class HoverFillTests
 	}
 
 	[TestMethod]
-	public void TheHoverFillsOfTheStudio_AreTranslucentTints_AndTheirTextReadsOnEveryPalette() => WpfTestHost.Run(() =>
+	public void TheHoverFillsOfTheStudio_PaintOverlaysOfThePalette_AndTheirTextReadsOnEveryPalette() => WpfTestHost.Run(() =>
 	{
 		(string Part, string Key)[] fills = [.. FillKeys()];
 
@@ -94,8 +95,8 @@ public class HoverFillTests
 					var brush = (SolidColorBrush)Application.Current.FindResource(key);
 					double alpha = brush.Color.A / 255.0 * brush.Opacity;
 
-					if (alpha is <= 0.0 or >= 0.6)
-						failures.Add($"{palette}: the hover fill of the {part} ({key}) paints at an alpha of {alpha:0.00}, which hides the part under it");
+					if (alpha <= 0.0)
+						failures.Add($"{palette}: the hover fill of the {part} ({key}) paints nothing");
 
 					var tinted = Color.FromRgb(
 						(byte)((brush.Color.R * alpha) + (surface.R * (1.0 - alpha))),
@@ -105,6 +106,9 @@ public class HoverFillTests
 					double ratio = ThemeTestKit.ContrastRatio(text, tinted);
 
 					ContrastReport.Record("HoverFill", $"text on the hover fill of the {part} ({key})", palette.ToString(), $"{text} on {tinted}", ratio, ContrastReport.Secondary);
+
+					if (ratio < ContrastReport.Secondary)
+						failures.Add($"{palette}: the text of the {part} reads at {ratio:0.0}:1 on its hover fill ({key})");
 				}
 			}
 		}
