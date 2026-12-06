@@ -2,7 +2,6 @@
 
 using DarkUI.WPF.CustomControls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,7 +31,7 @@ public class SectionStyleTests
     [TestMethod]
     public void MeshEditorHeadersAreSectionHeaders()
     {
-        StaTestHost.Run(() => Assert.AreEqual(3, LogicalDescendants(new MeshEditorWindow()).OfType<SectionHeader>().Count()));
+        StaTestHost.Run(() => Assert.AreEqual(3, LogicalTree.Descendants(new MeshEditorWindow()).OfType<SectionHeader>().Count()));
     }
 
     private static void AssertGroupBoxIsFlatSection(FrameworkElement view)
@@ -42,16 +41,5 @@ public class SectionStyleTests
         Assert.IsNotNull(style, "The view does not style its group boxes.");
         Assert.AreSame(Application.Current.FindResource("SectionGroupBoxFlat"), style.BasedOn);
         Assert.AreEqual(0, style.Setters.Count, "The group box style of the view sets something of its own.");
-    }
-
-    private static IEnumerable<DependencyObject> LogicalDescendants(DependencyObject root)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-        {
-            yield return child;
-
-            foreach (var descendant in LogicalDescendants(child))
-                yield return descendant;
-        }
     }
 }
