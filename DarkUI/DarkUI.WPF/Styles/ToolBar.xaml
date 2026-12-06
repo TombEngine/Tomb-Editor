@@ -42,7 +42,7 @@
 		TargetType="{x:Type Separator}" />
 
 	<Style TargetType="{x:Type ToolBarTray}">
-		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
 		<Setter Property="Margin" Value="{StaticResource Metric_TinyThickness}" />
 	</Style>
 
@@ -197,7 +197,7 @@
 									Viewport="{StaticResource Metric_ToolBar_GripperPatternViewport}"
 									ViewportUnits="Absolute">
 									<DrawingBrush.Drawing>
-										<GeometryDrawing Brush="{DynamicResource Brush_Border_High}" Geometry="{DynamicResource GripperPattern}" />
+										<GeometryDrawing Brush="{DynamicResource Brush_Glyph}" Geometry="{DynamicResource GripperPattern}" />
 									</DrawingBrush.Drawing>
 								</DrawingBrush>
 							</Rectangle.Fill>
@@ -285,7 +285,7 @@
 									<Border
 										Margin="{StaticResource Metric_Thickness_ShadowMargin}"
 										Padding="{StaticResource Metric_TinyThickness}"
-										Background="{DynamicResource Brush_Background}"
+										Background="{DynamicResource Brush_Popup_Background}"
 										BorderBrush="{DynamicResource Brush_Border}"
 										BorderThickness="{StaticResource Metric_BorderThickness}">
 										<Border.Effect>
@@ -402,7 +402,7 @@
 								MaxHeight="{TemplateBinding MaxDropDownHeight}"
 								Margin="{StaticResource Metric_Thickness_ShadowMargin}"
 								Padding="{StaticResource Metric_TinyThickness}"
-								Background="{DynamicResource Brush_Background}"
+								Background="{DynamicResource Brush_Popup_Background}"
 								BorderBrush="{DynamicResource Brush_Border}"
 								BorderThickness="{StaticResource Metric_BorderThickness}">
 								<Border.Effect>
