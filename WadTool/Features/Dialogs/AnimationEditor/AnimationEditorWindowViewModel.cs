@@ -500,13 +500,27 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         }
     }
 
-    /// <summary>Stops the playback and saves the changes of an accepted editor, whichever way the window closed.</summary>
+    /// <summary>Stops the playback, closes the tool windows of the editor and saves the changes of an accepted editor, whichever way the window closed.</summary>
     public override void OnClosed()
     {
         if (_playTimer is not null)
             _playTimer.Stop();
 
+        CloseTools();
+
         if (DialogResult == true)
             _editor.SaveChanges();
+    }
+
+    // A tool that stays open would outlive the editor, and the next editor would find it still bound to this editor.
+    private static void CloseTools()
+    {
+        var dialogs = DialogHost.Current;
+
+        if (dialogs.FindTool<AnimCommandsEditorWindowViewModel>() is { } animCommands)
+            dialogs.CloseTool(animCommands);
+
+        if (dialogs.FindTool<StateChangesEditorWindowViewModel>() is { } stateChanges)
+            dialogs.CloseTool(stateChanges);
     }
 }
