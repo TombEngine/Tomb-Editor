@@ -53,7 +53,7 @@ public class StudioIconTests
 
 		Assert.AreNotSame(dark, light, "The palette changed, so the image is drawn again.");
 		Assert.AreEqual(Fill(dark), ((SolidColorBrush)Application.Current.FindResource("Brush_Text_Error")).Color);
-		Assert.AreEqual(Fill(light), Color.FromRgb(0xC4, 0x2B, 0x31), "The error colour of the Light palette.");
+		Assert.AreEqual(Fill(light), Color.FromRgb(0xF8, 0x51, 0x49), "The error colour of the Light palette (errorForeground of the Light theme file).");
 	});
 
 	[TestMethod]

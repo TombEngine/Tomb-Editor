@@ -5,7 +5,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Wpf.Tests.Infrastructure;
 using static TombIDE.Wpf.Tests.Views.LevelViewTestSupport;
@@ -96,15 +95,14 @@ public class ButtonOutlineTests
 			_ = WpfTestHost.Render(host, 120, 40, "button-outline-prepare");
 
 			var frame = (Border)button.Template.FindName("frame", button);
-			var hover = (Rectangle)button.Template.FindName("hoverRect", button);
-			var press = (Rectangle)button.Template.FindName("pressRect", button);
+			var stateLayer = (Border)button.Template.FindName("StateLayer", button);
 
 			SetState(button, "IsMouseOverPropertyKey", true);
 
 			BitmapSource hovered = WpfTestHost.Render(host, 120, 40, "button-outline-hover");
 
-			Assert.AreEqual(Visibility.Visible, hover.Visibility);
-			Assert.AreEqual(Visibility.Hidden, press.Visibility);
+			Assert.AreEqual(1.0, stateLayer.Opacity);
+			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Overlay_Hover"), stateLayer.Background);
 			Assert.AreEqual(Application.Current.FindResource("Brush_Background_ClickableControl"), frame.Background);
 			Assert.AreNotEqual(s_surface, PixelAt(hovered, 3, 3), "The inside is filled.");
 
@@ -112,13 +110,14 @@ public class ButtonOutlineTests
 
 			_ = WpfTestHost.Render(host, 120, 40, "button-outline-press");
 
-			Assert.AreEqual(Visibility.Visible, press.Visibility);
+			Assert.AreEqual(1.0, stateLayer.Opacity);
+			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Overlay_Pressed"), stateLayer.Background);
 			Assert.AreEqual(Application.Current.FindResource("Brush_Background_ClickableControl"), frame.Background);
 
 			SetState(button, "IsPressedPropertyKey", false);
 			SetState(button, "IsMouseOverPropertyKey", false);
 
-			Assert.AreEqual(Visibility.Hidden, hover.Visibility, "It goes back to the outline.");
+			Assert.AreEqual(0.0, stateLayer.Opacity, "It goes back to the outline.");
 		});
 	}
 
@@ -129,7 +128,7 @@ public class ButtonOutlineTests
 		{
 			Button button = Create();
 
-			Assert.AreSame(Application.Current.FindResource(SystemParameters.FocusVisualStyleKey), button.FocusVisualStyle, "The standard focus visual of the normal button.");
+			Assert.AreSame(Application.Current.FindResource("ControlFocusVisualStyle"), button.FocusVisualStyle, "The focus visual of the normal button, which follows the Control corner radius.");
 
 			Border host = OnSurface(button);
 
