@@ -9,6 +9,7 @@ using System.Windows.Media;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombEditor.Features.Theming;
 using TombLib.WPF;
 
 #nullable disable
@@ -83,18 +84,19 @@ namespace TombEditor.Features.Map2D
         private const double _heightStringFontSize = 11.0;
         private static readonly double _heightStringFontHeight = _heightStringTypeface.FontFamily.LineSpacing * _heightStringFontSize;
 
-        private static readonly Brush _backgroundBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(245, 245, 245));
-        private static readonly Pen _outlinePen = BrushHelpers.CreateFrozenPen(Color.FromArgb(245, 80, 80, 80), 1.0);
-        private static readonly Brush _outlineBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(245, 80, 80, 80));
-        private static readonly Pen _heightLinesPen = BrushHelpers.CreateFrozenPen(Color.FromRgb(220, 220, 220), 1.0);
-        private static readonly Pen _heightLinesBigPen = BrushHelpers.CreateFrozenPen(Color.FromRgb(200, 200, 200), 3.0);
-        private static readonly Pen _sequenceSeperatorPen = _outlinePen;
-        private static readonly Pen _portalPen = CreateDottedPen(Colors.Black, 1.0);
-        private static readonly Pen _roomBoundsPen = _outlinePen;
-        private static readonly Pen _selectionPen = BrushHelpers.CreateFrozenPen(Color.FromArgb(220, 40, 0, 120), 4.0);
-        private static readonly Brush _selectionBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(40, 40, 0, 120));
-        private static readonly Brush _roomsOutsideOverdraw = BrushHelpers.CreateFrozenBrush(Color.FromArgb(180, 240, 240, 240));
-        private static readonly Brush _roomsLockedBrush = CreateHatchBrush(Color.FromArgb(50, 20, 20, 20));
+        // Resolved from the theme tokens by UpdateThemeBrushes.
+        private Brush _backgroundBrush;
+        private Pen _outlinePen;
+        private Brush _outlineBrush;
+        private Pen _heightLinesPen;
+        private Pen _heightLinesBigPen;
+        private Pen _sequenceSeperatorPen;
+        private Pen _portalPen;
+        private Pen _roomBoundsPen;
+        private Pen _selectionPen;
+        private Brush _selectionBrush;
+        private Brush _roomsOutsideOverdraw;
+        private Brush _roomsLockedBrush;
 
         private Brush _roomsNormalBrush;
         private Brush _roomsWallBrush;
@@ -132,6 +134,26 @@ namespace TombEditor.Features.Map2D
         {
             _editor = editor;
             UpdateBrushes();
+            UpdateThemeBrushes();
+        }
+
+        /// <summary>
+        /// Resolves the bar chrome (face, outline, height lines, selection and the veils over rooms) from the tokens of the theme that is applied.
+        /// </summary>
+        public void UpdateThemeBrushes()
+        {
+            _backgroundBrush = TokenBrushes.Get("Brush_Surface_Sunken");
+            _outlinePen = TokenBrushes.GetPen("Brush_Text", 1.0, 0.96);
+            _outlineBrush = TokenBrushes.Get("Brush_Text", 0.96);
+            _heightLinesPen = TokenBrushes.GetPen("Brush_Border", 1.0);
+            _heightLinesBigPen = TokenBrushes.GetPen("Brush_Border_Strong", 3.0, 0.3);
+            _sequenceSeperatorPen = _outlinePen;
+            _portalPen = CreateDottedPen(TokenBrushes.Get("Brush_Text").Color, 1.0);
+            _roomBoundsPen = _outlinePen;
+            _selectionPen = TokenBrushes.GetPen("Brush_Focus", 4.0, 0.86);
+            _selectionBrush = TokenBrushes.Get("Brush_Focus", 0.16);
+            _roomsOutsideOverdraw = TokenBrushes.Get("Brush_Surface_Sunken", 0.7);
+            _roomsLockedBrush = CreateHatchBrush(TokenBrushes.Get("Brush_Text", 0.2).Color);
         }
 
         public void UpdateBrushes()

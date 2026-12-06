@@ -1,4 +1,3 @@
-using System.Windows;
 using TestSupport;
 using TombEditor.Features.Dialogs;
 using TombLib.WPF;
@@ -35,13 +34,11 @@ public class DialogViewTests
     {
         var failures = new List<string>();
 
-        RunSta(() =>
+        WpfTestHost.Run(() =>
         {
             Localizer.Instance.LoadLanguage("en");
 
-            var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-
-            DarkUiTestApplication.Install(application);
+            DarkUiTestApplication.Install(WpfTestHost.Application);
 
             foreach (var type in typeof(Editor).Assembly.GetTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DialogView)) && !s_viewsThatNeedTheEditor.Contains(type.Name)))
             {
@@ -57,28 +54,5 @@ public class DialogViewTests
         });
 
         Assert.AreEqual(0, failures.Count, string.Join("; ", failures));
-    }
-
-    private static void RunSta(Action action)
-    {
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
-        });
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        if (failure is not null)
-            throw new AssertFailedException(failure.ToString(), failure);
     }
 }
