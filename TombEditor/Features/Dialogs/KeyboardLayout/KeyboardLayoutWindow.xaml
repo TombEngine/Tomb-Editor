@@ -13,7 +13,7 @@
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.KeyboardLayout"
     d:DataContext="{d:DesignInstance Type=vm:KeyboardLayoutWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="620"
     WindowHeight="540">
@@ -24,8 +24,8 @@
     </UserControl.Resources>
 
     <controls:SpacedGrid
-        Margin="{x:Static darkUI:Defaults.MediumThickness}"
-        RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -36,7 +36,7 @@
 
         <controls:SpacedGrid
             Grid.Row="0"
-            ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -133,7 +133,7 @@
             <Border
                 Background="{DynamicResource Brush_Status_Success_Background}"
                 BorderBrush="{DynamicResource Brush_Border}"
-                BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
+                BorderThickness="{StaticResource Metric_BorderThickness}"
                 Visibility="{Binding IsListening, Converter={StaticResource BoolToVis}}">
                 <Border.InputBindings>
                     <MouseBinding Command="{Binding StopListeningCommand}" MouseAction="LeftClick" />
@@ -141,7 +141,7 @@
                 <TextBlock
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+                    FontSize="{StaticResource Metric_LargeFontSize}"
                     Foreground="{DynamicResource Brush_Text}"
                     Text="{Binding ListeningText}" />
             </Border>
@@ -155,7 +155,7 @@
 
         <controls:SpacedGrid
             Grid.Row="3"
-            ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -169,13 +169,13 @@
                 Content="{tombLib:Localize SetToDefault}" />
             <Button
                 Grid.Column="2"
-                Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+                Width="{StaticResource Metric_StandardButtonWidth}"
                 Command="{Binding OkCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
                 IsDefault="True" />
             <Button
                 Grid.Column="3"
-                Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+                Width="{StaticResource Metric_StandardButtonWidth}"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
