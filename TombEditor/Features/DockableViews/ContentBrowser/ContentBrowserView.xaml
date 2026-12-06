@@ -5,7 +5,6 @@
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:converters="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.DockableViews.ContentBrowser"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
@@ -13,9 +12,9 @@
     d:DataContext="{d:DesignInstance Type=local:ContentBrowserViewModel}"
     d:DesignHeight="400"
     d:DesignWidth="350"
-    Background="{DynamicResource Brush_Background}"
-    SnapsToDevicePixels="{x:Static darkUI:Defaults.SnapsToDevicePixels}"
-    UseLayoutRounding="{x:Static darkUI:Defaults.UseLayoutRounding}"
+    Background="{DynamicResource Brush_Surface}"
+    SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+    UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}"
     mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -141,7 +140,7 @@
             <DataTemplate.Triggers>
                 <!--  Hover effect (non-selected items only, because selection trigger below takes priority)  -->
                 <Trigger SourceName="TileBorder" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+                    <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Brush_Surface_Header}" />
                     <Setter TargetName="FavoriteStar" Property="Opacity" Value="0.6" />
                 </Trigger>
 
@@ -154,11 +153,11 @@
                 <!--  Selection always wins (declared last = highest priority)  -->
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                     <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Brush_Selection}" />
-                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsRubberBandSelected}" Value="True">
                     <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Brush_Selection}" />
-                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -195,7 +194,7 @@
         <Border
             Grid.Row="0"
             Padding="4"
-            BorderBrush="{DynamicResource Brush_Border_Low}"
+            BorderBrush="{DynamicResource Brush_Border_Subtle}"
             BorderThickness="0,0,0,1">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -227,7 +226,7 @@
                                 <!--  Splitter: horizontal line for non-selectable separator  -->
                                 <Separator
                                     Margin="0"
-                                    Background="{DynamicResource Brush_Border_Low}"
+                                    Background="{DynamicResource Brush_Border_Subtle}"
                                     Visibility="{Binding IsSplitter, Converter={StaticResource BoolToVisConverter}}" />
 
                                 <!--  Normal filter label  -->
@@ -332,7 +331,7 @@
         <Border
             Grid.Row="2"
             Padding="4,3"
-            BorderBrush="{DynamicResource Brush_Border_Low}"
+            BorderBrush="{DynamicResource Brush_Border_Subtle}"
             BorderThickness="0,1,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
