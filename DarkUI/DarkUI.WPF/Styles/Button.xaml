@@ -18,9 +18,9 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Button_Background}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border}" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Button_Text}" />
 
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
@@ -64,20 +64,20 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
 							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
 						<Trigger Property="IsDefault" Value="True">
-							<Setter Property="Background" Value="{DynamicResource Brush_Background_Defaulted}" />
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+							<Setter Property="Background" Value="{DynamicResource Brush_Button_Default_Background}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border}" />
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Button_Default_Text}" />
 							<Setter TargetName="contentPresenter" Property="local:TextBlockForeground.Inherit" Value="True" />
 						</Trigger>
 
 						<Trigger Property="IsFocused" Value="True">
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
@@ -161,11 +161,11 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_High}" />
-							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
+							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
 						</Trigger>
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
 						</Trigger>
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
@@ -200,11 +200,11 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_High}" />
-							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
+							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
 						</Trigger>
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
 						</Trigger>
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
@@ -260,7 +260,7 @@
 						</Trigger>
 
 						<Trigger Property="IsFocused" Value="True">
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
 
 						<MultiTrigger>
@@ -269,12 +269,12 @@
 								<Condition Property="IsPressed" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
+							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Button_Background}" />
 							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
+							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Button_Background}" />
 							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Button_Overlay_Pressed}" />
 							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
 						</Trigger>
@@ -295,7 +295,7 @@
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
 		<Setter Property="BorderThickness" Value="0" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_FocusHighlight}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Link}" />
 		<Setter Property="Height" Value="NaN" />
 		<Setter Property="Template">
 			<Setter.Value>

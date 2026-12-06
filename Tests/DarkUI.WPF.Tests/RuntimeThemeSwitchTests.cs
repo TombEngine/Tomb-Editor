@@ -28,11 +28,11 @@ namespace DarkUI.WPF.Tests;
 [TestClass]
 public class RuntimeThemeSwitchTests
 {
-    // The values of Color_Control_Background and Color_Selection_Inactive on Dark (DarkColors.xaml) and on Light (the Light theme file, R7).
-    private static readonly Dictionary<Theme, (Color Control, Color SelectionLostFocus)> s_expected = new()
+    // The values of Color_Button_Background, Color_Control_Background and Color_Selection_Inactive on Dark (DarkColors.xaml) and on Light (the Light theme file, R7).
+    private static readonly Dictionary<Theme, (Color Button, Color Control, Color SelectionLostFocus)> s_expected = new()
     {
-        [Theme.Dark] = (Color.FromRgb(0x45, 0x49, 0x4A), Color.FromRgb(0x5C, 0x5C, 0x5C)),
-        [Theme.Light] = (Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xE4, 0xE6, 0xF1))
+        [Theme.Dark] = (Color.FromRgb(0x45, 0x49, 0x4A), Color.FromRgb(0x45, 0x49, 0x4A), Color.FromRgb(0x5C, 0x5C, 0x5C)),
+        [Theme.Light] = (Color.FromRgb(0xE5, 0xE5, 0xE5), Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xE4, 0xE6, 0xF1))
     };
 
     [TestMethod]
@@ -77,9 +77,9 @@ public class RuntimeThemeSwitchTests
                     window.UpdateLayout();
                     ElementKit.Settle();
 
-                    (Color control, Color selectionLostFocus) = s_expected[theme];
+                    (Color buttonFace, Color control, Color selectionLostFocus) = s_expected[theme];
 
-                    Assert.AreEqual(control, DrawnBackground(ElementKit.FindFirst<Border>(button)!), $"Button, {theme}");
+                    Assert.AreEqual(buttonFace, DrawnBackground(ElementKit.FindFirst<Border>(button)!), $"Button, {theme}");
                     Assert.AreEqual(control, DrawnBackground(alias), $"Old alias key, {theme}");
                     Assert.AreEqual(
                         selectionLostFocus,
