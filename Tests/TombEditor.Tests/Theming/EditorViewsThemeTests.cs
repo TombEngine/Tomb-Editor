@@ -46,8 +46,9 @@ public class EditorViewsThemeTests
 
                     var statistics = new StatisticsBarView();
                     var contentBrowser = new ContentBrowserView();
+                    var nodeEditor = new NodeEditorView();
 
-                    foreach (UIElement view in new UIElement[] { statistics, contentBrowser, new LevelScriptView(), new NodeEditorView() })
+                    foreach (UIElement view in new UIElement[] { statistics, contentBrowser, new LevelScriptView(), nodeEditor })
                     {
                         view.Measure(new Size(600, 400));
                         view.Arrange(new Rect(0, 0, 600, 400));
@@ -56,6 +57,10 @@ public class EditorViewsThemeTests
 
                     // The search field of the content browser is the DarkUI search box.
                     Assert.AreEqual(1, Descendants<SearchBox>(contentBrowser).Count(), theme + " search box");
+
+                    // The textures of the node editor take the border colours of the theme, so they show on a light surface too.
+                    Assert.AreEqual(TokenColor("Brush_Border"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["GripStripBrush"]).Drawing).Brush).Color, theme + " grip dots");
+                    Assert.AreEqual(TokenColor("Brush_Border_Subtle"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["LockedHatchBrush"]).Drawing).Pen.Brush).Color, theme + " locked hatch");
 
                     statistics.Cleanup();
 
@@ -91,6 +96,9 @@ public class EditorViewsThemeTests
 
         toolbox.Cleanup();
     }
+
+    private static Color TokenColor(string key)
+        => ((SolidColorBrush)Application.Current.FindResource(key)).Color;
 
     private static IEnumerable<T> Descendants<T>(DependencyObject parent)
         where T : DependencyObject
