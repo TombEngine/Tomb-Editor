@@ -16,7 +16,7 @@
     xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
     xmlns:wadControls="clr-namespace:WadTool.Controls"
     d:DataContext="{d:DesignInstance Type=local:AnimationEditorWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="1055"
     WindowHeight="834">
@@ -117,7 +117,7 @@
 
             <Border
                 Padding="2"
-                Background="{DynamicResource Brush_Background_Alternative}"
+                Background="{DynamicResource Brush_Surface_Header}"
                 DockPanel.Dock="Top">
                 <DockPanel LastChildFill="True">
                     <controls:SpacedStack
@@ -152,7 +152,7 @@
 
         <DockPanel LastChildFill="True">
 
-        <Border Height="25" Padding="4,5,0,3" Background="{DynamicResource Brush_Background}" DockPanel.Dock="Bottom">
+        <Border Height="25" Padding="4,5,0,3" Background="{DynamicResource Brush_Surface}" DockPanel.Dock="Bottom">
             <TextBlock FontSize="11" Foreground="{DynamicResource Brush_Text}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Top" />
         </Border>
 <avalonDock:DockingManager
