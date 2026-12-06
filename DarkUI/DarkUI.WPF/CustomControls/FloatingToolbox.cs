@@ -73,7 +73,7 @@ public sealed class FloatingToolbox : Popup, IDisposable
             VerticalScrollBarVisibility = allowScrolling ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled
         });
         _border = new Border { BorderThickness = new Thickness(1), Child = panel };
-        _border.SetResourceReference(Border.BackgroundProperty, "Brush_Background");
+        _border.SetResourceReference(Border.BackgroundProperty, "Brush_Surface");
         _border.SetResourceReference(Border.BorderBrushProperty, "Brush_Border");
         _border.SizeChanged += OnContentSizeChanged;
         Child = _border;

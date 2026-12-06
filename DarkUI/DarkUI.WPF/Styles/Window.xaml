@@ -28,9 +28,9 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Window_Frame}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
@@ -133,7 +133,7 @@
 														</Rectangle.Margin>
 													</Rectangle>
 													<Rectangle
-														Fill="{DynamicResource Brush_WindowBorder}"
+														Fill="{DynamicResource Brush_Surface_Accent}"
 														Stroke="{DynamicResource Brush_Text}"
 														StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
 														<Rectangle.Margin>
@@ -246,13 +246,13 @@
 
 		<ControlTemplate.Triggers>
 			<Trigger Property="IsEnabled" Value="False">
-				<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background}" />
+				<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Surface}" />
 				<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 				<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 			</Trigger>
 
 			<Trigger Property="IsDefaulted" Value="True">
-				<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Background_High}" />
+				<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Surface_Raised}" />
 			</Trigger>
 
 			<Trigger Property="IsKeyboardFocused" Value="True">
