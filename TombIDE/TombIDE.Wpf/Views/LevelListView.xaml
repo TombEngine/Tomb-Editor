@@ -68,19 +68,8 @@
 							Margin="0,2,0,0"
 							FontSize="{StaticResource Metric_DefaultFontSize}"
 							Text="{Binding FileText}"
-							TextTrimming="CharacterEllipsis">
-							<TextBlock.Style>
-								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
-									<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
-									<Style.Triggers>
-										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
-											<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
-											<Setter Property="Opacity" Value="0.85" />
-										</DataTrigger>
-									</Style.Triggers>
-								</Style>
-							</TextBlock.Style>
-						</TextBlock>
+							TextTrimming="CharacterEllipsis"
+							Style="{StaticResource MutedText}" />
 					</StackPanel>
 
 					<StackPanel
