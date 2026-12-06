@@ -164,7 +164,6 @@
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
         "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml",
-        "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
         "WadTool/MainWindow.xaml"
       ],
       "notes": "Section header band, inactive tool window caption, dialog button row. From Color_Background_Alternative (the alias target of that key)."
@@ -253,8 +252,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
-        "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
-        "WadTool/MainWindow.xaml"
+        "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml"
       ],
       "notes": "Active tool window caption and the frame of floating and modal windows. From Color_WindowBorder. Not the same as Color_Window_Frame (the DarkUI Window border), despite the old name."
     },
@@ -1243,7 +1241,8 @@
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
-        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
+        "WadTool/Controls/PanelTextureMap.cs"
       ],
       "notes": "Face of an input, row or button that reports an error (Status.Severity Error). Dark is the value of the Level Settings invalid brush; Light is VS Code Light Modern."
     },

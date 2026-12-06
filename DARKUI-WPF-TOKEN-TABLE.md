@@ -112,10 +112,10 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 101 |
-| `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F8F8F8 | #121212 | #989898 | 20 |
+| `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F8F8F8 | #121212 | #989898 | 19 |
 | `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #F8F8F8 | #0D0D0D | #7C7C7C | 29 |
 | `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 6 |
-| `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #F3F3F3 | #121A25 | #FFFFFF | 4 |
+| `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #F3F3F3 | #121A25 | #FFFFFF | 3 |
 | `Color_Popup_Background` | surface | root | `menu.background`, `editorWidget.background`, `quickInput.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #141414 | #989898 | 7 |
 | `Color_ToolTip_Background` | surface | root | `editorHoverWidget.background` | `@Color_Popup_Background` | #313335 | #F8F8F8 | #141414 | #7C7C7C | 1 |
 | `Color_Selection` | surface | `Color_Surface` | `list.activeSelectionBackground` | `@Color_Surface` | #4B6EAF | #E8E8E8 | #1E3A5F | #000000 | 13 |
@@ -172,7 +172,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Status_Error_Background` | surface | `Color_Surface` | `inputValidation.errorBackground` | - | #6C2121 | #F2DEDE | #3A1616 | #E8B4B4 | 7 |
+| `Color_Status_Error_Background` | surface | `Color_Surface` | `inputValidation.errorBackground` | - | #6C2121 | #F2DEDE | #3A1616 | #E8B4B4 | 8 |
 | `Color_Status_Error_Border` | border | - | `inputValidation.errorBorder` | - | #BE1100 | #BE1100 | #BE1100 | #B00000 | 5 |
 | `Color_Status_Warning_Background` | surface | `Color_Surface` | `inputValidation.warningBackground` | - | #352A05 | #F6F5D2 | #2A2206 | #E8DCA0 | 7 |
 | `Color_Status_Warning_Border` | border | - | `inputValidation.warningBorder` | - | #B89500 | #B89500 | #B89500 | #8A6A00 | 5 |
