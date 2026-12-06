@@ -138,15 +138,9 @@
 			</DataGrid.Columns>
 		</DataGrid>
 
-		<TextBlock
-			Grid.Row="1"
-			Text="{Binding EmptyText}"
-			HorizontalAlignment="Center"
-			VerticalAlignment="Center"
-			Opacity="0.7"
-			IsHitTestVisible="False">
-			<TextBlock.Style>
-				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+		<darkUI:EmptyState Grid.Row="1" Message="{Binding EmptyText}" IsHitTestVisible="False">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding IsEmpty}" Value="True">
@@ -154,7 +148,7 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</TextBlock.Style>
-		</TextBlock>
+			</darkUI:EmptyState.Style>
+		</darkUI:EmptyState>
 	</Grid>
 </UserControl>

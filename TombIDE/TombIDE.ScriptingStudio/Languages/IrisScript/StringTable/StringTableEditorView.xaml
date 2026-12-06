@@ -121,7 +121,7 @@
 									</Style>
 								</icons:StudioIconImage.Style>
 							</icons:StudioIconImage>
-							<TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Brush_Text_Muted}" Text="{Binding RowCount}" />
+							<TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource CaptionText}" Text="{Binding RowCount}" />
 							<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
 						</DockPanel>
 					</DataTemplate>
@@ -163,11 +163,7 @@
 						Watermark="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}"
 						ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
 						ToolTip="{tombLib:Localize ~TombIDE.StringTable.FilterTip}"
-						AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}">
-						<TextBox.InputBindings>
-							<KeyBinding Key="Escape" Command="{Binding ClearFilterCommand}" />
-						</TextBox.InputBindings>
-					</TextBox>
+						AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}" />
 				</DockPanel>
 
 				<DataGrid

@@ -27,8 +27,7 @@
         <SolidColorBrush x:Key="Brush_Selection" Color="{DynamicResource Color_Selection_LostFocus}" />
 
         <!--  The row of a setting: the marker of a changed value, the control, the description, the default and the reset button  -->
-        <Style x:Key="DimText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="Opacity" Value="0.65" />
+        <Style x:Key="DimText" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
@@ -252,21 +251,19 @@
             </StackPanel>
             <controls:SearchBox
                 x:Name="SearchBox"
+                AutomationProperties.Name="{Binding Labels.SearchHint}"
                 ClearButtonToolTip="{Binding Labels.ClearSearch}"
                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                AutomationProperties.Name="{Binding Labels.SearchHint}"
                 ToolTip="{Binding Labels.SearchHint}"
                 Watermark="{Binding Labels.SearchHint}" />
         </DockPanel>
 
         <!--  The pages  -->
         <Grid>
-            <TextBlock
+            <controls:EmptyState
                 Margin="20"
-                HorizontalAlignment="Center"
                 VerticalAlignment="Top"
-                Style="{StaticResource DimText}"
-                Text="{Binding Labels.NoResults}"
+                Message="{Binding Labels.NoResults}"
                 Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
 
             <TabControl

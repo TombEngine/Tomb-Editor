@@ -108,7 +108,7 @@
 									Text="{Binding Name}"
 									TextTrimming="CharacterEllipsis">
 									<TextBlock.Style>
-										<Style TargetType="{x:Type TextBlock}">
+										<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 											<Style.Triggers>
 												<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
 													<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
@@ -141,7 +141,7 @@
 										FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
 										Text="{Binding ChipText}">
 										<TextBlock.Style>
-											<Style TargetType="{x:Type TextBlock}">
+											<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 												<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Info}" />
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding IsMissing}" Value="True">
@@ -160,7 +160,7 @@
 								Text="{Binding Detail}"
 								TextTrimming="CharacterEllipsis">
 								<TextBlock.Style>
-									<Style TargetType="{x:Type TextBlock}">
+									<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 										<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
@@ -348,7 +348,7 @@
 						IsHitTestVisible="False"
 						Text="{loc:Localize ~TombIDE.Shell.StartPage.SearchHint}">
 						<TextBlock.Style>
-							<Style TargetType="{x:Type TextBlock}">
+							<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 								<Setter Property="Visibility" Value="Visible" />
 								<Style.Triggers>
 									<DataTrigger Binding="{Binding HasSearchText}" Value="True">

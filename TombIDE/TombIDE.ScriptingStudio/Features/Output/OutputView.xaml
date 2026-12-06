@@ -4,6 +4,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
@@ -69,18 +70,9 @@
 			WordWrap="{Binding WordWrap}" />
 
 		<!-- The empty state: nothing was built yet, or the output was cleared. -->
-		<TextBlock
-			Grid.Row="1"
-			Text="{tombLib:Localize ~TombIDE.Output.Empty}"
-			HorizontalAlignment="Center"
-			VerticalAlignment="Center"
-			TextWrapping="Wrap"
-			TextAlignment="Center"
-			Margin="12"
-			Opacity="0.7"
-			IsHitTestVisible="False">
-			<TextBlock.Style>
-				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+		<darkUI:EmptyState Grid.Row="1" Message="{tombLib:Localize ~TombIDE.Output.Empty}" IsHitTestVisible="False">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding Output.Lines.Count}" Value="0">
@@ -88,7 +80,7 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</TextBlock.Style>
-		</TextBlock>
+			</darkUI:EmptyState.Style>
+		</darkUI:EmptyState>
 	</Grid>
 </UserControl>

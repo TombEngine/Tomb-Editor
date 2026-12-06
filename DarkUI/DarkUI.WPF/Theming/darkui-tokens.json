@@ -154,7 +154,6 @@
         "TombEditor/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultListView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/PublishView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml",
@@ -327,7 +326,6 @@
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
@@ -355,7 +353,6 @@
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
@@ -379,8 +376,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
-        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml"
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml"
       ],
       "notes": "Face of a clickable control. From Brush_Background_ClickableControl, which reads Color_Background on Classic (#989898), not Color_Background_Control (White). dropdown.background is the semantic control face; buttons override it through Color_Button_Background."
     },
@@ -543,7 +539,6 @@
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
@@ -590,7 +585,6 @@
         "DarkUI/DarkUI.WPF/Styles/SelectionMarquee.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombEditor/Features/DockableViews/TriggerList/TriggerListView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
         "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
@@ -676,7 +670,6 @@
         "TombEditor/Features/StatusBar/StatusBarView.xaml",
         "TombEditor/Features/Toolbar/EditorToolbarView.xaml.cs",
         "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/Panes/PlaceholderPaneView.cs",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
@@ -753,7 +746,6 @@
         "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Controls/ColorField.xaml",
-        "TombIDE/TombIDE.Wpf/Controls/ListSearchBox.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
         "TombIDE/TombIDE.Wpf/Views/EmptySessionPageView.xaml",
@@ -937,7 +929,6 @@
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
         "TombIDE/TombIDE.Wpf/Views/PluginListView.xaml",
         "TombIDE/TombIDE.Wpf/Views/SetupPageResources.xaml",

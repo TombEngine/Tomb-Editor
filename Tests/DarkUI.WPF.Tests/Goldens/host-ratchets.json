@@ -59,7 +59,6 @@
       "TombEditor/MainWindow.xaml": 1,
       "TombIDE/TombIDE.ScriptingStudio/Agent/AgentChangeReviewWindow.xaml": 1,
       "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultListView.xaml": 1,
-      "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml": 6,
       "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml": 2,
       "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs": 1,
       "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml": 4,
@@ -191,7 +190,6 @@
     },
     "HostCornerRadiusOther": {
       "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml": 4,
-      "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml": 1,
       "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml": 1,
       "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml": 1,
       "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml": 1,
@@ -248,7 +246,6 @@
       "TombEditor/Features/FlybyTimeline/UI/FlybyTimelineView.xaml": 8,
       "TombEditor/Features/Panel3D/ObjectBrush/ObjectBrushToolboxView.xaml": 10,
       "TombEditor/Features/Panel3D/ToolPalette/ToolboxView.xaml": 5,
-      "TombIDE/TombIDE.Wpf/Controls/ListSearchBox.xaml": 1,
       "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml": 1,
       "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml": 4,
       "TombIDE/TombIDE.Wpf/Views/EmptySessionPageView.xaml": 1,
@@ -322,7 +319,7 @@
   "HostAliasRead": {
     "Demo": 0,
     "Other": 0,
-    "SS": 16,
+    "SS": 10,
     "ST": 3,
     "TE": 66,
     "TI": 1,
@@ -358,7 +355,7 @@
   "HostCornerRadiusOther": {
     "Demo": 0,
     "Other": 0,
-    "SS": 1,
+    "SS": 0,
     "ST": 0,
     "TE": 4,
     "TI": 0,
@@ -386,7 +383,7 @@
     "ST": 0,
     "TE": 250,
     "TI": 28,
-    "TIW": 175,
+    "TIW": 174,
     "TLW": 31,
     "WB": 4,
     "WT": 76

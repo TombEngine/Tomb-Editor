@@ -114,9 +114,9 @@
 		</DataGrid>
 
 		<!-- An empty result says so and lists the other categories that have matches; the search never switches the category by itself. -->
-		<StackPanel Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8">
-			<StackPanel.Style>
-				<Style TargetType="StackPanel">
+		<darkUI:EmptyState Grid.Row="2" Message="{Binding NoMatchText}">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding HasNoMatch}" Value="True">
@@ -124,11 +124,9 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</StackPanel.Style>
+			</darkUI:EmptyState.Style>
 
-			<TextBlock Text="{Binding NoMatchText}" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.8" />
-
-			<ItemsControl ItemsSource="{Binding OtherMatches}" HorizontalAlignment="Center" Margin="0,4,0,0">
+			<ItemsControl ItemsSource="{Binding OtherMatches}" HorizontalAlignment="Center">
 				<ItemsControl.ItemTemplate>
 					<DataTemplate>
 						<Button
@@ -140,17 +138,11 @@
 					</DataTemplate>
 				</ItemsControl.ItemTemplate>
 			</ItemsControl>
-		</StackPanel>
+		</darkUI:EmptyState>
 
-		<TextBlock
-			Grid.Row="2"
-			Text="{Binding EmptyText}"
-			HorizontalAlignment="Center"
-			VerticalAlignment="Center"
-			Opacity="0.7"
-			IsHitTestVisible="False">
-			<TextBlock.Style>
-				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+		<darkUI:EmptyState Grid.Row="2" Message="{Binding EmptyText}" IsHitTestVisible="False">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding HasNoCatalog}" Value="True">
@@ -158,12 +150,12 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</TextBlock.Style>
-		</TextBlock>
+			</darkUI:EmptyState.Style>
+		</darkUI:EmptyState>
 
 		<DockPanel Grid.Row="3" Margin="6,2" LastChildFill="True">
-			<TextBlock DockPanel.Dock="Left" Text="{Binding Footer}" Opacity="0.8" Margin="0,0,12,0" />
-			<TextBlock Text="{Binding HintText}" Opacity="0.8" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding HintText}" />
+			<TextBlock DockPanel.Dock="Left" Style="{StaticResource MutedText}" Text="{Binding Footer}" Margin="0,0,12,0" />
+			<TextBlock Style="{StaticResource MutedText}" Text="{Binding HintText}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding HintText}" />
 		</DockPanel>
 	</Grid>
 </UserControl>

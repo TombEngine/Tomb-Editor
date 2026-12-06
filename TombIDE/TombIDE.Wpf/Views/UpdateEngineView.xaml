@@ -41,7 +41,7 @@
 						Text="{Binding Text}"
 						TextWrapping="Wrap">
 						<TextBlock.Style>
-							<Style TargetType="{x:Type TextBlock}">
+							<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 								<Style.Triggers>
 									<DataTrigger Binding="{Binding IsPassed}" Value="False">
 										<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Error}" />
@@ -323,7 +323,7 @@
 						Text="{Binding ResultText}"
 						TextWrapping="Wrap">
 						<TextBlock.Style>
-							<Style TargetType="{x:Type TextBlock}">
+							<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 								<Style.Triggers>
 									<DataTrigger Binding="{Binding IsFailed}" Value="True">
 										<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Error}" />

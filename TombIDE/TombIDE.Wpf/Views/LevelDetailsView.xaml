@@ -109,7 +109,7 @@
 						VerticalAlignment="Center"
 						Text="{Binding FolderText}">
 						<TextBlock.Style>
-							<Style TargetType="{x:Type TextBlock}">
+							<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 								<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 								<Style.Triggers>
 									<DataTrigger Binding="{Binding IsMissing}" Value="True">

@@ -48,6 +48,7 @@
 	<!--  The title of a section: 16 px, semibold.  -->
 	<Style
 		x:Key="GameSectionTitle"
+		BasedOn="{StaticResource {x:Type TextBlock}}"
 		TargetType="{x:Type TextBlock}">
 		<Setter Property="FontSize" Value="{x:Static darkUI:Defaults.H2FontSize}" />
 		<Setter Property="FontWeight" Value="SemiBold" />

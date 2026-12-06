@@ -28,18 +28,9 @@
 		<ContentPresenter Grid.Row="2" x:Name="Tree" />
 
 		<!-- The empty state: the folder has no files, or the filter hides them all. -->
-		<TextBlock
-			Grid.Row="2"
-			Text="{Binding EmptyText}"
-			HorizontalAlignment="Center"
-			VerticalAlignment="Center"
-			TextWrapping="Wrap"
-			TextAlignment="Center"
-			Margin="12"
-			Opacity="0.7"
-			IsHitTestVisible="False">
-			<TextBlock.Style>
-				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+		<darkUI:EmptyState Grid.Row="2" Message="{Binding EmptyText}" IsHitTestVisible="False">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding IsEmpty}" Value="True">
@@ -47,7 +38,7 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</TextBlock.Style>
-		</TextBlock>
+			</darkUI:EmptyState.Style>
+		</darkUI:EmptyState>
 	</Grid>
 </UserControl>
