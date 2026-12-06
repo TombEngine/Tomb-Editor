@@ -1,3 +1,4 @@
+using DarkUI.WPF.Theming;
 using DarkUI.WPF.Theming.VsCode;
 
 namespace TombLib.Theming.Wpf;
@@ -22,6 +23,11 @@ public sealed record ThemeCatalogEntry(string Id, string Label, string Origin, T
     public const string UserOrigin = "Custom";
 
     /// <summary>
+    /// The origin that the built-in themes share.
+    /// </summary>
+    public const string BuiltInOrigin = "DarkUI";
+
+    /// <summary>
     /// Gets a value that tells whether the theme has a dark background: <see cref="Kind"/> is
     /// <see cref="VsCodeThemeKind.Dark"/> or <see cref="VsCodeThemeKind.HighContrastDark"/>.
     /// </summary>
@@ -29,7 +35,20 @@ public sealed record ThemeCatalogEntry(string Id, string Label, string Origin, T
         => Kind is VsCodeThemeKind.Dark or VsCodeThemeKind.HighContrastDark;
 
     /// <summary>
+    /// Gets the built-in theme that this entry stands for, or <see langword="null"/> for a theme of a file.
+    /// </summary>
+    internal BuiltInTheme? BuiltIn { get; init; }
+
+    /// <summary>
     /// Gets the file as the catalog read it, or <see langword="null"/> for a built-in theme.
     /// </summary>
     internal LoadedTheme? Loaded { get; init; }
+
+    /// <summary>
+    /// Makes the entry of a built-in theme. No file is read for it.
+    /// </summary>
+    /// <param name="theme">The built-in theme.</param>
+    /// <returns>The entry, whose identity, label and kind are those of the theme.</returns>
+    internal static ThemeCatalogEntry ForBuiltIn(BuiltInTheme theme)
+        => new(theme.Id, theme.Name, BuiltInOrigin, ThemeSource.BuiltIn, theme.Kind, FilePath: null) { BuiltIn = theme };
 }

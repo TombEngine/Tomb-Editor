@@ -1,3 +1,4 @@
+using DarkUI.WPF.Theming;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.ColorThemes;
@@ -531,7 +532,17 @@ internal sealed partial class ThemeFileLoader
             return null;
         }
 
-        return result.Theme is { } theme ? new LoadedTheme(theme, text, lastWriteTimeUtc, length) : null;
+        if (result.Theme is not { } theme)
+            return null;
+
+        LoadedTheme loaded = new(theme, text, lastWriteTimeUtc, length);
+
+        // A fault of the darkui section does not make the theme unusable (the rest of the file applies), so the theme stays listed and the
+        // fault is listed beside it. The service logs it when the theme is applied.
+        foreach (ThemeIssue issue in loaded.Section.Issues)
+            issues.Add(new ThemeFileIssue(path, issue.Message));
+
+        return loaded;
     }
 
     private static ThemeCatalogEntry CreateEntry(string id, string label, string origin, ThemeSource source, LoadedTheme loaded, string path)

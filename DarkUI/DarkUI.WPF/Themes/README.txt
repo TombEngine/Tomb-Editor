@@ -9,7 +9,7 @@ Black values of Theming/darkui-tokens.json; the test class BuiltInThemeValuesTes
 
 darkui-light-color-theme.json holds the colours of VS Code's Light Modern theme (the "colors" of light_modern.json merged over those
 of light_vs.json, its include chain). VS Code is copyright Microsoft Corporation and licensed under the MIT License; see
-TombLib/TombLib.Scripting.Wpf/Themes/VSCode/LICENSE.txt.
+TombLib/TombLib.Theming.Wpf/Themes/VSCode/LICENSE.txt.
 Its "darkui" section (ignored by VS Code) darkens the error and warning text to 4.5:1 or more on the Light surfaces, gives the muted text
 a grey of its own (#646464, because the descriptionForeground of Light Modern is the text colour, so muted text would not be muted; dark
 enough for 4.5:1 on the sunken tone and on a selected row), gives the plain button a visible border and gives the inactive dock tool tab a
