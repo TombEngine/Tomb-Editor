@@ -33,25 +33,15 @@
             Grid.Row="1"
             Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
 
-        <controls:SpacedStack
-            Grid.Row="2"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
-            <StackPanel.Margin>
-                <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
-            </StackPanel.Margin>
-
+        <controls:DialogFooter Grid.Row="2">
             <Button
-                Width="80"
                 Command="{Binding ConfirmCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
                 IsDefault="True" />
             <Button
-                Width="80"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
-        </controls:SpacedStack>
+        </controls:DialogFooter>
     </Grid>
 </dialogs:DialogView>
