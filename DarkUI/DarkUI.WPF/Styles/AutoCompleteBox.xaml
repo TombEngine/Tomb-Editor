@@ -5,6 +5,7 @@
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
 	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/ListBox.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
@@ -23,10 +24,12 @@
 							IsOpen="{Binding IsSuggestionVisible, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
 							Placement="Bottom"
 							StaysOpen="False">
-							<Border
+							<controls:ControlChrome
 								Background="{DynamicResource Brush_Popup_Background}"
+								BevelStyle="None"
 								BorderBrush="{TemplateBinding BorderBrush}"
-								BorderThickness="{TemplateBinding BorderThickness}">
+								BorderThickness="{TemplateBinding BorderThickness}"
+								CornerRadius="{StaticResource Metric_CornerRadius_Popup}">
 								<ListBox x:Name="PART_SuggestionBox" ItemsSource="{TemplateBinding ItemsSource}">
 									<ListBox.Resources>
 										<Style BasedOn="{StaticResource {x:Type ListBox}}" TargetType="{x:Type ListBox}">
@@ -45,7 +48,7 @@
 											CommandParameter="{Binding ElementName=PART_SuggestionBox, Path=SelectedItem}" />
 									</ListBox.InputBindings>
 								</ListBox>
-							</Border>
+							</controls:ControlChrome>
 						</Popup>
 					</Grid>
 				</ControlTemplate>

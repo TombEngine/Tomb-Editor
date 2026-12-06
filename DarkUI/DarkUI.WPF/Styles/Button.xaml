@@ -146,26 +146,28 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type Button}">
-					<Border
-						x:Name="frame"
+					<controls:ControlChrome
+						x:Name="Chrome"
 						Padding="{TemplateBinding Padding}"
 						Background="{TemplateBinding Background}"
+						BevelStyle="None"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
 						SnapsToDevicePixels="True">
 						<ContentPresenter
 							x:Name="content"
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center" />
-					</Border>
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
-							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
 						</Trigger>
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
 						</Trigger>
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
@@ -185,26 +187,28 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type Button}">
-					<Border
-						x:Name="frame"
+					<controls:ControlChrome
+						x:Name="Chrome"
 						Padding="{TemplateBinding Padding}"
 						Background="{TemplateBinding Background}"
+						BevelStyle="None"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
 						SnapsToDevicePixels="True">
 						<ContentPresenter
 							x:Name="content"
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center" />
-					</Border>
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
-							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
 						</Trigger>
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
 						</Trigger>
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
@@ -228,34 +232,28 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type Button}">
-					<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<Border
-							x:Name="frame"
-							Background="{TemplateBinding Background}"
-							BorderBrush="{TemplateBinding BorderBrush}"
-							BorderThickness="{TemplateBinding BorderThickness}" />
-
-						<Border
-							x:Name="StateLayer"
-							Margin="{TemplateBinding BorderThickness}"
-							Background="{DynamicResource Brush_Button_Overlay_Hover}"
-							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-							Opacity="0" />
-
-						<Border Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}">
-							<ContentPresenter
-								x:Name="contentPresenter"
-								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-								Content="{TemplateBinding Content}"
-								ContentTemplate="{TemplateBinding ContentTemplate}"
-								RecognizesAccessKey="True" />
-						</Border>
-					</Grid>
+					<controls:ControlChrome
+						x:Name="Chrome"
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BevelStyle="None"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+						<ContentPresenter
+							x:Name="contentPresenter"
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+							Content="{TemplateBinding Content}"
+							ContentTemplate="{TemplateBinding ContentTemplate}"
+							RecognizesAccessKey="True" />
+					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="frame" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="Chrome" Property="BorderOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
@@ -269,14 +267,13 @@
 								<Condition Property="IsPressed" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Button_Background}" />
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Button_Background}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Hover}" />
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Button_Background}" />
-							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Button_Overlay_Pressed}" />
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Button_Background}" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Pressed}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -284,10 +281,6 @@
 		</Setter>
 	</Style>
 
-	<!--
-		Link button: no frame, the accent colour for its text (and an optional icon before it), an underline and a subtle fill on hover, a stronger fill when pressed, the standard focus visual. For
-		a small action in a narrow place, such as Undo in the status bar, where an outline would crowd the text and make the bar taller. The height is the one that the button is given.
-	-->
 	<Style
 		x:Key="ButtonLink"
 		BasedOn="{StaticResource ButtonWithIconAndText}"
@@ -301,11 +294,10 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type Button}">
 					<Grid Background="Transparent" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<Border
-							x:Name="StateLayer"
-							Background="{DynamicResource Brush_Button_Overlay_Hover}"
-							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-							Opacity="0" />
+						<controls:ControlChrome
+							x:Name="Chrome"
+							BevelStyle="None"
+							CornerRadius="{StaticResource Metric_CornerRadius_Control}" />
 						<Rectangle
 							x:Name="underline"
 							Height="{StaticResource Metric_BorderThicknessWidth}"
@@ -330,7 +322,7 @@
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Hover}" />
 							<Setter TargetName="underline" Property="Visibility" Value="Visible" />
 						</Trigger>
 
@@ -339,8 +331,7 @@
 						</Trigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="StateLayer" Property="Background" Value="{DynamicResource Brush_Button_Overlay_Pressed}" />
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Pressed}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>

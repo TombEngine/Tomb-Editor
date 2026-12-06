@@ -1,6 +1,7 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -126,11 +127,10 @@
 									</Border>
 
 									<!--  Focused highlight  -->
-									<Border
-										x:Name="StateLayer"
-										Background="{DynamicResource Brush_Overlay_Checked}"
-										CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-										Opacity="0" />
+									<controls:ControlChrome
+										x:Name="Chrome"
+										BevelStyle="None"
+										CornerRadius="{StaticResource Metric_CornerRadius_Control}" />
 
 									<!--  Actual content container  -->
 									<Border Padding="{StaticResource Metric_SmallThickness}">
@@ -145,7 +145,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsKeyboardFocusWithin" Value="True">
-							<Setter TargetName="StateLayer" Property="Opacity" Value="1" />
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Checked}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>

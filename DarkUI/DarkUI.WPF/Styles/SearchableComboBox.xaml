@@ -45,12 +45,14 @@
 							IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
 							Placement="Bottom"
 							PopupAnimation="Slide">
-							<Border
+							<controls:ControlChrome
 								MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
 								Padding="{StaticResource Metric_SmallThickness}"
 								Background="{DynamicResource Brush_Surface_Sunken}"
+								BevelStyle="None"
 								BorderBrush="{TemplateBinding BorderBrush}"
-								BorderThickness="{TemplateBinding BorderThickness}">
+								BorderThickness="{TemplateBinding BorderThickness}"
+								CornerRadius="{StaticResource Metric_CornerRadius_Popup}">
 								<Grid>
 									<Grid.ColumnDefinitions>
 										<ColumnDefinition />
@@ -88,16 +90,18 @@
 											StrokeThickness="1.4" />
 									</Button>
 
-									<Border
+									<controls:ControlChrome
 										x:Name="itemsPresenterBorder"
 										Grid.Row="1"
 										Grid.ColumnSpan="2"
 										Background="{DynamicResource Brush_Popup_Background}"
+										BevelStyle="None"
 										BorderBrush="{DynamicResource Brush_Dropdown_Border}"
-										BorderThickness="{StaticResource Metric_BorderThickness}">
-										<Border.Margin>
+										BorderThickness="{StaticResource Metric_BorderThickness}"
+										CornerRadius="{StaticResource Metric_CornerRadius_Popup}">
+										<controls:ControlChrome.Margin>
 											<StaticResource ResourceKey="Metric_SmallThickness_Top" />
-										</Border.Margin>
+										</controls:ControlChrome.Margin>
 
 										<Grid>
 											<ScrollViewer>
@@ -123,9 +127,9 @@
 												</TextBlock.Style>
 											</TextBlock>
 										</Grid>
-									</Border>
+									</controls:ControlChrome>
 								</Grid>
-							</Border>
+							</controls:ControlChrome>
 						</Popup>
 
 						<ToggleButton
