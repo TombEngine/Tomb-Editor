@@ -19,6 +19,8 @@ public static class ThemeManager
 
     private static ThemeDefinition? s_definition;
 
+    private static bool s_isBuiltIn = true;
+
     /// <summary>Raised after a theme is applied, with its base built-in theme. It cannot tell two user themes of the same base apart: use <see cref="ThemeDefinitionChanged"/> for that.</summary>
     public static event Action<Theme>? ThemeChanged;
 
@@ -41,6 +43,7 @@ public static class ThemeManager
 
         Defaults.CurrentTheme = theme;
         s_definition = ThemeDefinition.FromBuiltIn(theme);
+        s_isBuiltIn = true;
 
         ThemeChanged?.Invoke(theme);
         ThemeDefinitionChanged?.Invoke(s_definition);
@@ -60,9 +63,23 @@ public static class ThemeManager
 
         Defaults.CurrentTheme = definition.BaseTheme;
         s_definition = definition;
+        s_isBuiltIn = false;
 
         ThemeChanged?.Invoke(definition.BaseTheme);
         ThemeDefinitionChanged?.Invoke(definition);
+    }
+
+    /// <summary>
+    /// Applies <see cref="Current"/> again, for a host that changed something the palette depends on (the Dark brightness option, a window that
+    /// was created later). A built-in theme goes through <see cref="Apply(Theme)"/>, so the Dark brightness option applies; a user theme goes through
+    /// <see cref="Apply(ThemeDefinition)"/> and stays the active theme, unlike <c>Apply(Defaults.CurrentTheme)</c>, which would drop it for its base theme.
+    /// </summary>
+    public static void Reapply()
+    {
+        if (s_isBuiltIn)
+            Apply(Current.BaseTheme);
+        else
+            Apply(Current);
     }
 
     private static void Swap(List<ResourceDictionary> next)

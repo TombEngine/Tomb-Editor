@@ -44,6 +44,10 @@ public sealed record ThemeDefinition(
     IReadOnlyDictionary<string, TokenSource> Sources,
     IReadOnlyList<ThemeIssue> Issues)
 {
+    /// <summary><see langword="true"/> when the theme is dark: its <see cref="Kind"/> is <see cref="VsCodeThemeKind.Dark"/> or <see cref="VsCodeThemeKind.HighContrastDark"/>. Classic is a light theme.</summary>
+    public bool IsDark
+        => Kind is VsCodeThemeKind.Dark or VsCodeThemeKind.HighContrastDark;
+
     /// <summary>The names of the tokens that took their colour from the base built-in theme. A resolved sparse theme should have none.</summary>
     public IReadOnlyList<string> BaseThemeTokens
         => [.. Sources.Where(static pair => pair.Value == TokenSource.BaseTheme).Select(static pair => pair.Key)];
