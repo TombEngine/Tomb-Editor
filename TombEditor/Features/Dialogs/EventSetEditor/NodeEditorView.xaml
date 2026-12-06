@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.EventSetEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
@@ -170,7 +169,7 @@
                     <Border
                         Width="320"
                         Height="160"
-                        Background="{DynamicResource Brush_Background}"
+                        Background="{DynamicResource Brush_Surface}"
                         BorderBrush="{DynamicResource Brush_Border}"
                         BorderThickness="1">
                         <TextBox
@@ -249,7 +248,7 @@
 
         <!--  Toolbar  -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" LastChildFill="True">
-            <controls:SpacedStack DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+            <controls:SpacedStack DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
             <TextBlock VerticalAlignment="Center" Text="{tombLib:Localize CallCount}" />
             <controls:NumericUpDown
                 Width="72"
@@ -269,7 +268,7 @@
             HorizontalAlignment="Left"
             
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+            Spacing="{StaticResource Metric_SmallThicknessWidth}">
             <Button Width="88" Command="{Binding AddActionNodeCommand}" ToolTip="{tombLib:Localize AddActionTooltip}">
                 <StackPanel Orientation="Horizontal">
                     <Image Width="16" Height="16" Margin="0,0,4,0" Source="{tomb:Icon General/plus_math}" />
@@ -337,7 +336,7 @@
                     Drop="Canvas_Drop"
                     Width="{Binding CanvasWidth}"
                     Height="{Binding CanvasHeight}"
-                    Background="{DynamicResource Brush_Background_Low}"
+                    Background="{DynamicResource Brush_Surface_Sunken}"
                     MouseLeftButtonDown="Canvas_MouseLeftButtonDown"
                     MouseLeftButtonUp="Canvas_MouseLeftButtonUp"
                     MouseMove="Canvas_MouseMove"

@@ -8,7 +8,7 @@
     Title="FunctionList"
     Width="340"
     Height="440"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     BorderBrush="{DynamicResource Brush_Border}"
     BorderThickness="1"
     ResizeMode="NoResize"

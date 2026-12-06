@@ -5,14 +5,13 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.EventSetEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:EventSetEditorWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="930"
     WindowHeight="500">
@@ -22,14 +21,14 @@
         <local:EventTypeDisplayConverter x:Key="EventTypeDisplay" />
     </UserControl.Resources>
 
-    <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
         <controls:SpacedStack
             DockPanel.Dock="Bottom"
             Margin="0,8,0,0"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" />
             <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" />
         </controls:SpacedStack>
@@ -44,7 +43,7 @@
             <!--  Event set list  -->
             <DockPanel Grid.Column="0">
                 <!--  Management buttons at the top of the list (icon buttons, mirroring the legacy editor).  -->
-                <controls:SpacedStack DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+                <controls:SpacedStack DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                     <Button Click="NewSetButton_Click" Command="{Binding NewSetCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize NewSetTooltip}">
                         <Image Source="{tomb:Icon General/plus_math}" />
                     </Button>
@@ -109,7 +108,7 @@
                 StaysOpen="False">
                 <Border
                     Padding="4"
-                    Background="{DynamicResource Brush_Background}"
+                    Background="{DynamicResource Brush_Surface}"
                     BorderBrush="{DynamicResource Brush_Border}"
                     BorderThickness="1">
                     <TextBox
@@ -155,7 +154,7 @@
                 <!--  Volume options  -->
                 <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Visibility="{Binding ShowVolumeOptions, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <controls:SpacedStack Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                        <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <TextBlock VerticalAlignment="Center" Text="{tombLib:Localize Activators}" />
                             <CheckBox Content="{tombLib:Localize Lara}" IsChecked="{Binding ActivatorLara, Mode=TwoWay}" ToolTip="{tombLib:Localize LaraTooltip}" />
                             <CheckBox Content="{tombLib:Localize Npcs}" IsChecked="{Binding ActivatorNpc, Mode=TwoWay}" ToolTip="{tombLib:Localize NpcsTooltip}" />
@@ -183,7 +182,7 @@
                             Visibility="{Binding IsNodeEditorShown, Converter={StaticResource BoolToVis}}">
                             <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
                         </Button>
-                        <controls:SpacedStack Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                        <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <RadioButton
                                 Content="{tombLib:Localize NodeEditorMode}"
                                 GroupName="EventMode"
