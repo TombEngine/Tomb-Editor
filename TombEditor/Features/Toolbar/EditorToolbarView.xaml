@@ -9,7 +9,7 @@
         drives the layout, mirroring the legacy previous MainView.UpdateToolStripLayout.
     -->
     <Border
-        Background="{DynamicResource Brush_Background}"
+        Background="{DynamicResource Brush_Surface}"
         BorderThickness="0">
         <ToolBarTray x:Name="ToolBarTray" IsLocked="True" Orientation="Horizontal">
             <ToolBarTray.ContextMenu>
