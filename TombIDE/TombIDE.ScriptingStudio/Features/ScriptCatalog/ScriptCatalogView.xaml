@@ -156,7 +156,7 @@
 			</darkUI:EmptyState.Style>
 		</darkUI:EmptyState>
 
-		<DockPanel Grid.Row="3" Margin="6,2" LastChildFill="True">
+		<DockPanel Grid.Row="3" Margin="4,2" LastChildFill="True">
 			<TextBlock DockPanel.Dock="Left" Style="{StaticResource MutedText}" Text="{Binding Footer}" Margin="0,0,12,0" />
 			<TextBlock Style="{StaticResource MutedText}" Text="{Binding HintText}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding HintText}" />
 		</DockPanel>

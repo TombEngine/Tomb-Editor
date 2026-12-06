@@ -2,6 +2,7 @@ using DarkUI.WPF.Extensions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
@@ -161,7 +162,7 @@ public class ColumnPriorityTests
 				Assert.AreEqual(label.FontFamily, box.FontFamily, "The label and the value are one font.");
 				Assert.AreEqual(label.FontSize, box.FontSize, "The label and the value are one size.");
 				Assert.IsTrue(box.ActualHeight < 20.0, "The value box is as tall as its text, not the 24 px of an input: " + box.ActualHeight);
-				Assert.AreEqual(((System.Windows.Media.SolidColorBrush)row.Foreground).Color, ((System.Windows.Media.SolidColorBrush)box.Foreground).Color, "The value has the foreground of its row.");
+				Assert.AreEqual(((SolidColorBrush)row.Foreground).Color, ((SolidColorBrush)box.Foreground).Color, "The value has the foreground of its row.");
 			}
 
 			double[] labelWidths = [.. boxes.Select(static box => ((Grid)box.Parent).ColumnDefinitions[0].ActualWidth)];
@@ -181,9 +182,9 @@ public class ColumnPriorityTests
 	private static IEnumerable<T> FindAll<T>(DependencyObject root)
 		where T : DependencyObject
 	{
-		for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
 		{
-			DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
 
 			if (child is T match)
 				yield return match;

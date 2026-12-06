@@ -5,7 +5,7 @@
 
 	<!--
 		The details of a row of a grid whose narrow width hid some columns: one subtle line under the row, aligned with the text of the first column, that lists
-		each hidden column as a short label and its value (Hex $FFFF   Dec -1). The text is one font in one size, the font of the grid; the labels share one width, so the values of
+		each hidden column as a short label and its value (Hex $FFFF   Dec -1). The text is one font in one size (the implicit size of text, 11, and not the font size of the grid); the labels share one width, so the values of
 		the items start at the same distance from their item. The line is only shown for the selected row, so its text takes the foreground of the row (the selection text) and the
 		label is the same colour at a lower opacity, which stays readable on a selection fill. The value is a read-only box, so it can be selected and copied.
 	-->

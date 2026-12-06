@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Markup;
 using System.Windows.Media;
 using DarkUI.WPF;
@@ -38,7 +39,7 @@ public class CommandCenterBoxChromeTests
 				Assert.AreSame(Application.Current.FindResource("Brush_Input_Background"), chrome.Background, $"{palette}: the face is the input face.");
 
 				Assert.AreEqual("Brush_Overlay_Hover", OverlayKey(box, UIElement.IsMouseOverProperty), $"{palette}: the hover fill.");
-				Assert.AreEqual("Brush_Button_Overlay_Pressed", OverlayKey(box, System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty), $"{palette}: the press fill.");
+				Assert.AreEqual("Brush_Button_Overlay_Pressed", OverlayKey(box, ButtonBase.IsPressedProperty), $"{palette}: the press fill.");
 
 				// The press of Classic is the grey of the button press, not opaque black, so the muted text and the glyphs of the box read on it.
 				var press = (SolidColorBrush)Application.Current.FindResource("Brush_Button_Overlay_Pressed");
@@ -69,6 +70,6 @@ public class CommandCenterBoxChromeTests
 		var trigger = box.Template.Triggers.OfType<Trigger>().Single(candidate => candidate.Property == property);
 		var setter = trigger.Setters.OfType<Setter>().Single(candidate => candidate.Property == ControlChrome.OverlayBrushProperty);
 
-		return (string)((DynamicResourceExtension)setter.Value).ResourceKey!;
+		return ((DynamicResourceExtension)setter.Value).ResourceKey as string ?? throw new InvalidOperationException("The overlay is a dynamic resource with a string key.");
 	}
 }

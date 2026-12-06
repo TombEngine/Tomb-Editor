@@ -1,3 +1,4 @@
+using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.MessageBox;
@@ -362,6 +363,19 @@ public class FindInFilesTests
 		Assert.AreEqual(match.AutomationName, match.ToString(), "Even a reader that takes the text of the item says the same.");
 	});
 
+	[TestMethod]
+	public void TheFindBox_KeepsItsQueryOnEscape_ButTheClearButtonStays() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var view = new FindInFilesView(studio.Services.GetRequiredService<FindInFilesViewModel>());
+		var box = (SearchBox)view.FindName("FindBox");
+
+		Assert.IsFalse(box.ClearsOnEscape, "The query is a search, not a filter: Escape does not wipe it.");
+		Assert.IsTrue(box.IsClearButtonEnabled, "The clear button is the way to clear it.");
+
+		await Task.CompletedTask;
+	});
 	[TestMethod]
 	public void TheCommands_OpenThePane_SeedTheFindBoxWithTheSelection_AndAskForTheFocus() => WpfTestHost.RunAsync(async () =>
 	{

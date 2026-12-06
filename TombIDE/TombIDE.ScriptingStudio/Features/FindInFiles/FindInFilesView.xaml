@@ -39,6 +39,7 @@
 				workbench:PaneFocus.IsTarget="True"
 				Grid.Column="0"
 				Padding="3,1"
+				ClearsOnEscape="False"
 				Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
 				Watermark="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"
 				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
