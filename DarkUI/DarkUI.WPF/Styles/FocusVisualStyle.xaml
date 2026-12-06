@@ -12,7 +12,7 @@
 				<ControlTemplate>
 					<Rectangle
 						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
-						Stroke="{DynamicResource Brush_FocusHighlight}"
+						Stroke="{DynamicResource Brush_Focus}"
 						StrokeThickness="{StaticResource Metric_BorderThicknessWidth}"
 						UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}" />
 				</ControlTemplate>
@@ -29,7 +29,7 @@
 			<Setter.Value>
 				<ControlTemplate>
 					<Border
-						BorderBrush="{DynamicResource Brush_FocusHighlight}"
+						BorderBrush="{DynamicResource Brush_Focus}"
 						BorderThickness="{StaticResource Metric_BorderThickness}"
 						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
 						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
@@ -45,7 +45,7 @@
 			<Setter.Value>
 				<ControlTemplate>
 					<Border
-						BorderBrush="{DynamicResource Brush_FocusHighlight}"
+						BorderBrush="{DynamicResource Brush_Focus}"
 						BorderThickness="{StaticResource Metric_BorderThickness}"
 						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
 						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
@@ -61,7 +61,7 @@
 			<Setter.Value>
 				<ControlTemplate>
 					<Border
-						BorderBrush="{DynamicResource Brush_FocusHighlight}"
+						BorderBrush="{DynamicResource Brush_Focus}"
 						BorderThickness="{StaticResource Metric_BorderThickness}"
 						CornerRadius="{StaticResource Metric_CornerRadius_Tab}"
 						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"

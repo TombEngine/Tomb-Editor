@@ -28,7 +28,7 @@
 					<Border
 						Width="10"
 						Height="16"
-						Background="{DynamicResource Brush_Background_High}"
+						Background="{DynamicResource Brush_Surface_Raised}"
 						BorderBrush="{DynamicResource Brush_Border}"
 						BorderThickness="1"
 						CornerRadius="2" />
@@ -49,7 +49,7 @@
 						<Border
 							Height="4"
 							Margin="5,0"
-							Background="{DynamicResource Brush_Background_Low}"
+							Background="{DynamicResource Brush_Surface_Sunken}"
 							BorderBrush="{DynamicResource Brush_Border}"
 							BorderThickness="1"
 							CornerRadius="2" />

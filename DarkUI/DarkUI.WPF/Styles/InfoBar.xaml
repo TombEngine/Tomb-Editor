@@ -20,7 +20,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
@@ -111,7 +111,7 @@
 									x:Name="FooterBorder"
 									Margin="0,12,0,0"
 									Padding="0,12,0,0"
-									BorderBrush="{DynamicResource Brush_Border_Low}"
+									BorderBrush="{DynamicResource Brush_Border_Subtle}"
 									BorderThickness="0,1,0,0">
 									<ContentPresenter
 										Content="{TemplateBinding Footer}"

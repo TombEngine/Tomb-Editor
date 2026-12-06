@@ -24,7 +24,7 @@
             <Label Grid.Column="4" Content="B" VerticalAlignment="Center" /><controls:NumericUpDown Grid.Column="5" Minimum="0" Maximum="255" Value="{Binding Blue, ElementName=Root}" Margin="4,0,0,0" AutomationProperties.Name="Blue" />
         </Grid>
         <DockPanel Margin="0,12,0,0">
-            <Border Width="80" Height="30" Background="{Binding PreviewBrush, ElementName=Root}" BorderBrush="{DynamicResource Brush_Border_Low}" BorderThickness="1" Margin="0,0,12,0" />
+            <Border Width="80" Height="30" Background="{Binding PreviewBrush, ElementName=Root}" BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="1" Margin="0,0,12,0" />
             <TextBox Text="{Binding Hex, ElementName=Root, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" AutomationProperties.Name="RGB hexadecimal" />
         </DockPanel>
     </StackPanel>

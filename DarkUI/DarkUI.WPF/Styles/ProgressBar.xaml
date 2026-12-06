@@ -17,7 +17,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface_Sunken}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
@@ -47,7 +47,7 @@
 							<Rectangle x:Name="indicator" Fill="{TemplateBinding Foreground}" />
 							<Rectangle
 								x:Name="animation"
-								Fill="{DynamicResource Brush_Background_High}"
+								Fill="{DynamicResource Brush_Surface_Raised}"
 								RenderTransformOrigin="0.5,0.5">
 								<Rectangle.RenderTransform>
 									<TransformGroup>
