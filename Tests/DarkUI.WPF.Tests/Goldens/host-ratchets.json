@@ -315,7 +315,8 @@
       "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIcons.cs": 1,
       "TombIDE/TombIDE.ScriptingStudio/Icons/SvgIconImage.cs": 3,
       "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml.cs": 2,
-      "TombLib/TombLib.WPF/WPFInitializer.cs": 1,
+      "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.cs": 1,
+      "TombLib/TombLib.WPF/WPFInitializer.cs": 2,
       "TombLib/TombLib.Workbench.Wpf/Surfaces/ThemedIconImage.cs": 3,
       "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.cs": 5,
       "TombLib/TombLib.Workbench.Wpf/Theming/ThemedTreeIcons.cs": 3
@@ -413,7 +414,7 @@
     "TE": 1,
     "TI": 0,
     "TIW": 2,
-    "TLW": 1,
+    "TLW": 3,
     "WB": 11,
     "WT": 0
   }
