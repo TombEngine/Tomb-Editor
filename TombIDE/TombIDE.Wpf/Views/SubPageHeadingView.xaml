@@ -3,7 +3,6 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:headings="clr-namespace:TombIDE.Presentation.Shell.Headings;assembly=TombIDE.Presentation"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	d:DataContext="{d:DesignInstance Type=headings:SubPageHeadingViewModel}"
@@ -65,7 +64,7 @@
 							<StackPanel Orientation="Horizontal">
 								<TextBlock
 									VerticalAlignment="Center"
-									FontSize="{x:Static darkUI:Defaults.H2FontSize}"
+									FontSize="{StaticResource Metric_H2FontSize}"
 									FontWeight="SemiBold"
 									Foreground="{DynamicResource Brush_Text_Muted}"
 									Text="{Binding}" />
@@ -82,7 +81,7 @@
 				</ItemsControl>
 				<TextBlock
 					VerticalAlignment="Center"
-					FontSize="{x:Static darkUI:Defaults.H2FontSize}"
+					FontSize="{StaticResource Metric_H2FontSize}"
 					FontWeight="SemiBold"
 					Text="{Binding Title}" />
 			</StackPanel>

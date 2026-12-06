@@ -26,7 +26,7 @@
 		TargetType="{x:Type Button}">
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Left="{x:Static darkUI:Defaults.InputControl_LargePaddingWidth}" Right="{x:Static darkUI:Defaults.InputControl_LargePaddingWidth}" />
+				<Thickness Left="{StaticResource Metric_InputControl_LargePaddingWidth}" Right="{StaticResource Metric_InputControl_LargePaddingWidth}" />
 			</Setter.Value>
 		</Setter>
 		<Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
@@ -37,7 +37,7 @@
 		x:Key="ShellBarIconButton"
 		BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
 		TargetType="{x:Type Button}">
-		<Setter Property="Width" Value="{x:Static darkUI:Defaults.InputControl_Height}" />
+		<Setter Property="Width" Value="{StaticResource Metric_InputControl_Height}" />
 		<Setter Property="Padding" Value="0" />
 		<Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
 	</Style>
@@ -47,15 +47,15 @@
 		the highlight edge for the keyboard focus. It opens the quick pick; it takes no text itself.
 	-->
 	<Style x:Key="ShellCommandCenterButton" TargetType="{x:Type Button}">
-		<Setter Property="Height" Value="{x:Static darkUI:Defaults.InputControl_Height}" />
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
 		<Setter Property="HorizontalContentAlignment" Value="Stretch" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
 		<Setter Property="Background" Value="{DynamicResource Brush_Input_Background}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-		<Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" Right="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+				<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" Right="{StaticResource Metric_MediumThicknessWidth}" />
 			</Setter.Value>
 		</Setter>
 		<Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -96,12 +96,12 @@
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Subtle}" />
 		<Setter Property="BorderThickness">
 			<Setter.Value>
-				<Thickness Bottom="{x:Static darkUI:Defaults.BorderThicknessWidth}" />
+				<Thickness Bottom="{StaticResource Metric_BorderThicknessWidth}" />
 			</Setter.Value>
 		</Setter>
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" Right="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+				<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" Right="{StaticResource Metric_MediumThicknessWidth}" />
 			</Setter.Value>
 		</Setter>
 	</Style>
@@ -136,15 +136,15 @@
 		<Setter Property="VerticalContentAlignment" Value="Center" />
 		<Setter Property="Background" Value="{DynamicResource Brush_Surface_Sunken}" />
 		<Setter Property="BorderBrush" Value="Transparent" />
-		<Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Cursor" Value="Hand" />
 		<Setter Property="FocusVisualStyle" Value="{x:Null}" />
 		<Setter Property="Padding">
 			<Setter.Value>
 				<Thickness
 					Bottom="12"
-					Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
-					Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+					Left="{StaticResource Metric_LargeThicknessWidth}"
+					Right="{StaticResource Metric_LargeThicknessWidth}"
 					Top="12" />
 			</Setter.Value>
 		</Setter>
@@ -270,8 +270,8 @@
 
 	<!--  The picture inside a bar button.  -->
 	<Style x:Key="ShellBarIcon" TargetType="{x:Type Image}">
-		<Setter Property="Width" Value="{x:Static darkUI:Defaults.Image_MaxIconWidth}" />
-		<Setter Property="Height" Value="{x:Static darkUI:Defaults.Image_MaxIconHeight}" />
+		<Setter Property="Width" Value="{StaticResource Metric_Image_MaxIconWidth}" />
+		<Setter Property="Height" Value="{StaticResource Metric_Image_MaxIconHeight}" />
 		<Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
 	</Style>
 
@@ -413,7 +413,7 @@
 					Margin="12,0,0,0"
 					VerticalAlignment="Center">
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+						FontSize="{StaticResource Metric_LargeFontSize}"
 						FontWeight="SemiBold"
 						Text="{Binding Title}"
 						TextWrapping="Wrap" />

@@ -2,7 +2,6 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging">
 
 	<!--
@@ -50,7 +49,7 @@
 		x:Key="GameSectionTitle"
 		BasedOn="{StaticResource {x:Type TextBlock}}"
 		TargetType="{x:Type TextBlock}">
-		<Setter Property="FontSize" Value="{x:Static darkUI:Defaults.H2FontSize}" />
+		<Setter Property="FontSize" Value="{StaticResource Metric_H2FontSize}" />
 		<Setter Property="FontWeight" Value="SemiBold" />
 		<Setter Property="Focusable" Value="True" />
 		<Setter Property="FocusVisualStyle" Value="{x:Null}" />

@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
@@ -283,7 +282,7 @@
 							Padding="12,8"
 							Background="{DynamicResource Brush_Surface_Sunken}"
 							BorderBrush="{DynamicResource Brush_Border_Subtle}"
-							BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+							BorderThickness="{StaticResource Metric_BorderThickness}">
 							<workbench:MarkdownView
 								AutomationProperties.AutomationId="EngineAbout"
 								Markdown="{Binding AboutMarkdown}" />

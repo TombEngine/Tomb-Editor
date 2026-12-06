@@ -2,7 +2,6 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf">
@@ -103,7 +102,7 @@
 	<DataTemplate x:Key="FieldError">
 		<StackPanel Orientation="Horizontal">
 			<StackPanel.Margin>
-				<Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
 			</StackPanel.Margin>
 			<Image
 				Width="14"
@@ -149,13 +148,13 @@
 				VerticalAlignment="Center"
 				Opacity="{Binding IsUnavailable, Converter={StaticResource UnavailableOpacity}}">
 				<TextBlock
-					FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+					FontSize="{StaticResource Metric_LargeFontSize}"
 					FontWeight="SemiBold"
 					Text="{Binding Name}"
 					TextTrimming="CharacterEllipsis" />
 				<TextBlock
 					Margin="0,2,0,0"
-					FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+					FontSize="{StaticResource Metric_DefaultFontSize}"
 					Text="{Binding Tagline}"
 					TextTrimming="CharacterEllipsis">
 					<TextBlock.Style>
@@ -182,7 +181,7 @@
 					Source="{Binding Source=General/download, Converter={StaticResource IconImage}}"
 					Visibility="{Binding IsDownload, Converter={StaticResource VisibleIfTrue}}" />
 				<TextBlock
-					FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+					FontSize="{StaticResource Metric_DefaultFontSize}"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{Binding StateText}" />
 			</StackPanel>
@@ -202,7 +201,7 @@
 		x:Key="SettingsTitle"
 		BasedOn="{StaticResource {x:Type TextBlock}}"
 		TargetType="{x:Type TextBlock}">
-		<Setter Property="FontSize" Value="{x:Static darkUI:Defaults.LargeFontSize}" />
+		<Setter Property="FontSize" Value="{StaticResource Metric_LargeFontSize}" />
 		<Setter Property="FontWeight" Value="SemiBold" />
 	</Style>
 

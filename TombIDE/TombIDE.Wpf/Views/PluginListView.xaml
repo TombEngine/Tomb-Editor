@@ -59,8 +59,8 @@
 					<Grid.Margin>
 						<Thickness
 							Bottom="8"
-							Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
-							Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+							Left="{StaticResource Metric_LargeThicknessWidth}"
+							Right="{StaticResource Metric_LargeThicknessWidth}"
 							Top="8" />
 					</Grid.Margin>
 					<Grid.ColumnDefinitions>
@@ -70,7 +70,7 @@
 
 					<StackPanel VerticalAlignment="Center">
 						<TextBlock
-							FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+							FontSize="{StaticResource Metric_LargeFontSize}"
 							FontWeight="SemiBold"
 							Text="{Binding Name}"
 							TextTrimming="CharacterEllipsis">
@@ -87,7 +87,7 @@
 						<TextBlock
 							Margin="0,2,0,0"
 							AutomationProperties.AutomationId="PluginDll"
-							FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+							FontSize="{StaticResource Metric_DefaultFontSize}"
 							Text="{Binding DllText}"
 							TextTrimming="CharacterEllipsis"
 							Visibility="{Binding HasDllText, Converter={StaticResource VisibleIfTrue}}">
@@ -106,7 +106,7 @@
 						<TextBlock
 							Margin="0,2,0,0"
 							AutomationProperties.AutomationId="PluginInstallStep"
-							FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+							FontSize="{StaticResource Metric_DefaultFontSize}"
 							Text="{Binding InstallText}"
 							TextTrimming="CharacterEllipsis"
 							Visibility="{Binding IsInstalling, Converter={StaticResource VisibleIfTrue}}">
@@ -216,7 +216,7 @@
 	<Border
 		Background="{DynamicResource Brush_Surface_Sunken}"
 		BorderBrush="{DynamicResource Brush_Border_Subtle}"
-		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+		BorderThickness="{StaticResource Metric_BorderThickness}">
 		<DockPanel>
 
 			<!--
@@ -377,7 +377,7 @@
 					<TextBlock
 						HorizontalAlignment="Center"
 						AutomationProperties.AutomationId="PluginListEmptyTitle"
-						FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+						FontSize="{StaticResource Metric_LargeFontSize}"
 						FontWeight="SemiBold"
 						Text="{loc:Localize ~TombIDE.Shell.PluginManager.Empty.Title}" />
 					<TextBlock
@@ -407,7 +407,7 @@
 					<TextBlock
 						HorizontalAlignment="Center"
 						AutomationProperties.AutomationId="PluginListUnsupportedTitle"
-						FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+						FontSize="{StaticResource Metric_LargeFontSize}"
 						FontWeight="SemiBold"
 						Text="{loc:Localize ~TombIDE.Shell.PluginManager.Unsupported.Title}" />
 					<TextBlock

@@ -130,7 +130,7 @@
 	<Border
 		Background="{DynamicResource Brush_Surface_Sunken}"
 		BorderBrush="{DynamicResource Brush_Border_Subtle}"
-		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+		BorderThickness="{StaticResource Metric_BorderThickness}">
 		<Grid>
 			<Grid.RowDefinitions>
 				<RowDefinition Height="Auto" />
@@ -184,7 +184,7 @@
 								AutomationProperties.AutomationId="LevelFiles"
 								Background="{DynamicResource Brush_Surface}"
 								BorderBrush="{DynamicResource Brush_Border}"
-								BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
+								BorderThickness="{StaticResource Metric_BorderThickness}"
 								CanUserAddRows="False"
 								CanUserDeleteRows="False"
 								CanUserReorderColumns="False"
@@ -289,7 +289,7 @@
 				<TextBlock
 					HorizontalAlignment="Center"
 					AutomationProperties.AutomationId="LevelDetailsEmptyTitle"
-					FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+					FontSize="{StaticResource Metric_LargeFontSize}"
 					FontWeight="SemiBold"
 					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Details.EmptyTitle}" />
 				<TextBlock

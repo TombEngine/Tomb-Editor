@@ -68,8 +68,8 @@
 					Text="{Binding Title}">
 					<TextBlock.Margin>
 						<Thickness
-							Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-							Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+							Bottom="{StaticResource Metric_SmallThicknessWidth}"
+							Top="{StaticResource Metric_SmallThicknessWidth}" />
 					</TextBlock.Margin>
 				</TextBlock>
 				<ItemsControl
@@ -84,7 +84,7 @@
 		The content of the list of keyboard shortcuts; the frame of the dialog service adds the title and the button that closes it. The commands are in groups by category (a heading, then the
 		commands by title), and the filter box narrows all the groups at once.
 	-->
-	<Grid Margin="{x:Static darkUI:Defaults.MediumThickness}">
+	<Grid Margin="{StaticResource Metric_MediumThickness}">
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="Auto" />
@@ -104,7 +104,7 @@
 			AutomationProperties.Name="{Binding FilterHint}"
 			Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}">
 			<TextBox.Margin>
-				<Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
 			</TextBox.Margin>
 		</TextBox>
 
@@ -113,7 +113,7 @@
 			MaxHeight="420"
 			VerticalScrollBarVisibility="Auto">
 			<ScrollViewer.Margin>
-				<Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
 			</ScrollViewer.Margin>
 			<StackPanel>
 				<TextBlock

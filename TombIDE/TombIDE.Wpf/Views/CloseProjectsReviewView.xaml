@@ -3,7 +3,6 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
 	d:DataContext="{d:DesignInstance Type=shell:CloseProjectsReviewViewModel}"
@@ -11,7 +10,7 @@
 	mc:Ignorable="d">
 
 	<!-- The content of the Close Projects review; the frame of the dialog service adds the title and the buttons. -->
-	<Grid Margin="{x:Static darkUI:Defaults.MediumThickness}">
+	<Grid Margin="{StaticResource Metric_MediumThickness}">
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="Auto" />
@@ -29,13 +28,13 @@
 			Focusable="False"
 			ItemsSource="{Binding Items}">
 			<ItemsControl.Margin>
-				<Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
 			</ItemsControl.Margin>
 			<ItemsControl.ItemTemplate>
 				<DataTemplate DataType="{x:Type shell:CloseProjectItem}">
 					<Grid>
 						<Grid.Margin>
-							<Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+							<Thickness Bottom="{StaticResource Metric_SmallThicknessWidth}" />
 						</Grid.Margin>
 						<Grid.ColumnDefinitions>
 							<ColumnDefinition Width="*" />
@@ -71,7 +70,7 @@
 			Text="{Binding UnsavedNote}"
 			TextWrapping="Wrap">
 			<TextBlock.Margin>
-				<Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
 			</TextBlock.Margin>
 		</TextBlock>
 	</Grid>

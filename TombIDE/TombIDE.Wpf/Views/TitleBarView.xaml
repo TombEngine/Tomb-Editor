@@ -30,7 +30,7 @@
 
 			<DataTemplate DataType="{x:Type switcher:SwitcherHeadingEntry}">
 				<TextBlock
-					FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+					FontSize="{StaticResource Metric_DefaultFontSize}"
 					FontWeight="SemiBold"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{Binding Text}">
@@ -46,22 +46,22 @@
 
 			<DataTemplate DataType="{x:Type switcher:SwitcherHintEntry}">
 				<TextBlock
-					FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+					FontSize="{StaticResource Metric_DefaultFontSize}"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{Binding Text}"
 					TextWrapping="Wrap">
 					<TextBlock.Margin>
 						<Thickness
-							Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-							Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
-							Right="{x:Static darkUI:Defaults.MediumThicknessWidth}"
-							Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+							Bottom="{StaticResource Metric_SmallThicknessWidth}"
+							Left="{StaticResource Metric_LargeThicknessWidth}"
+							Right="{StaticResource Metric_MediumThicknessWidth}"
+							Top="{StaticResource Metric_SmallThicknessWidth}" />
 					</TextBlock.Margin>
 				</TextBlock>
 			</DataTemplate>
 
 			<DataTemplate DataType="{x:Type switcher:SwitcherCommandEntry}">
-				<Grid Height="{x:Static darkUI:Defaults.MenuItem_Height}">
+				<Grid Height="{StaticResource Metric_MenuItem_Height}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="28" />
 						<ColumnDefinition Width="Auto" />
@@ -70,8 +70,8 @@
 					</Grid.ColumnDefinitions>
 
 					<Image
-						Width="{x:Static darkUI:Defaults.Image_MaxIconWidth}"
-						Height="{x:Static darkUI:Defaults.Image_MaxIconHeight}"
+						Width="{StaticResource Metric_Image_MaxIconWidth}"
+						Height="{StaticResource Metric_Image_MaxIconHeight}"
 						Source="{Binding IconKey, Converter={StaticResource IconImage}}"
 						Style="{StaticResource ShellBarIcon}" />
 					<TextBlock
@@ -81,18 +81,18 @@
 					<TextBlock
 						Grid.Column="2"
 						VerticalAlignment="Center"
-						FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+						FontSize="{StaticResource Metric_DefaultFontSize}"
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding Detail}"
 						TextTrimming="CharacterEllipsis">
 						<TextBlock.Margin>
-							<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+							<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
 						</TextBlock.Margin>
 					</TextBlock>
 					<TextBlock
 						Grid.Column="3"
 						VerticalAlignment="Center"
-						FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+						FontSize="{StaticResource Metric_DefaultFontSize}"
 						Text="{Binding Shortcut}">
 						<TextBlock.Margin>
 							<Thickness Left="24" Right="12" />
@@ -131,7 +131,7 @@
 								Source="{Binding EngineBadge, Converter={StaticResource BadgeImage}}"
 								ToolTip="{Binding EngineName}">
 								<Image.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+									<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
 								</Image.Margin>
 							</Image>
 							<darkUI:Badge
@@ -143,7 +143,7 @@
 								Visibility="{Binding IsActive, Converter={StaticResource VisibleIfTrue}}" />
 						</StackPanel>
 						<TextBlock
-							FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+							FontSize="{StaticResource Metric_DefaultFontSize}"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{Binding Detail}"
 							TextTrimming="CharacterEllipsis" />
@@ -158,7 +158,7 @@
 						ToolTip="{Binding Detail}"
 						Visibility="{Binding HasUnsavedWork, Converter={StaticResource VisibleIfTrue}}">
 						<Ellipse.Margin>
-							<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+							<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
 						</Ellipse.Margin>
 					</Ellipse>
 
@@ -166,8 +166,8 @@
 					<Button
 						x:Name="CloseButton"
 						Grid.Column="3"
-						Width="{x:Static darkUI:Defaults.InputControl_Height}"
-						Height="{x:Static darkUI:Defaults.InputControl_Height}"
+						Width="{StaticResource Metric_InputControl_Height}"
+						Height="{StaticResource Metric_InputControl_Height}"
 						Margin="8,0,8,0"
 						Padding="0"
 						AutomationProperties.Name="{Binding CloseTooltip}"
@@ -176,8 +176,8 @@
 						Style="{StaticResource ShellRowCloseButton}"
 						ToolTip="{Binding CloseTooltip}">
 						<Image
-							Width="{x:Static darkUI:Defaults.Image_MaxIconWidth}"
-							Height="{x:Static darkUI:Defaults.Image_MaxIconHeight}"
+							Width="{StaticResource Metric_Image_MaxIconWidth}"
+							Height="{StaticResource Metric_Image_MaxIconHeight}"
 							Source="{Binding Source=Actions/delete, Converter={StaticResource IconImage}}"
 							Style="{StaticResource ShellBarIcon}" />
 					</Button>
@@ -185,7 +185,7 @@
 			</DataTemplate>
 
 			<DataTemplate DataType="{x:Type switcher:SwitcherRecentViewModel}">
-				<Grid Height="{x:Static darkUI:Defaults.MenuItem_Height}">
+				<Grid Height="{StaticResource Metric_MenuItem_Height}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="28" />
 						<ColumnDefinition Width="Auto" />
@@ -194,8 +194,8 @@
 					</Grid.ColumnDefinitions>
 
 					<Image
-						Width="{x:Static darkUI:Defaults.Image_MaxIconWidth}"
-						Height="{x:Static darkUI:Defaults.Image_MaxIconHeight}"
+						Width="{StaticResource Metric_Image_MaxIconWidth}"
+						Height="{StaticResource Metric_Image_MaxIconHeight}"
 						Source="{Binding Source=Actions/play, Converter={StaticResource IconImage}}"
 						Style="{StaticResource ShellBarIcon}" />
 					<TextBlock
@@ -208,14 +208,14 @@
 						Source="{Binding EngineBadge, Converter={StaticResource BadgeImage}}"
 						ToolTip="{Binding EngineName}">
 						<Image.Margin>
-							<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+							<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
 						</Image.Margin>
 					</Image>
 					<TextBlock
 						Grid.Column="3"
 						HorizontalAlignment="Right"
 						VerticalAlignment="Center"
-						FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+						FontSize="{StaticResource Metric_DefaultFontSize}"
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding Folder}"
 						TextTrimming="CharacterEllipsis">
@@ -270,7 +270,7 @@
 
 				<TextBlock
 					VerticalAlignment="Center"
-					FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+					FontSize="{StaticResource Metric_LargeFontSize}"
 					FontWeight="SemiBold"
 					Text="{Binding Switcher.Label}"
 					TextTrimming="CharacterEllipsis" />
@@ -280,7 +280,7 @@
 					Source="{Binding Switcher.ActiveBadge, Converter={StaticResource BadgeImage}}"
 					ToolTip="{Binding Switcher.ActiveEngineName}">
 					<Image.Margin>
-						<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+						<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
 					</Image.Margin>
 				</Image>
 
@@ -291,7 +291,7 @@
 					Fill="{DynamicResource Brush_Text}"
 					Visibility="{Binding Switcher.ActiveHasUnsavedWork, Converter={StaticResource VisibleIfTrue}}">
 					<Ellipse.Margin>
-						<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+						<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
 					</Ellipse.Margin>
 				</Ellipse>
 
@@ -302,7 +302,7 @@
 					Data="M0,0 L8,0 L4,4 Z"
 					Fill="{DynamicResource Brush_Text}">
 					<Path.Margin>
-						<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" Right="12" />
+						<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" Right="12" />
 					</Path.Margin>
 				</Path>
 			</StackPanel>
@@ -391,7 +391,7 @@
 						Grid.Column="2"
 						VerticalAlignment="Center"
 						FontFamily="Consolas"
-						FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+						FontSize="{StaticResource Metric_DefaultFontSize}"
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding CommandCenter.Hint}" />
 				</Grid>
@@ -404,7 +404,7 @@
 			VerticalAlignment="Center"
 			Orientation="Horizontal">
 			<StackPanel.Margin>
-				<Thickness Right="{x:Static darkUI:Defaults.TitleBar_ButtonsWidth}" />
+				<Thickness Right="{StaticResource Metric_TitleBar_ButtonsWidth}" />
 			</StackPanel.Margin>
 
 			<StackPanel
@@ -423,7 +423,7 @@
 							VerticalAlignment="Center"
 							Text="{loc:Localize ~TombIDE.Shell.TitleBar.LaunchGame}">
 							<TextBlock.Margin>
-								<Thickness Left="{x:Static darkUI:Defaults.InputControl_LargePaddingWidth}" />
+								<Thickness Left="{StaticResource Metric_InputControl_LargePaddingWidth}" />
 							</TextBlock.Margin>
 						</TextBlock>
 					</StackPanel>
@@ -439,7 +439,7 @@
 						Style="{StaticResource ShellBarIcon}" />
 				</Button>
 				<Border
-					Width="{x:Static darkUI:Defaults.BorderThicknessWidth}"
+					Width="{StaticResource Metric_BorderThicknessWidth}"
 					Height="18"
 					Margin="4,0"
 					Background="{DynamicResource Brush_Border}" />
@@ -448,7 +448,7 @@
 			<ToggleButton
 				x:Name="HelpButton"
 				AutomationProperties.AutomationId="Help"
-				Width="{x:Static darkUI:Defaults.InputControl_Height}"
+				Width="{StaticResource Metric_InputControl_Height}"
 				Padding="0"
 				Click="OnHelpClick"
 				IsChecked="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource Self}, Mode=OneWay}"
@@ -489,18 +489,18 @@
 			StaysOpen="False">
 			<Border
 				Width="500"
-				Margin="{x:Static darkUI:Defaults.Thickness_ShadowMargin}"
-				Padding="{x:Static darkUI:Defaults.TinyThickness}"
+				Margin="{StaticResource Metric_Thickness_ShadowMargin}"
+				Padding="{StaticResource Metric_TinyThickness}"
 				Background="{DynamicResource Brush_Surface}"
 				BorderBrush="{DynamicResource Brush_Border}"
-				BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+				BorderThickness="{StaticResource Metric_BorderThickness}">
 				<Border.Effect>
-					<DropShadowEffect Opacity="{x:Static darkUI:Defaults.DropShadow_Opacity}" ShadowDepth="{x:Static darkUI:Defaults.DropShadow_Depth}" />
+					<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 				</Border.Effect>
 				<DockPanel>
 					<TextBox
 						x:Name="FilterBox"
-						Margin="{x:Static darkUI:Defaults.TinyThickness}"
+						Margin="{StaticResource Metric_TinyThickness}"
 						darkUI:WatermarkService.Watermark="{Binding Switcher.FilterHint}"
 						DockPanel.Dock="Top"
 						Text="{Binding Switcher.FilterText, UpdateSourceTrigger=PropertyChanged}"

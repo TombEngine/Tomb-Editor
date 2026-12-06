@@ -3,7 +3,6 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
 	d:DataContext="{d:DesignInstance Type=pages:ModePageViewModel}"
@@ -31,7 +30,7 @@
 			<RowDefinition Height="*" />
 		</Grid.RowDefinitions>
 		<Grid.Margin>
-			<Thickness Left="{x:Static darkUI:Defaults.LargeThicknessWidth}" Right="{x:Static darkUI:Defaults.LargeThicknessWidth}" Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+			<Thickness Left="{StaticResource Metric_LargeThicknessWidth}" Right="{StaticResource Metric_LargeThicknessWidth}" Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 		</Grid.Margin>
 
 		<StackPanel
@@ -48,13 +47,13 @@
 			<TextBlock
 				Margin="12,0,0,0"
 				VerticalAlignment="Center"
-				FontSize="{x:Static darkUI:Defaults.H1FontSize}"
+				FontSize="{StaticResource Metric_H1FontSize}"
 				FontWeight="SemiBold"
 				Text="{Binding Title}" />
 			<TextBlock
 				Margin="12,0,0,0"
 				VerticalAlignment="Center"
-				FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+				FontSize="{StaticResource Metric_LargeFontSize}"
 				Foreground="{DynamicResource Brush_Text_Muted}"
 				Text="{Binding Context}" />
 		</StackPanel>
@@ -75,7 +74,7 @@
 			VerticalAlignment="Center">
 			<TextBlock
 				HorizontalAlignment="Center"
-				FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+				FontSize="{StaticResource Metric_LargeFontSize}"
 				FontWeight="SemiBold"
 				Text="{Binding EmptyTitle}" />
 			<TextBlock

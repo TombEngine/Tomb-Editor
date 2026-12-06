@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
 	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
@@ -85,7 +84,7 @@
 					ItemsSource="{Binding Issues}"
 					Visibility="{Binding HasIssues, Converter={StaticResource VisibleIfTrue}}">
 					<ItemsControl.Margin>
-						<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+						<Thickness Bottom="{StaticResource Metric_LargeThicknessWidth}" />
 					</ItemsControl.Margin>
 					<ItemsControl.ItemTemplate>
 						<DataTemplate>
@@ -301,7 +300,7 @@
 					IsEnabled="{Binding CanEditProject}">
 					<StackPanel>
 						<TextBlock
-							FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+							FontSize="{StaticResource Metric_LargeFontSize}"
 							FontWeight="SemiBold"
 							Text="{loc:Localize ~TombIDE.Shell.ImportProject.BackupTitle}" />
 						<CheckBox

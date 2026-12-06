@@ -39,8 +39,8 @@
 					<Grid.Margin>
 						<Thickness
 							Bottom="8"
-							Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
-							Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+							Left="{StaticResource Metric_LargeThicknessWidth}"
+							Right="{StaticResource Metric_LargeThicknessWidth}"
 							Top="8" />
 					</Grid.Margin>
 					<Grid.ColumnDefinitions>
@@ -50,7 +50,7 @@
 
 					<StackPanel VerticalAlignment="Center">
 						<TextBlock
-							FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+							FontSize="{StaticResource Metric_LargeFontSize}"
 							FontWeight="SemiBold"
 							Text="{Binding DisplayName}"
 							TextTrimming="CharacterEllipsis">
@@ -66,7 +66,7 @@
 						</TextBlock>
 						<TextBlock
 							Margin="0,2,0,0"
-							FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+							FontSize="{StaticResource Metric_DefaultFontSize}"
 							Text="{Binding FileText}"
 							TextTrimming="CharacterEllipsis">
 							<TextBlock.Style>
@@ -211,7 +211,7 @@
 	<Border
 		Background="{DynamicResource Brush_Surface_Sunken}"
 		BorderBrush="{DynamicResource Brush_Border_Subtle}"
-		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+		BorderThickness="{StaticResource Metric_BorderThickness}">
 		<DockPanel>
 
 			<!--  The action row: the hint at the left (it gives way before the buttons move), the actions of the selected level at the right.  -->
@@ -466,7 +466,7 @@
 					<TextBlock
 						HorizontalAlignment="Center"
 						AutomationProperties.AutomationId="LevelListEmptyTitle"
-						FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+						FontSize="{StaticResource Metric_LargeFontSize}"
 						FontWeight="SemiBold"
 						Text="{loc:Localize ~TombIDE.Shell.LevelManager.Empty.Title}" />
 					<TextBlock
