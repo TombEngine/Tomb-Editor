@@ -11,7 +11,7 @@
 	xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.ReplaceObject"
 	AllowDrop="True"
 	d:DataContext="{d:DesignInstance Type=vm:ReplaceObjectWindowViewModel}"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	DragEnter="OnDragEnter"
 	Drop="OnDrop"
 	mc:Ignorable="d"
@@ -32,9 +32,9 @@
 		</StatusBar>
 
 		<controls:SpacedGrid
-			Margin="{x:Static darkUI:Defaults.MediumThickness}"
-			ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-			RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+			Margin="{StaticResource Metric_MediumThickness}"
+			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+			RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 
 			<Grid.RowDefinitions>
 				<RowDefinition Height="Auto" />
@@ -89,7 +89,7 @@
 				Grid.Row="2"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
-				ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition Width="Auto" />
 					<ColumnDefinition Width="*" />
@@ -144,7 +144,7 @@
 				Grid.Row="5"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
-				ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition Width="Auto" />
 					<ColumnDefinition Width="*" />
@@ -166,7 +166,7 @@
 				Grid.Row="7"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
-				ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition Width="Auto" />
 					<ColumnDefinition Width="*" />
@@ -184,7 +184,7 @@
 					KeyboardNavigation.TabIndex="4" />
 				<Button
 					Grid.Column="2"
-					Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+					Width="{StaticResource Metric_StandardButtonWidth}"
 					Command="{Binding NewSearchCommand}"
 					Content="{tombLib:Localize NewSearch}"
 					IsDefault="True"
@@ -197,14 +197,14 @@
 					KeyboardNavigation.TabIndex="6" />
 				<Button
 					Grid.Column="4"
-					Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+					Width="{StaticResource Metric_StandardButtonWidth}"
 					Command="{Binding ReplaceCommand}"
 					Content="{tombLib:Localize Replace}"
 					IsEnabled="{Binding IsReplaceEnabled}"
 					KeyboardNavigation.TabIndex="7" />
 				<Button
 					Grid.Column="5"
-					Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+					Width="{StaticResource Metric_StandardButtonWidth}"
 					Command="{Binding CloseCommand}"
 					Content="{tombLib:Localize ~Common.Close}"
 					IsCancel="True"
