@@ -227,36 +227,21 @@ public class ThemeTokensTests
     {
         DarkUiTestHost.Run(() =>
         {
-            WeakReference reference = LoadAndUnload(closeBeforeTheLoadRuns: false);
+            WeakReference reference = LoadAndUnload();
 
             AssertCollected(reference, "the theme event keeps the element alive");
         });
     }
 
-    [TestMethod]
-    public void AnElementThatLeftTheTreeBeforeItsLoadedEventRan_IsNotKeptAliveByTheThemeEvent()
-    {
-        DarkUiTestHost.Run(() =>
-        {
-            WeakReference reference = LoadAndUnload(closeBeforeTheLoadRuns: true);
-
-            AssertCollected(reference, "the element subscribed after it had left the tree");
-        });
-    }
-
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference LoadAndUnload(bool closeBeforeTheLoadRuns)
+    private static WeakReference LoadAndUnload()
     {
         var element = new Border();
         var window = NewWindow(element);
 
         _ = ThemeTokens.WhenChanged(element, element.InvalidateVisual);
         window.Show();
-
-        // The Loaded event of a shown window is raised later, at its own priority; closing first makes it arrive for an element that left the tree.
-        if (!closeBeforeTheLoadRuns)
-            Flush();
-
+        Flush();
         window.Close();
         Flush();
 

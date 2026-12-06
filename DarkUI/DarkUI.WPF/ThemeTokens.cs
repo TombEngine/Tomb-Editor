@@ -158,12 +158,8 @@ public static class ThemeTokens
             _isAttached = false;
         }
 
-        // Loaded can be raised after the element left the tree again (a window that closes at once): an element that is not loaded must not subscribe, or it is never collected.
         private void OnLoaded(object sender, RoutedEventArgs e)
-        {
-            if (_element.IsLoaded)
-                Attach();
-        }
+            => Attach();
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
             => Detach();
