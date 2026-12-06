@@ -5,14 +5,13 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.Moveable"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=vm:MoveableWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     FocusManager.FocusedElement="{Binding ElementName=ocbBox}"
     mc:Ignorable="d">
 
@@ -22,9 +21,9 @@
 
     <controls:SpacedGrid
         MinWidth="260"
-        Margin="{x:Static darkUI:Defaults.MediumThickness}"
-        ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-        RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+        Margin="{StaticResource Metric_MediumThickness}"
+        ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -40,7 +39,7 @@
         <controls:SpacedStack
             Grid.Row="0"
             Grid.Column="0"
-            Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+            Spacing="{StaticResource Metric_SmallThicknessWidth}">
             <CheckBox Content="{tombLib:Localize Bit1}" IsChecked="{Binding Bit1, Mode=TwoWay}" />
             <CheckBox Content="{tombLib:Localize Bit2}" IsChecked="{Binding Bit2, Mode=TwoWay}" />
             <CheckBox Content="{tombLib:Localize Bit3}" IsChecked="{Binding Bit3, Mode=TwoWay}" />
@@ -51,7 +50,7 @@
         <controls:SpacedStack
             Grid.Row="0"
             Grid.Column="1"
-            Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+            Spacing="{StaticResource Metric_SmallThicknessWidth}">
             <CheckBox Content="{tombLib:Localize Invisible}" IsChecked="{Binding Invisible, Mode=TwoWay}" />
             <CheckBox Content="{Binding ClearBodyLabel}" IsChecked="{Binding ClearBody, Mode=TwoWay}" />
         </controls:SpacedStack>
@@ -60,7 +59,7 @@
             Grid.Row="1"
             Grid.Column="0"
             Grid.ColumnSpan="2"
-            ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -83,7 +82,7 @@
             Grid.Row="2"
             Grid.Column="0"
             Grid.ColumnSpan="2"
-            ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}"
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
             Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -114,7 +113,7 @@
             Grid.ColumnSpan="2"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button
                 Width="80"
                 Command="{Binding ConfirmCommand}"
