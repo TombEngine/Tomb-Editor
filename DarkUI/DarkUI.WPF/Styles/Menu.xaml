@@ -307,7 +307,8 @@
 			Height="{TemplateBinding Height}"
 			Background="{TemplateBinding Background}"
 			CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
-			OutlineThickness="{StaticResource Metric_OutlineThickness}">
+			OutlineThickness="{StaticResource Metric_OutlineThickness}"
+			local:TextBlockForeground.Inherit="True">
 			<Grid>
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition Width="{StaticResource Metric_SubMenuItem_IconArea_Width}" />
@@ -386,7 +387,7 @@
 			<Trigger Property="IsHighlighted" Value="True">
 				<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Menu_Overlay_Hover}" />
-				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+				<Setter Property="Foreground" Value="{DynamicResource Brush_Menu_Text_Highlight}" />
 			</Trigger>
 
 			<MultiTrigger>
@@ -407,7 +408,8 @@
 			Height="{TemplateBinding Height}"
 			Background="{TemplateBinding Background}"
 			CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
-			OutlineThickness="{StaticResource Metric_OutlineThickness}">
+			OutlineThickness="{StaticResource Metric_OutlineThickness}"
+			local:TextBlockForeground.Inherit="True">
 			<Grid>
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition Width="{StaticResource Metric_SubMenuItem_IconArea_Width}" />
@@ -475,7 +477,7 @@
 			<Trigger Property="IsHighlighted" Value="True">
 				<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Menu_Overlay_Hover}" />
-				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+				<Setter Property="Foreground" Value="{DynamicResource Brush_Menu_Text_Highlight}" />
 			</Trigger>
 		</ControlTemplate.Triggers>
 	</ControlTemplate>

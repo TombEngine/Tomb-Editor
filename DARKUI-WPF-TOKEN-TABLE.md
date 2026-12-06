@@ -205,7 +205,7 @@ Added 2026-12-06 (before R8 items 4 and 5): the check box and radio box fill, an
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Menu_Overlay_Hover` | overlay | - | `menu.selectionBackground` | `@Color_Overlay_Hover` | #26FFFFFF | #26000000 | #26FFFFFF | #4DFFFFFF | 1 |
 | `Color_MenuBar_Overlay_Hover` | overlay | - | `menubar.selectionBackground` | `@Color_Overlay_Hover` | #26FFFFFF | #26000000 | #26FFFFFF | #4DFFFFFF | 1 |
-| `Color_Menu_Text_Highlight` | text | - | `menu.selectionForeground`, `menubar.selectionForeground` | `@Color_Selection_Text` | #FFFFFF | #000000 | #FFFFFF | #FFFFFF | 1 |
+| `Color_Menu_Text_Highlight` | text | - | `menu.selectionForeground`, `menubar.selectionForeground` | `@Color_Selection_Text` | #FFFFFF | #FFFFFF | #FFFFFF | #000000 | 1 |
 | `Color_Menu_Separator` | border | - | `menu.separatorBackground` | `@Color_Border` | #5C5C5C | #A0A0A0 | #444444 | #000000 | 1 |
 
 ### Tab

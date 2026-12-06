@@ -1640,12 +1640,12 @@
         "Dark": "#FFFFFF",
         "Light": "#FFFFFF",
         "Black": "#FFFFFF",
-        "Classic": "#FFFFFF"
+        "Classic": "#000000"
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
       ],
-      "notes": "Text of a highlighted or open item. From Color_Text_OnHighlight."
+      "notes": "Text of a highlighted item in a menu or a submenu header. Read by the SubmenuItem and SubmenuHeader templates, which make the text of the row follow it (TextBlockForeground.Inherit). Classic is black: its hover overlay is a light veil over the grey face."
     },
     {
       "name": "Color_Menu_Separator",
