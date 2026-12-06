@@ -5,6 +5,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using TestSupport;
 using TombLib.WPF.Dialogs;
 using WadTool.Features.Dialogs;
 using WadTool.Features.Dialogs.AnimEditor;
@@ -19,7 +20,7 @@ public class AnimationEditorPanelTests
     [TestMethod]
     public void PanelsLoadTheirXaml()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var styles = new ResourceDictionary { Source = new Uri("/WadTool;component/Features/DockableViews/AnimationEditor/PanelStyles.xaml", UriKind.Relative) };
             Assert.IsTrue(styles.Contains("Axis") && styles.Contains("Val") && styles.Contains("Nud") && styles.Contains("TbBtn"));
@@ -47,7 +48,7 @@ public class AnimationEditorPanelTests
     [TestMethod]
     public void WindowLoadsItsXaml()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var window = new AnimationEditorWindow();
 
@@ -80,7 +81,7 @@ public class AnimationEditorPanelTests
 
         foreach (var type in typeof(WadToolClass).Assembly.GetTypes().Where(type => type.Name.EndsWith("Window") && type.Namespace?.StartsWith("WadTool.Features.Dialogs") == true))
         {
-            StaTestHost.Run(() =>
+            StaUiThread.Run(() =>
             {
                 try
                 {

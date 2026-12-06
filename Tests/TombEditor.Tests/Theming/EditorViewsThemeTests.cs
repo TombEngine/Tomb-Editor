@@ -22,12 +22,12 @@ public class EditorViewsThemeTests
 {
     [TestCleanup]
     public void RestoreDark()
-        => UiThread.Run(() => ThemeManager.Apply(Theme.Dark));
+        => StaUiThread.Run(() => ThemeManager.Apply(Theme.Dark));
 
     [TestMethod]
     public void TheViewsOfTheEditorLoadTheirXamlOnEveryTheme()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             DarkUiTestApplication.Install(Application.Current);
 

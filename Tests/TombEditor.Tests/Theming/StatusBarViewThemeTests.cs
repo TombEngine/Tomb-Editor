@@ -15,12 +15,12 @@ public class StatusBarViewThemeTests
 {
     [TestCleanup]
     public void RestoreDark()
-        => UiThread.Run(() => ThemeManager.Apply(Theme.Dark));
+        => StaUiThread.Run(() => ThemeManager.Apply(Theme.Dark));
 
     [TestMethod]
     public void TheBandAndTheTextsComeFromTheStatusBarTokensOnEveryTheme()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             DarkUiTestApplication.Install(Application.Current);
 

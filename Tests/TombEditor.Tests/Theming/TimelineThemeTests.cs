@@ -14,12 +14,12 @@ public class TimelineThemeTests
 {
     [TestCleanup]
     public void RestoreDark()
-        => UiThread.Run(() => ThemeManager.Apply(Theme.Dark));
+        => StaUiThread.Run(() => ThemeManager.Apply(Theme.Dark));
 
     [TestMethod]
     public void TheDarkPaletteKeepsTheLookOfTheFormerLiterals()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             DarkUiTestApplication.Install(Application.Current);
 
@@ -40,7 +40,7 @@ public class TimelineThemeTests
     [TestMethod]
     public void ThePaletteFollowsTheTheme()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             DarkUiTestApplication.Install(Application.Current);
 
@@ -59,7 +59,7 @@ public class TimelineThemeTests
     [TestMethod]
     public void TheControlResolvesItsPaletteAgainOnlyWhileLoaded()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             DarkUiTestApplication.Install(Application.Current);
 
@@ -87,7 +87,7 @@ public class TimelineThemeTests
     [TestMethod]
     public void TheControlDrawsItsTrackAndRulerInTheColoursOfTheTheme()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             DarkUiTestApplication.Install(Application.Current);
 
@@ -131,7 +131,10 @@ public class TimelineThemeTests
         => ((SolidColorBrush)brush).Color;
 
     private static FlybyTimelinePalette PaletteOf(FlybyTimelineControl control)
-        => (FlybyTimelinePalette)typeof(FlybyTimelineControl)
-            .GetField("_palette", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(control)!;
+    {
+        var field = typeof(FlybyTimelineControl).GetField("_palette", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("FlybyTimelineControl has no _palette field.");
+
+        return (FlybyTimelinePalette)(field.GetValue(control) ?? throw new InvalidOperationException("The palette of the timeline is not created."));
+    }
 }

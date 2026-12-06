@@ -1,8 +1,7 @@
-#nullable enable
-
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Windows;
+using TestSupport;
 using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Features.Dialogs.SkeletonEditor;
@@ -17,28 +16,28 @@ public class TextBlockStyleTests
 {
     [TestMethod]
     public void AnimationEditorTextStylesBuildOnTheDarkUiTextStyle()
-        => StaTestHost.Run(() => AssertBuildOnTextStyle(new AnimationEditorWindow().Resources, "Lbl", "TbLbl"));
+        => StaUiThread.Run(() => AssertBuildOnTextStyle(new AnimationEditorWindow().Resources, "Lbl", "TbLbl"));
 
     [TestMethod]
     public void MeshEditorTextStylesBuildOnTheDarkUiTextStyle()
-        => StaTestHost.Run(() => AssertBuildOnTextStyle(new MeshEditorWindow().Resources, "Lbl"));
+        => StaUiThread.Run(() => AssertBuildOnTextStyle(new MeshEditorWindow().Resources, "Lbl"));
 
     [TestMethod]
     public void SkeletonEditorTextStylesBuildOnTheDarkUiTextStyle()
-        => StaTestHost.Run(() => AssertBuildOnTextStyle(new SkeletonEditorWindow().Resources, "AxisLabel"));
+        => StaUiThread.Run(() => AssertBuildOnTextStyle(new SkeletonEditorWindow().Resources, "AxisLabel"));
 
     [TestMethod]
     public void StaticEditorTextStylesBuildOnTheDarkUiTextStyle()
-        => StaTestHost.Run(() => AssertBuildOnTextStyle(new StaticEditorWindow().Resources, "AxisLabel"));
+        => StaUiThread.Run(() => AssertBuildOnTextStyle(new StaticEditorWindow().Resources, "AxisLabel"));
 
     [TestMethod]
     public void AnimCommandEditorTextStylesBuildOnTheDarkUiTextStyle()
-        => StaTestHost.Run(() => AssertBuildOnTextStyle(new AnimCommandEditor().Resources, "FieldLabel"));
+        => StaUiThread.Run(() => AssertBuildOnTextStyle(new AnimCommandEditor().Resources, "FieldLabel"));
 
     [TestMethod]
     public void PanelTextStylesBuildOnTheDarkUiTextStyle()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var styles = new ResourceDictionary { Source = new Uri("/WadTool;component/Features/DockableViews/AnimationEditor/PanelStyles.xaml", UriKind.Relative) };
 

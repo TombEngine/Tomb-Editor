@@ -13,4 +13,9 @@
   <ItemGroup>
     <ProjectReference Include="..\WadTool\WadTool.csproj" />
   </ItemGroup>
+  <!-- The view tests run on one UI thread that gives the application the DarkUI.WPF templates, metrics and palette (shared with the other test projects). -->
+  <ItemGroup>
+    <Compile Include="../Tests/Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
+    <Compile Include="../Tests/Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
+  </ItemGroup>
 </Project>

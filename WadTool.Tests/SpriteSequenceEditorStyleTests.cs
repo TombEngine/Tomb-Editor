@@ -1,9 +1,8 @@
-#nullable enable
-
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using TestSupport;
 using WadTool.Features.Dialogs.SpriteSequenceEditor;
 
 namespace WadTool.Tests;
@@ -16,7 +15,7 @@ public class SpriteSequenceEditorStyleTests
     [TestMethod]
     public void BackdropsAreTheDarkUiCheckerboard()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var view = new SpriteSequenceEditorWindow();
             var pattern = Application.Current.FindResource("Pattern_Checkerboard");

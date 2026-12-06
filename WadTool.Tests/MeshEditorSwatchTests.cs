@@ -1,11 +1,10 @@
-#nullable enable
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using DarkUI.WPF.CustomControls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Linq;
 using System.Windows.Media;
 using System.Windows.Threading;
+using TestSupport;
 using WadTool.Features.Dialogs.MeshEditor;
 
 namespace WadTool.Tests;
@@ -18,7 +17,7 @@ public partial class MeshEditorSwatchTests
     [TestMethod]
     public void VertexColorSwatchFollowsTheBrush()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var model = new BrushModel { VertexColorBrush = new SolidColorBrush(Colors.Red) };
             var window = new MeshEditorWindow { DataContext = model };
@@ -41,7 +40,7 @@ public partial class MeshEditorSwatchTests
     [TestMethod]
     public void VertexColorSwatchShowsTheWhiteThatItStartsWith()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var window = new MeshEditorWindow { DataContext = new BrushModel { VertexColorBrush = new SolidColorBrush(Colors.White) } };
 

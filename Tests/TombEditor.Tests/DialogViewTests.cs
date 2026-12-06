@@ -1,3 +1,4 @@
+using TestSupport;
 using TombEditor.Features.Dialogs;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -33,7 +34,7 @@ public class DialogViewTests
     {
         var failures = new List<string>();
 
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             foreach (var type in typeof(Editor).Assembly.GetTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DialogView)) && !s_viewsThatNeedTheEditor.Contains(type.Name)))
             {

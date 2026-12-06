@@ -1,11 +1,10 @@
-#nullable enable
-
 using DarkUI.WPF;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Threading;
+using TestSupport;
 using WadTool.Controls;
 
 namespace WadTool.Tests;
@@ -17,7 +16,7 @@ public class BezierCurveEditorThemeTests
     [TestMethod]
     public void RedrawsWhenTheThemeChanges()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var editor = new CountingEditor();
             var window = ShowOffscreen(editor);
@@ -43,7 +42,7 @@ public class BezierCurveEditorThemeTests
     [TestMethod]
     public void StopsListeningOnceItLeftTheWindow()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var editor = new CountingEditor();
             var window = ShowOffscreen(editor);
@@ -64,7 +63,7 @@ public class BezierCurveEditorThemeTests
     [TestMethod]
     public void IsNotKeptAliveByTheThemeEventAfterItsWindowClosed()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var reference = ShowAndCloseWindowOf();
 

@@ -1,5 +1,3 @@
-#nullable enable
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using DarkUI.WPF.CustomControls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -7,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
+using TestSupport;
 using WadTool.Features.Dialogs.Options;
 
 namespace WadTool.Tests;
@@ -19,7 +18,7 @@ public partial class OptionsWindowSwatchTests
     [TestMethod]
     public void ColorEditorIsAColorPickerButtonThatShowsTheValue()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var window = new OptionsWindow();
             var template = (DataTemplate)window.Resources["ColorTemplate"];
@@ -38,7 +37,7 @@ public partial class OptionsWindowSwatchTests
     [TestMethod]
     public void WindowKeepsTheSelectionBrushOfTheTheme()
     {
-        StaTestHost.Run(() => Assert.IsFalse(new OptionsWindow().Resources.Contains("Brush_Selection")));
+        StaUiThread.Run(() => Assert.IsFalse(new OptionsWindow().Resources.Contains("Brush_Selection")));
     }
 
     private static void Flush()

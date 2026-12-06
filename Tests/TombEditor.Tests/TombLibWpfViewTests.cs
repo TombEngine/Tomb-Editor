@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using TestSupport;
 using TombLib.LuaProperties;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
@@ -35,7 +36,7 @@ public class TombLibWpfViewTests
     public void TheDialogCatalogLocatesTheSharedViews()
     {
         // The shared views read the DarkUI.WPF metrics, so this lives where a test application has them (TombLib.Tests has none).
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var catalog = new DialogCatalog();
 
@@ -49,7 +50,7 @@ public class TombLibWpfViewTests
     {
         var failures = new List<string>();
 
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var candidates = typeof(WPFInitializer).Assembly.GetTypes()
                 .Where(type => !type.IsAbstract && type.IsPublic && (type.IsSubclassOf(typeof(DialogView)) || type.IsSubclassOf(typeof(UserControl))))
@@ -74,7 +75,7 @@ public class TombLibWpfViewTests
     [TestMethod]
     public void TheEmptyPropertyGrid_ShowsItsMessageInTheMutedTextColour_AndFollowsTheTheme()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var viewModel = new LuaPropertyGridViewModel { StatusMessage = "Nothing here." };
             var grid = new LuaPropertyGridControl { ViewModel = viewModel };
@@ -104,7 +105,7 @@ public class TombLibWpfViewTests
     [TestMethod]
     public void ACategoryOfThePropertyGrid_HasASectionHeaderWithMutedCaptionText()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var viewModel = new LuaPropertyGridViewModel();
 
@@ -134,7 +135,7 @@ public class TombLibWpfViewTests
     [TestMethod]
     public void TheGeometrySettingsWindow_LaysOutItsTwoColumnsWithTheSpacedGridOfDarkUI()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var view = new GeometryIOSettingsWindow();
 
@@ -152,7 +153,7 @@ public class TombLibWpfViewTests
     [TestMethod]
     public void TheAboutWindow_HasADialogFooterAndAHeaderOnTheSunkenSurface()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var window = new AboutWindow(new DrawingImage());
 
@@ -183,7 +184,7 @@ public class TombLibWpfViewTests
     [TestMethod]
     public void TheWadTreeViewWithoutAWad_ShowsAnEmptyState_AndAFailedSearchFlashesTheStatusError()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var tree = new WadTreeView();
             var window = Host(tree);
@@ -214,7 +215,7 @@ public class TombLibWpfViewTests
     [TestMethod]
     public void TheAnimationTrackBar_DrawsTheSurfaceOfTheTheme_AndFollowsAThemeChange()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var timeline = new AnimationTrackBar { Width = 200, Height = 40 };
             var window = new Window { Content = timeline, ShowActivated = false, Width = 300, Height = 200 };
@@ -249,7 +250,7 @@ public class TombLibWpfViewTests
         {
             GC.Collect();
             GC.WaitForPendingFinalizers();
-            UiThread.Run(() => { });
+            StaUiThread.Run(() => { });
         }
 
         Assert.IsFalse(reference.IsAlive, "The theme event keeps a closed timeline alive.");
@@ -260,7 +261,7 @@ public class TombLibWpfViewTests
     {
         WeakReference? reference = null;
 
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var timeline = new AnimationTrackBar { Width = 200, Height = 40 };
             var window = new Window { Content = timeline, ShowActivated = false, Width = 300, Height = 200 };
@@ -319,7 +320,7 @@ public class TombLibWpfViewTests
             typeof(GeometryIOSettingsWindow)
         ];
 
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             foreach (Type type in dialogs)
             {
@@ -343,7 +344,7 @@ public class TombLibWpfViewTests
     [TestMethod]
     public void ThePathBoxOfAMaterialMap_ReportsAnErrorThroughStatusSeverity_AndOnlyWhileThereIsOne()
     {
-        UiThread.Run(() =>
+        StaUiThread.Run(() =>
         {
             var view = new MaterialEditorWindow
             {

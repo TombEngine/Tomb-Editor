@@ -1,9 +1,8 @@
-#nullable enable
-
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using TestSupport;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
 using WadTool.Features.Dialogs.StateChangesEditor;
 
@@ -17,19 +16,19 @@ public class ToolWindowStyleTests
     [TestMethod]
     public void AnimCommandsSideButtonsAreIconOnlyButtons()
     {
-        StaTestHost.Run(() => AssertSideButtons(new AnimCommandsEditorWindow(), expectedCount: 6));
+        StaUiThread.Run(() => AssertSideButtons(new AnimCommandsEditorWindow(), expectedCount: 6));
     }
 
     [TestMethod]
     public void StateChangesSideButtonsAreIconOnlyButtons()
     {
-        StaTestHost.Run(() => AssertSideButtons(new StateChangesEditorWindow(), expectedCount: 5));
+        StaUiThread.Run(() => AssertSideButtons(new StateChangesEditorWindow(), expectedCount: 5));
     }
 
     [TestMethod]
     public void StateChangesAnnouncementIsMutedText()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var announcement = LogicalTree.Descendants(new StateChangesEditorWindow()).OfType<TextBlock>().Single();
 

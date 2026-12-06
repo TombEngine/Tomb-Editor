@@ -1,10 +1,9 @@
-#nullable enable
-
 using DarkUI.WPF.CustomControls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using TestSupport;
 using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Features.Dialogs.SkeletonEditor;
@@ -19,19 +18,19 @@ public class SectionStyleTests
     [TestMethod]
     public void AnimationEditorGroupBoxesAreTheFlatSection()
     {
-        StaTestHost.Run(() => AssertGroupBoxIsFlatSection(new AnimationEditorWindow()));
+        StaUiThread.Run(() => AssertGroupBoxIsFlatSection(new AnimationEditorWindow()));
     }
 
     [TestMethod]
     public void SkeletonEditorGroupBoxesAreTheFlatSection()
     {
-        StaTestHost.Run(() => AssertGroupBoxIsFlatSection(new SkeletonEditorWindow()));
+        StaUiThread.Run(() => AssertGroupBoxIsFlatSection(new SkeletonEditorWindow()));
     }
 
     [TestMethod]
     public void MeshEditorHeadersAreSectionHeaders()
     {
-        StaTestHost.Run(() => Assert.AreEqual(3, LogicalTree.Descendants(new MeshEditorWindow()).OfType<SectionHeader>().Count()));
+        StaUiThread.Run(() => Assert.AreEqual(3, LogicalTree.Descendants(new MeshEditorWindow()).OfType<SectionHeader>().Count()));
     }
 
     private static void AssertGroupBoxIsFlatSection(FrameworkElement view)

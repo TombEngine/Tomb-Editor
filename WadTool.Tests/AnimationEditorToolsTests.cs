@@ -1,11 +1,10 @@
-#nullable enable
-
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Dialogs.Wpf;
 using System;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using TestSupport;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
@@ -21,7 +20,7 @@ public class AnimationEditorToolsTests
     [TestMethod]
     public void ClosingTheEditorClosesItsOpenToolWindows()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var animCommandsView = new ToolView();
             var stateChangesView = new ToolView();
@@ -58,7 +57,7 @@ public class AnimationEditorToolsTests
     [TestMethod]
     public void ClosingTheEditorWithNoToolWindowsOpenChangesNothing()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var host = CreateHost(new ToolView(), new ToolView());
             var previousProvider = ServiceLocator.Current;

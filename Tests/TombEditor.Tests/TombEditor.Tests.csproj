@@ -27,6 +27,7 @@
   <!-- The view tests give their own application the DarkUI.WPF templates, metrics and palette through one helper. -->
   <ItemGroup>
     <Compile Include="../Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
+    <Compile Include="../Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
   </ItemGroup>
 
   <ItemGroup>

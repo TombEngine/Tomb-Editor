@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
+using TestSupport;
 using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Tests;
@@ -21,7 +22,7 @@ public class MainWindowStyleTests
     [TestMethod]
     public void SearchFieldIsASearchBoxThatSubmitsTheSearch()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var viewModel = CreateViewModel();
             var window = new MainWindow(new Configuration(), viewModel);
@@ -43,7 +44,7 @@ public class MainWindowStyleTests
     [TestMethod]
     public void SamplesThatWereNotFoundAreRowsWithTheErrorSeverity()
     {
-        StaTestHost.Run(() =>
+        StaUiThread.Run(() =>
         {
             var window = new MainWindow(new Configuration(), CreateViewModel());
             var samples = FindDescendants<DataGrid>(window).Single(grid => grid.RowStyle is not null);
