@@ -247,8 +247,7 @@
                     <Button Grid.Row="0" Grid.Column="2" Margin="0,0,4,0" Command="{Binding RecalcNormalsCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Weighted}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.WeightedNormalsRecalculationGivesBetter}" />
                     <Button Grid.Row="0" Grid.Column="3" Command="{Binding RecalcNormalsAvgCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Averaged}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.AveragedNormalsRecalculationIsMore}" />
                     <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,4,6,0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.VertexShadeColor}" />
-                    <!--  The swatch paints itself when its colour changes, so the Background binding paints the white that the editor starts with  -->
-                    <controls:ColorPickerButton Grid.Row="1" Grid.Column="2" Margin="0,4,4,0" Background="{Binding VertexColorBrush}" Command="{Binding PickColorCommand}" SelectedColor="{Binding VertexColorBrush.(SolidColorBrush.Color), Mode=OneWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.VertexShadeColorToApply}" />
+                    <controls:ColorPickerButton Grid.Row="1" Grid.Column="2" Margin="0,4,4,0" Command="{Binding PickColorCommand}" SelectedColor="{Binding VertexColorBrush.(SolidColorBrush.Color), Mode=OneWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.VertexShadeColorToApply}" />
                     <Button Grid.Row="1" Grid.Column="3" Margin="0,4,0,0" Command="{Binding ApplyShadesToAllCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.ApplyToAll}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ApplySpecifiedVertexShadeTo}" />
                 </Grid>
 
