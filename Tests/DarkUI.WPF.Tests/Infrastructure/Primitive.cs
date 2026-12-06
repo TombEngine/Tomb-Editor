@@ -36,6 +36,9 @@ internal enum PrimitiveState
     /// <summary>A checked toggle with the pointer over it.</summary>
     CheckedHover,
 
+    /// <summary>A text box that has text. The text is a space, so the pixels stay free of rasterized text.</summary>
+    WithText,
+
     /// <summary>The element reports a hint: <c>Status.Severity</c> is Information (for an <c>InfoBar</c>, its <c>Severity</c>).</summary>
     StatusInformation,
 

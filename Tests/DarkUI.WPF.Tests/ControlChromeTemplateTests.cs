@@ -72,7 +72,7 @@ public partial class ControlChromeTemplateTests
             }
         }
 
-        Assert.IsTrue(templates >= 33, $"The scan sees {templates} ControlChrome templates; the migrated ones are Button with the outline, link and two flat icon variants, ListBoxItem, ToggleButton, CheckBox, RadioButton, TextBox, ColorPickerButton, the combo box toggle, NumericUpDown with its spinner, TreeViewItem, the four MenuItem templates with the menu scroll button, the three tab items, the two scroll thumbs, the two tool bar overflow buttons, the DataGridRow, the two dock buttons, the section group box and the popups of the searchable combo box and the auto-complete box, which are thirty-three.");
+        Assert.IsTrue(templates >= 34, $"The scan sees {templates} ControlChrome templates; the migrated ones are Button with the outline, link and two flat icon variants, ListBoxItem, ToggleButton, CheckBox, RadioButton, TextBox, ColorPickerButton, the combo box toggle, NumericUpDown with its spinner, TreeViewItem, the four MenuItem templates with the menu scroll button, the three tab items, the two scroll thumbs, the two tool bar overflow buttons, the DataGridRow, the two dock buttons, the section group box, the popups of the searchable combo box and the auto-complete box, and the flat toggle and the search box of R8, which are thirty-four.");
         Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
     }
 

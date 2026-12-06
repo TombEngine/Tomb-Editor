@@ -9,5 +9,7 @@
 	<PathGeometry x:Key="CheckMark" Figures="M 0 4 L 3 7 L 8 0" />
 	<PathGeometry x:Key="TreeArrow" Figures="M 1 -1 1 7 5 3 Z" />
 	<PathGeometry x:Key="TreeArrowChecked" Figures="M 5 0 0 5 5 5 Z" />
+	<PathGeometry x:Key="SearchGlyph" Figures="M 6.5,2 A 4.5,4.5 0 1 1 6.49,2 Z M 10,10 L 14.5,14.5" />
+	<PathGeometry x:Key="CloseMark" Figures="M 0 0 L 8 8 M 8 0 L 0 8" />
 	<PathGeometry x:Key="GripperPattern" Figures="M 0 0 0 1 1 1 1 0 Z M 2 2 2 3 3 3 3 2 Z" />
 </ResourceDictionary>

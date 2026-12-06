@@ -181,6 +181,10 @@ internal static class ElementKit
 
                 break;
 
+            case PrimitiveState.WithText:
+                ((TextBox)element).Text = " ";
+                break;
+
             case PrimitiveState.CheckedHover:
                 ForceState(element, PrimitiveState.Checked);
                 ForceState(element, PrimitiveState.Hover);

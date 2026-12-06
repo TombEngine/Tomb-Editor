@@ -462,6 +462,32 @@ internal static class PrimitiveCatalog
                 Create = content => new RadioButton { Style = ElementKit.FindStyle(ToolBar.RadioButtonStyleKey), Content = ElementKit.CreateContent(content) },
                 Contents = [ContentKind.Empty, ContentKind.Icon, ContentKind.Rectangle],
                 States = s_flatToggleStates
+            },
+
+            // The search box (R8, C3): the size of a text box, and a column for each state that its template draws.
+            new Primitive
+            {
+                Name = "SearchBox",
+                Create = _ => new SearchBox(),
+                Contents = s_emptyOnly,
+                States = [PrimitiveState.Focused, PrimitiveState.WithText, PrimitiveState.Disabled],
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                Name = "SearchBox.Inline",
+                Create = _ => new SearchBox { InlineContent = ElementKit.CreateRectangle() },
+                Contents = s_emptyOnly,
+                States = [PrimitiveState.WithText],
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                Name = "SearchBox.Status",
+                Create = _ => new SearchBox(),
+                Contents = s_emptyOnly,
+                States = s_statusStates,
+                PixelContent = ContentKind.Empty
             }
         ];
     }
