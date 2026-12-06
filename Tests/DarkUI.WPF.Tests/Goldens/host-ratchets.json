@@ -1,8 +1,6 @@
 {
   "Files": {
     "HostAliasRead": {
-      "SoundTool/MainWindow.xaml": 2,
-      "SoundTool/Views/OptionsWindow.xaml": 1,
       "TombEditor/Features/Dialogs/BumpMaps/BumpMapsWindow.xaml": 1,
       "TombEditor/Features/Dialogs/Camera/CameraWindow.xaml": 1,
       "TombEditor/Features/Dialogs/ChooseRoom/ChooseRoomWindow.xaml": 1,
@@ -101,23 +99,22 @@
       "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml": 2,
       "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml": 9,
       "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml": 42,
-      "WadTool/Controls/BezierCurveEditor.cs": 3,
       "WadTool/Features/Dialogs/AnimCommandsEditor/AnimCommandsEditorWindow.xaml": 1,
-      "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml": 4,
+      "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml": 3,
       "WadTool/Features/Dialogs/AnimationFixer/AnimationFixerWindow.xaml": 1,
       "WadTool/Features/Dialogs/BlendCurveEditor/BlendCurveEditorWindow.xaml": 1,
       "WadTool/Features/Dialogs/LuaProperties/LuaPropertiesWindow.xaml": 1,
-      "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml": 5,
+      "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml": 2,
       "WadTool/Features/Dialogs/NewWad2/NewWad2Window.xaml": 1,
       "WadTool/Features/Dialogs/Options/OptionsWindow.xaml": 1,
       "WadTool/Features/Dialogs/ReplaceAnimCommands/ReplaceAnimCommandsWindow.xaml": 1,
       "WadTool/Features/Dialogs/SelectSlot/SelectSlotWindow.xaml": 1,
-      "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml": 2,
+      "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml": 1,
       "WadTool/Features/Dialogs/SpriteSequenceEditor/SpriteSequenceEditorWindow.xaml": 1,
       "WadTool/Features/Dialogs/StateChangesEditor/StateChangesEditorWindow.xaml": 1,
       "WadTool/Features/Dialogs/StaticEditor/StaticEditorWindow.xaml": 1,
       "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml": 1,
-      "WadTool/MainWindow.xaml": 9
+      "WadTool/MainWindow.xaml": 5
     },
     "HostCSharpColour": {
       "DarkUI/DarkUI.WPF.Demo/OriginalComparison.Designer.cs": 36,
@@ -174,7 +171,6 @@
       "WadTool/Program.cs": 1
     },
     "HostChromeLiteral": {
-      "SoundTool/MainWindow.xaml": 1,
       "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml": 5,
       "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml": 3,
       "TombEditor/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml": 3,
@@ -184,10 +180,7 @@
       "TombLib/TombLib.WPF/CustomControls/TriggerParameterView.xaml": 1,
       "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml": 2,
       "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml": 1,
-      "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml": 2,
-      "WadTool/Features/Dialogs/Options/OptionsWindow.xaml": 1,
-      "WadTool/Features/Dialogs/SpriteSequenceEditor/SpriteSequenceEditorWindow.xaml": 2,
-      "WadTool/Features/Dialogs/StateChangesEditor/StateChangesEditorWindow.xaml": 2
+      "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml": 2
     },
     "HostCornerRadiusOther": {
       "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml": 4,
@@ -313,7 +306,6 @@
     },
     "HostThemeIdentity": {
       "DarkUI/DarkUI.WPF.Demo/App.xaml.cs": 3,
-      "SoundTool/Services/SoundToolDialogs.cs": 1,
       "TombEditor/Configuration.cs": 1,
       "TombIDE/TombIDE.ScriptingStudio/Documents/EditorThemeService.cs": 7,
       "TombIDE/TombIDE.ScriptingStudio/Features/Output/OutputView.xaml.cs": 3,
@@ -334,13 +326,13 @@
     "Demo": 0,
     "Other": 0,
     "SS": 16,
-    "ST": 3,
+    "ST": 0,
     "TE": 66,
     "TI": 1,
     "TIW": 63,
     "TLW": 28,
     "WB": 53,
-    "WT": 35
+    "WT": 23
   },
   "HostCSharpColour": {
     "Demo": 37,
@@ -358,13 +350,13 @@
     "Demo": 0,
     "Other": 0,
     "SS": 2,
-    "ST": 1,
+    "ST": 0,
     "TE": 17,
     "TI": 0,
     "TIW": 0,
     "TLW": 4,
     "WB": 2,
-    "WT": 5
+    "WT": 0
   },
   "HostCornerRadiusOther": {
     "Demo": 0,
@@ -418,7 +410,7 @@
     "Demo": 3,
     "Other": 0,
     "SS": 20,
-    "ST": 1,
+    "ST": 0,
     "TE": 1,
     "TI": 0,
     "TIW": 2,
