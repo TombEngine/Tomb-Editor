@@ -10,7 +10,6 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using DarkUI.WPF;
-using DarkUI.WPF.Theming;
 using TombLib.WPF;
 using TombLib.WPF.Input;
 
@@ -58,25 +57,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _rubberBand = new RubberBandSelection(rootCanvas, selectionRectangle);
             DataContextChanged += OnDataContextChanged;
             canvasScroll.ScrollChanged += OnScrollChanged;
-            Loaded += OnLoaded;
-            Unloaded += OnUnloaded;
+            _ = ThemeTokens.WhenChanged(this, RefreshGridBrush);
         }
-
-        private void OnLoaded(object sender, RoutedEventArgs e)
-        {
-            // Subscribe only while loaded: the event is static and would keep a closed editor alive.
-            ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
-            ThemeManager.ThemeDefinitionChanged += OnThemeDefinitionChanged;
-
-            // The theme may have changed while the editor was not loaded.
-            RefreshGridBrush();
-        }
-
-        private void OnUnloaded(object sender, RoutedEventArgs e)
-            => ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
-
-        private void OnThemeDefinitionChanged(ThemeDefinition definition)
-            => RefreshGridBrush();
 
         private void RefreshGridBrush()
         {
@@ -116,18 +98,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <param name="step">The distance of two grid lines.</param>
         internal void UpdateGridBrush(double step)
         {
-            var background = new SolidColorBrush(TokenColor("Color_Surface_Sunken"));
-            var lineBrush = new SolidColorBrush(TokenColor("Color_Border_Strong")) { Opacity = GridLineOpacity };
-
-            background.Freeze();
-            lineBrush.Freeze();
-            rootCanvas.Background = background;
+            rootCanvas.Background = ThemeTokens.Brush("Color_Surface_Sunken", scope: this);
             gridRectangle.SetValue(RenderOptions.EdgeModeProperty, EdgeMode.Aliased);
 
             var drawing = new GeometryDrawing
             {
                 Geometry = new RectangleGeometry(new Rect(0.0, 0.0, step, step)),
-                Pen = new Pen(lineBrush, 1.0)
+                Pen = ThemeTokens.Pen("Color_Border_Strong", 1.0, GridLineOpacity, this)
             };
 
             var brush = new DrawingBrush(drawing)
@@ -140,10 +117,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             gridRectangle.Fill = brush;
         }
-
-        // A token that is not merged draws nothing instead of a literal colour.
-        private Color TokenColor(string key)
-            => TryFindResource(key) is Color color ? color : Colors.Transparent;
 
         private Rect GetViewport()
         {

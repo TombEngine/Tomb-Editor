@@ -83,14 +83,13 @@ public class EditorViewsThemeTests
         nodeEditor.UpdateGridBrush(16.0);
 
         var canvas = ((SolidColorBrush)nodeEditor.rootCanvas.Background).Color;
-        var line = ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.gridRectangle.Fill).Drawing).Pen.Brush);
-        var over = Color.FromRgb(
-            Blend(canvas.R, line.Color.R, line.Opacity),
-            Blend(canvas.G, line.Color.G, line.Opacity),
-            Blend(canvas.B, line.Color.B, line.Opacity));
+        var pen = ((GeometryDrawing)((DrawingBrush)nodeEditor.gridRectangle.Fill).Drawing).Pen;
+        var line = ((SolidColorBrush)pen.Brush).Color;
+        double opacity = line.A / 255.0;
+        var over = Color.FromRgb(Blend(canvas.R, line.R, opacity), Blend(canvas.G, line.G, opacity), Blend(canvas.B, line.B, opacity));
 
         Assert.AreEqual(TokenColor("Brush_Surface_Sunken"), canvas, theme + " canvas");
-        Assert.IsTrue(nodeEditor.rootCanvas.Background.IsFrozen && line.IsFrozen, theme + " frozen brushes");
+        Assert.IsTrue(nodeEditor.rootCanvas.Background.IsFrozen && pen.IsFrozen, theme + " frozen brushes");
         Assert.IsTrue(ColorContrast.GetRatio(canvas, over) >= 1.3, theme + " grid line contrast " + ColorContrast.GetRatio(canvas, over));
     }
 
