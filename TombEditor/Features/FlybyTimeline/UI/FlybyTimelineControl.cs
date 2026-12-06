@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DarkUI.WPF;
 using TombEditor.Features.FlybyTimeline.Sequence;
 
 namespace TombEditor.Features.FlybyTimeline.UI;
@@ -129,7 +130,7 @@ public partial class FlybyTimelineControl : Control
     {
         ClipToBounds = true;
         Focusable = true;
-        Loaded += OnLoaded;
+        _ = ThemeTokens.WhenChanged(this, RefreshPalette);
         Unloaded += OnUnloaded;
 
         _smoothViewportTimer = new DispatcherTimer(DispatcherPriority.Render)

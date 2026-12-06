@@ -6,10 +6,10 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using DarkUI.WPF;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombEditor.Features.Theming;
 using TombLib.WPF;
 
 #nullable disable
@@ -142,18 +142,18 @@ namespace TombEditor.Features.Map2D
         /// </summary>
         public void UpdateThemeBrushes()
         {
-            _backgroundBrush = TokenBrushes.Get("Brush_Surface_Sunken");
-            _outlinePen = TokenBrushes.GetPen("Brush_Text", 1.0, 0.96);
-            _outlineBrush = TokenBrushes.Get("Brush_Text", 0.96);
-            _heightLinesPen = TokenBrushes.GetPen("Brush_Border", 1.0);
-            _heightLinesBigPen = TokenBrushes.GetPen("Brush_Border_Strong", 3.0, 0.3);
+            _backgroundBrush = ThemeTokens.Brush("Brush_Surface_Sunken");
+            _outlinePen = ThemeTokens.Pen("Brush_Text", 1.0, 0.96);
+            _outlineBrush = ThemeTokens.Brush("Brush_Text", 0.96);
+            _heightLinesPen = ThemeTokens.Pen("Brush_Border", 1.0);
+            _heightLinesBigPen = ThemeTokens.Pen("Brush_Border_Strong", 3.0, 0.3);
             _sequenceSeperatorPen = _outlinePen;
-            _portalPen = CreateDottedPen(TokenBrushes.Get("Brush_Text").Color, 1.0);
+            _portalPen = CreateDottedPen(ThemeTokens.Brush("Brush_Text").Color, 1.0);
             _roomBoundsPen = _outlinePen;
-            _selectionPen = TokenBrushes.GetPen("Brush_Focus", 4.0, 0.86);
-            _selectionBrush = TokenBrushes.Get("Brush_Focus", 0.16);
-            _roomsOutsideOverdraw = TokenBrushes.Get("Brush_Surface_Sunken", 0.7);
-            _roomsLockedBrush = CreateHatchBrush(TokenBrushes.Get("Brush_Text", 0.2).Color);
+            _selectionPen = ThemeTokens.Pen("Brush_Focus", 4.0, 0.86);
+            _selectionBrush = ThemeTokens.Brush("Brush_Focus", 0.16);
+            _roomsOutsideOverdraw = ThemeTokens.Brush("Brush_Surface_Sunken", 0.7);
+            _roomsLockedBrush = CreateHatchBrush(ThemeTokens.Brush("Brush_Text", 0.2).Color);
         }
 
         public void UpdateBrushes()

@@ -5,7 +5,6 @@ using System.Windows.Media.Imaging;
 using DarkUI.WPF;
 using TestSupport;
 using TombEditor.Features.FlybyTimeline.UI;
-using TombEditor.Features.Theming;
 
 namespace TombEditor.Tests.Theming;
 
@@ -52,8 +51,8 @@ public class TimelineThemeTests
             var light = FlybyTimelinePalette.Create();
 
             Assert.AreNotEqual(ColorOf(dark.Track), ColorOf(light.Track));
-            Assert.AreEqual(ColorOf(TokenBrushes.Get("Brush_Surface_Sunken")), ColorOf(light.Track));
-            Assert.AreEqual(ColorOf(TokenBrushes.Get("Brush_Focus")), ColorOf(light.Marker));
+            Assert.AreEqual(ColorOf(ThemeTokens.Brush("Brush_Surface_Sunken")), ColorOf(light.Track));
+            Assert.AreEqual(ColorOf(ThemeTokens.Brush("Brush_Focus")), ColorOf(light.Marker));
         });
     }
 
@@ -75,7 +74,7 @@ public class TimelineThemeTests
             var whileLoaded = PaletteOf(control);
 
             Assert.AreNotSame(before, whileLoaded);
-            Assert.AreEqual(ColorOf(TokenBrushes.Get("Brush_Surface_Sunken")), ColorOf(whileLoaded.Track));
+            Assert.AreEqual(ColorOf(ThemeTokens.Brush("Brush_Surface_Sunken")), ColorOf(whileLoaded.Track));
 
             control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
             ThemeManager.Apply(Theme.Dark);
@@ -100,8 +99,8 @@ public class TimelineThemeTests
             {
                 ThemeManager.Apply(theme);
 
-                var track = ColorOf(TokenBrushes.Get("Brush_Surface_Sunken"));
-                var ruler = ColorOf(TokenBrushes.Get("Brush_Surface_Header"));
+                var track = ColorOf(ThemeTokens.Brush("Brush_Surface_Sunken"));
+                var ruler = ColorOf(ThemeTokens.Brush("Brush_Surface_Header"));
 
                 Assert.AreEqual(track, PixelAt(control, 7, 90), theme + " track");
                 Assert.AreEqual(ruler, PixelAt(control, 7, 3), theme + " ruler");

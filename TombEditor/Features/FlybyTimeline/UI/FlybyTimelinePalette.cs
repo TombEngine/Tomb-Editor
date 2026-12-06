@@ -1,7 +1,7 @@
 #nullable enable
 
 using System.Windows.Media;
-using TombEditor.Features.Theming;
+using DarkUI.WPF;
 
 namespace TombEditor.Features.FlybyTimeline.UI;
 
@@ -57,23 +57,23 @@ public sealed class FlybyTimelinePalette
     /// </summary>
     public static FlybyTimelinePalette Create() => new()
     {
-        Background = TokenBrushes.Get("Brush_Surface_Sunken"),
-        Ruler = TokenBrushes.Get("Brush_Surface_Header"),
-        RulerText = TokenBrushes.Get("Brush_Text_Muted"),
-        Marker = TokenBrushes.Get("Brush_Focus"),
-        MarkerSelected = TokenBrushes.Get("Brush_Text_Warning"),
-        MarkerError = TokenBrushes.Get("Brush_Text_Error"),
-        Track = TokenBrushes.Get("Brush_Surface_Sunken"),
-        Selection = TokenBrushes.Get("Brush_Focus", 0.235),
-        FreezeRegion = TokenBrushes.Get("Brush_Border_Strong", 0.2),
-        CameraCutRegionRuler = TokenBrushes.Get("Brush_Border_Strong", 0.12),
-        SpeedCurveFill = TokenBrushes.Get("Brush_Focus", 0.25),
-        GhostMarker = TokenBrushes.Get("Brush_Surface_Raised", 0.627),
-        MarkerOutline = TokenBrushes.GetPen("Brush_Border_Strong", 2.0),
-        CursorLine = TokenBrushes.GetPen("Brush_Border_Strong", 1.0, 0.392),
-        CameraCut = TokenBrushes.GetPen("Brush_Border_Strong", 1.0, 0.27),
-        GhostMarkerOutline = TokenBrushes.GetPen("Brush_Border_Strong", 2.0, 0.64),
-        GridLine = TokenBrushes.GetPen("Brush_Border", 1.0, 0.5),
-        Playhead = TokenBrushes.GetPen("Brush_Border_Strong", 2.0, 0.6)
+        Background = ThemeTokens.Brush("Brush_Surface_Sunken"),
+        Ruler = ThemeTokens.Brush("Brush_Surface_Header"),
+        RulerText = ThemeTokens.Brush("Brush_Text_Muted"),
+        Marker = ThemeTokens.Brush("Brush_Focus"),
+        MarkerSelected = ThemeTokens.Brush("Brush_Text_Warning"),
+        MarkerError = ThemeTokens.Brush("Brush_Text_Error"),
+        Track = ThemeTokens.Brush("Brush_Surface_Sunken"),
+        Selection = ThemeTokens.Brush("Brush_Focus", 0.235),
+        FreezeRegion = ThemeTokens.Brush("Brush_Border_Strong", 0.2),
+        CameraCutRegionRuler = ThemeTokens.Brush("Brush_Border_Strong", 0.12),
+        SpeedCurveFill = ThemeTokens.Brush("Brush_Focus", 0.25),
+        GhostMarker = ThemeTokens.Brush("Brush_Surface_Raised", 0.627),
+        MarkerOutline = ThemeTokens.Pen("Brush_Border_Strong", 2.0),
+        CursorLine = ThemeTokens.Pen("Brush_Border_Strong", 1.0, 0.392),
+        CameraCut = ThemeTokens.Pen("Brush_Border_Strong", 1.0, 0.27),
+        GhostMarkerOutline = ThemeTokens.Pen("Brush_Border_Strong", 2.0, 0.64),
+        GridLine = ThemeTokens.Pen("Brush_Border", 1.0, 0.5),
+        Playhead = ThemeTokens.Pen("Brush_Border_Strong", 2.0, 0.6)
     };
 }
