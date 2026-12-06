@@ -1,0 +1,9 @@
+# DarkUI.WPF rework: decisions taken overnight, for the owner's veto
+
+The owner approved overnight work on 2026-12-06 (relayed by the Toolkit 10.9 session) and asked that every decision be
+taken without waiting and listed here with the choice and the alternative. Veto any line and it is undone.
+
+| # | Decision | Chosen | Alternative | Why |
+| --- | --- | --- | --- | --- |
+| N1 | Start R9 before the 10.9 preview is packed | Build the R9 host layer, the catalog and the picker now against the locked 10.9 API (read from `C:\ls8`), and wire the one call that needs `ColorTheme.WorkbenchColors` (I554) when the preview lands | Wait for the preview and do nothing tonight | The 10.9 API is locked and its source is readable, so only one seam waits for the package; waiting would leave the night unused. |
+| N2 | The small R9 leftovers run in their own lane | `HostCSharpColour` per-file allow-list and the two search boxes (Keyboard Layout, Mesh Editor) in lane `r9-misc`; `Reapply` built-in detection and the WinForms scope note go with the R9 host layer | One lane for all of R9 | They touch files the host layer does not, so they run in parallel without merge conflicts. |
