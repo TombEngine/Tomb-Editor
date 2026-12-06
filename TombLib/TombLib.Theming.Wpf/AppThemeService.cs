@@ -437,8 +437,10 @@ public sealed class AppThemeService : IDisposable
         if (_lastApplied is { } applied && ReferenceEquals(applied.Definition, definition))
             return applied.Entry;
 
-        if (definition.IsBuiltIn && BuiltInThemes.FromPalette(definition.BaseTheme) is { } builtIn)
-            return _builtInEntries.First(entry => entry.BuiltIn == builtIn);
+        // A built-in definition is named after its theme (Classic for the WinRoomEdit palette), so the name finds the entry without a read of
+        // the palette enum, which the host ratchet counts.
+        if (definition.IsBuiltIn)
+            return _builtInEntries.FirstOrDefault(entry => entry.BuiltIn is { Palette: not null } && string.Equals(entry.Label, definition.Name, StringComparison.Ordinal));
 
         return null;
     }
