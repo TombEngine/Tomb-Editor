@@ -16,7 +16,7 @@ namespace TombLib.Test;
 public class DialogServiceTests
 {
     [TestMethod]
-    public void CatalogLocatesSharedAndApplicationViews()
+    public void CatalogLocatesTheApplicationViews()
     {
         StaTest.Run(() => {
             var catalog = new DialogCatalog();
@@ -24,8 +24,6 @@ public class DialogServiceTests
 
             _ = catalog.Locator.Register<TestDialog>(() => applicationView, framed: false);
 
-            Assert.IsInstanceOfType(catalog.Locator.Locate(CreateUninitialized<InputBoxWindowViewModel>()), typeof(InputBoxWindow));
-            Assert.IsInstanceOfType(catalog.Locator.Locate(CreateUninitialized<GeometryIOSettingsWindowViewModel>()), typeof(GeometryIOSettingsWindow));
             Assert.AreSame(applicationView, catalog.Locator.Locate(new TestDialog()));
             Assert.IsFalse(catalog.Locator.IsFramed(typeof(TestDialog)));
         });

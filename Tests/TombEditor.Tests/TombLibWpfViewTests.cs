@@ -31,6 +31,19 @@ public class TombLibWpfViewTests
     private static readonly HashSet<string> s_viewsThatNeedTheEditor = [];
 
     [TestMethod]
+    public void TheDialogCatalogLocatesTheSharedViews()
+    {
+        // The shared views read the DarkUI.WPF metrics, so this lives where a test application has them (TombLib.Tests has none).
+        UiThread.Run(() =>
+        {
+            var catalog = new DialogCatalog();
+
+            Assert.IsInstanceOfType(catalog.Locator.Locate(CreateUninitialized<InputBoxWindowViewModel>()), typeof(InputBoxWindow));
+            Assert.IsInstanceOfType(catalog.Locator.Locate(CreateUninitialized<GeometryIOSettingsWindowViewModel>()), typeof(GeometryIOSettingsWindow));
+        });
+    }
+
+    [TestMethod]
     public void EveryDialogViewAndControlOfTheLibraryLoadsItsXaml()
     {
         var failures = new List<string>();
@@ -325,6 +338,11 @@ public class TombLibWpfViewTests
             }
         });
     }
+
+    // The view models of the shared dialogs resolve services in their constructors, which a unit test has not registered.
+    private static T CreateUninitialized<T>()
+        where T : class
+        => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
 
     private static Window Host(FrameworkElement content)
     {
