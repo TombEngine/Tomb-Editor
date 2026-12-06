@@ -1,6 +1,7 @@
 using DarkUI.WPF.Theming.VsCode;
 using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.TextMate;
+using Nickelony.Toolkit.ColorSpaces;
 using System.IO.Compression;
 using System.Text.Json;
 
@@ -143,6 +144,13 @@ public class ThemeFileLoaderTests
         Assert.AreEqual("#AA0000", Hex(resolver.Resolve(["top.scope"])), "the rule of the including file");
         Assert.AreEqual("#00AA00", Hex(resolver.Resolve(["mid.scope"])), "the rule of the middle file");
         Assert.AreEqual("#0000AA", Hex(resolver.Resolve(["base.scope"])), "the rule of the base");
+
+        // The editor colours follow the same chain, and are read through the seam: no other file reads ColorTheme.Colors.
+        IReadOnlyDictionary<string, ArgbColor> editorColors = CodeKitThemeSeam.EditorColors(theme);
+
+        Assert.AreEqual(Rgb(0x11, 0x11, 0x11), editorColors["EditorSurfaceBackground"], "the colour of the including file");
+        Assert.AreEqual(Rgb(0xBB, 0xBB, 0xBB), editorColors["EditorSurfaceForeground"], "the colour of the middle file over the base");
+        Assert.AreEqual(Rgb(0x33, 0x33, 0x33), editorColors["EditorSurfaceSelectionBrush"], "the colour that only the base has");
     }
 
     [TestMethod]
@@ -709,6 +717,9 @@ public class ThemeFileLoaderTests
 
     private static string Normalize(string path)
         => Path.GetFullPath(Path.Combine("C:\\root", path)).Substring("C:\\root\\".Length).Replace('\\', '/');
+
+    private static ArgbColor Rgb(byte r, byte g, byte b)
+        => ArgbColor.FromRgb(r, g, b);
 
     private static string Hex(TokenStyle style)
         => style.Foreground is { } color ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : "none";
