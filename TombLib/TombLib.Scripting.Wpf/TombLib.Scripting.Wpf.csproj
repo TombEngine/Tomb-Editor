@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Layer B editor host (plan sections 2.1 and 2.3): WPF, AvalonEdit and the CodeKit WPF packages, driven by an IScriptLanguage.
-       It references the Layer A core and never the studio (an architecture test enforces it). The Themes folder is content
-       (see the item group below) that the theme catalog reads at run time. Explicit usings (repository standard). -->
+       It references the Layer A core and never the studio (an architecture test enforces it). The bundled Themes
+       (content of TombLib.Theming.Wpf, see the item group below) are read by the theme catalog at run time. Explicit usings (repository standard). -->
   <PropertyGroup>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -27,10 +27,11 @@
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
   </ItemGroup>
 
-  <!-- The bundled colour themes with their licence files (the README stays in the repository). The theme catalog reads
-       Configs/Themes/themes.json at run time. -->
+  <!-- The bundled colour themes with their licence files (the README stays in the repository) live in TombLib.Theming.Wpf now. Until the
+       theme catalog of this project is deleted (R9 slice I4), Scripting Studio reads them from Configs/Themes at run time, so this project
+       still copies them there; the new catalog reads Resources/Themes. -->
   <ItemGroup>
-    <Content Include="Themes\**\*" Exclude="Themes\README.md">
+    <Content Include="..\TombLib.Theming.Wpf\Themes\**\*" Exclude="..\TombLib.Theming.Wpf\Themes\README.md">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Configs\Themes\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </Content>

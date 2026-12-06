@@ -335,7 +335,7 @@ public class VsCodeThemeWriterTests
     // The default script theme of a kind ("dark" or "light"), as themes.json names it.
     private static string DefaultScriptThemePath(string kind)
     {
-        string folder = Path.Combine(RepoPaths.Root, "TombLib", "TombLib.Scripting.Wpf", "Themes");
+        string folder = Path.Combine(RepoPaths.Root, "TombLib", "TombLib.Theming.Wpf", "Themes");
 
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "themes.json")), s_options);
         string id = catalog.RootElement.GetProperty("defaults").GetProperty(kind).GetString() ?? string.Empty;

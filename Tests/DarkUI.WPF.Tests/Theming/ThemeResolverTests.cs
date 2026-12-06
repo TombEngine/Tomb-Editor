@@ -248,7 +248,7 @@ public class ThemeResolverTests
     [DataRow("TombIDE/obsidian-color-theme.json", VsCodeThemeKind.Dark)]
     public void ABundledVsCodeTheme_ResolvesCompletely(string file, VsCodeThemeKind kind)
     {
-        string path = Path.Combine(RepoPaths.Root, "TombLib", "TombLib.Scripting.Wpf", "Themes", file);
+        string path = Path.Combine(RepoPaths.Root, "TombLib", "TombLib.Theming.Wpf", "Themes", file);
         var colors = ReadWorkbenchColors(path);
 
         var definition = ThemeResolver.Resolve(Path.GetFileNameWithoutExtension(path), kind, colors, DarkUiSectionReader.Read(File.ReadAllText(path)));
