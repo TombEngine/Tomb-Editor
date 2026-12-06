@@ -24,6 +24,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     {
         private const double WheelScrollFactor = 0.04;
         private const double ContextMenuDragThreshold = 4.0;
+        private const double GridLineOpacity = 0.25;
 
         private readonly RubberBandSelection _rubberBand;
         private Vector _dragTotal;
@@ -80,7 +81,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private void RefreshGridBrush()
         {
             if (ViewModel is { } viewModel)
-                UpdateGridBrush(viewModel);
+                UpdateGridBrush(viewModel.GridStep);
         }
 
         private NodeEditorViewModel? ViewModel => DataContext as NodeEditorViewModel;
@@ -100,7 +101,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             {
                 newViewModel.BringNodeIntoViewRequested += ScrollToNode;
                 newViewModel.ViewportProvider = GetViewport;
-                UpdateGridBrush(newViewModel);
+                UpdateGridBrush(newViewModel.GridStep);
 
                 // Start the view where the event was left, or over the event's existing nodes. Deferred so
                 // the ScrollViewer has a measured viewport (a new editor is created for every event switch).
@@ -108,21 +109,25 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
-        /// <summary>Draws the grid lines one cell apart, over the grid area only.</summary>
-        private void UpdateGridBrush(NodeEditorViewModel viewModel)
+        /// <summary>
+        /// Draws the canvas with the lowest surface of the palette and the grid lines one cell apart, over the grid area only. A line is the strong border colour at a quarter
+        /// of its strength over the canvas: a step of the canvas colour itself does not separate from it on every theme (Light and Black), the border colour does.
+        /// </summary>
+        /// <param name="step">The distance of two grid lines.</param>
+        internal void UpdateGridBrush(double step)
         {
-            double step = viewModel.GridStep;
+            var background = new SolidColorBrush(TokenColor("Color_Surface_Sunken"));
+            var lineBrush = new SolidColorBrush(TokenColor("Color_Border_Strong")) { Opacity = GridLineOpacity };
 
-            // WinForms draws the canvas in a dark background with grid lines 15% brighter. The canvas takes the lowest surface of the palette.
-            var background = TryFindResource("Color_Surface_Sunken") is Color themeColor ? themeColor : Color.FromRgb(0x2B, 0x2B, 0x2B);
-            var lineColor = Color.FromRgb(Brighten(background.R), Brighten(background.G), Brighten(background.B));
-            rootCanvas.Background = new SolidColorBrush(background);
+            background.Freeze();
+            lineBrush.Freeze();
+            rootCanvas.Background = background;
             gridRectangle.SetValue(RenderOptions.EdgeModeProperty, EdgeMode.Aliased);
 
             var drawing = new GeometryDrawing
             {
                 Geometry = new RectangleGeometry(new Rect(0.0, 0.0, step, step)),
-                Pen = new Pen(new SolidColorBrush(lineColor), 1.0)
+                Pen = new Pen(lineBrush, 1.0)
             };
 
             var brush = new DrawingBrush(drawing)
@@ -136,8 +141,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             gridRectangle.Fill = brush;
         }
 
-        private static byte Brighten(byte channel)
-            => (byte)Math.Min(255.0, channel * 1.15);
+        // A token that is not merged draws nothing instead of a literal colour.
+        private Color TokenColor(string key)
+            => TryFindResource(key) is Color color ? color : Colors.Transparent;
 
         private Rect GetViewport()
         {

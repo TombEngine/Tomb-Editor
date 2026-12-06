@@ -511,6 +511,7 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/ScrollViewer.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
+        "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml.cs",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombEditor/Features/Map2D/DepthBar.cs",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",

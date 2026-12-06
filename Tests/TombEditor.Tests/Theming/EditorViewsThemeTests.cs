@@ -12,6 +12,7 @@ using TombEditor.Features.StatisticsBar;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.Theming;
 
 namespace TombEditor.Tests.Theming;
 
@@ -62,6 +63,8 @@ public class EditorViewsThemeTests
                     Assert.AreEqual(TokenColor("Brush_Border"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["GripStripBrush"]).Drawing).Brush).Color, theme + " grip dots");
                     Assert.AreEqual(TokenColor("Brush_Border_Subtle"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["LockedHatchBrush"]).Drawing).Pen.Brush).Color, theme + " locked hatch");
 
+                    AssertTheGridLinesShowOnTheCanvas(nodeEditor, theme);
+
                     statistics.Cleanup();
 
                     AssertTheToolboxIsMadeOfToolBarParts(editor, theme);
@@ -73,6 +76,26 @@ public class EditorViewsThemeTests
             }
         });
     }
+
+    // A grid line (the strong border colour at its opacity) over the canvas is a colour that a person tells from the canvas, which a lighter step of the canvas colour is not on Light and Black.
+    private static void AssertTheGridLinesShowOnTheCanvas(NodeEditorView nodeEditor, Theme theme)
+    {
+        nodeEditor.UpdateGridBrush(16.0);
+
+        var canvas = ((SolidColorBrush)nodeEditor.rootCanvas.Background).Color;
+        var line = ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.gridRectangle.Fill).Drawing).Pen.Brush);
+        var over = Color.FromRgb(
+            Blend(canvas.R, line.Color.R, line.Opacity),
+            Blend(canvas.G, line.Color.G, line.Opacity),
+            Blend(canvas.B, line.Color.B, line.Opacity));
+
+        Assert.AreEqual(TokenColor("Brush_Surface_Sunken"), canvas, theme + " canvas");
+        Assert.IsTrue(nodeEditor.rootCanvas.Background.IsFrozen && line.IsFrozen, theme + " frozen brushes");
+        Assert.IsTrue(ColorContrast.GetRatio(canvas, over) >= 1.3, theme + " grid line contrast " + ColorContrast.GetRatio(canvas, over));
+    }
+
+    private static byte Blend(byte under, byte over, double opacity)
+        => (byte)Math.Round((under * (1.0 - opacity)) + (over * opacity));
 
     private static void AssertTheToolboxIsMadeOfToolBarParts(Editor editor, Theme theme)
     {
