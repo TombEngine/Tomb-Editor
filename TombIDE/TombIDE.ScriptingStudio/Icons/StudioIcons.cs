@@ -1,8 +1,6 @@
 using DarkUI.WPF;
-using DarkUI.WPF.Theming;
 using System;
 using System.Collections.Generic;
-using System.Windows;
 using System.Windows.Media;
 
 namespace TombIDE.ScriptingStudio.Icons;
@@ -30,7 +28,7 @@ internal static class StudioIcons
 		Subscribe();
 
 		if (!s_cache.TryGetValue(icon, out ImageSource? image))
-			s_cache[icon] = image = StudioIconDrawings.Create(icon, GetColor);
+			s_cache[icon] = image = StudioIconDrawings.Create(icon, static key => ThemeTokens.Color(key));
 
 		return image;
 	}
@@ -50,9 +48,6 @@ internal static class StudioIcons
 	/// <returns>The key.</returns>
 	public static string GetKey(StudioIcon icon)
 		=> icon.ToString();
-
-	private static Color GetColor(string key)
-		=> Application.Current?.TryFindResource(key) is Color color ? color : Colors.Gray;
 
 	private static void Subscribe()
 	{

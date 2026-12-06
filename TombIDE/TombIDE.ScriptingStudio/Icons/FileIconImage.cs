@@ -1,5 +1,4 @@
 using DarkUI.WPF;
-using DarkUI.WPF.Theming;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Features.Explorer;
@@ -31,8 +30,7 @@ internal sealed class FileIconImage : Image
 	{
 		SetResourceReference(StyleProperty, "SmallImageIcon");
 
-		Loaded += HandleLoaded;
-		Unloaded += HandleUnloaded;
+		_ = ThemeTokens.WhenChanged(this, Refresh, deferred: true);
 	}
 
 	/// <summary>
@@ -46,18 +44,4 @@ internal sealed class FileIconImage : Image
 
 	private void Refresh()
 		=> Source = FilePath is { Length: > 0 } path ? IconSources.Load(ExplorerIcons.Pick("file", path)) : null;
-
-	private void HandleLoaded(object sender, RoutedEventArgs e)
-	{
-		ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
-		ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
-
-		Refresh();
-	}
-
-	private void HandleUnloaded(object sender, RoutedEventArgs e)
-		=> ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
-
-	private void HandleThemeChanged(ThemeDefinition theme)
-		=> Dispatcher.BeginInvoke(Refresh);
 }

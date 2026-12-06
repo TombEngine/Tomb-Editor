@@ -1,5 +1,4 @@
 using DarkUI.WPF;
-using DarkUI.WPF.Theming;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -34,8 +33,7 @@ internal sealed class SvgIconImage : Image
 	{
 		SetResourceReference(StyleProperty, "SmallImageIcon");
 
-		Loaded += HandleLoaded;
-		Unloaded += HandleUnloaded;
+		_ = ThemeTokens.WhenChanged(this, Refresh, deferred: true);
 	}
 
 	/// <summary>
@@ -68,19 +66,4 @@ internal sealed class SvgIconImage : Image
 			Source = null;
 		}
 	}
-
-	private void HandleLoaded(object sender, RoutedEventArgs e)
-	{
-		ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
-		ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
-
-		// The palette may have changed while the icon was not in a window.
-		Refresh();
-	}
-
-	private void HandleUnloaded(object sender, RoutedEventArgs e)
-		=> ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
-
-	private void HandleThemeChanged(ThemeDefinition theme)
-		=> Dispatcher.BeginInvoke(Refresh);
 }

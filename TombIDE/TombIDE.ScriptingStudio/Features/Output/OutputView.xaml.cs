@@ -1,9 +1,7 @@
 using DarkUI.WPF;
-using DarkUI.WPF.Theming;
 using ICSharpCode.AvalonEdit;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using System.Collections.Specialized;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -42,8 +40,7 @@ internal sealed partial class OutputView : UserControl
 
 		viewModel.Output.Lines.CollectionChanged += HandleLinesChanged;
 
-		Loaded += HandleLoaded;
-		Unloaded += HandleUnloaded;
+		_ = ThemeTokens.WhenChanged(this, _surface.Refresh, deferred: true);
 	}
 
 	/// <summary>
@@ -59,18 +56,6 @@ internal sealed partial class OutputView : UserControl
 	/// <returns>The line that holds the link, or <see langword="null"/>.</returns>
 	internal OutputLine? GetLinkAt(int lineNumber, int column)
 		=> _surface.GetLinkAt(lineNumber, column);
-
-	private void HandleLoaded(object sender, RoutedEventArgs e)
-	{
-		ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
-		ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
-	}
-
-	private void HandleUnloaded(object sender, RoutedEventArgs e)
-		=> ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
-
-	private void HandleThemeChanged(ThemeDefinition theme)
-		=> Dispatcher.BeginInvoke(_surface.Refresh);
 
 	private void HandleLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
 	{

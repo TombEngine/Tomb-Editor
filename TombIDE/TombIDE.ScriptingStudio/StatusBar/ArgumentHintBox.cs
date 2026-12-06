@@ -1,3 +1,4 @@
+using DarkUI.WPF;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -129,7 +130,7 @@ internal sealed class ArgumentHintBox : Border
 		if (colorize is null || label.Length == 0)
 			return colors;
 
-		Color background = TryFindResource("Color_Surface") is Color found ? found : Colors.Black;
+		Color background = ThemeTokens.Color("Color_Surface", this);
 
 		// The section ([Level]) and the command with its arguments are tokenized apart, as the two parts are never one line of a script.
 		int split = label.StartsWith('[') && label.IndexOf(']') is var close and > 0 ? close + 1 : 0;
