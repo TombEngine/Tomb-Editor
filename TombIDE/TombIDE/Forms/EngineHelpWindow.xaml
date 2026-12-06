@@ -22,71 +22,71 @@
 		</Grid.RowDefinitions>
 
 		<ScrollViewer VerticalScrollBarVisibility="Auto">
-			<controls:SpacedStack Margin="{x:Static darkUI:Defaults.JumboThickness}" Spacing="{x:Static darkUI:Defaults.JumboThicknessWidth}">
-				<controls:SpacedStack Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+			<controls:SpacedStack Margin="{StaticResource Metric_JumboThickness}" Spacing="{StaticResource Metric_JumboThicknessWidth}">
+				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.H1FontSize}"
+						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
 						Text="Tomb Raider 1 (TR1X) / Tomb Raider 2 (TR2X) / Tomb Raider 3 (TR3X)" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.SmallFontSize}" Text="by: Lost Artefacts Team" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.LargeFontSize}" TextWrapping="Wrap">
+					<TextBlock FontSize="{StaticResource Metric_SmallFontSize}" Text="by: Lost Artefacts Team" />
+					<TextBlock FontSize="{StaticResource Metric_LargeFontSize}" TextWrapping="Wrap">
 						These are enhanced engines for Tomb Raider 1, 2 and 3, offering smooth, true 60 FPS gameplay and expanded creative tools.
 						They preserve the original feel while adding flexibility through full game-flow scripting in a simple JSON format,
 						and an injection system that unlocks new features and removes engine limitations.
 					</TextBlock>
 				</controls:SpacedStack>
 
-				<controls:SpacedStack Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.H1FontSize}"
+						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
 						Text="Tomb Raider 2 (TR2Main) / Tomb Raider 3 (tomb3)" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.SmallFontSize}" Text="by: Arsunt (TR2Main) and Troye (tomb3)" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.LargeFontSize}" TextWrapping="Wrap">
+					<TextBlock FontSize="{StaticResource Metric_SmallFontSize}" Text="by: Arsunt (TR2Main) and Troye (tomb3)" />
+					<TextBlock FontSize="{StaticResource Metric_LargeFontSize}" TextWrapping="Wrap">
 						These are the original Tomb Raider 2 and 3 engines with numerous bug fixes and restored features from the console versions.
 						From lighting to UI elements and gameplay details, they bring back lost aspects which are fully customizable by the players.
 						Both engines utilize a game-flow scripting language for simple gameplay tweaks, while keeping the experience authentic.
 					</TextBlock>
 				</controls:SpacedStack>
 
-				<controls:SpacedStack Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.H1FontSize}"
+						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
 						Text="Tomb Raider 4 (Original TRLE)" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.SmallFontSize}" Text="by: Core Design" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.LargeFontSize}" TextWrapping="Wrap">
+					<TextBlock FontSize="{StaticResource Metric_SmallFontSize}" Text="by: Core Design" />
+					<TextBlock FontSize="{StaticResource Metric_LargeFontSize}" TextWrapping="Wrap">
 						This is the original, unmodified Tomb Raider 4 engine, exactly as it was released with the original TRLE editor.
 						Perfect for creators seeking to build custom levels within the classic, traditional framework.
 					</TextBlock>
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+						FontSize="{StaticResource Metric_SmallFontSize}"
 						Foreground="{DynamicResource Brush_Text_Warning}"
 						TextWrapping="Wrap">
 						Warning: This engine has never received any updates since its original release. It may not function correctly on modern systems.
 					</TextBlock>
 				</controls:SpacedStack>
 
-				<controls:SpacedStack Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.H1FontSize}"
+						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
 						Text="Tomb Raider Next-Generation" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.SmallFontSize}" Text="by: Paolone" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.LargeFontSize}" TextWrapping="Wrap">
+					<TextBlock FontSize="{StaticResource Metric_SmallFontSize}" Text="by: Paolone" />
+					<TextBlock FontSize="{StaticResource Metric_LargeFontSize}" TextWrapping="Wrap">
 						This enhanced Tomb Raider 4 engine, featuring the Next-Generation addon, expands creative possibilities
 						with advanced scripting tools and a plugin system. It gives level builders greater control over gameplay mechanics,
 						allowing for complex interactions, custom events, and deeper game logic customization.
 					</TextBlock>
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+						FontSize="{StaticResource Metric_SmallFontSize}"
 						Foreground="{DynamicResource Brush_Text_Highlight}"
 						TextWrapping="Wrap">
 						Note: Some anti-virus software, including Windows Defender, may flag this engine as a false positive.
 						To prevent this, add the project directory to your anti-virus exceptions list.
 					</TextBlock>
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+						FontSize="{StaticResource Metric_SmallFontSize}"
 						Foreground="{DynamicResource Brush_Text_Warning}"
 						TextWrapping="Wrap">
 						Warning: This engine is known to not function correctly on modern systems.
@@ -106,19 +106,19 @@
 					</TextBlock>
 				</controls:SpacedStack>-->
 
-				<controls:SpacedStack Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.H1FontSize}"
+						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
 						Text="Tomb Engine" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.SmallFontSize}" Text="by: The Tomb Engine Team" />
-					<TextBlock FontSize="{x:Static darkUI:Defaults.LargeFontSize}" TextWrapping="Wrap">
+					<TextBlock FontSize="{StaticResource Metric_SmallFontSize}" Text="by: The Tomb Engine Team" />
+					<TextBlock FontSize="{StaticResource Metric_LargeFontSize}" TextWrapping="Wrap">
 						Tomb Engine is a powerful and flexible engine with modern enhancements, including 60 FPS rendering, SSAO, dynamic shadows, and more.
 						Built for both experienced developers and newcomers, it offers advanced features while remaining easy to use.
 						With Lua programming support and an intuitive node system, it allows for deep customization and creativity.
 					</TextBlock>
 					<TextBlock
-						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+						FontSize="{StaticResource Metric_SmallFontSize}"
 						Foreground="{DynamicResource Brush_Text_Highlight}"
 						TextWrapping="Wrap">
 						Note: This engine is actively being developed, and changes to the scripting API may occur.
@@ -127,7 +127,7 @@
 			</controls:SpacedStack>
 		</ScrollViewer>
 
-		<controls:DialogFooter Grid.Row="1" Margin="{x:Static darkUI:Defaults.LargeThickness}">
+		<controls:DialogFooter Grid.Row="1" Margin="{StaticResource Metric_LargeThickness}">
 			<Button Click="Button_Click" Content="OK" />
 		</controls:DialogFooter>
 	</Grid>
