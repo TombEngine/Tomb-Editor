@@ -1,3 +1,4 @@
+using DarkUI.WPF.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.Core.Tests.Shell;
@@ -79,7 +80,7 @@ public class LevelManagerViewTests
 			page.List.SearchText = "moss";
 
 			Assert.AreEqual("TombIDE.Shell.LevelManager.Hint.Filtered", ById<TextBlock>(view, "LevelListHint").Text);
-			Assert.AreEqual("TombIDE.Shell.LevelManager.SearchCount(1|3)", ById<TextBlock>(view, "LevelSearchCount").Text);
+			Assert.AreEqual("TombIDE.Shell.LevelManager.SearchCount(1|3)", ById<SearchBox>(view, "LevelSearch").StatusText);
 		});
 	}
 

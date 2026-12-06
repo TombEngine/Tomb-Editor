@@ -250,11 +250,13 @@
                     Content="{Binding Labels.ProjectScope}"
                     IsChecked="{Binding IsProjectScope, Mode=TwoWay}" />
             </StackPanel>
-            <TextBox
+            <controls:SearchBox
                 x:Name="SearchBox"
+                ClearButtonToolTip="{Binding Labels.ClearSearch}"
+                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                 AutomationProperties.Name="{Binding Labels.SearchHint}"
                 ToolTip="{Binding Labels.SearchHint}"
-                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                Watermark="{Binding Labels.SearchHint}" />
         </DockPanel>
 
         <!--  The pages  -->

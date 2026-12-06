@@ -3,7 +3,7 @@
 	x:ClassModifier="internal"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
 
 	<!-- The File Explorer: the toolbar of catalog commands (T29), the filter box, and the tree list of the script folder. The toolbar and the tree view are added by the code behind (they are made from the surface and the controller). -->
@@ -16,12 +16,13 @@
 
 		<ContentPresenter Grid.Row="0" x:Name="Toolbar" />
 
-		<TextBox
+		<darkUI:SearchBox
 			Grid.Row="1"
 			x:Name="Filter"
 			Margin="4,2,4,4"
 			ToolTip="{tombLib:Localize ~TombIDE.Explorer.FilterTip}"
-			darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.Explorer.FilterTip}"
+			Watermark="{tombLib:Localize ~TombIDE.Explorer.FilterTip}"
+			ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
 			TextChanged="HandleFilterChanged" />
 
 		<ContentPresenter Grid.Row="2" x:Name="Tree" />

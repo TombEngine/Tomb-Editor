@@ -4,6 +4,8 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:darkExt="clr-namespace:DarkUI.WPF.Extensions;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
 	<!--
@@ -36,34 +38,23 @@
 				<ColumnDefinition Width="Auto" />
 			</Grid.ColumnDefinitions>
 
-			<Grid Grid.Column="0">
-				<TextBox x:Name="Search" workbench:PaneFocus.IsTarget="True" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SearchLabel}">
-					<TextBox.InputBindings>
-						<KeyBinding Key="Down" Command="{Binding SelectNextRowCommand}" />
-						<KeyBinding Key="Up" Command="{Binding SelectPreviousRowCommand}" />
-						<KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
-						<KeyBinding Key="Return" Command="{Binding OpenDescriptionCommand}" />
-					</TextBox.InputBindings>
-				</TextBox>
-
-				<TextBlock
-					Text="{Binding SearchLabel}"
-					Margin="6,0,0,0"
-					VerticalAlignment="Center"
-					Opacity="0.55"
-					IsHitTestVisible="False">
-					<TextBlock.Style>
-						<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-							<Setter Property="Visibility" Value="Collapsed" />
-							<Style.Triggers>
-								<DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
-									<Setter Property="Visibility" Value="Visible" />
-								</DataTrigger>
-							</Style.Triggers>
-						</Style>
-					</TextBlock.Style>
-				</TextBlock>
-			</Grid>
+			<!-- The Escape key goes to the view model, which clears the search at once instead of after the pause of the typing. -->
+			<darkUI:SearchBox
+				Grid.Column="0"
+				x:Name="Search"
+				workbench:PaneFocus.IsTarget="True"
+				ClearsOnEscape="False"
+				Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+				Watermark="{Binding SearchLabel}"
+				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
+				AutomationProperties.Name="{Binding SearchLabel}">
+				<darkUI:SearchBox.InputBindings>
+					<KeyBinding Key="Down" Command="{Binding SelectNextRowCommand}" />
+					<KeyBinding Key="Up" Command="{Binding SelectPreviousRowCommand}" />
+					<KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
+					<KeyBinding Key="Return" Command="{Binding OpenDescriptionCommand}" />
+				</darkUI:SearchBox.InputBindings>
+			</darkUI:SearchBox>
 
 			<!-- Segoe MDL2 Assets glyphs: the document and the table. -->
 			<ToggleButton

@@ -20,6 +20,9 @@ public sealed record OptionsLabels
     /// <summary>Gets the hint of the search box.</summary>
     public string SearchHint { get; init; } = "Search the settings";
 
+    /// <summary>Gets the tooltip of the clear button of the search box.</summary>
+    public string ClearSearch { get; init; } = "Clear";
+
     /// <summary>Gets the text that the page shows when the search finds nothing.</summary>
     public string NoResults { get; init; } = "No setting matches the search.";
 

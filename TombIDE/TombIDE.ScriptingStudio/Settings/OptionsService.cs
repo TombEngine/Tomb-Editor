@@ -167,6 +167,7 @@ internal sealed class OptionsService(
 		{
 			Title = localization["~TombIDE.Options.Title"],
 			SearchHint = localization["~TombIDE.Options.SearchHint"],
+			ClearSearch = localization["~TombIDE.Search.Clear"],
 			NoResults = localization["~TombIDE.Options.NoResults"],
 			UserScope = localization["~TombIDE.Options.UserScope"],
 			ProjectScope = localization["~TombIDE.Options.ProjectScope"],

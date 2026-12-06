@@ -3,7 +3,7 @@
 	x:ClassModifier="internal"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:results="clr-namespace:TombIDE.ScriptingStudio.Features.Results"
@@ -36,15 +36,48 @@
 				<ColumnDefinition Width="Auto" />
 			</Grid.ColumnDefinitions>
 
-			<TextBox
+			<!-- The three toggles of the find bar sit inside the find box, as in the Search view of VS Code; the switch for the details is outside it. -->
+			<darkUI:SearchBox
 				x:Name="FindBox"
 				workbench:PaneFocus.IsTarget="True"
 				Grid.Column="0"
 				Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
-				darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"
+				Watermark="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"
+				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
 				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.FindTip}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"
-				KeyDown="HandleFindKeyDown" />
+				KeyDown="HandleFindKeyDown">
+				<darkUI:SearchBox.InlineContent>
+					<StackPanel Orientation="Horizontal">
+						<ToggleButton
+							Style="{DynamicResource ToggleButtonFlat}"
+							Padding="1"
+							IsChecked="{Binding MatchCase}"
+							ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.MatchCase}"
+							AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.MatchCase}">
+							<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchCaseIconGeometry}}" />
+						</ToggleButton>
+						<ToggleButton
+							Style="{DynamicResource ToggleButtonFlat}"
+							Margin="2,0,0,0"
+							Padding="1"
+							IsChecked="{Binding MatchWholeWord}"
+							ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.MatchWholeWord}"
+							AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.MatchWholeWord}">
+							<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchWholeWordIconGeometry}}" />
+						</ToggleButton>
+						<ToggleButton
+							Style="{DynamicResource ToggleButtonFlat}"
+							Margin="2,0,0,0"
+							Padding="1"
+							IsChecked="{Binding UseRegex}"
+							ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.UseRegex}"
+							AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.UseRegex}">
+							<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarUseRegexIconGeometry}}" />
+						</ToggleButton>
+					</StackPanel>
+				</darkUI:SearchBox.InlineContent>
+			</darkUI:SearchBox>
 			<ToggleButton
 				Grid.Column="1"
 				Style="{DynamicResource ToggleButtonFlat}"

@@ -1060,6 +1060,9 @@
 		"GroupName": "{0}, {1} results",
 		"MatchName": "{0}, line {1}: {2}"
 	},
+	"Search": {
+		"Clear": "Clear"
+	},
 	"Output": {
 		"AutoScroll": "Follow the end",
 		"Clear": "Clear",

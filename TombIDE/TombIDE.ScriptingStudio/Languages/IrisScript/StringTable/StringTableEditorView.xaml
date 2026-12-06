@@ -3,7 +3,7 @@
 	x:ClassModifier="internal"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
@@ -157,10 +157,11 @@
 							</StackPanel>
 						</Button>
 					</StackPanel>
-					<TextBox
+					<darkUI:SearchBox
 						x:Name="FilterBox"
 						Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
-						darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}"
+						Watermark="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}"
+						ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
 						ToolTip="{tombLib:Localize ~TombIDE.StringTable.FilterTip}"
 						AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}">
 						<TextBox.InputBindings>
