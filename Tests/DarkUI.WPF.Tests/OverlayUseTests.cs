@@ -33,7 +33,8 @@ public class OverlayUseTests
         "DarkUI/DarkUI.WPF/Dictionaries/DarkColors.xaml",
         "DarkUI/DarkUI.WPF/Dictionaries/BlackColors.xaml",
         "DarkUI/DarkUI.WPF/Dictionaries/LightColors.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ClassicColors.xaml"
+        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ClassicColors.xaml",
+        "DarkUI/DarkUI.WPF/Dictionaries/DesignTime.xaml"
     ];
 
     private static readonly Regex s_overlayReference = new(
