@@ -120,7 +120,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_ToolTip_Background` | surface | root | `editorHoverWidget.background` | `@Color_Popup_Background` | #313335 | #F8F8F8 | #141414 | #7C7C7C | 1 |
 | `Color_Selection` | surface | `Color_Surface` | `list.activeSelectionBackground` | `@Color_Surface` | #4B6EAF | #E8E8E8 | #1E3A5F | #000000 | 11 |
 | `Color_Selection_Inactive` | surface | `Color_Surface` | `list.inactiveSelectionBackground` | `@Color_Surface` | #5C5C5C | #E4E6F1 | #222222 | #888888 | 7 |
-| `Color_Control_Background` | surface | `Color_Surface` | `dropdown.background` | `mix(@Color_Surface, @Color_Text, 0.08)` | #45494A | #FFFFFF | #161616 | #989898 | 3 |
+| `Color_Control_Background` | surface | `Color_Surface` | `dropdown.background` | `mix(@Color_Surface, @Color_Text, 0.08)` | #45494A | #FFFFFF | #161616 | #989898 | 4 |
 | `Color_Control_Background_Disabled` | surface | `Color_Surface` | - | dark: `mix(@Color_Control_Background, @Color_Text, 0.1)`; light: `mix(@Color_Control_Background, @Color_Surface, 0.8)`; hcDark: `@Color_Control_Background`; hcLight: `@Color_Control_Background` | #525252 | #F9F9F9 | #292929 | #888888 | 13 |
 
 ### Semantic borders, focus and accent
@@ -594,7 +594,7 @@ aliases cover them unchanged. The overlay pairs among them move in R8, with thes
 <!-- generated:legacy -->
 | Legacy token | Rule (user themes) | Dark | Light | Black | Classic | Differs from its base on | Reader files |
 |---|---|---|---|---|---|---|---|
-| `Legacy_Color_Background_Control` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | Classic | 2 |
+| `Legacy_Color_Background_Control` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | Classic | 1 |
 | `Legacy_Color_Border_Low` | `@Color_Border_Subtle` | #313335 | #F8F8F8 | #0D0D0D | #888888 | Light | 0 |
 | `Legacy_Overlay_Hover_Opaque` | `withOpacity(@Color_Overlay_Hover, 1)` | #FFFFFF | #3B3B3B | #D6D6D6 | #FFFFFF | Dark, Light, Black, Classic | 0 |
 | `Legacy_Overlay_Pressed_Opaque` | `withOpacity(@Color_Overlay_Pressed, 1)` | #000000 | #000000 | #000000 | #000000 | Dark, Light, Black, Classic | 0 |
@@ -602,7 +602,7 @@ aliases cover them unchanged. The overlay pairs among them move in R8, with thes
 
 Notes:
 
-- `Legacy_Color_Background_Control`: Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover). Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml`.
+- `Legacy_Color_Background_Control`: Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover). Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`.
 - `Legacy_Color_Border_Low`: Color_Border_Low is #B2B2B2 on Light, while Brush_Border_Low reads Color_Background_Low (#DEDEDE). Read by Dock_HeaderDark and the brightness code. No reader.
 - `Legacy_Overlay_Hover_Opaque`: The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. No reader.
 - `Legacy_Overlay_Pressed_Opaque`: The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader. No reader.

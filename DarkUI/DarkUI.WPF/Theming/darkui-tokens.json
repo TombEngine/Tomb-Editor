@@ -374,7 +374,8 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
-        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml"
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Face of a clickable control. From Brush_Background_ClickableControl, which reads Color_Background on Classic (#989898), not Color_Background_Control (White). dropdown.background is the semantic control face; buttons override it through Color_Button_Background."
     },
@@ -2513,8 +2514,7 @@
       ],
       "notes": "Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover).",
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
       ]
     },
     {
