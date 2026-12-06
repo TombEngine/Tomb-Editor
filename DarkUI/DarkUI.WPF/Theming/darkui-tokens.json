@@ -97,6 +97,7 @@
         "TombIDE/TombIDE.Wpf/Views/ShellWindow.xaml",
         "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml",
         "TombLib/TombLib.WPF/Controls/Rendering/RenderingPanel.Errors.cs",
+        "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
@@ -159,7 +160,6 @@
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml",
         "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
-        "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
         "TombLib/TombLib.WPF/WPFInitializer.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
@@ -208,6 +208,7 @@
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/SidebarView.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml",
@@ -233,6 +234,7 @@
         "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
+        "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml"
       ],
@@ -518,7 +520,7 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/ScrollViewer.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
-        "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
+        "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "WadTool/Controls/BezierCurveEditor.cs"
       ],
       "notes": "High-contrast border (radio ring, dock compass ring). DarkUI-only. From Color_Border_High; the Classic reads are its bevel highlight today and move to Color_Edge_Highlight in R6."
@@ -557,8 +559,7 @@
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
         "TombLib/TombLib.WPF/Features/ColorPicker/ColorPickerWindow.xaml",
-        "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml",
-        "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml"
+        "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml"
       ],
       "notes": "Low-contrast separator. DarkUI-only. From Brush_Border_Low, which reads Color_Background_Low on Light (#DEDEDE), not Color_Border_Low (#B2B2B2); the colour key keeps the Light quirk through Legacy_Color_Border_Low."
     },
@@ -597,6 +598,7 @@
         "TombIDE/TombIDE.Wpf/Views/GameSplashSectionView.xaml.cs",
         "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
@@ -706,6 +708,7 @@
         "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml",
         "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
         "TombLib/TombLib.WPF/Controls/Rendering/RenderingPanel.Errors.cs",
+        "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/CustomControls/TriggerParameterView.xaml",
         "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
@@ -786,6 +789,7 @@
         "TombIDE/TombIDE.Wpf/Views/SubPageHeadingView.xaml",
         "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml",
         "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
+        "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Controls/BezierCurveEditor.cs"
       ],
@@ -818,6 +822,8 @@
         "TombIDE/TombIDE.Wpf/Views/ShortcutsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/StatusBarView.xaml",
         "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
+        "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
+        "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
@@ -848,6 +854,7 @@
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
         "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml",
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
+        "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Keeps its old name; read by the hosts and the bridge only."
@@ -872,6 +879,8 @@
         "TombIDE/TombIDE.ScriptingStudio/Settings/KeyboardOptionsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
+        "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
+        "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
@@ -911,7 +920,8 @@
         "Classic": "#333333"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml"
       ],
       "notes": "ButtonLink text. Its built-in values are Color_Highlight's (ButtonLink reads Brush_FocusHighlight today), which differ from the bridge's link colour (Color_Text_Info)."
     },
