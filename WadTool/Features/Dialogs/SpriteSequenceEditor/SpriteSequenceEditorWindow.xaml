@@ -16,34 +16,6 @@
 	WindowWidth="940"
 	WindowHeight="640">
 
-	<UserControl.Resources>
-		<!--  Classic alpha-checker background, same pattern as TombLib.WPF's TextureMapBase  -->
-		<DrawingBrush
-			x:Key="CheckerboardBrush"
-			Stretch="None"
-			TileMode="Tile"
-			Viewport="0,0,16,16"
-			ViewportUnits="Absolute">
-			<DrawingBrush.Drawing>
-				<DrawingGroup>
-					<GeometryDrawing Brush="#FF666666">
-						<GeometryDrawing.Geometry>
-							<RectangleGeometry Rect="0,0,16,16" />
-						</GeometryDrawing.Geometry>
-					</GeometryDrawing>
-					<GeometryDrawing Brush="#FF999999">
-						<GeometryDrawing.Geometry>
-							<GeometryGroup>
-								<RectangleGeometry Rect="0,0,8,8" />
-								<RectangleGeometry Rect="8,8,8,8" />
-							</GeometryGroup>
-						</GeometryDrawing.Geometry>
-					</GeometryDrawing>
-				</DrawingGroup>
-			</DrawingBrush.Drawing>
-		</DrawingBrush>
-	</UserControl.Resources>
-
 	<DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
 
 		<!--  OK / Cancel  -->
@@ -74,7 +46,7 @@
 			<Border
 				Grid.Column="0"
 				Padding="3"
-				Background="{StaticResource CheckerboardBrush}"
+				Background="{StaticResource Pattern_Checkerboard}"
 				BorderBrush="{DynamicResource Brush_Border}"
 				BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
 				<Image Source="{Binding SelectedSprite.Image}" Stretch="Uniform" />
@@ -256,7 +228,7 @@
 										<Border
 											Width="48"
 											Height="48"
-											Background="{StaticResource CheckerboardBrush}">
+											Background="{StaticResource Pattern_Checkerboard}">
 											<Image Source="{Binding Image}" Stretch="Uniform" />
 										</Border>
 									</DataTemplate>

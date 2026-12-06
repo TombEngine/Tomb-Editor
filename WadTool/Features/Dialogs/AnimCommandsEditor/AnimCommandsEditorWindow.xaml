@@ -62,6 +62,7 @@
 					</DockPanel.Margin>
 					<controls:SpacedStack DockPanel.Dock="Top" Orientation="Vertical" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -70,6 +71,7 @@
 						<Image Width="16" Height="16" Source="{tomb:Icon General/plus_math}" />
 					</Button>
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -78,6 +80,7 @@
 						<Image Width="16" Height="16" Source="{tomb:Icon General/copy}" />
 					</Button>
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -86,6 +89,7 @@
 						<Image Width="16" Height="16" Source="{tomb:Icon Misc/copy-to-all}" />
 					</Button>
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -96,6 +100,7 @@
 					</controls:SpacedStack>
 					<controls:SpacedStack DockPanel.Dock="Bottom" Orientation="Vertical" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"
@@ -104,6 +109,7 @@
 						<Image Width="16" Height="16" Source="{tomb:Icon General/ArrowUp}" />
 					</Button>
 					<Button
+						Style="{StaticResource ButtonWithIconOnly}"
 						Width="26"
 						Height="22"
 						Padding="0"

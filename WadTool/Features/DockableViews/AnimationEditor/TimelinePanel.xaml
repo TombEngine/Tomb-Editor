@@ -52,7 +52,7 @@
                     </Button>
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoNextCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Forward1Frame}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/FrameForward}" /></Button>
                     <Button Style="{StaticResource TransportBtn}" Command="{Binding GotoEndCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.GoToEnd}"><Image Style="{StaticResource TransportImg}" Source="{tomb:Icon Actions/Transport/End}" /></Button>
-                    <Border Style="{StaticResource TbSep}" />
+                    <Separator Style="{StaticResource TbSep}" />
                     <ToggleButton Style="{StaticResource TransportToggle}" IsChecked="{Binding ChainPlayback, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ChainPlayback}">
                         <Image>
                             <Image.Style>

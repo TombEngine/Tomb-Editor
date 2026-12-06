@@ -1,5 +1,7 @@
 #nullable enable
 
+using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using System;
 using System.Numerics;
 using System.Windows;
@@ -38,6 +40,15 @@ public class BezierCurveEditor : FrameworkElement
     public BezierCurveEditor()
     {
         IsEnabledChanged += (_, _) => InvalidateVisual();
+
+        // The static theme event holds its subscribers, so the editor listens only while it is in a window.
+        Loaded += (_, _) =>
+        {
+            ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+            ThemeManager.ThemeDefinitionChanged += OnThemeDefinitionChanged;
+        };
+
+        Unloaded += (_, _) => ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
     }
 
     /// <summary>Redraws after the curve was mutated externally (e.g. a preset was applied).</summary>
@@ -91,6 +102,9 @@ public class BezierCurveEditor : FrameworkElement
         return -1;
     }
 
+    private void OnThemeDefinitionChanged(ThemeDefinition definition)
+        => InvalidateVisual();
+
     private Color GetColor(string resourceKey, Color fallback)
         => TryFindResource(resourceKey) is Color color ? color : fallback;
 
@@ -102,10 +116,10 @@ public class BezierCurveEditor : FrameworkElement
         if (w <= 0 || h <= 0)
             return;
 
-        Color background = GetColor("Color_Background", Color.FromRgb(0x3C, 0x3F, 0x41));
+        Color background = GetColor("Color_Surface", Color.FromRgb(0x3C, 0x3F, 0x41));
         Color lightBorder = GetColor("Color_Border", Color.FromRgb(0x51, 0x51, 0x51));
-        Color disabled = GetColor("Color_Background_Disabled", Color.FromRgb(0x52, 0x52, 0x52));
-        Color curveColor = IsEnabled ? GetColor("Color_Border_High", Color.FromRgb(0xB2, 0xB2, 0xB2)) : disabled;
+        Color disabled = GetColor("Color_Control_Background_Disabled", Color.FromRgb(0x52, 0x52, 0x52));
+        Color curveColor = IsEnabled ? GetColor("Color_Border_Strong", Color.FromRgb(0xB2, 0xB2, 0xB2)) : disabled;
         Color handleLine = IsEnabled ? GetColor("Color_Text_Muted", Color.FromRgb(0x7A, 0x80, 0x84)) : disabled;
 
         var backgroundBrush = new SolidColorBrush(background);

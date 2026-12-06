@@ -55,18 +55,6 @@
       "reason": "Deleted with FlatControls in slice I8; the flat styles of DarkUI.WPF replace it."
     },
     {
-      "file": "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
-      "target": "GroupBox",
-      "count": 1,
-      "reason": "Replaced by SectionGroupBoxFlat in slice W2a."
-    },
-    {
-      "file": "WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml",
-      "target": "GroupBox",
-      "count": 1,
-      "reason": "Replaced by SectionGroupBoxFlat in slice W2b."
-    },
-    {
       "file": "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",
       "target": "ToggleButton",
       "count": 1,

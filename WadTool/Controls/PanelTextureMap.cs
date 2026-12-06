@@ -49,7 +49,8 @@ public class PanelTextureMap : TextureMapBase
             Trimming = TextTrimming.CharacterEllipsis
         };
         var origin = new Point(6.0, Math.Max(0.0, ActualHeight - text.Height - 6.0));
-        drawingContext.DrawRectangle(Brushes.DarkRed, null, new Rect(0.0, origin.Y - 6.0, ActualWidth, text.Height + 12.0));
+        var background = TryFindResource("Brush_Status_Error_Background") as Brush ?? Brushes.DarkRed;
+        drawingContext.DrawRectangle(background, null,new Rect(0.0, origin.Y - 6.0, ActualWidth, text.Height + 12.0));
         drawingContext.DrawText(text, origin);
     }
 }

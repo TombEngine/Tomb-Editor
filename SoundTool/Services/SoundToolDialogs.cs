@@ -71,7 +71,7 @@ public sealed class SoundToolDialogs : ISoundToolDialogs
         configuration.SoundTool_AllowMultipleInstances = viewModel.AllowMultipleInstances;
         configuration.UI_FormColor_Brightness = viewModel.Brightness;
         Colors.Brightness = viewModel.Brightness / 100.0f;
-        ThemeManager.Apply(Defaults.CurrentTheme);
+        ThemeManager.Reapply();
         configuration.SaveTry();
     }
 

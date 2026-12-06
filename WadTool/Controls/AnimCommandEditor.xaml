@@ -11,7 +11,7 @@
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
-		<Style x:Key="FieldLabel" TargetType="TextBlock">
+		<Style x:Key="FieldLabel" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
 			<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 			<Setter Property="Margin" Value="0,0,0,3" />
 		</Style>

@@ -19,7 +19,7 @@
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <Style x:Key="Lbl" TargetType="TextBlock">
+        <Style x:Key="Lbl" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
         </Style>
@@ -37,10 +37,8 @@
             <Setter Property="Width" Value="16" />
             <Setter Property="Height" Value="16" />
         </Style>
-        <Style x:Key="TbSep" TargetType="Border">
-            <Setter Property="Width" Value="1" />
+        <Style x:Key="TbSep" BasedOn="{StaticResource {x:Type Separator}}" TargetType="Separator">
             <Setter Property="Margin" Value="3,2" />
-            <Setter Property="Background" Value="{DynamicResource Brush_Border}" />
         </Style>
         <Style x:Key="Nud" BasedOn="{StaticResource {x:Type controls:NumericUpDown}}" TargetType="controls:NumericUpDown">
             <Setter Property="Width" Value="70" />
@@ -90,7 +88,7 @@
             <DockPanel.Margin>
                 <Thickness Right="{x:Static darkUI:Defaults.MediumThicknessWidth}" Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
             </DockPanel.Margin>
-            <Border Margin="0,0,0,4" Padding="4,2" Background="{DynamicResource Brush_Background_Alternative}" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></Border>
+            <controls:SectionHeader Margin="0,0,0,4" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></controls:SectionHeader>
             <controls:SpacedGrid
                 DockPanel.Dock="Top"
                 ColumnSpacing="4">
@@ -132,22 +130,22 @@
             <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
                 <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" IsEnabled="{Binding UndoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.UndoCtrlZ}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding RedoCommand}" IsEnabled="{Binding RedoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RedoCtrlY}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/redo}" /></Button>
-                <Border Style="{StaticResource TbSep}" />
+                <Separator Style="{StaticResource TbSep}" />
                 <Button Style="{StaticResource TbBtn}" Command="{Binding ImportMeshCommand}" IsEnabled="{Binding MeshIoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ImportMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Import}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding ExportMeshCommand}" IsEnabled="{Binding MeshIoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ExportMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Export}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding RenameCommand}" IsEnabled="{Binding MeshIoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RenameMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/edit}" /></Button>
-                <Border Style="{StaticResource TbSep}" />
+                <Separator Style="{StaticResource TbSep}" />
                 <Button Style="{StaticResource TbBtn}" Command="{Binding ResetCameraCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ResetCamera}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/target}" /></Button>
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding DrawAxis, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.DrawGridAndAxis}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/axis}" /></ToggleButton>
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Wireframe, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.DrawInWireframeMode}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Misc/wireframe}" /></ToggleButton>
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding AlphaTest, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ToggleTransparency}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/AlphaTest}" /></ToggleButton>
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Bilinear, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ToggleBilinearFilter}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/blur}" /></ToggleButton>
-                <Border Style="{StaticResource TbSep}" />
+                <Separator Style="{StaticResource TbSep}" />
                 <Button Style="{StaticResource TbBtn}" Command="{Binding FindTextureCommand}" Visibility="{Binding TreeMode, Converter={StaticResource BoolToVis}}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshBySelected}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/search-texture}" /></Button>
-                <Border Style="{StaticResource TbSep}" Visibility="{Binding TreeMode, Converter={StaticResource BoolToVis}}" />
+                <Separator Style="{StaticResource TbSep}" Visibility="{Binding TreeMode, Converter={StaticResource BoolToVis}}" />
                 <Button Style="{StaticResource TbBtn}" Command="{Binding RotateTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RotateCurrentTexture}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Rotate}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding MirrorTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.MirrorCurrentTextureShift}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Mirror}" /></Button>
-                <Border Style="{StaticResource TbSep}" />
+                <Separator Style="{StaticResource TbSep}" />
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.HideMeshIfSkinnedMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Misc/hide_mesh}" /></ToggleButton>
             </controls:SpacedStack>
         </Border>
@@ -169,7 +167,7 @@
 
             <!--  Editing tools: grids with star columns reproduce the anchoring of the previous form  -->
             <StackPanel DockPanel.Dock="Bottom" IsEnabled="{Binding EditingEnabled}">
-                <Border Padding="4,2" Background="{DynamicResource Brush_Background_Alternative}" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.EditingTools}" /></Border>
+                <controls:SectionHeader DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.EditingTools}" /></controls:SectionHeader>
                 <Grid Margin="0,4,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -250,7 +248,8 @@
                     <Button Grid.Row="0" Grid.Column="2" Margin="0,0,4,0" Command="{Binding RecalcNormalsCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Weighted}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.WeightedNormalsRecalculationGivesBetter}" />
                     <Button Grid.Row="0" Grid.Column="3" Command="{Binding RecalcNormalsAvgCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Averaged}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.AveragedNormalsRecalculationIsMore}" />
                     <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,4,6,0" Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.VertexShadeColor}" />
-                    <Button Grid.Row="1" Grid.Column="2" Margin="0,4,4,0" Background="{Binding VertexColorBrush}" Command="{Binding PickColorCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.VertexShadeColorToApply}" />
+                    <!--  The swatch paints itself when its colour changes, so the Background binding paints the white that the editor starts with  -->
+                    <controls:ColorPickerButton Grid.Row="1" Grid.Column="2" Margin="0,4,4,0" Background="{Binding VertexColorBrush}" Command="{Binding PickColorCommand}" SelectedColor="{Binding VertexColorBrush.(SolidColorBrush.Color), Mode=OneWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.VertexShadeColorToApply}" />
                     <Button Grid.Row="1" Grid.Column="3" Margin="0,4,0,0" Command="{Binding ApplyShadesToAllCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.ApplyToAll}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ApplySpecifiedVertexShadeTo}" />
                 </Grid>
 
@@ -333,7 +332,7 @@
                 </Grid>
             </StackPanel>
 
-            <Border Padding="4,2" Background="{DynamicResource Brush_Background_Alternative}" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Texturing}" /></Border>
+            <controls:SectionHeader DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Texturing}" /></controls:SectionHeader>
             <DockPanel Margin="0,4,0,0" DockPanel.Dock="Top" IsEnabled="{Binding EditingEnabled}">
                 <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
                             <Button Style="{StaticResource TbBtn}" Width="38" Click="OpenButtonMenu" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.AddTexture}">
