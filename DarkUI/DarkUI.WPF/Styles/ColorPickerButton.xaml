@@ -17,7 +17,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Input_Border}" />
 
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
@@ -52,7 +52,7 @@
 						</Trigger>
 
 						<Trigger Property="IsFocused" Value="True">
-							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
 
 						<MultiTrigger>
@@ -61,11 +61,11 @@
 								<Condition Property="IsPressed" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Input_Border}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>

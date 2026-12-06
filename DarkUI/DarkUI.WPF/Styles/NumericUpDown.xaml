@@ -15,9 +15,9 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Control_Background}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Input_Border}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Input_Text}" />
 
 		<!--  Template  -->
 		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
@@ -47,13 +47,13 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
 							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
 						<Trigger Property="IsFocused" Value="True">
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
@@ -91,8 +91,8 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Input_Border}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Input_Text}" />
 
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />

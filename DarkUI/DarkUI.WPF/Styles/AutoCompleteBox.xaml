@@ -24,7 +24,7 @@
 							Placement="Bottom"
 							StaysOpen="False">
 							<Border
-								Background="{DynamicResource Brush_Background}"
+								Background="{DynamicResource Brush_Popup_Background}"
 								BorderBrush="{TemplateBinding BorderBrush}"
 								BorderThickness="{TemplateBinding BorderThickness}">
 								<ListBox x:Name="PART_SuggestionBox" ItemsSource="{TemplateBinding ItemsSource}">
