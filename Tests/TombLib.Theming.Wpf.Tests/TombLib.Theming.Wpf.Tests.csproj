@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of TombLib.Theming.Wpf (R9 plan, section 8): the catalog and its file loader, the watcher, the selection and, later, the theme
+       service, the runtime switch and the dependency guard. WPF for the resources, WinForms for the ElementHost of the runtime switch test. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="3.2.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.5.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="2.2.10" />
+    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombLib\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+  </ItemGroup>
+
+  <!-- The view tests give their own application the DarkUI.WPF templates, metrics and palette through one helper. -->
+  <ItemGroup>
+    <Compile Include="../Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
+    <Compile Include="../Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="System.IO" />
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>
