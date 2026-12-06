@@ -11,15 +11,15 @@
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.Sprite"
     d:DataContext="{d:DesignInstance Type=vm:SpriteWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="350"
     WindowHeight="370"
     darkUI:WindowOptions.ShowMinMaxButtons="False">
 
     <controls:SpacedGrid
-        Margin="{x:Static darkUI:Defaults.MediumThickness}"
-        RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -35,7 +35,7 @@
         <Border
             Grid.Row="1"
             BorderBrush="{DynamicResource Brush_Border}"
-            BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+            BorderThickness="{StaticResource Metric_BorderThickness}">
             <Border Background="{Binding PreviewBackground}" Padding="10">
                 <Image Source="{Binding PreviewImage}" Stretch="Uniform" />
             </Border>
@@ -45,7 +45,7 @@
             Grid.Row="2"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button
                 Width="80"
                 Command="{Binding ConfirmCommand}"
