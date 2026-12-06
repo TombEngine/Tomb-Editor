@@ -6,13 +6,12 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.MeshEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:wadControls="clr-namespace:WadTool.Controls"
     d:DataContext="{d:DesignInstance Type=local:MeshEditorWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="1017"
     WindowHeight="646">
@@ -46,12 +45,12 @@
         </Style>
     </UserControl.Resources>
 
-    <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
         <!--  Footer: status + OK/Cancel  -->
         <Grid DockPanel.Dock="Bottom">
             <Grid.Margin>
-                <Thickness Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+                <Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
             </Grid.Margin>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -65,7 +64,7 @@
             <controls:SpacedStack
                 Grid.Column="1"
                 Orientation="Horizontal"
-                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.OK}" />
                 <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Cancel}" Visibility="{Binding CancelVisible, Converter={StaticResource BoolToVis}}" />
             </controls:SpacedStack>
@@ -86,7 +85,7 @@
             LastChildFill="True"
             Visibility="{Binding TreeMode, Converter={StaticResource BoolToVis}}">
             <DockPanel.Margin>
-                <Thickness Right="{x:Static darkUI:Defaults.MediumThicknessWidth}" Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+                <Thickness Right="{StaticResource Metric_MediumThicknessWidth}" Top="{StaticResource Metric_SmallThicknessWidth}" />
             </DockPanel.Margin>
             <controls:SectionHeader Margin="0,0,0,4" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></controls:SectionHeader>
             <controls:SpacedGrid
@@ -125,7 +124,7 @@
         <Border
             DockPanel.Dock="Top"
             Padding="2"
-            Background="{DynamicResource Brush_Background_Alternative}"
+            Background="{DynamicResource Brush_Surface_Header}"
             Visibility="{Binding ShowEditingTools, Converter={StaticResource BoolToVis}}">
             <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
                 <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" IsEnabled="{Binding UndoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.UndoCtrlZ}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
@@ -162,7 +161,7 @@
             LastChildFill="True"
             Visibility="{Binding ShowEditingTools, Converter={StaticResource BoolToVis}}">
             <DockPanel.Margin>
-                <Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
 
             <!--  Editing tools: grids with star columns reproduce the anchoring of the previous form  -->
