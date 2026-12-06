@@ -1,7 +1,6 @@
 #nullable enable
 
 using DarkUI.WPF;
-using DarkUI.WPF.Theming;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -81,15 +80,8 @@ public class AnimationTrackBar : FrameworkElement
 
     public AnimationTrackBar()
     {
-        // The palette follows the theme only while the control is in a tree: the theme event is static, so a control that stays subscribed would never be collected.
-        Loaded += (_, _) =>
-        {
-            ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
-            ThemeManager.ThemeDefinitionChanged += OnThemeDefinitionChanged;
-
-            ResetPalette();
-        };
-        Unloaded += (_, _) => ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+        // The palette follows the theme only while the control is in a tree.
+        _ = ThemeTokens.WhenChanged(this, ResetPalette);
 
         // Some legacy rectangles intentionally overflow the bottom edge and relied on
         // GDI clipping to the control bounds.
@@ -112,27 +104,23 @@ public class AnimationTrackBar : FrameworkElement
     /// <summary>Mirrors the previous Invalidate() the view model calls after external changes.</summary>
     public void Invalidate() => InvalidateVisual();
 
-    private void OnThemeDefinitionChanged(ThemeDefinition theme) => ResetPalette();
-
     private void ResetPalette()
     {
         _palette = null;
         InvalidateVisual();
     }
 
-    private Color TokenColor(string key) => TryFindResource(key) is Color color ? color : Colors.Transparent;
-
     // The Dark values of each token are the colors that the timeline had before it read the theme; the notes say where they differ.
     private Palette CreatePalette()
     {
-        Color surface = TokenColor("Color_Surface");               // Dark #3C3F41.
-        Color strong = TokenColor("Color_Border_Strong");          // Dark #B2B2B2.
-        Color text = TokenColor("Color_Text");                     // Dark #DCDCDC.
-        Color muted = TokenColor("Color_Text_Muted");              // Dark #A9A9A9 (the message was #999999).
-        Color focus = TokenColor("Color_Focus");                   // Dark #6897BB.
-        Color raised = TokenColor("Color_Surface_Raised");         // Dark #5F6566 (the highlight was #7A8084).
-        Color info = TokenColor("Color_Text_Info");                // Dark #72AFEB (the sound marker was #64AAFF).
-        Color error = TokenColor("Color_Text_Error");              // Dark #FF6B6B (the flipeffect marker was #E66E6E).
+        Color surface = ThemeTokens.Color("Color_Surface", this);               // Dark #3C3F41.
+        Color strong = ThemeTokens.Color("Color_Border_Strong", this);          // Dark #B2B2B2.
+        Color text = ThemeTokens.Color("Color_Text", this);                     // Dark #DCDCDC.
+        Color muted = ThemeTokens.Color("Color_Text_Muted", this);              // Dark #A9A9A9 (the message was #999999).
+        Color focus = ThemeTokens.Color("Color_Focus", this);                   // Dark #6897BB.
+        Color raised = ThemeTokens.Color("Color_Surface_Raised", this);         // Dark #5F6566 (the highlight was #7A8084).
+        Color info = ThemeTokens.Color("Color_Text_Info", this);                // Dark #72AFEB (the sound marker was #64AAFF).
+        Color error = ThemeTokens.Color("Color_Text_Error", this);              // Dark #FF6B6B (the flipeffect marker was #E66E6E).
 
         return new Palette(
             Background: FrozenBrush(surface),
