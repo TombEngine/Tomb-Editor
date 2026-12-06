@@ -33,7 +33,7 @@ public partial class PaletteView : UserControl
 	private void UpdateToolbarDock()
 	{
 		bool left = ActualWidth >= ActualHeight * 2.0;
-		var spacing = DarkUI.WPF.Defaults.SmallThicknessWidth;
+		var spacing = TryFindResource("Metric_SmallThicknessWidth") is double metric ? metric : 4.0;
 
 		DockPanel.SetDock(PaletteToolbar, left ? Dock.Left : Dock.Top);
 		PaletteToolbar.Orientation = left ? Orientation.Vertical : Orientation.Horizontal;
