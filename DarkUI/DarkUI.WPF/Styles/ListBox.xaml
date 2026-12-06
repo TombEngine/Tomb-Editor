@@ -50,7 +50,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
 						</Trigger>
 
 						<MultiTrigger>
@@ -116,7 +116,7 @@
 						</Trigger>
 
 						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
 						</Trigger>
 
 						<MultiTrigger>
@@ -134,7 +134,7 @@
 								<Condition Property="IsSelected" Value="True" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
 						</MultiTrigger>
 
 						<!--  Hover fill: not on a selected item, which keeps its selection colour  -->

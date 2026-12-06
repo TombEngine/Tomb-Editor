@@ -22,11 +22,11 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-		<Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Brush_Border_Low}" />
-		<Setter Property="VerticalGridLinesBrush" Value="{DynamicResource Brush_Border_Low}" />
+		<Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Brush_List_GridLine}" />
+		<Setter Property="VerticalGridLinesBrush" Value="{DynamicResource Brush_List_GridLine}" />
 
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
@@ -95,7 +95,7 @@
 											x:Name="Corner"
 											Grid.Row="2"
 											Grid.Column="1"
-											Fill="{DynamicResource Brush_Background_Low}" />
+											Fill="{DynamicResource Brush_Surface_Sunken}" />
 									</Grid>
 								</ControlTemplate>
 							</ScrollViewer.Template>
@@ -106,7 +106,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -126,7 +126,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface_Sunken}" />
 		<Setter Property="CaretBrush" Value="{DynamicResource Brush_Text}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
@@ -261,7 +261,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
 						</Trigger>
 
 						<MultiTrigger>
@@ -279,12 +279,12 @@
 								<Condition Property="IsSelected" Value="True" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
 						</MultiTrigger>
 
 						<!--  A row in edit mode shows the unfocused selection colour (the old Normal_Editing state)  -->
 						<Trigger Property="IsEditing" Value="True">
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
 						</Trigger>
 
 						<!--  Hover fill: not on a selected row, which keeps its selection colour  -->
@@ -346,7 +346,7 @@
 		<!--  Brushes  -->
 		<Setter Property="Background">
 			<Setter.Value>
-				<SolidColorBrush Color="{DynamicResource Color_Background_ColumnHeader}" />
+				<SolidColorBrush Color="{DynamicResource Color_List_Header_Background}" />
 			</Setter.Value>
 		</Setter>
 

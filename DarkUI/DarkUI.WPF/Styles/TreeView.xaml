@@ -55,7 +55,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
 						</Trigger>
 
 						<Trigger Property="VirtualizingPanel.IsVirtualizing" Value="True">
@@ -201,7 +201,7 @@
 						</Trigger>
 
 						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
-							<Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+							<Setter Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
 						</Trigger>
 
 						<Trigger Property="HasItems" Value="False">
@@ -223,8 +223,8 @@
 								<Condition Property="IsSelectionActive" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
-							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Selection_LostFocus}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Selection_Inactive}" />
 						</MultiTrigger>
 
 						<!--  Hover fill: not on a selected row, which keeps its selection colour  -->

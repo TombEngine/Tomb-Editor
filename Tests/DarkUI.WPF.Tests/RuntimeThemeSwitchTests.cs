@@ -154,7 +154,7 @@ public class RuntimeThemeSwitchTests
                     Assert.AreEqual(3, rows.Length, name);
                     Assert.AreEqual(ResourceColor("Color_Surface"), DrawnBackground(manager), $"Dock background, {name}");
                     Assert.AreEqual(header, DrawnBackground(FindRequired<AnchorablePaneTitle>(manager)), $"Dock tool window caption, {name}");
-                    Assert.AreEqual(header, ChromeBackground(rows[1]), $"Alternating row, {name}");
+                    Assert.AreEqual(ResourceColor("Color_List_Background_Alternate"), ChromeBackground(rows[1]), $"Alternating row, {name}");
                     Assert.AreEqual(ResourceColor("Color_Selection_Inactive"), ChromeBackground(rows[0]), $"Selected row, {name}");
                     Assert.AreEqual(
                         ResourceColor("Color_Control_Background_Disabled"),
