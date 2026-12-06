@@ -5,7 +5,6 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
@@ -13,7 +12,7 @@
     xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.Trigger"
     d:DataContext="{d:DesignInstance Type=vm:TriggerWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     FocusManager.FocusedElement="{Binding ElementName=okButton}"
     mc:Ignorable="d"
     WindowWidth="716"
@@ -24,9 +23,9 @@
     </UserControl.Resources>
 
     <controls:SpacedGrid
-        Margin="{x:Static darkUI:Defaults.MediumThickness}"
-        ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-        RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+        Margin="{StaticResource Metric_MediumThickness}"
+        ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+        RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="26" />
@@ -191,7 +190,7 @@
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize Script}">
                 <Label.Margin>
-                    <Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+                    <Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
                 </Label.Margin>
             </Label>
             <TextBox
@@ -207,7 +206,7 @@
                 IsEnabled="{Binding ScriptEnabled}"
                 ToolTip="{tombLib:Localize CopyToClipboardTooltip}">
                 <Button.Margin>
-                    <Thickness Left="{x:Static darkUI:Defaults.TinyThicknessWidth}" />
+                    <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
                 </Button.Margin>
                 <Image Source="{tomb:Icon General/copy}" />
             </Button>
@@ -218,7 +217,7 @@
                 IsEnabled="{Binding ScriptEnabled}"
                 ToolTip="{tombLib:Localize CopyWithCommentsTooltip}">
                 <Button.Margin>
-                    <Thickness Left="{x:Static darkUI:Defaults.TinyThicknessWidth}" />
+                    <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
                 </Button.Margin>
                 <Image Source="{tomb:Icon General/copy_comments}" />
             </Button>
@@ -228,7 +227,7 @@
                 Command="{Binding SearchTriggerCommand}"
                 ToolTip="{tombLib:Localize ImportTriggerTooltip}">
                 <Button.Margin>
-                    <Thickness Left="{x:Static darkUI:Defaults.TinyThicknessWidth}" />
+                    <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
                 </Button.Margin>
                 <Image Source="{tomb:Icon General/Import}" />
             </Button>
@@ -239,7 +238,7 @@
                 IsEnabled="{Binding CopyAsAnimcommandEnabled}"
                 ToolTip="{tombLib:Localize CopyAsAnimcommandTooltip}">
                 <Button.Margin>
-                    <Thickness Left="{x:Static darkUI:Defaults.TinyThicknessWidth}" />
+                    <Thickness Left="{StaticResource Metric_TinyThicknessWidth}" />
                 </Button.Margin>
                 <Image Source="{tomb:Icon General/animcommand}" />
             </Button>
@@ -272,9 +271,9 @@
             Grid.ColumnSpan="8"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <StackPanel.Margin>
-                <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
             </StackPanel.Margin>
             <Button
                 x:Name="okButton"
