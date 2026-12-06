@@ -4,14 +4,13 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.WadPreview"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
     Width="683"
     Height="400"
     d:DataContext="{d:DesignInstance Type=local:WadPreviewWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     ResizeMode="NoResize"
     ShowInTaskbar="False"
     WindowStartupLocation="Manual"
@@ -19,13 +18,13 @@
     mc:Ignorable="d">
 
     <Border
-        Margin="{x:Static darkUI:Defaults.TinyThickness}"
+        Margin="{StaticResource Metric_TinyThickness}"
         BorderBrush="{DynamicResource Brush_Border}"
-        BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+        BorderThickness="{StaticResource Metric_BorderThickness}">
 
         <controls:SpacedGrid
-            Margin="{x:Static darkUI:Defaults.TinyThickness}"
-            ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+            Margin="{StaticResource Metric_TinyThickness}"
+            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="280" />
                 <ColumnDefinition Width="*" />
