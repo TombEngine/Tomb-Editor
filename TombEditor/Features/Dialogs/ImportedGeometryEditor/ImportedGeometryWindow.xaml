@@ -5,26 +5,25 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.ImportedGeometryEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:ImportedGeometryWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="920"
     WindowHeight="520">
 
-    <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
         <controls:SpacedStack
             DockPanel.Dock="Bottom"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <StackPanel.Margin>
-                <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
             </StackPanel.Margin>
             <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" IsDefault="True" />
             <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
@@ -37,7 +36,7 @@
             BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="1">
             <Border.Margin>
-                <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
             </Border.Margin>
             <Grid>
                 <Grid.RowDefinitions>
@@ -72,9 +71,9 @@
                     Grid.Row="1"
                     Grid.Column="1"
                     Orientation="Horizontal"
-                    Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                    Spacing="{StaticResource Metric_MediumThicknessWidth}">
                     <StackPanel.Margin>
-                        <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                        <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
                     </StackPanel.Margin>
                     <ComboBox Width="150" DisplayMemberPath="Name" ItemsSource="{Binding LightingModels}" SelectedValue="{Binding LightingModel, Mode=TwoWay}" SelectedValuePath="Value" />
                     <controls:ColorPickerButton Width="48" Height="22" Command="{Binding PickColorCommand}" SelectedColor="{Binding Color, Mode=OneWay}" ToolTip="{tombLib:Localize ColorTooltip}" />
@@ -90,7 +89,7 @@
                     Command="{Binding EditMaterialsCommand}"
                     Content="{tombLib:Localize EditMaterials}">
                     <Button.Margin>
-                        <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                        <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
                     </Button.Margin>
                 </Button>
             </Grid>
@@ -104,7 +103,7 @@
             TextWrapping="Wrap" />
 
         <!--  List actions (top)  -->
-        <controls:SpacedStack DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+        <controls:SpacedStack DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
             <Button Width="70" Command="{Binding AddImportedGeometryCommand}" Content="{tombLib:Localize Add}" />
             <Button Width="70" Command="{Binding DeleteImportedGeometryCommand}" Content="{tombLib:Localize Delete}" />
         </controls:SpacedStack>
