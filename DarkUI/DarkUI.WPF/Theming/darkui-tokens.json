@@ -31,7 +31,6 @@
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
-        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "SoundTool/MainWindow.xaml",
@@ -184,6 +183,7 @@
         "Classic": "#7C7C7C"
       },
       "consumers": [
+        "DarkUI/DarkUI.WPF.Demo/MainWindow.xaml",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
@@ -192,8 +192,6 @@
         "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
-        "DarkUI/DarkUI.WPF.Demo/MainWindow.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml.cs",
         "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
@@ -231,6 +229,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
@@ -326,16 +325,12 @@
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
-        "TombEditor/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml",
-        "TombEditor/Features/Dialogs/Options/OptionsWindow.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
-        "WadTool/Features/Dialogs/Options/OptionsWindow.xaml"
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Selected row, tab or item with focus. Keeps its old name. The hc defaults have no selection background (outlines instead), hence the rule."
     },
@@ -380,12 +375,9 @@
         "Classic": "#989898"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
-        "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml"
       ],
       "notes": "Face of a clickable control. From Brush_Background_ClickableControl, which reads Color_Background on Classic (#989898), not Color_Background_Control (White). dropdown.background is the semantic control face; buttons override it through Color_Button_Background."
@@ -438,15 +430,15 @@
         "Classic": "#000000"
       },
       "consumers": [
+        "DarkUI/DarkUI.WPF.Demo/MainWindow.xaml",
         "DarkUI/DarkUI.WPF/CustomControls/FloatingToolbox.cs",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
         "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
-        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
@@ -455,7 +447,6 @@
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
-        "DarkUI/DarkUI.WPF.Demo/MainWindow.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/EventSetEditorWindow.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
@@ -521,7 +512,8 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
-        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ScrollViewer.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
         "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
         "WadTool/Controls/BezierCurveEditor.cs"
       ],
@@ -540,6 +532,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/CustomControls/ColorPicker.xaml",
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
@@ -615,9 +608,7 @@
         "Black": "#007ACC",
         "Classic": "#000080"
       },
-      "consumers": [
-        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
-      ],
+      "consumers": [],
       "notes": "Accent stroke (active editor tab bar, badges). No DarkUI template reads it yet; the bridge's tab accent reads Color_Text_Info today, so the built-in values are Color_Text_Info's."
     },
     {
@@ -635,7 +626,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
@@ -649,11 +639,11 @@
         "DarkUI/DarkUI.WPF/Styles/Label.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
-        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBlock.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
@@ -739,6 +729,7 @@
         "Classic": "#303030"
       },
       "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGridDetails.xaml",
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
@@ -920,6 +911,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
         "TombIDE/TombIDE.Wpf/Views/PluginListView.xaml",
@@ -945,7 +937,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
-        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml"
       ],
       "notes": "Drawn glyphs: radio mark, splitter grip, toolbar gripper. From Color_Border_High."
@@ -1035,7 +1026,9 @@
         "Black": "#663B82F6",
         "Classic": "#FF000000"
       },
-      "consumers": [],
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
+      ],
       "notes": "Checked and hovered. Today a checked control hides its hover, so it equals Checked on every palette."
     },
     {
@@ -1095,9 +1088,16 @@
         "Classic": "#00000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
       ],
       "notes": "High-contrast outline of the selected, checked or active item. Transparent on the built-in themes."
     },
@@ -1115,7 +1115,10 @@
         "Classic": "#00000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml"
+        "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
       ],
       "notes": "High-contrast and VS Code outline of the item that has the keyboard focus, for items without a focus visual of their own (list rows). Transparent on the built-in themes, which show no focus ring on a row today."
     },
@@ -1135,13 +1138,21 @@
         "Classic": "#00000000"
       },
       "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
       ],
       "notes": "High-contrast outline of the hovered item. Transparent on the built-in themes."
     },
@@ -1162,9 +1173,7 @@
         "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
-        "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
-        "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml"
+        "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml"
       ],
       "notes": "Popup drop shadow. The popup templates read the RGB of this token as the Color of their DropShadowEffect, and its alpha (as a fraction, to two decimals) from the palette number Opacity_Shadow, because the effect ignores the alpha of its Color: Dark and Classic 0.3, Light 0.16, Black 0.36."
     },
@@ -1183,7 +1192,8 @@
         "Classic": "#989898"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": "Secondary (normal) button face."
     },
@@ -1201,7 +1211,8 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": ""
     },
@@ -1405,6 +1416,7 @@
         "Classic": "#000000"
       },
       "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
       ],
       "notes": ""
@@ -1423,6 +1435,8 @@
         "Classic": "#000000"
       },
       "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
+        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
       ],
       "notes": "input.border has no dark or light default, so sparse themes take the rule."
@@ -1478,7 +1492,8 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml"
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml"
       ],
       "notes": "Box border of the check box and the radio button (the ring), on every theme. Classic draws the check box as a sunken bevel (Color_Edge_Shadow and Color_Edge_Highlight) and the radio ring in this colour, Black. The Light and Black files override checkbox.border with Color_Border_Strong, the colour the box has always had there."
     },
@@ -1496,7 +1511,8 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml"
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml"
       ],
       "notes": "Check mark, indeterminate mark and radio mark, on every theme; Black on Classic. The Light and Black files override checkbox.foreground with Color_Border_Strong, the colour the marks have always had there."
     },
@@ -1588,7 +1604,9 @@
         "Classic": "#4DFFFFFF"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml"
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
       ],
       "notes": "The hover tint of a list row (ListBoxItem), new in R6: no list row had a hover before. Suppressed while IsSelected (S7). VS Code's dark default is opaque (#2A2D2E)."
     },
@@ -1720,6 +1738,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TabControl.xaml"
       ],
       "notes": ""
@@ -1756,7 +1775,8 @@
         "Classic": "#FF989898"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml"
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml"
       ],
       "notes": "Sidebar tab hover, opaque Color_Background_Alternative today. A TabItem changes only its text on hover; R6 must not add this layer there without approval."
     },
@@ -1901,9 +1921,7 @@
         "Black": "#0E70C0",
         "Classic": "#FFFFFF"
       },
-      "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml"
-      ],
+      "consumers": [],
       "notes": "Determinate fill. VS Code's default is blue (#0E70C0)."
     },
     {
@@ -1974,6 +1992,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
@@ -1994,6 +2013,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
@@ -2219,9 +2239,7 @@
         "Light"
       ],
       "notes": "Color_Border_Low is #B2B2B2 on Light, while Brush_Border_Low reads Color_Background_Low (#DEDEDE). Read by Dock_HeaderDark and the brightness code.",
-      "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
-      ]
+      "consumers": []
     },
     {
       "name": "Legacy_Overlay_Hover_Opaque",
@@ -2241,12 +2259,6 @@
       ],
       "notes": "The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls.",
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
-        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
         "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
@@ -2271,10 +2283,6 @@
       ],
       "notes": "The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader.",
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
-        "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
@@ -2295,9 +2303,7 @@
         "Black"
       ],
       "notes": "The veil colour of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10.",
-      "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
-      ]
+      "consumers": []
     }
   ],
   "dropped": {

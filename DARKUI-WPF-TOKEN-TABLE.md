@@ -1,11 +1,18 @@
 # DarkUI.WPF colour token table (R3b)
 
 Written 2026-12-05 by Opus for `DARKUI-WPF-REWORK-PLAN.md` step R3b, on `Nickelony/DarkUI-rework`. The
-machine-readable source is `DarkUI/DarkUI.WPF/Theming/darkui-tokens.json`; the tables below are generated from
-it. Nothing else changed: no template, palette, test or project file. The JSON is not yet in the csproj; R3c
-decides how the code reads it (see the open questions).
+machine-readable source is `DarkUI/DarkUI.WPF/Theming/darkui-tokens.json` (embedded in DarkUI.WPF since R3c).
 
-**Summary:** 81 tokens (23 surface, 21 overlay, 15 border, 17 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
+**The tables are generated** (2026-12-06, review 3, M3). Every block between `<!-- generated:name -->` and
+`<!-- /generated:name -->` is written by `TokenTableDocument` from the JSON; the prose around the blocks is by hand. The
+"Reader files" column is the number of files that read the token (its colour or brush key, or an old alias key that points to
+it), found by scanning the sources of the product: it is the length of the token's `consumers` array, which the same scan
+writes into the JSON (`TokenConsumers`). The tests of `TokenConsumersTests` fail when either file drifts. After a token or a
+reader changes, run `TokenConsumersTests` with `DARKUI_REGENERATE=1` and commit the JSON and this file.
+
+<!-- generated:summary -->
+**Summary:** 83 tokens (24 surface, 22 overlay, 15 border, 17 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
+<!-- /generated:summary -->
 
 ## Rules applied
 
@@ -88,6 +95,173 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
   a surface, so it is composed to an opaque value over its only background, the strip (`Color_Background_Low`).
 
 ### Aliases
+
+- Every old key maps to the one token (or Legacy token) that reproduces its value on all four palettes. The applier
+  adds the old key as a second key on the same frozen brush or colour (review B1).
+- A `Brush_` old key aliases the token's brush; a `Color_` old key its colour.
+- `Opacity_HoveredHighlight`, `_PressedHighlight` and `_CheckedHighlight` and `DropShadow_Opacity` map to a token
+  as a number: the token's alpha divided by 255 (0.149 for 0.15; within the R3d tolerance of 1).
+- Where no token reproduces a value on every palette, the alias reads a `Legacy_` token. A Legacy token has a rule
+  over its base token for user themes and differs from that base only on the palettes named in its row.
+
+## Token tables
+
+<!-- generated:tokens -->
+### Semantic surfaces
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 101 |
+| `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F8F8F8 | #121212 | #989898 | 19 |
+| `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #F8F8F8 | #0D0D0D | #7C7C7C | 29 |
+| `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 6 |
+| `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #F3F3F3 | #121A25 | #FFFFFF | 4 |
+| `Color_Popup_Background` | surface | root | `menu.background`, `editorWidget.background`, `quickInput.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #141414 | #989898 | 7 |
+| `Color_ToolTip_Background` | surface | root | `editorHoverWidget.background` | `@Color_Popup_Background` | #313335 | #F8F8F8 | #141414 | #7C7C7C | 1 |
+| `Color_Selection` | surface | `Color_Surface` | `list.activeSelectionBackground` | `@Color_Surface` | #4B6EAF | #E8E8E8 | #1E3A5F | #000000 | 13 |
+| `Color_Selection_Inactive` | surface | `Color_Surface` | `list.inactiveSelectionBackground` | `@Color_Surface` | #5C5C5C | #E4E6F1 | #222222 | #888888 | 8 |
+| `Color_Control_Background` | surface | `Color_Surface` | `dropdown.background` | `mix(@Color_Surface, @Color_Text, 0.08)` | #45494A | #FFFFFF | #161616 | #989898 | 4 |
+| `Color_Control_Background_Disabled` | surface | `Color_Surface` | - | dark: `mix(@Color_Control_Background, @Color_Text, 0.1)`; light: `mix(@Color_Control_Background, @Color_Surface, 0.8)`; hcDark: `@Color_Control_Background`; hcLight: `@Color_Control_Background` | #525252 | #F9F9F9 | #292929 | #888888 | 12 |
+
+### Semantic borders, focus and accent
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #E5E5E5 | #262626 | #000000 | 66 |
+| `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 5 |
+| `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #888888 | 23 |
+| `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 20 |
+| `Color_Accent` | border | - | `tab.activeBorderTop`, `activityBarBadge.background` | `@Color_Focus` | #72AFEB | #005FB8 | #007ACC | #000080 | 0 |
+
+### Semantic text
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 87 |
+| `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #3B3B3B | #8C8C8C | #303030 | 43 |
+| `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 14 |
+| `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 10 |
+| `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 7 |
+| `Color_Text_Highlight` | text | - | `list.highlightForeground` | `@Color_Focus` | #FFFF00 | #0066BF | #2AAAFF | #000080 | 3 |
+| `Color_Text_Link` | text | - | `textLink.foreground` | `@Color_Focus` | #6897BB | #005FB8 | #4C9AFF | #333333 | 1 |
+| `Color_Selection_Text` | text | - | `list.activeSelectionForeground` | `@Color_Text` | #FFFFFF | #000000 | #FFFFFF | #FFFFFF | 9 |
+| `Color_Glyph` | text | - | `icon.foreground` | `@Color_Border_Strong` | #B2B2B2 | #3B3B3B | #C5C5C5 | #FFFFFF | 2 |
+
+### Semantic state overlays
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Overlay_Hover` | overlay | - | - | `transparent(@Color_Text, 0.15)` | #1AFFFFFF | #263B3B3B | #26D6D6D6 | #4DFFFFFF | 7 |
+| `Color_Overlay_Pressed` | overlay | - | - | dark: `transparent(#000000, 0.5)`; light: `transparent(#000000, 0.25)`; hcDark: `transparent(#000000, 0.5)`; hcLight: `transparent(#000000, 0.25)` | #80000000 | #40000000 | #80000000 | #FF000000 | 7 |
+| `Color_Overlay_Checked` | overlay | - | - | dark: `transparent(@Color_Focus, 0.4)`; light: `transparent(@Color_Focus, 0.2)`; hcDark: `transparent(@Color_Focus, 0.4)`; hcLight: `transparent(@Color_Focus, 0.2)` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 5 |
+| `Color_Overlay_CheckedHover` | overlay | - | - | `@Color_Overlay_Checked` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 1 |
+| `Color_Overlay_Drop` | overlay | - | `editorGroup.dropBackground`, `list.dropBackground` | `transparent(@Color_Selection, 0.3)` | #4D4B6EAF | #2E2677CB | #8053595D | #4D000000 | 1 |
+
+### Outlines and shadow
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Outline` | outline | - | `contrastBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 7 |
+| `Color_Outline_Active` | outline | - | `contrastActiveBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 10 |
+| `Color_Outline_Focus` | outline | - | `list.focusOutline` | `#00000000` | #00000000 | #005FB8 | #00000000 | #00000000 | 4 |
+| `Color_Outline_Hover` | outline | - | `toolbar.hoverOutline`, `menu.selectionBorder`, `menubar.selectionBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 15 |
+| `Color_Shadow` | shadow | - | `widget.shadow` | `transparent(#000000, 0.3)` | #4D000000 | #29000000 | #5C000000 | #4D000000 | 4 |
+
+### Button
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Button_Background` | surface | `Color_Surface` | `button.secondaryBackground` | `@Color_Control_Background` | #45494A | #E5E5E5 | #1F1F1F | #989898 | 2 |
+| `Color_Button_Text` | text | - | `button.secondaryForeground` | `@Color_Text` | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 2 |
+| `Color_Button_Border` | border | - | `button.secondaryBorder` | `@Color_Border` | #4F5355 | #CECECE | #262626 | #000000 | 2 |
+| `Color_Button_Border_Checked` | border | - | `inputOption.activeBorder` | `@Color_Focus` | #4B6EAF | #005FB8 | #007ACC | #000000 | 4 |
+| `Color_Button_Overlay_Hover` | overlay | - | `button.secondaryHoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #CCCCCC | #0FFFFFFF | #4DFFFFFF | 2 |
+| `Color_Button_Overlay_Pressed` | overlay | - | - | `@Color_Overlay_Pressed` | #80000000 | #40000000 | #80000000 | #FF7C7C7C | 1 |
+| `Color_Button_Overlay_Checked` | overlay | - | `inputOption.activeBackground` | `@Color_Overlay_Checked` | #404B6EAF | #BED6ED | #663B82F6 | #FF7C7C7C | 1 |
+| `Color_Button_Overlay_CheckedHover` | overlay | - | - | `@Color_Button_Overlay_Checked` | #404B6EAF | #BED6ED | #663B82F6 | #FF7C7C7C | 1 |
+| `Color_Button_Default_Background` | surface | `Color_Surface` | `button.background` | `@Color_Control_Background` | #343942 | #005FB8 | #2F6FD1 | #646464 | 1 |
+| `Color_Button_Default_Text` | text | - | `button.foreground` | `@Color_Button_Text` | #DCDCDC | #FFFFFF | #FFFFFF | #000000 | 1 |
+| `Color_Button_Default_Overlay_Hover` | overlay | - | `button.hoverBackground` | `@Color_Button_Overlay_Hover` | #1AFFFFFF | #0258A8 | #3B7BE0 | #4DFFFFFF | 1 |
+
+### Input, drop-down and check box
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Input_Background` | surface | `Color_Surface` | `input.background` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | 4 |
+| `Color_Input_Text` | text | - | `input.foreground` | `@Color_Text` | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 2 |
+| `Color_Input_Border` | border | - | `input.border` | `@Color_Border` | #4F5355 | #CECECE | #333333 | #000000 | 3 |
+| `Color_Dropdown_Border` | border | - | `dropdown.border` | `@Color_Border` | #4F5355 | #CECECE | #333333 | #000000 | 2 |
+| `Color_ComboBox_Background` | surface | `Color_Surface` | - | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | 2 |
+| `Color_CheckBox_Border` | border | - | `checkbox.border` | `@Color_Border_Strong` | #B2B2B2 | #6A6A6A | #A3A3A3 | #000000 | 2 |
+| `Color_CheckBox_Foreground` | text | - | `checkbox.foreground` | `@Color_Glyph` | #B2B2B2 | #6A6A6A | #A3A3A3 | #000000 | 2 |
+| `Color_CheckBox_Background` | overlay | - | - | `ifDefinedThenElse(@checkbox.background, @checkbox.background, #00000000)` | #00000000 | #00000000 | #00000000 | #FFFFFF | 2 |
+
+### List, tree and grid
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_List_Background_Alternate` | surface | `Color_Surface` | `tree.tableOddRowsBackground` | `@Color_Surface` | #393C3E | #F1F1F1 | #151515 | #989898 | 4 |
+| `Color_List_Header_Background` | surface | `Color_Surface` | - | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #C0C0C0 | 1 |
+| `Color_List_GridLine` | border | - | `tree.tableColumnsBorder` | `@Color_Border_Subtle` | #313335 | #20616161 | #20CCCCCC | #888888 | 1 |
+| `Color_List_Overlay_Hover` | overlay | - | `list.hoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #F2F2F2 | #0FFFFFFF | #4DFFFFFF | 3 |
+
+### Menu
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Menu_Overlay_Hover` | overlay | - | `menu.selectionBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #005FB8 | #1E3A5F | #4DFFFFFF | 1 |
+| `Color_MenuBar_Overlay_Hover` | overlay | - | `menubar.selectionBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #50B8B8B8 | #14FFFFFF | #4DFFFFFF | 1 |
+| `Color_Menu_Text_Highlight` | text | - | `menu.selectionForeground`, `menubar.selectionForeground` | `@Color_Selection_Text` | #FFFFFF | #FFFFFF | #FFFFFF | #000000 | 1 |
+| `Color_Menu_Separator` | border | - | `menu.separatorBackground` | `@Color_Border` | #4F5355 | #333B3B3B | #33D6D6D6 | #000000 | 1 |
+
+### Tab
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Tab_Background_Active` | surface | `Color_Surface_Sunken` | `tab.activeBackground` | `@Color_Surface` | #3C3F41 | #FFFFFF | #0D0D0D | #989898 | 2 |
+| `Color_Tab_Background_Inactive` | surface | `Color_Surface_Sunken` | `tab.inactiveBackground` | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #080808 | #7C7C7C | 2 |
+| `Color_Tab_Text_Active` | text | - | `tab.activeForeground` | `@Color_Text` | #DCDCDC | #3B3B3B | #FFFFFF | #000000 | 3 |
+| `Color_Tab_Text_Inactive` | text | - | `tab.inactiveForeground` | `@Color_Text_Muted` | #B2B2B2 | #616161 | #80FFFFFF | #FFFFFF | 1 |
+| `Color_Tab_Overlay_Hover` | overlay | - | `tab.hoverBackground` | `@Color_Overlay_Hover` | #FF393C3E | #FFFFFF | #26D6D6D6 | #FF989898 | 2 |
+
+### Toolbar (flat buttons)
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Toolbar_Overlay_Hover` | overlay | - | `toolbar.hoverBackground` | `@Color_Overlay_Hover` | #FF5F6566 | #50B8B8B8 | #14FFFFFF | #FFFFFFFF | 1 |
+| `Color_Toolbar_Overlay_Pressed` | overlay | - | `toolbar.activeBackground` | `@Color_Overlay_Pressed` | #FF313335 | #50A6A6A6 | #1FFFFFFF | #FF7C7C7C | 2 |
+| `Color_Toolbar_Border_Overlay_Hover` | overlay | - | - | `@Color_Outline_Hover` | #FF4F5355 | #00000000 | #00000000 | #FF000000 | 1 |
+
+### Scroll bar, progress bar and status bar
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_ScrollBar_Track` | surface | `Color_Surface` | `scrollbar.background` | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #7C7C7C | 1 |
+| `Color_ScrollBar_Thumb` | surface | `Color_ScrollBar_Track` | `scrollbarSlider.background` | `@Color_Border` | #4F5355 | #BDBDBD | #262626 | #000000 | 1 |
+| `Color_ScrollBar_Thumb_Overlay_Hover` | overlay | - | `scrollbarSlider.hoverBackground` | `@Color_Border_Strong` | #FFB2B2B2 | #B3646464 | #2EFFFFFF | #FFFFFFFF | 1 |
+| `Color_ScrollBar_Thumb_Overlay_Pressed` | overlay | - | `scrollbarSlider.activeBackground` | `@Color_Border_Strong` | #FFB2B2B2 | #99000000 | #40FFFFFF | #FFFFFFFF | 1 |
+| `Color_ProgressBar_Fill` | surface | `Color_Surface_Sunken` | `progressBar.background` | `@Color_Focus` | #5F6566 | #005FB8 | #0E70C0 | #FFFFFF | 0 |
+| `Color_StatusBar_Background` | surface | `Color_Surface` | `statusBar.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #080808 | #989898 | 1 |
+| `Color_StatusBar_Text` | text | - | `statusBar.foreground` | `@Color_Text` | #DCDCDC | #3B3B3B | #FFFFFF | #000000 | 1 |
+
+### Window and Classic bevel
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Window_Frame` | border | - | `window.activeBorder` | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #7C7C7C | 1 |
+| `Color_Edge_Highlight` | border | - | - | `#00000000` | #00000000 | #00000000 | #00000000 | #FFFFFF | 6 |
+| `Color_Edge_Shadow` | border | - | - | `#00000000` | #00000000 | #00000000 | #00000000 | #000000 | 6 |
+
+### Dock (AvalonDock)
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Dock_Tab_Background_Inactive` | surface | `Color_Surface_Sunken` | - | `@Color_Tab_Background_Inactive` | #2B2D2F | #F8F8F8 | #080808 | #6D6D6D | 1 |
+| `Color_Dock_Button_Overlay_Checked` | overlay | - | - | `@Color_Button_Border_Checked` | #FF4B6EAF | #005FB8 | #007ACC | #FF000000 | 1 |
+| `Color_Dock_Overlay_Compass` | overlay | - | - | `transparent(@Color_Surface_Sunken, 0.7)` | #B3313335 | #B3F8F8F8 | #B30D0D0D | #B37C7C7C | 1 |
+<!-- /generated:tokens -->
+
+## Aliases
 
 - Every old key maps to the one token (or Legacy token) that reproduces its value on all four palettes. The applier
   adds the old key as a second key on the same frozen brush or colour (review B1).
@@ -258,6 +432,7 @@ Added 2026-12-06 (before R8 items 4 and 5): the check box and radio box fill, an
 
 ### Count per old prefix
 
+<!-- generated:alias-counts -->
 | Old key group | Aliases |
 |---|---|
 | AvalonDock `ResourceKeys` brushes (Theme.xaml) | 64 |
@@ -267,6 +442,7 @@ Added 2026-12-06 (before R8 items 4 and 5): the check box and radio box fill, an
 | `DropShadow_` | 1 |
 | `Opacity_` | 3 |
 | Total | 116 |
+<!-- /generated:alias-counts -->
 
 The 29 old `Color_` keys, the 25 old `Brush_` keys and the 5 `Opacity_` keys break down as: 8 colour names and 8
 brush names that are tokens themselves (above); 18 colour and 17 brush aliases, 3 opacity aliases; `Opacity_DisabledContent` and
@@ -277,6 +453,7 @@ brush names that are tokens themselves (above); 18 colour and 17 brush aliases, 
 Rows marked "not 1:1" do not simply rename one old key to one token with the same value on every palette: they
 read a Legacy token, resolve a twin disagreement, or turn a colour into a number.
 
+<!-- generated:aliases -->
 | Old key | Token | Not 1:1 | Why |
 |---|---|---|---|
 | `Brush_Background` | `Color_Surface` |  |  |
@@ -314,10 +491,11 @@ read a Legacy token, resolve a twin disagreement, or turn a colour into a number
 | `Color_Tab_Unselected` | `Legacy_Color_Tab_Unselected` | yes | no token has Black, Black, White, Black; its only reader moves to Color_Dock_Tab_Background_Inactive |
 | `Color_Text_OnHighlight` | `Color_Selection_Text` |  |  |
 | `Color_WindowBorder` | `Color_Surface_Accent` |  |  |
-| `DropShadow_Opacity` | `Color_Shadow` | yes | number: alpha of the token / 255, replaced on every theme by the compat number 0.3 (the popup effects ignore the alpha of their Color; their templates read the RGB of `Color_Shadow` and the opacity of `Metric_DropShadow_Opacity`) |
+| `DropShadow_Opacity` | `Color_Shadow` | yes | number: alpha of the token / 255; no XAML reader left (Metric_DropShadow_Opacity) |
 | `Opacity_CheckedHighlight` | `Color_Overlay_Checked` | yes | number: alpha of the token / 255 |
 | `Opacity_HoveredHighlight` | `Color_Overlay_Hover` | yes | number: alpha of the token / 255 |
 | `Opacity_PressedHighlight` | `Color_Overlay_Pressed` | yes | number: alpha of the token / 255 |
+<!-- /generated:aliases -->
 
 ### AvalonDock and DarkUI dock keys
 
@@ -325,6 +503,7 @@ All 64 aliased `ResourceKeys` brushes and the 13 DarkUI dock keys (`DarkUIAutoHi
 target. The translucent document and caption button brushes (`Brush.Opacity` today) map to the semantic overlays,
 whose colour carries the same alpha; the rendering is the same within one unit.
 
+<!-- generated:dock-aliases -->
 | Token | Keys | Count |
 |---|---|---|
 | `Color_Border` | DarkUIAutoHideTabBorder, Dock_HeaderLight | 2 |
@@ -346,15 +525,18 @@ whose colour carries the same alpha; the rendering is the same within one unit.
 | `Color_Surface_Sunken` | Dock_Gap, Dock_TabStrip, TabBackground | 3 |
 | `Color_Tab_Background_Active` | ToolWindowTabSelectedActiveBackground, ToolWindowTabSelectedInactiveBackground | 2 |
 | `Color_Tab_Background_Inactive` | ToolWindowTabUnselectedHoveredBackground | 1 |
-| `Color_Tab_Text_Active` | ToolWindowTabSelectedActiveText, ToolWindowTabSelectedInactiveText, ToolWindowTabUnselectedHoveredText | 3 |
-| `Color_Text` | DarkUIAutoHideTabHoveredText, DarkUIAutoHideTabText, DockingButtonForegroundArrowBrushKey, DockingButtonForegroundBrushKey, DocumentWellTabButtonSelectedInactiveGlyph, DocumentWellTabButtonSelectedInactiveHoveredGlyph, DocumentWellTabButtonSelectedInactivePressedGlyph, DocumentWellTabButtonUnselectedTabHoveredButtonHoveredGlyph, DocumentWellTabButtonUnselectedTabHoveredButtonPressedGlyph, DocumentWellTabButtonUnselectedTabHoveredGlyph, DocumentWellTabSelectedInactiveText, NavigatorWindowForeground, ToolWindowCaptionActiveText, ToolWindowCaptionButtonInactiveGlyph, ToolWindowCaptionButtonInactiveHoveredGlyph, ToolWindowCaptionInactiveText, ToolWindowTabUnselectedText | 17 |
+| `Color_Tab_Text_Active` | ToolWindowTabSelectedActiveText, ToolWindowTabSelectedInactiveText | 2 |
+| `Color_Text` | DarkUIAutoHideTabHoveredText, DarkUIAutoHideTabText, DockingButtonForegroundArrowBrushKey, DockingButtonForegroundBrushKey, DocumentWellTabButtonSelectedInactiveGlyph, DocumentWellTabButtonSelectedInactiveHoveredGlyph, DocumentWellTabButtonSelectedInactivePressedGlyph, DocumentWellTabButtonUnselectedTabHoveredButtonHoveredGlyph, DocumentWellTabButtonUnselectedTabHoveredButtonPressedGlyph, DocumentWellTabButtonUnselectedTabHoveredGlyph, DocumentWellTabSelectedInactiveText, NavigatorWindowForeground, ToolWindowCaptionActiveText, ToolWindowCaptionButtonInactiveGlyph, ToolWindowCaptionButtonInactiveHoveredGlyph, ToolWindowCaptionInactiveText, ToolWindowTabUnselectedHoveredText, ToolWindowTabUnselectedText | 18 |
 | `Legacy_Color_Background_Control` | DarkUIAutoHideTabBackground | 1 |
 | `Legacy_Color_Border_Low` | Dock_HeaderDark | 1 |
+<!-- /generated:dock-aliases -->
 
 ### Old keys whose readers split
 
 An alias keeps every old reader working with one value. When R3d and R6 move the DarkUI templates to the tokens,
 the readers of these old keys move to several tokens, according to their role. The other old keys move one to one.
+**Done for DarkUI.WPF in batch 2 of the review 3 decisions (2026-12-06):** its templates read no old alias key any more
+(`TokenReaderTests` holds the ceiling at 0). The readers outside DarkUI.WPF move in R8.
 
 | Old key (alias target) | Its readers move to |
 |---|---|
@@ -388,21 +570,23 @@ aliases cover them unchanged. The overlay pairs among them move in R8, with thes
 
 ## Legacy tokens
 
-| Legacy token | Rule (user themes) | Dark | Light | Black | Classic | Differs from its base on | Uses |
+<!-- generated:legacy -->
+| Legacy token | Rule (user themes) | Dark | Light | Black | Classic | Differs from its base on | Reader files |
 |---|---|---|---|---|---|---|---|
-| `Legacy_Color_Background_Control` | `@Color_Control_Background` | #45494A | #DDDDDD | #282828 | #FFFFFF | Classic | 2 |
-| `Legacy_Color_Border_Low` | `@Color_Border_Subtle` | #313335 | #B2B2B2 | #333333 | #888888 | Light | 1 |
-| `Legacy_Overlay_Hover_Opaque` | `withOpacity(@Color_Overlay_Hover, 1)` | #FFFFFF | #000000 | #FFFFFF | #FFFFFF | Dark, Light, Black, Classic | 10 |
-| `Legacy_Overlay_Pressed_Opaque` | `withOpacity(@Color_Overlay_Pressed, 1)` | #000000 | #000000 | #000000 | #000000 | Dark, Light, Black, Classic | 8 |
-| `Legacy_Color_Tab_Unselected` | `#000000` | #000000 | #000000 | #FFFFFF | #000000 | Black | 1 |
+| `Legacy_Color_Background_Control` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | Classic | 2 |
+| `Legacy_Color_Border_Low` | `@Color_Border_Subtle` | #313335 | #F8F8F8 | #0D0D0D | #888888 | Light | 0 |
+| `Legacy_Overlay_Hover_Opaque` | `withOpacity(@Color_Overlay_Hover, 1)` | #FFFFFF | #3B3B3B | #D6D6D6 | #FFFFFF | Dark, Light, Black, Classic | 4 |
+| `Legacy_Overlay_Pressed_Opaque` | `withOpacity(@Color_Overlay_Pressed, 1)` | #000000 | #000000 | #000000 | #000000 | Dark, Light, Black, Classic | 4 |
+| `Legacy_Color_Tab_Unselected` | `#000000` | #000000 | #000000 | #000000 | #000000 | Black | 0 |
 
 Notes:
 
 - `Legacy_Color_Background_Control`: Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover). Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml`.
-- `Legacy_Color_Border_Low`: Color_Border_Low is #B2B2B2 on Light, while Brush_Border_Low reads Color_Background_Low (#DEDEDE). Read by Dock_HeaderDark and the brightness code. Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`.
-- `Legacy_Overlay_Hover_Opaque`: The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`, `DarkUI/DarkUI.WPF/Styles/Button.xaml`, `DarkUI/DarkUI.WPF/Styles/Menu.xaml`, `DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml`, `DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml`, `DarkUI/DarkUI.WPF/Styles/ToolBar.xaml`, `TombIDE/TombIDE.Wpf/Views/GamePageView.xaml`, `TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml`.
-- `Legacy_Overlay_Pressed_Opaque`: The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader. Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`, `DarkUI/DarkUI.WPF/Styles/Button.xaml`, `DarkUI/DarkUI.WPF/Styles/Menu.xaml`, `DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml`, `TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml`, `TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml`.
-- `Legacy_Color_Tab_Unselected`: The veil colour of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10. Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`.
+- `Legacy_Color_Border_Low`: Color_Border_Low is #B2B2B2 on Light, while Brush_Border_Low reads Color_Background_Low (#DEDEDE). Read by Dock_HeaderDark and the brightness code. No reader.
+- `Legacy_Overlay_Hover_Opaque`: The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. Readers: `TombIDE/TombIDE.Wpf/Views/GamePageView.xaml`, `TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml`.
+- `Legacy_Overlay_Pressed_Opaque`: The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader. Readers: `TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml`, `TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml`.
+- `Legacy_Color_Tab_Unselected`: The veil colour of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10. No reader.
+<!-- /generated:legacy -->
 
 ## Dropped keys
 
