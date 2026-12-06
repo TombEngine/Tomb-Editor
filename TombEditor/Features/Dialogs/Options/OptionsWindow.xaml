@@ -9,6 +9,7 @@
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.Options"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
+    xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:OptionsWindowViewModel}"
     Background="{DynamicResource Brush_Surface}"
@@ -26,7 +27,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="NumberTemplate">
-            <DockPanel Margin="0,3">
+            <DockPanel Margin="0,3" IsEnabled="{Binding IsEnabled}">
                 <TextBlock
                     Width="260"
                     VerticalAlignment="Center"
@@ -166,6 +167,19 @@
             </DockPanel>
         </DataTemplate>
 
+        <!--  The theme picker of the window: a label and the shared picker, which owns its own state (the window view model holds it)  -->
+        <DataTemplate x:Key="ThemePickerTemplate">
+            <DockPanel Margin="0,3">
+                <TextBlock
+                    Width="260"
+                    Margin="0,4,0,0"
+                    VerticalAlignment="Top"
+                    DockPanel.Dock="Left"
+                    Text="{Binding Label}" />
+                <theming:ThemePickerView DataContext="{Binding DataContext.ThemePicker, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
+            </DockPanel>
+        </DataTemplate>
+
         <local:OptionTemplateSelector
             x:Key="OptionSelector"
             BoolRowTemplate="{StaticResource BoolRowTemplate}"
@@ -176,7 +190,8 @@
             ComboTemplate="{StaticResource ComboTemplate}"
             NumberTemplate="{StaticResource NumberTemplate}"
             PresetTemplate="{StaticResource PresetTemplate}"
-            TextTemplate="{StaticResource TextTemplate}" />
+            TextTemplate="{StaticResource TextTemplate}"
+            ThemePickerTemplate="{StaticResource ThemePickerTemplate}" />
 
         <!--  Hide options / groups filtered out by the search box  -->
         <Style x:Key="OptionContainerStyle" TargetType="ContentPresenter">
