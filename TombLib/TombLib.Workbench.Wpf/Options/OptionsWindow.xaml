@@ -14,7 +14,7 @@
     MinHeight="420"
     d:DataContext="{d:DesignInstance Type=local:OptionsViewModel}"
     darkUI:WindowOptions.ShowMinMaxButtons="False"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     ShowInTaskbar="False"
     Style="{DynamicResource CustomWindowStyle}"
     WindowStartupLocation="CenterOwner"
