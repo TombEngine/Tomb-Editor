@@ -112,13 +112,13 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 102 |
-| `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F8F8F8 | #121212 | #989898 | 15 |
-| `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #F8F8F8 | #0D0D0D | #7C7C7C | 31 |
+| `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F2F2F2 | #121212 | #989898 | 15 |
+| `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #E7E7E7 | #0D0D0D | #7C7C7C | 31 |
 | `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 8 |
-| `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #F3F3F3 | #121A25 | #FFFFFF | 3 |
+| `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #EAF2F7 | #121A25 | #FFFFFF | 3 |
 | `Color_Popup_Background` | surface | root | `menu.background`, `editorWidget.background`, `quickInput.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #141414 | #989898 | 7 |
 | `Color_ToolTip_Background` | surface | root | `editorHoverWidget.background` | `@Color_Popup_Background` | #313335 | #F8F8F8 | #141414 | #7C7C7C | 1 |
-| `Color_Selection` | surface | `Color_Surface` | `list.activeSelectionBackground` | `@Color_Surface` | #4B6EAF | #E8E8E8 | #1E3A5F | #000000 | 11 |
+| `Color_Selection` | surface | `Color_Surface` | `list.activeSelectionBackground` | `@Color_Surface` | #4B6EAF | #CCE4F7 | #1E3A5F | #000000 | 11 |
 | `Color_Selection_Inactive` | surface | `Color_Surface` | `list.inactiveSelectionBackground` | `@Color_Surface` | #5C5C5C | #E4E6F1 | #222222 | #888888 | 7 |
 | `Color_Control_Background` | surface | `Color_Surface` | `dropdown.background` | `mix(@Color_Surface, @Color_Text, 0.08)` | #45494A | #FFFFFF | #161616 | #989898 | 4 |
 | `Color_Control_Background_Disabled` | surface | `Color_Surface` | - | dark: `mix(@Color_Control_Background, @Color_Text, 0.1)`; light: `mix(@Color_Control_Background, @Color_Surface, 0.8)`; hcDark: `@Color_Control_Background`; hcLight: `@Color_Control_Background` | #525252 | #F9F9F9 | #292929 | #888888 | 13 |
@@ -127,9 +127,9 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #E5E5E5 | #262626 | #000000 | 65 |
+| `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #D4D4D4 | #262626 | #000000 | 65 |
 | `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 7 |
-| `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #888888 | 23 |
+| `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #888888 | 23 |
 | `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 25 |
 | `Color_Accent` | border | - | `tab.activeBorderTop`, `activityBarBadge.background` | `@Color_Focus` | #72AFEB | #005FB8 | #007ACC | #000080 | 0 |
 
@@ -138,7 +138,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 88 |
-| `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #717171 | #8C8C8C | #303030 | 46 |
+| `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #646464 | #8C8C8C | #303030 | 46 |
 | `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 18 |
 | `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 14 |
 | `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 10 |
@@ -222,9 +222,9 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_List_Background_Alternate` | surface | `Color_Surface` | `tree.tableOddRowsBackground` | `@Color_Surface` | #393C3E | #F1F1F1 | #151515 | #989898 | 4 |
-| `Color_List_Header_Background` | surface | `Color_Surface` | - | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #C0C0C0 | 1 |
+| `Color_List_Header_Background` | surface | `Color_Surface` | - | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #C0C0C0 | 1 |
 | `Color_List_GridLine` | border | - | `tree.tableColumnsBorder` | `@Color_Border_Subtle` | #313335 | #20616161 | #20CCCCCC | #888888 | 1 |
-| `Color_List_Overlay_Hover` | overlay | - | `list.hoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #F2F2F2 | #0FFFFFFF | #4DFFFFFF | 6 |
+| `Color_List_Overlay_Hover` | overlay | - | `list.hoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #E8E8E8 | #0FFFFFFF | #4DFFFFFF | 6 |
 
 ### Menu
 
@@ -240,7 +240,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Tab_Background_Active` | surface | `Color_Surface_Sunken` | `tab.activeBackground` | `@Color_Surface` | #3C3F41 | #FFFFFF | #0D0D0D | #989898 | 2 |
-| `Color_Tab_Background_Inactive` | surface | `Color_Surface_Sunken` | `tab.inactiveBackground` | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #080808 | #7C7C7C | 2 |
+| `Color_Tab_Background_Inactive` | surface | `Color_Surface_Sunken` | `tab.inactiveBackground` | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #080808 | #7C7C7C | 2 |
 | `Color_Tab_Text_Active` | text | - | `tab.activeForeground` | `@Color_Text` | #DCDCDC | #3B3B3B | #FFFFFF | #000000 | 3 |
 | `Color_Tab_Text_Inactive` | text | - | `tab.inactiveForeground` | `@Color_Text_Muted` | #B2B2B2 | #616161 | #80FFFFFF | #FFFFFF | 1 |
 | `Color_Tab_Overlay_Hover` | overlay | - | `tab.hoverBackground` | `@Color_Overlay_Hover` | #FF393C3E | #FFFFFF | #26D6D6D6 | #FF989898 | 2 |
@@ -257,8 +257,8 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_ScrollBar_Track` | surface | `Color_Surface` | `scrollbar.background` | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #7C7C7C | 1 |
-| `Color_ScrollBar_Thumb` | surface | `Color_ScrollBar_Track` | `scrollbarSlider.background` | `@Color_Border` | #4F5355 | #BDBDBD | #262626 | #000000 | 1 |
+| `Color_ScrollBar_Track` | surface | `Color_Surface` | `scrollbar.background` | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #7C7C7C | 1 |
+| `Color_ScrollBar_Thumb` | surface | `Color_ScrollBar_Track` | `scrollbarSlider.background` | `@Color_Border` | #4F5355 | #B3B3B3 | #262626 | #000000 | 1 |
 | `Color_ScrollBar_Thumb_Overlay_Hover` | overlay | - | `scrollbarSlider.hoverBackground` | `@Color_Border_Strong` | #FFB2B2B2 | #B3646464 | #2EFFFFFF | #FFFFFFFF | 1 |
 | `Color_ScrollBar_Thumb_Overlay_Pressed` | overlay | - | `scrollbarSlider.activeBackground` | `@Color_Border_Strong` | #FFB2B2B2 | #99000000 | #40FFFFFF | #FFFFFFFF | 1 |
 | `Color_ProgressBar_Fill` | surface | `Color_Surface_Sunken` | `progressBar.background` | `@Color_Focus` | #5F6566 | #005FB8 | #0E70C0 | #FFFFFF | 0 |
@@ -269,7 +269,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Window_Frame` | border | - | `window.activeBorder` | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #7C7C7C | 1 |
+| `Color_Window_Frame` | border | - | `window.activeBorder` | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #7C7C7C | 1 |
 | `Color_Edge_Highlight` | border | - | - | `#00000000` | #00000000 | #00000000 | #00000000 | #FFFFFF | 8 |
 | `Color_Edge_Shadow` | border | - | - | `#00000000` | #00000000 | #00000000 | #00000000 | #000000 | 8 |
 
@@ -277,9 +277,9 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Dock_Tab_Background_Inactive` | surface | `Color_Surface_Sunken` | - | `@Color_Tab_Background_Inactive` | #2B2D2F | #F8F8F8 | #080808 | #6D6D6D | 1 |
+| `Color_Dock_Tab_Background_Inactive` | surface | `Color_Surface_Sunken` | - | `@Color_Tab_Background_Inactive` | #2B2D2F | #DEDEDE | #080808 | #6D6D6D | 1 |
 | `Color_Dock_Button_Overlay_Checked` | overlay | - | - | `@Color_Button_Border_Checked` | #FF4B6EAF | #005FB8 | #007ACC | #FF000000 | 1 |
-| `Color_Dock_Overlay_Compass` | overlay | - | - | `transparent(@Color_Surface_Sunken, 0.7)` | #B3313335 | #B3F8F8F8 | #B30D0D0D | #B37C7C7C | 1 |
+| `Color_Dock_Overlay_Compass` | overlay | - | - | `transparent(@Color_Surface_Sunken, 0.7)` | #B3313335 | #B3E7E7E7 | #B30D0D0D | #B37C7C7C | 1 |
 <!-- /generated:tokens -->
 
 ## Aliases
@@ -595,7 +595,7 @@ aliases cover them unchanged. The overlay pairs among them move in R8, with thes
 | Legacy token | Rule (user themes) | Dark | Light | Black | Classic | Differs from its base on | Reader files |
 |---|---|---|---|---|---|---|---|
 | `Legacy_Color_Background_Control` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | Classic | 1 |
-| `Legacy_Color_Border_Low` | `@Color_Border_Subtle` | #313335 | #F8F8F8 | #0D0D0D | #888888 | Light | 0 |
+| `Legacy_Color_Border_Low` | `@Color_Border_Subtle` | #313335 | #E7E7E7 | #0D0D0D | #888888 | Light | 0 |
 | `Legacy_Overlay_Hover_Opaque` | `withOpacity(@Color_Overlay_Hover, 1)` | #FFFFFF | #3B3B3B | #D6D6D6 | #FFFFFF | Dark, Light, Black, Classic | 0 |
 | `Legacy_Overlay_Pressed_Opaque` | `withOpacity(@Color_Overlay_Pressed, 1)` | #000000 | #000000 | #000000 | #000000 | Dark, Light, Black, Classic | 0 |
 | `Legacy_Color_Tab_Unselected` | `#000000` | #000000 | #000000 | #000000 | #000000 | Black | 0 |

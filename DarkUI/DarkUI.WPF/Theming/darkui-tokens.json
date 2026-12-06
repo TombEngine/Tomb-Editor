@@ -142,7 +142,7 @@
       "rule": "@Color_Surface",
       "values": {
         "Dark": "#393C3E",
-        "Light": "#F8F8F8",
+        "Light": "#F2F2F2",
         "Black": "#121212",
         "Classic": "#989898"
       },
@@ -175,7 +175,7 @@
       "rule": "@Color_Surface",
       "values": {
         "Dark": "#313335",
-        "Light": "#F8F8F8",
+        "Light": "#E7E7E7",
         "Black": "#0D0D0D",
         "Classic": "#7C7C7C"
       },
@@ -246,7 +246,7 @@
       "rule": "mix(@Color_Surface, @Color_Selection, 0.3)",
       "values": {
         "Dark": "#424D5F",
-        "Light": "#F3F3F3",
+        "Light": "#EAF2F7",
         "Black": "#121A25",
         "Classic": "#FFFFFF"
       },
@@ -313,7 +313,7 @@
       "rule": "@Color_Surface",
       "values": {
         "Dark": "#4B6EAF",
-        "Light": "#E8E8E8",
+        "Light": "#CCE4F7",
         "Black": "#1E3A5F",
         "Classic": "#000000"
       },
@@ -423,7 +423,7 @@
       "rule": "mix(@Color_Surface, @Color_Text, 0.25)",
       "values": {
         "Dark": "#4F5355",
-        "Light": "#E5E5E5",
+        "Light": "#D4D4D4",
         "Black": "#262626",
         "Classic": "#000000"
       },
@@ -525,7 +525,7 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#F8F8F8",
+        "Light": "#E7E7E7",
         "Black": "#0D0D0D",
         "Classic": "#888888"
       },
@@ -729,7 +729,7 @@
       "rule": null,
       "values": {
         "Dark": "#A9A9A9",
-        "Light": "#717171",
+        "Light": "#646464",
         "Black": "#8C8C8C",
         "Classic": "#303030"
       },
@@ -1846,7 +1846,7 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#F8F8F8",
+        "Light": "#E7E7E7",
         "Black": "#0D0D0D",
         "Classic": "#C0C0C0"
       },
@@ -1882,7 +1882,7 @@
       "rule": "@Color_Overlay_Hover",
       "values": {
         "Dark": "#1AFFFFFF",
-        "Light": "#F2F2F2",
+        "Light": "#E8E8E8",
         "Black": "#0FFFFFFF",
         "Classic": "#4DFFFFFF"
       },
@@ -1999,7 +1999,7 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#F8F8F8",
+        "Light": "#E7E7E7",
         "Black": "#080808",
         "Classic": "#7C7C7C"
       },
@@ -2132,7 +2132,7 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#F8F8F8",
+        "Light": "#E7E7E7",
         "Black": "#0D0D0D",
         "Classic": "#7C7C7C"
       },
@@ -2151,7 +2151,7 @@
       "rule": "@Color_Border",
       "values": {
         "Dark": "#4F5355",
-        "Light": "#BDBDBD",
+        "Light": "#B3B3B3",
         "Black": "#262626",
         "Classic": "#000000"
       },
@@ -2259,7 +2259,7 @@
       "rule": "@Color_Surface_Sunken",
       "values": {
         "Dark": "#313335",
-        "Light": "#F8F8F8",
+        "Light": "#E7E7E7",
         "Black": "#0D0D0D",
         "Classic": "#7C7C7C"
       },
@@ -2322,7 +2322,7 @@
       "rule": "@Color_Tab_Background_Inactive",
       "values": {
         "Dark": "#2B2D2F",
-        "Light": "#F8F8F8",
+        "Light": "#DEDEDE",
         "Black": "#080808",
         "Classic": "#6D6D6D"
       },
@@ -2354,7 +2354,7 @@
       "rule": "transparent(@Color_Surface_Sunken, 0.7)",
       "values": {
         "Dark": "#B3313335",
-        "Light": "#B3F8F8F8",
+        "Light": "#B3E7E7E7",
         "Black": "#B30D0D0D",
         "Classic": "#B37C7C7C"
       },
@@ -2523,7 +2523,7 @@
       "rule": "@Color_Border_Subtle",
       "values": {
         "Dark": "#313335",
-        "Light": "#F8F8F8",
+        "Light": "#E7E7E7",
         "Black": "#0D0D0D",
         "Classic": "#888888"
       },

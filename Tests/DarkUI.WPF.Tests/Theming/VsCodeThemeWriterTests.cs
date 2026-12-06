@@ -238,7 +238,7 @@ public class VsCodeThemeWriterTests
     }
 
     [TestMethod]
-    [DataRow("darkui-light-color-theme.json", "light", "DarkUI Light", new string[0])]
+    [DataRow("darkui-light-color-theme.json", "light", "DarkUI Light", new[] { "editorGroupHeader.tabsBackground" })]
     [DataRow("darkui-black-color-theme.json", "dark", "DarkUI Black", new[] { "editor.background" })]
     public void TheLightAndBlackSourceFiles_CarryTheCodeColorsOfTheirScriptTheme(string file, string defaultKind, string name, string[] chromeEditorKeys)
     {
@@ -246,7 +246,8 @@ public class VsCodeThemeWriterTests
 
         AssertCodeColors(text, DefaultScriptThemePath(defaultKind), name);
 
-        // The editor keys of the script theme are in the file, except the ones that the chrome of the theme itself defines (Black keeps its true black editor).
+        // The editor keys of the script theme are in the file, except the ones that the chrome of the theme itself defines (Black keeps its true
+        // black editor; Light keeps its sunken tab strip, the tone of the dock between its panes).
         var code = VsCodeCodeColors.Read(DefaultScriptThemePath(defaultKind));
 
         using var document = JsonDocument.Parse(text, s_options);
