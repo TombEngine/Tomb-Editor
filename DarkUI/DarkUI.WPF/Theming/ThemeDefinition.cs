@@ -68,7 +68,7 @@ public sealed record ThemeDefinition(
 
     internal static ThemeDefinition FromBuiltIn(Theme theme, IReadOnlyDictionary<string, Color> colors)
         => new(
-            theme.ToString(),
+            theme is Theme.WinRoomEdit ? "Classic" : theme.ToString(),
             theme is Theme.Dark or Theme.Black ? VsCodeThemeKind.Dark : VsCodeThemeKind.Light,
             theme,
             colors.ToFrozenDictionary(StringComparer.Ordinal),

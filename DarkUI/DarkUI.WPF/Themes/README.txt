@@ -6,9 +6,17 @@ darkui-light-color-theme.json holds the colours of VS Code's Light Modern theme,
 merged over those of light_vs.json, its include chain). VS Code is copyright Microsoft Corporation and licensed under the MIT
 License; see TombLib/TombLib.Scripting.Wpf/Themes/VSCode/LICENSE.txt.
 Its "darkui" section (ignored by VS Code) darkens the error and warning text to 4.5:1 or more on the Light surfaces and gives the
-plain button a visible border; the "colors" stay as they are in Light Modern.
+plain button a visible border; the "colors" stay as they are in Light Modern, except the two current line keys (editor.lineHighlightBackground and
+editor.lineHighlightBorder).
 
 darkui-black-color-theme.json is a soft true-black dark theme designed for DarkUI. Every key it does not set comes from VS Code's
 dark defaults through the theme resolver.
 
-darkui-dark-color-theme.json is the export of the built-in Dark theme (VsCodeThemeWriter), not a source.
+darkui-dark-color-theme.json and darkui-classic-color-theme.json are exports of the built-in Dark and Classic themes (VsCodeThemeWriter), not
+sources; the editor* keys and the code colours of an export come from the default script theme of its kind (VS15 for Dark, Light Modern for
+Classic). darkui-dark-original-color-theme.json is the Dark theme as it was before the R7 refinement.
+
+Every file carries the code colours of its script theme, so the theme colours the script editors too: "tokenColors", "semanticTokenColors" and
+"semanticHighlighting" are copied from Light Modern (Light) and from VS15 (Black, the default dark script theme), and the editor* keys of that
+script theme are in "colors", except the ones that the chrome of the theme defines itself (Black keeps its true black editor.background).
+The current line has no border and a faint veil. The test class VsCodeThemeWriterTests guards all of this.

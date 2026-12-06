@@ -21,12 +21,14 @@ namespace DarkUI.WPF.Theming;
 /// When two tokens want the same key with different colours, the key goes to the token whose primary key (the first of its chain) it is. When
 /// that does not decide, the token that comes first in the table wins. Each skipped colour is reported as a <see cref="VsCodeKeyConflict"/>.
 /// The editor area is the exception: every <c>editor*</c> key of the paired code theme is written from that theme and wins over the tokens, as in
-/// the script editors. When the code theme sets no current line colours, the line gets a faint lighter background and no border.
+/// the script editors. When the code theme sets no current line colours, the line gets a faint veil (lighter on a dark theme, darker on a light one) and no border.
 /// </remarks>
 public static class VsCodeThemeWriter
 {
-    // The current line when the code theme sets none: a gentle lift over the editor background and no border (VS Code's own dark default is a dark border).
-    private const string LineHighlightBackground = "#FFFFFF0D";
+    // The current line when the code theme sets none: a gentle lift over the editor background (white over a dark editor, black over a light one)
+    // and no border (VS Code's own defaults are a border and, for dark themes, a faint fill).
+    private const string DarkLineHighlightBackground = "#FFFFFF0D";
+    private const string LightLineHighlightBackground = "#0000000A";
     private const string LineHighlightBorder = "#00000000";
 
     private static readonly JsonWriterOptions s_writerOptions = new()
@@ -53,7 +55,7 @@ public static class VsCodeThemeWriter
         var conflicts = new List<VsCodeKeyConflict>();
         var keyed = MapKeys(definition, table, conflicts);
 
-        ApplyEditorColors(keyed, codeColors);
+        ApplyEditorColors(keyed, codeColors, definition.Kind);
 
         var darkUi = SelectDarkUiColors(definition, keyed, table);
 
@@ -119,12 +121,14 @@ public static class VsCodeThemeWriter
             _ => "dark"
         };
 
-    private static void ApplyEditorColors(SortedDictionary<string, string> keyed, VsCodeCodeColors? codeColors)
+    private static void ApplyEditorColors(SortedDictionary<string, string> keyed, VsCodeCodeColors? codeColors, VsCodeThemeKind kind)
     {
         foreach (var pair in codeColors?.EditorColors ?? new Dictionary<string, string>())
             keyed[pair.Key] = pair.Value;
 
-        keyed.TryAdd("editor.lineHighlightBackground", LineHighlightBackground);
+        bool light = kind is VsCodeThemeKind.Light or VsCodeThemeKind.HighContrastLight;
+
+        keyed.TryAdd("editor.lineHighlightBackground", light ? LightLineHighlightBackground : DarkLineHighlightBackground);
         keyed.TryAdd("editor.lineHighlightBorder", LineHighlightBorder);
     }
 

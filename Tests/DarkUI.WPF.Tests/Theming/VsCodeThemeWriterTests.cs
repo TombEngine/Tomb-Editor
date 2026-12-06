@@ -18,10 +18,13 @@ namespace DarkUI.WPF.Tests.Theming;
 public class VsCodeThemeWriterTests
 {
     private const string ThemeFileName = "darkui-dark-color-theme.json";
+    private const string ClassicThemeFileName = "darkui-classic-color-theme.json";
 
     private static readonly JsonDocumentOptions s_options = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
     private static readonly Lazy<VsCodeThemeExport> s_export = new(ExportDark);
+
+    private static readonly Lazy<VsCodeThemeExport> s_classicExport = new(ExportClassic);
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -204,9 +207,68 @@ public class VsCodeThemeWriterTests
 
     [TestMethod]
     public void TheCommittedVsCodeThemeFile_IsTheExportOfTheDarkTheme()
+        => AssertCommittedFile(ThemeFileName, s_export.Value.Text, "Dark");
+
+    [TestMethod]
+    public void TheCommittedClassicThemeFile_IsTheExportOfTheClassicTheme()
+        => AssertCommittedFile(ClassicThemeFileName, s_classicExport.Value.Text, "Classic");
+
+    [TestMethod]
+    public void TheCommittedClassicThemeFile_ResolvesToExactlyTheBuiltInValues_AndCarriesTheCodeColorsOfTheLightScriptTheme()
     {
-        string path = Path.Combine(RepoPaths.Root, "DarkUI", "DarkUI.WPF", "Themes", ThemeFileName);
-        string expected = s_export.Value.Text;
+        string text = BuiltInThemeSources.ReadText(ClassicThemeFileName);
+        var builtIn = ThemeDefinition.FromBuiltIn(Theme.WinRoomEdit);
+        var section = DarkUiSectionReader.Read(text);
+
+        Assert.AreEqual(VsCodeThemeKind.Light, section.Kind);
+        Assert.AreEqual("Classic", builtIn.Name);
+
+        using (var document = JsonDocument.Parse(text, s_options))
+            Assert.AreEqual("DarkUI Classic", document.RootElement.GetProperty("name").GetString());
+
+        var definition = ThemeResolver.Resolve("DarkUI Classic", VsCodeThemeKind.Light, ReadColors(text), section);
+
+        Assert.AreEqual(0, definition.Issues.Count);
+        Assert.AreEqual(builtIn.Colors.Count, definition.Colors.Count);
+
+        foreach (var pair in builtIn.Colors)
+            Assert.AreEqual(pair.Value, definition.Colors[pair.Key], pair.Key);
+
+        AssertCodeColors(text, DefaultScriptThemePath("light"), "Classic");
+    }
+
+    [TestMethod]
+    [DataRow("darkui-light-color-theme.json", "light", "DarkUI Light", new string[0])]
+    [DataRow("darkui-black-color-theme.json", "dark", "DarkUI Black", new[] { "editor.background" })]
+    public void TheLightAndBlackSourceFiles_CarryTheCodeColorsOfTheirScriptTheme(string file, string defaultKind, string name, string[] chromeEditorKeys)
+    {
+        string text = BuiltInThemeSources.ReadText(file);
+
+        AssertCodeColors(text, DefaultScriptThemePath(defaultKind), name);
+
+        // The editor keys of the script theme are in the file, except the ones that the chrome of the theme itself defines (Black keeps its true black editor).
+        var code = VsCodeCodeColors.Read(DefaultScriptThemePath(defaultKind));
+
+        using var document = JsonDocument.Parse(text, s_options);
+        var colors = document.RootElement.GetProperty("colors");
+
+        foreach (var pair in code.EditorColors.Where(pair => !chromeEditorKeys.Contains(pair.Key, StringComparer.Ordinal)))
+            Assert.AreEqual(pair.Value, colors.GetProperty(pair.Key).GetString(), $"{name}: {pair.Key}");
+
+        Assert.AreEqual("#00000000", colors.GetProperty("editor.lineHighlightBorder").GetString(), $"{name}: the current line has no border.");
+        Assert.IsTrue(colors.TryGetProperty("editor.lineHighlightBackground", out _), $"{name}: the current line has a background.");
+    }
+
+    private static VsCodeThemeExport ExportDark()
+        => VsCodeThemeWriter.Write(ThemeDefinition.FromBuiltIn(Theme.Dark), VsCodeCodeColors.Read(DefaultDarkScriptThemePath()));
+
+    // Classic is a light theme, so its code colours come from the default light script theme.
+    private static VsCodeThemeExport ExportClassic()
+        => VsCodeThemeWriter.Write(ThemeDefinition.FromBuiltIn(Theme.WinRoomEdit), VsCodeCodeColors.Read(DefaultScriptThemePath("light")));
+
+    private static void AssertCommittedFile(string fileName, string expected, string themeName)
+    {
+        string path = Path.Combine(RepoPaths.Root, "DarkUI", "DarkUI.WPF", "Themes", fileName);
 
         if (GoldenFiles.Regenerating)
         {
@@ -220,19 +282,32 @@ public class VsCodeThemeWriterTests
 
         string actual = File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal);
 
-        Assert.AreEqual(expected, actual, $"{RepoPaths.Relative(path)} differs from the export of the Dark theme. If the change is intended, set {GoldenFiles.RegenerateVariable}=1 and run this test class, then commit the file.");
+        Assert.AreEqual(expected, actual, $"{RepoPaths.Relative(path)} differs from the export of the {themeName} theme. If the change is intended, set {GoldenFiles.RegenerateVariable}=1 and run this test class, then commit the file.");
     }
 
-    private static VsCodeThemeExport ExportDark()
-        => VsCodeThemeWriter.Write(ThemeDefinition.FromBuiltIn(Theme.Dark), VsCodeCodeColors.Read(DefaultDarkScriptThemePath()));
+    private static void AssertCodeColors(string themeText, string scriptThemePath, string name)
+    {
+        var code = VsCodeCodeColors.Read(scriptThemePath);
+
+        using var document = JsonDocument.Parse(themeText, s_options);
+        var root = document.RootElement;
+
+        Assert.AreEqual(code.TokenColors?.ToJsonString(), JsonDocumentToNodeText(root.GetProperty("tokenColors")), $"{name}: tokenColors");
+        Assert.AreEqual(code.SemanticTokenColors?.ToJsonString(), JsonDocumentToNodeText(root.GetProperty("semanticTokenColors")), $"{name}: semanticTokenColors");
+        Assert.AreEqual(code.SemanticHighlighting, root.GetProperty("semanticHighlighting").GetBoolean(), $"{name}: semanticHighlighting");
+    }
 
     // The theme that the script editors use for the Dark chrome: themes.json names it as the default dark theme.
     private static string DefaultDarkScriptThemePath()
+        => DefaultScriptThemePath("dark");
+
+    // The default script theme of a kind ("dark" or "light"), as themes.json names it.
+    private static string DefaultScriptThemePath(string kind)
     {
         string folder = Path.Combine(RepoPaths.Root, "TombLib", "TombLib.Scripting.Wpf", "Themes");
 
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "themes.json")), s_options);
-        string id = catalog.RootElement.GetProperty("defaults").GetProperty("dark").GetString() ?? string.Empty;
+        string id = catalog.RootElement.GetProperty("defaults").GetProperty(kind).GetString() ?? string.Empty;
 
         string relative = catalog.RootElement.GetProperty("themes").EnumerateArray()
             .Single(theme => theme.GetProperty("id").GetString() == id)
