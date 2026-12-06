@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:editor="clr-namespace:TombEditor"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
@@ -13,22 +12,22 @@
 	MinHeight="215"
 	d:DesignHeight="215"
 	d:DesignWidth="295"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d">
 
-	<Grid Margin="{x:Static darkUI:Defaults.SmallThickness}">
+	<Grid Margin="{StaticResource Metric_SmallThickness}">
 		<Grid.RowDefinitions>
 			<RowDefinition />
 			<RowDefinition Height="Auto" />
 		</Grid.RowDefinitions>
 
-		<controls:SpacedGrid ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+		<controls:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition />
 				<ColumnDefinition Width="Auto" />
 			</Grid.ColumnDefinitions>
 
-			<controls:SpacedGrid RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+			<controls:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<Grid.RowDefinitions>
 					<RowDefinition Height="Auto" />
 					<RowDefinition Height="Auto" />
@@ -52,7 +51,7 @@
 					</ComboBox.ItemsPanel>
 				</controls:SearchableComboBox>
 
-				<controls:SpacedGrid Grid.Row="1" ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+				<controls:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="Auto" />
 						<ColumnDefinition />
@@ -67,7 +66,7 @@
 						ToolTip="{tombLib:Localize TagsTooltip}" />
 				</controls:SpacedGrid>
 
-				<controls:SpacedGrid Grid.Row="2" ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+				<controls:SpacedGrid Grid.Row="2" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition />
 						<ColumnDefinition Width="58" />
@@ -104,10 +103,10 @@
 
 				<controls:SpacedGrid
 					Grid.Row="3"
-					ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-					RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+					ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+					RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Grid.Margin>
-						<Thickness Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+						<Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
 					</Grid.Margin>
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition />
@@ -168,7 +167,7 @@
 						ToolTip="{editor:CommandToolTip SetRoomNoCaustics, Key=NoCausticsTooltip}" />
 				</controls:SpacedGrid>
 
-				<controls:SpacedGrid Grid.Row="4" ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+				<controls:SpacedGrid Grid.Row="4" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="60" />
 						<ColumnDefinition Width="70" />
@@ -189,8 +188,8 @@
 
 			<controls:SpacedGrid
 				Grid.Column="1"
-				ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-				RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+				RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition Width="Auto" />
 					<ColumnDefinition Width="Auto" />
@@ -295,7 +294,7 @@
 			</controls:SpacedGrid>
 		</controls:SpacedGrid>
 
-		<controls:SpacedGrid Grid.Row="1" ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+		<controls:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="60" />
 				<ColumnDefinition Width="70" />
