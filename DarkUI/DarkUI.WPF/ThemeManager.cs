@@ -21,6 +21,8 @@ public static class ThemeManager
 
     private static bool s_isBuiltIn = true;
 
+    private static Action<ThemeDefinition, ResourceDictionary>? s_contributor;
+
     /// <summary>Raised after a theme is applied, with its base built-in theme. It cannot tell two user themes of the same base apart: use <see cref="ThemeDefinitionChanged"/> for that.</summary>
     public static event Action<Theme>? ThemeChanged;
 
@@ -34,15 +36,27 @@ public static class ThemeManager
     public static ThemeDefinition Current
         => s_definition ??= ThemeDefinition.FromBuiltIn(Defaults.CurrentTheme);
 
+    /// <summary>
+    /// Sets the one contributor that every apply calls after the palette is built and before it replaces the previous one, with the definition that is
+    /// applied (for a built-in theme, <see cref="ThemeDefinition.FromBuiltIn(Theme)"/>) and the detached dictionary that is swapped in next. The
+    /// contributor adds keys to that dictionary, so a theme switch stays one replace. An exception of the contributor leaves the previous theme applied
+    /// and propagates to the caller of <c>Apply</c> or <see cref="Reapply"/>. Passing <see langword="null"/> removes the contributor.
+    /// </summary>
+    /// <param name="contributor">The contributor, or <see langword="null"/>.</param>
+    public static void SetContributor(Action<ThemeDefinition, ResourceDictionary>? contributor)
+        => s_contributor = contributor;
+
     /// <summary>Applies a built-in theme: its palette comes from the embedded token table.</summary>
     public static void Apply(Theme theme)
     {
         var next = Load(theme).ToList();
+        var definition = ThemeDefinition.FromBuiltIn(theme);
 
+        Contribute(definition, next);
         Swap(next);
 
         Defaults.CurrentTheme = theme;
-        s_definition = ThemeDefinition.FromBuiltIn(theme);
+        s_definition = definition;
         s_isBuiltIn = true;
 
         ThemeChanged?.Invoke(theme);
@@ -59,6 +73,7 @@ public static class ThemeManager
 
         var next = Load(definition).ToList();
 
+        Contribute(definition, next);
         Swap(next);
 
         Defaults.CurrentTheme = definition.BaseTheme;
@@ -80,6 +95,15 @@ public static class ThemeManager
             Apply(Current.BaseTheme);
         else
             Apply(Current);
+    }
+
+    private static void Contribute(ThemeDefinition definition, List<ResourceDictionary> next)
+    {
+        if (s_contributor is null)
+            return;
+
+        foreach (var dictionary in next)
+            s_contributor(definition, dictionary);
     }
 
     private static void Swap(List<ResourceDictionary> next)
