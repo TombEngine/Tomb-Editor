@@ -17,9 +17,9 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Button_Background}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Button_Text}" />
 
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
@@ -62,7 +62,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
 							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
@@ -101,7 +101,7 @@
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border}" />
 							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
 						</Trigger>
 					</ControlTemplate.Triggers>

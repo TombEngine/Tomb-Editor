@@ -75,7 +75,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="boxBorder" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="boxBorder" Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
 							<Setter TargetName="boxBorder" Property="BorderOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 							<Setter TargetName="boxMarks" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 							<Setter TargetName="optionMark" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
@@ -88,8 +88,8 @@
 								<Condition Property="IsPressed" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="boxBorder" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
-							<Setter TargetName="optionMark" Property="Fill" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter TargetName="boxBorder" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+							<Setter TargetName="optionMark" Property="Fill" Value="{DynamicResource Brush_Focus}" />
 						</MultiTrigger>
 
 						<MultiTrigger>
@@ -98,8 +98,8 @@
 								<Condition Property="IsPressed" Value="False" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="boxBorder" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
-							<Setter TargetName="optionMark" Property="Fill" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter TargetName="boxBorder" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+							<Setter TargetName="optionMark" Property="Fill" Value="{DynamicResource Brush_Focus}" />
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
