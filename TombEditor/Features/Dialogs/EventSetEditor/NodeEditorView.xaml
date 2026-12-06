@@ -132,13 +132,12 @@
         </DataTemplate>
 
         <DataTemplate x:Key="ArgColor">
-            <Button
+            <controls:ColorPickerButton
                 AllowDrop="True"
-                Background="{Binding ColorBrush}"
                 Command="{Binding PickColorCommand}"
-                Content=""
                 DragOver="OnArgDragOver"
                 Drop="OnArgDrop"
+                SelectedColor="{Binding ColorValue, Mode=OneWay}"
                 ToolTip="{Binding Description}" />
         </DataTemplate>
 
