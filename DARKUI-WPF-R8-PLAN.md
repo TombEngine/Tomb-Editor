@@ -174,12 +174,16 @@ Owner decisions taken on the recommendation of review 4 (the owner vetoes; none 
 - **S5.** `GroupHeaderToggle` draws the `Brush_Focus` outline on keyboard focus. Recommendation taken: yes.
 - **S9, Light success face.** `Color_Status_Success_Background` on Light is `#D9EDD7` (was `#BED7BD`): text 9.1:1, the InfoBar success glyph 3.5:1. Taken.
 - **S9, Classic success frame.** `Color_Status_Success_Border` on Classic is `#004D00` (was `#2E7D32`): 3.5:1 on the Classic surface, 6.3:1 on the success face. Taken.
-- **S9, Light `Color_Text_Muted` `#717171` stays.** It is VS Code's own light default (4.60:1 on the surface, 4.88:1 on inputs). Scope, so that the owner can veto with the
+- **S9, Light `Color_Text_Muted` `#717171` stays (superseded on 2026-12-06 by the Light contrast pass: `#646464`, see below).** It is VS Code's own light default (4.60:1 on the surface, 4.88:1 on inputs). Scope, so that the owner can veto with the
   facts: the token has 45 reader files (most of TombIDE.Wpf, ScriptingStudio, the Workbench bridge, the dock's disabled text), so all their secondary text lightens on Light
   and not only `MutedText`; the golden cells are text-free and cannot show it.
 - **S9, Classic `Color_Text_Muted` `#303030` stays.** On the Classic surface `#989898` it is 4.58:1, and every lighter grey fails 4.5:1; if captions should look secondary on
   Classic, use the smaller size.
 - **S9, Dark badge face `#45494A` stays.** It is the origin look of the ScriptingStudio counts (origin wins in R8); revisit in R9 with the theme picker.
+- **Light contrast pass (owner, 2026-12-06).** The owner found Light flat (no two-tone dock, low contrast) in the real apps. An Opus pass compared two
+  ladders (`previews\light-pass\` in the session notes) and the owner chose variant A (`fe1dbea13`): panes `#F8F8F8`, headers `#F2F2F2`, dock
+  background, tab strip and inactive tabs `#E7E7E7`, inactive dock tab `#DEDEDE`, borders `#D4D4D4`, selection `#CCE4F7`, hover `#E8E8E8`, and
+  `Color_Text_Muted` `#646464` (4.5:1 on every new tone). Variant B (white panes) is in the commit body.
 
 ### Lane I status: TombIDE studio and Workbench (2026-12-06, branch `Nickelony/DarkUI-rework-r8-ide`, from `28a3fb10e`)
 

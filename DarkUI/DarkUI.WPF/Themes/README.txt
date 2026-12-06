@@ -2,13 +2,21 @@ These are the built-in Light and Black themes of DarkUI.WPF, as VS Code colour t
 Black values of Theming/darkui-tokens.json; the test class BuiltInThemeValuesTests rewrites those values from these files
 (set DARKUI_REGENERATE=1) and fails when they differ. Dark and Classic are not sourced from a theme file; their values are edited in the token table.
 
-darkui-light-color-theme.json holds the colours of VS Code's Light Modern theme, unchanged (the "colors" of light_modern.json
-merged over those of light_vs.json, its include chain). VS Code is copyright Microsoft Corporation and licensed under the MIT
-License; see TombLib/TombLib.Scripting.Wpf/Themes/VSCode/LICENSE.txt.
+darkui-light-color-theme.json holds the colours of VS Code's Light Modern theme (the "colors" of light_modern.json merged over those
+of light_vs.json, its include chain). VS Code is copyright Microsoft Corporation and licensed under the MIT License; see
+TombLib/TombLib.Scripting.Wpf/Themes/VSCode/LICENSE.txt.
 Its "darkui" section (ignored by VS Code) darkens the error and warning text to 4.5:1 or more on the Light surfaces, gives the muted text
-the grey of VS Code's own light default (#717171, because the descriptionForeground of Light Modern is the text colour, so muted text would
-not be muted) and gives the plain button a visible border; the "colors" stay as they are in Light Modern, except the two current line keys (editor.lineHighlightBackground and
-editor.lineHighlightBorder).
+a grey of its own (#646464, because the descriptionForeground of Light Modern is the text colour, so muted text would not be muted; dark
+enough for 4.5:1 on the sunken tone and on a selected row), gives the plain button a visible border and gives the inactive dock tool tab a
+tone below its strip (#DEDEDE), as Dark has.
+The "colors" stay as they are in Light Modern, except the two current line keys (editor.lineHighlightBackground and
+editor.lineHighlightBorder) and the keys of the tone ladder. Light Modern is flat by design (side bar, panel, section header, tab strip
+and inactive tab are all #F8F8F8), which leaves DarkUI's dock without the two tones of Dark between its panes, so the Light file keeps
+the panes at #F8F8F8 and sets: sideBarSectionHeader.background #F2F2F2 (headers), editorGroupHeader.tabsBackground and
+tab.inactiveBackground #E7E7E7 (the sunken tone of the splitters, tab strips and inactive tabs), panel.border #D4D4D4
+(1.4:1 on the panes, softer than the #A0A0A0 of the old Light), list.activeSelectionBackground #CCE4F7 (a selection that reads apart
+from the hover and from the inactive selection) and list.hoverBackground #E8E8E8. editorGroupHeader.tabsBackground is the one editor
+key of the file that differs from Light Modern (VsCodeThemeWriterTests lists it as a chrome key).
 
 The status colours (the faces and frames of an input, a row or a button that reports a state) that VS Code has a key for are VS Code keys: Light takes the
 defaults of VS Code (inputValidation.* and testing.iconPassed), Black sets them in "colors", so a user who edits them in a copy of the file sees the change
