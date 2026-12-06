@@ -174,7 +174,6 @@
     "HostChromeLiteral": {
       "SoundTool/MainWindow.xaml": 1,
       "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml": 5,
-      "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml": 3,
       "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml": 5,
       "TombIDE/TombIDE.ScriptingStudio/Agent/AgentChangeReviewWindow.xaml": 2,
       "TombLib/TombLib.WPF/CustomControls/TriggerParameterView.xaml": 1,
@@ -355,7 +354,7 @@
     "Other": 0,
     "SS": 2,
     "ST": 1,
-    "TE": 13,
+    "TE": 10,
     "TI": 0,
     "TIW": 0,
     "TLW": 4,
