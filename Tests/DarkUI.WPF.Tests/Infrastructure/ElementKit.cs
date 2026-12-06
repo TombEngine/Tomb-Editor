@@ -181,6 +181,10 @@ internal static class ElementKit
 
                 break;
 
+            case PrimitiveState.SelectionActive:
+                ForceSelectionActive(element);
+                break;
+
             case PrimitiveState.Active:
                 ((SectionHeader)element).IsActive = true;
                 break;

@@ -73,6 +73,7 @@
 	<SolidColorBrush x:Key="Brush_Overlay_CheckedHover" Color="#404B6EAF" />
 	<SolidColorBrush x:Key="Brush_Overlay_Drop" Color="#4D4B6EAF" />
 	<SolidColorBrush x:Key="Brush_Overlay_Hover" Color="#1AFFFFFF" />
+	<SolidColorBrush x:Key="Brush_Overlay_Marquee" Color="#206897BB" />
 	<SolidColorBrush x:Key="Brush_Overlay_Pressed" Color="#80000000" />
 	<SolidColorBrush x:Key="Brush_Popup_Background" Color="#FF3C3F41" />
 	<SolidColorBrush x:Key="Brush_PressHighlight" Color="#FF000000" />
@@ -183,6 +184,7 @@
 	<Color x:Key="Color_Overlay_CheckedHover">#404B6EAF</Color>
 	<Color x:Key="Color_Overlay_Drop">#4D4B6EAF</Color>
 	<Color x:Key="Color_Overlay_Hover">#1AFFFFFF</Color>
+	<Color x:Key="Color_Overlay_Marquee">#206897BB</Color>
 	<Color x:Key="Color_Overlay_Pressed">#80000000</Color>
 	<Color x:Key="Color_Popup_Background">#FF3C3F41</Color>
 	<Color x:Key="Color_PressedHighlight">#FF000000</Color>

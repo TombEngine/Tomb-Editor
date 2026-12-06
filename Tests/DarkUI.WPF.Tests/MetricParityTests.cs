@@ -27,6 +27,7 @@ public class MetricParityTests
         ["Metric_Button_FlatPadding"] = "6,1,6,1",
         ["Metric_CaptionFontSize"] = "11",
         ["Metric_DialogButton_Width"] = "80",
+        ["Metric_DataGrid_CellButton_Height"] = "20",
         ["Metric_CornerRadius_Badge"] = "8,8,8,8",
         ["Metric_CornerRadius_Chip"] = "3,3,3,3",
         ["Metric_CornerRadius_Tile"] = "3,3,3,3"

@@ -386,6 +386,18 @@
 		</Style.Triggers>
 	</Style>
 
+	<!--  The button inside a data grid cell: 20 px high, so that it fits the row with a 1 px margin, and with no padding for its icon  -->
+	<Style
+		x:Key="DataGridCellButton"
+		BasedOn="{StaticResource ButtonWithIconOnly}"
+		TargetType="{x:Type Button}">
+		<Setter Property="Height" Value="{StaticResource Metric_DataGrid_CellButton_Height}" />
+		<Setter Property="Margin" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="MinHeight" Value="0" />
+		<Setter Property="Padding" Value="0" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+	</Style>
+
 	<Style
 		x:Key="{x:Static ToolBar.ButtonStyleKey}"
 		BasedOn="{StaticResource ButtonWithIconOnly}"

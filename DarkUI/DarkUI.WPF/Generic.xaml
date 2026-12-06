@@ -3,6 +3,7 @@
 		<ResourceDictionary Source="Dictionaries/Metrics.xaml" />
 		<ResourceDictionary Source="Dictionaries/MarginsPaddingsAndSizes.xaml" />
 		<ResourceDictionary Source="Dictionaries/PathDefinitions.xaml" />
+		<ResourceDictionary Source="Dictionaries/Patterns.xaml" />
 
 		<ResourceDictionary Source="Styles/Badge.xaml" />
 		<ResourceDictionary Source="Styles/Button.xaml" />
@@ -24,6 +25,7 @@
 		<ResourceDictionary Source="Styles/ProgressBar.xaml" />
 		<ResourceDictionary Source="Styles/RadioButton.xaml" />
 		<ResourceDictionary Source="Styles/ScrollViewer.xaml" />
+		<ResourceDictionary Source="Styles/SelectionMarquee.xaml" />
 		<ResourceDictionary Source="Styles/SearchBox.xaml" />
 		<ResourceDictionary Source="Styles/SectionHeader.xaml" />
 		<ResourceDictionary Source="Styles/SearchableComboBox.xaml" />

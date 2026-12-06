@@ -36,6 +36,9 @@ internal enum PrimitiveState
     /// <summary>A checked toggle with the pointer over it.</summary>
     CheckedHover,
 
+    /// <summary>The selection of a list or a tab control looks active, as when the keyboard focus is inside it (<c>Selector.IsSelectionActive</c>).</summary>
+    SelectionActive,
+
     /// <summary>A section header whose section is the active one (<c>SectionHeader.IsActive</c>).</summary>
     Active,
 

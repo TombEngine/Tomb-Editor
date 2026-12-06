@@ -1,7 +1,8 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
+    xmlns:local="clr-namespace:DarkUI.WPF">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -40,6 +41,7 @@
                         SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
                         UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
                         <ContentPresenter
+                            local:TextBlockForeground.Inherit="True"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
                             ContentSource="Header"
@@ -51,9 +53,20 @@
                             <Setter Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
                         </Trigger>
 
+                        <!--  The selected page: the inactive selection at rest, the active selection (with its text) while the keyboard focus is inside the tab control, as a list does  -->
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection}" />
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
                         </Trigger>
+
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Selector.IsSelectionActive" Value="True" />
+                                <Condition Property="IsSelected" Value="True" />
+                            </MultiTrigger.Conditions>
+
+                            <Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection}" />
+                        </MultiTrigger>
 
                         <!--  Hover fill: not on the selected page, which keeps its selection colour  -->
                         <MultiTrigger>

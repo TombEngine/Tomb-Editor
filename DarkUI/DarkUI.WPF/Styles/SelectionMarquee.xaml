@@ -1,0 +1,21 @@
+﻿<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
+	<!--
+		The rubber band of a selection that is dragged over items (the content browser, the node editor): a veil of the focus colour with a frame in the focus colour. It takes no mouse input,
+		so the drag goes on under it.
+	-->
+	<Style x:Key="SelectionMarquee" TargetType="{x:Type Border}">
+		<Setter Property="Background" Value="{DynamicResource Brush_Overlay_Marquee}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="IsHitTestVisible" Value="False" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
+	</Style>
+</ResourceDictionary>

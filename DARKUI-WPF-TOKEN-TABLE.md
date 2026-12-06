@@ -11,7 +11,7 @@ writes into the JSON (`TokenConsumers`). The tests of `TokenConsumersTests` fail
 reader changes, run `TokenConsumersTests` with `DARKUI_REGENERATE=1` and commit the JSON and this file.
 
 <!-- generated:summary -->
-**Summary:** 93 tokens (29 surface, 22 overlay, 19 border, 18 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
+**Summary:** 94 tokens (29 surface, 23 overlay, 19 border, 18 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
 <!-- /generated:summary -->
 
 ## Rules applied
@@ -119,7 +119,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Popup_Background` | surface | root | `menu.background`, `editorWidget.background`, `quickInput.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #141414 | #989898 | 7 |
 | `Color_ToolTip_Background` | surface | root | `editorHoverWidget.background` | `@Color_Popup_Background` | #313335 | #F8F8F8 | #141414 | #7C7C7C | 1 |
 | `Color_Selection` | surface | `Color_Surface` | `list.activeSelectionBackground` | `@Color_Surface` | #4B6EAF | #E8E8E8 | #1E3A5F | #000000 | 13 |
-| `Color_Selection_Inactive` | surface | `Color_Surface` | `list.inactiveSelectionBackground` | `@Color_Surface` | #5C5C5C | #E4E6F1 | #222222 | #888888 | 8 |
+| `Color_Selection_Inactive` | surface | `Color_Surface` | `list.inactiveSelectionBackground` | `@Color_Surface` | #5C5C5C | #E4E6F1 | #222222 | #888888 | 9 |
 | `Color_Control_Background` | surface | `Color_Surface` | `dropdown.background` | `mix(@Color_Surface, @Color_Text, 0.08)` | #45494A | #FFFFFF | #161616 | #989898 | 4 |
 | `Color_Control_Background_Disabled` | surface | `Color_Surface` | - | dark: `mix(@Color_Control_Background, @Color_Text, 0.1)`; light: `mix(@Color_Control_Background, @Color_Surface, 0.8)`; hcDark: `@Color_Control_Background`; hcLight: `@Color_Control_Background` | #525252 | #F9F9F9 | #292929 | #888888 | 13 |
 
@@ -130,7 +130,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #E5E5E5 | #262626 | #000000 | 67 |
 | `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 5 |
 | `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #888888 | 24 |
-| `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 21 |
+| `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 22 |
 | `Color_Accent` | border | - | `tab.activeBorderTop`, `activityBarBadge.background` | `@Color_Focus` | #72AFEB | #005FB8 | #007ACC | #000080 | 0 |
 
 ### Semantic text
@@ -144,7 +144,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 8 |
 | `Color_Text_Highlight` | text | - | `list.highlightForeground` | `@Color_Focus` | #FFFF00 | #0066BF | #2AAAFF | #000080 | 3 |
 | `Color_Text_Link` | text | - | `textLink.foreground` | `@Color_Focus` | #6897BB | #005FB8 | #4C9AFF | #333333 | 1 |
-| `Color_Selection_Text` | text | - | `list.activeSelectionForeground` | `@Color_Text` | #FFFFFF | #000000 | #FFFFFF | #FFFFFF | 12 |
+| `Color_Selection_Text` | text | - | `list.activeSelectionForeground` | `@Color_Text` | #FFFFFF | #000000 | #FFFFFF | #FFFFFF | 13 |
 | `Color_Glyph` | text | - | `icon.foreground` | `@Color_Border_Strong` | #B2B2B2 | #3B3B3B | #C5C5C5 | #FFFFFF | 5 |
 
 ### Semantic state overlays
@@ -156,6 +156,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Overlay_Checked` | overlay | - | - | dark: `transparent(@Color_Focus, 0.4)`; light: `transparent(@Color_Focus, 0.2)`; hcDark: `transparent(@Color_Focus, 0.4)`; hcLight: `transparent(@Color_Focus, 0.2)` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 6 |
 | `Color_Overlay_CheckedHover` | overlay | - | - | `@Color_Overlay_Checked` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 1 |
 | `Color_Overlay_Drop` | overlay | - | `editorGroup.dropBackground`, `list.dropBackground` | `transparent(@Color_Selection, 0.3)` | #4D4B6EAF | #2E2677CB | #8053595D | #4D000000 | 1 |
+| `Color_Overlay_Marquee` | overlay | - | - | `withOpacity(@Color_Focus, 0.125)` | #206897BB | #20005FB8 | #203B82F6 | #20333333 | 1 |
 
 ### Outlines and shadow
 

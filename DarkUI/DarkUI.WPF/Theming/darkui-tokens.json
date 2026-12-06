@@ -353,6 +353,7 @@
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
@@ -585,6 +586,7 @@
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SelectionMarquee.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombEditor/Features/DockableViews/TriggerList/TriggerListView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
@@ -929,6 +931,7 @@
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
@@ -1071,6 +1074,22 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
       ],
       "notes": "Drop target highlight (dock preview box). Color_Selection at the literal 0.3 of PreviewBoxBackgroundBrushKey."
+    },
+    {
+      "name": "Color_Overlay_Marquee",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": "withOpacity(@Color_Focus, 0.125)",
+      "values": {
+        "Dark": "#206897BB",
+        "Light": "#20005FB8",
+        "Black": "#203B82F6",
+        "Classic": "#20333333"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/SelectionMarquee.xaml"
+      ],
+      "notes": "Veil of the selection rectangle that is dragged over items (content browser, node editor): the focus colour at 12.5 percent. DarkUI-only. The frame of the rectangle is Brush_Focus."
     },
     {
       "name": "Color_Outline",

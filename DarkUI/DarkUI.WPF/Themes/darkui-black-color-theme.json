@@ -60,6 +60,7 @@
     "Color_Button_Border": "#262626",
     "Color_CheckBox_Border": "#A3A3A3",
     "Color_CheckBox_Foreground": "#A3A3A3",
+    "Color_Overlay_Marquee": "#3B82F620",
     "Color_Status_Error_Background": "#3A1616",
     "Color_Status_Error_Border": "#BE1100",
     "Color_Status_Warning_Background": "#2A2206",

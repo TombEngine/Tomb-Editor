@@ -40,6 +40,7 @@
 
 	<sys:Double x:Key="Metric_StandardButtonWidth">75</sys:Double>
 	<sys:Double x:Key="Metric_DialogButton_Width">80</sys:Double>
+	<sys:Double x:Key="Metric_DataGrid_CellButton_Height">20</sys:Double>
 
 	<Thickness x:Key="Metric_BorderThickness">1,1,1,1</Thickness>
 

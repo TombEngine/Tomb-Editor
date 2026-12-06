@@ -575,6 +575,32 @@ internal static class PrimitiveCatalog
                 Create = content => new DialogFooter { LeadingContent = ElementKit.CreateRectangle(), Items = { new Button { Content = ElementKit.CreateContent(content) } } },
                 Contents = [ContentKind.Rectangle],
                 Cell = new Size(128, 40)
+            },
+
+            // The small library items (R8, C8).
+            MakeButton("Button.DataGridCell", "DataGridCellButton", s_flatButtonStates, [ContentKind.Empty, ContentKind.Rectangle]),
+            new Primitive
+            {
+                // The sidebar tab control with the selection active, as when the keyboard focus is inside it; the normal column is the inactive selection.
+                Name = "TabControl.SidebarActive",
+                Create = MakeSidebarTabControl,
+                States = [PrimitiveState.SelectionActive],
+                Parts = Part("item", element => ElementKit.FindFirst<TabItem>(element)),
+                Cell = new Size(104, 60)
+            },
+            new Primitive
+            {
+                Name = "Border.SelectionMarquee",
+                Create = _ => new Border { Style = ElementKit.FindStyle("SelectionMarquee"), Width = 80, Height = 24 },
+                Contents = s_emptyOnly,
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                Name = "Border.Checkerboard",
+                Create = _ => new Border { Width = 80, Height = 24, Background = (Brush)Application.Current.FindResource("Brush_Checkerboard") },
+                Contents = s_emptyOnly,
+                PixelContent = ContentKind.Empty
             }
         ];
     }
