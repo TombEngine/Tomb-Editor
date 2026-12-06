@@ -80,16 +80,13 @@
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Label}" />
-                <Button
+                <controls:ColorPickerButton
                     Width="120"
                     Height="20"
                     HorizontalAlignment="Left"
                     Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}"
-                    CommandParameter="{Binding}">
-                    <Button.Background>
-                        <SolidColorBrush Color="{Binding Value}" />
-                    </Button.Background>
-                </Button>
+                    CommandParameter="{Binding}"
+                    SelectedColor="{Binding Value, Mode=OneWay}" />
             </DockPanel>
         </DataTemplate>
 
