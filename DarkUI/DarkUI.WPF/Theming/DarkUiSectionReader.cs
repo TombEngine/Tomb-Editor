@@ -17,6 +17,7 @@ public static class DarkUiSectionReader
 {
     private const string SectionName = "darkui";
     private const string TypeName = "type";
+    private const string WorkbenchColorsName = "colors";
 
     private static readonly JsonDocumentOptions s_options = new()
     {
@@ -69,6 +70,59 @@ public static class DarkUiSectionReader
 
             return new DarkUiSection(kind, overrides, issues, textRendering);
         }
+    }
+
+    /// <summary>
+    /// Reads the plain colours of the top-level <c>colors</c> object of a theme file: the literal <c>#RGB</c>, <c>#RGBA</c>, <c>#RRGGBB</c> and <c>#RRGGBBAA</c> values, with their alpha.
+    /// The expressions that VS Code allows (<c>darken</c>, <c>transparent</c> and the like), a key that is not a string and a file without a <c>colors</c> object are skipped, and
+    /// nothing is read from an included file. Problems are not reported here: the reader that parses the whole file lists them.
+    /// </summary>
+    /// <param name="themeText">The text of the theme file. JSON comments and trailing commas are allowed.</param>
+    /// <returns>The colours by VS Code key. It is empty when the text is not a JSON object.</returns>
+    public static IReadOnlyDictionary<string, Color> ReadWorkbenchColors(string themeText)
+    {
+        ArgumentNullException.ThrowIfNull(themeText);
+
+        var colors = new Dictionary<string, Color>(StringComparer.Ordinal);
+
+        JsonDocument document;
+
+        try
+        {
+            document = JsonDocument.Parse(themeText, s_options);
+        }
+        catch (JsonException)
+        {
+            return colors;
+        }
+
+        using (document)
+        {
+            if (document.RootElement.ValueKind != JsonValueKind.Object
+                || !document.RootElement.TryGetProperty(WorkbenchColorsName, out var section)
+                || section.ValueKind != JsonValueKind.Object)
+            {
+                return colors;
+            }
+
+            foreach (var member in section.EnumerateObject())
+            {
+                if (member.Value.ValueKind != JsonValueKind.String)
+                    continue;
+
+                try
+                {
+                    if (VsCodeColorExpressionParser.Parse(member.Value.GetString() ?? string.Empty) is VsCodeLiteralExpression literal)
+                        colors[member.Name] = literal.Color;
+                }
+                catch (VsCodeColorParseException)
+                {
+                    // An expression that is not a colour is skipped, as the resolver treats a key that the file does not define.
+                }
+            }
+        }
+
+        return colors;
     }
 
     /// <summary>Parses a VS Code theme type: <c>dark</c>, <c>light</c>, <c>hc</c> (or <c>hcDark</c>) and <c>hcLight</c>.</summary>

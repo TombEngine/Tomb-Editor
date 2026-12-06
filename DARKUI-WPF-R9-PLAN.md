@@ -15,7 +15,11 @@ Excluded (another lane): the `HostCSharpColour` per-file allow-list and the two 
 
 | Slice | State |
 |---|---|
-| All | Planned 2026-12-06; nothing built |
+| All | Planned 2026-12-06 |
+| A2 | Done (lane L, `f9b6a2fa8`). `ThemeManager.SetContributor`, called in `Apply(Theme)`, `Apply(ThemeDefinition)` (and so `Reapply`) after the build and before the swap; `ThemeContributorTests` (key resolves after each path, one `Replace` per apply counted through `INotifyCollectionChanged` of `MergedDictionaries`, `null` removes it, a throwing contributor leaves the previous theme applied). |
+| A3 | Done (lane L, `df0a0cefd`). Five files embedded (`LogicalName DarkUI.WPF.Themes.<file>`), `BuiltInTheme`, `BuiltInThemes`, `ThemeManager.Apply(BuiltInTheme)`, `DarkUiSectionReader.ReadWorkbenchColors`, `Themes/README.txt` note; `BuiltInThemesTests`, `BuiltInThemeStartupTests` gained an `Apply(BuiltInThemes.Dark)` case (`VsCodeColorDefaults.AccessCount` unchanged). Deviation: `ReadWorkbenchColors` returns an empty dictionary (no throw, no issues) for bad JSON, a non-object or a file without `colors`, and skips non-literal expressions. `FromLegacyName` trims, ignores case and rejects numbers. |
+| A1 | Done (lane L, `2034977a7`). `ThemeDefinition.IsBuiltIn`; `s_isBuiltIn` deleted; `Reapply` is `Apply(Current)`; `Apply(ThemeDefinition)` of a built-in definition runs `Apply(BaseTheme)`; `ThemeManager.DarkBrightness` (double over `Config.Colors.Brightness`, clamped by it) reapplies only when it changed, a theme was applied before, an `Application` exists and the current definition is built-in Dark. `ThemeManagerReapplyTests`. Review 4 nit closed. |
+| A4 | Done (lane L, `d662915ae`). Demo `App.xaml.cs` uses `BuiltInThemes.Light` and `Dark`; `host-ratchets.json` regenerated (Demo `HostThemeIdentity` 0, file entry removed). |
 
 ## Review 7 decisions (Opus, before the lanes; these override the sections below)
 

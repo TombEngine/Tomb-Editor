@@ -7,7 +7,6 @@
     "HostDefaultsStatic": {},
     "HostOverlayPair": {},
     "HostThemeIdentity": {
-      "DarkUI/DarkUI.WPF.Demo/App.xaml.cs": 3,
       "TombEditor/Configuration.cs": 1,
       "TombLib/TombLib.WPF/WPFInitializer.cs": 1
     }
@@ -85,7 +84,7 @@
     "WT": 0
   },
   "HostThemeIdentity": {
-    "Demo": 3,
+    "Demo": 0,
     "Other": 0,
     "SS": 0,
     "ST": 0,
