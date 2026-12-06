@@ -4,7 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
         xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
-        xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF" Background="{DynamicResource Brush_Background}"
+        xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF" Background="{DynamicResource Brush_Surface}"
         WindowWidth="524"
         WindowHeight="188">
     <Grid Margin="8">
