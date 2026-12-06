@@ -172,6 +172,41 @@ public class RuntimeThemeSwitchTests
         });
     }
 
+    [TestMethod]
+    public void ApplyingADefinition_KeepsItsOwnName_NotTheNameOfItsBaseTheme()
+    {
+        var sample = ThemeResolver.Resolve("My Theme", VsCodeThemeKind.Light, new Dictionary<string, Color>(), new Dictionary<string, Color>());
+        ThemeDefinition? announced = null;
+
+        void OnThemeDefinitionChanged(ThemeDefinition definition) => announced = definition;
+
+        DarkUiTestHost.Run(() =>
+        {
+            ThemeManager.ThemeDefinitionChanged += OnThemeDefinitionChanged;
+
+            try
+            {
+                ThemeManager.Apply(sample);
+
+                Assert.AreSame(sample, ThemeManager.Current);
+                Assert.AreSame(sample, announced);
+                Assert.AreEqual("My Theme", ThemeManager.Current.Name);
+                Assert.AreEqual(Theme.Light, Defaults.CurrentTheme, "The base theme still drives the old consumers.");
+
+                ThemeManager.Apply(Theme.Black);
+
+                Assert.AreEqual("Black", ThemeManager.Current.Name);
+                Assert.AreEqual(Theme.Black, ThemeManager.Current.BaseTheme);
+                Assert.AreEqual("Black", announced?.Name);
+            }
+            finally
+            {
+                ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
     private sealed record GridRow(string First);
 
     private static DataGrid CreateGrid(bool isEnabled)

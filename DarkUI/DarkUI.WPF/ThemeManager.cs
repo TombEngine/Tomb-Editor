@@ -17,7 +17,20 @@ public static class ThemeManager
 {
     private static readonly List<ResourceDictionary> _current = new();
 
+    private static ThemeDefinition? s_definition;
+
+    /// <summary>Raised after a theme is applied, with its base built-in theme. It cannot tell two user themes of the same base apart: use <see cref="ThemeDefinitionChanged"/> for that.</summary>
     public static event Action<Theme>? ThemeChanged;
+
+    /// <summary>Raised after a theme is applied, with the definition that was applied, so a user theme keeps its own name and kind.</summary>
+    public static event Action<ThemeDefinition>? ThemeDefinitionChanged;
+
+    /// <summary>
+    /// Gets the definition of the theme that is applied. For a built-in theme it is <see cref="ThemeDefinition.FromBuiltIn(Theme)"/>, whose name is the
+    /// name of the theme; the colours of the Dark brightness option are not part of it. Before any theme is applied it is the definition of <see cref="Defaults.CurrentTheme"/>.
+    /// </summary>
+    public static ThemeDefinition Current
+        => s_definition ??= ThemeDefinition.FromBuiltIn(Defaults.CurrentTheme);
 
     /// <summary>Applies a built-in theme: its palette comes from the embedded token table.</summary>
     public static void Apply(Theme theme)
@@ -27,11 +40,15 @@ public static class ThemeManager
         Swap(next);
 
         Defaults.CurrentTheme = theme;
+        s_definition = ThemeDefinition.FromBuiltIn(theme);
+
         ThemeChanged?.Invoke(theme);
+        ThemeDefinitionChanged?.Invoke(s_definition);
     }
 
     /// <summary>
-    /// Applies a resolved theme. Its base built-in theme supplies the resources that no token reproduces.
+    /// Applies a resolved theme. Its base built-in theme supplies the resources that no token reproduces, and is what <see cref="Defaults.CurrentTheme"/>
+    /// and <see cref="ThemeChanged"/> report; <see cref="Current"/> and <see cref="ThemeDefinitionChanged"/> report the definition itself.
     /// </summary>
     public static void Apply(ThemeDefinition definition)
     {
@@ -42,7 +59,10 @@ public static class ThemeManager
         Swap(next);
 
         Defaults.CurrentTheme = definition.BaseTheme;
+        s_definition = definition;
+
         ThemeChanged?.Invoke(definition.BaseTheme);
+        ThemeDefinitionChanged?.Invoke(definition);
     }
 
     private static void Swap(List<ResourceDictionary> next)
