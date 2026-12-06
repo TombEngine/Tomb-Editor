@@ -227,7 +227,7 @@
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Border.Effect>
-							<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
+							<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{DynamicResource Opacity_Shadow}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 						</Border.Effect>
 
 						<ScrollViewer CanContentScroll="True" Style="{StaticResource MenuScrollViewer}">
@@ -454,7 +454,7 @@
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Border.Effect>
-							<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
+							<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{DynamicResource Opacity_Shadow}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 						</Border.Effect>
 
 						<ScrollViewer CanContentScroll="True" Style="{StaticResource MenuScrollViewer}">

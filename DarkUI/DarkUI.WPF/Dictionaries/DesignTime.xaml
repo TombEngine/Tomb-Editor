@@ -258,6 +258,7 @@
 	<sys:Double x:Key="Opacity_HoveredHighlight">0.1</sys:Double>
 	<sys:Double x:Key="Opacity_Icon">1</sys:Double>
 	<sys:Double x:Key="Opacity_PressedHighlight">0.5</sys:Double>
+	<sys:Double x:Key="Opacity_Shadow">0.3</sys:Double>
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.Background}" Color="#FF3C3F41" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonForegroundArrowBrushKey}" Color="#FFDCDCDC" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}" Color="#FFDCDCDC" />

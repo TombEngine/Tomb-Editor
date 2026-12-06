@@ -19,6 +19,9 @@ public static class ThemeDictionaryBuilder
     private const string BrushPrefix = "Brush_";
     private const string LegacyPrefix = "Legacy_";
 
+    /// <summary>The key of the number that holds the strength of a popup drop shadow: the alpha of <c>Color_Shadow</c> as a fraction, to two decimals.</summary>
+    public const string ShadowOpacityKey = "Opacity_Shadow";
+
     /// <summary>
     /// Builds the palette of a theme from the embedded token table. On Dark the DarkUI brightness option is applied, as the code-behind of
     /// <c>DarkColors.xaml</c> applied it.
@@ -108,6 +111,9 @@ public static class ThemeDictionaryBuilder
 
         foreach (var entry in overridden.Values)
             Define(dictionary, entry.Key, CreateCompat(entry, entry.Values[theme]));
+
+        // DropShadowEffect ignores the alpha of its Color, so the popups read the strength of the shadow from this number.
+        Define(dictionary, ShadowOpacityKey, Math.Round(values["Color_Shadow"].A / 255.0, 2));
 
         if (brightness)
             Define(dictionary, "Opacity_Icon", DarkBrightness.IconOpacity, true);
