@@ -181,6 +181,11 @@ internal static class ElementKit
 
                 break;
 
+            case PrimitiveState.CheckedHover:
+                ForceState(element, PrimitiveState.Checked);
+                ForceState(element, PrimitiveState.Hover);
+                break;
+
             case PrimitiveState.Default:
                 ((Button)element).IsDefault = true;
                 break;

@@ -157,6 +157,57 @@
 		</Style.Resources>
 	</Style>
 
+	<!--
+		The template of the flat buttons: no fill and no frame until the pointer is over the button. The hover and the press are the tool bar overlays, the focus ring comes from the focus visual of
+		the style, and a disabled button dims its content. ButtonFlatIconOnly, ButtonFlatIconAndText and ButtonFlat share it, and ToggleButtonFlat has the same with the checked fills.
+	-->
+	<ControlTemplate x:Key="ButtonFlatTemplate" TargetType="{x:Type ButtonBase}">
+		<controls:ControlChrome
+			x:Name="Chrome"
+			Padding="{TemplateBinding Padding}"
+			Background="{TemplateBinding Background}"
+			BevelStyle="None"
+			BorderBrush="{TemplateBinding BorderBrush}"
+			BorderThickness="{TemplateBinding BorderThickness}"
+			CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+			SnapsToDevicePixels="True">
+			<ContentPresenter
+				x:Name="content"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center" />
+		</controls:ControlChrome>
+
+		<ControlTemplate.Triggers>
+			<Trigger Property="IsMouseOver" Value="True">
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
+				<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
+			</Trigger>
+			<Trigger Property="IsPressed" Value="True">
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
+			</Trigger>
+			<Trigger Property="IsEnabled" Value="False">
+				<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+			</Trigger>
+		</ControlTemplate.Triggers>
+	</ControlTemplate>
+
+	<!--
+		Text button for the strips of a workbench (the tool bar of a pane, a status bar): no fill and no frame until hovered, 1 px frame space, a padding of 6 by 1, and no fixed height.
+	-->
+	<Style
+		x:Key="ButtonFlat"
+		BasedOn="{StaticResource {x:Type Button}}"
+		TargetType="{x:Type Button}">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="Height" Value="NaN" />
+		<Setter Property="MinHeight" Value="0" />
+		<Setter Property="Padding" Value="{StaticResource Metric_Button_FlatPadding}" />
+		<Setter Property="Template" Value="{StaticResource ButtonFlatTemplate}" />
+	</Style>
+
 	<!--  Icon button without frame until hovered, like a WinForms tool strip button  -->
 	<Style
 		x:Key="ButtonFlatIconOnly"
@@ -164,39 +215,7 @@
 		TargetType="{x:Type Button}">
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
-		<Setter Property="Template">
-			<Setter.Value>
-				<ControlTemplate TargetType="{x:Type Button}">
-					<controls:ControlChrome
-						x:Name="Chrome"
-						Padding="{TemplateBinding Padding}"
-						Background="{TemplateBinding Background}"
-						BevelStyle="None"
-						BorderBrush="{TemplateBinding BorderBrush}"
-						BorderThickness="{TemplateBinding BorderThickness}"
-						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-						SnapsToDevicePixels="True">
-						<ContentPresenter
-							x:Name="content"
-							HorizontalAlignment="Center"
-							VerticalAlignment="Center" />
-					</controls:ControlChrome>
-
-					<ControlTemplate.Triggers>
-						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
-							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
-						</Trigger>
-						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
-						</Trigger>
-						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
-						</Trigger>
-					</ControlTemplate.Triggers>
-				</ControlTemplate>
-			</Setter.Value>
-		</Setter>
+		<Setter Property="Template" Value="{StaticResource ButtonFlatTemplate}" />
 	</Style>
 
 	<Style
@@ -205,39 +224,7 @@
 		TargetType="{x:Type Button}">
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
-		<Setter Property="Template">
-			<Setter.Value>
-				<ControlTemplate TargetType="{x:Type Button}">
-					<controls:ControlChrome
-						x:Name="Chrome"
-						Padding="{TemplateBinding Padding}"
-						Background="{TemplateBinding Background}"
-						BevelStyle="None"
-						BorderBrush="{TemplateBinding BorderBrush}"
-						BorderThickness="{TemplateBinding BorderThickness}"
-						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-						SnapsToDevicePixels="True">
-						<ContentPresenter
-							x:Name="content"
-							HorizontalAlignment="Center"
-							VerticalAlignment="Center" />
-					</controls:ControlChrome>
-
-					<ControlTemplate.Triggers>
-						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
-							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
-						</Trigger>
-						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
-						</Trigger>
-						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
-						</Trigger>
-					</ControlTemplate.Triggers>
-				</ControlTemplate>
-			</Setter.Value>
-		</Setter>
+		<Setter Property="Template" Value="{StaticResource ButtonFlatTemplate}" />
 	</Style>
 
 	<!--

@@ -20,6 +20,7 @@ internal static class PrimitiveCatalog
     private static readonly PrimitiveState[] s_checkStates = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Checked, PrimitiveState.Focused, PrimitiveState.Disabled];
     private static readonly PrimitiveState[] s_disabledOnly = [PrimitiveState.Disabled];
 
+    private static readonly PrimitiveState[] s_flatToggleStates = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Checked, PrimitiveState.CheckedHover, PrimitiveState.Disabled];
     private static readonly PrimitiveState[] s_statusStates = [PrimitiveState.StatusInformation, PrimitiveState.StatusSuccess, PrimitiveState.StatusWarning, PrimitiveState.StatusError];
     private static readonly PrimitiveState[] s_noticeStates = [PrimitiveState.StatusSuccess, PrimitiveState.StatusWarning, PrimitiveState.StatusError];
 
@@ -450,6 +451,17 @@ internal static class PrimitiveCatalog
                 States = s_noticeStates,
                 PixelContent = ContentKind.Empty,
                 Cell = new Size(120, 52)
+            },
+
+            // The flat family (R8, C2).
+            MakeButton("Button.Flat", "ButtonFlat", s_flatButtonStates),
+            MakeToggle("ToggleButton.Flat", "ToggleButtonFlat", s_flatToggleStates),
+            new Primitive
+            {
+                Name = "RadioButton.ToolBar",
+                Create = content => new RadioButton { Style = ElementKit.FindStyle(ToolBar.RadioButtonStyleKey), Content = ElementKit.CreateContent(content) },
+                Contents = [ContentKind.Empty, ContentKind.Icon, ContentKind.Rectangle],
+                States = s_flatToggleStates
             }
         ];
     }

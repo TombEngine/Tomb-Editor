@@ -33,6 +33,9 @@ internal enum PrimitiveState
     Default,
     Selected,
 
+    /// <summary>A checked toggle with the pointer over it.</summary>
+    CheckedHover,
+
     /// <summary>The element reports a hint: <c>Status.Severity</c> is Information (for an <c>InfoBar</c>, its <c>Severity</c>).</summary>
     StatusInformation,
 

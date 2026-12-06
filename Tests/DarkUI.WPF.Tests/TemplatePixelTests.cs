@@ -83,9 +83,9 @@ public class TemplatePixelTests
         // Section 4, phase 0 result, names these counts. A primitive or a state that is added or dropped changes them, and the plan text with them.
         Primitive[] drawn = [.. PixelSheet.Drawn];
 
-        Assert.AreEqual(54, drawn.Length, "primitives drawn");
-        Assert.AreEqual(55, PrimitiveCatalog.All.Count, "primitives listed");
-        Assert.AreEqual(172, drawn.Sum(static primitive => 1 + primitive.States.Length), "cells per theme");
+        Assert.AreEqual(57, drawn.Length, "primitives drawn");
+        Assert.AreEqual(58, PrimitiveCatalog.All.Count, "primitives listed");
+        Assert.AreEqual(188, drawn.Sum(static primitive => 1 + primitive.States.Length), "cells per theme");
     }
 
     [TestMethod]

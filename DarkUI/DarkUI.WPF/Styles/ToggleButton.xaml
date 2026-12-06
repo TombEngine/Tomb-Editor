@@ -8,6 +8,83 @@
 		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/Icon.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
+	<!--
+		The default template of a toggle: the face, the bevel of Classic, the state fills and the outline. The tool bar toggle and the tool bar radio button share it.
+	-->
+	<ControlTemplate x:Key="ToggleButtonTemplate" TargetType="{x:Type ToggleButton}">
+		<!--
+			One element draws the background, the bevel (Classic only), the state fill and, above the content, the outline. The focus ring comes from the focus visual.
+		-->
+		<controls:ControlChrome
+			x:Name="Chrome"
+			Padding="{TemplateBinding Padding}"
+			Background="{TemplateBinding Background}"
+			BevelStyle="{TemplateBinding controls:ControlChrome.BevelStyle}"
+			BorderBrush="{TemplateBinding BorderBrush}"
+			BorderThickness="{TemplateBinding BorderThickness}"
+			CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+			DarkEdgeBrush="{DynamicResource Brush_Edge_Shadow}"
+			LightEdgeBrush="{DynamicResource Brush_Edge_Highlight}"
+			OutlineBrush="{DynamicResource Brush_Outline}"
+			OutlineThickness="{StaticResource Metric_OutlineThickness}"
+			SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+			UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+			<ContentPresenter
+				x:Name="contentPresenter"
+				HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+				VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+				Content="{TemplateBinding Content}"
+				ContentTemplate="{TemplateBinding ContentTemplate}"
+				RecognizesAccessKey="True" />
+		</controls:ControlChrome>
+
+		<ControlTemplate.Triggers>
+			<Trigger Property="IsEnabled" Value="False">
+				<Setter Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
+				<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
+				<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+			</Trigger>
+
+			<Trigger Property="IsMouseOver" Value="True">
+				<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+			</Trigger>
+
+			<Trigger Property="IsChecked" Value="True">
+				<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border_Checked}" />
+				<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+			</Trigger>
+
+			<!--  State fill, weakest first: hover, checked, checked and hover, press (a pressed toggle shows the checked look)  -->
+			<MultiTrigger>
+				<MultiTrigger.Conditions>
+					<Condition Property="IsMouseOver" Value="True" />
+					<Condition Property="IsPressed" Value="False" />
+					<Condition Property="IsChecked" Value="False" />
+				</MultiTrigger.Conditions>
+
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Hover}" />
+			</MultiTrigger>
+
+			<Trigger Property="IsChecked" Value="True">
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
+			</Trigger>
+
+			<MultiTrigger>
+				<MultiTrigger.Conditions>
+					<Condition Property="IsMouseOver" Value="True" />
+					<Condition Property="IsChecked" Value="True" />
+				</MultiTrigger.Conditions>
+
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_CheckedHover}" />
+			</MultiTrigger>
+
+			<Trigger Property="IsPressed" Value="True">
+				<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border}" />
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
+			</Trigger>
+		</ControlTemplate.Triggers>
+	</ControlTemplate>
+
 	<Style TargetType="{x:Type ToggleButton}">
 		<!--  Layout  -->
 		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
@@ -31,83 +108,7 @@
 
 		<!--  Template  -->
 		<Setter Property="FocusVisualStyle" Value="{DynamicResource ControlFocusVisualStyle}" />
-		<Setter Property="Template">
-			<Setter.Value>
-				<ControlTemplate TargetType="{x:Type ToggleButton}">
-					<!--
-						One element draws the background, the bevel (Classic only), the state fill and, above the content, the outline. The focus ring comes from the focus visual.
-					-->
-					<controls:ControlChrome
-						x:Name="Chrome"
-						Padding="{TemplateBinding Padding}"
-						Background="{TemplateBinding Background}"
-						BevelStyle="{TemplateBinding controls:ControlChrome.BevelStyle}"
-						BorderBrush="{TemplateBinding BorderBrush}"
-						BorderThickness="{TemplateBinding BorderThickness}"
-						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
-						DarkEdgeBrush="{DynamicResource Brush_Edge_Shadow}"
-						LightEdgeBrush="{DynamicResource Brush_Edge_Highlight}"
-						OutlineBrush="{DynamicResource Brush_Outline}"
-						OutlineThickness="{StaticResource Metric_OutlineThickness}"
-						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<ContentPresenter
-							x:Name="contentPresenter"
-							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-							Content="{TemplateBinding Content}"
-							ContentTemplate="{TemplateBinding ContentTemplate}"
-							RecognizesAccessKey="True" />
-					</controls:ControlChrome>
-
-					<ControlTemplate.Triggers>
-						<Trigger Property="IsEnabled" Value="False">
-							<Setter Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
-							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
-							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
-						</Trigger>
-
-						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
-						</Trigger>
-
-						<Trigger Property="IsChecked" Value="True">
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border_Checked}" />
-							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
-						</Trigger>
-
-						<!--  State fill, weakest first: hover, checked, checked and hover, press (a pressed toggle shows the checked look)  -->
-						<MultiTrigger>
-							<MultiTrigger.Conditions>
-								<Condition Property="IsMouseOver" Value="True" />
-								<Condition Property="IsPressed" Value="False" />
-								<Condition Property="IsChecked" Value="False" />
-							</MultiTrigger.Conditions>
-
-							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Hover}" />
-						</MultiTrigger>
-
-						<Trigger Property="IsChecked" Value="True">
-							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
-						</Trigger>
-
-						<MultiTrigger>
-							<MultiTrigger.Conditions>
-								<Condition Property="IsMouseOver" Value="True" />
-								<Condition Property="IsChecked" Value="True" />
-							</MultiTrigger.Conditions>
-
-							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_CheckedHover}" />
-						</MultiTrigger>
-
-						<Trigger Property="IsPressed" Value="True">
-							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Button_Border}" />
-							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
-						</Trigger>
-					</ControlTemplate.Triggers>
-				</ControlTemplate>
-			</Setter.Value>
-		</Setter>
+		<Setter Property="Template" Value="{StaticResource ToggleButtonTemplate}" />
 	</Style>
 
 	<Style
@@ -145,5 +146,74 @@
 				<Setter Property="Background" Value="Transparent" />
 			</Trigger>
 		</Style.Triggers>
+	</Style>
+
+	<!--
+		The template of the flat toggle: the template of the flat buttons, with the checked fills. A checked toggle shows the checked overlay and the checked frame, so it no longer looks
+		like a focused one (the focus ring comes from the focus visual).
+	-->
+	<ControlTemplate x:Key="ToggleButtonFlatTemplate" TargetType="{x:Type ToggleButton}">
+		<controls:ControlChrome
+			x:Name="Chrome"
+			Padding="{TemplateBinding Padding}"
+			Background="{TemplateBinding Background}"
+			BevelStyle="None"
+			BorderBrush="{TemplateBinding BorderBrush}"
+			BorderThickness="{TemplateBinding BorderThickness}"
+			CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+			SnapsToDevicePixels="True">
+			<ContentPresenter
+				x:Name="content"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center" />
+		</controls:ControlChrome>
+
+		<ControlTemplate.Triggers>
+			<Trigger Property="IsEnabled" Value="False">
+				<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+			</Trigger>
+
+			<!--  State fill and frame, weakest first: hover, checked, checked and hover, press  -->
+			<Trigger Property="IsMouseOver" Value="True">
+				<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
+			</Trigger>
+
+			<Trigger Property="IsChecked" Value="True">
+				<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Button_Border_Checked}" />
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Checked}" />
+			</Trigger>
+
+			<MultiTrigger>
+				<MultiTrigger.Conditions>
+					<Condition Property="IsMouseOver" Value="True" />
+					<Condition Property="IsChecked" Value="True" />
+				</MultiTrigger.Conditions>
+
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_CheckedHover}" />
+			</MultiTrigger>
+
+			<Trigger Property="IsPressed" Value="True">
+				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
+			</Trigger>
+		</ControlTemplate.Triggers>
+	</ControlTemplate>
+
+	<!--
+		Toggle for the strips of a workbench (the severity filters of a list, the options of a search box): the flat button that shows its checked state with the checked fill and frame.
+		The text stays in the text colour when checked.
+	-->
+	<Style
+		x:Key="ToggleButtonFlat"
+		BasedOn="{StaticResource {x:Type ToggleButton}}"
+		TargetType="{x:Type ToggleButton}">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="Height" Value="NaN" />
+		<Setter Property="MinHeight" Value="0" />
+		<Setter Property="Padding" Value="{StaticResource Metric_Button_FlatPadding}" />
+		<Setter Property="Template" Value="{StaticResource ToggleButtonFlatTemplate}" />
 	</Style>
 </ResourceDictionary>

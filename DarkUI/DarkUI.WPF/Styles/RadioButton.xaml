@@ -5,6 +5,7 @@
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/Icon.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
 	<Style TargetType="{x:Type RadioButton}">
@@ -117,8 +118,41 @@
 		</Setter>
 	</Style>
 
-	<Style
-		x:Key="{x:Static ToolBar.RadioButtonStyleKey}"
-		BasedOn="{StaticResource {x:Type RadioButton}}"
-		TargetType="{x:Type RadioButton}" />
+	<!--
+		The radio button of a tool bar looks like the toggle of a tool bar (a RadioButton is a ToggleButton): an icon button with no frame until it is hovered, and the checked fill while it is on.
+		It takes the template of ToolBar.ToggleButtonStyleKey.
+	-->
+	<Style x:Key="{x:Static ToolBar.RadioButtonStyleKey}" TargetType="{x:Type RadioButton}">
+		<!--  Layout  -->
+		<Setter Property="Height" Value="{StaticResource Metric_InputControl_Height}" />
+		<Setter Property="HorizontalContentAlignment" Value="Center" />
+		<Setter Property="MinWidth" Value="{StaticResource Metric_InputControl_Height}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+
+		<!--  Brushes  -->
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Button_Text}" />
+
+		<!--  Thicknesses  -->
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
+
+		<!--  Template  -->
+		<Setter Property="FocusVisualStyle" Value="{DynamicResource ControlFocusVisualStyle}" />
+		<Setter Property="Template" Value="{DynamicResource ToggleButtonTemplate}" />
+
+		<Style.Resources>
+			<Style BasedOn="{StaticResource SmallImageIcon}" TargetType="{x:Type Image}" />
+			<Style BasedOn="{StaticResource SmallPathIcon}" TargetType="{x:Type Path}" />
+		</Style.Resources>
+
+		<Style.Triggers>
+			<Trigger Property="IsEnabled" Value="False">
+				<Setter Property="Background" Value="Transparent" />
+			</Trigger>
+		</Style.Triggers>
+	</Style>
 </ResourceDictionary>

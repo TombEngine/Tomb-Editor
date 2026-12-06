@@ -626,6 +626,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
@@ -645,6 +646,7 @@
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBlock.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolTip.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
@@ -1402,6 +1404,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": ""
@@ -1984,7 +1987,8 @@
         "Classic": "#FFFFFFFF"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": "ButtonFlatIconOnly and ButtonFlatIconAndText hover: opaque Color_Background_High today."
     },
@@ -2003,7 +2007,8 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": "Flat button and menu scroll button pressed: opaque Color_Background_Low today."
     },
@@ -2019,7 +2024,8 @@
         "Classic": "#FF000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": "The state layer's border while a flat button is hovered (Color_Border today). Sparse VS Code themes have no hover outline, so the rule makes it transparent."
     },
