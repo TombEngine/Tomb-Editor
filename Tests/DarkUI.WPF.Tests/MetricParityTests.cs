@@ -26,6 +26,7 @@ public class MetricParityTests
         ["Metric_InfoBarBand_Padding"] = "6,4,6,4",
         ["Metric_Button_FlatPadding"] = "6,1,6,1",
         ["Metric_CaptionFontSize"] = "11",
+        ["Metric_DialogButton_Width"] = "80",
         ["Metric_CornerRadius_Badge"] = "8,8,8,8",
         ["Metric_CornerRadius_Chip"] = "3,3,3,3",
         ["Metric_CornerRadius_Tile"] = "3,3,3,3"
@@ -65,6 +66,10 @@ public class MetricParityTests
         ["Metric_MediumThickness_Left"] = ("MediumThicknessWidth", null, null, null),
 
         ["Metric_MediumThickness_LeftRight"] = ("MediumThicknessWidth", null, "MediumThicknessWidth", null),
+
+        ["Metric_MediumThickness_Right"] = (null, null, "MediumThicknessWidth", null),
+
+        ["Metric_MediumThickness_Top"] = (null, "MediumThicknessWidth", null, null),
 
         ["Metric_Padding_SmallByLarge"] = ("LargeThicknessWidth", "SmallThicknessWidth", "LargeThicknessWidth", "SmallThicknessWidth"),
 

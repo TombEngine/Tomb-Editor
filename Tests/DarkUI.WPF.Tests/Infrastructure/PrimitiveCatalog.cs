@@ -566,6 +566,15 @@ internal static class PrimitiveCatalog
                 Create = content => ElementKit.WithStyle(new ToggleButton { Content = ElementKit.CreateContent(content) }, "GroupHeaderToggle"),
                 Contents = [ContentKind.Empty, ContentKind.Text, ContentKind.Rectangle],
                 States = [PrimitiveState.Hover, PrimitiveState.Checked, PrimitiveState.Disabled]
+            },
+
+            // The dialog footer (R8, C7): one button and the leading content fit a cell; the behaviour test lays out the usual three buttons.
+            new Primitive
+            {
+                Name = "DialogFooter",
+                Create = content => new DialogFooter { LeadingContent = ElementKit.CreateRectangle(), Items = { new Button { Content = ElementKit.CreateContent(content) } } },
+                Contents = [ContentKind.Rectangle],
+                Cell = new Size(128, 40)
             }
         ];
     }

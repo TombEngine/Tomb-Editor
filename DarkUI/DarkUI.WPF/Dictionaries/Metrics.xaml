@@ -39,6 +39,7 @@
 	<sys:Double x:Key="Metric_JumboThicknessWidth">32</sys:Double>
 
 	<sys:Double x:Key="Metric_StandardButtonWidth">75</sys:Double>
+	<sys:Double x:Key="Metric_DialogButton_Width">80</sys:Double>
 
 	<Thickness x:Key="Metric_BorderThickness">1,1,1,1</Thickness>
 
@@ -163,6 +164,8 @@
 	<Thickness x:Key="Metric_LargeThickness_LeftRight">16,0,16,0</Thickness>
 	<Thickness x:Key="Metric_MediumThickness_Left">8,0,0,0</Thickness>
 	<Thickness x:Key="Metric_MediumThickness_LeftRight">8,0,8,0</Thickness>
+	<Thickness x:Key="Metric_MediumThickness_Right">0,0,8,0</Thickness>
+	<Thickness x:Key="Metric_MediumThickness_Top">0,8,0,0</Thickness>
 	<Thickness x:Key="Metric_Padding_SmallByLarge">16,4,16,4</Thickness>
 	<Thickness x:Key="Metric_Padding_SmallByMedium">8,4,8,4</Thickness>
 	<Thickness x:Key="Metric_Padding_SmallByTiny">2,4,2,4</Thickness>

@@ -11,6 +11,7 @@
 		<ResourceDictionary Source="Styles/ComboBox.xaml" />
 		<ResourceDictionary Source="Styles/ContextMenu.xaml" />
 		<ResourceDictionary Source="Styles/DataGrid.xaml" />
+		<ResourceDictionary Source="Styles/DialogFooter.xaml" />
 		<ResourceDictionary Source="Styles/EmptyState.xaml" />
 		<ResourceDictionary Source="Styles/FocusVisualStyle.xaml" />
 		<ResourceDictionary Source="Styles/GridSplitter.xaml" />
