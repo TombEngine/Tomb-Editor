@@ -47,7 +47,7 @@
 							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 							Background="{DynamicResource Brush_CheckBox_Background}"
 							BackgroundUnderBorder="True"
-							BorderBrush="{DynamicResource Brush_Border_High}"
+							BorderBrush="{DynamicResource Brush_CheckBox_Border}"
 							BorderThickness="{StaticResource Metric_BorderThickness}"
 							Shape="Ellipse">
 							<Grid x:Name="boxMarks">
@@ -56,7 +56,7 @@
 									Margin="{StaticResource Metric_RadioButton_CheckMarkMargin}"
 									HorizontalAlignment="Stretch"
 									VerticalAlignment="Stretch"
-									Fill="{DynamicResource Brush_Border_High}"
+									Fill="{DynamicResource Brush_CheckBox_Foreground}"
 									SnapsToDevicePixels="False"
 									Stretch="Uniform"
 									UseLayoutRounding="False"

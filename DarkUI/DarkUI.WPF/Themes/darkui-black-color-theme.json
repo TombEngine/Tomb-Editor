@@ -51,6 +51,8 @@
     "widget.border": "#262626"
   },
   "darkui": {
-    "Color_Button_Border": "#262626"
+    "Color_Button_Border": "#262626",
+    "Color_CheckBox_Border": "#A3A3A3",
+    "Color_CheckBox_Foreground": "#A3A3A3"
   }
 }

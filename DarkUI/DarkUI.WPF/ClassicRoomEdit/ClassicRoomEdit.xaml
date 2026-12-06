@@ -10,7 +10,6 @@
 	-->
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/ClassicRoomEdit/Button.xaml" />
-		<ResourceDictionary Source="/DarkUI.WPF;component/ClassicRoomEdit/CheckBox.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/ClassicRoomEdit/ColorPickerButton.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/ClassicRoomEdit/ComboBox.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/ClassicRoomEdit/TextBox.xaml" />

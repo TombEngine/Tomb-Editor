@@ -50,9 +50,6 @@
     <None Update="ClassicRoomEdit\Button.xaml">
       <Generator>MSBuild:Compile</Generator>
     </None>
-    <None Update="ClassicRoomEdit\CheckBox.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </None>
     <None Update="ClassicRoomEdit\ClassicColors.xaml">
       <Generator>MSBuild:Compile</Generator>
     </None>

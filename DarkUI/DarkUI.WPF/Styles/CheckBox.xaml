@@ -47,10 +47,12 @@
 							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 							Background="{DynamicResource Brush_CheckBox_Background}"
 							BackgroundUnderBorder="True"
-							BevelStyle="None"
-							BorderBrush="{DynamicResource Brush_Border_High}"
+							BevelStyle="Sunken"
+							BorderBrush="{DynamicResource Brush_CheckBox_Border}"
 							BorderThickness="{StaticResource Metric_BorderThickness}"
-							CornerRadius="{StaticResource Metric_CornerRadius_Input}">
+							CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+							DarkEdgeBrush="{DynamicResource Brush_Edge_Shadow}"
+							LightEdgeBrush="{DynamicResource Brush_Edge_Highlight}">
 							<Grid x:Name="boxMarks">
 								<Path
 									x:Name="checkMark"
@@ -59,14 +61,14 @@
 									FlowDirection="LeftToRight"
 									SnapsToDevicePixels="False"
 									Stretch="Uniform"
-									Stroke="{DynamicResource Brush_Border_High}"
+									Stroke="{DynamicResource Brush_CheckBox_Foreground}"
 									StrokeThickness="{StaticResource Metric_CheckBox_CheckMarkStrokeWidth}"
 									UseLayoutRounding="False"
 									Visibility="Hidden" />
 								<Rectangle
 									x:Name="indeterminateMark"
 									Margin="{StaticResource Metric_CheckBox_IndeterminateMarkMargin}"
-									Fill="{DynamicResource Brush_Border_High}"
+									Fill="{DynamicResource Brush_CheckBox_Foreground}"
 									SnapsToDevicePixels="False"
 									Stretch="Uniform"
 									UseLayoutRounding="False"

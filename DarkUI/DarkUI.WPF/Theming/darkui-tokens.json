@@ -414,7 +414,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
@@ -449,7 +448,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
@@ -537,7 +535,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
@@ -601,7 +598,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
@@ -660,7 +656,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
@@ -1424,7 +1419,6 @@
         "Classic": "#FFFFFF"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
@@ -1501,15 +1495,14 @@
       "rule": "@Color_Border_Strong",
       "values": {
         "Dark": "#B2B2B2",
-        "Light": "#CECECE",
-        "Black": "#333333",
+        "Light": "#6A6A6A",
+        "Black": "#A3A3A3",
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml"
       ],
-      "notes": "Box border. Modern template: Color_Border_High; Classic template: Brush_Border (Black) inside its sunken bevel, so Classic differs from Color_Border_Strong."
+      "notes": "Box border of the check box and the radio button (the ring), on every theme. Classic draws the check box as a sunken bevel (Color_Edge_Shadow and Color_Edge_Highlight) and the radio ring in this colour, Black. The Light and Black files override checkbox.border with Color_Border_Strong, the colour the box has always had there."
     },
     {
       "name": "Color_CheckBox_Foreground",
@@ -1520,15 +1513,14 @@
       "rule": "@Color_Glyph",
       "values": {
         "Dark": "#B2B2B2",
-        "Light": "#3B3B3B",
-        "Black": "#F0F0F0",
+        "Light": "#6A6A6A",
+        "Black": "#A3A3A3",
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml"
       ],
-      "notes": "Check mark and indeterminate mark. Classic draws them with Brush_Border (Black)."
+      "notes": "Check mark, indeterminate mark and radio mark, on every theme; Black on Classic. The Light and Black files override checkbox.foreground with Color_Border_Strong, the colour the marks have always had there."
     },
     {
       "name": "Color_CheckBox_Background",
@@ -1539,13 +1531,13 @@
         "Dark": "#00000000",
         "Light": "#00000000",
         "Black": "#00000000",
-        "Classic": "#00000000"
+        "Classic": "#FFFFFF"
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml"
       ],
-      "notes": "Fill of the check box and radio button box, under its border; translucent on purpose, so the box shows the surface below. Transparent on every built-in theme. A user theme fills the box with checkbox.background only when it defines the key, because VS Code's own default (dropdown.background) would fill the box of every sparse theme. DarkUI-only, so that this rule applies; the Light file's darkui section keeps its own checkbox.background (#F8F8F8, Light Modern's) from filling the box."
+      "notes": "Fill of the check box and radio button box, under its border; translucent on purpose, so the box shows the surface below. Transparent on the flat built-in themes, White on Classic. A user theme fills the box with checkbox.background only when it defines the key, because VS Code's own default (dropdown.background) would fill the box of every sparse theme. DarkUI-only, so that this rule applies; the Light file's darkui section keeps its own checkbox.background (#F8F8F8, Light Modern's) from filling the box."
     },
     {
       "name": "Color_List_Background_Alternate",
@@ -2005,7 +1997,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
@@ -2031,7 +2022,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
