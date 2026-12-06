@@ -32,7 +32,17 @@ nits; all are applied in four commits (2026-12-06), see "Review 4: status of eve
 | L11 C9: `ComboBoxWheel` and the TombLib.WPF forwarder | Done | `e10977517` |
 | L12 Demo app | Done | `18e7529ff` |
 | RV-A: Opus review 4 of lane L (`DARKUI-WPF-REWORK-REVIEW-4.md`, `859782fca`) | Done, every finding applied (see "Review 4: status of every finding") | `7defad252`, `6573cf881`, `6d21433c0`, `88f1d2ab7` |
-| Lanes I, T, E, W, S, section 3 | Not started | |
+| W1 Animation Editor closes its tool windows (review 3 S9) | Done, with `AnimationEditorToolsTests` | `80197669a` |
+| W2a-d section family (Animation Editor and Skeleton Editor `GroupBox` to `SectionGroupBoxFlat`; Mesh Editor and main window bands to `SectionHeader`) | Done, one commit per file | `57de7275b`, `389ae9176`, `8bb5cfde9`, `489f8a239` |
+| W3 side icon buttons to `ButtonWithIconOnly`, muted texts to `MutedText` | Done | `e172c4bb2` |
+| W4 tool bar separators `TbSep` to `Separator` | Done | `03dc37281` |
+| W5 literals: sprite checkerboard, `BezierCurveEditor`, `PanelTextureMap` | Done, one commit per file | `f423deac9`, `65fd34216`, `ed6e9db99` |
+| W6 swatches to `ColorPickerButton`, Options `Brush_Selection` override deleted | Done, one commit per file | `6a57709cf`, `029de8808` |
+| W7 D16 `BasedOn` on the keyed TextBlock styles | Done except the `MainWindow.xaml:256` label (see notes), one commit per file | `f657b908a`, `a504d7acd`, `90b250c53`, `901b35db8`, `f05aef049`, `d979df031`, test `8dcdc3487` |
+| S1 `ThemeManager.Reapply()` in `SoundToolDialogs` | Done | `202e03ac6` |
+| S2 search box, `Status.Severity` row, alias reads | Done | `b305a93e7`, `472f61e83` |
+| W and S guards: `host-ratchets.json` lowered (WT alias reads 35 to 23, WT literals 5 to 0, ST 3 to 0, 1 to 0 and 1 to 0), two group box allow-list entries deleted, token reader counts regenerated | Done | `440ac1789`, `b252051b8` |
+| Lanes I, T, E, section 3 | Not started | |
 
 Library state after lane L: 94 tokens (was 83: 8 status, 2 badge, 1 marquee); DarkUI.WPF.Tests 320 (was 231); the pixel sheets grew from 2144 to 3518 px (every
 old cell byte-identical except the two `TabControl.Sidebar` cells that L10 names), and `primitive-sizes.json` only gained entries. The `ControlChrome` template
@@ -62,6 +72,17 @@ Where the lane differed from this plan, and what the app lanes must know:
 - **PORT files.** L3 did not touch `NumericUpDown.cs` (only the XAML); L10 edits `SidebarTabControl.xaml` (the trigger, the active trigger, one xmlns and
   `TextBlockForeground.Inherit` on the header presenter); L11 changes `ComboBoxWheelHandler.cs` and `WPFInitializer.cs` in the slice commit.
 - **Commit bodies.** Each slice commit lists the golden cells it re-recorded; the check used was a byte comparison of the old region of each sheet.
+- **Lanes W and S (2026-12-06, worktree `tomb-gate4-r8-wt`).** W8 (alias and `Defaults` codemod) is not done: it waits for the codemod script. NEW-WPF was not merged first (rule 0.1 needs a fetch, which the lane workers may not run); the orchestrator merges it.
+  - W1: `OnClosed` closes the two tools (`DialogHost.CloseTool`) before it saves, so the save keeps coming after the tools closed and their `RevertIfNotConfirmed` ran (Q16). `AnimationEditorToolsTests` hosts two uninitialized tool view models in a real `DialogHost` and a test view; the save itself is not covered (it needs a wad).
+  - W2: the two group box styles are now `BasedOn="{StaticResource SectionGroupBoxFlat}"` (implicit style kept). The main window bands keep their layout (`Padding="0"` on the `SectionHeader`, the text keeps its own margin); the active band is `Brush_Overlay_Checked` instead of `Brush_WindowBorder`, and the explicit `Foreground` of the two header texts is gone so that the active text takes the selection text colour. The main window has no view test (it needs the GPU device); the Animation, Skeleton and Mesh editor windows are covered by `SectionStyleTests`.
+  - W3: the buttons keep their local 26 x 22, padding 0 and 16 px images; only the style is added. The `StateChangesEditorWindow` grey column text (`#7A7A7A`) is now a `MutedText` element style, which also covers the W7 item "implicit `StateChangesEditorWindow.xaml:148`".
+  - W4: `TbSep` stays as a keyed style per file (margins 3,2 and 3,3) but targets `Separator` on the DarkUI separator; `ToolBarSeparatorTests` pins the 1 px width plus margins (7 px).
+  - W5: `BezierCurveEditor` reads `Color_Surface`, `Color_Control_Background_Disabled` and `Color_Border_Strong` (the three aliases; `Color_Border` and `Color_Text_Muted` were tokens already). It listens to `ThemeManager.ThemeDefinitionChanged` only between `Loaded` and `Unloaded`, so the static event does not keep it alive (`BezierCurveEditorThemeTests`: redraw, stop after unload, garbage collected). `PanelTextureMap` draws its missing-file band with `Brush_Status_Error_Background` (the `Brushes.DarkRed` fallback stays, so the `HostCSharpColour` count is unchanged).
+  - W6 library gap for lane L: `ColorPickerButton` paints its swatch only when `SelectedColor` changes, so a swatch whose first colour is White (the default) shows the button face. The Mesh Editor vertex colour starts White, so its swatch also binds `Background` to the brush for the first paint (a comment in the XAML says so); `MeshEditorSwatchTests` pins both. Painting in `OnInitialized` or a coerce callback would fix it for every host.
+  - W6: the swatch binding is `SelectedColor="{Binding VertexColorBrush.(SolidColorBrush.Color), Mode=OneWay}"`, so no converter and no view model change was needed.
+  - W7 skipped item: `MainWindow.xaml:256` (`lblRefLevel`, opacity 0.6). `MainWindow.xaml.cs:277-285` switches `Opacity` between 1.0 and 0.6 for the loaded and not loaded project, and the label is a `Label`, not a `TextBlock`, so `MutedText` cannot be applied without a code-behind change in a PORT file outside this slice. It stays on the opacity.
+  - S2: `SearchBox` keeps the neighbouring search button and the Enter behaviour (`SubmitCommand`), sets `IsSearchIconVisible="False"` so the box does not show a second search glyph next to the button, and has no watermark (the origin has none). The "3 alias reads" are two in `MainWindow.xaml` and one in `Views/OptionsWindow.xaml` (its own commit).
+  - Tests: WadTool.Tests 43 (was 20) and SoundTool.Tests 15 (was 13). SoundTool.Tests got its own `StaTestHost` and `MainWindowStyleTests`; the S1 change has no test (`ApplyOptions` saves the configuration).
 
 ### Review 4: status of every finding (2026-12-06)
 
