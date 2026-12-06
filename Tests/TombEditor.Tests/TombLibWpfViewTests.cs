@@ -12,6 +12,8 @@ using TombLib.WPF;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
+using TombLib.WPF.Features.AnimatedTextures;
+using TombLib.WPF.Features.Pickers;
 using TombLib.WPF.ViewModels;
 using TombLib.WPF.Views;
 
@@ -288,6 +290,40 @@ public class TombLibWpfViewTests
         bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
 
         return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
+    }
+
+    [TestMethod]
+    public void TheDialogsOfTheLibrary_EndInADialogFooterWithADefaultAndACancelButton()
+    {
+        Type[] dialogs =
+        [
+            typeof(InputDialog),
+            typeof(ComboPickerDialog),
+            typeof(InputBoxWindow),
+            typeof(AnimatedTexturesWindow),
+            typeof(MaterialEditorWindow),
+            typeof(GeometryIOSettingsWindow)
+        ];
+
+        UiThread.Run(() =>
+        {
+            foreach (Type type in dialogs)
+            {
+                var view = (FrameworkElement)(Activator.CreateInstance(type) ?? throw new InvalidOperationException(type.Name));
+
+                view.Measure(new Size(600, double.PositiveInfinity));
+                view.Arrange(new Rect(0, 0, 600, view.DesiredSize.Height));
+                view.UpdateLayout();
+
+                DialogFooter footer = Descendants<DialogFooter>(view).Single();
+                var buttons = Descendants<Button>(footer);
+
+                Assert.AreEqual(1, buttons.Count(button => button.IsDefault), type.Name + " has no single default button.");
+                Assert.AreEqual(1, buttons.Count(button => button.IsCancel), type.Name + " has no single cancel button.");
+                Assert.IsTrue(buttons.All(button => button.ActualWidth >= 80.0), type.Name + " has a button under 80 px.");
+                Assert.IsTrue(footer.ActualWidth > 0.0 && footer.TransformToAncestor(view).Transform(new Point(footer.ActualWidth, 0)).X <= view.ActualWidth + 0.5, type.Name + " has a footer that leaves the dialog.");
+            }
+        });
     }
 
     private static Window Host(FrameworkElement content)
