@@ -214,8 +214,9 @@ public class XamlRewriteTests
     }
 
     [DataTestMethod]
-    [DataRow("{DynamicResource Brush_HoverHighlight}", "legacy token")]
-    [DataRow("{DynamicResource Opacity_HoveredHighlight}", "number")]
+    [DataRow("{DynamicResource Brush_HoverHighlight}", "overlay pair: migrate by hand (I2/I7)")]
+    [DataRow("{DynamicResource Brush_CheckedHighlight}", "overlay pair: migrate by hand (I2/I7)")]
+    [DataRow("{DynamicResource Opacity_HoveredHighlight}", "overlay pair")]
     [DataRow("{DynamicResource Brush_Differs_OnClassic}", "differs from Color_Surface on Classic")]
     public void AnAliasThatIsNotValuePreserving_IsRefusedWithItsReason(string use, string reason)
     {
@@ -262,6 +263,7 @@ public class XamlRewriteTests
     [DataRow("{x:Static darkUI:Defaults.CurrentTheme}", "mutable")]
     [DataRow("{x:Static darkUI:Defaults.WithoutMetric}", "does not exist in Metrics.xaml")]
     [DataRow("{x:Static darkUI:Defaults.Drifted}", "differs from the member")]
+    [DataRow("{x:Static darkUI:Defaults.WrongType}", "the type of Metric_WrongType (Double) differs from the member (Thickness)")]
     [DataRow("{x:Static darkUI:Defaults.Unknown}", "not a member")]
     public void ADefaultsUseWithoutAnEqualMetric_IsRefusedWithItsReason(string use, string reason)
     {
@@ -283,5 +285,17 @@ public class XamlRewriteTests
         Assert.AreEqual(2, result.Refusals.Count);
         StringAssert.Contains(result.Refusals[0].Reason, "does not stand for DarkUI.WPF");
         StringAssert.Contains(result.Refusals[1].Reason, "not declared");
+    }
+
+    [TestMethod]
+    public void ANamespace_StaysWhenACommentStillUsesItsPrefix()
+    {
+        string text = Window("<!-- <darkUI:Thing /> --><TextBlock FontSize=\"{x:Static darkUI:Defaults.SmallFontSize}\" />");
+        var result = Rewrite("A.xaml", text);
+
+        Assert.AreEqual(1, result.Edits.Count);
+        Assert.AreEqual(0, result.NamespacesRemoved);
+        Assert.AreEqual(1, result.NamespacesKept);
+        StringAssert.Contains(result.Text, "xmlns:darkUI");
     }
 }

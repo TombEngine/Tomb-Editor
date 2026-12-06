@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows.Media;
 using DarkUI.WPF.Tests.Infrastructure;
 using DarkUI.WPF.Theming;
@@ -112,4 +114,19 @@ public class CodemodTableTests
             SolidColorBrush brush => $"{brush.Color}@{brush.Opacity}",
             _ => value?.ToString() ?? "null"
         };
+
+    [TestMethod]
+    public void TheOverlayPairKeys_AreTheOnesThatTheGuardCounts()
+    {
+        var pattern = (Regex)typeof(HostScans).GetMethod("OverlayPairKey", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null)!;
+
+        foreach (string key in new[]
+        {
+            "Brush_HoverHighlight", "Brush_CheckedHighlight", "Color_PressHighlight", "HoveredHighlight", "Legacy_Overlay_Hover_Opaque", "Opacity_HoveredHighlight",
+            "Opacity_Highlight", "Brush_Background", "Brush_Button_Border_Checked", "Color_Overlay_Hover", "Opacity_Disabled"
+        })
+        {
+            Assert.AreEqual(pattern.IsMatch(key), OverlayPairKeys.IsMatch(key), key);
+        }
+    }
 }

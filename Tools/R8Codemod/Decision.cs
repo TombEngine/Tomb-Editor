@@ -43,7 +43,8 @@ internal sealed record Refusal(int Line, UseKind Kind, string Text, string Reaso
 /// <param name="Edits">The uses that were rewritten.</param>
 /// <param name="Refusals">The uses that were found and left alone.</param>
 /// <param name="NamespacesRemoved">The number of <c>xmlns</c> declarations that became unused and were removed.</param>
-internal sealed record RewriteResult(string Text, IReadOnlyList<Edit> Edits, IReadOnlyList<Refusal> Refusals, int NamespacesRemoved)
+/// <param name="NamespacesKept">The number of <c>xmlns</c> declarations that the edits touched and that stay, because the prefix still has a use in the file.</param>
+internal sealed record RewriteResult(string Text, IReadOnlyList<Edit> Edits, IReadOnlyList<Refusal> Refusals, int NamespacesRemoved, int NamespacesKept = 0)
 {
     /// <summary>Gets the number of uses of a kind that the rewrite found: the ones it rewrote and the ones it refused. This is the number that the guard tests count.</summary>
     public int Found(UseKind kind)

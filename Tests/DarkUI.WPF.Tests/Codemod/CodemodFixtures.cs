@@ -21,6 +21,7 @@ internal static class CodemodFixtures
             "Brush_Same_OnDark": "Color_Surface",
             "Brush_Differs_OnClassic": "Color_Surface",
             "Brush_HoverHighlight": "Legacy_Overlay_Hover_Opaque",
+            "Brush_CheckedHighlight": "Color_Surface",
             "Color_Background": "Color_Surface",
             "Dock_Gap": "Color_Surface_Sunken",
             "Opacity_HoveredHighlight": "Color_Overlay_Hover",
@@ -46,6 +47,7 @@ internal static class CodemodFixtures
             public const double MediumThicknessWidth = 8;
             public const double Drifted = 5;
             public const double WithoutMetric = 3;
+            public static readonly Thickness WrongType = new(2);
 
             public static readonly Thickness MediumThickness = new(MediumThicknessWidth);
         }
@@ -59,6 +61,7 @@ internal static class CodemodFixtures
             <sys:Double x:Key="Metric_SmallFontSize">10</sys:Double>
             <sys:Double x:Key="Metric_MediumThicknessWidth">8</sys:Double>
             <sys:Double x:Key="Metric_Drifted">6</sys:Double>
+            <sys:Double x:Key="Metric_WrongType">2</sys:Double>
             <Thickness x:Key="Metric_MediumThickness">8,8,8,8</Thickness>
         </ResourceDictionary>
         """;

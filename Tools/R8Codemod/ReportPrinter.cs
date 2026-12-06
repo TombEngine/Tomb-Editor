@@ -41,6 +41,7 @@ internal static class ReportPrinter
         AddCount(parts, "alias", result.Edits.Count(static edit => edit.Kind == UseKind.Alias));
         AddCount(parts, "defaults", result.Edits.Count(static edit => edit.Kind == UseKind.Defaults));
         AddCount(parts, "xmlns removed", result.NamespacesRemoved);
+        AddCount(parts, "xmlns kept", result.NamespacesKept);
         AddCount(parts, "refused", result.Refusals.Count);
 
         return string.Join(", ", parts);

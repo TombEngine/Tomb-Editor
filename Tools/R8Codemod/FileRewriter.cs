@@ -48,6 +48,7 @@ internal sealed partial class FileRewriter
 
         string result = run.Apply();
         int removed = 0;
+        int kept = 0;
 
         foreach (string prefix in run.TouchedPrefixes)
         {
@@ -56,9 +57,13 @@ internal sealed partial class FileRewriter
                 result = withoutNamespace;
                 removed++;
             }
+            else
+            {
+                kept++;
+            }
         }
 
-        return new RewriteResult(result, run.Edits, run.Refusals, removed);
+        return new RewriteResult(result, run.Edits, run.Refusals, removed, kept);
     }
 
     private void RewriteXaml(Run run)
@@ -74,7 +79,7 @@ internal sealed partial class FileRewriter
                 if (!_renames.IsAlias(key.Value))
                     continue;
 
-                Decision decision = _renames.Decide(key.Value);
+                Decision decision = DecideAlias(key.Value);
 
                 if (decision.NewKey is null)
                     run.Refuse(match.Index, UseKind.Alias, match.Value, decision.Reason ?? string.Empty);
@@ -148,7 +153,7 @@ internal sealed partial class FileRewriter
                 int end = key.Index + key.Length;
                 bool whole = end < run.Code.Length && run.Code[end] == '"';
                 string literal = run.Code[(key.Index - 1)..(whole ? end + 1 : end)];
-                Decision decision = _renames.Decide(key.Value);
+                Decision decision = DecideAlias(key.Value);
 
                 if (decision.NewKey is null)
                     run.Refuse(key.Index, UseKind.Alias, literal, decision.Reason ?? string.Empty);
@@ -168,6 +173,10 @@ internal sealed partial class FileRewriter
                 run.Refuse(match.Index, UseKind.Defaults, match.Value, "a C# read has no resource form: use the Metric_ resource by hand");
         }
     }
+
+    // The overlay pair is migrated by hand, whatever the table says.
+    private Decision DecideAlias(string key)
+        => OverlayPairKeys.IsMatch(key) ? Decision.Refuse("overlay pair: migrate by hand (I2/I7)") : _renames.Decide(key);
 
     // The text of a match with one of its groups replaced.
     private static string Splice(Match match, Group group, string replacement)
@@ -218,16 +227,21 @@ internal sealed partial class FileRewriter
             return false;
 
         string escaped = Regex.Escape(prefix);
-
-        if (Regex.IsMatch(code, $@"(?<![\w.\-]){escaped}:") || Regex.IsMatch(code, $@"Ignorable\s*=\s*""[^""]*(?<![\w.\-]){escaped}(?![\w.\-])"))
-            return false;
-
         Match declaration = Regex.Match(code, $@"\s+xmlns:{escaped}\s*=\s*(?:""[^""]*""|'[^']*')");
 
         if (!declaration.Success)
             return false;
 
-        result = text.Remove(declaration.Index, declaration.Length);
+        // Any other use of the prefix keeps the declaration, one in a comment too: the comment may hold markup that comes back.
+        string rest = text.Remove(declaration.Index, declaration.Length);
+
+        if (Regex.IsMatch(rest, $@"(?<![\w.\-]){escaped}:(?!//)"))
+            return false;
+
+        if (Regex.IsMatch(code, $@"Ignorable\s*=\s*""[^""]*(?<![\w.\-]){escaped}(?![\w.\-])"))
+            return false;
+
+        result = rest;
 
         return true;
     }

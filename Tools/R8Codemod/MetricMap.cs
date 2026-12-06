@@ -51,6 +51,13 @@ internal sealed partial class MetricMap
             }
 
             string type = match.Groups["type"].Value;
+            string resourceType = resource.Tag[(resource.Tag.LastIndexOf(':') + 1)..];
+
+            if (!string.Equals(ClrName(type), resourceType, StringComparison.Ordinal))
+            {
+                map._decisions[name] = Decision.Refuse($"the type of {key} ({resourceType}) differs from the member ({type})");
+                continue;
+            }
 
             if (type == "double" && TryParseNumber(match.Groups["init"].Value, out double declared) && TryParseNumber(resource.Value, out double stored)
                 && resource.Tag.EndsWith("Double", StringComparison.Ordinal) && declared != stored)
@@ -75,6 +82,19 @@ internal sealed partial class MetricMap
     /// <summary>Gets every member with its decision, in name order.</summary>
     public IEnumerable<KeyValuePair<string, Decision>> All()
         => _decisions.OrderBy(static pair => pair.Key, StringComparer.Ordinal);
+
+    // The CLR name of a C# type, which is how the tag of a resource names it (sys:Double, Thickness).
+    private static string ClrName(string type)
+        => type switch
+        {
+            "double" => "Double",
+            "float" => "Single",
+            "int" => "Int32",
+            "long" => "Int64",
+            "bool" => "Boolean",
+            "string" => "String",
+            _ => type[(type.LastIndexOf('.') + 1)..]
+        };
 
     private static bool TryParseNumber(string text, out double number)
         => double.TryParse(text.Trim().TrimEnd('d', 'D', 'f', 'F'), NumberStyles.Float, CultureInfo.InvariantCulture, out number);

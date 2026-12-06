@@ -89,4 +89,13 @@ public class CSharpRewriteTests
         Assert.AreEqual(first.Text, second.Text);
         Assert.AreEqual(0, second.Edits.Count);
     }
+
+    [TestMethod]
+    public void AnOverlayPairKey_InCode_IsRefusedAsAnOverlayPair()
+    {
+        var result = Rewrite("A.cs", "var a = \"Brush_CheckedHighlight\";");
+
+        Assert.AreEqual(0, result.Edits.Count);
+        StringAssert.Contains(result.Refusals.Single().Reason, "overlay pair: migrate by hand (I2/I7)");
+    }
 }
