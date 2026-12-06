@@ -27,11 +27,15 @@
 		</Style.Triggers>
 	</Style>
 
-	<!--  Secondary text: a hint, a count, an empty message. The muted text colour of the theme, not the text colour at a lower opacity.  -->
+	<!--
+		Secondary text: a hint, a count, an empty message. The muted text colour of the theme, not the text colour at a lower opacity. It does not follow the foreground of its row: inside a template
+		that sets TextBlockForeground.Inherit (a section header, a group header, a badge) the trigger of the base style would otherwise win over the muted colour.
+	-->
 	<Style
 		x:Key="MutedText"
 		BasedOn="{StaticResource {x:Type TextBlock}}"
 		TargetType="{x:Type TextBlock}">
+		<Setter Property="local:TextBlockForeground.Inherit" Value="False" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 	</Style>
 

@@ -586,6 +586,7 @@
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/SelectionMarquee.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombEditor/Features/DockableViews/TriggerList/TriggerListView.xaml",
@@ -929,8 +930,10 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
@@ -959,7 +962,6 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/EmptyState.xaml",
         "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
-        "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml"
       ],
@@ -1160,7 +1162,6 @@
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
-        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
       ],
       "notes": "High-contrast and VS Code outline of the item that has the keyboard focus, for items without a focus visual of their own (list rows). Transparent on the built-in themes, which show no focus ring on a row today."

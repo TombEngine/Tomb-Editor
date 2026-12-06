@@ -12,7 +12,7 @@
 
 	<!--
 		The search box: the input family (the text box style, so the font, the brushes, the status and the validation come with it) and a template with a leading search glyph, the watermark, the text, the
-		content at the right, a muted status text and the clear button. The brushes are the input brushes; the glyph is Brush_Glyph and the watermark and the status text are Brush_Text_Muted.
+		content at the right, a muted status text and the clear button. The brushes are the input brushes; the glyphs, the watermark and the status text are Brush_Text_Muted (Brush_Glyph is white on the white input face of Classic).
 	-->
 	<Style BasedOn="{StaticResource {x:Type TextBox}}" TargetType="{x:Type controls:SearchBox}">
 		<!--  Layout  -->
@@ -59,7 +59,7 @@
 								IsHitTestVisible="False"
 								SnapsToDevicePixels="False"
 								Stretch="Uniform"
-								Stroke="{DynamicResource Brush_Glyph}"
+								Stroke="{DynamicResource Brush_Text_Muted}"
 								StrokeEndLineCap="Round"
 								StrokeStartLineCap="Round"
 								StrokeThickness="1.4"
@@ -119,7 +119,7 @@
 									Fill="{x:Null}"
 									SnapsToDevicePixels="False"
 									Stretch="Uniform"
-									Stroke="{DynamicResource Brush_Glyph}"
+									Stroke="{DynamicResource Brush_Text_Muted}"
 									StrokeThickness="1.2"
 									UseLayoutRounding="False" />
 							</Button>

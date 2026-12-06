@@ -99,17 +99,38 @@ public class StatusSeverityTests
     }
 
     [TestMethod]
-    public void AButtonWithAStatus_ShowsItOverTheDefaultFace()
+    public void AButtonWithAStatus_ShowsItOverTheDefaultFace_WithTheButtonText_OnEveryTheme()
     {
-        DarkUiTestHost.WithTheme(Theme.Dark, () =>
+        var low = new List<string>();
+
+        foreach (Theme theme in DarkUiTestHost.Themes)
         {
-            var button = (Button)Realize(new Button { IsDefault = true });
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                Color buttonText = ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Button_Text"));
 
-            Status.SetSeverity(button, StatusSeverity.Error);
-            Settle(button);
+                foreach (StatusSeverity severity in s_severities)
+                {
+                    var button = (Button)Realize(new Button { IsDefault = true, Content = "Ag" });
 
-            Assert.AreEqual(BrushColor(StatusSeverity.Error, "Background"), ElementKit.ColorOf(Chrome(button).Background));
-        });
+                    Status.SetSeverity(button, severity);
+                    Settle(button);
+
+                    Color face = ElementKit.ColorOf(Chrome(button).Background);
+                    Color text = ElementKit.ColorOf(ElementKit.FindRequired<TextBlock>(button).Foreground);
+
+                    Assert.AreEqual(BrushColor(severity, "Background"), face, $"{theme} {severity} face");
+                    Assert.AreEqual(buttonText, text, $"{theme} {severity}: the text of a default button on a status face is the button text, not the default text");
+
+                    double ratio = WcagContrast.Ratio(text, face);
+
+                    if (ratio < 4.5)
+                        low.Add($"{theme} {severity}: {ratio.ToString("0.00", CultureInfo.InvariantCulture)}");
+                }
+            });
+        }
+
+        Assert.AreEqual(0, low.Count, "The text of a default button with a status must reach 4.5:1: " + string.Join(", ", low));
     }
 
     [TestMethod]

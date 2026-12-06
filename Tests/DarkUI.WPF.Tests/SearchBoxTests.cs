@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Tests.Infrastructure;
 
@@ -244,7 +245,7 @@ public class SearchBoxTests
             var icon = Part<System.Windows.Shapes.Path>(box, "SearchIcon");
 
             Assert.AreEqual(Visibility.Visible, icon.Visibility);
-            Assert.AreEqual(ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Glyph")), ElementKit.ColorOf(icon.Stroke));
+            Assert.AreEqual(ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Text_Muted")), ElementKit.ColorOf(icon.Stroke));
 
             box.IsSearchIconVisible = false;
             Update(box);
@@ -302,6 +303,34 @@ public class SearchBoxTests
 
             Assert.AreEqual(ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Control_Background_Disabled")), ElementKit.ColorOf(chrome.Background));
         });
+    }
+
+    [TestMethod]
+    public void TheSearchGlyphAndTheClearMark_ReachThreeToOneOverTheInputFace_OnEveryTheme()
+    {
+        var low = new List<string>();
+
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                SearchBox box = Show(new SearchBox { Text = "a" });
+                Color face = ElementKit.ColorOf(Part<ControlChrome>(box, "Chrome").Background);
+                Color muted = ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Text_Muted"));
+
+                foreach ((string name, Path path) in new[] { ("search glyph", Part<Path>(box, "SearchIcon")), ("clear mark", ElementKit.FindRequired<Path>(Part<Button>(box, "PART_ClearButton"))) })
+                {
+                    Assert.AreEqual(muted, ElementKit.ColorOf(path.Stroke), $"{theme} {name}");
+
+                    double ratio = WcagContrast.Ratio(ElementKit.ColorOf(path.Stroke), face);
+
+                    if (ratio < 3.0)
+                        low.Add($"{theme} {name}: {ratio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}");
+                }
+            });
+        }
+
+        Assert.AreEqual(0, low.Count, "A glyph needs 3:1 over the face: " + string.Join(", ", low));
     }
 
     [TestMethod]

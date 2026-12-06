@@ -91,6 +91,79 @@ public class SectionFamilyTests
     }
 
     [TestMethod]
+    public void TheHeaderText_OfAnActiveSection_ReachesFourPointFiveToOne_OnTheComposedBand_OnEveryTheme()
+    {
+        var low = new List<string>();
+
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                Color band = Over(Brush("Brush_Overlay_Checked"), Brush("Brush_Surface_Header"));
+                var flat = new GroupBox { Style = ElementKit.FindStyle("SectionGroupBoxFlat"), Header = "Ag", Content = new Button() };
+                var framed = new GroupBox { Style = ElementKit.FindStyle("SectionGroupBox"), Header = "Ag", Content = new Button() };
+                var header = new SectionHeader { Content = "Ag" };
+
+                foreach ((string name, FrameworkElement element) in new[] { ("flat section", (FrameworkElement)flat), ("framed section", framed), ("section header", header) })
+                {
+                    Show(element);
+
+                    if (element is SectionHeader sectionHeader)
+                        sectionHeader.IsActive = true;
+                    else
+                        ElementKit.ForceState(element, PrimitiveState.Focused);
+
+                    ElementKit.Settle();
+
+                    Color text = ElementKit.ColorOf(ElementKit.FindRequired<TextBlock>(element).Foreground);
+
+                    Assert.AreEqual(Brush("Brush_Selection_Text"), text, $"{theme} {name}: the text takes the selection text colour");
+
+                    double ratio = WcagContrast.Ratio(text, band);
+
+                    if (ratio < 4.5)
+                        low.Add($"{theme} {name}: {ratio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}");
+                }
+            });
+        }
+
+        Assert.AreEqual(0, low.Count, "The header text over the active band must reach 4.5:1: " + string.Join(", ", low));
+    }
+
+    [TestMethod]
+    public void MutedText_InsideASectionHeaderAndAGroupHeader_KeepsTheMutedColour()
+    {
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                var inHeader = new SectionHeader { Content = new TextBlock { Text = "3", Style = ElementKit.FindStyle("MutedText") } };
+                var inToggle = new ToggleButton { Style = ElementKit.FindStyle("GroupHeaderToggle"), Content = new TextBlock { Text = "3", Style = ElementKit.FindStyle("CaptionText") } };
+
+                foreach (FrameworkElement owner in new FrameworkElement[] { inHeader, inToggle })
+                {
+                    Show(owner);
+
+                    Assert.AreEqual(Brush("Brush_Text_Muted"), ElementKit.ColorOf(ElementKit.FindRequired<TextBlock>(owner).Foreground), $"{theme} {owner.GetType().Name}");
+                }
+            });
+        }
+    }
+
+    [TestMethod]
+    public void TheHeaderText_OfASectionAtRest_IsTheTextColour()
+    {
+        DarkUiTestHost.WithTheme(Theme.Dark, () =>
+        {
+            var flat = new GroupBox { Style = ElementKit.FindStyle("SectionGroupBoxFlat"), Header = "Ag", Content = new Button() };
+
+            Show(flat);
+
+            Assert.AreEqual(Brush("Brush_Text"), ElementKit.ColorOf(ElementKit.FindRequired<TextBlock>(flat).Foreground));
+        });
+    }
+
+    [TestMethod]
     public void TheSectionHeaderText_FollowsItsForeground()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
@@ -122,13 +195,13 @@ public class SectionFamilyTests
     }
 
     [TestMethod]
-    public void TheGroupHeaderToggle_TakesTheListHoverAndTheListFocusOutline()
+    public void TheGroupHeaderToggle_TakesTheListHoverAndTheFocusColourAsItsKeyboardFocusOutline()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
             var resources = Application.Current.Resources;
 
-            resources["Brush_Outline_Focus"] = new SolidColorBrush(Colors.Cyan);
+            resources["Brush_Outline_Focus"] = new SolidColorBrush(Colors.Magenta);
 
             try
             {
@@ -147,7 +220,8 @@ public class SectionFamilyTests
                 ElementKit.ForceState(toggle, PrimitiveState.Focused);
                 ElementKit.Settle();
 
-                Assert.AreEqual(Colors.Cyan, ElementKit.ColorOf(chrome.OutlineBrush), "keyboard focus");
+                Assert.AreEqual(Brush("Brush_Focus"), ElementKit.ColorOf(chrome.OutlineBrush), "keyboard focus: the focus colour, whatever the list outline is");
+                Assert.AreNotEqual(Colors.Transparent, ElementKit.ColorOf(chrome.OutlineBrush), "visible");
                 Assert.AreEqual(new CornerRadius(0), chrome.CornerRadius, "the radius of the list items");
             }
             finally
@@ -155,6 +229,26 @@ public class SectionFamilyTests
                 ThemeManager.Apply(Theme.Dark);
             }
         });
+    }
+
+    [TestMethod]
+    public void TheGroupHeaderToggle_ShowsTheKeyboardFocus_OnEveryTheme()
+    {
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                ToggleButton toggle = Header();
+
+                ElementKit.ForceState(toggle, PrimitiveState.Focused);
+                ElementKit.Settle();
+
+                Color outline = ElementKit.ColorOf(Chrome(toggle).OutlineBrush);
+
+                Assert.AreEqual(Brush("Brush_Focus"), outline, theme.ToString());
+                Assert.IsTrue(outline.A > 0, theme + " the outline is not transparent");
+            });
+        }
     }
 
     [TestMethod]
@@ -182,6 +276,17 @@ public class SectionFamilyTests
 
     private static ControlChrome Chrome(FrameworkElement owner)
         => ElementKit.FindRequiredPart<ControlChrome>(owner, "Chrome");
+
+    // The colour that a (partly transparent) top colour gives over an opaque bottom colour.
+    private static Color Over(Color top, Color bottom)
+    {
+        double alpha = top.A / 255.0;
+
+        return Color.FromRgb(
+            (byte)Math.Round((top.R * alpha) + (bottom.R * (1.0 - alpha))),
+            (byte)Math.Round((top.G * alpha) + (bottom.G * (1.0 - alpha))),
+            (byte)Math.Round((top.B * alpha) + (bottom.B * (1.0 - alpha))));
+    }
 
     private static Color Brush(string key)
         => ElementKit.ColorOf((Brush)Application.Current.FindResource(key));
