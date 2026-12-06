@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -59,6 +60,6 @@ internal static class StudioIcons
 			return;
 
 		s_isSubscribed = true;
-		ThemeManager.ThemeChanged += static _ => s_cache.Clear();
+		ThemeManager.ThemeDefinitionChanged += static _ => s_cache.Clear();
 	}
 }

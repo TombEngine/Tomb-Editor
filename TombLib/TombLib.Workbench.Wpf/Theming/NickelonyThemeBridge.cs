@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Wpf;
@@ -33,7 +34,7 @@ namespace TombLib.Workbench.Wpf.Theming;
 /// read palette tokens through <c>DynamicResource</c>, and no colour is fixed in it.
 /// </para>
 /// <para>
-/// <see cref="Install"/> merges both into the application resources and follows <see cref="ThemeManager.ThemeChanged"/>: a brush that was
+/// <see cref="Install"/> merges both into the application resources and follows <see cref="ThemeManager.ThemeDefinitionChanged"/>: a brush that was
 /// merged once is not re-evaluated when the palette dictionaries are swapped, so a new copy of the dictionary is merged on every palette
 /// swap, which is also how <see cref="ThemeManager"/> swaps the palette. A colour that a theme of the editor writes into the application
 /// resources outranks both layers.
@@ -61,11 +62,17 @@ public static class NickelonyThemeBridge
     /// <summary>Gets the dictionary that is merged into the application now, or <see langword="null"/> before <see cref="Install"/>.</summary>
     public static ResourceDictionary? Current => s_dictionary;
 
-    /// <summary>Gets the theme files of the packages that match a palette, in the order that they are merged.</summary>
+    /// <summary>Gets the theme files of the packages that match a built-in palette, in the order that they are merged.</summary>
     /// <param name="palette">The palette of the window.</param>
     /// <returns>The Dark files for the Dark and Black palettes, and the Light files for the others.</returns>
     public static IReadOnlyList<Uri> GetPackageThemeUris(Theme palette)
-        => IsDark(palette)
+        => GetPackageThemeUris(ThemeDefinition.FromBuiltIn(palette));
+
+    /// <summary>Gets the theme files of the packages that match a theme, in the order that they are merged.</summary>
+    /// <param name="theme">The theme of the window; a user theme picks the files by its kind, not by its base palette.</param>
+    /// <returns>The Dark files for a dark theme, and the Light files for the others.</returns>
+    public static IReadOnlyList<Uri> GetPackageThemeUris(ThemeDefinition theme)
+        => theme.IsDark
             ?
             [
                 DialogsResourceKeys.DarkThemeUri,
@@ -95,10 +102,10 @@ public static class NickelonyThemeBridge
                 TreeListResourceKeys.LightThemeUri
             ];
 
-    /// <summary>Tells whether a palette has a dark surface, so the Dark files of the packages suit it.</summary>
+    /// <summary>Tells whether a built-in palette has a dark surface, so the Dark files of the packages suit it.</summary>
     /// <param name="palette">The palette of the window.</param>
     public static bool IsDark(Theme palette)
-        => palette is Theme.Dark or Theme.Black;
+        => ThemeDefinition.FromBuiltIn(palette).IsDark;
 
     /// <summary>
     /// Merges the theme files of the packages and the bridge into the application resources and keeps them current while the theme changes.
@@ -112,7 +119,7 @@ public static class NickelonyThemeBridge
         RemoveDictionaries(application);
 
         // The files of the packages come first, so the bridge outranks them.
-        foreach (Uri uri in GetPackageThemeUris(Defaults.CurrentTheme))
+        foreach (Uri uri in GetPackageThemeUris(ThemeManager.Current))
         {
             // The files of Dialogs and Modal are merged at startup by the dialog bridge of TombLib.WPF, which every application installs.
             if (application.Resources.MergedDictionaries.Any(existing => existing.Source == uri))
@@ -143,7 +150,7 @@ public static class NickelonyThemeBridge
         if (s_isSubscribed)
             return;
 
-        ThemeManager.ThemeChanged += HandleThemeChanged;
+        ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
         s_isSubscribed = true;
     }
 
@@ -154,7 +161,7 @@ public static class NickelonyThemeBridge
     {
         if (s_isSubscribed)
         {
-            ThemeManager.ThemeChanged -= HandleThemeChanged;
+            ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
             s_isSubscribed = false;
         }
 
@@ -208,6 +215,6 @@ public static class NickelonyThemeBridge
         s_flatDictionary = null;
     }
 
-    private static void HandleThemeChanged(Theme theme)
+    private static void HandleThemeChanged(ThemeDefinition theme)
         => Install();
 }

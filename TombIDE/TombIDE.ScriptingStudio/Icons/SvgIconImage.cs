@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,7 +12,7 @@ namespace TombIDE.ScriptingStudio.Icons;
 /// changes, because a light palette inverts the glyph colours.
 /// </summary>
 /// <remarks>
-/// The control follows <see cref="ThemeManager.ThemeChanged"/> only while it is in a window, so a view that goes away does not stay alive through the static event.
+/// The control follows <see cref="ThemeManager.ThemeDefinitionChanged"/> only while it is in a window, so a view that goes away does not stay alive through the static event.
 /// </remarks>
 internal sealed class SvgIconImage : Image
 {
@@ -70,16 +71,16 @@ internal sealed class SvgIconImage : Image
 
 	private void HandleLoaded(object sender, RoutedEventArgs e)
 	{
-		ThemeManager.ThemeChanged -= HandleThemeChanged;
-		ThemeManager.ThemeChanged += HandleThemeChanged;
+		ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
+		ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
 
 		// The palette may have changed while the icon was not in a window.
 		Refresh();
 	}
 
 	private void HandleUnloaded(object sender, RoutedEventArgs e)
-		=> ThemeManager.ThemeChanged -= HandleThemeChanged;
+		=> ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
 
-	private void HandleThemeChanged(Theme theme)
+	private void HandleThemeChanged(ThemeDefinition theme)
 		=> Dispatcher.BeginInvoke(Refresh);
 }

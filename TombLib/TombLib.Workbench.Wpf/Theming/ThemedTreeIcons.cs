@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Threading;
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using Nickelony.Toolkit.TreeList;
 using Nickelony.Toolkit.TreeList.Wpf;
 
@@ -51,17 +52,17 @@ public static class ThemedTreeIcons
 
         public void Subscribe()
         {
-            ThemeManager.ThemeChanged -= HandleThemeChanged;
-            ThemeManager.ThemeChanged += HandleThemeChanged;
+            ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
+            ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
 
             // The palette may have changed while the tree was not in a window.
             Apply();
         }
 
         public void Unsubscribe()
-            => ThemeManager.ThemeChanged -= HandleThemeChanged;
+            => ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
 
-        private void HandleThemeChanged(Theme theme)
+        private void HandleThemeChanged(ThemeDefinition theme)
         {
             if (!_tree.TryGetTarget(out TreeListView? tree))
             {

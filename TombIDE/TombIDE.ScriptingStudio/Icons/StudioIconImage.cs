@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -8,7 +9,7 @@ namespace TombIDE.ScriptingStudio.Icons;
 /// A <see cref="StudioIcon"/> in a view: an image that is drawn again when the palette changes.
 /// </summary>
 /// <remarks>
-/// The control follows <see cref="ThemeManager.ThemeChanged"/> only while it is in a window, so a view that goes away does not stay alive through
+/// The control follows <see cref="ThemeManager.ThemeDefinitionChanged"/> only while it is in a window, so a view that goes away does not stay alive through
 /// the static event.
 /// </remarks>
 internal sealed class StudioIconImage : Image
@@ -50,16 +51,16 @@ internal sealed class StudioIconImage : Image
 
 	private void HandleLoaded(object sender, RoutedEventArgs e)
 	{
-		ThemeManager.ThemeChanged -= HandleThemeChanged;
-		ThemeManager.ThemeChanged += HandleThemeChanged;
+		ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
+		ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
 
 		// The palette may have changed while the icon was not in a window.
 		Refresh();
 	}
 
 	private void HandleUnloaded(object sender, RoutedEventArgs e)
-		=> ThemeManager.ThemeChanged -= HandleThemeChanged;
+		=> ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
 
-	private void HandleThemeChanged(Theme theme)
+	private void HandleThemeChanged(ThemeDefinition theme)
 		=> Dispatcher.BeginInvoke(Refresh);
 }

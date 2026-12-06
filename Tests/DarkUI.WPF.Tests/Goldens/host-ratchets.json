@@ -315,19 +315,9 @@
       "DarkUI/DarkUI.WPF.Demo/App.xaml.cs": 3,
       "SoundTool/Services/SoundToolDialogs.cs": 1,
       "TombEditor/Configuration.cs": 1,
-      "TombIDE/TombIDE.ScriptingStudio/Documents/EditorThemeService.cs": 7,
-      "TombIDE/TombIDE.ScriptingStudio/Features/Output/OutputView.xaml.cs": 3,
-      "TombIDE/TombIDE.ScriptingStudio/Icons/FileIconImage.cs": 3,
-      "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconImage.cs": 3,
-      "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIcons.cs": 1,
-      "TombIDE/TombIDE.ScriptingStudio/Icons/SvgIconImage.cs": 3,
-      "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml.cs": 2,
       "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.cs": 4,
       "TombLib/TombLib.WPF/Theming/HostedThemeRoots.cs": 1,
-      "TombLib/TombLib.WPF/WPFInitializer.cs": 4,
-      "TombLib/TombLib.Workbench.Wpf/Surfaces/ThemedIconImage.cs": 3,
-      "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.cs": 5,
-      "TombLib/TombLib.Workbench.Wpf/Theming/ThemedTreeIcons.cs": 3
+      "TombLib/TombLib.WPF/WPFInitializer.cs": 4
     }
   },
   "HostAliasRead": {
@@ -417,13 +407,13 @@
   "HostThemeIdentity": {
     "Demo": 3,
     "Other": 0,
-    "SS": 20,
+    "SS": 0,
     "ST": 1,
     "TE": 1,
     "TI": 0,
-    "TIW": 2,
+    "TIW": 0,
     "TLW": 9,
-    "WB": 11,
+    "WB": 0,
     "WT": 0
   }
 }

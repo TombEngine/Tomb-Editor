@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Features.Explorer;
@@ -48,15 +49,15 @@ internal sealed class FileIconImage : Image
 
 	private void HandleLoaded(object sender, RoutedEventArgs e)
 	{
-		ThemeManager.ThemeChanged -= HandleThemeChanged;
-		ThemeManager.ThemeChanged += HandleThemeChanged;
+		ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
+		ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
 
 		Refresh();
 	}
 
 	private void HandleUnloaded(object sender, RoutedEventArgs e)
-		=> ThemeManager.ThemeChanged -= HandleThemeChanged;
+		=> ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
 
-	private void HandleThemeChanged(Theme theme)
+	private void HandleThemeChanged(ThemeDefinition theme)
 		=> Dispatcher.BeginInvoke(Refresh);
 }
