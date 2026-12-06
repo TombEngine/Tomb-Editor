@@ -11,7 +11,7 @@
 	MinWidth="520"
 	MinHeight="360"
 	darkUI:WindowOptions.ShowMinMaxButtons="False"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	ShowInTaskbar="False"
 	Style="{DynamicResource CustomWindowStyle}"
 	WindowStartupLocation="CenterOwner">

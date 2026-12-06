@@ -9,7 +9,7 @@
 	</UserControl.Resources>
 
 	<!-- The window of the studio: the menu row, the toolbar row (on by default, View > Toolbar), the docked content, and the status bar. -->
-	<DockPanel Background="{DynamicResource Brush_Background}">
+	<DockPanel Background="{DynamicResource Brush_Surface}">
 		<ContentPresenter x:Name="MenuHost" DockPanel.Dock="Top" />
 
 		<Grid DockPanel.Dock="Top">

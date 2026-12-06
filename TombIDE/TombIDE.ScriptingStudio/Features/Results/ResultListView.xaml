@@ -49,7 +49,7 @@
 				<Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
 				<Style.Triggers>
 					<DataTrigger Binding="{Binding IsGroup}" Value="True">
-						<Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+						<Setter Property="Background" Value="{DynamicResource Brush_Surface_Header}" />
 					</DataTrigger>
 				</Style.Triggers>
 			</Style>

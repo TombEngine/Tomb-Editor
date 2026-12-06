@@ -103,7 +103,7 @@
 				Grid.Column="0"
 				ItemsSource="{Binding Sections}"
 				SelectedItem="{Binding SelectedSection, Mode=TwoWay}"
-				Background="{DynamicResource Brush_Background}"
+				Background="{DynamicResource Brush_Surface}"
 				BorderThickness="0,0,1,0"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.Sections}">
 				<ListBox.ItemTemplate>
@@ -175,7 +175,7 @@
 					SelectionUnit="FullRow"
 					HeadersVisibility="Column"
 					GridLinesVisibility="Horizontal"
-					HorizontalGridLinesBrush="{DynamicResource Brush_Border_Low}"
+					HorizontalGridLinesBrush="{DynamicResource Brush_Border_Subtle}"
 					AlternationCount="0"
 					CanUserAddRows="False"
 					CanUserDeleteRows="False"
