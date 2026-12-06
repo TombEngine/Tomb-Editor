@@ -42,6 +42,13 @@ public partial class ControlChromeTemplateTests
                 string[] radii = [.. template.Descendants().Select(static element => (string?)element.Attribute("CornerRadius")).OfType<string>().Distinct(StringComparer.Ordinal)];
                 string owner = $"{file.RelativePath} template of {(string?)template.Attribute("TargetType")}";
 
+                // An ellipse ignores CornerRadius, so a template whose chromes are all ellipses reads no radius.
+                bool allEllipses = template.Descendants().Where(static element => element.Name.LocalName == "ControlChrome")
+                    .All(static element => string.Equals((string?)element.Attribute("Shape"), "Ellipse", StringComparison.Ordinal));
+
+                if (radii.Length == 0 && allEllipses)
+                    continue;
+
                 if (radii.Length != 1)
                 {
                     problems.Add($"{owner} reads {radii.Length} CornerRadius values ({string.Join(", ", radii)}); a template reads one radius token.");

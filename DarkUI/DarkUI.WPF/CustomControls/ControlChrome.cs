@@ -64,6 +64,30 @@ public class ControlChrome : Border
             typeof(ControlChrome),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Identifies the <see cref="Shape"/> dependency property.</summary>
+    public static readonly DependencyProperty ShapeProperty =
+        DependencyProperty.Register(
+            nameof(Shape),
+            typeof(ChromeShape),
+            typeof(ControlChrome),
+            new FrameworkPropertyMetadata(ChromeShape.Rectangle, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>Identifies the <see cref="BorderOpacity"/> dependency property.</summary>
+    public static readonly DependencyProperty BorderOpacityProperty =
+        DependencyProperty.Register(
+            nameof(BorderOpacity),
+            typeof(double),
+            typeof(ControlChrome),
+            new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>Identifies the <see cref="BackgroundUnderBorder"/> dependency property.</summary>
+    public static readonly DependencyProperty BackgroundUnderBorderProperty =
+        DependencyProperty.Register(
+            nameof(BackgroundUnderBorder),
+            typeof(bool),
+            typeof(ControlChrome),
+            new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
     /// <summary>Identifies the <see cref="OverlayBrush"/> dependency property.</summary>
     public static readonly DependencyProperty OverlayBrushProperty =
         DependencyProperty.Register(
@@ -130,6 +154,33 @@ public class ControlChrome : Border
     {
         get => (BevelStyle)GetValue(BevelStyleProperty);
         set => SetValue(BevelStyleProperty, value);
+    }
+
+    /// <summary>Gets or sets the shape of the frame. An ellipse fills the bounds and ignores <see cref="Border.CornerRadius"/>; the overlay and the outline follow it.</summary>
+    public ChromeShape Shape
+    {
+        get => (ChromeShape)GetValue(ShapeProperty);
+        set => SetValue(ShapeProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the opacity of the border or the bevel edges, from <c>0.0</c> to <c>1.0</c>. The background and the content keep their own
+    /// opacity, so a disabled control can dim its frame over a fill that stays whole.
+    /// </summary>
+    public double BorderOpacity
+    {
+        get => (double)GetValue(BorderOpacityProperty);
+        set => SetValue(BorderOpacityProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value that says whether <see cref="Border.Background"/> fills the area below the border as well, as a CSS background does,
+    /// instead of only what lies inside the border, as <see cref="Border"/> draws it.
+    /// </summary>
+    public bool BackgroundUnderBorder
+    {
+        get => (bool)GetValue(BackgroundUnderBorderProperty);
+        set => SetValue(BackgroundUnderBorderProperty, value);
     }
 
     /// <summary>Gets or sets the brush of the top and left edges of a raised bevel.</summary>
@@ -269,7 +320,9 @@ public class ControlChrome : Border
     {
         (Brush? topLeft, Brush? bottomRight) = GetEdges();
 
-        if ((topLeft is null && bottomRight is null) || HasRoundedCorners())
+        if (UsesOwnFrame)
+            DrawFrame(drawingContext, topLeft, bottomRight);
+        else if ((topLeft is null && bottomRight is null) || HasRoundedCorners())
             base.OnRender(drawingContext);
         else
             DrawBevel(drawingContext, topLeft, bottomRight);
@@ -396,11 +449,95 @@ public class ControlChrome : Border
         return (Draws(topLeft) ? topLeft : null, Draws(bottomRight) ? bottomRight : null);
     }
 
+    // An ellipse, a background below the border and a dimmed border are drawn here; every other frame is drawn by Border or by DrawBevel.
+    private bool UsesOwnFrame
+        => Shape == ChromeShape.Ellipse || BackgroundUnderBorder || BorderOpacity < 1.0;
+
     private bool HasRoundedCorners()
     {
         var radius = CornerRadius;
 
         return radius.TopLeft > 0.0 || radius.TopRight > 0.0 || radius.BottomRight > 0.0 || radius.BottomLeft > 0.0;
+    }
+
+    // The corners of the outer edge: an ellipse takes half of the size, a rectangle the radius of the middle of the border plus half of it.
+    private Corners GetOuterCorners(Thickness border)
+        => Shape == ChromeShape.Ellipse
+            ? new Corners(
+                new Vector(RenderSize.Width / 2.0, RenderSize.Height / 2.0),
+                new Vector(RenderSize.Width / 2.0, RenderSize.Height / 2.0),
+                new Vector(RenderSize.Width / 2.0, RenderSize.Height / 2.0),
+                new Vector(RenderSize.Width / 2.0, RenderSize.Height / 2.0))
+            : GetOuterCorners(CornerRadius, border);
+
+    // The corners of the area inside the border, where the background and the state fill lie.
+    private Corners GetInnerCorners(Thickness border)
+    {
+        if (Shape != ChromeShape.Ellipse)
+            return GetInnerCorners(CornerRadius, border);
+
+        Corners outer = GetOuterCorners(border);
+
+        return new Corners(
+            Shrink(outer.TopLeft, border.Left, border.Top),
+            Shrink(outer.TopRight, border.Right, border.Top),
+            Shrink(outer.BottomRight, border.Right, border.Bottom),
+            Shrink(outer.BottomLeft, border.Left, border.Bottom));
+    }
+
+    private void DrawFrame(DrawingContext drawingContext, Brush? topLeft, Brush? bottomRight)
+    {
+        double width = RenderSize.Width;
+        double height = RenderSize.Height;
+        var border = Snap(BorderThickness);
+        var full = new Rect(0.0, 0.0, width, height);
+        var inner = new Rect(border.Left, border.Top, Math.Max(0.0, width - border.Left - border.Right), Math.Max(0.0, height - border.Top - border.Bottom));
+        bool ellipse = Shape == ChromeShape.Ellipse;
+        Corners outerCorners = GetOuterCorners(border);
+        Corners innerCorners = GetInnerCorners(border);
+        double opacity = Math.Clamp(BorderOpacity, 0.0, 1.0);
+
+        // The background lies inside the border, or under it as well.
+        Rect fill = BackgroundUnderBorder ? full : inner;
+        Corners fillCorners = BackgroundUnderBorder ? outerCorners : innerCorners;
+
+        if (Background is not null && fill.Width > 0.0 && fill.Height > 0.0)
+        {
+            if (ellipse)
+                drawingContext.DrawGeometry(Background, null, new EllipseGeometry(fill));
+            else if (fillCorners.IsSquare)
+                drawingContext.DrawRectangle(Background, null, fill);
+            else
+                drawingContext.DrawGeometry(Background, null, CreateGeometry(fill, fillCorners));
+        }
+
+        if (opacity <= 0.0)
+            return;
+
+        if (opacity < 1.0)
+            drawingContext.PushOpacity(opacity);
+
+        if (!ellipse && outerCorners.IsSquare && (topLeft is not null || bottomRight is not null))
+            DrawBevelEdges(drawingContext, topLeft, bottomRight, border);
+        else if (Draws(BorderBrush) && !IsEmpty(border))
+            DrawRing(drawingContext, BorderBrush, full, outerCorners, inner, innerCorners);
+
+        if (opacity < 1.0)
+            drawingContext.Pop();
+    }
+
+    private static void DrawRing(DrawingContext drawingContext, Brush? brush, Rect outer, Corners outerCorners, Rect inner, Corners innerCorners)
+    {
+        var ring = new StreamGeometry { FillRule = FillRule.EvenOdd };
+
+        using (StreamGeometryContext context = ring.Open())
+        {
+            AddFigure(context, outer, outerCorners);
+            AddFigure(context, inner, innerCorners);
+        }
+
+        ring.Freeze();
+        drawingContext.DrawGeometry(brush, null, ring);
     }
 
     private void DrawBevel(DrawingContext drawingContext, Brush? topLeft, Brush? bottomRight)
@@ -417,6 +554,19 @@ public class ControlChrome : Border
         // The background fills what lies inside the border, as Border draws it.
         if (Background is not null && width > left + right && height > top + bottom)
             drawingContext.DrawRectangle(Background, null, new Rect(left, top, width - left - right, height - top - bottom));
+
+        DrawBevelEdges(drawingContext, topLeft, bottomRight, border);
+    }
+
+    private void DrawBevelEdges(DrawingContext drawingContext, Brush? topLeft, Brush? bottomRight, Thickness border)
+    {
+        double width = RenderSize.Width;
+        double height = RenderSize.Height;
+
+        double left = Math.Min(border.Left, width);
+        double top = Math.Min(border.Top, height);
+        double right = Math.Min(border.Right, width);
+        double bottom = Math.Min(border.Bottom, height);
 
         if (topLeft is not null)
         {
@@ -445,7 +595,7 @@ public class ControlChrome : Border
         if (inner.Width <= 0.0 || inner.Height <= 0.0)
             return;
 
-        Corners corners = GetInnerCorners(CornerRadius, border);
+        Corners corners = GetInnerCorners(border);
         Geometry? geometry = corners.IsSquare ? null : CreateGeometry(inner, corners);
 
         if (fading)
@@ -530,7 +680,7 @@ public class ControlChrome : Border
 
         double width = RenderSize.Width;
         double height = RenderSize.Height;
-        Corners outerCorners = GetOuterCorners(CornerRadius, Snap(BorderThickness));
+        Corners outerCorners = GetOuterCorners(Snap(BorderThickness));
 
         if (opacity < 1.0)
             drawingContext.PushOpacity(opacity);

@@ -1531,6 +1531,23 @@
       "notes": "Check mark and indeterminate mark. Classic draws them with Brush_Border (Black)."
     },
     {
+      "name": "Color_CheckBox_Background",
+      "kind": "overlay",
+      "vscode": [],
+      "rule": "ifDefinedThenElse(@checkbox.background, @checkbox.background, #00000000)",
+      "values": {
+        "Dark": "#00000000",
+        "Light": "#00000000",
+        "Black": "#00000000",
+        "Classic": "#00000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml"
+      ],
+      "notes": "Fill of the check box and radio button box, under its border; translucent on purpose, so the box shows the surface below. Transparent on every built-in theme. A user theme fills the box with checkbox.background only when it defines the key, because VS Code's own default (dropdown.background) would fill the box of every sparse theme. DarkUI-only, so that this rule applies; the Light file's darkui section keeps its own checkbox.background (#F8F8F8, Light Modern's) from filling the box."
+    },
+    {
       "name": "Color_List_Background_Alternate",
       "kind": "surface",
       "parent": "Color_Surface",

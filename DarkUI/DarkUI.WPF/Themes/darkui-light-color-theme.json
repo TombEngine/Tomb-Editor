@@ -173,6 +173,7 @@
   "darkui": {
     "Color_Text_Error": "#C02A0C",
     "Color_Text_Warning": "#855B00",
-    "Color_Button_Border": "#CECECE"
+    "Color_Button_Border": "#CECECE",
+    "Color_CheckBox_Background": "#00000000"
   }
 }

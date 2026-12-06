@@ -194,8 +194,9 @@ public static class ThemeResolver
 
         private (Color Color, TokenSource Source) EvaluateRule(string name, TokenRule? rule)
         {
+            // A rule reads the keys that the theme defines and VS Code's defaults for the others, so ifDefinedThenElse can tell the two apart.
             if (rule?.For(_kind) is { } expression
-                && VsCodeColorResolver.Evaluate(_kind, expression, _resolvedKeys, Get) is { } color)
+                && VsCodeColorResolver.Evaluate(_kind, expression, _keyed, Get) is { } color)
             {
                 return (color, TokenSource.Rule);
             }
