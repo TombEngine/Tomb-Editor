@@ -1037,8 +1037,7 @@
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml"
       ],
       "notes": "Generic checked layer (menu check fill, focused section header). The rule follows VS Code's inputOption.activeBackground. Brush_CheckedHighlight (Light: Color_Highlight) at Opacity_CheckedHighlight."
     },
@@ -1580,7 +1579,8 @@
         "Classic": "#FF7C7C7C"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Checked toggle; a pressed toggle shows it too (kept). Classic fills with Brush_Background_Low at 1.0."
     },
@@ -1882,7 +1882,8 @@
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
-        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
+        "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "The hover tint of a list row (ListBoxItem), new in R6: no list row had a hover before. Suppressed while IsSelected (S7). VS Code's dark default is opaque (#2A2D2E)."
     },
@@ -2542,8 +2543,7 @@
       "consumers": [
         "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml"
       ]
     },
     {
@@ -2566,8 +2566,7 @@
       "consumers": [
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
-        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
+        "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml"
       ]
     },
     {

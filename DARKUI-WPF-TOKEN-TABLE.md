@@ -153,7 +153,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Overlay_Hover` | overlay | - | - | `transparent(@Color_Text, 0.15)` | #1AFFFFFF | #263B3B3B | #26D6D6D6 | #4DFFFFFF | 7 |
 | `Color_Overlay_Pressed` | overlay | - | - | dark: `transparent(#000000, 0.5)`; light: `transparent(#000000, 0.25)`; hcDark: `transparent(#000000, 0.5)`; hcLight: `transparent(#000000, 0.25)` | #80000000 | #40000000 | #80000000 | #FF000000 | 7 |
-| `Color_Overlay_Checked` | overlay | - | - | dark: `transparent(@Color_Focus, 0.4)`; light: `transparent(@Color_Focus, 0.2)`; hcDark: `transparent(@Color_Focus, 0.4)`; hcLight: `transparent(@Color_Focus, 0.2)` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 6 |
+| `Color_Overlay_Checked` | overlay | - | - | dark: `transparent(@Color_Focus, 0.4)`; light: `transparent(@Color_Focus, 0.2)`; hcDark: `transparent(@Color_Focus, 0.4)`; hcLight: `transparent(@Color_Focus, 0.2)` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 5 |
 | `Color_Overlay_CheckedHover` | overlay | - | - | `@Color_Overlay_Checked` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 1 |
 | `Color_Overlay_Drop` | overlay | - | `editorGroup.dropBackground`, `list.dropBackground` | `transparent(@Color_Selection, 0.3)` | #4D4B6EAF | #2E2677CB | #8053595D | #4D000000 | 1 |
 | `Color_Overlay_Marquee` | overlay | - | - | `withOpacity(@Color_Focus, 0.125)` | #206897BB | #20005FB8 | #203B82F6 | #20333333 | 1 |
@@ -198,7 +198,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Button_Border_Checked` | border | - | `inputOption.activeBorder` | `@Color_Focus` | #4B6EAF | #005FB8 | #007ACC | #000000 | 4 |
 | `Color_Button_Overlay_Hover` | overlay | - | `button.secondaryHoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #CCCCCC | #0FFFFFFF | #4DFFFFFF | 2 |
 | `Color_Button_Overlay_Pressed` | overlay | - | - | `@Color_Overlay_Pressed` | #80000000 | #40000000 | #80000000 | #FF7C7C7C | 1 |
-| `Color_Button_Overlay_Checked` | overlay | - | `inputOption.activeBackground` | `@Color_Overlay_Checked` | #404B6EAF | #BED6ED | #663B82F6 | #FF7C7C7C | 1 |
+| `Color_Button_Overlay_Checked` | overlay | - | `inputOption.activeBackground` | `@Color_Overlay_Checked` | #404B6EAF | #BED6ED | #663B82F6 | #FF7C7C7C | 2 |
 | `Color_Button_Overlay_CheckedHover` | overlay | - | - | `@Color_Button_Overlay_Checked` | #404B6EAF | #BED6ED | #663B82F6 | #FF7C7C7C | 1 |
 | `Color_Button_Default_Background` | surface | `Color_Surface` | `button.background` | `@Color_Control_Background` | #343942 | #005FB8 | #2F6FD1 | #646464 | 1 |
 | `Color_Button_Default_Text` | text | - | `button.foreground` | `@Color_Button_Text` | #DCDCDC | #FFFFFF | #FFFFFF | #000000 | 1 |
@@ -224,7 +224,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_List_Background_Alternate` | surface | `Color_Surface` | `tree.tableOddRowsBackground` | `@Color_Surface` | #393C3E | #F1F1F1 | #151515 | #989898 | 4 |
 | `Color_List_Header_Background` | surface | `Color_Surface` | - | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #C0C0C0 | 1 |
 | `Color_List_GridLine` | border | - | `tree.tableColumnsBorder` | `@Color_Border_Subtle` | #313335 | #20616161 | #20CCCCCC | #888888 | 1 |
-| `Color_List_Overlay_Hover` | overlay | - | `list.hoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #F2F2F2 | #0FFFFFFF | #4DFFFFFF | 4 |
+| `Color_List_Overlay_Hover` | overlay | - | `list.hoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #F2F2F2 | #0FFFFFFF | #4DFFFFFF | 5 |
 
 ### Menu
 
@@ -596,16 +596,16 @@ aliases cover them unchanged. The overlay pairs among them move in R8, with thes
 |---|---|---|---|---|---|---|---|
 | `Legacy_Color_Background_Control` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | Classic | 2 |
 | `Legacy_Color_Border_Low` | `@Color_Border_Subtle` | #313335 | #F8F8F8 | #0D0D0D | #888888 | Light | 0 |
-| `Legacy_Overlay_Hover_Opaque` | `withOpacity(@Color_Overlay_Hover, 1)` | #FFFFFF | #3B3B3B | #D6D6D6 | #FFFFFF | Dark, Light, Black, Classic | 4 |
-| `Legacy_Overlay_Pressed_Opaque` | `withOpacity(@Color_Overlay_Pressed, 1)` | #000000 | #000000 | #000000 | #000000 | Dark, Light, Black, Classic | 4 |
+| `Legacy_Overlay_Hover_Opaque` | `withOpacity(@Color_Overlay_Hover, 1)` | #FFFFFF | #3B3B3B | #D6D6D6 | #FFFFFF | Dark, Light, Black, Classic | 3 |
+| `Legacy_Overlay_Pressed_Opaque` | `withOpacity(@Color_Overlay_Pressed, 1)` | #000000 | #000000 | #000000 | #000000 | Dark, Light, Black, Classic | 3 |
 | `Legacy_Color_Tab_Unselected` | `#000000` | #000000 | #000000 | #000000 | #000000 | Black | 0 |
 
 Notes:
 
 - `Legacy_Color_Background_Control`: Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover). Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml`.
 - `Legacy_Color_Border_Low`: Color_Border_Low is #B2B2B2 on Light, while Brush_Border_Low reads Color_Background_Low (#DEDEDE). Read by Dock_HeaderDark and the brightness code. No reader.
-- `Legacy_Overlay_Hover_Opaque`: The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. Readers: `TombIDE/TombIDE.Wpf/Views/GamePageView.xaml`, `TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml`.
-- `Legacy_Overlay_Pressed_Opaque`: The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader. Readers: `TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml`, `TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml`.
+- `Legacy_Overlay_Hover_Opaque`: The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. Readers: `TombIDE/TombIDE.Wpf/Views/GamePageView.xaml`, `TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml`.
+- `Legacy_Overlay_Pressed_Opaque`: The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader. Readers: `TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml`, `TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml`, `TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml`.
 - `Legacy_Color_Tab_Unselected`: The veil colour of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10. No reader.
 <!-- /generated:legacy -->
 

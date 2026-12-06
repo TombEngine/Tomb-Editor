@@ -100,7 +100,7 @@
       "TombLib/TombLib.WPF/WPFInitializer.cs": 1,
       "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml": 2,
       "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml": 9,
-      "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml": 42,
+      "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml": 7,
       "WadTool/Controls/BezierCurveEditor.cs": 3,
       "WadTool/Features/Dialogs/AnimCommandsEditor/AnimCommandsEditorWindow.xaml": 1,
       "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml": 4,
@@ -308,8 +308,7 @@
       "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml": 2,
       "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml": 2,
       "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml": 10,
-      "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml": 6,
-      "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml": 7
+      "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml": 6
     },
     "HostThemeIdentity": {
       "DarkUI/DarkUI.WPF.Demo/App.xaml.cs": 3,
@@ -329,7 +328,7 @@
     "TI": 1,
     "TIW": 63,
     "TLW": 28,
-    "WB": 53,
+    "WB": 18,
     "WT": 35
   },
   "HostCSharpColour": {
@@ -401,7 +400,7 @@
     "TI": 0,
     "TIW": 12,
     "TLW": 0,
-    "WB": 13,
+    "WB": 6,
     "WT": 0
   },
   "HostThemeIdentity": {
