@@ -173,7 +173,7 @@
     "HostChromeLiteral": {
       "SoundTool/MainWindow.xaml": 1,
       "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml": 5,
-      "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml": 5,
+      "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml": 1,
       "TombIDE/TombIDE.ScriptingStudio/Agent/AgentChangeReviewWindow.xaml": 2,
       "TombLib/TombLib.WPF/CustomControls/TriggerParameterView.xaml": 1,
       "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml": 2,
@@ -184,7 +184,6 @@
       "WadTool/Features/Dialogs/StateChangesEditor/StateChangesEditorWindow.xaml": 2
     },
     "HostCornerRadiusOther": {
-      "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml": 4,
       "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml": 1,
       "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml": 1,
       "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml": 1,
@@ -353,7 +352,7 @@
     "Other": 0,
     "SS": 2,
     "ST": 1,
-    "TE": 10,
+    "TE": 6,
     "TI": 0,
     "TIW": 0,
     "TLW": 4,
@@ -365,7 +364,7 @@
     "Other": 0,
     "SS": 1,
     "ST": 0,
-    "TE": 4,
+    "TE": 0,
     "TI": 0,
     "TIW": 4,
     "TLW": 0,

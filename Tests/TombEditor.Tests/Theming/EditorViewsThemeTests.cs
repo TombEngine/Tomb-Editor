@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DarkUI.WPF;
+using DarkUI.WPF.CustomControls;
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.DockableViews.ContentBrowser;
@@ -44,13 +45,17 @@ public class EditorViewsThemeTests
                     ThemeManager.Apply(theme);
 
                     var statistics = new StatisticsBarView();
+                    var contentBrowser = new ContentBrowserView();
 
-                    foreach (UIElement view in new UIElement[] { statistics, new ContentBrowserView(), new LevelScriptView(), new NodeEditorView() })
+                    foreach (UIElement view in new UIElement[] { statistics, contentBrowser, new LevelScriptView(), new NodeEditorView() })
                     {
                         view.Measure(new Size(600, 400));
                         view.Arrange(new Rect(0, 0, 600, 400));
                         view.UpdateLayout();
                     }
+
+                    // The search field of the content browser is the DarkUI search box.
+                    Assert.AreEqual(1, Descendants<SearchBox>(contentBrowser).Count(), theme + " search box");
 
                     statistics.Cleanup();
 
