@@ -1,5 +1,6 @@
 using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
+using DarkUI.WPF.Theming;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -10,12 +11,15 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.LuaProperties;
+using TombLib.Theming.Wpf;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
 using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Features.Pickers;
+using TombLib.WPF.Services;
+using TombLib.WPF.Theming;
 using TombLib.WPF.ViewModels;
 using TombLib.WPF.Views;
 
@@ -70,6 +74,44 @@ public class TombLibWpfViewTests
         });
 
         Assert.AreEqual(0, failures.Count, string.Join("; ", failures));
+    }
+
+    [TestMethod]
+    public void TheThemePickerLoadsOnEveryBuiltInTheme_AndShowsTheSelectedOneInItsCombo()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var themes = ThemingTestHost.Create();
+            using var picker = new ThemePickerViewModel(themes, new LocalizationService()) { PreviewDelay = TimeSpan.Zero };
+
+            var view = new ThemePickerView { DataContext = picker };
+            var window = Host(view);
+
+            try
+            {
+                ComboBox combo = Descendants<ComboBox>(view).Single();
+                List<Button> links = Descendants<Button>(view);
+
+                // The texts come from the localization, not the keys.
+                Assert.IsTrue(links.Any(link => Equals(link.Content, "Open themes folder")), "the link that opens the themes folder");
+                Assert.IsTrue(links.Any(link => Equals(link.Content, "Reload")), "the link that reads the folder again");
+
+                foreach (BuiltInTheme theme in BuiltInThemes.All)
+                {
+                    picker.SelectedItem = picker.Items.Single(item => item.Id == theme.Id);
+                    view.UpdateLayout();
+
+                    Assert.AreEqual(theme.Id, ((ThemePickerItem)combo.SelectedItem).Id, theme.Name);
+                    Assert.AreEqual(theme.Name, ThemeManager.Current.Name, "the selection is previewed");
+                    Assert.AreEqual(Visibility.Collapsed, Descendants<InfoBar>(view).Single().Visibility, theme.Name + ": no problem to show");
+                }
+            }
+            finally
+            {
+                window.Close();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
     }
 
     [TestMethod]

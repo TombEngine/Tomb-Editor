@@ -27,6 +27,7 @@
   <!-- The contrast report: one helper for every test project that measures a contrast (plan, section 3.6.5). -->
   <ItemGroup>
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
+    <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
   </ItemGroup>
 
   <ItemGroup>

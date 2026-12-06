@@ -42,6 +42,8 @@
     <Compile Include="..\TombIDE.Core.Tests\GamePage\GamePageHarness.cs" Link="GamePage\GamePageHarness.cs" />
     <!-- RepositoryResources, which finds the files of the repository, is the project's own (Support\RepositoryResources.cs): the one of Core uses the architecture scanner. -->
     <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
+    <!-- The theme service of the test host: an in-memory store, so no test reads the configuration of an installation. -->
+    <Compile Include="..\Shared\ThemingTestHost.cs" Link="Shared\ThemingTestHost.cs" />
   </ItemGroup>
 
   <ItemGroup>

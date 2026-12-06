@@ -154,5 +154,21 @@
         "ColumnEdge1": "Edge 1",
         "ColumnEdge2": "Edge 2",
         "ColumnEdge3": "Edge 3"
+    },
+    "ThemePicker": {
+        "Theme": "Color theme",
+        "OpenFolder": "Open themes folder",
+        "Reload": "Reload",
+        "IssuesTitle": "Some themes could not be used.",
+        "Group_User": "Your themes",
+        "MissingLabel": "{0} (missing)",
+        "MissingTheme": "The theme \"{0}\" was not found in the themes folder. Dark is shown until it returns.",
+        "Vanished": "The theme \"{0}\" is no longer in the themes folder.",
+        "ScopeNote": "The window frame of this application keeps its dark colors; the rest follows the theme.",
+        "BuiltIn_darkui_dark": "Dark",
+        "BuiltIn_darkui_light": "Light",
+        "BuiltIn_darkui_black": "Black",
+        "BuiltIn_darkui_classic": "Classic",
+        "BuiltIn_darkui_dark_original": "Dark (Original)"
     }
 }

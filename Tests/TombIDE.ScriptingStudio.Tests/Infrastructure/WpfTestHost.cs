@@ -1,6 +1,6 @@
-using DarkUI.WPF;
 using System.Runtime.ExceptionServices;
 using System.Windows.Threading;
+using TestSupport;
 using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -104,7 +104,7 @@ internal static class WpfTestHost
 
 		var thread = new Thread(() =>
 		{
-			WPFInitializer.InitializeWPF(Theme.Dark);
+			WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions());
 			dispatcher = Dispatcher.CurrentDispatcher;
 			ready.Set();
 			Dispatcher.Run();

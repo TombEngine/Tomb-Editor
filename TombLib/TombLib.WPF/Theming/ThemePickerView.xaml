@@ -1,0 +1,76 @@
+<UserControl
+    x:Class="TombLib.WPF.Theming.ThemePickerView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:theming="clr-namespace:TombLib.WPF.Theming"
+    xmlns:tomb="clr-namespace:TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=theming:ThemePickerViewModel}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+
+        <!--  The themes in groups: DarkUI, the origin of each bundled theme, and the themes of the user.  -->
+        <CollectionViewSource x:Key="ThemesView" Source="{Binding Items}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Group" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </UserControl.Resources>
+
+    <controls:SpacedStack Spacing="{StaticResource Metric_SmallThicknessWidth}">
+        <ComboBox
+            AutomationProperties.Name="{tomb:Localize Theme}"
+            DisplayMemberPath="Label"
+            ItemsSource="{Binding Source={StaticResource ThemesView}}"
+            SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+            <ComboBox.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <TextBlock
+                                Margin="4,6,0,2"
+                                FontWeight="SemiBold"
+                                Style="{StaticResource MutedText}"
+                                Text="{Binding Name}" />
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </ComboBox.GroupStyle>
+        </ComboBox>
+
+        <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+            <Button
+                Command="{Binding OpenFolderCommand}"
+                Content="{tomb:Localize OpenFolder}"
+                Style="{StaticResource ButtonLink}" />
+            <Button
+                Command="{Binding ReloadCommand}"
+                Content="{tomb:Localize Reload}"
+                Style="{StaticResource ButtonLink}" />
+        </controls:SpacedStack>
+
+        <!--  The files of the themes folder that could not be used, and the theme that is missing; collapsed when there is nothing to say.  -->
+        <controls:InfoBar
+            Message="{tomb:Localize IssuesTitle}"
+            Severity="Warning"
+            Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisConverter}}">
+            <ItemsControl ItemsSource="{Binding Issues}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Style="{StaticResource MutedText}" Text="{Binding}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </controls:InfoBar>
+
+        <TextBlock
+            Style="{StaticResource CaptionText}"
+            Text="{Binding ScopeNote}"
+            TextWrapping="Wrap"
+            Visibility="{Binding HasScopeNote, Converter={StaticResource BoolToVisConverter}}" />
+    </controls:SpacedStack>
+</UserControl>

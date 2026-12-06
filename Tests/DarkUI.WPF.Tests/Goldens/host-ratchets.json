@@ -6,10 +6,7 @@
     "HostCornerRadiusPrimitive": {},
     "HostDefaultsStatic": {},
     "HostOverlayPair": {},
-    "HostThemeIdentity": {
-      "TombEditor/Configuration.cs": 1,
-      "TombLib/TombLib.WPF/WPFInitializer.cs": 1
-    }
+    "HostThemeIdentity": {}
   },
   "HostAliasRead": {
     "Demo": 0,
@@ -88,10 +85,10 @@
     "Other": 0,
     "SS": 0,
     "ST": 0,
-    "TE": 1,
+    "TE": 0,
     "TI": 0,
     "TIW": 0,
-    "TLW": 1,
+    "TLW": 0,
     "WB": 0,
     "WT": 0
   }
