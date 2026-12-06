@@ -1,4 +1,4 @@
-﻿using System;
+﻿using System.Windows;
 
 namespace DarkUI.WPF.Demo;
 
@@ -7,17 +7,16 @@ namespace DarkUI.WPF.Demo;
 /// </summary>
 public partial class App : System.Windows.Application
 {
+	/// <summary>Switches between the Dark and the Light theme.</summary>
 	public static void SwitchTheme()
+		=> ThemeManager.Apply(ThemeManager.Current.IsDark ? Theme.Light : Theme.Dark);
+
+	/// <inheritdoc/>
+	protected override void OnStartup(StartupEventArgs e)
 	{
-		if (Defaults.CurrentTheme is Theme.Dark)
-		{
-			Current.Resources.MergedDictionaries[1].Source = new Uri("/DarkUI.WPF;component/Dictionaries/LightColors.xaml", UriKind.RelativeOrAbsolute);
-			Defaults.CurrentTheme = Theme.Light;
-		}
-		else if (Defaults.CurrentTheme is Theme.Light)
-		{
-			Current.Resources.MergedDictionaries[1].Source = new Uri("/DarkUI.WPF;component/Dictionaries/DarkColors.xaml", UriKind.RelativeOrAbsolute);
-			Defaults.CurrentTheme = Theme.Dark;
-		}
+		// The palette comes from ThemeManager, as in the editors; it goes in before the main window of StartupUri loads.
+		ThemeManager.Apply(Theme.Dark);
+
+		base.OnStartup(e);
 	}
 }

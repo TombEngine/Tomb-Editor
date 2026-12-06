@@ -1,6 +1,6 @@
 {
   "HostAliasRead": {
-    "Demo": 1,
+    "Demo": 0,
     "Other": 0,
     "SS": 16,
     "ST": 3,
@@ -48,7 +48,7 @@
     "WT": 0
   },
   "HostDefaultsStatic": {
-    "Demo": 71,
+    "Demo": 0,
     "Other": 0,
     "SS": 0,
     "ST": 0,
@@ -72,7 +72,7 @@
     "WT": 0
   },
   "HostThemeIdentity": {
-    "Demo": 8,
+    "Demo": 3,
     "Other": 0,
     "SS": 20,
     "ST": 1,
