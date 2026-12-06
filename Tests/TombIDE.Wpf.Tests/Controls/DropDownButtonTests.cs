@@ -133,7 +133,7 @@ public class DropDownButtonTests
 			_ = WpfTestHost.Render(button, 100, 30, "button-link-hover");
 
 			Assert.AreEqual(Visibility.Visible, underline.Visibility, "Underlined on hover.");
-			Assert.AreEqual(1.0, ((FrameworkElement)button.Template.FindName("StateLayer", button)).Opacity);
+			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Overlay_Hover"), ((ControlChrome)button.Template.FindName("Chrome", button)).OverlayBrush);
 		});
 	}
 }

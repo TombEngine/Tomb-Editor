@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using DarkUI.WPF.CustomControls;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -94,30 +95,29 @@ public class ButtonOutlineTests
 
 			_ = WpfTestHost.Render(host, 120, 40, "button-outline-prepare");
 
-			var frame = (Border)button.Template.FindName("frame", button);
-			var stateLayer = (Border)button.Template.FindName("StateLayer", button);
+			var chrome = (ControlChrome)button.Template.FindName("Chrome", button);
+
+			Assert.IsNull(chrome.OverlayBrush, "No state fill at rest.");
 
 			SetState(button, "IsMouseOverPropertyKey", true);
 
 			BitmapSource hovered = WpfTestHost.Render(host, 120, 40, "button-outline-hover");
 
-			Assert.AreEqual(1.0, stateLayer.Opacity);
-			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Overlay_Hover"), stateLayer.Background);
-			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Background"), frame.Background);
+			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Overlay_Hover"), chrome.OverlayBrush);
+			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Background"), chrome.Background);
 			Assert.AreNotEqual(s_surface, PixelAt(hovered, 3, 3), "The inside is filled.");
 
 			SetState(button, "IsPressedPropertyKey", true);
 
 			_ = WpfTestHost.Render(host, 120, 40, "button-outline-press");
 
-			Assert.AreEqual(1.0, stateLayer.Opacity);
-			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Overlay_Pressed"), stateLayer.Background);
-			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Background"), frame.Background);
+			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Overlay_Pressed"), chrome.OverlayBrush);
+			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Background"), chrome.Background);
 
 			SetState(button, "IsPressedPropertyKey", false);
 			SetState(button, "IsMouseOverPropertyKey", false);
 
-			Assert.AreEqual(0.0, stateLayer.Opacity, "It goes back to the outline.");
+			Assert.IsNull(chrome.OverlayBrush, "It goes back to the outline.");
 		});
 	}
 
@@ -150,11 +150,11 @@ public class ButtonOutlineTests
 			button.IsEnabled = false;
 			BitmapSource bitmap = WpfTestHost.Render(host, 120, 40, "button-outline-disabled");
 
-			var frame = (Border)button.Template.FindName("frame", button);
+			var chrome = (ControlChrome)button.Template.FindName("Chrome", button);
 			var content = (ContentPresenter)button.Template.FindName("contentPresenter", button);
 			double dimmed = (double)Application.Current.FindResource("Opacity_DisabledContent");
 
-			Assert.AreEqual(dimmed, frame.Opacity);
+			Assert.AreEqual(dimmed, chrome.BorderOpacity);
 			Assert.AreEqual(dimmed, content.Opacity);
 			Assert.AreNotEqual(BrushColor("Brush_Border"), PixelAt(bitmap, 0, (int)button.ActualHeight / 2), "The border is dimmed over the surface.");
 		});
