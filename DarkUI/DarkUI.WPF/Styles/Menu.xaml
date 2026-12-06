@@ -16,8 +16,8 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Subtle}" />
 
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness">
@@ -53,7 +53,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Menu_Separator}" />
 
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
@@ -82,7 +82,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Control_Background}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 
 		<!--  Thicknesses  -->
@@ -107,8 +107,8 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Low}" />
-							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -221,7 +221,7 @@
 					Placement="Bottom">
 					<Border
 						Margin="{StaticResource Metric_Thickness_ShadowMargin}"
-						Background="{TemplateBinding Background}"
+						Background="{DynamicResource Brush_Popup_Background}"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{StaticResource Metric_BorderThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
@@ -251,7 +251,7 @@
 			<Trigger Property="IsSubmenuOpen" Value="True">
 				<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
 				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Pressed}" />
-				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+				<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
 			</Trigger>
 
 			<Trigger Property="IsSuspendingPopupAnimation" Value="True">
@@ -294,7 +294,7 @@
 			<Trigger Property="IsPressed" Value="True">
 				<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
 				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Pressed}" />
-				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+				<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
 			</Trigger>
 		</ControlTemplate.Triggers>
 	</ControlTemplate>
@@ -305,7 +305,7 @@
 		<controls:ControlChrome
 			x:Name="Chrome"
 			Height="{TemplateBinding Height}"
-			Background="{TemplateBinding Background}"
+			Background="{DynamicResource Brush_Popup_Background}"
 			CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
 			OutlineThickness="{StaticResource Metric_OutlineThickness}"
 			local:TextBlockForeground.Inherit="True">
@@ -406,7 +406,7 @@
 		<controls:ControlChrome
 			x:Name="Chrome"
 			Height="{TemplateBinding Height}"
-			Background="{TemplateBinding Background}"
+			Background="{DynamicResource Brush_Popup_Background}"
 			CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
 			OutlineThickness="{StaticResource Metric_OutlineThickness}"
 			local:TextBlockForeground.Inherit="True">
@@ -448,7 +448,7 @@
 					<Border
 						x:Name="submenuBorder"
 						Margin="{StaticResource Metric_Thickness_ShadowMargin}"
-						Background="{TemplateBinding Background}"
+						Background="{DynamicResource Brush_Popup_Background}"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						BorderThickness="{StaticResource Metric_BorderThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
@@ -491,7 +491,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
