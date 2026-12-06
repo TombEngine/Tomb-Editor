@@ -332,22 +332,14 @@
 
                 <Border>
                     <DockPanel LastChildFill="True">
-                        <Border DockPanel.Dock="Top">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DockPanel}}" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource Brush_WindowBorder}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
+                        <controls:SectionHeader
+                            Padding="0"
+                            DockPanel.Dock="Top"
+                            IsActive="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DockPanel}}">
                             <TextBlock
                                 Margin="{x:Static darkUI:Defaults.SmallThickness}"
-                                Foreground="{DynamicResource Brush_Text}"
                                 Text="{tombLib:Localize ~WadTool.Main.Destination2}" />
-                        </Border>
+                        </controls:SectionHeader>
                         <tombLibControls:WadTreeView
                             x:Name="treeDestWad"
                             Padding="3"
@@ -451,23 +443,15 @@
 
                 <Border>
                     <DockPanel LastChildFill="True">
-                        <Border DockPanel.Dock="Top">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DockPanel}}" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource Brush_WindowBorder}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
+                        <controls:SectionHeader
+                            Padding="0"
+                            DockPanel.Dock="Top"
+                            IsActive="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DockPanel}}">
                             <TextBlock
                                 x:Name="sourceHeaderLabel"
                                 Margin="{x:Static darkUI:Defaults.SmallThickness}"
-                                Foreground="{DynamicResource Brush_Text}"
                                 Text="{Binding SourceHeader}" />
-                        </Border>
+                        </controls:SectionHeader>
                         <tombLibControls:WadTreeView
                             x:Name="treeSourceWad"
                             Padding="3"
