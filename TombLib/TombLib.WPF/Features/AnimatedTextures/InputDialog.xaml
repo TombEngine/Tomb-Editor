@@ -5,15 +5,14 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:local="clr-namespace:TombLib.WPF.Features.AnimatedTextures"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tombLib="clr-namespace:TombLib.WPF"
 	d:DataContext="{d:DesignInstance Type=local:InputDialogViewModel}"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
 	WindowWidth="340">
-	<StackPanel Margin="{x:Static darkUI:Defaults.MediumThickness}">
+	<StackPanel Margin="{StaticResource Metric_MediumThickness}">
 		<TextBlock Margin="0,0,0,6" Text="{Binding Label}" />
 		<TextBox x:Name="input" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
 		<controls:DialogFooter Margin="0,12,0,0">

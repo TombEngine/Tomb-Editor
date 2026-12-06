@@ -4,11 +4,10 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:tombLib="clr-namespace:TombLib.WPF"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	WindowWidth="340">
-	<StackPanel Margin="{x:Static darkUI:Defaults.MediumThickness}">
+	<StackPanel Margin="{StaticResource Metric_MediumThickness}">
 		<TextBlock Margin="0,0,0,6" Text="{Binding Label}" />
 		<ComboBox ItemsSource="{Binding Items}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" />
 		<controls:DialogFooter Margin="0,12,0,0">

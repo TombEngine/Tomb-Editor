@@ -6,7 +6,7 @@
         xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
         xmlns:local="clr-namespace:TombLib.WPF.Views"
         xmlns:tomb="clr-namespace:TombLib.WPF"
-        Background="{DynamicResource Brush_Background}"
+        Background="{DynamicResource Brush_Surface}"
         WindowWidth="537"
         WindowHeight="724">
     <UserControl.Resources>
@@ -56,7 +56,7 @@
                                             <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Error}" Value="">
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush_Background_Low}"/>
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush_Surface_Sunken}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                                 <Setter Property="BorderBrush" Value="IndianRed"/>
@@ -66,7 +66,7 @@
                                 </DockPanel>
                             </StackPanel>
                             <Border Grid.Column="1" Margin="6,0,0,0" Width="44" Height="44" VerticalAlignment="Bottom"
-                                    Background="{DynamicResource Brush_Background_Low}">
+                                    Background="{DynamicResource Brush_Surface_Sunken}">
                                 <Image Source="{Binding Preview}" Stretch="Uniform"/>
                             </Border>
                         </Grid>

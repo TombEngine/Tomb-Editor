@@ -5,17 +5,16 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tombLib="clr-namespace:TombLib.WPF"
     xmlns:viewModels="clr-namespace:TombLib.WPF.ViewModels"
     d:DataContext="{d:DesignInstance Type=viewModels:InputBoxWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="420"
     WindowStartupLocation="CenterScreen">
 
-    <Grid Margin="{x:Static darkUI:Defaults.MediumThickness}">
+    <Grid Margin="{StaticResource Metric_MediumThickness}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -24,7 +23,7 @@
 
         <Label Content="{Binding Label}">
             <Label.Margin>
-                <Thickness Bottom="{x:Static darkUI:Defaults.TinyThicknessWidth}" />
+                <Thickness Bottom="{StaticResource Metric_TinyThicknessWidth}" />
             </Label.Margin>
         </Label>
 

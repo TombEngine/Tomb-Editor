@@ -4,7 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
         xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
-        xmlns:tomb="clr-namespace:TombLib.WPF" Background="{DynamicResource Brush_Background}"
+        xmlns:tomb="clr-namespace:TombLib.WPF" Background="{DynamicResource Brush_Surface}"
         WindowWidth="390">
     <StackPanel Margin="16">
         <controls:ColorPicker SelectedColor="{Binding SelectedColor}" />
@@ -12,7 +12,7 @@
             <StackPanel Margin="8">
                 <ListBox ItemsSource="{Binding CustomColors}" SelectedIndex="{Binding SelectedSlot}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="8" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                    <ListBox.ItemTemplate><DataTemplate><Border Background="{Binding}" Width="26" Height="22" BorderBrush="{DynamicResource Brush_Border_Low}" BorderThickness="1" /></DataTemplate></ListBox.ItemTemplate>
+                    <ListBox.ItemTemplate><DataTemplate><Border Background="{Binding}" Width="26" Height="22" BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="1" /></DataTemplate></ListBox.ItemTemplate>
                 </ListBox>
                 <Button Content="{tomb:Localize SaveCustom}" Command="{Binding SaveCustomCommand}" Margin="0,8,0,0" />
             </StackPanel>

@@ -5,13 +5,12 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF"
     xmlns:viewModels="clr-namespace:TombLib.WPF.ViewModels"
     d:DataContext="{d:DesignInstance Type=viewModels:GeometryIOSettingsWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="400"
     WindowStartupLocation="CenterScreen"
@@ -21,17 +20,17 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
     </UserControl.Resources>
 
-    <controls:SpacedGrid Margin="{x:Static darkUI:Defaults.MediumThickness}" RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+    <controls:SpacedGrid Margin="{StaticResource Metric_MediumThickness}" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border BorderBrush="{DynamicResource Brush_Border_Low}" BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+        <Border BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="{StaticResource Metric_BorderThickness}">
             <controls:SpacedGrid
-                Margin="{x:Static darkUI:Defaults.MediumThickness}"
-                ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}"
-                RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                Margin="{StaticResource Metric_MediumThickness}"
+                ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
+                RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
@@ -41,14 +40,14 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <controls:SpacedGrid RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+                <controls:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <GroupBox Header="{tombLib:Localize Axis}">
-                        <controls:SpacedStack Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                        <controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <CheckBox Content="{tombLib:Localize SwapXYAxes}" IsChecked="{Binding SwapXYAxes}" />
                             <CheckBox Content="{tombLib:Localize SwapXZAxes}" IsChecked="{Binding SwapXZAxes}" />
                             <CheckBox Content="{tombLib:Localize SwapYZAxes}" IsChecked="{Binding SwapYZAxes}" />
@@ -63,7 +62,7 @@
                     </GroupBox>
 
                     <GroupBox Grid.Row="1" Header="{tombLib:Localize Size}">
-                        <controls:SpacedGrid ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                        <controls:SpacedGrid ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -87,14 +86,14 @@
                     </GroupBox>
                 </controls:SpacedGrid>
 
-                <controls:SpacedGrid Grid.Column="1" RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+                <controls:SpacedGrid Grid.Column="1" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
                     <GroupBox Header="{tombLib:Localize TextureMapping}" IsEnabled="{Binding CanProcessTextures}">
-                        <controls:SpacedStack Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                        <controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <CheckBox Content="{tombLib:Localize InvertVCoordinate}" IsChecked="{Binding InvertVCoordinate}" />
                             <CheckBox Content="{tombLib:Localize UVMapped}" IsChecked="{Binding UvMapped}" />
                             <CheckBox Content="{tombLib:Localize WrapUV}" IsChecked="{Binding WrapUV}" />
@@ -103,7 +102,7 @@
                     </GroupBox>
 
                     <GroupBox Grid.Row="1" Header="{tombLib:Localize Misc}">
-                        <controls:SpacedStack Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                        <controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <CheckBox
                                 Content="{tombLib:Localize VertexColorLight}"
                                 IsChecked="{Binding VertexColorLight}"
@@ -141,7 +140,7 @@
                         Content="{tombLib:Localize Preset}"
                         Target="{Binding ElementName=presetComboBox}">
                         <Label.Margin>
-                            <Thickness Right="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+                            <Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
                         </Label.Margin>
                     </Label>
 
@@ -158,7 +157,7 @@
                         ToolTip="{tombLib:Localize SavePresetTooltip}"
                         Visibility="{Binding IsSelectedPresetUnsaved, Converter={StaticResource BoolToVisConverter}}">
                         <Button.Margin>
-                            <Thickness Left="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+                            <Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
                         </Button.Margin>
 
                         <Image Source="{tomb:Icon General/Save}" />
@@ -171,7 +170,7 @@
                         ToolTip="{tombLib:Localize DeletePresetTooltip}"
                         Visibility="{Binding IsSelectedPresetCustom, Converter={StaticResource BoolToVisConverter}}">
                         <Button.Margin>
-                            <Thickness Left="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+                            <Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
                         </Button.Margin>
 
                         <Image Source="{tomb:Icon General/trash}" />

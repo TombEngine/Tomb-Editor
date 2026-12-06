@@ -131,7 +131,7 @@
         <!--  Empty state: shown when no wad is loaded  -->
         <Border
             x:Name="emptyPanel"
-            Background="{DynamicResource Brush_Background}"
+            Background="{DynamicResource Brush_Surface}"
             MouseLeftButtonUp="emptyPanel_MouseLeftButtonUp"
             Visibility="Collapsed">
             <controls:EmptyState Message="Click here to load new wad file." />

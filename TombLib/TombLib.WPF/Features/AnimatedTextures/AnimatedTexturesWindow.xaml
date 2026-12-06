@@ -11,7 +11,7 @@
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF"
 	d:DataContext="{d:DesignInstance Type=local:AnimatedTexturesWindowViewModel}"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
 	WindowWidth="880"
 	WindowHeight="680"
@@ -21,7 +21,7 @@
 		<BooleanToVisibilityConverter x:Key="BoolToVis" />
 	</UserControl.Resources>
 
-	<DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+	<DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
 		<!--  OK / Cancel  -->
 		<controls:DialogFooter DockPanel.Dock="Bottom">
@@ -55,7 +55,7 @@
 						Grid.Column="2"
 						Margin="6,0,0,0"
 						Orientation="Horizontal"
-						Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+						Spacing="{StaticResource Metric_SmallThicknessWidth}">
 						<Button Command="{Binding RenameSetCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize RenameSetTooltip}">
 							<Image Source="{tomb:Icon General/edit}" />
 						</Button>
@@ -171,11 +171,11 @@
 									<controls:NumericUpDown Grid.Column="3" Maximum="256" Minimum="1" ToolTip="{tombLib:Localize FrameCountTooltip}" Value="{Binding GenFrameCount, Mode=TwoWay}" />
 								</Grid>
 								<Grid Margin="0,0,0,4">
-									<controls:SpacedStack Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+									<controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
 										<CheckBox Content="{tombLib:Localize Symmetric}" IsChecked="{Binding GenLoop, Mode=TwoWay}" ToolTip="{tombLib:Localize SymmetricTooltip}" />
 										<CheckBox Content="{tombLib:Localize Smooth}" IsChecked="{Binding GenSmooth, Mode=TwoWay}" ToolTip="{tombLib:Localize SmoothTooltip}" />
 									</controls:SpacedStack>
-									<controls:SpacedStack HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+									<controls:SpacedStack HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 										<Button Command="{Binding GenerateNewCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize GenerateTooltip}">
 											<Image Source="{tomb:Icon General/create_new_Forms}" />
 										</Button>
@@ -203,7 +203,7 @@
 							<Border
 								Width="135"
 								Height="135"
-								Background="{DynamicResource Brush_Background_Low}"
+								Background="{DynamicResource Brush_Surface_Sunken}"
 								BorderBrush="{DynamicResource Brush_Border}"
 								BorderThickness="1"
 								ClipToBounds="True">
@@ -299,7 +299,7 @@
 						Margin="4,0,0,0"
 						VerticalAlignment="Top"
 						Orientation="Vertical"
-						Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+						Spacing="{StaticResource Metric_SmallThicknessWidth}">
 						<Button Command="{Binding AddFrameCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize AddFrameTooltip}">
 							<Image Source="{tomb:Icon General/plus_math}" />
 						</Button>
@@ -343,7 +343,7 @@
 				</DockPanel>
 				<Border
 					x:Name="textureMapContainer"
-					Background="{DynamicResource Brush_Background_Low}"
+					Background="{DynamicResource Brush_Surface_Sunken}"
 					BorderBrush="{DynamicResource Brush_Border}"
 					BorderThickness="1" />
 			</DockPanel>
