@@ -181,6 +181,10 @@ internal static class ElementKit
 
                 break;
 
+            case PrimitiveState.Active:
+                ((SectionHeader)element).IsActive = true;
+                break;
+
             case PrimitiveState.WithText:
                 ((TextBox)element).Text = " ";
                 break;

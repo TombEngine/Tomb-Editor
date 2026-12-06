@@ -152,4 +152,51 @@
 			</Setter.Value>
 		</Setter>
 	</Style>
+
+	<!--
+		The section without a frame: the header band of SectionGroupBox over the content, and nothing around it. The band is the header colour with a hairline under it, a padding of 4 by 2,
+		and the checked overlay while the keyboard focus is inside the section (the same look as the SectionHeader while it is active).
+	-->
+	<Style x:Key="SectionGroupBoxFlat" TargetType="{x:Type GroupBox}">
+		<!--  Layout  -->
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
+
+		<!--  Brushes  -->
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+
+		<!--  Thicknesses  -->
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="Padding" Value="{StaticResource Metric_TinyThickness}" />
+
+		<!--  Template  -->
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type GroupBox}">
+					<DockPanel SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+						<controls:ControlChrome
+							x:Name="Chrome"
+							Padding="{StaticResource Metric_Padding_TinyBySmall}"
+							Background="{DynamicResource Brush_Surface_Header}"
+							BevelStyle="None"
+							BorderBrush="{DynamicResource Brush_Border_Subtle}"
+							BorderThickness="{StaticResource Metric_BorderThickness_Bottom}"
+							CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+							DockPanel.Dock="Top">
+							<ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
+						</controls:ControlChrome>
+
+						<ContentPresenter Margin="{TemplateBinding Padding}" />
+					</DockPanel>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsKeyboardFocusWithin" Value="True">
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Checked}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
 </ResourceDictionary>

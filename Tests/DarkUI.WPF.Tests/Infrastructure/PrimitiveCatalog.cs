@@ -543,6 +543,29 @@ internal static class PrimitiveCatalog
                 Name = "Badge.Chip",
                 Create = content => new Badge { Style = ElementKit.FindStyle("ChipBadge"), Content = ElementKit.CreateContent(content) },
                 Cell = new Size(104, 40)
+            },
+
+            // The section family (R8, C6).
+            new Primitive
+            {
+                Name = "GroupBox.SectionFlat",
+                Create = content => MakeGroupBox(new GroupBox { Style = ElementKit.FindStyle("SectionGroupBoxFlat") }, content),
+                States = [PrimitiveState.Focused],
+                Cell = new Size(104, 60)
+            },
+            new Primitive
+            {
+                Name = "SectionHeader",
+                Create = content => new SectionHeader { Content = ElementKit.CreateContent(content) },
+                Contents = [ContentKind.Empty, ContentKind.Text, ContentKind.Rectangle],
+                States = [PrimitiveState.Active]
+            },
+            new Primitive
+            {
+                Name = "ToggleButton.GroupHeader",
+                Create = content => ElementKit.WithStyle(new ToggleButton { Content = ElementKit.CreateContent(content) }, "GroupHeaderToggle"),
+                Contents = [ContentKind.Empty, ContentKind.Text, ContentKind.Rectangle],
+                States = [PrimitiveState.Hover, PrimitiveState.Checked, PrimitiveState.Disabled]
             }
         ];
     }

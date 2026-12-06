@@ -149,6 +149,7 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
         "TombEditor/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
@@ -539,6 +540,7 @@
         "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
@@ -647,6 +649,7 @@
         "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBlock.xaml",
@@ -954,6 +957,7 @@
         "DarkUI/DarkUI.WPF/Styles/EmptyState.xaml",
         "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml"
       ],
       "notes": "Drawn glyphs: radio mark, splitter grip, toolbar gripper. From Color_Border_High."
@@ -1026,6 +1030,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
@@ -1136,6 +1141,7 @@
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
       ],
       "notes": "High-contrast and VS Code outline of the item that has the keyboard focus, for items without a focus visual of their own (list rows). Transparent on the built-in themes, which show no focus ring on a row today."
@@ -1855,6 +1861,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml"
       ],
       "notes": "The hover tint of a list row (ListBoxItem), new in R6: no list row had a hover before. Suppressed while IsSelected (S7). VS Code's dark default is opaque (#2A2D2E)."
