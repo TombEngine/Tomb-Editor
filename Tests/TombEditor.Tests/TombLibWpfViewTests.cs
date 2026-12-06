@@ -1,5 +1,6 @@
 using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
+using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -339,10 +340,44 @@ public class TombLibWpfViewTests
         });
     }
 
+    [TestMethod]
+    public void ThePathBoxOfAMaterialMap_ReportsAnErrorThroughStatusSeverity_AndOnlyWhileThereIsOne()
+    {
+        UiThread.Run(() =>
+        {
+            var view = new MaterialEditorWindow
+            {
+                DataContext = new MapsHost
+                {
+                    Maps =
+                    [
+                        new MaterialMapViewModel("NormalMap", Path.Combine(Path.GetTempPath(), "no-such-folder-" + Guid.NewGuid().ToString("N"), "missing.png")),
+                        new MaterialMapViewModel("RoughnessMap", string.Empty)
+                    ]
+                }
+            };
+
+            view.Measure(new Size(600, 800));
+            view.Arrange(new Rect(0, 0, 600, 800));
+            view.UpdateLayout();
+
+            var boxes = Descendants<TextBox>(view).Where(box => box.Style is not null && box.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path == "Path").ToList();
+
+            Assert.AreEqual(2, boxes.Count);
+            Assert.AreEqual(StatusSeverity.Error, Status.GetSeverity(boxes[0]), "A map with an error reports it.");
+            Assert.AreEqual(StatusSeverity.None, Status.GetSeverity(boxes[1]), "A map without an error reports nothing.");
+        });
+    }
+
     // The view models of the shared dialogs resolve services in their constructors, which a unit test has not registered.
     private static T CreateUninitialized<T>()
         where T : class
         => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
+
+    private sealed class MapsHost
+    {
+        public List<MaterialMapViewModel> Maps { get; init; } = [];
+    }
 
     private static Window Host(FrameworkElement content)
     {

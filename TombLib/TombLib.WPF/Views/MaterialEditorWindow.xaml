@@ -3,7 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
-        xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+        xmlns:darkUI="http://schemas.darkui.wpf/xaml"
         xmlns:local="clr-namespace:TombLib.WPF.Views"
         xmlns:tomb="clr-namespace:TombLib.WPF"
         Background="{DynamicResource Brush_Surface}"
@@ -56,10 +56,10 @@
                                             <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Error}" Value="">
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource Brush_Surface_Sunken}"/>
+                                                        <Setter Property="darkUI:Status.Severity" Value="None"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
-                                                <Setter Property="BorderBrush" Value="IndianRed"/>
+                                                <Setter Property="darkUI:Status.Severity" Value="Error"/>
                                             </Style>
                                         </TextBox.Style>
                                     </TextBox>
@@ -96,12 +96,12 @@
             </StackPanel>
         </GroupBox>
 
-        <controls:DialogFooter Grid.Row="3" Margin="0,12,0,0">
-            <controls:DialogFooter.LeadingContent>
+        <darkUI:DialogFooter Grid.Row="3" Margin="0,12,0,0">
+            <darkUI:DialogFooter.LeadingContent>
                 <TextBlock Text="{Binding MaterialFileName}" TextTrimming="CharacterEllipsis"/>
-            </controls:DialogFooter.LeadingContent>
+            </darkUI:DialogFooter.LeadingContent>
             <Button Content="{tomb:Localize OK}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
             <Button Content="{tomb:Localize Cancel}" Command="{Binding CancelCommand}" IsCancel="True"/>
-        </controls:DialogFooter>
+        </darkUI:DialogFooter>
     </Grid>
 </dialogs:DialogView>

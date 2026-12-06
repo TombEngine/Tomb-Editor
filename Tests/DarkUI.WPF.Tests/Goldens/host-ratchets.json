@@ -42,9 +42,7 @@
       "WadTool/Features/Dialogs/StateChangesEditor/BlendCurvePreview.cs": 1,
       "WadTool/Program.cs": 1
     },
-    "HostChromeLiteral": {
-      "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml": 1
-    },
+    "HostChromeLiteral": {},
     "HostCornerRadiusOther": {},
     "HostCornerRadiusPrimitive": {},
     "HostDefaultsStatic": {},
@@ -87,7 +85,7 @@
     "TE": 0,
     "TI": 0,
     "TIW": 0,
-    "TLW": 1,
+    "TLW": 0,
     "WB": 0,
     "WT": 0
   },
