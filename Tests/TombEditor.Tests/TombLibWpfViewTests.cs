@@ -246,11 +246,12 @@ public class TombLibWpfViewTests
     {
         WeakReference reference = UiThreadTimelineWindowClosed();
 
+        // The dispatcher runs the pending Unloaded work at its own priorities, so it is drained between the collections.
         for (int i = 0; i < 5 && reference.IsAlive; i++)
         {
             GC.Collect();
             GC.WaitForPendingFinalizers();
-            StaUiThread.Run(() => { });
+            StaUiThread.Run(Flush);
         }
 
         Assert.IsFalse(reference.IsAlive, "The theme event keeps a closed timeline alive.");
