@@ -17,8 +17,8 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Control_Background}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Dropdown_Border}" />
 
 		<!--  Template  -->
 		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
@@ -44,7 +44,7 @@
 							Width="{StaticResource Metric_ComboBox_ArrowBox_Width}"
 							Padding="{StaticResource Metric_ComboBox_ArrowBox_Padding}"
 							HorizontalAlignment="Right"
-							Background="{DynamicResource Brush_Background_ClickableControl}"
+							Background="{DynamicResource Brush_Control_Background}"
 							BorderBrush="{TemplateBinding BorderBrush}">
 							<Border.BorderThickness>
 								<StaticResource ResourceKey="Metric_BorderThickness_Left" />
@@ -63,8 +63,8 @@
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="arrowDown" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
-							<Setter TargetName="arrowBox" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="arrowBox" Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
 							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
@@ -85,7 +85,7 @@
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_ComboBox_Background}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Dropdown_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
@@ -117,7 +117,7 @@
 							<Border
 								x:Name="dropDownBorder"
 								MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
-								Background="{DynamicResource Brush_Background}"
+								Background="{DynamicResource Brush_Popup_Background}"
 								BorderBrush="{TemplateBinding BorderBrush}"
 								BorderThickness="{TemplateBinding BorderThickness}">
 
@@ -205,7 +205,7 @@
 						</Trigger>
 
 						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
 						</Trigger>
 
 						<Trigger Property="IsSelected" Value="True">
@@ -227,7 +227,7 @@
 								<Condition Property="IsKeyboardFocused" Value="True" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
 						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>

@@ -16,7 +16,7 @@
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_ComboBox_Background}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Dropdown_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
@@ -48,7 +48,7 @@
 							<Border
 								MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
 								Padding="{StaticResource Metric_SmallThickness}"
-								Background="{DynamicResource Brush_Background_Low}"
+								Background="{DynamicResource Brush_Surface_Sunken}"
 								BorderBrush="{TemplateBinding BorderBrush}"
 								BorderThickness="{TemplateBinding BorderThickness}">
 								<Grid>
@@ -92,8 +92,8 @@
 										x:Name="itemsPresenterBorder"
 										Grid.Row="1"
 										Grid.ColumnSpan="2"
-										Background="{DynamicResource Brush_Background}"
-										BorderBrush="{DynamicResource Brush_Border}"
+										Background="{DynamicResource Brush_Popup_Background}"
+										BorderBrush="{DynamicResource Brush_Dropdown_Border}"
 										BorderThickness="{StaticResource Metric_BorderThickness}">
 										<Border.Margin>
 											<StaticResource ResourceKey="Metric_SmallThickness_Top" />
