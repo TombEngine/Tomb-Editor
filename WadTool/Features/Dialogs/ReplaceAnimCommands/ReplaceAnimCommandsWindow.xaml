@@ -5,21 +5,20 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:vm="clr-namespace:WadTool.Features.Dialogs.ReplaceAnimCommands"
 	xmlns:wadTool="clr-namespace:WadTool"
 	d:DataContext="{d:DesignInstance Type=vm:ReplaceAnimCommandsWindowViewModel}"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
 	WindowWidth="811"
 	WindowHeight="460"
 	WindowMaxWidth="811">
 
 	<controls:SpacedGrid
-		Margin="{x:Static darkUI:Defaults.MediumThickness}"
-		RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+		Margin="{StaticResource Metric_MediumThickness}"
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
@@ -28,7 +27,7 @@
 			<RowDefinition Height="Auto" />
 		</Grid.RowDefinitions>
 
-		<controls:SpacedGrid Grid.Row="0" ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+		<controls:SpacedGrid Grid.Row="0" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="*" />
@@ -42,7 +41,7 @@
 			</GroupBox>
 		</controls:SpacedGrid>
 
-		<controls:SpacedGrid Grid.Row="1" ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+		<controls:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="Auto" />
 				<ColumnDefinition Width="Auto" />
@@ -54,7 +53,7 @@
 
 			<Button
 				Grid.Column="0"
-				Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+				Width="{StaticResource Metric_StandardButtonWidth}"
 				Command="{Binding FindCommand}"
 				Content="{tombLib:Localize Find}" />
 			<Button
@@ -69,12 +68,12 @@
 				Content="{tombLib:Localize DeleteSelected}" />
 			<Button
 				Grid.Column="4"
-				Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+				Width="{StaticResource Metric_StandardButtonWidth}"
 				Command="{Binding SelectAllCommand}"
 				Content="{tombLib:Localize SelectAll}" />
 			<Button
 				Grid.Column="5"
-				Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+				Width="{StaticResource Metric_StandardButtonWidth}"
 				Command="{Binding DeselectAllCommand}"
 				Content="{tombLib:Localize DeselectAll}" />
 		</controls:SpacedGrid>
@@ -112,7 +111,7 @@
 			</DataGrid.Columns>
 		</DataGrid>
 
-		<controls:SpacedGrid Grid.Row="3" ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+		<controls:SpacedGrid Grid.Row="3" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="Auto" />
@@ -125,7 +124,7 @@
 				TextTrimming="CharacterEllipsis" />
 			<Button
 				Grid.Column="1"
-				Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+				Width="{StaticResource Metric_StandardButtonWidth}"
 				Command="{Binding CloseCommand}"
 				Content="{tombLib:Localize ~Common.OK}"
 				IsCancel="True" />
