@@ -5,18 +5,17 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:vm="clr-namespace:WadTool.Features.Dialogs.SpriteSequenceEditor"
 	d:DataContext="{d:DesignInstance Type=vm:SpriteSequenceEditorWindowViewModel}"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
 	WindowWidth="940"
 	WindowHeight="640">
 
-	<DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+	<DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
 		<!--  OK / Cancel  -->
 		<controls:SpacedStack
@@ -24,7 +23,7 @@
 			Margin="0,8,0,0"
 			HorizontalAlignment="Right"
 			Orientation="Horizontal"
-			Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+			Spacing="{StaticResource Metric_MediumThicknessWidth}">
 			<Button
 				Width="80"
 				Command="{Binding ConfirmCommand}"
@@ -36,7 +35,7 @@
 				IsCancel="True" />
 		</controls:SpacedStack>
 
-		<controls:SpacedGrid ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+		<controls:SpacedGrid ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="Auto" />
@@ -48,7 +47,7 @@
 				Padding="3"
 				Background="{StaticResource Pattern_Checkerboard}"
 				BorderBrush="{DynamicResource Brush_Border}"
-				BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+				BorderThickness="{StaticResource Metric_BorderThickness}">
 				<Image Source="{Binding SelectedSprite.Image}" Stretch="Uniform" />
 			</Border>
 
@@ -61,9 +60,9 @@
 					Margin="0,8,0,0"
 					Header="{tombLib:Localize AlignmentGroup}"
 					IsEnabled="{Binding HasSelection}">
-					<controls:SpacedStack Orientation="Vertical" Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+					<controls:SpacedStack Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 
-						<controls:SpacedGrid ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+						<controls:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="Auto" />
 								<ColumnDefinition Width="*" />
@@ -132,7 +131,7 @@
 								Value="{Binding SelectedSprite.AlignmentBottom, Mode=TwoWay}" />
 						</controls:SpacedGrid>
 
-						<controls:SpacedGrid ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}" RowSpacing="2">
+						<controls:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" RowSpacing="2">
 							<Grid.RowDefinitions>
 								<RowDefinition Height="Auto" />
 								<RowDefinition Height="Auto" />
@@ -252,7 +251,7 @@
 					<controls:SpacedStack
 						VerticalAlignment="Top"
 						Orientation="Vertical"
-						Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+						Spacing="{StaticResource Metric_SmallThicknessWidth}">
 						<Button
 							Command="{Binding AddSpritesCommand}"
 							Style="{DynamicResource ButtonWithIconOnly}"
@@ -283,7 +282,7 @@
 					<controls:SpacedStack
 						VerticalAlignment="Bottom"
 						Orientation="Vertical"
-						Spacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+						Spacing="{StaticResource Metric_SmallThicknessWidth}">
 						<Button
 							Command="{Binding MoveUpCommand}"
 							CommandParameter="{Binding SelectedItems, ElementName=spritesGrid}"
