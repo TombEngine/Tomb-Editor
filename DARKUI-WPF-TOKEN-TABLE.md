@@ -314,7 +314,7 @@ read a Legacy token, resolve a twin disagreement, or turn a colour into a number
 | `Color_Tab_Unselected` | `Legacy_Color_Tab_Unselected` | yes | no token has Black, Black, White, Black; its only reader moves to Color_Dock_Tab_Background_Inactive |
 | `Color_Text_OnHighlight` | `Color_Selection_Text` |  |  |
 | `Color_WindowBorder` | `Color_Surface_Accent` |  |  |
-| `DropShadow_Opacity` | `Color_Shadow` | yes | number: alpha of the token / 255; no XAML reader left (Metric_DropShadow_Opacity) |
+| `DropShadow_Opacity` | `Color_Shadow` | yes | number: alpha of the token / 255, replaced on every theme by the compat number 0.3 (the popup effects ignore the alpha of their Color; their templates read the RGB of `Color_Shadow` and the opacity of `Metric_DropShadow_Opacity`) |
 | `Opacity_CheckedHighlight` | `Color_Overlay_Checked` | yes | number: alpha of the token / 255 |
 | `Opacity_HoveredHighlight` | `Color_Overlay_Hover` | yes | number: alpha of the token / 255 |
 | `Opacity_PressedHighlight` | `Color_Overlay_Pressed` | yes | number: alpha of the token / 255 |

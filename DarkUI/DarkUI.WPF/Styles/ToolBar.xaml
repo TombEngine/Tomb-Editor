@@ -289,7 +289,7 @@
 										BorderBrush="{DynamicResource Brush_Border}"
 										BorderThickness="{StaticResource Metric_BorderThickness}">
 										<Border.Effect>
-											<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
+											<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 										</Border.Effect>
 
 										<StackPanel>
@@ -406,7 +406,7 @@
 								BorderBrush="{DynamicResource Brush_Border}"
 								BorderThickness="{StaticResource Metric_BorderThickness}">
 								<Border.Effect>
-									<DropShadowEffect Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
+									<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{StaticResource Metric_DropShadow_Opacity}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 								</Border.Effect>
 
 								<ScrollViewer VerticalScrollBarVisibility="Auto">

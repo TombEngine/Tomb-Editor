@@ -1166,7 +1166,7 @@
         "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
         "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml"
       ],
-      "notes": "Popup drop shadow: DropShadowEffect's default Black at Metric_DropShadow_Opacity (0.3). The effect takes the colour's RGB as Color and its alpha as Opacity."
+      "notes": "Popup drop shadow. The popup templates read the RGB of this token as the Color of their DropShadowEffect. The effect ignores the alpha of its Color (probe, review 3), so the strength stays Metric_DropShadow_Opacity (0.3) on every theme, as the compat number DropShadow_Opacity says; the alpha of the token (Light 0.16, Black 0.36) is not drawn. Reading it as the effect Opacity would change every popup shadow on Light and Black and is left as an owner decision."
     },
     {
       "name": "Color_Button_Background",
