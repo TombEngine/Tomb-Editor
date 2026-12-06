@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using DarkUI.WPF.CustomControls;
@@ -111,6 +113,68 @@ public class SearchBoxTests
 
                 Assert.IsFalse(Press(box, Key.Escape), "when it does not clear");
                 Assert.AreEqual("abc", box.Text);
+            });
+        });
+    }
+
+    [TestMethod]
+    public void ADefaultBinding_IsTwoWay_SeesTheTypingAndBothClearsAtOnce()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var model = new QueryModel();
+            var box = new SearchBox { DataContext = model };
+
+            box.SetBinding(TextBox.TextProperty, new Binding(nameof(QueryModel.Query)));
+
+            InWindow(box, _ =>
+            {
+                // The text that a person types is a current value, which is what the text box does with the keys.
+                box.SetCurrentValue(TextBox.TextProperty, "needle");
+
+                Assert.AreEqual("needle", model.Query, "the typing reaches the source while the box still has the focus");
+
+                Press(box, Key.Escape);
+
+                Assert.AreEqual(string.Empty, model.Query, "Escape");
+
+                box.SetCurrentValue(TextBox.TextProperty, "again");
+                Part<Button>(box, "PART_ClearButton").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+                Assert.AreEqual(string.Empty, model.Query, "the clear button");
+                Assert.IsTrue(BindingOperations.IsDataBound(box, TextBox.TextProperty), "the binding is still there");
+            });
+        });
+    }
+
+    [TestMethod]
+    public void AOneWayBinding_SurvivesAClear_AndGoesOnFollowingItsSource()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var model = new QueryModel { Query = "start" };
+            var box = new SearchBox { DataContext = model };
+
+            box.SetBinding(TextBox.TextProperty, new Binding(nameof(QueryModel.Query)) { Mode = BindingMode.OneWay });
+
+            InWindow(box, _ =>
+            {
+                Assert.AreEqual("start", box.Text);
+
+                Press(box, Key.Escape);
+
+                Assert.AreEqual(string.Empty, box.Text, "cleared");
+                Assert.AreEqual("start", model.Query, "a one-way binding does not write back");
+                Assert.IsTrue(BindingOperations.IsDataBound(box, TextBox.TextProperty), "a clear does not replace the binding with a value");
+
+                model.Query = "next";
+
+                Assert.AreEqual("next", box.Text, "the box follows the view model again");
+
+                Part<Button>(box, "PART_ClearButton").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                model.Query = "last";
+
+                Assert.AreEqual("last", box.Text, "also after the clear button");
             });
         });
     }
@@ -320,6 +384,23 @@ public class SearchBoxTests
     private static T Part<T>(FrameworkElement root, string name)
         where T : FrameworkElement
         => ElementKit.FindRequiredPart<T>(root, name);
+
+    private sealed class QueryModel : INotifyPropertyChanged
+    {
+        private string _query = string.Empty;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public string Query
+        {
+            get => _query;
+            set
+            {
+                _query = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Query)));
+            }
+        }
+    }
 
     private sealed class TestCommand(Action<string?> execute, bool canExecute = true) : ICommand
     {

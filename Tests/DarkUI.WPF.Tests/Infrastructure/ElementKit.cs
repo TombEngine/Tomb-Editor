@@ -183,6 +183,10 @@ internal static class ElementKit
 
             case PrimitiveState.SelectionActive:
                 ForceSelectionActive(element);
+
+                if (element is TabControl tabs)
+                    ForceTabStripFocus(tabs);
+
                 break;
 
             case PrimitiveState.Active:
@@ -255,6 +259,17 @@ internal static class ElementKit
     /// <param name="element">The list box, tree view or data grid. The property is inherited, so its items follow.</param>
     public static void ForceSelectionActive(FrameworkElement element)
         => SetReadOnly(element, typeof(Selector), "IsSelectionActivePropertyKey", true);
+
+    /// <summary>
+    /// Makes the tab items of a tab control look as if the keyboard focus were on the tab strip, which is what turns the selected sidebar tab
+    /// active. The page of a tab is not inside its item, so the keyboard focus within a field of the page does not reach the item.
+    /// </summary>
+    /// <param name="tabs">The tab control.</param>
+    public static void ForceTabStripFocus(TabControl tabs)
+    {
+        foreach (TabItem item in tabs.Items.OfType<TabItem>())
+            SetReadOnly(item, "IsKeyboardFocusWithinPropertyKey", true);
+    }
 
     /// <summary>Formats a size or a rectangle with two decimals and no locale, the form of the golden files.</summary>
     public static string Format(double value)

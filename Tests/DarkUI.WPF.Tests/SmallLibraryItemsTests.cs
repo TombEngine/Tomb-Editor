@@ -34,7 +34,7 @@ public class SmallLibraryItemsTests
     }
 
     [TestMethod]
-    public void TheSelectedSidebarTab_IsTheInactiveSelectionAtRest_AndTheActiveSelectionWithItsTextWhileTheTabsHaveFocus()
+    public void TheSelectedSidebarTab_IsTheInactiveSelectionAtRest_AndTheActiveSelectionWithItsTextOnlyWhileTheTabStripHasFocus()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {
@@ -49,7 +49,15 @@ public class SmallLibraryItemsTests
                 Assert.AreEqual(inactive, ElementKit.ColorOf(chrome.Background), theme + " at rest");
                 Assert.AreEqual(ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Text")), ElementKit.ColorOf(selected.Foreground), theme + " text at rest");
 
+                ForceFocusWithin(selected.Content);
+                ForceFocusWithin(tabs);
                 ElementKit.ForceSelectionActive(tabs);
+                ElementKit.Settle();
+
+                Assert.AreEqual(inactive, ElementKit.ColorOf(chrome.Background), theme + " a field of the page has the focus: the tab strip does not");
+                Assert.AreEqual(ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Text")), ElementKit.ColorOf(selected.Foreground), theme + " text while a field has the focus");
+
+                ElementKit.ForceTabStripFocus(tabs);
                 ElementKit.Settle();
 
                 Assert.AreEqual(active, ElementKit.ColorOf(chrome.Background), theme + " active");
@@ -69,7 +77,7 @@ public class SmallLibraryItemsTests
         {
             TabControl tabs = SidebarTabs(headers: true);
 
-            ElementKit.ForceSelectionActive(tabs);
+            ElementKit.ForceTabStripFocus(tabs);
             ElementKit.Settle();
 
             var text = ElementKit.FindRequired<TextBlock>((TabItem)tabs.Items[0]);
@@ -147,6 +155,10 @@ public class SmallLibraryItemsTests
 
         Assert.AreEqual(Color.FromArgb(32, 0x10, 0x80, 0x20), definition.Colors["Color_Overlay_Marquee"]);
     }
+
+    // The keyboard focus within an element that is not shown, as the owners of a focused field have it.
+    private static void ForceFocusWithin(object element)
+        => ElementKit.SetReadOnly((FrameworkElement)element, typeof(UIElement), "IsKeyboardFocusWithinPropertyKey", true);
 
     private static TabControl SidebarTabs(bool headers = false)
     {

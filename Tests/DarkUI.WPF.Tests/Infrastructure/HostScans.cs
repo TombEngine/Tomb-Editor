@@ -40,23 +40,23 @@ internal static partial class HostScans
             .ToHashSet(StringComparer.Ordinal));
 
     /// <summary>The reads of the old alias keys (<c>HostAliasReadTests</c>): resource references in XAML and string literals in C#.</summary>
-    public static SortedDictionary<string, SortedDictionary<string, int>> AliasReads()
+    public static SortedDictionary<string, SortedDictionary<string, int>> AliasReads(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var aliases = TokenTable.Instance.Aliases.Select(static alias => alias.Key).ToHashSet(StringComparer.Ordinal);
 
-        return CountKeys(key => aliases.Contains(key));
+        return CountKeys(files, key => aliases.Contains(key));
     }
 
     /// <summary>The reads of the opaque overlay pair and of the hover, press and checked opacities (<c>HostOverlayPairTests</c>).</summary>
-    public static SortedDictionary<string, SortedDictionary<string, int>> OverlayPairReads()
-        => CountKeys(static key => OverlayPairKey().IsMatch(key));
+    public static SortedDictionary<string, SortedDictionary<string, int>> OverlayPairReads(IEnumerable<(string Project, SourceFile File)>? files = null)
+        => CountKeys(files, static key => OverlayPairKey().IsMatch(key));
 
     /// <summary>The <c>{x:Static Defaults.X}</c> uses in XAML and the <c>Defaults.X</c> reads in C#, except <c>CurrentTheme</c> (<c>HostDefaultsStaticTests</c>).</summary>
-    public static SortedDictionary<string, SortedDictionary<string, int>> DefaultsReads()
+    public static SortedDictionary<string, SortedDictionary<string, int>> DefaultsReads(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var table = HostProjects.NewTable();
 
-        foreach ((string project, SourceFile file) in HostProjects.HostFiles())
+        foreach ((string project, SourceFile file) in files ?? HostProjects.HostFiles())
         {
             int count;
 
@@ -74,31 +74,31 @@ internal static partial class HostScans
     }
 
     /// <summary>The reads of the theme enum and its change event in C# (<c>HostThemeIdentityTests</c>).</summary>
-    public static SortedDictionary<string, SortedDictionary<string, int>> ThemeIdentityReads()
+    public static SortedDictionary<string, SortedDictionary<string, int>> ThemeIdentityReads(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var table = HostProjects.NewTable();
 
-        foreach ((string project, SourceFile file) in HostProjects.HostFiles().Where(static pair => !pair.File.IsXaml))
+        foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => !pair.File.IsXaml))
             Add(table, project, file, ThemeIdentityRead().Count(file.Code));
 
         return table;
     }
 
     /// <summary>Non-zero literal corner radii of the host XAML that sit in a style or template of a primitive (<c>HostCornerRadiusTests</c>, lock-in).</summary>
-    public static SortedDictionary<string, SortedDictionary<string, int>> PrimitiveCornerRadii()
-        => CountRadii(primitive: true);
+    public static SortedDictionary<string, SortedDictionary<string, int>> PrimitiveCornerRadii(IEnumerable<(string Project, SourceFile File)>? files = null)
+        => CountRadii(files, primitive: true);
 
     /// <summary>Non-zero literal corner radii of the host XAML anywhere else: frames, badges, chips and tiles (<c>HostCornerRadiusTests</c>, ratchet).</summary>
-    public static SortedDictionary<string, SortedDictionary<string, int>> OtherCornerRadii()
-        => CountRadii(primitive: false);
+    public static SortedDictionary<string, SortedDictionary<string, int>> OtherCornerRadii(IEnumerable<(string Project, SourceFile File)>? files = null)
+        => CountRadii(files, primitive: false);
 
     /// <summary>A host <c>ControlTemplate</c> for a control that DarkUI.WPF themes: the file, the target and the number of templates.</summary>
-    public static SortedDictionary<(string File, string Target), int> LocalTemplates()
+    public static SortedDictionary<(string File, string Target), int> LocalTemplates(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var found = new SortedDictionary<(string File, string Target), int>(Comparer<(string File, string Target)>.Create(
             static (a, b) => string.CompareOrdinal($"{a.File}|{a.Target}", $"{b.File}|{b.Target}")));
 
-        foreach ((_, SourceFile file) in HostProjects.HostFiles().Where(static pair => pair.File.IsXaml))
+        foreach ((_, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => pair.File.IsXaml))
         {
             if (Parse(file) is not { } document)
                 continue;
@@ -120,11 +120,11 @@ internal static partial class HostScans
     }
 
     /// <summary>The colour literals of the host XAML: the hex values and the named colours, with their lines (<c>HostChromeLiteralTests</c>).</summary>
-    public static List<(string Project, string File, int Line, string Value)> ColourLiterals()
+    public static List<(string Project, string File, int Line, string Value)> ColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var found = new List<(string, string, int, string)>();
 
-        foreach ((string project, SourceFile file) in HostProjects.HostFiles().Where(static pair => pair.File.IsXaml))
+        foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => pair.File.IsXaml))
         {
             if (Parse(file) is not { } document)
                 continue;
@@ -151,21 +151,22 @@ internal static partial class HostScans
         return found;
     }
 
-    private static SortedDictionary<string, SortedDictionary<string, int>> CountKeys(Func<string, bool> isCounted)
+    private static SortedDictionary<string, SortedDictionary<string, int>> CountKeys(
+        IEnumerable<(string Project, SourceFile File)>? files, Func<string, bool> isCounted)
     {
         var table = HostProjects.NewTable();
 
-        foreach ((string project, SourceFile file) in HostProjects.HostFiles())
+        foreach ((string project, SourceFile file) in files ?? HostProjects.HostFiles())
             Add(table, project, file, ResourceKeyReads.ReadKeys(file).Count(isCounted));
 
         return table;
     }
 
-    private static SortedDictionary<string, SortedDictionary<string, int>> CountRadii(bool primitive)
+    private static SortedDictionary<string, SortedDictionary<string, int>> CountRadii(IEnumerable<(string Project, SourceFile File)>? files, bool primitive)
     {
         var table = HostProjects.NewTable();
 
-        foreach ((string project, SourceFile file) in HostProjects.HostFiles().Where(static pair => pair.File.IsXaml))
+        foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => pair.File.IsXaml))
         {
             if (Parse(file) is not { } document)
                 continue;

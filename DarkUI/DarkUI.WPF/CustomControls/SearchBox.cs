@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 
 namespace DarkUI.WPF.CustomControls;
@@ -14,7 +15,8 @@ namespace DarkUI.WPF.CustomControls;
 /// </summary>
 /// <remarks>
 /// DarkUI ships no English text: the watermark and the tool tip of the clear button come from the caller. The control does not debounce the text; a
-/// view model that needs it does it on the binding.
+/// view model that needs it does it on the binding. A binding to <see cref="TextBox.Text"/> updates its source on every change, not when the focus
+/// leaves the box as a <see cref="TextBox"/> does, and a clear (Escape or the clear button) goes through it too.
 /// </remarks>
 [TemplatePart(Name = "PART_ContentHost", Type = typeof(FrameworkElement))]
 [TemplatePart(Name = "PART_Watermark", Type = typeof(TextBlock))]
@@ -62,7 +64,21 @@ public class SearchBox : TextBox
     private ButtonBase? _clearButton;
 
     static SearchBox()
-        => DefaultStyleKeyProperty.OverrideMetadata(typeof(SearchBox), new FrameworkPropertyMetadata(typeof(SearchBox)));
+    {
+        DefaultStyleKeyProperty.OverrideMetadata(typeof(SearchBox), new FrameworkPropertyMetadata(typeof(SearchBox)));
+
+        // The text of a search box reaches a view model as it is typed, and a clear reaches it at once: a filter that waited for the focus to leave
+        // the box would go on filtering by the old text. The other flags are the ones of the TextBox.
+        TextProperty.OverrideMetadata(
+            typeof(SearchBox),
+            new FrameworkPropertyMetadata(
+                string.Empty,
+                FrameworkPropertyMetadataOptions.BindsTwoWayByDefault | FrameworkPropertyMetadataOptions.Journal,
+                null,
+                null,
+                true,
+                UpdateSourceTrigger.PropertyChanged));
+    }
 
     /// <summary>Gets or sets the text that is shown while the box is empty. It is <see langword="null"/> for no watermark; the caller localizes it.</summary>
     public string? Watermark
@@ -164,7 +180,7 @@ public class SearchBox : TextBox
 
         if (e.Key == Key.Escape && ClearsOnEscape && HasText)
         {
-            Text = string.Empty;
+            ClearText();
             e.Handled = true;
 
             return;
@@ -187,7 +203,11 @@ public class SearchBox : TextBox
 
     private void OnClearButtonClick(object sender, RoutedEventArgs e)
     {
-        Text = string.Empty;
+        ClearText();
         Focus();
     }
+
+    // SetCurrentValue keeps a binding on the text alive: a one-way binding goes on following its source, and a two-way one passes the clear on.
+    private void ClearText()
+        => SetCurrentValue(TextProperty, string.Empty);
 }

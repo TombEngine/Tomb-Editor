@@ -1,3 +1,4 @@
+using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
 using System;
 using System.Globalization;

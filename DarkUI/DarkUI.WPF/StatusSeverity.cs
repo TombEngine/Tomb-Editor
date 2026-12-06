@@ -1,4 +1,6 @@
-namespace DarkUI.WPF.CustomControls;
+using DarkUI.WPF.CustomControls;
+
+namespace DarkUI.WPF;
 
 /// <summary>
 /// How a control reports its state to the user: the one scale of <see cref="Status.Severity"/> and <see cref="InfoBar.Severity"/>. It chooses the

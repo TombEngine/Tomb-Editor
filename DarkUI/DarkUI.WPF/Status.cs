@@ -1,6 +1,5 @@
 using System;
 using System.Windows;
-using DarkUI.WPF.CustomControls;
 
 namespace DarkUI.WPF;
 

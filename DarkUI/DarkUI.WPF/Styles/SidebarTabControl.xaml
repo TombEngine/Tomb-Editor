@@ -53,14 +53,17 @@
                             <Setter Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
                         </Trigger>
 
-                        <!--  The selected page: the inactive selection at rest, the active selection (with its text) while the keyboard focus is inside the tab control, as a list does  -->
+                        <!--
+                            The selected page: the inactive selection at rest, the active selection (with its text) while the keyboard focus is on the tab strip.
+                            Selector.IsSelectionActive would also be True while a field of the page has the focus, because the page is inside the tab control.
+                        -->
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
                         </Trigger>
 
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
-                                <Condition Property="Selector.IsSelectionActive" Value="True" />
+                                <Condition Property="IsKeyboardFocusWithin" Value="True" />
                                 <Condition Property="IsSelected" Value="True" />
                             </MultiTrigger.Conditions>
 
