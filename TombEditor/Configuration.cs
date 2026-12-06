@@ -1,6 +1,6 @@
 #nullable enable
 
-using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -203,7 +203,13 @@ namespace TombEditor
         public float UI_FormColor_Brightness { get; set; } = 100.0f;
         public string UI_FormColor_ButtonHighlight { get; set; } = ColorTranslator.ToHtml(Color.FromArgb(104, 151, 187));
         public ColorScheme UI_ColorScheme { get; set; } = ColorScheme.Default;
-        public Theme UI_WpfTheme { get; set; } = Theme.Dark;
+
+        /// <summary>The id of the colour theme (<c>darkui.dark</c>, a bundled theme or a file of the user themes folder); <see langword="null"/> until a theme is chosen, which means Dark.</summary>
+        public string? UI_ColorTheme { get; set; }
+
+        /// <summary>The theme of the earlier versions (the name of the DarkUI palette), read once by <see cref="MigrateLegacyColorTheme"/> and never written back.</summary>
+        public string? UI_WpfTheme { get; set; }
+
         public HotkeySets UI_Hotkeys { get; set; } = new HotkeySets();
 
         // Toolbar button order
@@ -319,6 +325,16 @@ namespace TombEditor
                 var defaultValue = (Vector4)field.GetValue(ColorScheme.Default);
                 field.SetValue(UI_ColorScheme, defaultValue);
             }
+        }
+
+        /// <summary>
+        /// Moves the legacy <see cref="UI_WpfTheme"/> into <see cref="UI_ColorTheme"/> and clears it, so the next save drops the element. A theme that is already chosen is kept;
+        /// a legacy value that names no built-in theme leaves the choice empty (Dark).
+        /// </summary>
+        public void MigrateLegacyColorTheme()
+        {
+            UI_ColorTheme ??= BuiltInThemes.FromLegacyName(UI_WpfTheme)?.Id;
+            UI_WpfTheme = null;
         }
 
         public static readonly Size Window_SizeDefault = new Size(1212, 763);

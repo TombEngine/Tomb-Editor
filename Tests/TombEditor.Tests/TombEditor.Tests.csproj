@@ -28,6 +28,7 @@
   <ItemGroup>
     <Compile Include="../Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
     <Compile Include="../Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
+    <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
   </ItemGroup>
 
   <ItemGroup>

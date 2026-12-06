@@ -1,10 +1,9 @@
-using DarkUI.WPF;
 using DarkUI.WPF.Theming;
 using Nickelony.Toolkit.Dialogs.Wpf;
 using Nickelony.Toolkit.Modal.Wpf;
 using System;
-using System.Collections.Generic;
 using System.Windows;
+using TombLib.Theming.Wpf;
 
 namespace TombLib.WPF.Theming;
 
@@ -14,20 +13,20 @@ namespace TombLib.WPF.Theming;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The theme file of each package that matches the palette comes first (Dark for Dark and Black, Light for the others), and one dictionary of
-/// brushes that read palette tokens comes after it. A brush that was merged once is not re-evaluated when the palette dictionaries are swapped, so
-/// <see cref="Install"/> merges fresh copies on every <see cref="ThemeManager.ThemeDefinitionChanged"/>.
+/// The theme file of each package that matches the palette comes first (Dark for the dark palettes, Light for the others), and one dictionary of
+/// brushes that read palette tokens comes after it. A brush that was merged once is not re-evaluated when the palette is swapped, so the bridge
+/// merges fresh copies on every apply, into the dictionary that <see cref="AppThemeService"/> is about to swap in: a theme switch stays one
+/// replace and nothing is merged into the application resources afterwards.
 /// </para>
-/// <para>Call <see cref="Install"/> on the UI thread after the application and the DarkUI theme exist, before the first dialog is shown.</para>
+/// <para>Register it with <see cref="AppThemeService.AddContributor"/> after the application and the DarkUI templates exist, before the first dialog is shown.</para>
 /// </remarks>
-public static class DialogsThemeBridge
+public sealed class DialogsThemeBridge : IThemeContributor
 {
+    /// <summary>The order of the bridge among the contributors: it comes first, so the bridge of the Workbench (200) and the editor colours (300) outrank it.</summary>
+    public const int ContributorOrder = 100;
+
     // The key of the DarkUI window style (DarkUI.WPF Window.xaml).
     private const string WindowStyleKey = "CustomWindowStyle";
-
-    private static readonly List<ResourceDictionary> s_dictionaries = [];
-
-    private static bool s_isSubscribed;
 
     /// <summary>
     /// Gets the location of the dictionary that maps the colour keys of Modal and Dialogs onto the palette. It is the one definition of the mapping: the bridge of the Workbench merges the
@@ -35,29 +34,9 @@ public static class DialogsThemeBridge
     /// </summary>
     public static Uri DictionaryUri { get; } = new("pack://application:,,,/TombLib.WPF;component/Theming/DialogsThemeBridge.xaml", UriKind.Absolute);
 
-    /// <summary>Merges the theme files and the bridge into the application resources and follows the theme from then on.</summary>
-    /// <exception cref="InvalidOperationException">There is no <see cref="Application"/>.</exception>
-    public static void Install()
-    {
-        Application application = Application.Current
-            ?? throw new InvalidOperationException("The dialogs bridge needs Application.Current. Call it after the WPF application and the DarkUI theme exist.");
-
-        Remove(application);
-
-        bool isDark = ThemeManager.Current.IsDark;
-
-        Merge(application, isDark ? DialogsResourceKeys.DarkThemeUri : DialogsResourceKeys.LightThemeUri);
-        Merge(application, isDark ? ModalResourceKeys.DarkThemeUri : ModalResourceKeys.LightThemeUri);
-        Merge(application, DictionaryUri);
-
-        MapModalWindowStyle(application, s_dictionaries[^1]);
-
-        if (s_isSubscribed)
-            return;
-
-        ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
-        s_isSubscribed = true;
-    }
+    /// <inheritdoc />
+    public int Order
+        => ContributorOrder;
 
     /// <summary>
     /// Gives the window of a modal (a message box or a dialog window) the DarkUI window style through <see cref="ModalResourceKeys.ModalWindowStyle"/>, so the window has the frame of the suite
@@ -71,23 +50,23 @@ public static class DialogsThemeBridge
             target[ModalResourceKeys.ModalWindowStyle] = new Style(typeof(Window), darkUi);
     }
 
-    private static void Merge(Application application, Uri source)
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">There is no <see cref="Application"/>.</exception>
+    public void Contribute(ThemeContribution contribution)
     {
-        var dictionary = new ResourceDictionary { Source = source };
+        Application application = Application.Current
+            ?? throw new InvalidOperationException("The dialogs bridge needs Application.Current. Call it after the WPF application and the DarkUI theme exist.");
 
-        s_dictionaries.Add(dictionary);
-        application.Resources.MergedDictionaries.Add(dictionary);
+        bool isDark = contribution.Definition.IsDark;
+        var merged = contribution.Resources.MergedDictionaries;
+
+        merged.Add(new ResourceDictionary { Source = isDark ? DialogsResourceKeys.DarkThemeUri : DialogsResourceKeys.LightThemeUri });
+        merged.Add(new ResourceDictionary { Source = isDark ? ModalResourceKeys.DarkThemeUri : ModalResourceKeys.LightThemeUri });
+
+        var bridge = new ResourceDictionary { Source = DictionaryUri };
+
+        merged.Add(bridge);
+
+        MapModalWindowStyle(application, bridge);
     }
-
-    private static void Remove(Application application)
-    {
-        foreach (ResourceDictionary dictionary in s_dictionaries)
-            _ = application.Resources.MergedDictionaries.Remove(dictionary);
-
-        s_dictionaries.Clear();
-    }
-
-    // It subscribes inside InitializeWPF, before the bridge of the Workbench exists, and the event calls its handlers in subscription order: it runs before the Workbench bridge, which merges some of the same files and removes the copies of the old palette.
-    private static void HandleThemeChanged(ThemeDefinition definition)
-        => Install();
 }

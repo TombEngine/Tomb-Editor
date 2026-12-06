@@ -1,6 +1,6 @@
 #nullable enable
 
-using DarkUI.WPF.Config;
+using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
@@ -10,6 +10,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using TombEditor.BatchBuild;
@@ -18,6 +19,7 @@ using TombLib.Graphics;
 using TombLib.NG;
 using TombLib.Services;
 using TombLib.Services.Abstract;
+using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -52,9 +54,21 @@ public static class Program
         var initialEvents = new List<LogEventInfo>();
         var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
         configuration.EnsureDefaults();
-        Colors.Brightness = configuration.UI_FormColor_Brightness / 100.0f;
+        configuration.MigrateLegacyColorTheme();
+        ThemeManager.DarkBrightness = configuration.UI_FormColor_Brightness / 100.0;
 
-        var services = WPFInitializer.InitializeWPF(configuration.UI_WpfTheme, EditorDialogs.Register);
+        // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
+        var themeStore = ThemeSelectionStore.FromDelegates(
+            () => configuration.UI_ColorTheme,
+            (id, _) =>
+            {
+                configuration.UI_ColorTheme = id;
+                configuration.SaveTry();
+
+                return ValueTask.CompletedTask;
+            });
+
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, AppThemeOptions.ProgramUserFolder), EditorDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
         ServiceLocator.Configure(services.BuildServiceProvider());

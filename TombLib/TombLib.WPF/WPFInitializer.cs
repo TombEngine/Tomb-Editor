@@ -2,12 +2,15 @@ using CustomMessageBox.WPF;
 using DarkUI.WPF;
 using DarkUI.WPF.Theming;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.Dialogs.Wpf;
+using NLog.Extensions.Logging;
 using System;
 using System.Windows;
 using System.Windows.Media;
 using TombLib.Icons;
+using TombLib.Theming.Wpf;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Theming;
 using TombLib.WPF.Services;
@@ -20,10 +23,14 @@ public static class WPFInitializer
     /// <summary>
     /// Initializes WPF application, DarkUI theme, and dependency injection services.
     /// </summary>
-    /// <param name="theme">Color theme to apply at startup. Can be swapped at runtime via <see cref="ThemeManager.Apply" />.</param>
+    /// <param name="theming">
+    /// Where the theme choice is stored and where the user themes are read. The theme that the store names is applied at startup, and the choice
+    /// can be changed at runtime through the <see cref="AppThemeService" /> that is registered as a singleton. <see langword="null" /> keeps no
+    /// choice and starts on the built-in Dark theme, with the user themes folder beside the program.
+    /// </param>
     /// <param name="registerDialogs">Registers the dialogs of the application in the catalog that already holds the shared dialogs.</param>
     /// <returns>A <see cref="ServiceCollection" /> with core services already registered.</returns>
-    public static ServiceCollection InitializeWPF(Theme theme = Theme.Dark, Action<DialogCatalog>? registerDialogs = null)
+    public static ServiceCollection InitializeWPF(AppThemeOptions? theming = null, Action<DialogCatalog>? registerDialogs = null)
     {
         Localizer.Instance.LoadLanguage("en");
 
@@ -42,8 +49,13 @@ public static class WPFInitializer
 
         // White glyphs turn dark on light palettes, so icons follow the palette.
         ThemeManager.ThemeDefinitionChanged += ApplyIconInversion;
-        ThemeManager.Apply(theme);
-        DialogsThemeBridge.Install();
+
+        // The service owns the one apply. The dialogs bridge writes into the palette that is about to be swapped in, so the first theme
+        // and every later switch is one replace of the palette.
+        var themes = new AppThemeService(theming ?? CreateDefaultThemeOptions(), new NLogLoggerFactory().CreateLogger<AppThemeService>());
+
+        _ = themes.AddContributor(new DialogsThemeBridge());
+        themes.ApplyStored();
 
         CMessageBox.WindowStyleOverride = (Style)wpfApp.Resources["CustomWindowStyle"];
         // The legacy DarkUI message box bitmaps, drawn exactly as WinForms shows them.
@@ -60,6 +72,7 @@ public static class WPFInitializer
         // Set up dependency injection.
         var services = new ServiceCollection();
 
+        services.AddSingleton(themes);
         services.AddSingleton(_ =>
         {
             var catalog = new DialogCatalog();
@@ -76,6 +89,10 @@ public static class WPFInitializer
 
         return services;
     }
+
+    // No stored choice: the built-in Dark theme, with the user themes folder of the program.
+    private static AppThemeOptions CreateDefaultThemeOptions()
+        => new(ThemeSelectionStore.InMemory(), AppThemeOptions.ProgramUserFolder);
 
     // It subscribes first, and ThemeDefinitionChanged calls its handlers in subscription order: the subscribers that reload icons read the flag after it is set.
     private static void ApplyIconInversion(ThemeDefinition definition)
