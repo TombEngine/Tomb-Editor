@@ -11,7 +11,7 @@
 
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=vm:MemoWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="560"
     WindowHeight="300"
@@ -25,8 +25,8 @@
     </UserControl.InputBindings>
 
     <controls:SpacedGrid
-        Margin="{x:Static darkUI:Defaults.MediumThickness}"
-        RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -64,7 +64,7 @@
                 Grid.Column="1"
                 HorizontalAlignment="Right"
                 Orientation="Horizontal"
-                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Button
                     Width="80"
                     Command="{Binding ConfirmCommand}"
