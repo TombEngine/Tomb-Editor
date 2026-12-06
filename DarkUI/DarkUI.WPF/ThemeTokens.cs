@@ -89,10 +89,14 @@ public static class ThemeTokens
     /// </remarks>
     /// <param name="element">The element that follows the theme.</param>
     /// <param name="action">What to do on a change: invalidate, resolve the tokens again.</param>
+    /// <param name="deferred">
+    /// <see langword="true"/> to run the action for a change through the dispatcher of the element, after every subscriber of the event has run, for an action that reads what another
+    /// subscriber of the event updates (a cache of icons); the call on load stays at once.
+    /// </param>
     /// <returns>An object that ends the subscription for good (for an element that is disposed before it is unloaded).</returns>
-    public static IDisposable WhenChanged(FrameworkElement element, Action action)
+    public static IDisposable WhenChanged(FrameworkElement element, Action action, bool deferred = false)
     {
-        var subscription = new Subscription(element, action);
+        var subscription = new Subscription(element, action, deferred);
 
         if (element.IsLoaded)
             subscription.Attach();
@@ -104,14 +108,16 @@ public static class ThemeTokens
     {
         private readonly FrameworkElement _element;
         private readonly Action _action;
+        private readonly bool _deferred;
 
         private bool _isAttached;
         private bool _isDisposed;
 
-        public Subscription(FrameworkElement element, Action action)
+        public Subscription(FrameworkElement element, Action action, bool deferred)
         {
             _element = element;
             _action = action;
+            _deferred = deferred;
 
             element.Loaded += OnLoaded;
             element.Unloaded += OnUnloaded;
@@ -159,6 +165,11 @@ public static class ThemeTokens
             => Detach();
 
         private void OnThemeChanged(ThemeDefinition definition)
-            => _action();
+        {
+            if (_deferred)
+                _ = _element.Dispatcher.BeginInvoke(_action);
+            else
+                _action();
+        }
     }
 }

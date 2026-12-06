@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using DarkUI.WPF.Tests.Infrastructure;
+using DarkUI.WPF.Theming;
 
 namespace DarkUI.WPF.Tests;
 
@@ -105,6 +106,38 @@ public class ThemeTokensTests
             element.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             ThemeManager.Reapply();
             Assert.AreEqual(6, calls, "loaded again");
+        });
+    }
+
+    [TestMethod]
+    public void ADeferredSubscription_RunsAChangeAfterTheOtherSubscribersOfTheEvent_AndTheLoadAtOnce()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var order = new List<string>();
+            var element = new Border();
+            Action<ThemeDefinition> later = _ => order.Add("subscriber");
+
+            using IDisposable subscription = ThemeTokens.WhenChanged(element, () => order.Add("action"), deferred: true);
+
+            element.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            CollectionAssert.AreEqual(new[] { "action" }, order, "the load is at once");
+
+            order.Clear();
+            ThemeManager.ThemeDefinitionChanged += later;
+
+            try
+            {
+                ThemeManager.Reapply();
+                CollectionAssert.AreEqual(new[] { "subscriber" }, order, "the change waits for the dispatcher");
+
+                Flush();
+                CollectionAssert.AreEqual(new[] { "subscriber", "action" }, order);
+            }
+            finally
+            {
+                ThemeManager.ThemeDefinitionChanged -= later;
+            }
         });
     }
 
