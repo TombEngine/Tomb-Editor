@@ -46,14 +46,13 @@
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Content="{tombLib:Localize SearchCommand}" />
-            <TextBox
+            <controls:SearchBox
                 Grid.Column="1"
                 VerticalAlignment="Center"
-                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}">
-                <TextBox.InputBindings>
-                    <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
-                </TextBox.InputBindings>
-            </TextBox>
+                ClearsOnEscape="False"
+                IsSearchIconVisible="False"
+                SubmitCommand="{Binding SearchCommand}"
+                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
             <Button
                 Grid.Column="2"
                 Width="28"
