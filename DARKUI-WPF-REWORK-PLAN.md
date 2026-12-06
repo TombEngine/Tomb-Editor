@@ -508,6 +508,30 @@ including alpha):
 | `ToggleButton/Hover` | 31 | 1792 | Classic buttons gain a hover (white at 30 percent), including the flat icon-only ones (owner item of R3d) |
 | `ToolBar/Disabled` | 8 | 1452 | a disabled tool bar button is transparent, as on the other themes, instead of keeping the disabled face |
 
+## Review 3 decisions (2026-12-06, the whole of day 1)
+
+`DARKUI-WPF-REWORK-REVIEW-3.md` said "ready for R8 with fixes". The planning session (Opus) accepted
+every finding. R8 starts only after these batches:
+
+- **Batch 1:** M1, the DataGrid storyboard brushes go stale on a theme switch, so DataGrid moves to
+  template triggers; `RuntimeThemeSwitchTests` also covers a DataGrid, the dock and
+  `Apply(ThemeDefinition)`. Plus the small should-fixes:
+  - the `dropdown.background` primary-key collision;
+  - the exporter writes only DarkUI-only tokens into `darkui`;
+  - the Light submenu hover contrast;
+  - a user theme reported under its own name;
+  - the AvalonDock local brushes over the palette's dock keys;
+  - `Color_Shadow` gets a consumer or goes.
+- **Batch 2:** M2, every control family reads its own component tokens, and two tests guard it: every
+  VS Code-mapped token has a reader, and a cap on old-alias reads inside DarkUI.WPF that can only go
+  down.
+- **Batch 3:** M3. The R6 leftovers (ButtonOutline, ButtonLink, GroupBox state layers;
+  SearchableComboBox, AutoCompleteBox). R4: `tokenColors` for the Light and Black files, a Classic
+  theme file, and the stale "Left" list. Review 1 later items 2, 5 and 8 done, and item 7 decided.
+  The status table is corrected to match the code.
+- The CodeKit addition R9 needs, `ColorTheme.WorkbenchColors`, is Toolkit 10.9 item I554. It is
+  coming in the next preview pack.
+
 ## Phases
 
 Sizes: S is up to 1 agent-day, M is 2 to 4, L is 1 to 2 weeks. Sonnet does the work. Opus reviews
