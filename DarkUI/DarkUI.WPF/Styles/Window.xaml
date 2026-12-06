@@ -13,6 +13,11 @@
 		<Setter Property="ResizeMode" Value="CanResizeWithGrip" />
 		<Setter Property="WindowStyle" Value="SingleBorderWindow" />
 		<Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
+
+		<!--  Text rendering: a root of its own, so the theme sets it here and the content inherits it  -->
+		<Setter Property="TextOptions.TextRenderingMode" Value="{DynamicResource Text_RenderingMode}" />
+		<Setter Property="TextOptions.TextFormattingMode" Value="{DynamicResource Text_FormattingMode}" />
+		<Setter Property="FontFamily" Value="{DynamicResource Text_FontFamily}" />
 		<Setter Property="WindowChrome.WindowChrome">
 			<Setter.Value>
 				<WindowChrome

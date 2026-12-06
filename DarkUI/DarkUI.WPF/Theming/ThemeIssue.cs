@@ -19,7 +19,10 @@ public enum ThemeIssueKind
     InvalidColor,
 
     /// <summary>The rules of some tokens read each other in a cycle.</summary>
-    RuleCycle
+    RuleCycle,
+
+    /// <summary>The <c>textRendering</c> value of the <c>darkui</c> object is not auto, grayscale, cleartype or aliased; the theme renders text as auto.</summary>
+    InvalidTextRendering
 }
 
 /// <summary>A problem that was found while reading or resolving a theme. It never stops the theme from loading.</summary>

@@ -36,13 +36,15 @@ public enum TokenSource
 /// <param name="Colors">The colour of every token and legacy token by name.</param>
 /// <param name="Sources">Where each colour came from, by token name.</param>
 /// <param name="Issues">The problems that were found while reading and resolving the theme.</param>
+/// <param name="TextRendering">How the theme asks WPF to render text. Every built-in theme is <see cref="ThemeTextRendering.Auto"/>.</param>
 public sealed record ThemeDefinition(
     string Name,
     VsCodeThemeKind Kind,
     Theme BaseTheme,
     IReadOnlyDictionary<string, Color> Colors,
     IReadOnlyDictionary<string, TokenSource> Sources,
-    IReadOnlyList<ThemeIssue> Issues)
+    IReadOnlyList<ThemeIssue> Issues,
+    ThemeTextRendering TextRendering = ThemeTextRendering.Auto)
 {
     /// <summary><see langword="true"/> when the theme is dark: its <see cref="Kind"/> is <see cref="VsCodeThemeKind.Dark"/> or <see cref="VsCodeThemeKind.HighContrastDark"/>. Classic is a light theme.</summary>
     public bool IsDark
@@ -77,5 +79,10 @@ public sealed record ThemeDefinition(
             theme,
             colors.ToFrozenDictionary(StringComparer.Ordinal),
             colors.Keys.ToFrozenDictionary(static name => name, static _ => TokenSource.BuiltIn, StringComparer.Ordinal),
-            []);
+            [],
+            GetBuiltInTextRendering(theme));
+
+    /// <summary>Gets the text rendering of a built-in theme.</summary>
+    public static ThemeTextRendering GetBuiltInTextRendering(Theme theme)
+        => ThemeTextRendering.Auto;
 }

@@ -2682,7 +2682,10 @@
     "Opacity_DisabledContent": "per-theme number, unchanged: the content opacity of a disabled control",
     "Opacity_Icon": "per-theme number, unchanged: the brightness option writes it on Dark",
     "Flag_MenuHeaderTextFollowsForeground": "per-theme flag, unchanged: true on Classic",
-    "DropShadow_Depth": "per-theme number with no XAML reader left (Metric_DropShadow_Depth); kept until R10"
+    "DropShadow_Depth": "per-theme number with no XAML reader left (Metric_DropShadow_Depth); kept until R10",
+    "Text_RenderingMode": "per-theme TextRenderingMode, from the textRendering member of the darkui object of a theme file (auto, grayscale, cleartype, aliased); the root styles set it as TextOptions.TextRenderingMode",
+    "Text_FormattingMode": "per-theme TextFormattingMode that follows textRendering: Display for aliased, Ideal for the others; the root styles set it as TextOptions.TextFormattingMode",
+    "Text_FontFamily": "per-theme FontFamily that the root styles set: the system message font"
   },
   "brightness": {
     "sources": {

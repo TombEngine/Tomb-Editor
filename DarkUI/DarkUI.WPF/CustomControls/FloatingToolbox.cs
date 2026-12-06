@@ -4,7 +4,10 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
+using DarkUI.WPF.Theming;
 
 namespace DarkUI.WPF.CustomControls;
 
@@ -75,6 +78,12 @@ public sealed class FloatingToolbox : Popup, IDisposable
         _border = new Border { BorderThickness = new Thickness(1), Child = panel };
         _border.SetResourceReference(Border.BackgroundProperty, "Brush_Surface");
         _border.SetResourceReference(Border.BorderBrushProperty, "Brush_Border");
+
+        // A popup is a root of its own, so the theme sets the text rendering here and the content inherits it.
+        _border.SetResourceReference(TextOptions.TextRenderingModeProperty, ThemeDictionaryBuilder.TextRenderingModeKey);
+        _border.SetResourceReference(TextOptions.TextFormattingModeProperty, ThemeDictionaryBuilder.TextFormattingModeKey);
+        _border.SetResourceReference(TextElement.FontFamilyProperty, ThemeDictionaryBuilder.TextFontFamilyKey);
+
         _border.SizeChanged += OnContentSizeChanged;
         Child = _border;
 

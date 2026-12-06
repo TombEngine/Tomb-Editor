@@ -29,6 +29,11 @@ darkui-dark-color-theme.json and darkui-classic-color-theme.json are exports of 
 sources; the editor* keys and the code colours of an export come from the default script theme of its kind (VS15 for Dark, Light Modern for
 Classic). darkui-dark-original-color-theme.json is the Dark theme as it was before the R7 refinement.
 
+The "darkui" section of a theme file can also hold "textRendering": "auto" (the default), "grayscale", "cleartype" or "aliased". It is not a token
+and VS Code ignores it. The root styles of DarkUI.WPF (windows, popups, context menus, tool tips, the dock windows) set it as TextOptions on their
+roots, and "aliased" also selects display text formatting, so a theme can render its text pixelated as Windows XP did. An invalid value is reported
+as a ThemeIssue and renders as "auto".
+
 Every file carries the code colours of its script theme, so the theme colours the script editors too: "tokenColors", "semanticTokenColors" and
 "semanticHighlighting" are copied from Light Modern (Light) and from VS15 (Black, the default dark script theme), and the editor* keys of that
 script theme are in "colors", except the ones that the chrome of the theme defines itself (Black keeps its true black editor.background).

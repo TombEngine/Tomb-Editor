@@ -106,4 +106,60 @@ public class DarkUiSectionReaderTests
         Assert.AreEqual(ThemeIssueKind.InvalidSection, wrongSection.Issues.Single().Kind);
         Assert.AreEqual(0, broken.Overrides.Count + notObject.Overrides.Count + wrongSection.Overrides.Count);
     }
+
+    [TestMethod]
+    [DataRow("auto", ThemeTextRendering.Auto)]
+    [DataRow("grayscale", ThemeTextRendering.Grayscale)]
+    [DataRow("cleartype", ThemeTextRendering.ClearType)]
+    [DataRow("aliased", ThemeTextRendering.Aliased)]
+    [DataRow("Aliased", ThemeTextRendering.Aliased)]
+    [DataRow("ClearType", ThemeTextRendering.ClearType)]
+    public void Read_TakesTheTextRenderingOfTheDarkUiObject_WithoutAnIssue(string value, ThemeTextRendering expected)
+    {
+        var section = DarkUiSectionReader.Read($"{{ \"darkui\": {{ \"textRendering\": \"{value}\", \"Color_Focus\": \"#FF0000\" }} }}");
+
+        Assert.AreEqual(expected, section.TextRendering);
+        Assert.AreEqual(0, section.Issues.Count);
+        CollectionAssert.AreEquivalent(new[] { "Color_Focus" }, section.Overrides.Keys.ToArray());
+    }
+
+    [TestMethod]
+    public void Read_WithoutTextRendering_IsAuto()
+    {
+        Assert.AreEqual(ThemeTextRendering.Auto, DarkUiSectionReader.Read("{ \"darkui\": { \"Color_Focus\": \"#FF0000\" } }").TextRendering);
+        Assert.AreEqual(ThemeTextRendering.Auto, DarkUiSectionReader.Read("{ \"type\": \"dark\" }").TextRendering);
+        Assert.AreEqual(ThemeTextRendering.Auto, DarkUiSectionReader.Read("{ \"darkui\": [ ] }").TextRendering);
+    }
+
+    [TestMethod]
+    [DataRow("\"sharp\"")]
+    [DataRow("\"\"")]
+    [DataRow("true")]
+    [DataRow("3")]
+    [DataRow("null")]
+    public void Read_FallsBackToAutoAndReportsAnIssue_ForAnInvalidTextRendering(string json)
+    {
+        var section = DarkUiSectionReader.Read($"{{ \"darkui\": {{ \"textRendering\": {json}, \"Color_Focus\": \"#FF0000\" }} }}");
+
+        Assert.AreEqual(ThemeTextRendering.Auto, section.TextRendering);
+
+        var issue = section.Issues.Single();
+
+        Assert.AreEqual(ThemeIssueKind.InvalidTextRendering, issue.Kind);
+        Assert.AreEqual("textRendering", issue.Subject);
+        CollectionAssert.AreEquivalent(new[] { "Color_Focus" }, section.Overrides.Keys.ToArray(), "The other members are kept.");
+    }
+
+    [TestMethod]
+    public void TheResolver_CarriesTheTextRenderingToTheDefinition_AndKeepsTheIssue()
+    {
+        var aliased = ThemeResolver.Resolve(
+            "Aliased", VsCodeThemeKind.Dark, new Dictionary<string, Color>(), DarkUiSectionReader.Read("{ \"darkui\": { \"textRendering\": \"aliased\" } }"));
+        var invalid = ThemeResolver.Resolve(
+            "Invalid", VsCodeThemeKind.Dark, new Dictionary<string, Color>(), DarkUiSectionReader.Read("{ \"darkui\": { \"textRendering\": \"sharp\" } }"));
+
+        Assert.AreEqual(ThemeTextRendering.Aliased, aliased.TextRendering);
+        Assert.AreEqual(ThemeTextRendering.Auto, invalid.TextRendering);
+        Assert.AreEqual(ThemeIssueKind.InvalidTextRendering, invalid.Issues.Single().Kind);
+    }
 }

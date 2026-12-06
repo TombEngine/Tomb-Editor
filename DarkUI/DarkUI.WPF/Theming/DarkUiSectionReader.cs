@@ -9,7 +9,8 @@ namespace DarkUI.WPF.Theming;
 
 /// <summary>
 /// Reads the DarkUI part of a VS Code colour theme file. VS Code ignores a top-level <c>darkui</c> object, so a theme file stays a valid VS Code
-/// theme. Colours are written as in the rest of the file, <c>#RRGGBB</c> or <c>#RRGGBBAA</c> (also the short forms). Problems are reported as
+/// theme. Colours are written as in the rest of the file, <c>#RRGGBB</c> or <c>#RRGGBBAA</c> (also the short forms). The member <c>textRendering</c>
+/// (<c>auto</c>, <c>grayscale</c>, <c>cleartype</c> or <c>aliased</c>; <c>auto</c> when absent) is not a token and is read beside them. Problems are reported as
 /// issues, never thrown.
 /// </summary>
 public static class DarkUiSectionReader
@@ -61,11 +62,12 @@ public static class DarkUiSectionReader
             }
 
             var kind = ReadKind(document.RootElement, issues);
+            var textRendering = ThemeTextRendering.Auto;
 
             if (document.RootElement.TryGetProperty(SectionName, out var section))
-                ReadOverrides(section, table, overrides, issues);
+                textRendering = ReadOverrides(section, table, overrides, issues);
 
-            return new DarkUiSection(kind, overrides, issues);
+            return new DarkUiSection(kind, overrides, issues, textRendering);
         }
     }
 
@@ -95,21 +97,30 @@ public static class DarkUiSectionReader
         return kind;
     }
 
-    private static void ReadOverrides(JsonElement section, TokenTable table, Dictionary<string, Color> overrides, List<ThemeIssue> issues)
+    // Reads the colour overrides and the textRendering member; returns the text rendering (Auto when it is absent or invalid).
+    private static ThemeTextRendering ReadOverrides(JsonElement section, TokenTable table, Dictionary<string, Color> overrides, List<ThemeIssue> issues)
     {
         if (section.ValueKind != JsonValueKind.Object)
         {
             issues.Add(new ThemeIssue(ThemeIssueKind.InvalidSection, SectionName, "The darkui member is not an object."));
 
-            return;
+            return ThemeTextRendering.Auto;
         }
 
+        var textRendering = ThemeTextRendering.Auto;
         var names = table.Tokens.Select(static token => token.Name)
             .Concat(table.LegacyTokens.Select(static token => token.Name))
             .ToHashSet(StringComparer.Ordinal);
 
         foreach (var member in section.EnumerateObject())
         {
+            if (member.Name == ThemeTextRenderingExtensions.MemberName)
+            {
+                textRendering = ReadTextRendering(member.Value, issues);
+
+                continue;
+            }
+
             if (!names.Contains(member.Name))
             {
                 issues.Add(new ThemeIssue(ThemeIssueKind.UnknownToken, member.Name, $"'{member.Name}' is not a DarkUI token."));
@@ -124,6 +135,23 @@ public static class DarkUiSectionReader
             else
                 issues.Add(new ThemeIssue(ThemeIssueKind.InvalidColor, member.Name, $"'{text ?? member.Value.ToString()}' is not a colour of the form #RRGGBB or #RRGGBBAA."));
         }
+
+        return textRendering;
+    }
+
+    private static ThemeTextRendering ReadTextRendering(JsonElement value, List<ThemeIssue> issues)
+    {
+        string? text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+        if (ThemeTextRenderingExtensions.TryParse(text, out var rendering))
+            return rendering;
+
+        issues.Add(new ThemeIssue(
+            ThemeIssueKind.InvalidTextRendering,
+            ThemeTextRenderingExtensions.MemberName,
+            $"'{text ?? value.ToString()}' is not auto, grayscale, cleartype or aliased; the text renders as auto."));
+
+        return ThemeTextRendering.Auto;
     }
 
     private static bool TryParseColor(string text, out Color color)

@@ -287,7 +287,10 @@
 										Padding="{StaticResource Metric_TinyThickness}"
 										Background="{DynamicResource Brush_Popup_Background}"
 										BorderBrush="{DynamicResource Brush_Border}"
-										BorderThickness="{StaticResource Metric_BorderThickness}">
+										BorderThickness="{StaticResource Metric_BorderThickness}"
+										TextElement.FontFamily="{DynamicResource Text_FontFamily}"
+										TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}"
+										TextOptions.TextRenderingMode="{DynamicResource Text_RenderingMode}">
 										<Border.Effect>
 											<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{DynamicResource Opacity_Shadow}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 										</Border.Effect>
@@ -404,7 +407,10 @@
 								Padding="{StaticResource Metric_TinyThickness}"
 								Background="{DynamicResource Brush_Popup_Background}"
 								BorderBrush="{DynamicResource Brush_Border}"
-								BorderThickness="{StaticResource Metric_BorderThickness}">
+								BorderThickness="{StaticResource Metric_BorderThickness}"
+								TextElement.FontFamily="{DynamicResource Text_FontFamily}"
+								TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}"
+								TextOptions.TextRenderingMode="{DynamicResource Text_RenderingMode}">
 								<Border.Effect>
 									<DropShadowEffect Color="{DynamicResource Color_Shadow}" Opacity="{DynamicResource Opacity_Shadow}" ShadowDepth="{StaticResource Metric_DropShadow_Depth}" />
 								</Border.Effect>

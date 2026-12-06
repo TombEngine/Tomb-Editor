@@ -65,7 +65,10 @@
 								BevelStyle="None"
 								BorderBrush="{TemplateBinding BorderBrush}"
 								BorderThickness="{TemplateBinding BorderThickness}"
-								CornerRadius="{StaticResource Metric_CornerRadius_Popup}">
+								CornerRadius="{StaticResource Metric_CornerRadius_Popup}"
+								TextElement.FontFamily="{DynamicResource Text_FontFamily}"
+								TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}"
+								TextOptions.TextRenderingMode="{DynamicResource Text_RenderingMode}">
 								<Grid>
 									<Grid.ColumnDefinitions>
 										<ColumnDefinition />

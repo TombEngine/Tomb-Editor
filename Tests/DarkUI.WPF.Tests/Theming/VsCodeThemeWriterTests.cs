@@ -124,6 +124,36 @@ public class VsCodeThemeWriterTests
     }
 
     [TestMethod]
+    [DataRow(ThemeTextRendering.Grayscale)]
+    [DataRow(ThemeTextRendering.ClearType)]
+    [DataRow(ThemeTextRendering.Aliased)]
+    public void ANonAutoTextRendering_IsWrittenToTheDarkUiObject_AndReadsBack(ThemeTextRendering rendering)
+    {
+        var definition = ThemeDefinition.FromBuiltIn(Theme.Dark) with { TextRendering = rendering };
+        string text = VsCodeThemeWriter.Write(definition, null).Text;
+
+        using (var document = JsonDocument.Parse(text))
+        {
+            Assert.AreEqual(rendering.ToThemeValue(), document.RootElement.GetProperty("darkui").GetProperty("textRendering").GetString());
+            Assert.IsFalse(document.RootElement.GetProperty("colors").TryGetProperty("textRendering", out _), "textRendering is DarkUI-only: it is not a VS Code key.");
+        }
+
+        var section = DarkUiSectionReader.Read(text);
+
+        Assert.AreEqual(rendering, section.TextRendering);
+        Assert.AreEqual(0, section.Issues.Count);
+    }
+
+    [TestMethod]
+    public void AnAutoTextRendering_IsNotWritten()
+    {
+        string text = VsCodeThemeWriter.Write(ThemeDefinition.FromBuiltIn(Theme.Dark), null).Text;
+
+        Assert.IsFalse(text.Contains("textRendering", StringComparison.Ordinal));
+        Assert.AreEqual(ThemeTextRendering.Auto, DarkUiSectionReader.Read(text).TextRendering);
+    }
+
+    [TestMethod]
     public void TheDarkExport_WithoutTheDarkUiSection_CarriesEveryMappedSurfaceAndTextTokenInTheVsCodeKeys()
     {
         var export = s_export.Value;

@@ -8,4 +8,9 @@ namespace DarkUI.WPF.Theming;
 /// <param name="Kind">The theme type of the file, or <see langword="null"/> when the file has no valid <c>type</c>.</param>
 /// <param name="Overrides">The overridden token colours by token name. Only valid names and colours are in it.</param>
 /// <param name="Issues">The problems that were found while reading.</param>
-public sealed record DarkUiSection(VsCodeThemeKind? Kind, IReadOnlyDictionary<string, Color> Overrides, IReadOnlyList<ThemeIssue> Issues);
+/// <param name="TextRendering">The <c>textRendering</c> member of the <c>darkui</c> object; <see cref="ThemeTextRendering.Auto"/> when it is absent or invalid.</param>
+public sealed record DarkUiSection(
+    VsCodeThemeKind? Kind,
+    IReadOnlyDictionary<string, Color> Overrides,
+    IReadOnlyList<ThemeIssue> Issues,
+    ThemeTextRendering TextRendering = ThemeTextRendering.Auto);

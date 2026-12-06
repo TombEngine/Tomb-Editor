@@ -22,6 +22,15 @@ public static class ThemeDictionaryBuilder
     /// <summary>The key of the number that holds the strength of a popup drop shadow: the alpha of <c>Color_Shadow</c> as a fraction, to two decimals.</summary>
     public const string ShadowOpacityKey = "Opacity_Shadow";
 
+    /// <summary>The key of the <see cref="TextRenderingMode"/> that the root styles (windows, popups, context menus, tool tips) set as <c>TextOptions.TextRenderingMode</c>.</summary>
+    public const string TextRenderingModeKey = "Text_RenderingMode";
+
+    /// <summary>The key of the <see cref="TextFormattingMode"/> that the root styles set as <c>TextOptions.TextFormattingMode</c>.</summary>
+    public const string TextFormattingModeKey = "Text_FormattingMode";
+
+    /// <summary>The key of the <see cref="FontFamily"/> that the root styles set as <c>FontFamily</c>: the system message font.</summary>
+    public const string TextFontFamilyKey = "Text_FontFamily";
+
     /// <summary>
     /// Builds the palette of a theme from the embedded token table. On Dark the DarkUI brightness option is applied, as the code-behind of
     /// <c>DarkColors.xaml</c> applied it.
@@ -41,7 +50,7 @@ public static class ThemeDictionaryBuilder
         if (brightness)
             DarkBrightness.Apply(values, table);
 
-        return BuildDictionary(theme, values, table, brightness);
+        return BuildDictionary(theme, values, table, brightness, ThemeDefinition.GetBuiltInTextRendering(theme));
     }
 
     /// <summary>Builds the palette of a theme definition from the embedded token table.</summary>
@@ -67,10 +76,10 @@ public static class ThemeDictionaryBuilder
         foreach (var token in table.LegacyTokens)
             values[token.Name] = definition.Colors.TryGetValue(token.Name, out var color) ? color : token.Values[definition.BaseTheme];
 
-        return BuildDictionary(definition.BaseTheme, values, table, false);
+        return BuildDictionary(definition.BaseTheme, values, table, false, definition.TextRendering);
     }
 
-    private static ResourceDictionary BuildDictionary(Theme theme, Dictionary<string, Color> values, TokenTable table, bool brightness)
+    private static ResourceDictionary BuildDictionary(Theme theme, Dictionary<string, Color> values, TokenTable table, bool brightness, ThemeTextRendering textRendering)
     {
         var dictionary = new ResourceDictionary();
         var brushes = new Dictionary<string, SolidColorBrush>(StringComparer.Ordinal);
@@ -114,6 +123,11 @@ public static class ThemeDictionaryBuilder
 
         // DropShadowEffect ignores the alpha of its Color, so the popups read the strength of the shadow from this number.
         Define(dictionary, ShadowOpacityKey, Math.Round(values["Color_Shadow"].A / 255.0, 2));
+
+        // The root styles read these with DynamicResource, so a runtime theme switch restores the defaults of the next theme.
+        Define(dictionary, TextRenderingModeKey, textRendering.ToRenderingMode());
+        Define(dictionary, TextFormattingModeKey, textRendering.ToFormattingMode());
+        Define(dictionary, TextFontFamilyKey, SystemFonts.MessageFontFamily);
 
         if (brightness)
             Define(dictionary, "Opacity_Icon", DarkBrightness.IconOpacity, true);

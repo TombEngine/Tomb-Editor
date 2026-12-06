@@ -15,7 +15,8 @@ namespace DarkUI.WPF.Theming;
 /// Writes a resolved theme as a VS Code colour theme file. Every token writes its colour to every key of its VS Code chain, so VS Code shows the
 /// theme with DarkUI's colours; the top-level <c>darkui</c> object holds only the tokens that the <c>colors</c> cannot carry (the DarkUI-only
 /// tokens whose rule does not give the value, and the mapped tokens that lost a shared key), so DarkUI reproduces the theme exactly and an edit
-/// of <c>colors</c> in the exported file takes effect. The code colours come from a script theme (see <see cref="VsCodeCodeColors"/>).
+/// of <c>colors</c> in the exported file takes effect. The <c>textRendering</c> of a theme that is not <see cref="ThemeTextRendering.Auto"/> is written there
+/// too, because VS Code has no key for it. The code colours come from a script theme (see <see cref="VsCodeCodeColors"/>).
 /// </summary>
 /// <remarks>
 /// When two tokens want the same key with different colours, the key goes to the token whose primary key (the first of its chain) it is. When
@@ -79,6 +80,10 @@ public static class VsCodeThemeWriter
             writer.WriteEndObject();
 
             writer.WriteStartObject("darkui");
+
+            // DarkUI-only like the tokens that VS Code has no key for, so it is in the darkui object and never in colors.
+            if (definition.TextRendering != ThemeTextRendering.Auto)
+                writer.WriteString(ThemeTextRenderingExtensions.MemberName, definition.TextRendering.ToThemeValue());
 
             foreach (var pair in darkUi)
                 writer.WriteString(pair.Key, FormatColor(pair.Value));

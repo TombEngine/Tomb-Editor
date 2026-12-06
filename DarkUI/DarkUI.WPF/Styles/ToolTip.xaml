@@ -11,6 +11,11 @@
 		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
+		<!--  Text rendering: a root of its own, so the theme sets it here and the content inherits it  -->
+		<Setter Property="TextOptions.TextRenderingMode" Value="{DynamicResource Text_RenderingMode}" />
+		<Setter Property="TextOptions.TextFormattingMode" Value="{DynamicResource Text_FormattingMode}" />
+		<Setter Property="FontFamily" Value="{DynamicResource Text_FontFamily}" />
+
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_ToolTip_Background}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Strong}" />

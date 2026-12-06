@@ -49,7 +49,7 @@ public static class ThemeResolver
     {
         ArgumentNullException.ThrowIfNull(section);
 
-        return Resolve(name, kind, workbenchColors, section.Overrides, section.Issues, TokenTable.Instance);
+        return Resolve(name, kind, workbenchColors, section.Overrides, section.Issues, TokenTable.Instance, section.TextRendering);
     }
 
     /// <summary>Resolves a theme.</summary>
@@ -59,13 +59,15 @@ public static class ThemeResolver
     /// <param name="overrides">The token overrides of the <c>darkui</c> object, by token name. Names that are not tokens of the table are ignored.</param>
     /// <param name="issues">Problems found earlier, such as while reading the file; they come first in the result.</param>
     /// <param name="table">The token table.</param>
+    /// <param name="textRendering">The text rendering of the theme, from the <c>textRendering</c> member of the <c>darkui</c> object.</param>
     public static ThemeDefinition Resolve(
         string name,
         VsCodeThemeKind kind,
         IReadOnlyDictionary<string, Color> workbenchColors,
         IReadOnlyDictionary<string, Color> overrides,
         IReadOnlyList<ThemeIssue> issues,
-        TokenTable table)
+        TokenTable table,
+        ThemeTextRendering textRendering = ThemeTextRendering.Auto)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(workbenchColors);
@@ -73,7 +75,7 @@ public static class ThemeResolver
         ArgumentNullException.ThrowIfNull(issues);
         ArgumentNullException.ThrowIfNull(table);
 
-        return new Run(name, kind, workbenchColors, overrides, issues, table).Resolve();
+        return new Run(name, kind, workbenchColors, overrides, issues, table, textRendering).Resolve();
     }
 
     private sealed class Run
@@ -83,6 +85,7 @@ public static class ThemeResolver
         private readonly Theme _baseTheme;
         private readonly IReadOnlyDictionary<string, Color> _overrides;
         private readonly TokenTable _table;
+        private readonly ThemeTextRendering _textRendering;
         private readonly Dictionary<string, Color> _keyed;
         private readonly Dictionary<string, ColorToken> _tokens;
         private readonly Dictionary<string, LegacyToken> _legacyTokens;
@@ -98,13 +101,15 @@ public static class ThemeResolver
             IReadOnlyDictionary<string, Color> workbenchColors,
             IReadOnlyDictionary<string, Color> overrides,
             IReadOnlyList<ThemeIssue> issues,
-            TokenTable table)
+            TokenTable table,
+            ThemeTextRendering textRendering)
         {
             _name = name;
             _kind = kind;
             _baseTheme = GetBaseTheme(kind);
             _overrides = overrides;
             _table = table;
+            _textRendering = textRendering;
             _issues = [.. issues];
             _tokens = table.Tokens.ToDictionary(static token => token.Name, StringComparer.Ordinal);
             _legacyTokens = table.LegacyTokens.ToDictionary(static token => token.Name, StringComparer.Ordinal);
@@ -127,7 +132,7 @@ public static class ThemeResolver
             foreach (string tokenName in _tokens.Keys.Concat(_legacyTokens.Keys))
                 Get(tokenName);
 
-            return new ThemeDefinition(_name, _kind, _baseTheme, _colors.ToFrozenDictionary(StringComparer.Ordinal), _sources.ToFrozenDictionary(StringComparer.Ordinal), _issues);
+            return new ThemeDefinition(_name, _kind, _baseTheme, _colors.ToFrozenDictionary(StringComparer.Ordinal), _sources.ToFrozenDictionary(StringComparer.Ordinal), _issues, _textRendering);
         }
 
         private Color? Get(string name)

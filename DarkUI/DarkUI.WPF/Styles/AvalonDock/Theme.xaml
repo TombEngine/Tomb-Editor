@@ -1651,6 +1651,10 @@
     </Style>
 
     <Style x:Key="{x:Type avalonDockControls:LayoutDocumentFloatingWindowControl}" TargetType="{x:Type avalonDockControls:LayoutDocumentFloatingWindowControl}">
+        <!--  Text rendering: a root of its own, so the theme sets it here and the content inherits it  -->
+        <Setter Property="TextOptions.TextRenderingMode" Value="{DynamicResource Text_RenderingMode}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="{DynamicResource Text_FormattingMode}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Text_FontFamily}" />
         <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingDocumentWindowBackground}}" />
         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingDocumentWindowBorder}}" />
@@ -1881,6 +1885,10 @@
     </Style>
 
     <Style x:Key="{x:Type avalonDockControls:LayoutAnchorableFloatingWindowControl}" TargetType="{x:Type avalonDockControls:LayoutAnchorableFloatingWindowControl}">
+        <!--  Text rendering: a root of its own, so the theme sets it here and the content inherits it  -->
+        <Setter Property="TextOptions.TextRenderingMode" Value="{DynamicResource Text_RenderingMode}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="{DynamicResource Text_FormattingMode}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Text_FontFamily}" />
         <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingToolWindowBackground}}" />
         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingToolWindowBorder}}" />
@@ -2278,6 +2286,13 @@
         <Setter Property="AnchorableStyle">
             <Setter.Value>
                 <Style TargetType="avalonDockControls:LayoutAnchorableControl">
+                    <!--
+                        An auto-hide pane is hosted in a window of its own, so the pane is a root: the theme sets the text rendering on it, and its content inherits
+                        it. Setters on the auto-hide control itself would not reach the pane.
+                    -->
+                    <Setter Property="TextOptions.TextRenderingMode" Value="{DynamicResource Text_RenderingMode}" />
+                    <Setter Property="TextOptions.TextFormattingMode" Value="{DynamicResource Text_FormattingMode}" />
+                    <Setter Property="FontFamily" Value="{DynamicResource Text_FontFamily}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.PanelBorderBrush}}" />
                     <Setter Property="BorderThickness" Value="1" />
                 </Style>

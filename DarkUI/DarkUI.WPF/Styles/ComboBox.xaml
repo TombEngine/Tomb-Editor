@@ -162,7 +162,10 @@
 								MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
 								Background="{DynamicResource Brush_Popup_Background}"
 								BorderBrush="{TemplateBinding BorderBrush}"
-								BorderThickness="{TemplateBinding BorderThickness}">
+								BorderThickness="{TemplateBinding BorderThickness}"
+								TextElement.FontFamily="{DynamicResource Text_FontFamily}"
+								TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}"
+								TextOptions.TextRenderingMode="{DynamicResource Text_RenderingMode}">
 
 								<ScrollViewer>
 									<ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
