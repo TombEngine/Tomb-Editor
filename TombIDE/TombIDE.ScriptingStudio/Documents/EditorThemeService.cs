@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -45,13 +46,13 @@ internal sealed class EditorThemeService : IDisposable
 		_dispatcher = dispatcher;
 		_logger = logger;
 
-		ThemeManager.ThemeChanged += HandlePaletteChanged;
+		ThemeManager.ThemeDefinitionChanged += HandlePaletteChanged;
 		_settings.SettingChanged += HandleSettingChanged;
 		_themes.CatalogChanged += HandleCatalogChanged;
 
 		_themes.StartWatching();
 
-		Select(Defaults.CurrentTheme);
+		Select(ThemeManager.Current);
 	}
 
 	/// <summary>
@@ -72,7 +73,7 @@ internal sealed class EditorThemeService : IDisposable
 	/// <summary>
 	/// Gets the theme that the editors take when nothing was chosen, for the palette of the window.
 	/// </summary>
-	public ScriptTheme? DefaultTheme => _themes.Catalog.GetDefault(IsDark(Defaults.CurrentTheme));
+	public ScriptTheme? DefaultTheme => _themes.Catalog.GetDefault(ThemeManager.Current.IsDark);
 
 	/// <summary>
 	/// Gives a view the current theme.
@@ -89,18 +90,15 @@ internal sealed class EditorThemeService : IDisposable
 
 		_isDisposed = true;
 
-		ThemeManager.ThemeChanged -= HandlePaletteChanged;
+		ThemeManager.ThemeDefinitionChanged -= HandlePaletteChanged;
 		_settings.SettingChanged -= HandleSettingChanged;
 		_themes.CatalogChanged -= HandleCatalogChanged;
 		ReleaseColors();
 	}
 
-	private static bool IsDark(Theme palette)
-		=> palette is Theme.Dark or Theme.Black;
-
-	private void HandlePaletteChanged(Theme palette)
+	private void HandlePaletteChanged(ThemeDefinition theme)
 	{
-		Select(palette);
+		Select(theme);
 
 		// The colours of the editors are in the application resources now; the content of the host reads them again after the palette swap that raised this.
 		HostedThemeRoots.RequestRefresh();
@@ -130,7 +128,7 @@ internal sealed class EditorThemeService : IDisposable
 		if (_isDisposed)
 			return;
 
-		Select(Defaults.CurrentTheme);
+		Select(ThemeManager.Current);
 
 		HostedThemeRoots.RequestRefresh();
 
@@ -154,9 +152,9 @@ internal sealed class EditorThemeService : IDisposable
 			_dispatcher.Post(colors.Dispose);
 	}
 
-	private void Select(Theme palette)
+	private void Select(ThemeDefinition theme)
 	{
-		bool isDark = IsDark(palette);
+		bool isDark = theme.IsDark;
 
 		ReleaseColors();
 

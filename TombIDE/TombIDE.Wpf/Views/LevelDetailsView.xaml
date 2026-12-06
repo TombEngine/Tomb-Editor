@@ -4,7 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkControls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -24,14 +24,12 @@
 			<!--  The chip after the name of a backup (design: 10 px, a 1 px Border edge, 3 px corners).  -->
 			<Style
 				x:Key="BackupChip"
-				TargetType="{x:Type Border}">
+				BasedOn="{StaticResource ChipBadge}"
+				TargetType="{x:Type darkUI:Badge}">
+				<Setter Property="FontSize" Value="{StaticResource Metric_SmallFontSize}" />
+				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 				<Setter Property="Height" Value="16" />
 				<Setter Property="Margin" Value="8,0,0,0" />
-				<Setter Property="Padding" Value="5,0" />
-				<Setter Property="VerticalAlignment" Value="Center" />
-				<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-				<Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
-				<Setter Property="CornerRadius" Value="3" />
 			</Style>
 
 			<!--  A resource of the Resources tab: its picture, the file name, and the folder it comes from, or "File not found" in the error colour.  -->
@@ -109,7 +107,7 @@
 						VerticalAlignment="Center"
 						Text="{Binding FolderText}">
 						<TextBlock.Style>
-							<Style TargetType="{x:Type TextBlock}">
+							<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 								<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 								<Style.Triggers>
 									<DataTrigger Binding="{Binding IsMissing}" Value="True">
@@ -210,14 +208,10 @@
 													<TextBlock
 														VerticalAlignment="Center"
 														Text="{Binding Name}" />
-													<Border
+													<darkUI:Badge
+														Content="{Binding BackupText}"
 														Style="{StaticResource BackupChip}"
-														Visibility="{Binding IsBackup, Converter={StaticResource VisibleIfTrue}}">
-														<TextBlock
-															FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
-															Foreground="{DynamicResource Brush_Text_Muted}"
-															Text="{Binding BackupText}" />
-													</Border>
+														Visibility="{Binding IsBackup, Converter={StaticResource VisibleIfTrue}}" />
 												</StackPanel>
 											</DataTemplate>
 										</DataGridTemplateColumn.CellTemplate>

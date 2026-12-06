@@ -171,7 +171,7 @@
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.NoDescription}">
 							<TextBlock.Style>
-								<Style TargetType="{x:Type TextBlock}">
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 									<Setter Property="Visibility" Value="Collapsed" />
 									<Style.Triggers>
 										<DataTrigger Binding="{Binding HasDescription}" Value="False">

@@ -141,13 +141,16 @@ public class NickelonyThemeBridgeTests
                     ThemeManager.Apply(theme);
 
                     AssertBrushIsToken(TreeListResourceKeys.TreeListRowElementBackgroundSelected, "Color_Selection", theme);
-                    AssertBrushIsToken(TreeListResourceKeys.TreeListRowElementForegroundSelected, "Color_Text_OnHighlight", theme);
-                    AssertBrushIsToken(QuickPickResourceKeys.QuickPickBoxBackground, "Color_Background", theme);
-                    AssertBrushIsToken(QuickPickResourceKeys.QuickPickBoxRowBackgroundHover, "Color_HoveredHighlight", theme);
+                    AssertBrushIsToken(TreeListResourceKeys.TreeListRowElementForegroundSelected, "Color_Selection_Text", theme);
+                    AssertBrushIsToken(QuickPickResourceKeys.QuickPickBoxBackground, "Color_Surface", theme);
+                    AssertBrushIsToken(QuickPickResourceKeys.QuickPickBoxRowBackgroundHover, "Color_List_Overlay_Hover", theme);
+                    AssertBrushIsToken(EditorResourceKeys.FindBarButtonBackgroundHover, "Color_Overlay_Hover", theme);
+                    AssertBrushIsToken(EditorResourceKeys.FindBarButtonBackgroundPressed, "Color_Overlay_Pressed", theme);
+                    AssertBrushIsToken(EditorResourceKeys.FindBarToggleBackgroundChecked, "Color_Button_Overlay_Checked", theme);
                     AssertBrushIsToken(MessageBoxResourceKeys.MessageBoxContentErrorIconBrush, "Color_Text_Error", theme);
-                    AssertBrushIsToken(ModalResourceKeys.ModalOverlayFrameBackground, "Color_Background", theme);
+                    AssertBrushIsToken(ModalResourceKeys.ModalOverlayFrameBackground, "Color_Surface", theme);
                     AssertBrushIsToken(ModalResourceKeys.ModalOverlayFrameBorderBrush, "Color_WindowBorder", theme);
-                    AssertBrushIsToken(DialogsResourceKeys.DialogFrameBackground, "Color_Background", theme);
+                    AssertBrushIsToken(DialogsResourceKeys.DialogFrameBackground, "Color_Surface", theme);
                     AssertBrushIsToken(DialogsResourceKeys.DialogFrameButtonRowBackground, "Color_Background_Alternative", theme);
                     AssertBrushIsToken(EditorResourceKeys.FindBarSummaryForegroundProblem, "Color_Text_Error", theme);
                     AssertBrushIsToken(TreeListResourceKeys.TreeListViewEditBackground, "Color_Background_TextControl", theme);

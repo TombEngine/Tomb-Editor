@@ -1,3 +1,4 @@
+using DarkUI.WPF.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Features.Results;
@@ -19,17 +20,9 @@ internal sealed class OutlinePaneContributor(OutlineViewModel viewModel, StudioS
 	/// <inheritdoc/>
 	public UIElement CreateContent()
 	{
-		var tree = new ResultTreeView(viewModel.Tree, surfaces.CreateToolbar(OutlineCommands.ToolbarName), hasFilter: true, localization["~TombIDE.Outline.FilterTip"], activatesOnClick: true);
+		var tree = new ResultTreeView(viewModel.Tree, surfaces.CreateToolbar(OutlineCommands.ToolbarName), hasFilter: true, localization["~TombIDE.Outline.FilterTip"], localization["~TombIDE.Search.Clear"], activatesOnClick: true);
 
-		var empty = new TextBlock
-		{
-			Text = viewModel.EmptyText,
-			HorizontalAlignment = HorizontalAlignment.Center,
-			VerticalAlignment = VerticalAlignment.Center,
-			TextWrapping = TextWrapping.Wrap,
-			Margin = new Thickness(12),
-			Opacity = 0.6
-		};
+		var empty = new EmptyState { Message = viewModel.EmptyText };
 
 		empty.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding(nameof(OutlineViewModel.IsEmpty)) { Source = viewModel, Converter = new System.Windows.Controls.BooleanToVisibilityConverter() });
 

@@ -4,7 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:start="clr-namespace:TombIDE.Presentation.StartPage;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
@@ -31,14 +31,11 @@
 			<!--  The chip after the name of a project (design: 10 px, a 1 px Border edge, 3 px corners, 16 px tall). It is never faded with the identity of a missing row.  -->
 			<Style
 				x:Key="ProjectChip"
-				TargetType="{x:Type Border}">
+				BasedOn="{StaticResource ChipBadge}"
+				TargetType="{x:Type darkUI:Badge}">
+				<Setter Property="FontSize" Value="{StaticResource Metric_SmallFontSize}" />
 				<Setter Property="Height" Value="16" />
 				<Setter Property="Margin" Value="8,0,0,0" />
-				<Setter Property="Padding" Value="5,0" />
-				<Setter Property="VerticalAlignment" Value="Center" />
-				<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-				<Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
-				<Setter Property="CornerRadius" Value="3" />
 			</Style>
 
 			<!--  The heading of a group of projects: 11 px semibold, muted, 12 px over and 4 px under it, 16 px in from the pane edge.  -->
@@ -108,7 +105,7 @@
 									Text="{Binding Name}"
 									TextTrimming="CharacterEllipsis">
 									<TextBlock.Style>
-										<Style TargetType="{x:Type TextBlock}">
+										<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 											<Style.Triggers>
 												<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
 													<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
@@ -126,32 +123,25 @@
 									ToolTip="{Binding EngineName}" />
 
 								<!--  The chips: Active (the project in front), Not available, Legacy project structure. They keep their full strength on a missing row.  -->
-								<Border
+								<darkUI:Badge
+									Content="{Binding ActiveText}"
 									Style="{StaticResource ProjectChip}"
-									Visibility="{Binding ActiveText, Converter={StaticResource TextToVisibility}}">
-									<TextBlock
-										FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
-										Text="{Binding ActiveText}" />
-								</Border>
-								<Border
-									Style="{StaticResource ProjectChip}"
+									Visibility="{Binding ActiveText, Converter={StaticResource TextToVisibility}}" />
+								<darkUI:Badge
+									Content="{Binding ChipText}"
 									ToolTip="{Binding ChipTooltip}"
 									Visibility="{Binding ChipText, Converter={StaticResource TextToVisibility}}">
-									<TextBlock
-										FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
-										Text="{Binding ChipText}">
-										<TextBlock.Style>
-											<Style TargetType="{x:Type TextBlock}">
-												<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Info}" />
-												<Style.Triggers>
-													<DataTrigger Binding="{Binding IsMissing}" Value="True">
-														<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Warning}" />
-													</DataTrigger>
-												</Style.Triggers>
-											</Style>
-										</TextBlock.Style>
-									</TextBlock>
-								</Border>
+									<darkUI:Badge.Style>
+										<Style BasedOn="{StaticResource ProjectChip}" TargetType="{x:Type darkUI:Badge}">
+											<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Info}" />
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding IsMissing}" Value="True">
+													<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Warning}" />
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</darkUI:Badge.Style>
+								</darkUI:Badge>
 							</StackPanel>
 							<TextBlock
 								Margin="0,2,0,0"
@@ -160,7 +150,7 @@
 								Text="{Binding Detail}"
 								TextTrimming="CharacterEllipsis">
 								<TextBlock.Style>
-									<Style TargetType="{x:Type TextBlock}">
+									<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 										<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
@@ -348,7 +338,7 @@
 						IsHitTestVisible="False"
 						Text="{loc:Localize ~TombIDE.Shell.StartPage.SearchHint}">
 						<TextBlock.Style>
-							<Style TargetType="{x:Type TextBlock}">
+							<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 								<Setter Property="Visibility" Value="Visible" />
 								<Style.Triggers>
 									<DataTrigger Binding="{Binding HasSearchText}" Value="True">

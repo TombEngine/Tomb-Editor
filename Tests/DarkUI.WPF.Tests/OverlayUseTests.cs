@@ -46,7 +46,7 @@ public class OverlayUseTests
 
     /// <summary>
     /// The uses of an overlay brush without the opacity of an overlay: <c>path|key|property</c> with the number of places. The list is empty
-    /// since phase 1: the white hover sites use <c>Workbench_FlatHoverBrush</c> and the Command Center box paints its press as an overlay.
+    /// since phase 1: the white hover sites use the overlay tokens (<c>Brush_Overlay_Hover</c>, <c>Brush_List_Overlay_Hover</c>) and the Command Center box paints its press as an overlay.
     /// An entry may only be added with a cause that names what fixes it.
     /// </summary>
     private static readonly Dictionary<string, (int Count, string Cause)> AllowedMisuse = new(StringComparer.Ordinal);
@@ -75,7 +75,7 @@ public class OverlayUseTests
         foreach ((string id, int count) in found)
         {
             if (!AllowedMisuse.TryGetValue(id, out (int Count, string Cause) allowed))
-                problems.Add($"{id} (line {string.Join(", ", lines[id])}) paints an overlay brush as a solid colour. Use the translucent Workbench_FlatHoverBrush, or paint the overlay with Opacity=\"{{DynamicResource Opacity_HoveredHighlight}}\" (or the pressed one).");
+                problems.Add($"{id} (line {string.Join(", ", lines[id])}) paints an overlay brush as a solid colour. Use an overlay token (Brush_Overlay_Hover, Brush_Overlay_Pressed or the one of the family) as the OverlayBrush of a ControlChrome.");
             else if (allowed.Count != count)
                 problems.Add($"{id} has {count} such use(s) now and the allow-list says {allowed.Count} (line {string.Join(", ", lines[id])}).");
         }

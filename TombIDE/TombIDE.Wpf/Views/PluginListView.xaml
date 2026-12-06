@@ -2,10 +2,9 @@
 	x:Class="TombIDE.Wpf.Views.PluginListView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:hosting="clr-namespace:TombIDE.Wpf.Hosting"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -76,7 +75,7 @@
 							Text="{Binding Name}"
 							TextTrimming="CharacterEllipsis">
 							<TextBlock.Style>
-								<Style TargetType="{x:Type TextBlock}">
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 									<Style.Triggers>
 										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
 											<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
@@ -93,7 +92,7 @@
 							TextTrimming="CharacterEllipsis"
 							Visibility="{Binding HasDllText, Converter={StaticResource VisibleIfTrue}}">
 							<TextBlock.Style>
-								<Style TargetType="{x:Type TextBlock}">
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 									<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 									<Style.Triggers>
 										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
@@ -112,7 +111,7 @@
 							TextTrimming="CharacterEllipsis"
 							Visibility="{Binding IsInstalling, Converter={StaticResource VisibleIfTrue}}">
 							<TextBlock.Style>
-								<Style TargetType="{x:Type TextBlock}">
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 									<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 									<Style.Triggers>
 										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
@@ -293,15 +292,16 @@
 			</Border>
 
 			<!--  The search box spans the pane; during a search "1 of 4" is inside the box, at its right edge.  -->
-			<controls:ListSearchBox
+			<darkUI:SearchBox
 				Margin="8"
-				CountAutomationId="PluginSearchCount"
-				CountText="{Binding SearchCountText}"
+				AutomationProperties.AutomationId="PluginSearch"
+				AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.PluginManager.Search.Hint}"
+				ClearButtonToolTip="{loc:Localize ~TombIDE.Search.Clear}"
 				DockPanel.Dock="Top"
-				Hint="{loc:Localize ~TombIDE.Shell.PluginManager.Search.Hint}"
 				IsEnabled="{Binding HasPlugins}"
-				SearchAutomationId="PluginSearch"
-				Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+				StatusText="{Binding SearchCountText}"
+				Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+				Watermark="{loc:Localize ~TombIDE.Shell.PluginManager.Search.Hint}" />
 
 			<Grid>
 				<ListBox

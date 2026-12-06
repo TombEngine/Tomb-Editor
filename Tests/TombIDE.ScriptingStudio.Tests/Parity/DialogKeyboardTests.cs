@@ -1,3 +1,4 @@
+using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
@@ -126,6 +127,12 @@ public class DialogKeyboardTests
 
 			Assert.IsTrue(buttons.Any(static button => button.IsDefault), "Enter presses OK.");
 			Assert.IsTrue(buttons.Any(static button => button.IsCancel), "Escape presses Cancel.");
+
+			// The search box shows its hint as a watermark and names its clear button.
+			SearchBox search = Descendants<SearchBox>(window).Single();
+
+			Assert.AreEqual(model.Labels.SearchHint, search.Watermark);
+			Assert.IsFalse(string.IsNullOrEmpty(search.ClearButtonToolTip), "The clear button of the search box has a name.");
 		}
 		finally
 		{

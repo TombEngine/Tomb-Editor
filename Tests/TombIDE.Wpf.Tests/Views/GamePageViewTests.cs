@@ -359,18 +359,21 @@ public class GamePageViewTests
 		});
 	}
 
+	// Classic is a light theme (ThemeDefinition.IsDark is false), so it starts on the light surface as Light does.
 	[TestMethod]
-	public void TheSurfaceStartsOnTheLightSurfaceWhenTheApplicationIsLight()
+	[DataRow(Theme.Light)]
+	[DataRow(Theme.WinRoomEdit)]
+	public void TheSurfaceStartsOnTheLightSurfaceWhenTheApplicationIsLight(Theme light)
 	{
 		using var harness = new GamePageHarness();
 
 		WpfTestHost.Run(() =>
 		{
-			Theme before = Defaults.CurrentTheme;
+			Theme before = ThemeManager.Current.BaseTheme;
 
 			try
 			{
-				Defaults.CurrentTheme = Theme.Light;
+				ThemeManager.Apply(light);
 
 				GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
 				GamePageView view = ShowPage(harness, page, 1280, 1400, "game-page-icon-light-theme");
@@ -379,7 +382,7 @@ public class GamePageViewTests
 			}
 			finally
 			{
-				Defaults.CurrentTheme = before;
+				ThemeManager.Apply(before);
 			}
 		});
 	}

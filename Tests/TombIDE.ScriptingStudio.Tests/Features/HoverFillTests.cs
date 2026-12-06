@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
@@ -12,8 +13,9 @@ using TombLib.Workbench.Wpf.Theming;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The fill of a hovered part of the studio (the row and the group header of the result lists, the command center box) is a translucent tint of the palette. The
-/// studio painted them with Brush_HoverHighlight, the opaque brush of DarkUI, which is solid white on the Dark palette: a hovered result was a white bar with its text lost on it.
+/// The fill of a hovered part of the studio (the row and the group header of the result lists, the command center box) is an overlay of the palette that paints something, and
+/// the text of the palette reads on the surface with it. The studio painted them with Brush_HoverHighlight, the opaque brush of DarkUI, which is solid white on the Dark palette:
+/// a hovered result was a white bar with its text lost on it.
 /// </summary>
 [TestClass]
 public class HoverFillTests
@@ -30,22 +32,45 @@ public class HoverFillTests
 			("command center box", new CommandCenterBox("Go to file or command", static () => { }, static () => string.Empty, static () => string.Empty).Template),
 		})
 		{
-			foreach (Trigger trigger in template.Triggers.OfType<Trigger>())
+			// A part that is drawn by a ControlChrome (the DarkUI list row and group header) shows its hover as the overlay of the chrome; a template of the studio sets a background.
+			foreach (TriggerBase trigger in template.Triggers.Where(static trigger => HoversOn(trigger)))
 			{
-				if (trigger.Property != UIElement.IsMouseOverProperty)
-					continue;
-
-				foreach (Setter setter in trigger.Setters.OfType<Setter>().Where(static setter => setter.Property == Border.BackgroundProperty && setter.Value is DynamicResourceExtension))
+				foreach (Setter setter in SettersOf(trigger).Where(static setter => setter.Property == Border.BackgroundProperty || setter.Property == ControlChrome.OverlayBrushProperty).Where(static setter => setter.Value is DynamicResourceExtension))
 					yield return (part, (string)((DynamicResourceExtension)setter.Value).ResourceKey!);
 			}
 		}
 	}
 
+	private static bool HoversOn(TriggerBase trigger)
+		=> trigger switch
+		{
+			Trigger single => single.Property == UIElement.IsMouseOverProperty,
+			MultiTrigger multi => multi.Conditions.Any(static condition => condition.Property == UIElement.IsMouseOverProperty && Equals(condition.Value, true)),
+			_ => false
+		};
+
+	private static IEnumerable<Setter> SettersOf(TriggerBase trigger)
+		=> trigger switch
+		{
+			Trigger single => single.Setters.OfType<Setter>(),
+			MultiTrigger multi => multi.Setters.OfType<Setter>(),
+			_ => []
+		};
+
+	// The template of a style, or of the style that it is based on.
 	private static ControlTemplate TemplateOf(Style style)
-		=> (ControlTemplate)style.Setters.OfType<Setter>().Single(static setter => setter.Property == Control.TemplateProperty).Value;
+	{
+		for (Style? current = style; current is not null; current = current.BasedOn)
+		{
+			if (current.Setters.OfType<Setter>().FirstOrDefault(static setter => setter.Property == Control.TemplateProperty)?.Value is ControlTemplate template)
+				return template;
+		}
+
+		throw new InvalidOperationException("The style has no template.");
+	}
 
 	[TestMethod]
-	public void TheHoverFillsOfTheStudio_AreTranslucentTints_AndTheirTextReadsOnEveryPalette() => WpfTestHost.Run(() =>
+	public void TheHoverFillsOfTheStudio_PaintOverlaysOfThePalette_AndTheirTextReadsOnEveryPalette() => WpfTestHost.Run(() =>
 	{
 		(string Part, string Key)[] fills = [.. FillKeys()];
 
@@ -62,7 +87,7 @@ public class HoverFillTests
 			{
 				ThemeManager.Apply(palette);
 
-				var surface = ((SolidColorBrush)Application.Current.Resources["Brush_Background"]).Color;
+				var surface = ((SolidColorBrush)Application.Current.Resources["Brush_Surface"]).Color;
 				var text = ((SolidColorBrush)Application.Current.Resources["Brush_Text"]).Color;
 
 				foreach ((string part, string key) in fills)
@@ -70,8 +95,8 @@ public class HoverFillTests
 					var brush = (SolidColorBrush)Application.Current.FindResource(key);
 					double alpha = brush.Color.A / 255.0 * brush.Opacity;
 
-					if (alpha is <= 0.0 or >= 0.6)
-						failures.Add($"{palette}: the hover fill of the {part} ({key}) paints at an alpha of {alpha:0.00}, which hides the part under it");
+					if (alpha <= 0.0)
+						failures.Add($"{palette}: the hover fill of the {part} ({key}) paints nothing");
 
 					var tinted = Color.FromRgb(
 						(byte)((brush.Color.R * alpha) + (surface.R * (1.0 - alpha))),
@@ -81,6 +106,9 @@ public class HoverFillTests
 					double ratio = ThemeTestKit.ContrastRatio(text, tinted);
 
 					ContrastReport.Record("HoverFill", $"text on the hover fill of the {part} ({key})", palette.ToString(), $"{text} on {tinted}", ratio, ContrastReport.Secondary);
+
+					if (ratio < ContrastReport.Secondary)
+						failures.Add($"{palette}: the text of the {part} reads at {ratio:0.0}:1 on its hover fill ({key})");
 				}
 			}
 		}

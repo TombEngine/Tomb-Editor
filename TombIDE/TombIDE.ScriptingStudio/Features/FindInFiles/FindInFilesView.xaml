@@ -3,7 +3,7 @@
 	x:ClassModifier="internal"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:results="clr-namespace:TombIDE.ScriptingStudio.Features.Results"
@@ -31,53 +31,55 @@
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
 			</Grid.ColumnDefinitions>
 
-			<TextBox
+			<!-- The three toggles of the find bar sit inside the find box, as in the Search view of VS Code; the switch for the details is outside it. -->
+			<darkUI:SearchBox
 				x:Name="FindBox"
 				workbench:PaneFocus.IsTarget="True"
 				Grid.Column="0"
+				Padding="3,1"
+				ClearsOnEscape="False"
 				Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
-				darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"
+				Watermark="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"
+				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
 				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.FindTip}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"
-				KeyDown="HandleFindKeyDown" />
+				KeyDown="HandleFindKeyDown">
+				<darkUI:SearchBox.InlineContent>
+					<StackPanel Orientation="Horizontal">
+						<ToggleButton
+							Style="{DynamicResource ToggleButtonFlat}"
+							Padding="1"
+							IsChecked="{Binding MatchCase}"
+							ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.MatchCase}"
+							AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.MatchCase}">
+							<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchCaseIconGeometry}}" />
+						</ToggleButton>
+						<ToggleButton
+							Style="{DynamicResource ToggleButtonFlat}"
+							Margin="2,0,0,0"
+							Padding="1"
+							IsChecked="{Binding MatchWholeWord}"
+							ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.MatchWholeWord}"
+							AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.MatchWholeWord}">
+							<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchWholeWordIconGeometry}}" />
+						</ToggleButton>
+						<ToggleButton
+							Style="{DynamicResource ToggleButtonFlat}"
+							Margin="2,0,0,0"
+							Padding="1"
+							IsChecked="{Binding UseRegex}"
+							ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.UseRegex}"
+							AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.UseRegex}">
+							<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarUseRegexIconGeometry}}" />
+						</ToggleButton>
+					</StackPanel>
+				</darkUI:SearchBox.InlineContent>
+			</darkUI:SearchBox>
 			<ToggleButton
 				Grid.Column="1"
-				Style="{DynamicResource Workbench_FlatToggleButton}"
-				Margin="4,0,0,0"
-				Padding="4"
-				IsChecked="{Binding MatchCase}"
-				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.MatchCase}"
-				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.MatchCase}">
-				<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchCaseIconGeometry}}" />
-			</ToggleButton>
-			<ToggleButton
-				Grid.Column="2"
-				Style="{DynamicResource Workbench_FlatToggleButton}"
-				Margin="2,0,0,0"
-				Padding="4"
-				IsChecked="{Binding MatchWholeWord}"
-				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.MatchWholeWord}"
-				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.MatchWholeWord}">
-				<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchWholeWordIconGeometry}}" />
-			</ToggleButton>
-			<ToggleButton
-				Grid.Column="3"
-				Style="{DynamicResource Workbench_FlatToggleButton}"
-				Margin="2,0,0,0"
-				Padding="4"
-				IsChecked="{Binding UseRegex}"
-				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.UseRegex}"
-				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.UseRegex}">
-				<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarUseRegexIconGeometry}}" />
-			</ToggleButton>
-			<ToggleButton
-				Grid.Column="4"
-				Style="{DynamicResource Workbench_FlatToggleButton}"
+				Style="{DynamicResource ToggleButtonFlat}"
 				Margin="8,0,0,0"
 				Padding="4"
 				IsChecked="{Binding ShowFilters}"
@@ -112,7 +114,7 @@
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.ReplacePlaceholder}" />
 			<Button
 				Grid.Column="1"
-				Style="{DynamicResource Workbench_FlatButton}"
+				Style="{DynamicResource ButtonFlat}"
 				Margin="4,0,0,0"
 				Padding="4"
 				Command="{Binding ReplaceAllCommand}"
@@ -155,14 +157,14 @@
 				Grid.Column="0"
 				Margin="2,0,6,0"
 				VerticalAlignment="Center"
-				Opacity="0.8"
+				Style="{StaticResource MutedText}"
 				TextTrimming="CharacterEllipsis"
 				Text="{Binding Status}"
 				ToolTip="{Binding Status}" />
 
 			<StackPanel Grid.Column="1" Orientation="Horizontal">
 				<Button
-					Style="{DynamicResource Workbench_FlatButton}"
+					Style="{DynamicResource ButtonFlat}"
 					Padding="3"
 					Command="{Binding CancelCommand}"
 					Visibility="{Binding IsSearching, Converter={StaticResource VisibleIfTrue}}"
@@ -171,7 +173,7 @@
 					<icons:SvgIconImage Icon="Misc/action_stop" />
 				</Button>
 				<Button
-					Style="{DynamicResource Workbench_FlatButton}"
+					Style="{DynamicResource ButtonFlat}"
 					Padding="3"
 					Command="{Binding FindCommand}"
 					ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.Refresh}"
@@ -179,7 +181,7 @@
 					<icons:SvgIconImage Icon="Actions/refresh" />
 				</Button>
 				<Button
-					Style="{DynamicResource Workbench_FlatButton}"
+					Style="{DynamicResource ButtonFlat}"
 					Padding="3"
 					Command="{Binding ClearResultsCommand}"
 					ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.ClearResults}"
@@ -187,7 +189,7 @@
 					<icons:SvgIconImage Icon="General/clear-all" />
 				</Button>
 				<Button
-					Style="{DynamicResource Workbench_FlatButton}"
+					Style="{DynamicResource ButtonFlat}"
 					Padding="3"
 					Command="{Binding Results.CollapseAllCommand}"
 					ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.CollapseAll}"
@@ -195,7 +197,7 @@
 					<icons:SvgIconImage Icon="General/collapse-all" />
 				</Button>
 				<Button
-					Style="{DynamicResource Workbench_FlatButton}"
+					Style="{DynamicResource ButtonFlat}"
 					Padding="3"
 					Command="{Binding Results.ExpandAllCommand}"
 					ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.ExpandAll}"
@@ -208,18 +210,9 @@
 		<results:ResultListView x:Name="ResultsView" Grid.Row="4" Model="{Binding Results}" />
 
 		<!-- The empty state, until a first search ran. -->
-		<TextBlock
-			Grid.Row="4"
-			Text="{Binding EmptyText}"
-			HorizontalAlignment="Center"
-			VerticalAlignment="Center"
-			TextWrapping="Wrap"
-			TextAlignment="Center"
-			Margin="12"
-			Opacity="0.7"
-			IsHitTestVisible="False">
-			<TextBlock.Style>
-				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+		<darkUI:EmptyState Grid.Row="4" Message="{Binding EmptyText}" IsHitTestVisible="False">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding IsEmpty}" Value="True">
@@ -227,7 +220,7 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</TextBlock.Style>
-		</TextBlock>
+			</darkUI:EmptyState.Style>
+		</darkUI:EmptyState>
 	</Grid>
 </UserControl>

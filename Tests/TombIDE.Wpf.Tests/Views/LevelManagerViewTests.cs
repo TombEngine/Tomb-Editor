@@ -1,3 +1,4 @@
+using DarkUI.WPF.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.Core.Tests.Shell;
@@ -42,6 +43,12 @@ public class LevelManagerViewTests
 			// The band of the toolbar is 33 px tall and the search box is 24 px.
 			Assert.IsTrue(FindAll<Border>(view).Any(static border => border.Height == 33), "The toolbar band of the list pane is 33 px.");
 			Assert.AreEqual(24, ById<TextBox>(view, "LevelSearch").ActualHeight, 0.5);
+
+			// The search box is the DarkUI one: the hint is its watermark, and its clear button has a name for a screen reader.
+			SearchBox search = ById<SearchBox>(view, "LevelSearch");
+
+			Assert.AreEqual("Search levels", search.Watermark);
+			Assert.AreEqual("Clear", search.ClearButtonToolTip);
 		});
 	}
 
@@ -79,7 +86,7 @@ public class LevelManagerViewTests
 			page.List.SearchText = "moss";
 
 			Assert.AreEqual("TombIDE.Shell.LevelManager.Hint.Filtered", ById<TextBlock>(view, "LevelListHint").Text);
-			Assert.AreEqual("TombIDE.Shell.LevelManager.SearchCount(1|3)", ById<TextBlock>(view, "LevelSearchCount").Text);
+			Assert.AreEqual("TombIDE.Shell.LevelManager.SearchCount(1|3)", ById<SearchBox>(view, "LevelSearch").StatusText);
 		});
 	}
 

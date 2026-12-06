@@ -1,6 +1,7 @@
 <ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:local="clr-namespace:TombIDE.ScriptingStudio.Features.Results">
 
@@ -11,123 +12,45 @@
 
 	<local:FilePathPartConverter x:Key="Studio_FilePathPart" />
 
-	<!-- The header of a group: chevron, file icon, name, muted folder, count badge. The muted text is the text colour at a lower opacity, so it stays readable on a selected row. -->
-	<Style TargetType="{x:Type local:ResultGroupHeader}">
+	<!--
+		The header of a group: chevron, file icon, name, muted folder, count badge. It is the DarkUI GroupHeaderToggle (the chevron, the band, the hover and the keyboard focus come from there), with its content
+		made from the path and the count of the header. The muted folder is the text colour at a lower opacity, so it stays readable on a selected row.
+	-->
+	<Style TargetType="{x:Type local:ResultGroupHeader}" BasedOn="{StaticResource GroupHeaderToggle}">
 		<Setter Property="Focusable" Value="True" />
 		<Setter Property="Cursor" Value="Hand" />
-		<Setter Property="FocusVisualStyle" Value="{x:Null}" />
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-		<Setter Property="HorizontalContentAlignment" Value="Stretch" />
-		<Setter Property="Template">
+		<Setter Property="Content" Value="{Binding FilePath, RelativeSource={RelativeSource Self}}" />
+		<Setter Property="ContentTemplate">
 			<Setter.Value>
-				<ControlTemplate TargetType="{x:Type local:ResultGroupHeader}">
-					<Border
-						x:Name="HeaderBorder"
-						Background="{TemplateBinding Background}"
-						BorderBrush="{DynamicResource Brush_Border_Low}"
-						BorderThickness="0,0,0,1"
-						Padding="4,3"
-						SnapsToDevicePixels="True">
-						<DockPanel LastChildFill="True">
-							<Border
-								DockPanel.Dock="Right"
-								Margin="6,0,2,0"
-								Padding="6,0"
-								CornerRadius="8"
-								VerticalAlignment="Center"
-								Background="{DynamicResource Brush_Background_ClickableControl}">
-								<TextBlock FontSize="11" Foreground="{DynamicResource Brush_Text}" Text="{Binding Count, RelativeSource={RelativeSource TemplatedParent}}" />
-							</Border>
-							<Path
-								x:Name="Chevron"
-								DockPanel.Dock="Left"
-								Width="8"
-								Height="8"
-								Margin="2,0,6,0"
-								VerticalAlignment="Center"
-								Data="M2,1 L6,4 L2,7"
-								Stroke="{TemplateBinding Foreground}"
-								StrokeThickness="1.4"
-								StrokeStartLineCap="Round"
-								StrokeEndLineCap="Round"
-								StrokeLineJoin="Round"
-								Opacity="0.7"
-								RenderTransformOrigin="0.5,0.5">
-								<Path.RenderTransform>
-									<RotateTransform Angle="0" />
-								</Path.RenderTransform>
-							</Path>
-							<icons:FileIconImage DockPanel.Dock="Left" Margin="0,0,5,0" VerticalAlignment="Center" FilePath="{Binding FilePath, RelativeSource={RelativeSource TemplatedParent}}" />
-							<TextBlock
-								DockPanel.Dock="Left"
-								VerticalAlignment="Center"
-								FontWeight="SemiBold"
-								Foreground="{TemplateBinding Foreground}"
-								Text="{Binding FilePath, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Studio_FilePathPart}, ConverterParameter=Name}" />
-							<TextBlock
-								Margin="8,0,0,0"
-								VerticalAlignment="Center"
-								Foreground="{TemplateBinding Foreground}"
-								Opacity="0.7"
-								TextTrimming="CharacterEllipsis"
-								Text="{Binding FilePath, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Studio_FilePathPart}, ConverterParameter=Folder}"
-								ToolTip="{Binding FilePath, RelativeSource={RelativeSource TemplatedParent}}" />
-						</DockPanel>
-					</Border>
-					<ControlTemplate.Triggers>
-						<Trigger Property="IsChecked" Value="True">
-							<Setter TargetName="Chevron" Property="RenderTransform">
-								<Setter.Value>
-									<RotateTransform Angle="90" />
-								</Setter.Value>
-							</Setter>
-						</Trigger>
-						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource Workbench_FlatHoverBrush}" />
-						</Trigger>
-						<Trigger Property="IsKeyboardFocused" Value="True">
-							<Setter TargetName="HeaderBorder" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
-						</Trigger>
-					</ControlTemplate.Triggers>
-				</ControlTemplate>
+				<DataTemplate>
+					<DockPanel LastChildFill="True">
+						<darkUI:Badge
+							DockPanel.Dock="Right"
+							Margin="6,0,2,0"
+							Content="{Binding Count, RelativeSource={RelativeSource AncestorType={x:Type local:ResultGroupHeader}}}" />
+						<icons:FileIconImage DockPanel.Dock="Left" Margin="0,0,5,0" VerticalAlignment="Center" FilePath="{Binding}" />
+						<TextBlock
+							DockPanel.Dock="Left"
+							VerticalAlignment="Center"
+							FontWeight="SemiBold"
+							Text="{Binding Converter={StaticResource Studio_FilePathPart}, ConverterParameter=Name}" />
+						<TextBlock
+							Margin="8,0,0,0"
+							VerticalAlignment="Center"
+							Opacity="0.7"
+							TextTrimming="CharacterEllipsis"
+							Text="{Binding Converter={StaticResource Studio_FilePathPart}, ConverterParameter=Folder}"
+							ToolTip="{Binding}" />
+					</DockPanel>
+				</DataTemplate>
 			</Setter.Value>
 		</Setter>
 	</Style>
 
-	<!-- A row of a list of results: the hover and selection colours of the palette, and the foreground that goes with them. -->
-	<Style x:Key="Studio_ResultListItem" TargetType="{x:Type ListBoxItem}">
-		<Setter Property="Background" Value="Transparent" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-		<Setter Property="Padding" Value="0" />
+	<!-- A row of a list of results: the DarkUI list row (hover, selection and the foreground that goes with them), with no padding and the content stretched. -->
+	<Style x:Key="Studio_ResultListItem" TargetType="{x:Type ListBoxItem}" BasedOn="{StaticResource {x:Type ListBoxItem}}">
 		<Setter Property="HorizontalContentAlignment" Value="Stretch" />
+		<Setter Property="Padding" Value="0" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="SnapsToDevicePixels" Value="True" />
-		<Setter Property="FocusVisualStyle" Value="{x:Null}" />
-		<Setter Property="Template">
-			<Setter.Value>
-				<ControlTemplate TargetType="{x:Type ListBoxItem}">
-					<Border x:Name="RowBorder" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-						<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-					</Border>
-					<ControlTemplate.Triggers>
-						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource Workbench_FlatHoverBrush}" />
-						</Trigger>
-						<Trigger Property="IsSelected" Value="True">
-							<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
-						</Trigger>
-						<MultiTrigger>
-							<MultiTrigger.Conditions>
-								<Condition Property="IsSelected" Value="True" />
-								<Condition Property="Selector.IsSelectionActive" Value="True" />
-							</MultiTrigger.Conditions>
-							<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource Brush_Selection}" />
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
-						</MultiTrigger>
-					</ControlTemplate.Triggers>
-				</ControlTemplate>
-			</Setter.Value>
-		</Setter>
 	</Style>
 </ResourceDictionary>

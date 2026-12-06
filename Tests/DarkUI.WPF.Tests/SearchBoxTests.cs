@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -181,6 +182,48 @@ public class SearchBoxTests
     }
 
     [TestMethod]
+    public void EscapeAndEnterOnAnInlineToggle_AreTheTogglesOwn_AndLeaveTheQueryAlone()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var received = new List<string?>();
+            var toggle = new ToggleButton { Content = "Aa" };
+            var box = new SearchBox { InlineContent = toggle, Text = "a long expression", SubmitCommand = new TestCommand(received.Add) };
+
+            InWindow(box, _ =>
+            {
+                Assert.IsFalse(PressOn(toggle, Key.Escape), "Escape on the toggle is not handled by the box");
+                Assert.AreEqual("a long expression", box.Text, "the query stays");
+
+                PressOn(toggle, Key.Enter);
+                Assert.AreEqual(0, received.Count, "Enter on the toggle does not submit the query");
+
+                Assert.IsTrue(Press(box, Key.Escape), "Escape in the box still clears");
+                Assert.AreEqual(string.Empty, box.Text);
+            });
+        });
+    }
+
+    [TestMethod]
+    public void TheStatusText_IsTheItemStatusOfTheBox_ForAScreenReader()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var box = new SearchBox();
+
+            Assert.AreEqual(string.Empty, AutomationProperties.GetItemStatus(box));
+
+            box.StatusText = "1 of 4";
+
+            Assert.AreEqual("1 of 4", AutomationProperties.GetItemStatus(box));
+
+            box.StatusText = null;
+
+            Assert.AreEqual(string.Empty, AutomationProperties.GetItemStatus(box));
+        });
+    }
+
+    [TestMethod]
     public void Enter_RunsTheSubmitCommandWithTheText_AndIsNotHandledWithoutOne()
     {
         DarkUiTestHost.Run(() =>
@@ -345,6 +388,16 @@ public class SearchBoxTests
             Assert.AreEqual("hello", box.SelectedText);
             Assert.IsNotNull(Part<ScrollViewer>(box, "PART_ContentHost"));
         });
+    }
+
+    private static bool PressOn(UIElement element, Key key)
+    {
+        var source = PresentationSource.FromVisual(element) ?? throw new InvalidOperationException("The element is not in a window.");
+        var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.KeyDownEvent };
+
+        element.RaiseEvent(args);
+
+        return args.Handled;
     }
 
     private static bool Press(SearchBox box, Key key)

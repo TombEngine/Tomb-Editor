@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using ICSharpCode.AvalonEdit;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using System.Collections.Specialized;
@@ -61,14 +62,14 @@ internal sealed partial class OutputView : UserControl
 
 	private void HandleLoaded(object sender, RoutedEventArgs e)
 	{
-		ThemeManager.ThemeChanged -= HandleThemeChanged;
-		ThemeManager.ThemeChanged += HandleThemeChanged;
+		ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
+		ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
 	}
 
 	private void HandleUnloaded(object sender, RoutedEventArgs e)
-		=> ThemeManager.ThemeChanged -= HandleThemeChanged;
+		=> ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
 
-	private void HandleThemeChanged(Theme theme)
+	private void HandleThemeChanged(ThemeDefinition theme)
 		=> Dispatcher.BeginInvoke(_surface.Refresh);
 
 	private void HandleLinesChanged(object? sender, NotifyCollectionChangedEventArgs e)

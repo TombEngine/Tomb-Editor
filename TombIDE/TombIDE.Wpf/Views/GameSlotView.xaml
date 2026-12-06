@@ -227,7 +227,7 @@
 						HorizontalAlignment="Right"
 						VerticalAlignment="Top"
 						Background="#CC000000"
-						CornerRadius="3"
+						CornerRadius="{StaticResource Metric_CornerRadius_Chip}"
 						Visibility="{Binding HasShapeChip, Converter={StaticResource VisibleIfTrue}}">
 						<darkUIControls:DropDownButton
 							x:Name="Chip"

@@ -58,6 +58,7 @@
 
 	<ListBox
 		x:Name="List"
+		AlternationCount="0"
 		BorderThickness="0"
 		ItemContainerStyle="{StaticResource Studio_ResultItem}"
 		ItemsSource="{Binding Model.Rows, RelativeSource={RelativeSource AncestorType=UserControl}}"

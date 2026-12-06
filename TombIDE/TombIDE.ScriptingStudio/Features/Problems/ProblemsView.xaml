@@ -3,7 +3,7 @@
 	x:ClassModifier="internal"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:results="clr-namespace:TombIDE.ScriptingStudio.Features.Results"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
@@ -29,19 +29,19 @@
 				DisplayMemberPath="Value"
 				SelectedValue="{Binding Scope}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" />
-			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Margin="0,0,2,0" IsChecked="{Binding ShowErrors}" AutomationProperties.Name="{Binding ErrorsText}" ToolTip="{Binding ErrorsText}">
+			<ToggleButton Style="{DynamicResource ToggleButtonFlat}" Margin="0,0,2,0" IsChecked="{Binding ShowErrors}" AutomationProperties.Name="{Binding ErrorsText}" ToolTip="{Binding ErrorsText}">
 				<StackPanel Orientation="Horizontal">
 					<icons:StudioIconImage Icon="Error" />
 					<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding ErrorCount}" />
 				</StackPanel>
 			</ToggleButton>
-			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Margin="0,0,2,0" IsChecked="{Binding ShowWarnings}" AutomationProperties.Name="{Binding WarningsText}" ToolTip="{Binding WarningsText}">
+			<ToggleButton Style="{DynamicResource ToggleButtonFlat}" Margin="0,0,2,0" IsChecked="{Binding ShowWarnings}" AutomationProperties.Name="{Binding WarningsText}" ToolTip="{Binding WarningsText}">
 				<StackPanel Orientation="Horizontal">
 					<icons:StudioIconImage Icon="Warning" />
 					<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding WarningCount}" />
 				</StackPanel>
 			</ToggleButton>
-			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Margin="0,0,6,0" IsChecked="{Binding ShowMessages}" AutomationProperties.Name="{Binding MessagesText}" ToolTip="{Binding MessagesText}">
+			<ToggleButton Style="{DynamicResource ToggleButtonFlat}" Margin="0,0,6,0" IsChecked="{Binding ShowMessages}" AutomationProperties.Name="{Binding MessagesText}" ToolTip="{Binding MessagesText}">
 				<StackPanel Orientation="Horizontal">
 					<icons:StudioIconImage Icon="Information" />
 					<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding MessageCount}" />
@@ -55,13 +55,14 @@
 				DisplayMemberPath="Label"
 				SelectedValue="{Binding SourceFilter}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.SourceTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.SourceTip}" />
-			<TextBox
+			<darkUI:SearchBox
 				Margin="0,0,6,0"
 				MinWidth="140"
 				Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-				darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.Problems.SearchTip}"
+				Watermark="{tombLib:Localize ~TombIDE.Problems.SearchTip}"
+				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.SearchTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.SearchTip}" />
-			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Padding="8,1" IsChecked="{Binding GroupByFile}" Content="{tombLib:Localize ~TombIDE.Problems.GroupByFile}" />
+			<ToggleButton Style="{DynamicResource ToggleButtonFlat}" Padding="8,1" IsChecked="{Binding GroupByFile}" Content="{tombLib:Localize ~TombIDE.Problems.GroupByFile}" />
 		</WrapPanel>
 
 		<DataGrid
@@ -137,15 +138,9 @@
 			</DataGrid.Columns>
 		</DataGrid>
 
-		<TextBlock
-			Grid.Row="1"
-			Text="{Binding EmptyText}"
-			HorizontalAlignment="Center"
-			VerticalAlignment="Center"
-			Opacity="0.7"
-			IsHitTestVisible="False">
-			<TextBlock.Style>
-				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+		<darkUI:EmptyState Grid.Row="1" Message="{Binding EmptyText}" IsHitTestVisible="False">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding IsEmpty}" Value="True">
@@ -153,7 +148,7 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</TextBlock.Style>
-		</TextBlock>
+			</darkUI:EmptyState.Style>
+		</darkUI:EmptyState>
 	</Grid>
 </UserControl>

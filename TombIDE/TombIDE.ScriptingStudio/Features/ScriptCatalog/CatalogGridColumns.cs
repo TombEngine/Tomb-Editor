@@ -93,7 +93,8 @@ internal static class CatalogGridColumns
 
 	private static Style CreateWrappingStyle()
 	{
-		var style = new Style(typeof(TextBlock));
+		// The implicit text style of the theme is the base, so the cell keeps its ClearType hint and its layout rounding.
+		var style = new Style(typeof(TextBlock), Application.Current?.TryFindResource(typeof(TextBlock)) as Style);
 
 		style.Setters.Add(new Setter(TextBlock.TextWrappingProperty, TextWrapping.Wrap));
 		style.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(4.0, 2.0, 4.0, 2.0)));

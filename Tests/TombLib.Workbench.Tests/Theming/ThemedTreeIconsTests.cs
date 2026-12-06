@@ -28,7 +28,7 @@ public class ThemedTreeIconsTests
                 GC.WaitForPendingFinalizers();
             }
 
-            Assert.IsFalse(tree.IsAlive, "The static ThemeChanged event does not hold the tree.");
+            Assert.IsFalse(tree.IsAlive, "The static ThemeDefinitionChanged event does not hold the tree.");
         });
 
     [TestMethod]

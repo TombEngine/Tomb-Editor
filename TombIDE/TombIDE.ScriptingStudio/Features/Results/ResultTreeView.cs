@@ -1,4 +1,4 @@
-using DarkUI.WPF;
+using DarkUI.WPF.CustomControls;
 using Nickelony.Toolkit.TreeList.Wpf;
 using System.Windows;
 using System.Windows.Controls;
@@ -20,7 +20,7 @@ namespace TombIDE.ScriptingStudio.Features.Results;
 internal sealed class ResultTreeView : Grid
 {
 	private readonly ResultTreeModel _model;
-	private readonly TextBox? _filter;
+	private readonly SearchBox? _filter;
 	private readonly DebouncedFilter? _debouncedFilter;
 
 	/// <summary>
@@ -29,9 +29,10 @@ internal sealed class ResultTreeView : Grid
 	/// <param name="model">The model of the tree.</param>
 	/// <param name="toolbar">The toolbar above the tree, or <see langword="null"/>.</param>
 	/// <param name="hasFilter">Whether the pane has a filter box.</param>
-	/// <param name="filterTip">The tooltip of the filter box.</param>
+	/// <param name="filterTip">The tooltip and the watermark of the filter box.</param>
+	/// <param name="clearTip">The tooltip of the clear button of the filter box.</param>
 	/// <param name="activatesOnClick">Whether a click on a row activates it.</param>
-	public ResultTreeView(ResultTreeModel model, UIElement? toolbar, bool hasFilter, string? filterTip, bool activatesOnClick)
+	public ResultTreeView(ResultTreeModel model, UIElement? toolbar, bool hasFilter, string? filterTip, string? clearTip, bool activatesOnClick)
 	{
 		_model = model;
 		ActivatesOnClick = activatesOnClick;
@@ -48,8 +49,7 @@ internal sealed class ResultTreeView : Grid
 
 		if (hasFilter)
 		{
-			_filter = new TextBox { Margin = new Thickness(4, 2, 4, 4), ToolTip = filterTip };
-			WatermarkService.SetWatermark(_filter, filterTip ?? string.Empty);
+			_filter = new SearchBox { Margin = new Thickness(4, 2, 4, 4), ToolTip = filterTip, Watermark = filterTip ?? string.Empty, ClearButtonToolTip = clearTip };
 			_debouncedFilter = new DebouncedFilter(ApplyFilter);
 			_filter.TextChanged += HandleFilterChanged;
 

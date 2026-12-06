@@ -49,7 +49,7 @@ public class SearchBox : TextBox
 
     /// <summary>Identifies the <see cref="StatusText"/> dependency property.</summary>
     public static readonly DependencyProperty StatusTextProperty = DependencyProperty.Register(
-        nameof(StatusText), typeof(string), typeof(SearchBox), new PropertyMetadata(null));
+        nameof(StatusText), typeof(string), typeof(SearchBox), new PropertyMetadata(null, OnStatusTextChanged));
 
     /// <summary>Identifies the <see cref="IsSearchIconVisible"/> dependency property.</summary>
     public static readonly DependencyProperty IsSearchIconVisibleProperty = DependencyProperty.Register(
@@ -125,7 +125,10 @@ public class SearchBox : TextBox
         set => SetValue(InlineContentProperty, value);
     }
 
-    /// <summary>Gets or sets the muted text at the right, such as "3 of 10".</summary>
+    /// <summary>
+    /// Gets or sets the muted text at the right, such as "3 of 10". It is also the <see cref="AutomationProperties.ItemStatusProperty"/> of the box, so a screen reader hears it
+    /// (the text box peer has no element for the label).
+    /// </summary>
     public string? StatusText
     {
         get => (string?)GetValue(StatusTextProperty);
@@ -170,6 +173,14 @@ public class SearchBox : TextBox
     /// <inheritdoc/>
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        // A key of an inline control (a toggle of a find box) bubbles through the box: Enter and Escape on it are its own, and the text stays as it is.
+        if (!ReferenceEquals(e.OriginalSource, this))
+        {
+            base.OnKeyDown(e);
+
+            return;
+        }
+
         if (e.Key == Key.Enter && SubmitCommand is { } command && command.CanExecute(Text))
         {
             command.Execute(Text);
@@ -191,6 +202,9 @@ public class SearchBox : TextBox
 
     private static void OnClearButtonToolTipChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
         => ((SearchBox)sender).UpdateClearButtonName();
+
+    private static void OnStatusTextChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+        => sender.SetCurrentValue(AutomationProperties.ItemStatusProperty, e.NewValue as string ?? string.Empty);
 
     private void UpdateClearButtonName()
     {

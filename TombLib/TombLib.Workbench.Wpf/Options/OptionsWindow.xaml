@@ -23,12 +23,8 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-        <!--  The page list highlights its selection in grey, as the options window of Tomb Editor does  -->
-        <SolidColorBrush x:Key="Brush_Selection" Color="{DynamicResource Color_Selection_LostFocus}" />
-
         <!--  The row of a setting: the marker of a changed value, the control, the description, the default and the reset button  -->
-        <Style x:Key="DimText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="Opacity" Value="0.65" />
+        <Style x:Key="DimText" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
@@ -200,37 +196,35 @@
     <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
 
         <!--  Buttons  -->
-        <Grid Margin="0,6,0,0" DockPanel.Dock="Bottom">
+        <controls:DialogFooter DockPanel.Dock="Bottom">
+            <controls:DialogFooter.LeadingContent>
+                <DockPanel LastChildFill="True">
+                    <Button
+                        MinWidth="110"
+                        Padding="12,0"
+                        Command="{Binding ResetPageCommand}"
+                        Content="{Binding Labels.ResetPage}"
+                        DockPanel.Dock="Left" />
+                    <TextBlock
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource Brush_Text_Error}"
+                        Text="{Binding Status}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip="{Binding Status}" />
+                </DockPanel>
+            </controls:DialogFooter.LeadingContent>
+
+            <Button Command="{Binding ApplyCommand}" Content="{Binding Labels.Apply}" />
             <Button
-                MinWidth="110"
-                Padding="12,0"
-                HorizontalAlignment="Left"
-                Command="{Binding ResetPageCommand}"
-                Content="{Binding Labels.ResetPage}" />
-            <TextBlock
-                Margin="150,0,260,0"
-                VerticalAlignment="Center"
-                Foreground="{DynamicResource Brush_Text_Error}"
-                Text="{Binding Status}"
-                TextTrimming="CharacterEllipsis"
-                ToolTip="{Binding Status}" />
-            <controls:SpacedStack
-                HorizontalAlignment="Right"
-                Orientation="Horizontal"
-                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
-                <Button Width="80" Command="{Binding ApplyCommand}" Content="{Binding Labels.Apply}" />
-                <Button
-                    Width="80"
-                    Command="{Binding OkCommand}"
-                    Content="{Binding Labels.Ok}"
-                    IsDefault="True" />
-                <Button
-                    Width="80"
-                    Command="{Binding CancelCommand}"
-                    Content="{Binding Labels.Cancel}"
-                    IsCancel="True" />
-            </controls:SpacedStack>
-        </Grid>
+                Command="{Binding OkCommand}"
+                Content="{Binding Labels.Ok}"
+                IsDefault="True" />
+            <Button
+                Command="{Binding CancelCommand}"
+                Content="{Binding Labels.Cancel}"
+                IsCancel="True" />
+        </controls:DialogFooter>
 
         <!--  The search box and the scope  -->
         <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
@@ -250,21 +244,21 @@
                     Content="{Binding Labels.ProjectScope}"
                     IsChecked="{Binding IsProjectScope, Mode=TwoWay}" />
             </StackPanel>
-            <TextBox
+            <controls:SearchBox
                 x:Name="SearchBox"
                 AutomationProperties.Name="{Binding Labels.SearchHint}"
+                ClearButtonToolTip="{Binding Labels.ClearSearch}"
+                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                 ToolTip="{Binding Labels.SearchHint}"
-                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                Watermark="{Binding Labels.SearchHint}" />
         </DockPanel>
 
         <!--  The pages  -->
         <Grid>
-            <TextBlock
+            <controls:EmptyState
                 Margin="20"
-                HorizontalAlignment="Center"
                 VerticalAlignment="Top"
-                Style="{StaticResource DimText}"
-                Text="{Binding Labels.NoResults}"
+                Message="{Binding Labels.NoResults}"
                 Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
 
             <TabControl

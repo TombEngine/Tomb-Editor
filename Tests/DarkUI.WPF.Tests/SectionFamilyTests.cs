@@ -185,7 +185,8 @@ public class SectionFamilyTests
             var chevron = ElementKit.FindRequiredPart<Path>(toggle, "Chevron");
 
             Assert.AreEqual(0.0, ((RotateTransform)chevron.RenderTransform).Angle, "closed");
-            Assert.AreEqual(Brush("Brush_Text_Muted"), ElementKit.ColorOf(chevron.Stroke));
+            Assert.AreEqual(Brush("Brush_Text"), ElementKit.ColorOf(chevron.Stroke), "The chevron strokes the foreground of the header, so it follows the row that holds the header.");
+            Assert.AreEqual(0.7, chevron.Opacity, 0.0001);
 
             toggle.IsChecked = true;
             ElementKit.Settle();
@@ -204,7 +205,9 @@ public class SectionFamilyTests
             DarkUiTestHost.WithTheme(theme, () =>
             {
                 ToggleButton toggle = Header();
-                Color chevron = ElementKit.ColorOf(ElementKit.FindRequiredPart<Path>(toggle, "Chevron").Stroke);
+                var path = ElementKit.FindRequiredPart<Path>(toggle, "Chevron");
+                Color stroke = ElementKit.ColorOf(path.Stroke);
+                Color chevron = Over(Color.FromArgb((byte)Math.Round(255.0 * path.Opacity), stroke.R, stroke.G, stroke.B), Brush("Brush_Surface_Header"));
                 double ratio = WcagContrast.Ratio(chevron, Brush("Brush_Surface_Header"));
 
                 if (ratio < 3.0)
@@ -215,6 +218,24 @@ public class SectionFamilyTests
         Assert.AreEqual(0, low.Count, "A glyph needs 3:1 over its ground: " + string.Join(", ", low));
     }
 
+    [TestMethod]
+    public void TheChevronOfAGroupHeader_FollowsTheForegroundOfTheRowThatHoldsIt_OnEveryTheme()
+    {
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                // A header in a selected list row takes the foreground of the row (the result lists bind it), and the chevron goes with it.
+                ToggleButton toggle = Header();
+                var path = ElementKit.FindRequiredPart<Path>(toggle, "Chevron");
+
+                toggle.Foreground = new SolidColorBrush(Colors.HotPink);
+                ElementKit.Settle();
+
+                Assert.AreEqual(Colors.HotPink, ElementKit.ColorOf(path.Stroke), theme + " the chevron takes the foreground of the header");
+            });
+        }
+    }
     [TestMethod]
     public void TheGroupHeaderToggle_TakesTheListHoverAndTheFocusColourAsItsKeyboardFocusOutline()
     {

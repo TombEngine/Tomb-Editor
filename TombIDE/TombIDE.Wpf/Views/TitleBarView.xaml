@@ -4,7 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:conv="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
 	xmlns:switcher="clr-namespace:TombIDE.Presentation.Shell.Switcher;assembly=TombIDE.Presentation"
@@ -134,22 +134,13 @@
 									<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
 								</Image.Margin>
 							</Image>
-							<Border
+							<darkUI:Badge
 								Height="16"
-								VerticalAlignment="Center"
-								BorderBrush="{DynamicResource Brush_Border}"
-								BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
-								CornerRadius="3"
-								Visibility="{Binding IsActive, Converter={StaticResource VisibleIfTrue}}">
-								<Border.Margin>
-									<Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
-								</Border.Margin>
-								<TextBlock
-									Margin="5,0"
-									VerticalAlignment="Center"
-									FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
-									Text="{loc:Localize ~TombIDE.Shell.Switcher.Active}" />
-							</Border>
+								Margin="{StaticResource Metric_MediumThickness_Left}"
+								Content="{loc:Localize ~TombIDE.Shell.Switcher.Active}"
+								FontSize="{StaticResource Metric_SmallFontSize}"
+								Style="{StaticResource ChipBadge}"
+								Visibility="{Binding IsActive, Converter={StaticResource VisibleIfTrue}}" />
 						</StackPanel>
 						<TextBlock
 							FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"

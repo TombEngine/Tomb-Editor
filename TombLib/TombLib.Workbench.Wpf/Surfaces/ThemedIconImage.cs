@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using TombLib.Icons;
 
 namespace TombLib.Workbench.Wpf.Surfaces;
@@ -10,7 +11,7 @@ namespace TombLib.Workbench.Wpf.Surfaces;
 /// An icon of <c>TombLib.Icons</c> that reloads itself when the theme changes, because light palettes need the glyph colours inverted.
 /// </summary>
 /// <remarks>
-/// The icon follows <see cref="ThemeManager.ThemeChanged"/> only while it is in a window, so a closed menu does not stay alive through
+/// The icon follows <see cref="ThemeManager.ThemeDefinitionChanged"/> only while it is in a window, so a closed menu does not stay alive through
 /// the static event. It takes the <c>SmallImageIcon</c> style of DarkUI, which bounds the icon to 16 by 16 units and reads the icon opacity of the palette.
 /// </remarks>
 internal sealed class ThemedIconImage : Image
@@ -36,16 +37,16 @@ internal sealed class ThemedIconImage : Image
 
     private void HandleLoaded(object sender, RoutedEventArgs e)
     {
-        ThemeManager.ThemeChanged -= HandleThemeChanged;
-        ThemeManager.ThemeChanged += HandleThemeChanged;
+        ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
+        ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
 
         // The theme may have changed while the icon was not in a window.
         Source = IconSources.Load(_id);
     }
 
     private void HandleUnloaded(object sender, RoutedEventArgs e)
-        => ThemeManager.ThemeChanged -= HandleThemeChanged;
+        => ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
 
-    private void HandleThemeChanged(Theme theme)
+    private void HandleThemeChanged(ThemeDefinition theme)
         => Source = IconSources.Load(_id);
 }

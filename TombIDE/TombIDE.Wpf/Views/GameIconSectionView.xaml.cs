@@ -18,7 +18,7 @@ public partial class GameIconSectionView : UserControl
 		InitializeComponent();
 
 		// The surface that the icon is shown on starts on the theme of the application; the section keeps the choice of the user when the page is shown again.
-		DataContextChanged += (_, e) => (e.NewValue as LauncherIconSectionViewModel)?.StartOnTheme(Defaults.CurrentTheme is Theme.Light);
+		DataContextChanged += (_, e) => (e.NewValue as LauncherIconSectionViewModel)?.StartOnTheme(!ThemeManager.Current.IsDark);
 	}
 
 	private static string? GetDroppedFile(DragEventArgs e)

@@ -26,6 +26,7 @@
 	<!--  A label of the form (the 148 px column): normal text, centred on the first line of its value.  -->
 	<Style
 		x:Key="FormLabel"
+		BasedOn="{StaticResource {x:Type TextBlock}}"
 		TargetType="{x:Type TextBlock}">
 		<Setter Property="Height" Value="24" />
 		<Setter Property="VerticalAlignment" Value="Top" />
@@ -36,6 +37,7 @@
 	<!--  A value of the form: plain text for what is read only, centred on the line of a 24 px box.  -->
 	<Style
 		x:Key="FormValue"
+		BasedOn="{StaticResource {x:Type TextBlock}}"
 		TargetType="{x:Type TextBlock}">
 		<Setter Property="LineHeight" Value="24" />
 		<Setter Property="TextWrapping" Value="Wrap" />
@@ -67,7 +69,7 @@
 				Text="{Binding SummaryText}"
 				TextWrapping="Wrap">
 				<TextBlock.Style>
-					<Style TargetType="{x:Type TextBlock}">
+					<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 						<Style.Triggers>
 							<DataTrigger Binding="{Binding SummaryIsError}" Value="True">
 								<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Error}" />
@@ -157,7 +159,7 @@
 					Text="{Binding Tagline}"
 					TextTrimming="CharacterEllipsis">
 					<TextBlock.Style>
-						<Style TargetType="{x:Type TextBlock}">
+						<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 							<Style.Triggers>
 								<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
@@ -198,6 +200,7 @@
 
 	<Style
 		x:Key="SettingsTitle"
+		BasedOn="{StaticResource {x:Type TextBlock}}"
 		TargetType="{x:Type TextBlock}">
 		<Setter Property="FontSize" Value="{x:Static darkUI:Defaults.LargeFontSize}" />
 		<Setter Property="FontWeight" Value="SemiBold" />
@@ -205,9 +208,9 @@
 
 	<Style
 		x:Key="SettingsDescription"
+		BasedOn="{StaticResource MutedText}"
 		TargetType="{x:Type TextBlock}">
 		<Setter Property="Margin" Value="0,4,0,0" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 		<Setter Property="TextWrapping" Value="Wrap" />
 	</Style>
 
@@ -276,7 +279,7 @@
 			Text="{Binding MusicStatus}"
 			TextWrapping="Wrap">
 			<TextBlock.Style>
-				<Style TargetType="{x:Type TextBlock}">
+				<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 					<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding MusicStatusIsError}" Value="True">

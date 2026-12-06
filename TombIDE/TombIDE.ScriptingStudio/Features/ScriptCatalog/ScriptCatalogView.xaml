@@ -4,6 +4,9 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:darkExt="clr-namespace:DarkUI.WPF.Extensions;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
 	<!--
@@ -36,57 +39,48 @@
 				<ColumnDefinition Width="Auto" />
 			</Grid.ColumnDefinitions>
 
-			<Grid Grid.Column="0">
-				<TextBox x:Name="Search" workbench:PaneFocus.IsTarget="True" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SearchLabel}">
-					<TextBox.InputBindings>
-						<KeyBinding Key="Down" Command="{Binding SelectNextRowCommand}" />
-						<KeyBinding Key="Up" Command="{Binding SelectPreviousRowCommand}" />
-						<KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
-						<KeyBinding Key="Return" Command="{Binding OpenDescriptionCommand}" />
-					</TextBox.InputBindings>
-				</TextBox>
+			<!-- The Escape key goes to the view model, which clears the search at once instead of after the pause of the typing. -->
+			<darkUI:SearchBox
+				Grid.Column="0"
+				x:Name="Search"
+				workbench:PaneFocus.IsTarget="True"
+				ClearsOnEscape="False"
+				Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+				Watermark="{Binding SearchLabel}"
+				ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
+				AutomationProperties.Name="{Binding SearchLabel}">
+				<darkUI:SearchBox.InputBindings>
+					<KeyBinding Key="Down" Command="{Binding SelectNextRowCommand}" />
+					<KeyBinding Key="Up" Command="{Binding SelectPreviousRowCommand}" />
+					<KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
+					<KeyBinding Key="Return" Command="{Binding OpenDescriptionCommand}" />
+				</darkUI:SearchBox.InputBindings>
+			</darkUI:SearchBox>
 
-				<TextBlock
-					Text="{Binding SearchLabel}"
-					Margin="6,0,0,0"
-					VerticalAlignment="Center"
-					Opacity="0.55"
-					IsHitTestVisible="False">
-					<TextBlock.Style>
-						<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-							<Setter Property="Visibility" Value="Collapsed" />
-							<Style.Triggers>
-								<DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
-									<Setter Property="Visibility" Value="Visible" />
-								</DataTrigger>
-							</Style.Triggers>
-						</Style>
-					</TextBlock.Style>
-				</TextBlock>
-			</Grid>
-
-			<!-- Segoe MDL2 Assets glyphs: the document and the table. -->
+			<!-- The tool bar buttons: the description of the row (a toggle) and the table, as flat buttons with the icons of the studio. -->
 			<ToggleButton
 				Grid.Column="1"
 				x:Name="DescriptionToggle"
+				Style="{DynamicResource ToggleButtonFlat}"
 				Margin="4,0,0,0"
-				Padding="6,2"
+				Padding="3"
 				IsChecked="{Binding IsDescriptionOpen, Mode=TwoWay}"
 				IsEnabled="{Binding CanShowDescription}"
 				ToolTip="{Binding DescriptionTip}"
 				AutomationProperties.Name="{Binding DescriptionTip}">
-				<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" />
+				<icons:SvgIconImage Icon="Misc/document_16xLG" />
 			</ToggleButton>
 
 			<Button
 				Grid.Column="2"
 				x:Name="TableButton"
+				Style="{DynamicResource ButtonFlat}"
 				Margin="4,0,0,0"
-				Padding="6,2"
+				Padding="3"
 				Command="{Binding OpenAsTableCommand}"
 				ToolTip="{Binding OpenAsTableTip}"
 				AutomationProperties.Name="{Binding OpenAsTableTip}">
-				<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE80A;" />
+				<icons:SvgIconImage Icon="General/Multiline-text" />
 			</Button>
 		</Grid>
 
@@ -123,9 +117,9 @@
 		</DataGrid>
 
 		<!-- An empty result says so and lists the other categories that have matches; the search never switches the category by itself. -->
-		<StackPanel Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8">
-			<StackPanel.Style>
-				<Style TargetType="StackPanel">
+		<darkUI:EmptyState Grid.Row="2" Message="{Binding NoMatchText}">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding HasNoMatch}" Value="True">
@@ -133,11 +127,9 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</StackPanel.Style>
+			</darkUI:EmptyState.Style>
 
-			<TextBlock Text="{Binding NoMatchText}" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.8" />
-
-			<ItemsControl ItemsSource="{Binding OtherMatches}" HorizontalAlignment="Center" Margin="0,4,0,0">
+			<ItemsControl ItemsSource="{Binding OtherMatches}" HorizontalAlignment="Center">
 				<ItemsControl.ItemTemplate>
 					<DataTemplate>
 						<Button
@@ -149,17 +141,11 @@
 					</DataTemplate>
 				</ItemsControl.ItemTemplate>
 			</ItemsControl>
-		</StackPanel>
+		</darkUI:EmptyState>
 
-		<TextBlock
-			Grid.Row="2"
-			Text="{Binding EmptyText}"
-			HorizontalAlignment="Center"
-			VerticalAlignment="Center"
-			Opacity="0.7"
-			IsHitTestVisible="False">
-			<TextBlock.Style>
-				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+		<darkUI:EmptyState Grid.Row="2" Message="{Binding EmptyText}" IsHitTestVisible="False">
+			<darkUI:EmptyState.Style>
+				<Style TargetType="darkUI:EmptyState" BasedOn="{StaticResource {x:Type darkUI:EmptyState}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding HasNoCatalog}" Value="True">
@@ -167,12 +153,12 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</TextBlock.Style>
-		</TextBlock>
+			</darkUI:EmptyState.Style>
+		</darkUI:EmptyState>
 
-		<DockPanel Grid.Row="3" Margin="6,2" LastChildFill="True">
-			<TextBlock DockPanel.Dock="Left" Text="{Binding Footer}" Opacity="0.8" Margin="0,0,12,0" />
-			<TextBlock Text="{Binding HintText}" Opacity="0.8" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding HintText}" />
+		<DockPanel Grid.Row="3" Margin="4,2" LastChildFill="True">
+			<TextBlock DockPanel.Dock="Left" Style="{StaticResource MutedText}" Text="{Binding Footer}" Margin="0,0,12,0" />
+			<TextBlock Style="{StaticResource MutedText}" Text="{Binding HintText}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding HintText}" />
 		</DockPanel>
 	</Grid>
 </UserControl>

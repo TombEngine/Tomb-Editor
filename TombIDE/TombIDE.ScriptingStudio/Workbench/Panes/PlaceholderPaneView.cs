@@ -1,4 +1,4 @@
-using System.Windows;
+using DarkUI.WPF.CustomControls;
 using System.Windows.Controls;
 
 namespace TombIDE.ScriptingStudio.Workbench.Panes;
@@ -17,15 +17,6 @@ internal sealed class PlaceholderPaneView : UserControl
 		// The panes inherit the text colour of the dock, but the control must name it: a UserControl has no colour of its own.
 		SetResourceReference(ForegroundProperty, "Brush_Text");
 
-		Content = new TextBlock
-		{
-			Text = message,
-			HorizontalAlignment = HorizontalAlignment.Center,
-			VerticalAlignment = VerticalAlignment.Center,
-			TextWrapping = TextWrapping.Wrap,
-			TextAlignment = TextAlignment.Center,
-			Margin = new Thickness(12.0),
-			Opacity = 0.8
-		};
+		Content = new EmptyState { Message = message };
 	}
 }
