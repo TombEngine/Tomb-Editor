@@ -83,29 +83,38 @@ public class ThemeTokensTests
         {
             int calls = 0;
             var element = new Border();
+            var window = NewWindow(element);
 
-            using IDisposable subscription = ThemeTokens.WhenChanged(element, () => calls++);
+            try
+            {
+                using IDisposable subscription = ThemeTokens.WhenChanged(element, () => calls++);
 
-            ThemeManager.Reapply();
-            Assert.AreEqual(0, calls, "not loaded yet");
+                ThemeManager.Reapply();
+                Assert.AreEqual(0, calls, "not loaded yet");
 
-            element.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-            Assert.AreEqual(1, calls, "the load");
+                window.Show();
+                Flush();
+                Assert.AreEqual(1, calls, "the load");
 
-            ThemeManager.Reapply();
-            Assert.AreEqual(2, calls, "a change while loaded");
+                ThemeManager.Reapply();
+                Assert.AreEqual(2, calls, "a change while loaded");
 
-            element.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-            ThemeManager.Reapply();
-            Assert.AreEqual(4, calls, "a second load is one subscription, not two");
+                window.Content = null;
+                Flush();
+                ThemeManager.Reapply();
+                Assert.AreEqual(2, calls, "unloaded");
 
-            element.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            ThemeManager.Reapply();
-            Assert.AreEqual(4, calls, "unloaded");
+                window.Content = element;
+                Flush();
+                Assert.AreEqual(3, calls, "loaded again");
 
-            element.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-            ThemeManager.Reapply();
-            Assert.AreEqual(6, calls, "loaded again");
+                ThemeManager.Reapply();
+                Assert.AreEqual(4, calls, "a second load is one subscription, not two");
+            }
+            finally
+            {
+                window.Close();
+            }
         });
     }
 
@@ -116,27 +125,36 @@ public class ThemeTokensTests
         {
             var order = new List<string>();
             var element = new Border();
+            var window = NewWindow(element);
             Action<ThemeDefinition> later = _ => order.Add("subscriber");
 
             using IDisposable subscription = ThemeTokens.WhenChanged(element, () => order.Add("action"), deferred: true);
 
-            element.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-            CollectionAssert.AreEqual(new[] { "action" }, order, "the load is at once");
-
-            order.Clear();
-            ThemeManager.ThemeDefinitionChanged += later;
-
             try
             {
-                ThemeManager.Reapply();
-                CollectionAssert.AreEqual(new[] { "subscriber" }, order, "the change waits for the dispatcher");
-
+                window.Show();
                 Flush();
-                CollectionAssert.AreEqual(new[] { "subscriber", "action" }, order);
+                CollectionAssert.AreEqual(new[] { "action" }, order, "the load is at once");
+
+                order.Clear();
+                ThemeManager.ThemeDefinitionChanged += later;
+
+                try
+                {
+                    ThemeManager.Reapply();
+                    CollectionAssert.AreEqual(new[] { "subscriber" }, order, "the change waits for the dispatcher");
+
+                    Flush();
+                    CollectionAssert.AreEqual(new[] { "subscriber", "action" }, order);
+                }
+                finally
+                {
+                    ThemeManager.ThemeDefinitionChanged -= later;
+                }
             }
             finally
             {
-                ThemeManager.ThemeDefinitionChanged -= later;
+                window.Close();
             }
         });
     }
@@ -148,16 +166,29 @@ public class ThemeTokensTests
         {
             int calls = 0;
             var element = new Border();
+            var window = NewWindow(element);
             IDisposable subscription = ThemeTokens.WhenChanged(element, () => calls++);
 
-            element.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-            subscription.Dispose();
-            subscription.Dispose();
-            ThemeManager.Reapply();
-            element.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-            ThemeManager.Reapply();
+            try
+            {
+                window.Show();
+                Flush();
+                subscription.Dispose();
+                subscription.Dispose();
+                ThemeManager.Reapply();
 
-            Assert.AreEqual(1, calls);
+                window.Content = null;
+                Flush();
+                window.Content = element;
+                Flush();
+                ThemeManager.Reapply();
+
+                Assert.AreEqual(1, calls);
+            }
+            finally
+            {
+                window.Close();
+            }
         });
     }
 
@@ -168,7 +199,7 @@ public class ThemeTokensTests
         {
             int calls = 0;
             var element = new Border();
-            var window = new Window { Width = 50, Height = 50, Left = -30000, Top = -30000, ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Content = element };
+            var window = NewWindow(element);
 
             try
             {
@@ -196,30 +227,66 @@ public class ThemeTokensTests
     {
         DarkUiTestHost.Run(() =>
         {
-            WeakReference reference = LoadAndUnload();
+            WeakReference reference = LoadAndUnload(closeBeforeTheLoadRuns: false);
 
-            for (int i = 0; i < 3 && reference.IsAlive; i++)
-            {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                Flush();
-            }
+            AssertCollected(reference, "the theme event keeps the element alive");
+        });
+    }
 
-            Assert.IsFalse(reference.IsAlive, "the theme event keeps the element alive");
+    [TestMethod]
+    public void AnElementThatLeftTheTreeBeforeItsLoadedEventRan_IsNotKeptAliveByTheThemeEvent()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            WeakReference reference = LoadAndUnload(closeBeforeTheLoadRuns: true);
+
+            AssertCollected(reference, "the element subscribed after it had left the tree");
         });
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference LoadAndUnload()
+    private static WeakReference LoadAndUnload(bool closeBeforeTheLoadRuns)
     {
         var element = new Border();
+        var window = NewWindow(element);
 
         _ = ThemeTokens.WhenChanged(element, element.InvalidateVisual);
-        element.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-        element.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+        window.Show();
+
+        // The Loaded event of a shown window is raised later, at its own priority; closing first makes it arrive for an element that left the tree.
+        if (!closeBeforeTheLoadRuns)
+            Flush();
+
+        window.Close();
+        Flush();
 
         return new WeakReference(element);
     }
+
+    private static void AssertCollected(WeakReference reference, string message)
+    {
+        for (int i = 0; i < 3 && reference.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Flush();
+        }
+
+        Assert.IsFalse(reference.IsAlive, message);
+    }
+
+    private static Window NewWindow(FrameworkElement content)
+        => new()
+        {
+            Width = 50,
+            Height = 50,
+            Left = -30000,
+            Top = -30000,
+            ShowActivated = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Content = content
+        };
 
     private static void Flush()
         => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
