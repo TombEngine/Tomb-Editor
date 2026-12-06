@@ -48,6 +48,37 @@ public class HostedThemeRootsTests
     }
 
     [TestMethod]
+    public void ARegisteredRootGetsTheTextRenderingOfTheTheme_AndTheDefaultsBackOnASwitch()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var root = new Border { Child = new TextBlock { Text = "hosted" } };
+
+            try
+            {
+                ThemeManager.Apply(Theme.WinRoomEdit);
+                HostedThemeRoots.Register(root);
+
+                Assert.AreEqual(TextRenderingMode.Aliased, TextOptions.GetTextRenderingMode(root));
+                Assert.AreEqual(TextFormattingMode.Display, TextOptions.GetTextFormattingMode(root));
+                Assert.AreEqual(new FontFamily("Tahoma"), TextElement.GetFontFamily(root));
+
+                ThemeManager.Apply(Theme.Dark);
+                WpfTestHost.Flush();
+
+                Assert.AreEqual(TextRenderingMode.Auto, TextOptions.GetTextRenderingMode(root));
+                Assert.AreEqual(TextFormattingMode.Ideal, TextOptions.GetTextFormattingMode(root));
+                Assert.AreEqual(SystemFonts.MessageFontFamily, TextElement.GetFontFamily(root));
+            }
+            finally
+            {
+                HostedThemeRoots.Unregister(root);
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
     public void RefreshAllReachesAColourThatIsWrittenIntoTheApplicationResources()
     {
         WpfTestHost.Run(() =>

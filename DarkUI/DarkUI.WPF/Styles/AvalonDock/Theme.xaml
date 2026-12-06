@@ -701,7 +701,7 @@
             BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="0,0,0,6"
             TextElement.Foreground="{DynamicResource Brush_Text}"
-            TextOptions.TextFormattingMode="Display">
+            TextOptions.TextFormattingMode="{DynamicResource Text_FormattingMode}">
             <TextBlock
                 Foreground="{Binding Path=(TextElement.Foreground), ElementName=Bd}"
                 Text="{Binding Model.Title, RelativeSource={RelativeSource TemplatedParent}}"

@@ -176,6 +176,32 @@ public class TextRenderingTests
         => AssertSetsTheModes(DockStyle(type), type);
 
     [TestMethod]
+    public void TheAutoHideTab_FollowsTheFormattingModeOfTheTheme()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            try
+            {
+                var dock = new ResourceDictionary { Source = new Uri("pack://application:,,,/DarkUI.WPF;component/Styles/AvalonDock/Theme.xaml") };
+                var template = (ControlTemplate)dock["AvalonDockThemeVs2013AnchorTemplate"];
+
+                foreach (var (theme, formatting) in new[] { (Theme.WinRoomEdit, TextFormattingMode.Display), (Theme.Dark, TextFormattingMode.Ideal), (Theme.WinRoomEdit, TextFormattingMode.Display) })
+                {
+                    ThemeManager.Apply(theme);
+
+                    var tab = (Border)template.LoadContent();
+
+                    Assert.AreEqual(formatting, TextOptions.GetTextFormattingMode(tab), theme.ToString());
+                }
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
     public void TheAutoHidePaneStyle_SetsTheModesFromTheTheme_BecauseThePaneIsTheRootOfItsWindow()
     {
         // The pane is hosted in a window of its own: the setters belong to the style of the pane, not to the auto-hide control.

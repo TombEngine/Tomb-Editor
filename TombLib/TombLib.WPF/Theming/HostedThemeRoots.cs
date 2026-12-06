@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Documents;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace TombLib.WPF.Theming;
@@ -22,13 +23,17 @@ namespace TombLib.WPF.Theming;
 /// </para>
 /// <para>
 /// The root also gets the text colour of the palette as its inherited foreground, because no window above it supplies one: an element that
-/// takes its colour from its parent would otherwise be black on a dark palette.
+/// takes its colour from its parent would otherwise be black on a dark palette. It gets the text rendering of the theme the same way (the rendering
+/// mode, the formatting mode and the font family), because WPF applies a mode only on a root whose own style or template sets it.
 /// </para>
 /// <para>Call every member on the UI thread.</para>
 /// </remarks>
 public static class HostedThemeRoots
 {
     private const string TextBrushKey = "Brush_Text";
+    private const string FontFamilyKey = "Text_FontFamily";
+    private const string FormattingModeKey = "Text_FormattingMode";
+    private const string RenderingModeKey = "Text_RenderingMode";
     private const string MarkerKey = "HostedThemeRoots.Marker";
 
     private static readonly List<WeakReference<FrameworkElement>> s_roots = [];
@@ -49,6 +54,9 @@ public static class HostedThemeRoots
             s_roots.Add(new WeakReference<FrameworkElement>(root));
 
         root.SetResourceReference(TextElement.ForegroundProperty, TextBrushKey);
+        root.SetResourceReference(TextOptions.TextRenderingModeProperty, RenderingModeKey);
+        root.SetResourceReference(TextOptions.TextFormattingModeProperty, FormattingModeKey);
+        root.SetResourceReference(TextElement.FontFamilyProperty, FontFamilyKey);
 
         if (s_isSubscribed)
             return;
@@ -74,6 +82,9 @@ public static class HostedThemeRoots
         }
 
         root.ClearValue(TextElement.ForegroundProperty);
+        root.ClearValue(TextOptions.TextRenderingModeProperty);
+        root.ClearValue(TextOptions.TextFormattingModeProperty);
+        root.ClearValue(TextElement.FontFamilyProperty);
     }
 
     /// <summary>
