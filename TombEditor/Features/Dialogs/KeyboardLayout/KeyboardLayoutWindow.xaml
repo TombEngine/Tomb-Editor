@@ -91,12 +91,9 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Button
-                                    Height="20"
-                                    MinHeight="0"
-                                    Padding="0"
-                                    VerticalAlignment="Center"
                                     Command="{Binding DataContext.StartListeningCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                     CommandParameter="{Binding}"
+                                    Style="{DynamicResource DataGridCellButton}"
                                     ToolTip="{tombLib:Localize AddCommand}">
                                     <Image Width="14" Height="14" Source="{tomb:Icon General/plus_math}" />
                                 </Button>
@@ -107,12 +104,9 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Button
-                                    Height="20"
-                                    MinHeight="0"
-                                    Padding="0"
-                                    VerticalAlignment="Center"
                                     Command="{Binding DataContext.DeleteHotkeysCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                     CommandParameter="{Binding}"
+                                    Style="{DynamicResource DataGridCellButton}"
                                     ToolTip="{tombLib:Localize DeleteCommand}">
                                     <Image Width="14" Height="14" Source="{tomb:Icon General/trash}" />
                                 </Button>
