@@ -4,27 +4,26 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.FlybyTimeline.UI"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DesignHeight="80"
     d:DesignWidth="700"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     Foreground="{DynamicResource Brush_Text}"
-    SnapsToDevicePixels="{x:Static darkUI:Defaults.SnapsToDevicePixels}"
-    UseLayoutRounding="{x:Static darkUI:Defaults.UseLayoutRounding}"
+    SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+    UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}"
     mc:Ignorable="d">
 
-    <controls:SpacedGrid Margin="6,2,6,2" ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+    <controls:SpacedGrid Margin="6,2,6,2" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <controls:SpacedGrid Grid.Column="0" RowSpacing="{x:Static darkUI:Defaults.TinyThicknessWidth}">
+        <controls:SpacedGrid Grid.Column="0" RowSpacing="{StaticResource Metric_TinyThicknessWidth}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
@@ -42,7 +41,7 @@
             <controls:SpacedStack
                 Grid.Row="1"
                 Orientation="Horizontal"
-                Spacing="{x:Static darkUI:Defaults.TinyThicknessWidth}">
+                Spacing="{StaticResource Metric_TinyThicknessWidth}">
                 <ComboBox
                     x:Name="comboSequence"
                     Width="56"
@@ -51,7 +50,7 @@
                     ToolTip="{tombLib:Localize SequenceTooltip}" />
 
                 <Button
-                    Width="{x:Static darkUI:Defaults.InputControl_Height}"
+                    Width="{StaticResource Metric_InputControl_Height}"
                     Command="{Binding AddSequenceCommand}"
                     Style="{StaticResource ButtonWithIconOnly}"
                     ToolTip="{tombLib:Localize AddSequenceTooltip}">
@@ -59,7 +58,7 @@
                 </Button>
 
                 <Button
-                    Width="{x:Static darkUI:Defaults.InputControl_Height}"
+                    Width="{StaticResource Metric_InputControl_Height}"
                     Command="{Binding RemoveSequenceCommand}"
                     IsEnabled="{Binding HasSequenceSelected}"
                     Style="{StaticResource ButtonWithIconOnly}"
@@ -72,7 +71,7 @@
         <Border
             Grid.Column="1"
             BorderBrush="{DynamicResource Brush_Border}"
-            BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+            BorderThickness="{StaticResource Metric_BorderThickness}">
             <local:FlybyTimelineControl x:Name="timelineControl" />
         </Border>
 
