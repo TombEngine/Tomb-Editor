@@ -37,10 +37,8 @@
             <Setter Property="Width" Value="16" />
             <Setter Property="Height" Value="16" />
         </Style>
-        <Style x:Key="TbSep" TargetType="Border">
-            <Setter Property="Width" Value="1" />
+        <Style x:Key="TbSep" BasedOn="{StaticResource {x:Type Separator}}" TargetType="Separator">
             <Setter Property="Margin" Value="3,2" />
-            <Setter Property="Background" Value="{DynamicResource Brush_Border}" />
         </Style>
         <Style x:Key="Nud" BasedOn="{StaticResource {x:Type controls:NumericUpDown}}" TargetType="controls:NumericUpDown">
             <Setter Property="Width" Value="70" />
@@ -132,22 +130,22 @@
             <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
                 <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" IsEnabled="{Binding UndoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.UndoCtrlZ}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding RedoCommand}" IsEnabled="{Binding RedoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RedoCtrlY}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/redo}" /></Button>
-                <Border Style="{StaticResource TbSep}" />
+                <Separator Style="{StaticResource TbSep}" />
                 <Button Style="{StaticResource TbBtn}" Command="{Binding ImportMeshCommand}" IsEnabled="{Binding MeshIoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ImportMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Import}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding ExportMeshCommand}" IsEnabled="{Binding MeshIoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ExportMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Export}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding RenameCommand}" IsEnabled="{Binding MeshIoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RenameMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/edit}" /></Button>
-                <Border Style="{StaticResource TbSep}" />
+                <Separator Style="{StaticResource TbSep}" />
                 <Button Style="{StaticResource TbBtn}" Command="{Binding ResetCameraCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ResetCamera}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/target}" /></Button>
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding DrawAxis, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.DrawGridAndAxis}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/axis}" /></ToggleButton>
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Wireframe, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.DrawInWireframeMode}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Misc/wireframe}" /></ToggleButton>
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding AlphaTest, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ToggleTransparency}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/AlphaTest}" /></ToggleButton>
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Bilinear, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ToggleBilinearFilter}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/blur}" /></ToggleButton>
-                <Border Style="{StaticResource TbSep}" />
+                <Separator Style="{StaticResource TbSep}" />
                 <Button Style="{StaticResource TbBtn}" Command="{Binding FindTextureCommand}" Visibility="{Binding TreeMode, Converter={StaticResource BoolToVis}}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshBySelected}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/search-texture}" /></Button>
-                <Border Style="{StaticResource TbSep}" Visibility="{Binding TreeMode, Converter={StaticResource BoolToVis}}" />
+                <Separator Style="{StaticResource TbSep}" Visibility="{Binding TreeMode, Converter={StaticResource BoolToVis}}" />
                 <Button Style="{StaticResource TbBtn}" Command="{Binding RotateTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RotateCurrentTexture}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Rotate}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding MirrorTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.MirrorCurrentTextureShift}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Mirror}" /></Button>
-                <Border Style="{StaticResource TbSep}" />
+                <Separator Style="{StaticResource TbSep}" />
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.HideMeshIfSkinnedMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Misc/hide_mesh}" /></ToggleButton>
             </controls:SpacedStack>
         </Border>

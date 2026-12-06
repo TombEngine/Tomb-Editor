@@ -128,7 +128,7 @@
                         <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Undo}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding RedoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Redo}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/redo}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding ResetCameraCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ResetCamera}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/target}" /></Button>
-                        <Border Style="{StaticResource TbSep}" />
+                        <Separator Style="{StaticResource TbSep}" />
                         <TextBlock Style="{StaticResource TbLbl}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Anims}" />
                         <Button Style="{StaticResource TbBtn}" Command="{Binding AddAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding ImportAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.Import}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Import}" /></Button>
@@ -138,7 +138,7 @@
                         <Button Style="{StaticResource TbBtn}" Command="{Binding PasteAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.PasteAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/paste}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding ReplaceAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ReplaceAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/paste-new}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding SplitAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.SplitAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/Split_WadTool}" /></Button>
-                        <Border Style="{StaticResource TbSep}" />
+                        <Separator Style="{StaticResource TbSep}" />
                         <TextBlock Style="{StaticResource TbLbl}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Frames2}" />
                         <Button Style="{StaticResource TbBtn}" Command="{Binding AddFrameCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddFrame}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding DeleteFrameCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.DeleteFrames}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>
