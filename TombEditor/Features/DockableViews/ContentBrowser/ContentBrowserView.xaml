@@ -311,20 +311,14 @@
         <Border
             Grid.Row="1"
             Background="Transparent"
+            Cursor="Hand"
             IsHitTestVisible="True"
             Visibility="{Binding HasLoadedWads, Converter={StaticResource InverseBoolToVisConverter}}">
             <Border.InputBindings>
                 <MouseBinding Command="{Binding AddWadCommand}" MouseAction="LeftClick" />
             </Border.InputBindings>
 
-            <TextBlock
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Cursor="Hand"
-                FontSize="11"
-                Style="{StaticResource MutedText}"
-                Text="{tombLib:Localize EmptyStateMessage}"
-                TextAlignment="Center" />
+            <controls:EmptyState Message="{tombLib:Localize EmptyStateMessage}" />
         </Border>
 
         <!--  Status bar: Tile slider + Wad source + Item count  -->
@@ -348,7 +342,7 @@
                     Orientation="Horizontal">
                     <TextBlock
                         VerticalAlignment="Center"
-                        FontSize="9"
+                        FontSize="{StaticResource Metric_SmallFontSize}"
                         Style="{StaticResource MutedText}"
                         Text="{tombLib:Localize Size}" />
                     <Slider
@@ -365,7 +359,7 @@
                 <TextBlock
                     Grid.Column="1"
                     VerticalAlignment="Center"
-                    FontSize="10"
+                    FontSize="{StaticResource Metric_SmallFontSize}"
                     Style="{StaticResource MutedText}"
                     Text="{Binding SelectedItemWadInfo}"
                     TextTrimming="CharacterEllipsis" />
@@ -373,7 +367,7 @@
                 <TextBlock
                     Grid.Column="2"
                     VerticalAlignment="Center"
-                    FontSize="10"
+                    FontSize="{StaticResource Metric_SmallFontSize}"
                     Style="{StaticResource MutedText}"
                     Text="{Binding FormattedItemCount}" />
             </Grid>

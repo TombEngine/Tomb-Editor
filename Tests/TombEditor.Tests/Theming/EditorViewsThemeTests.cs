@@ -59,6 +59,9 @@ public class EditorViewsThemeTests
                     // The search field of the content browser is the DarkUI search box.
                     Assert.AreEqual(1, Descendants<SearchBox>(contentBrowser).Count(), theme + " search box");
 
+                    // The message of an empty browser is the DarkUI empty state, not a text of its own.
+                    Assert.AreEqual(1, Descendants<EmptyState>(contentBrowser).Count(), theme + " empty state");
+
                     // The textures of the node editor take the border colours of the theme, so they show on a light surface too.
                     Assert.AreEqual(TokenColor("Brush_Border"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["GripStripBrush"]).Drawing).Brush).Color, theme + " grip dots");
                     Assert.AreEqual(TokenColor("Brush_Border_Subtle"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["LockedHatchBrush"]).Drawing).Pen.Brush).Color, theme + " locked hatch");
