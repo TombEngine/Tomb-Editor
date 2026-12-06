@@ -50,7 +50,7 @@ public partial class RenderingPanel
         if (RenderingError is null)
             return;
 
-        var background = TryFindResource("Brush_Background") as Brush ?? Brushes.Black;
+        var background = TryFindResource("Brush_Surface") as Brush ?? Brushes.Black;
         var foreground = TryFindResource("Brush_Text") as Brush ?? Brushes.LightGray;
         drawingContext.DrawRectangle(background, null, new Rect(RenderSize));
         var message = new FormattedText(Localizer.Instance["TombLib.Rendering.FatalError"], CultureInfo.CurrentUICulture,

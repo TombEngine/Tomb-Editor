@@ -5,11 +5,10 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombLib.WPF.Views"
     xmlns:vm="clr-namespace:TombLib.WPF.ViewModels"
     d:DataContext="{d:DesignInstance Type=vm:LuaPropertyGridViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     Foreground="{DynamicResource Brush_Text}"
     mc:Ignorable="d">
 
@@ -158,7 +157,7 @@
                 <controls:ColorPickerButton Grid.Column="0"
                     SelectedColor="{Binding WpfColor, Mode=OneWay}"
                     Click="ColorPicker_Click"
-                    BorderThickness="{x:Static darkUI:Defaults.BorderThickness}" />
+                    BorderThickness="{StaticResource Metric_BorderThickness}" />
                 <controls:NumericUpDown Grid.Column="1" Width="56"
                     FormatString="F0" Increment="1"
                     Minimum="0" Maximum="255"
