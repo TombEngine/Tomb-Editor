@@ -90,7 +90,7 @@
             <DockPanel.Margin>
                 <Thickness Right="{x:Static darkUI:Defaults.MediumThicknessWidth}" Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
             </DockPanel.Margin>
-            <Border Margin="0,0,0,4" Padding="4,2" Background="{DynamicResource Brush_Background_Alternative}" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></Border>
+            <controls:SectionHeader Margin="0,0,0,4" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></controls:SectionHeader>
             <controls:SpacedGrid
                 DockPanel.Dock="Top"
                 ColumnSpacing="4">
@@ -169,7 +169,7 @@
 
             <!--  Editing tools: grids with star columns reproduce the anchoring of the previous form  -->
             <StackPanel DockPanel.Dock="Bottom" IsEnabled="{Binding EditingEnabled}">
-                <Border Padding="4,2" Background="{DynamicResource Brush_Background_Alternative}" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.EditingTools}" /></Border>
+                <controls:SectionHeader DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.EditingTools}" /></controls:SectionHeader>
                 <Grid Margin="0,4,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -333,7 +333,7 @@
                 </Grid>
             </StackPanel>
 
-            <Border Padding="4,2" Background="{DynamicResource Brush_Background_Alternative}" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Texturing}" /></Border>
+            <controls:SectionHeader DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Texturing}" /></controls:SectionHeader>
             <DockPanel Margin="0,4,0,0" DockPanel.Dock="Top" IsEnabled="{Binding EditingEnabled}">
                 <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
                             <Button Style="{StaticResource TbBtn}" Width="38" Click="OpenButtonMenu" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.AddTexture}">
