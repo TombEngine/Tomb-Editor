@@ -218,19 +218,10 @@
             EnumTemplate="{StaticResource EnumTemplate}" />
 
         <!-- Style for category group header text -->
-        <Style x:Key="CategoryHeaderTextStyle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Brush_Border_High}" />
+        <Style x:Key="CategoryHeaderTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="11" />
             <Setter Property="Padding" Value="6,3" />
             <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
-        <!-- Style for category group header background (DarkSectionPanel-like) -->
-        <Style x:Key="CategoryHeaderStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Low}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
 
         <!-- Style for category group box border -->
@@ -258,12 +249,9 @@
         </Grid.RowDefinitions>
 
         <!-- Empty state message -->
-        <TextBlock Grid.Row="0" Grid.RowSpan="2"
-                   Text="{Binding StatusMessage}"
-                   Foreground="{DynamicResource Brush_Border_High}"
-                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                   Margin="8"
-                   Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisConverter}}" />
+        <controls:EmptyState Grid.Row="0" Grid.RowSpan="2"
+                             Message="{Binding StatusMessage}"
+                             Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisConverter}}" />
 
         <!-- Property grid content -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -273,10 +261,10 @@
                         <Border Style="{StaticResource CategoryGroupStyle}">
                             <StackPanel>
                                 <!-- Category header (hidden for uncategorized group) -->
-                                <Border Style="{StaticResource CategoryHeaderStyle}"
-                                        Visibility="{Binding Key, Converter={StaticResource StringEmptyToVisConverter}}">
+                                <controls:SectionHeader Padding="0"
+                                                        Visibility="{Binding Key, Converter={StaticResource StringEmptyToVisConverter}}">
                                     <TextBlock Text="{Binding Key}" Style="{StaticResource CategoryHeaderTextStyle}" />
-                                </Border>
+                                </controls:SectionHeader>
 
                                 <!-- Property rows within this category -->
                                 <ItemsControl ItemsSource="{Binding}">

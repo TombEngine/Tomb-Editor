@@ -93,7 +93,7 @@
       "TombLib/TombLib.WPF/Features/Pickers/ComboPickerDialog.xaml": 1,
       "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml": 2,
       "TombLib/TombLib.WPF/Views/InputBoxWindow.xaml": 1,
-      "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml": 5,
+      "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml": 1,
       "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml": 3,
       "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml": 2,
       "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml": 9,
@@ -331,7 +331,7 @@
     "TE": 66,
     "TI": 1,
     "TIW": 63,
-    "TLW": 21,
+    "TLW": 17,
     "WB": 53,
     "WT": 35
   },
