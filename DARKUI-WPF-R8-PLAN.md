@@ -32,7 +32,8 @@ nits; all are applied in four commits (2026-12-06), see "Review 4: status of eve
 | L11 C9: `ComboBoxWheel` and the TombLib.WPF forwarder | Done | `e10977517` |
 | L12 Demo app | Done | `18e7529ff` |
 | RV-A: Opus review 4 of lane L (`DARKUI-WPF-REWORK-REVIEW-4.md`, `859782fca`) | Done, every finding applied (see "Review 4: status of every finding") | `7defad252`, `6573cf881`, `6d21433c0`, `88f1d2ab7` |
-| Lanes I, T, E, W, S, section 3 | Not started | |
+| Lane I, slices I1 to I10 (TombIDE studio, TombIDE.Wpf, TombIDE, Workbench) | Done on `Nickelony/DarkUI-rework-r8-ide`, see "Lane I status" below; I11 and I12 wait for the codemod | `05416bd09` to `6262eb02c` |
+| Lanes T, E, W, S, section 3 | Not started | |
 
 Library state after lane L: 94 tokens (was 83: 8 status, 2 badge, 1 marquee); DarkUI.WPF.Tests 320 (was 231); the pixel sheets grew from 2144 to 3518 px (every
 old cell byte-identical except the two `TabControl.Sidebar` cells that L10 names), and `primitive-sizes.json` only gained entries. The `ControlChrome` template
@@ -109,6 +110,28 @@ Owner decisions taken on the recommendation of review 4 (the owner vetoes; none 
 - **S9, Classic `Color_Text_Muted` `#303030` stays.** On the Classic surface `#989898` it is 4.58:1, and every lighter grey fails 4.5:1; if captions should look secondary on
   Classic, use the smaller size.
 - **S9, Dark badge face `#45494A` stays.** It is the origin look of the ScriptingStudio counts (origin wins in R8); revisit in R9 with the theme picker.
+
+### Lane I status: TombIDE studio and Workbench (2026-12-06, branch `Nickelony/DarkUI-rework-r8-ide`, from `28a3fb10e`)
+
+| Slice | State | Commit |
+|---|---|---|
+| I1 theme identity | Done: `EditorThemeService`, the package theme file choice of `NickelonyThemeBridge` (a new `GetPackageThemeUris(ThemeDefinition)` picks by `IsDark`; the `Theme` overload stays), `GameIconSectionView` (Classic now starts on the light icon surface) and the 7 invalidate-only subscribers read `IsDark` and `ThemeDefinitionChanged`. `HostThemeIdentity` SS 20, TIW 2, WB 11 to 0 | `05416bd09` |
+| I2 bridge off old keys | Done: 11, 6, 5, 3, 2 and 1 alias reads and the four overlay pairs (find bar checked on Light reads the highlight colour now). Coordination with the 10.9 host lane: the edit is the keys of the slice only | `76b30e280` |
+| I3 flat buttons | Done: 25 uses and `StatusBarItems.cs`; `FlatControls.xaml` stayed until I8 | `a44569aea` |
+| I4 result lists | Done: `Studio_ResultListItem` on the DarkUI row (the list sets `AlternationCount` 0), `ResultGroupHeader` on `GroupHeaderToggle` with a `Badge`; `HoverFillTests` reads overlays. The Problems `GroupItem` needed no change (it hosts the header) | `f00f1cc87` |
+| I5 search boxes | Done: Find in Files (the three toggles inline, the details switch outside), Problems, Explorer, Outline filter, String Table filter, Script Catalog (Escape and arrows stay with the view model, `ClearsOnEscape` False), Options search, TIW Level and Plugin Manager (`ListSearchBox` deleted, tests read `StatusText`, the two count automation ids are gone). New text `TombIDE.Search.Clear`, `OptionsLabels.ClearSearch` | `f0cf8f92d` |
+| I6 empty, muted, caption, D16 | Done: `EmptyState` on 9 IDE sites and the Options window; `MutedText` on the opacity greys that sit on a plain surface; `CaptionText` on the String Table count; `BasedOn` on 5 keyed TIW styles and 24 inline TIW `TextBlock` styles (their text is 11 instead of the inherited 12). Left on purpose: String Table `TextCellStyle` and `IdCellStyle` (the cells follow the editor font by inheritance, which the implicit style size would override), the muted line numbers, folder text and group parts of the result rows (they must follow the row colour on a selection), the four labels of the icon preview surface in `GameIconSectionView` (that surface decides their colour) and the chevron opacity of `SubPageHeadingView` (an image) | `07508b8d1` |
+| I7 `ControlChrome` templates, chips | Done: `CommandCenterBox`, the 4 TIW shell templates and the Game page jump bar item are `ControlChrome` with overlay tokens (the tile press reads `Brush_Button_Overlay_Checked`, because `Brush_Overlay_Checked` is opaque black on Classic); 4 chips are `ChipBadge`; the shape chip scrim keeps its literal with `Metric_CornerRadius_Chip`. `HostOverlayPair` is at 0 | `6df8d1222` |
+| I8 delete `FlatControls` | Done: file, `FlatControlsUri` and its merge are gone; no key, merge or reader of it is left in any project (only prose of the plan documents and the note of `Legacy_Overlay_Hover_Opaque` name it); `FlatControlsTests` is `FlatStylesTests` | `9e5b0859d` |
+| I9 status faces and footers | Done: String Table `InfoBarBand` and `Status.Severity` on the rows (the row style is now based on the DarkUI row), Agent review tints and footer, Options footer and the `Brush_Selection` override deleted, `EngineHelpWindow` footer | `c190cbc7b` |
+| I10 Script Catalog polish | Done: `DataGridDetails.xaml` and the two tool bar buttons; no DarkUI pixel cell shows the details, so the goldens are untouched | `6262eb02c` |
+| I11, I12 | Not done: the codemod slices wait for the shared script | |
+
+Notes for the merge and for later lanes:
+- `host-ratchets.json`, the consumers column and the token table were regenerated by I2 and I10 (and I6); the intermediate commits I7 to I9 leave the ceilings they free for the I10 commit, so those three commits report "lower it" from `HostRatchets` until I10. On a merge conflict, take either side and regenerate (rule 6).
+- Ceilings at the end of the lane: SS alias 6, WB alias 8, TIW alias 49, TI alias 0; Defaults uses TIW 165, TI 27, WB 3; overlay pairs 0 everywhere; theme identity SS, TIW and WB 0.
+- The local template allow-list keeps the TIW shell templates and the jump bar item (now `ControlChrome` based, reasons updated); the ResultStyles and FlatControls entries are gone.
+- Visible changes beyond the plan: the Find in Files and Script Catalog toolbars changed their buttons to the flat styles (checked toggle text stays the text colour), the String Table diagnostics use opaque status faces, the Agent review lines use opaque status faces, the Level and Plugin Manager search boxes gained a clear button, and the Options search gained a watermark.
 
 ## 0. Rules for every R8 slice
 
