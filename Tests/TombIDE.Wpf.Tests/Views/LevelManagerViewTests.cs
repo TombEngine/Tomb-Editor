@@ -47,8 +47,8 @@ public class LevelManagerViewTests
 			// The search box is the DarkUI one: the hint is its watermark, and its clear button has a name for a screen reader.
 			SearchBox search = ById<SearchBox>(view, "LevelSearch");
 
-			Assert.AreEqual("TombIDE.Shell.LevelManager.Search.Hint", search.Watermark);
-			Assert.AreEqual("TombIDE.Search.Clear", search.ClearButtonToolTip);
+			Assert.AreEqual("Search levels", search.Watermark);
+			Assert.AreEqual("Clear", search.ClearButtonToolTip);
 		});
 	}
 
