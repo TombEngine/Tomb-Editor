@@ -1,5 +1,6 @@
 using CustomMessageBox.WPF;
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.Dialogs.Wpf;
@@ -40,7 +41,7 @@ public static class WPFInitializer
         });
 
         // White glyphs turn dark on light palettes, so icons follow the palette.
-        ThemeManager.ThemeChanged += ApplyIconInversion;
+        ThemeManager.ThemeDefinitionChanged += ApplyIconInversion;
         ThemeManager.Apply(theme);
         DialogsThemeBridge.Install();
 
@@ -53,7 +54,7 @@ public static class WPFInitializer
         CMessageBox.QuestionIconOverride = IconSources.Load("Misc/DarkUI/question");
         CMessageBox.WarningIconOverride = IconSources.Load("Misc/DarkUI/warning");
 
-        if (wpfApp.TryFindResource("Brush_Background_Alternative") is SolidColorBrush brush)
+        if (wpfApp.TryFindResource("Brush_Surface_Header") is SolidColorBrush brush)
             CMessageBox.DefaultButtonsPanelBackground = brush;
 
         // Set up dependency injection.
@@ -76,5 +77,6 @@ public static class WPFInitializer
         return services;
     }
 
-    private static void ApplyIconInversion(Theme theme) => IconSources.InvertColors = theme is Theme.Light or Theme.WinRoomEdit;
+    private static void ApplyIconInversion(ThemeDefinition theme)
+        => IconSources.InvertColors = !theme.IsDark;
 }

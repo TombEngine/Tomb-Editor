@@ -97,7 +97,6 @@
       "TombLib/TombLib.WPF/Views/InputBoxWindow.xaml": 1,
       "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml": 5,
       "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml": 3,
-      "TombLib/TombLib.WPF/WPFInitializer.cs": 1,
       "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml": 2,
       "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml": 9,
       "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml": 42,
@@ -322,9 +321,7 @@
       "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIcons.cs": 1,
       "TombIDE/TombIDE.ScriptingStudio/Icons/SvgIconImage.cs": 3,
       "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml.cs": 2,
-      "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.cs": 4,
-      "TombLib/TombLib.WPF/Theming/HostedThemeRoots.cs": 1,
-      "TombLib/TombLib.WPF/WPFInitializer.cs": 4,
+      "TombLib/TombLib.WPF/WPFInitializer.cs": 1,
       "TombLib/TombLib.Workbench.Wpf/Surfaces/ThemedIconImage.cs": 3,
       "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.cs": 5,
       "TombLib/TombLib.Workbench.Wpf/Theming/ThemedTreeIcons.cs": 3
@@ -338,7 +335,7 @@
     "TE": 66,
     "TI": 1,
     "TIW": 63,
-    "TLW": 28,
+    "TLW": 27,
     "WB": 53,
     "WT": 35
   },
@@ -422,7 +419,7 @@
     "TE": 1,
     "TI": 0,
     "TIW": 2,
-    "TLW": 9,
+    "TLW": 1,
     "WB": 11,
     "WT": 0
   }
