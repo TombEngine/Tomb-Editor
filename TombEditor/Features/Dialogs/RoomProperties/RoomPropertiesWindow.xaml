@@ -10,15 +10,15 @@
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.RoomProperties"
 	d:DataContext="{d:DesignInstance Type=vm:RoomPropertiesWindowViewModel}"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d"
 	WindowWidth="320"
 	WindowHeight="450"
 	darkUI:WindowOptions.ShowMinMaxButtons="False">
 
 	<controls:SpacedGrid
-		Margin="{x:Static darkUI:Defaults.MediumThickness}"
-		RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+		Margin="{StaticResource Metric_MediumThickness}"
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
@@ -55,14 +55,14 @@
 			Grid.Row="2"
 			HorizontalAlignment="Right"
 			Orientation="Horizontal"
-			Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+			Spacing="{StaticResource Metric_MediumThicknessWidth}">
 			<Button
-				Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+				Width="{StaticResource Metric_StandardButtonWidth}"
 				Command="{Binding ApplyCommand}"
 				Content="{tombLib:Localize Apply}"
 				IsDefault="True" />
 			<Button
-				Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
+				Width="{StaticResource Metric_StandardButtonWidth}"
 				Command="{Binding CloseCommand}"
 				Content="{tombLib:Localize ~Common.Close}"
 				IsCancel="True" />
