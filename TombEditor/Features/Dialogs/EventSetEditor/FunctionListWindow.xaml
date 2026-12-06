@@ -63,17 +63,17 @@
             <TextBox x:Name="searchBox" KeyDown="SearchBox_KeyDown" />
         </DockPanel>
 
-        <Border
+        <controls:SectionHeader
             Height="77"
             Margin="0,6,0,0"
             Padding="4"
-            Background="{DynamicResource Brush_Background_Alternative}"
+            VerticalContentAlignment="Top"
             DockPanel.Dock="Bottom">
             <TextBlock
                 x:Name="descriptionText"
                 Foreground="{DynamicResource Brush_Text}"
                 TextWrapping="Wrap" />
-        </Border>
+        </controls:SectionHeader>
 
         <controls:AlternatingTreeView
             x:Name="functionTree"
