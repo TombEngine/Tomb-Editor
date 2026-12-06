@@ -186,7 +186,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_CheckBox_Border` | border | - | `checkbox.border` | `@Color_Border_Strong` | #B2B2B2 | #333333 | #CCCCCC | #000000 | 2 |
 | `Color_CheckBox_Foreground` | text | - | `checkbox.foreground` | `@Color_Glyph` | #B2B2B2 | #333333 | #CCCCCC | #000000 | 2 |
 | `Color_CheckBox_Background` | overlay | - | none (rule: `ifDefinedThenElse(@checkbox.background, @checkbox.background, #00000000)`) | transparent unless the theme defines `checkbox.background` | #00000000 | #00000000 | #00000000 | #FFFFFF | 2 |
-| `Color_ComboBox_Background` | surface | `Color_Surface` | `dropdown.background` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | 2 |
+| `Color_ComboBox_Background` | surface | `Color_Surface` | - | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | 2 |
 
 Added 2026-12-06 (before R8 items 4 and 5): the check box and radio box fill, and the combo face (White on Classic beside its grey arrow box). Since then the check box and radio templates read `Color_CheckBox_Border` and `Color_CheckBox_Foreground` (the Light and Black files override them with `Color_Border_Strong`, today's colour, so no flat pixel moved; the Light and Black values in the rows above are the pre-override ones), and on Classic `Color_Button_Overlay_Hover` and `Color_Button_Default_Overlay_Hover` are #4DFFFFFF (their rule) instead of transparent.
 

@@ -51,6 +51,21 @@ public class TokenTableTests
     }
 
     [TestMethod]
+    public void NoTwoTokens_ShareAPrimaryVsCodeKey()
+    {
+        // The resolver writes a darkui override into the primary key of its token (step a), so two tokens with the same primary key would
+        // read each other's override (review 3, S1).
+        var owners = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var token in TokenTable.Instance.Tokens.Where(static token => token.VsCodeKeys.Count > 0))
+        {
+            string primary = token.VsCodeKeys[0];
+
+            Assert.IsTrue(owners.TryAdd(primary, token.Name), $"{token.Name} and {owners.GetValueOrDefault(primary)} share the primary key {primary}.");
+        }
+    }
+
+    [TestMethod]
     public void EveryAlias_PointsAtAnExistingToken()
     {
         var table = TokenTable.Instance;

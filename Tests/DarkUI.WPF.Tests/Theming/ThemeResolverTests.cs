@@ -40,6 +40,31 @@ public class ThemeResolverTests
     }
 
     [TestMethod]
+    public void TheOverrideOfOneToken_DoesNotMoveAnotherTokenOfTheSameVsCodeKeyFamily()
+    {
+        var red = Color.FromRgb(0xFF, 0x00, 0x00);
+        var grey = Color.FromRgb(0x98, 0x98, 0x98);
+        var white = Color.FromRgb(0xFF, 0xFF, 0xFF);
+
+        // Review 3, S1: Color_Control_Background and Color_ComboBox_Background used to share dropdown.background, so the later token won for both.
+        var combo = ThemeResolver.Resolve("Combo", VsCodeThemeKind.Dark, s_noColors, new Dictionary<string, Color> { ["Color_ComboBox_Background"] = red });
+
+        Assert.AreEqual(red, combo.Colors["Color_ComboBox_Background"]);
+        Assert.AreNotEqual(red, combo.Colors["Color_Control_Background"]);
+
+        var both = ThemeResolver.Resolve(
+            "Both",
+            VsCodeThemeKind.Light,
+            s_noColors,
+            new Dictionary<string, Color> { ["Color_Control_Background"] = grey, ["Color_ComboBox_Background"] = white });
+
+        Assert.AreEqual(grey, both.Colors["Color_Control_Background"]);
+        Assert.AreEqual(white, both.Colors["Color_ComboBox_Background"]);
+        Assert.AreEqual(TokenSource.Override, both.Sources["Color_Control_Background"]);
+        Assert.AreEqual(TokenSource.Override, both.Sources["Color_ComboBox_Background"]);
+    }
+
+    [TestMethod]
     public void AnEmptyDarkTheme_TakesVsCodesOwnDefaults()
     {
         var definition = ThemeResolver.Resolve("Empty", VsCodeThemeKind.Dark, s_noColors, s_noColors);

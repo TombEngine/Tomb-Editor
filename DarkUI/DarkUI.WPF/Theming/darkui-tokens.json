@@ -1450,9 +1450,7 @@
       "name": "Color_ComboBox_Background",
       "kind": "surface",
       "parent": "Color_Surface",
-      "vscode": [
-        "dropdown.background"
-      ],
+      "vscode": [],
       "rule": "@Color_Control_Background",
       "values": {
         "Dark": "#45494A",
@@ -1464,7 +1462,7 @@
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml"
       ],
-      "notes": "Face of the text part of a combo box. The same colour as Color_Control_Background on the flat themes; Classic draws the text part White beside its grey arrow box (Color_Control_Background reads #989898 there). The arrow box keeps the clickable face."
+      "notes": "Face of the text part of a combo box. The same colour as Color_Control_Background on the flat themes; Classic draws the text part White beside its grey arrow box (Color_Control_Background reads #989898 there). The arrow box keeps the clickable face. It has no VS Code key of its own, because dropdown.background is the primary key of Color_Control_Background and every token has one primary key; a theme that sets dropdown.background reaches it through its rule."
     },
     {
       "name": "Color_CheckBox_Border",
