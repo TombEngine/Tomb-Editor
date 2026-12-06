@@ -9,19 +9,21 @@ namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
 /// The code-built theme dictionary (rework step R3c) holds every key of the committed palette snapshot with the value that the palette
-/// XAML gives it, on Dark and Classic. Light and Black are sourced from the theme files in <c>Themes</c> since R7, so their palette XAML
-/// no longer matches by design: the built dictionary of those two is compared with the resolved theme files instead.
+/// XAML gives it, on Classic. Light and Black are sourced from the theme files in <c>Themes</c> since R7, and Dark is sourced from the token
+/// table since the refined A adoption (R7), so their palette XAML no longer matches by design: the built dictionary of Light and Black is
+/// compared with the resolved theme files instead, and the Dark differences from <c>DarkColors.xaml</c> are pinned in <c>DarkBrightnessTests</c>.
 /// </summary>
 [TestClass]
 public class ThemeDictionaryParityTests
 {
     private const string GoldenFile = "palette-values.json";
 
-    // Light and Black are sourced from the theme files since R7; only these two still have a palette XAML that is the reference.
-    private static readonly Theme[] s_xamlThemes = [Theme.Dark, Theme.WinRoomEdit];
+    // Only Classic still has a palette XAML that is the reference: Light and Black are sourced from the theme files since R7, and Dark is
+    // sourced from the token table since the refined A adoption (its border and hover tokens no longer match DarkColors.xaml).
+    private static readonly Theme[] s_xamlThemes = [Theme.WinRoomEdit];
 
     [TestMethod]
-    public void BuiltDictionary_MatchesThePaletteXaml_ForEveryKeyOfTheSnapshot_OnDarkAndClassic()
+    public void BuiltDictionary_MatchesThePaletteXaml_ForEveryKeyOfTheSnapshot_OnClassic()
     {
         var failures = new List<string>();
         int compared = 0;
@@ -48,7 +50,7 @@ public class ThemeDictionaryParityTests
         });
 
         Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
-        Assert.IsTrue(compared > 150, $"Only {compared} keys were compared.");
+        Assert.IsTrue(compared > 60, $"Only {compared} keys were compared.");
     }
 
     [TestMethod]

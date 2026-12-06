@@ -28,7 +28,7 @@ public class ToolBarOverflowButtonStateTests
             ElementKit.ForceState(button, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "hovered");
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "hovered");
         });
 
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
@@ -38,7 +38,7 @@ public class ToolBarOverflowButtonStateTests
             button.IsChecked = true;
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "checked");
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "checked");
         });
     }
 

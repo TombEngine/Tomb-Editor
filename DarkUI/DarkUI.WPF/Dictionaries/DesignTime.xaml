@@ -19,20 +19,20 @@
 	<SolidColorBrush x:Key="Brush_Background_High" Color="#FF5F6566" />
 	<SolidColorBrush x:Key="Brush_Background_Low" Color="#FF313335" />
 	<SolidColorBrush x:Key="Brush_Background_TextControl" Color="#FF45494A" />
-	<SolidColorBrush x:Key="Brush_Border" Color="#FF5C5C5C" />
+	<SolidColorBrush x:Key="Brush_Border" Color="#FF4F5355" />
 	<SolidColorBrush x:Key="Brush_Border_High" Color="#FFB2B2B2" />
 	<SolidColorBrush x:Key="Brush_Border_Low" Color="#FF313335" />
 	<SolidColorBrush x:Key="Brush_Border_Strong" Color="#FFB2B2B2" />
 	<SolidColorBrush x:Key="Brush_Border_Subtle" Color="#FF313335" />
 	<SolidColorBrush x:Key="Brush_Button_Background" Color="#FF45494A" />
-	<SolidColorBrush x:Key="Brush_Button_Border" Color="#FF5C5C5C" />
+	<SolidColorBrush x:Key="Brush_Button_Border" Color="#FF4F5355" />
 	<SolidColorBrush x:Key="Brush_Button_Border_Checked" Color="#FF4B6EAF" />
 	<SolidColorBrush x:Key="Brush_Button_Default_Background" Color="#FF343942" />
-	<SolidColorBrush x:Key="Brush_Button_Default_Overlay_Hover" Color="#26FFFFFF" />
+	<SolidColorBrush x:Key="Brush_Button_Default_Overlay_Hover" Color="#1AFFFFFF" />
 	<SolidColorBrush x:Key="Brush_Button_Default_Text" Color="#FFDCDCDC" />
 	<SolidColorBrush x:Key="Brush_Button_Overlay_Checked" Color="#404B6EAF" />
 	<SolidColorBrush x:Key="Brush_Button_Overlay_CheckedHover" Color="#404B6EAF" />
-	<SolidColorBrush x:Key="Brush_Button_Overlay_Hover" Color="#26FFFFFF" />
+	<SolidColorBrush x:Key="Brush_Button_Overlay_Hover" Color="#1AFFFFFF" />
 	<SolidColorBrush x:Key="Brush_Button_Overlay_Pressed" Color="#80000000" />
 	<SolidColorBrush x:Key="Brush_Button_Text" Color="#FFDCDCDC" />
 	<SolidColorBrush x:Key="Brush_CheckBox_Background" Color="#00000000" />
@@ -45,7 +45,7 @@
 	<SolidColorBrush x:Key="Brush_Dock_Button_Overlay_Checked" Color="#FF4B6EAF" />
 	<SolidColorBrush x:Key="Brush_Dock_Overlay_Compass" Color="#B3313335" />
 	<SolidColorBrush x:Key="Brush_Dock_Tab_Background_Inactive" Color="#FF2B2D2F" />
-	<SolidColorBrush x:Key="Brush_Dropdown_Border" Color="#FF5C5C5C" />
+	<SolidColorBrush x:Key="Brush_Dropdown_Border" Color="#FF4F5355" />
 	<SolidColorBrush x:Key="Brush_Edge_Highlight" Color="#00000000" />
 	<SolidColorBrush x:Key="Brush_Edge_Shadow" Color="#00000000" />
 	<SolidColorBrush x:Key="Brush_Focus" Color="#FF6897BB" />
@@ -53,15 +53,15 @@
 	<SolidColorBrush x:Key="Brush_Glyph" Color="#FFB2B2B2" />
 	<SolidColorBrush x:Key="Brush_HoverHighlight" Color="#FFFFFFFF" />
 	<SolidColorBrush x:Key="Brush_Input_Background" Color="#FF45494A" />
-	<SolidColorBrush x:Key="Brush_Input_Border" Color="#FF5C5C5C" />
+	<SolidColorBrush x:Key="Brush_Input_Border" Color="#FF4F5355" />
 	<SolidColorBrush x:Key="Brush_Input_Text" Color="#FFDCDCDC" />
 	<SolidColorBrush x:Key="Brush_List_Background_Alternate" Color="#FF393C3E" />
 	<SolidColorBrush x:Key="Brush_List_GridLine" Color="#FF313335" />
 	<SolidColorBrush x:Key="Brush_List_Header_Background" Color="#FF313335" />
-	<SolidColorBrush x:Key="Brush_List_Overlay_Hover" Color="#26FFFFFF" />
-	<SolidColorBrush x:Key="Brush_MenuBar_Overlay_Hover" Color="#26FFFFFF" />
-	<SolidColorBrush x:Key="Brush_Menu_Overlay_Hover" Color="#26FFFFFF" />
-	<SolidColorBrush x:Key="Brush_Menu_Separator" Color="#FF5C5C5C" />
+	<SolidColorBrush x:Key="Brush_List_Overlay_Hover" Color="#1AFFFFFF" />
+	<SolidColorBrush x:Key="Brush_MenuBar_Overlay_Hover" Color="#1AFFFFFF" />
+	<SolidColorBrush x:Key="Brush_Menu_Overlay_Hover" Color="#1AFFFFFF" />
+	<SolidColorBrush x:Key="Brush_Menu_Separator" Color="#FF4F5355" />
 	<SolidColorBrush x:Key="Brush_Menu_Text_Highlight" Color="#FFFFFFFF" />
 	<SolidColorBrush x:Key="Brush_Outline" Color="#00000000" />
 	<SolidColorBrush x:Key="Brush_Outline_Active" Color="#00000000" />
@@ -70,7 +70,7 @@
 	<SolidColorBrush x:Key="Brush_Overlay_Checked" Color="#404B6EAF" />
 	<SolidColorBrush x:Key="Brush_Overlay_CheckedHover" Color="#404B6EAF" />
 	<SolidColorBrush x:Key="Brush_Overlay_Drop" Color="#4D4B6EAF" />
-	<SolidColorBrush x:Key="Brush_Overlay_Hover" Color="#26FFFFFF" />
+	<SolidColorBrush x:Key="Brush_Overlay_Hover" Color="#1AFFFFFF" />
 	<SolidColorBrush x:Key="Brush_Overlay_Pressed" Color="#80000000" />
 	<SolidColorBrush x:Key="Brush_Popup_Background" Color="#FF3C3F41" />
 	<SolidColorBrush x:Key="Brush_PressHighlight" Color="#FF000000" />
@@ -105,7 +105,7 @@
 	<SolidColorBrush x:Key="Brush_Text_OnHighlight" Color="#FFFFFFFF" />
 	<SolidColorBrush x:Key="Brush_Text_Warning" Color="#FFFFB200" />
 	<SolidColorBrush x:Key="Brush_ToolTip_Background" Color="#FF313335" />
-	<SolidColorBrush x:Key="Brush_Toolbar_Border_Overlay_Hover" Color="#FF5C5C5C" />
+	<SolidColorBrush x:Key="Brush_Toolbar_Border_Overlay_Hover" Color="#FF4F5355" />
 	<SolidColorBrush x:Key="Brush_Toolbar_Overlay_Hover" Color="#FF5F6566" />
 	<SolidColorBrush x:Key="Brush_Toolbar_Overlay_Pressed" Color="#FF313335" />
 	<SolidColorBrush x:Key="Brush_WindowBorder" Color="#FF424D5F" />
@@ -120,20 +120,20 @@
 	<Color x:Key="Color_Background_High">#FF5F6566</Color>
 	<Color x:Key="Color_Background_Low">#FF313335</Color>
 	<Color x:Key="Color_Background_TextControl">#FF45494A</Color>
-	<Color x:Key="Color_Border">#FF5C5C5C</Color>
+	<Color x:Key="Color_Border">#FF4F5355</Color>
 	<Color x:Key="Color_Border_High">#FFB2B2B2</Color>
 	<Color x:Key="Color_Border_Low">#FF313335</Color>
 	<Color x:Key="Color_Border_Strong">#FFB2B2B2</Color>
 	<Color x:Key="Color_Border_Subtle">#FF313335</Color>
 	<Color x:Key="Color_Button_Background">#FF45494A</Color>
-	<Color x:Key="Color_Button_Border">#FF5C5C5C</Color>
+	<Color x:Key="Color_Button_Border">#FF4F5355</Color>
 	<Color x:Key="Color_Button_Border_Checked">#FF4B6EAF</Color>
 	<Color x:Key="Color_Button_Default_Background">#FF343942</Color>
-	<Color x:Key="Color_Button_Default_Overlay_Hover">#26FFFFFF</Color>
+	<Color x:Key="Color_Button_Default_Overlay_Hover">#1AFFFFFF</Color>
 	<Color x:Key="Color_Button_Default_Text">#FFDCDCDC</Color>
 	<Color x:Key="Color_Button_Overlay_Checked">#404B6EAF</Color>
 	<Color x:Key="Color_Button_Overlay_CheckedHover">#404B6EAF</Color>
-	<Color x:Key="Color_Button_Overlay_Hover">#26FFFFFF</Color>
+	<Color x:Key="Color_Button_Overlay_Hover">#1AFFFFFF</Color>
 	<Color x:Key="Color_Button_Overlay_Pressed">#80000000</Color>
 	<Color x:Key="Color_Button_Text">#FFDCDCDC</Color>
 	<Color x:Key="Color_CheckBox_Background">#00000000</Color>
@@ -145,7 +145,7 @@
 	<Color x:Key="Color_Dock_Button_Overlay_Checked">#FF4B6EAF</Color>
 	<Color x:Key="Color_Dock_Overlay_Compass">#B3313335</Color>
 	<Color x:Key="Color_Dock_Tab_Background_Inactive">#FF2B2D2F</Color>
-	<Color x:Key="Color_Dropdown_Border">#FF5C5C5C</Color>
+	<Color x:Key="Color_Dropdown_Border">#FF4F5355</Color>
 	<Color x:Key="Color_Edge_Highlight">#00000000</Color>
 	<Color x:Key="Color_Edge_Shadow">#00000000</Color>
 	<Color x:Key="Color_Focus">#FF6897BB</Color>
@@ -153,15 +153,15 @@
 	<Color x:Key="Color_Highlight">#FF6897BB</Color>
 	<Color x:Key="Color_HoveredHighlight">#FFFFFFFF</Color>
 	<Color x:Key="Color_Input_Background">#FF45494A</Color>
-	<Color x:Key="Color_Input_Border">#FF5C5C5C</Color>
+	<Color x:Key="Color_Input_Border">#FF4F5355</Color>
 	<Color x:Key="Color_Input_Text">#FFDCDCDC</Color>
 	<Color x:Key="Color_List_Background_Alternate">#FF393C3E</Color>
 	<Color x:Key="Color_List_GridLine">#FF313335</Color>
 	<Color x:Key="Color_List_Header_Background">#FF313335</Color>
-	<Color x:Key="Color_List_Overlay_Hover">#26FFFFFF</Color>
-	<Color x:Key="Color_MenuBar_Overlay_Hover">#26FFFFFF</Color>
-	<Color x:Key="Color_Menu_Overlay_Hover">#26FFFFFF</Color>
-	<Color x:Key="Color_Menu_Separator">#FF5C5C5C</Color>
+	<Color x:Key="Color_List_Overlay_Hover">#1AFFFFFF</Color>
+	<Color x:Key="Color_MenuBar_Overlay_Hover">#1AFFFFFF</Color>
+	<Color x:Key="Color_Menu_Overlay_Hover">#1AFFFFFF</Color>
+	<Color x:Key="Color_Menu_Separator">#FF4F5355</Color>
 	<Color x:Key="Color_Menu_Text_Highlight">#FFFFFFFF</Color>
 	<Color x:Key="Color_Outline">#00000000</Color>
 	<Color x:Key="Color_Outline_Active">#00000000</Color>
@@ -170,7 +170,7 @@
 	<Color x:Key="Color_Overlay_Checked">#404B6EAF</Color>
 	<Color x:Key="Color_Overlay_CheckedHover">#404B6EAF</Color>
 	<Color x:Key="Color_Overlay_Drop">#4D4B6EAF</Color>
-	<Color x:Key="Color_Overlay_Hover">#26FFFFFF</Color>
+	<Color x:Key="Color_Overlay_Hover">#1AFFFFFF</Color>
 	<Color x:Key="Color_Overlay_Pressed">#80000000</Color>
 	<Color x:Key="Color_Popup_Background">#FF3C3F41</Color>
 	<Color x:Key="Color_PressedHighlight">#FF000000</Color>
@@ -206,7 +206,7 @@
 	<Color x:Key="Color_Text_OnHighlight">#FFFFFFFF</Color>
 	<Color x:Key="Color_Text_Warning">#FFFFB200</Color>
 	<Color x:Key="Color_ToolTip_Background">#FF313335</Color>
-	<Color x:Key="Color_Toolbar_Border_Overlay_Hover">#FF5C5C5C</Color>
+	<Color x:Key="Color_Toolbar_Border_Overlay_Hover">#FF4F5355</Color>
 	<Color x:Key="Color_Toolbar_Overlay_Hover">#FF5F6566</Color>
 	<Color x:Key="Color_Toolbar_Overlay_Pressed">#FF313335</Color>
 	<Color x:Key="Color_WindowBorder">#FF424D5F</Color>
@@ -220,7 +220,7 @@
 	<SolidColorBrush x:Key="DarkUIAutoHideTabActiveBorder" Color="#FF6897BB" />
 	<SolidColorBrush x:Key="DarkUIAutoHideTabActiveText" Color="#FFFFFFFF" />
 	<SolidColorBrush x:Key="DarkUIAutoHideTabBackground" Color="#FF45494A" />
-	<SolidColorBrush x:Key="DarkUIAutoHideTabBorder" Color="#FF5C5C5C" />
+	<SolidColorBrush x:Key="DarkUIAutoHideTabBorder" Color="#FF4F5355" />
 	<SolidColorBrush x:Key="DarkUIAutoHideTabHoveredBackground" Color="#FF5F6566" />
 	<SolidColorBrush x:Key="DarkUIAutoHideTabHoveredBorder" Color="#FF6897BB" />
 	<SolidColorBrush x:Key="DarkUIAutoHideTabHoveredText" Color="#FFDCDCDC" />
@@ -228,7 +228,7 @@
 	<Color x:Key="DisabledTextColor">#FF999999</Color>
 	<SolidColorBrush x:Key="Dock_Gap" Color="#FF313335" />
 	<SolidColorBrush x:Key="Dock_HeaderDark" Color="#FF313335" />
-	<SolidColorBrush x:Key="Dock_HeaderLight" Color="#FF5C5C5C" />
+	<SolidColorBrush x:Key="Dock_HeaderLight" Color="#FF4F5355" />
 	<SolidColorBrush x:Key="Dock_TabStrip" Color="#FF313335" />
 	<sys:Double x:Key="DropShadow_Depth">3</sys:Double>
 	<sys:Double x:Key="DropShadow_Opacity">0.3</sys:Double>
@@ -255,7 +255,7 @@
 	<Color x:Key="MediumBackgroundColor">#FF313335</Color>
 	<sys:Double x:Key="Opacity_CheckedHighlight">0.25</sys:Double>
 	<sys:Double x:Key="Opacity_DisabledContent">0.5</sys:Double>
-	<sys:Double x:Key="Opacity_HoveredHighlight">0.15</sys:Double>
+	<sys:Double x:Key="Opacity_HoveredHighlight">0.1</sys:Double>
 	<sys:Double x:Key="Opacity_Icon">1</sys:Double>
 	<sys:Double x:Key="Opacity_PressedHighlight">0.5</sys:Double>
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.Background}" Color="#FF3C3F41" />
@@ -264,21 +264,21 @@
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}" Color="#B3313335" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}" Color="#FFB2B2B2" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveGlyph}" Color="#FFFFFFFF" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBackground}" Color="#26FFFFFF" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBorder}" Color="#26FFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBackground}" Color="#1AFFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredBorder}" Color="#1AFFFFFF" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActiveHoveredGlyph}" Color="#FFFFFFFF" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedBackground}" Color="#80000000" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedBorder}" Color="#80000000" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedActivePressedGlyph}" Color="#FFFFFFFF" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveGlyph}" Color="#FFDCDCDC" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBackground}" Color="#26FFFFFF" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBorder}" Color="#26FFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBackground}" Color="#1AFFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredBorder}" Color="#1AFFFFFF" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactiveHoveredGlyph}" Color="#FFDCDCDC" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBackground}" Color="#80000000" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedBorder}" Color="#80000000" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonSelectedInactivePressedGlyph}" Color="#FFDCDCDC" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBackground}" Color="#26FFFFFF" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBorder}" Color="#26FFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBackground}" Color="#1AFFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredBorder}" Color="#1AFFFFFF" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonHoveredGlyph}" Color="#FFDCDCDC" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBackground}" Color="#80000000" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabButtonUnselectedTabHoveredButtonPressedBorder}" Color="#80000000" />
@@ -302,15 +302,15 @@
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionActiveBackground}" Color="#FF424D5F" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionActiveText}" Color="#FFDCDCDC" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveGlyph}" Color="#FFFFFFFF" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBackground}" Color="#26FFFFFF" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBorder}" Color="#26FFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBackground}" Color="#1AFFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredBorder}" Color="#1AFFFFFF" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActiveHoveredGlyph}" Color="#FFFFFFFF" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedBackground}" Color="#80000000" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedBorder}" Color="#80000000" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonActivePressedGlyph}" Color="#FFFFFFFF" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveGlyph}" Color="#FFDCDCDC" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBackground}" Color="#26FFFFFF" />
-	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBorder}" Color="#26FFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBackground}" Color="#1AFFFFFF" />
+	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredBorder}" Color="#1AFFFFFF" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionButtonInactiveHoveredGlyph}" Color="#FFDCDCDC" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveBackground}" Color="#FF393C3E" />
 	<SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveText}" Color="#FFDCDCDC" />

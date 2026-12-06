@@ -26,7 +26,7 @@ public class MenuItemStateTests
             ElementKit.ForceState(item, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color);
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color);
         });
     }
 
@@ -57,7 +57,7 @@ public class MenuItemStateTests
             ElementKit.ForceState(item, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "highlighted");
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "highlighted");
         });
     }
 

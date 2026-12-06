@@ -432,7 +432,7 @@
       ],
       "rule": "mix(@Color_Surface, @Color_Text, 0.25)",
       "values": {
-        "Dark": "#5C5C5C",
+        "Dark": "#4F5355",
         "Light": "#E5E5E5",
         "Black": "#262626",
         "Classic": "#000000"
@@ -956,7 +956,7 @@
       "vscode": [],
       "rule": "transparent(@Color_Text, 0.15)",
       "values": {
-        "Dark": "#26FFFFFF",
+        "Dark": "#1AFFFFFF",
         "Light": "#263B3B3B",
         "Black": "#26D6D6D6",
         "Classic": "#4DFFFFFF"
@@ -1213,7 +1213,7 @@
       ],
       "rule": "@Color_Border",
       "values": {
-        "Dark": "#5C5C5C",
+        "Dark": "#4F5355",
         "Light": "#CECECE",
         "Black": "#262626",
         "Classic": "#000000"
@@ -1253,7 +1253,7 @@
       ],
       "rule": "@Color_Overlay_Hover",
       "values": {
-        "Dark": "#26FFFFFF",
+        "Dark": "#1AFFFFFF",
         "Light": "#CCCCCC",
         "Black": "#0FFFFFFF",
         "Classic": "#4DFFFFFF"
@@ -1359,7 +1359,7 @@
       ],
       "rule": "@Color_Button_Overlay_Hover",
       "values": {
-        "Dark": "#26FFFFFF",
+        "Dark": "#1AFFFFFF",
         "Light": "#0258A8",
         "Black": "#3B7BE0",
         "Classic": "#4DFFFFFF"
@@ -1417,7 +1417,7 @@
       ],
       "rule": "@Color_Border",
       "values": {
-        "Dark": "#5C5C5C",
+        "Dark": "#4F5355",
         "Light": "#CECECE",
         "Black": "#333333",
         "Classic": "#000000"
@@ -1435,7 +1435,7 @@
       ],
       "rule": "@Color_Border",
       "values": {
-        "Dark": "#5C5C5C",
+        "Dark": "#4F5355",
         "Light": "#CECECE",
         "Black": "#333333",
         "Classic": "#000000"
@@ -1584,7 +1584,7 @@
       ],
       "rule": "@Color_Overlay_Hover",
       "values": {
-        "Dark": "#26FFFFFF",
+        "Dark": "#1AFFFFFF",
         "Light": "#F2F2F2",
         "Black": "#0FFFFFFF",
         "Classic": "#4DFFFFFF"
@@ -1602,7 +1602,7 @@
       ],
       "rule": "@Color_Overlay_Hover",
       "values": {
-        "Dark": "#26FFFFFF",
+        "Dark": "#1AFFFFFF",
         "Light": "#005FB8",
         "Black": "#1E3A5F",
         "Classic": "#4DFFFFFF"
@@ -1620,7 +1620,7 @@
       ],
       "rule": "@Color_Overlay_Hover",
       "values": {
-        "Dark": "#26FFFFFF",
+        "Dark": "#1AFFFFFF",
         "Light": "#50B8B8B8",
         "Black": "#14FFFFFF",
         "Classic": "#4DFFFFFF"
@@ -1657,7 +1657,7 @@
       ],
       "rule": "@Color_Border",
       "values": {
-        "Dark": "#5C5C5C",
+        "Dark": "#4F5355",
         "Light": "#333B3B3B",
         "Black": "#33D6D6D6",
         "Classic": "#000000"
@@ -1805,7 +1805,7 @@
       "vscode": [],
       "rule": "@Color_Outline_Hover",
       "values": {
-        "Dark": "#FF5C5C5C",
+        "Dark": "#FF4F5355",
         "Light": "#00000000",
         "Black": "#00000000",
         "Classic": "#FF000000"
@@ -2448,7 +2448,7 @@
     "MediumBackgroundColor": { "kind": "color", "values": { "Dark": "#FF313335", "Classic": "#FF313335" } },
     "Opacity_CheckedHighlight": { "kind": "number", "values": { "Dark": 0.25, "Light": 0.2, "Black": 0.25, "Classic": 1 } },
     "Opacity_DisabledContent": { "kind": "number", "values": { "Dark": 0.5, "Light": 0.5, "Black": 0.5, "Classic": 0.5 } },
-    "Opacity_HoveredHighlight": { "kind": "number", "values": { "Dark": 0.15, "Light": 0.15, "Black": 0.15, "Classic": 0.3 } },
+    "Opacity_HoveredHighlight": { "kind": "number", "values": { "Dark": 0.1, "Light": 0.15, "Black": 0.15, "Classic": 0.3 } },
     "Opacity_Icon": { "kind": "number", "values": { "Dark": 1, "Light": 1, "Black": 1, "Classic": 1 } },
     "Opacity_PressedHighlight": { "kind": "number", "values": { "Dark": 0.5, "Light": 0.25, "Black": 0.5, "Classic": 1 } },
     "[ResourceKeys.AutoHideTabDefaultBackground]": { "kind": "brush", "values": { "Classic": "#FF7C7C7C" } },
