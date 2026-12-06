@@ -5,19 +5,18 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:vm="clr-namespace:WadTool.Features.Dialogs.AnimationFixer"
 	d:DataContext="{d:DesignInstance Type=vm:AnimationFixerWindowViewModel}"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d">
 
 	<controls:SpacedStack
 		MinWidth="240"
-		Margin="{x:Static darkUI:Defaults.MediumThickness}"
+		Margin="{StaticResource Metric_MediumThickness}"
 		Orientation="Vertical"
-		Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+		Spacing="{StaticResource Metric_MediumThicknessWidth}">
 
 		<TextBlock Text="{tombLib:Localize Description}" TextWrapping="Wrap" />
 
@@ -53,7 +52,7 @@
 		<controls:SpacedStack
 			HorizontalAlignment="Right"
 			Orientation="Horizontal"
-			Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+			Spacing="{StaticResource Metric_MediumThicknessWidth}">
 			<Button
 				Width="80"
 				Command="{Binding ConfirmCommand}"
