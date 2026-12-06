@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Xml;
 using System.Xml.Linq;
 using DarkUI.WPF.Theming;
+using R8Codemod;
 
 namespace DarkUI.WPF.Tests.Infrastructure;
 
@@ -49,7 +50,7 @@ internal static partial class HostScans
 
     /// <summary>The reads of the opaque overlay pair and of the hover, press and checked opacities (<c>HostOverlayPairTests</c>).</summary>
     public static SortedDictionary<string, SortedDictionary<string, int>> OverlayPairReads(IEnumerable<(string Project, SourceFile File)>? files = null)
-        => CountKeys(files, static key => OverlayPairKey().IsMatch(key));
+        => CountKeys(files, static key => OverlayPairKeys.IsMatch(key));
 
     /// <summary>The <c>{x:Static Defaults.X}</c> uses in XAML and the <c>Defaults.X</c> reads in C#, except <c>CurrentTheme</c> (<c>HostDefaultsStaticTests</c>).</summary>
     public static SortedDictionary<string, SortedDictionary<string, int>> DefaultsReads(IEnumerable<(string Project, SourceFile File)>? files = null)
@@ -311,9 +312,6 @@ internal static partial class HostScans
         if (count > 0)
             table[project][file.RelativePath] = count;
     }
-
-    [GeneratedRegex(@"^(?:Brush_|Color_)?(?:(?:Hover|Press|Checked|Hovered|Pressed)Highlight|Legacy_Overlay_\w+)$|^Opacity_\w*Highlight$")]
-    private static partial Regex OverlayPairKey();
 
     [GeneratedRegex(@"\{\s*x:Static\s+\w+:Defaults\.\w+\s*\}")]
     private static partial Regex XamlDefaultsUse();
