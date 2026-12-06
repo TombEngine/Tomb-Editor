@@ -27,4 +27,9 @@ public sealed record ThemeCatalogEntry(string Id, string Label, string Origin, T
     /// </summary>
     public bool IsDark
         => Kind is VsCodeThemeKind.Dark or VsCodeThemeKind.HighContrastDark;
+
+    /// <summary>
+    /// Gets the file as the catalog read it, or <see langword="null"/> for a built-in theme.
+    /// </summary>
+    internal LoadedTheme? Loaded { get; init; }
 }

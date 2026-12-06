@@ -37,7 +37,7 @@ A big thank you to all the authors for making their work publicly available and 
 
 ### Editor colour themes
 
-  Bundled in `TombLib/TombLib.Scripting.Wpf/Themes` as byte-identical copies, each with its licence file next to it. All are MIT. One local change: line 5 of `TokyoNight/tokyo-night-light-color-theme.json` says `"type": "light"` where the pinned upstream file says `"dark"` (a light background; see `Themes/README.md`). Re-apply it when the file is updated.
+  Bundled in `TombLib/TombLib.Theming.Wpf/Themes` as byte-identical copies, each with its licence file next to it. All are MIT. One local change: line 5 of `TokyoNight/tokyo-night-light-color-theme.json` says `"type": "light"` where the pinned upstream file says `"dark"` (a light background; see `Themes/README.md`). Re-apply it when the file is updated.
 
 | Name | Files | Source (pinned commit) | License | Copyright |
 | ---- | ----- | ---------------------- |:-------:| --------- |
