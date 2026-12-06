@@ -11,7 +11,7 @@ writes into the JSON (`TokenConsumers`). The tests of `TokenConsumersTests` fail
 reader changes, run `TokenConsumersTests` with `DARKUI_REGENERATE=1` and commit the JSON and this file.
 
 <!-- generated:summary -->
-**Summary:** 83 tokens (24 surface, 22 overlay, 15 border, 17 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
+**Summary:** 91 tokens (28 surface, 22 overlay, 19 border, 17 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
 <!-- /generated:summary -->
 
 ## Rules applied
@@ -139,9 +139,9 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 87 |
 | `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #3B3B3B | #8C8C8C | #303030 | 43 |
-| `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 14 |
-| `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 10 |
-| `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 7 |
+| `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 15 |
+| `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 11 |
+| `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 8 |
 | `Color_Text_Highlight` | text | - | `list.highlightForeground` | `@Color_Focus` | #FFFF00 | #0066BF | #2AAAFF | #000080 | 3 |
 | `Color_Text_Link` | text | - | `textLink.foreground` | `@Color_Focus` | #6897BB | #005FB8 | #4C9AFF | #333333 | 1 |
 | `Color_Selection_Text` | text | - | `list.activeSelectionForeground` | `@Color_Text` | #FFFFFF | #000000 | #FFFFFF | #FFFFFF | 12 |
@@ -166,6 +166,19 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Outline_Focus` | outline | - | `list.focusOutline` | `#00000000` | #00000000 | #005FB8 | #00000000 | #00000000 | 4 |
 | `Color_Outline_Hover` | outline | - | `toolbar.hoverOutline`, `menu.selectionBorder`, `menubar.selectionBorder` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 15 |
 | `Color_Shadow` | shadow | - | `widget.shadow` | `transparent(#000000, 0.3)` | #4D000000 | #29000000 | #5C000000 | #4D000000 | 4 |
+
+### Status (validation, notices, rows)
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Status_Error_Background` | surface | `Color_Surface` | `inputValidation.errorBackground` | - | #6C2121 | #F2DEDE | #3A1616 | #E8B4B4 | 6 |
+| `Color_Status_Error_Border` | border | - | `inputValidation.errorBorder` | - | #BE1100 | #BE1100 | #BE1100 | #B00000 | 4 |
+| `Color_Status_Warning_Background` | surface | `Color_Surface` | `inputValidation.warningBackground` | - | #352A05 | #F6F5D2 | #2A2206 | #E8DCA0 | 6 |
+| `Color_Status_Warning_Border` | border | - | `inputValidation.warningBorder` | - | #B89500 | #B89500 | #B89500 | #8A6A00 | 4 |
+| `Color_Status_Info_Background` | surface | `Color_Surface` | `inputValidation.infoBackground` | - | #063B49 | #D6ECF2 | #052F3A | #B4D4E8 | 6 |
+| `Color_Status_Info_Border` | border | - | `inputValidation.infoBorder` | - | #007ACC | #007ACC | #007ACC | #0060A0 | 4 |
+| `Color_Status_Success_Background` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Status_Success_Border, 0.3)` | #356B35 | #BED7BD | #2C4535 | #A8D8A8 | 6 |
+| `Color_Status_Success_Border` | border | - | `testing.iconPassed` | dark: `#73C991`; light: `#388A34`; hcDark: `#73C991`; hcLight: `#007100` | #73C991 | #388A34 | #73C991 | #2E7D32 | 5 |
 
 ### Button
 

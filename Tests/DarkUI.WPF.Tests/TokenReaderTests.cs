@@ -25,9 +25,6 @@ public class TokenReaderTests
     private static readonly Dictionary<string, string> s_unread = new(StringComparer.Ordinal)
     {
         ["Color_Accent"] = "No DarkUI template draws an accent stroke yet; the hosts read it (active editor tab bar, badges).",
-        ["Color_Text_Error"] = "Status text: read by the hosts and the bridge only; DarkUI has no template that draws error text.",
-        ["Color_Text_Warning"] = "Status text: read by the hosts and the bridge only; DarkUI has no template that draws warning text.",
-        ["Color_Text_Info"] = "Status text: read by the hosts and the bridge only; DarkUI has no template that draws info text.",
         ["Color_Text_Highlight"] = "Matched text: read by the hosts only; DarkUI has no template that draws it.",
         ["Color_ProgressBar_Fill"] = "Blue on Light and Black, while the ProgressBar draws its percent text in Color_Text over the fill (3B3B3B on 005FB8 on Light): waits for a text on fill token (R7)."
     };

@@ -1,7 +1,8 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
+	xmlns:local="clr-namespace:DarkUI.WPF">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -56,6 +57,22 @@
 							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
 
+						<!--  Status, read from the numeric box that owns the spinner: the frame of the severity wins over the focus border  -->
+						<Trigger Property="local:Status.Severity" Value="Information">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Info_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Success">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Success_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Warning">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Warning_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Error">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Error_Border}" />
+						</Trigger>
 						<Trigger Property="IsMouseOver" Value="True">
 							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 						</Trigger>
@@ -97,6 +114,15 @@
 		<!--  Thicknesses  -->
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 
+		<!--  Validation: the face and the frame report the error (Status.Severity), so the red adorner of WPF is off and the message is the tool tip  -->
+		<Setter Property="Validation.ErrorTemplate">
+			<Setter.Value>
+				<ControlTemplate>
+					<AdornedElementPlaceholder />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+
 		<!--  Template  -->
 		<Setter Property="FocusVisualStyle" Value="{DynamicResource InputFocusVisualStyle}" />
 		<Setter Property="Template">
@@ -128,7 +154,8 @@
 								AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"
 								Height="Auto"
 								BorderThickness="0"
-								ToolTip="{TemplateBinding ToolTip}" />
+								ToolTip="{TemplateBinding ToolTip}"
+								local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}" />
 
 							<RepeatButton
 								x:Name="PART_IncreaseButton"
@@ -141,7 +168,8 @@
 								Padding="{StaticResource Metric_NumericUpDown_RepeatButtonPadding}"
 								Style="{StaticResource NumericUpDownSpinnerButton}"
 								ToolTip="{TemplateBinding ToolTip}"
-								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}">
+								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}"
+								local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}">
 								<RepeatButton.BorderThickness>
 									<StaticResource ResourceKey="Metric_BorderThickness_LeftBottom" />
 								</RepeatButton.BorderThickness>
@@ -166,7 +194,8 @@
 								Padding="{StaticResource Metric_NumericUpDown_RepeatButtonPadding}"
 								Style="{StaticResource NumericUpDownSpinnerButton}"
 								ToolTip="{TemplateBinding ToolTip}"
-								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}">
+								Width="{StaticResource Metric_NumericUpDown_SpinnerWidth}"
+								local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}">
 								<RepeatButton.BorderThickness>
 									<StaticResource ResourceKey="Metric_BorderThickness_LeftTop" />
 								</RepeatButton.BorderThickness>
@@ -181,8 +210,34 @@
 							</RepeatButton>
 						</Grid>
 					</controls:ControlChrome>
+
+					<ControlTemplate.Triggers>
+						<!--  Status: the frame of the severity; the face is the text box inside, and the spinners take the frame too  -->
+						<Trigger Property="local:Status.Severity" Value="Information">
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Info_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Success">
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Success_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Warning">
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Warning_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Error">
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Error_Border}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+
+		<Style.Triggers>
+			<Trigger Property="Validation.HasError" Value="True">
+				<Setter Property="local:Status.Severity" Value="Error" />
+				<Setter Property="ToolTip" Value="{Binding (Validation.Errors)[0].ErrorContent, RelativeSource={RelativeSource Self}}" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 </ResourceDictionary>

@@ -20,6 +20,9 @@ internal static class PrimitiveCatalog
     private static readonly PrimitiveState[] s_checkStates = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Checked, PrimitiveState.Focused, PrimitiveState.Disabled];
     private static readonly PrimitiveState[] s_disabledOnly = [PrimitiveState.Disabled];
 
+    private static readonly PrimitiveState[] s_statusStates = [PrimitiveState.StatusInformation, PrimitiveState.StatusSuccess, PrimitiveState.StatusWarning, PrimitiveState.StatusError];
+    private static readonly PrimitiveState[] s_noticeStates = [PrimitiveState.StatusSuccess, PrimitiveState.StatusWarning, PrimitiveState.StatusError];
+
     private static readonly ContentKind[] s_withIconAndText = [ContentKind.Empty, ContentKind.Text, ContentKind.Icon, ContentKind.Rectangle, ContentKind.IconAndText];
     private static readonly ContentKind[] s_textOnly = [ContentKind.Empty, ContentKind.Text];
     private static readonly ContentKind[] s_emptyOnly = [ContentKind.Empty];
@@ -352,6 +355,101 @@ internal static class PrimitiveCatalog
                 StateTarget = (element, state) => state == PrimitiveState.Disabled ? element : ((DropDownButton)element).ToggleButton,
                 PopupChild = element => ElementKit.FindFirst<Popup>(element)?.Child as FrameworkElement,
                 Cell = new Size(104, 40)
+            },
+
+            // Status severity (R8, C1): a column for each severity, after the normal look. A new primitive goes at the end, so that no cell above moves.
+            new Primitive
+            {
+                Name = "TextBox.Status",
+                Create = _ => new TextBox(),
+                Contents = s_emptyOnly,
+                States = s_statusStates,
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                Name = "ComboBox.Status",
+                Create = content => MakeComboBox(new ComboBox(), content),
+                Contents = s_emptyOnly,
+                States = s_statusStates,
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                Name = "SearchableComboBox.Status",
+                Create = content => MakeComboBox(new SearchableComboBox(), content),
+                Contents = s_emptyOnly,
+                States = s_statusStates,
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                Name = "AutoCompleteBox.Status",
+                Create = _ => new AutoCompleteBox { ItemsSource = new[] { ElementKit.SampleText } },
+                Contents = s_emptyOnly,
+                States = s_statusStates,
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                Name = "NumericUpDown.Status",
+                Create = _ => new NumericUpDown { Value = 5, Minimum = 0, Maximum = 10, FormatString = " " },
+                Contents = s_emptyOnly,
+                States = s_statusStates,
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                Name = "Button.Status",
+                Create = content => new Button { Content = ElementKit.CreateContent(content) },
+                Contents = [ContentKind.Rectangle],
+                States = s_statusStates
+            },
+            new Primitive
+            {
+                // The severity goes on the second item, which is not the one that a selection would take.
+                Name = "ListBox.Status",
+                Create = MakeListBox,
+                Contents = [ContentKind.Rectangle],
+                States = s_statusStates,
+                StateTarget = (element, _) => ElementKit.Descendants(element).OfType<ListBoxItem>().ElementAt(1),
+                Cell = new Size(104, 70)
+            },
+            new Primitive
+            {
+                Name = "DataGrid.Status",
+                Create = content =>
+                {
+                    // Rows of a fixed height, because the cells of the text-free grid have no content to give them one.
+                    DataGrid grid = MakeDataGrid(content);
+
+                    grid.RowHeight = 14;
+
+                    return grid;
+                },
+                Contents = s_emptyOnly,
+                States = s_statusStates,
+                StateTarget = (element, _) => ElementKit.Descendants(element).OfType<DataGridRow>().ElementAt(1),
+                PixelContent = ContentKind.Empty,
+                Cell = new Size(120, 80)
+            },
+            new Primitive
+            {
+                Name = "InfoBar",
+                Create = _ => new InfoBar(),
+                Contents = s_emptyOnly,
+                States = s_noticeStates,
+                PixelContent = ContentKind.Empty,
+                Cell = new Size(120, 72)
+            },
+            new Primitive
+            {
+                Name = "InfoBar.Band",
+                Create = _ => new InfoBar { Style = ElementKit.FindStyle("InfoBarBand") },
+                Contents = s_emptyOnly,
+                States = s_noticeStates,
+                PixelContent = ContentKind.Empty,
+                Cell = new Size(120, 52)
             }
         ];
     }

@@ -120,6 +120,23 @@
 							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
 						</Trigger>
 
+						<!--  Status: the face of the severity, a variant like the alternation; the selection below still wins  -->
+						<Trigger Property="local:Status.Severity" Value="Information">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Status_Info_Background}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Success">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Status_Success_Background}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Warning">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Status_Warning_Background}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Error">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
+						</Trigger>
+
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
 								<Condition Property="Selector.IsSelectionActive" Value="True" />

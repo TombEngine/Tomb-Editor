@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using DarkUI.WPF.CustomControls;
 
 namespace DarkUI.WPF.Tests.Infrastructure;
 
@@ -209,6 +210,22 @@ internal static class ElementKit
 
                 break;
 
+            case PrimitiveState.StatusInformation:
+                SetStatus(element, StatusSeverity.Information);
+                break;
+
+            case PrimitiveState.StatusSuccess:
+                SetStatus(element, StatusSeverity.Success);
+                break;
+
+            case PrimitiveState.StatusWarning:
+                SetStatus(element, StatusSeverity.Warning);
+                break;
+
+            case PrimitiveState.StatusError:
+                SetStatus(element, StatusSeverity.Error);
+                break;
+
             default:
                 throw new ArgumentOutOfRangeException(nameof(state), state, null);
         }
@@ -234,6 +251,15 @@ internal static class ElementKit
 
     public static string Format(Thickness thickness)
         => $"{Format(thickness.Left)},{Format(thickness.Top)},{Format(thickness.Right)},{Format(thickness.Bottom)}";
+
+    // An InfoBar has a severity of its own; every other element reports through the attached property.
+    private static void SetStatus(FrameworkElement element, StatusSeverity severity)
+    {
+        if (element is InfoBar bar)
+            bar.Severity = severity;
+        else
+            Status.SetSeverity(element, severity);
+    }
 
     private static void SetReadOnly(FrameworkElement element, string keyName, bool value)
         => SetReadOnly(element, typeof(UIElement), keyName, value);

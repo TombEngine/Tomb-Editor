@@ -14,7 +14,11 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type controls:AutoCompleteBox}">
 					<Grid>
-						<TextBox x:Name="PART_InputTextBox" CharacterCasing="{TemplateBinding CharacterCasing}" ToolTip="{TemplateBinding ToolTip}" />
+						<TextBox
+							x:Name="PART_InputTextBox"
+							CharacterCasing="{TemplateBinding CharacterCasing}"
+							ToolTip="{TemplateBinding ToolTip}"
+							local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}" />
 
 						<Popup
 							x:Name="PART_Popup"

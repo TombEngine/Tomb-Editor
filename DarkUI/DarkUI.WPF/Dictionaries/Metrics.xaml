@@ -163,6 +163,7 @@
 	<Thickness x:Key="Metric_Padding_SmallByLarge">16,4,16,4</Thickness>
 	<Thickness x:Key="Metric_Padding_SmallByMedium">8,4,8,4</Thickness>
 	<Thickness x:Key="Metric_Padding_SmallByTiny">2,4,2,4</Thickness>
+	<Thickness x:Key="Metric_InfoBarBand_Padding">6,4,6,4</Thickness>
 	<Thickness x:Key="Metric_Padding_TinyBySmall">4,2,4,2</Thickness>
 	<Thickness x:Key="Metric_SmallThickness_Left">4,0,0,0</Thickness>
 	<Thickness x:Key="Metric_SmallThickness_LeftRight">4,0,4,0</Thickness>

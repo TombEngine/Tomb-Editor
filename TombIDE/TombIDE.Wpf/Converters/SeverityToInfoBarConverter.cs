@@ -14,9 +14,9 @@ public sealed class SeverityToInfoBarConverter : IValueConverter
 	/// <inheritdoc/>
 	public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
 	{
-		NoticeSeverity.Warning => InfoBarSeverity.Warning,
-		NoticeSeverity.Error => InfoBarSeverity.Error,
-		_ => InfoBarSeverity.Information
+		NoticeSeverity.Warning => StatusSeverity.Warning,
+		NoticeSeverity.Error => StatusSeverity.Error,
+		_ => StatusSeverity.Information
 	};
 
 	/// <inheritdoc/>

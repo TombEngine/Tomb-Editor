@@ -179,7 +179,15 @@
     "Color_Button_Border": "#CECECE",
     "Color_CheckBox_Background": "#00000000",
     "Color_CheckBox_Border": "#6A6A6A",
-    "Color_CheckBox_Foreground": "#6A6A6A"
+    "Color_CheckBox_Foreground": "#6A6A6A",
+    "Color_Status_Error_Background": "#F2DEDE",
+    "Color_Status_Error_Border": "#BE1100",
+    "Color_Status_Warning_Background": "#F6F5D2",
+    "Color_Status_Warning_Border": "#B89500",
+    "Color_Status_Info_Background": "#D6ECF2",
+    "Color_Status_Info_Border": "#007ACC",
+    "Color_Status_Success_Background": "#BED7BD",
+    "Color_Status_Success_Border": "#388A34"
   },
   "semanticTokenColors": {
     "newOperator": "#AF00DB",

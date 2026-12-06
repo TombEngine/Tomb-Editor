@@ -1,7 +1,8 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls">
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
+	xmlns:local="clr-namespace:DarkUI.WPF">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
@@ -68,6 +69,35 @@
 							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
+						<!--  Status, read from the combo box that owns the toggle: the face and the frame of the severity  -->
+						<Trigger Property="local:Status.Severity" Value="Information">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Status_Info_Background}" />
+							<Setter TargetName="arrowBox" Property="Background" Value="{DynamicResource Brush_Status_Info_Background}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Info_Border}" />
+							<Setter TargetName="arrowBox" Property="BorderBrush" Value="{DynamicResource Brush_Status_Info_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Success">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Status_Success_Background}" />
+							<Setter TargetName="arrowBox" Property="Background" Value="{DynamicResource Brush_Status_Success_Background}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Success_Border}" />
+							<Setter TargetName="arrowBox" Property="BorderBrush" Value="{DynamicResource Brush_Status_Success_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Warning">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Status_Warning_Background}" />
+							<Setter TargetName="arrowBox" Property="Background" Value="{DynamicResource Brush_Status_Warning_Background}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Warning_Border}" />
+							<Setter TargetName="arrowBox" Property="BorderBrush" Value="{DynamicResource Brush_Status_Warning_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Error">
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
+							<Setter TargetName="arrowBox" Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Error_Border}" />
+							<Setter TargetName="arrowBox" Property="BorderBrush" Value="{DynamicResource Brush_Status_Error_Border}" />
+						</Trigger>
+
 						<Trigger Property="IsMouseOver" Value="True">
 							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 						</Trigger>
@@ -97,6 +127,15 @@
 		<Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
 		<Setter Property="ScrollViewer.PanningMode" Value="Both" />
 		<Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+
+		<!--  Validation: the face and the frame report the error (Status.Severity), so the red adorner of WPF is off and the message is the tool tip  -->
+		<Setter Property="Validation.ErrorTemplate">
+			<Setter.Value>
+				<ControlTemplate>
+					<AdornedElementPlaceholder />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
 
 		<!--  Template  -->
 		<Setter Property="Template">
@@ -133,7 +172,8 @@
 							BorderBrush="{TemplateBinding BorderBrush}"
 							BorderThickness="{TemplateBinding BorderThickness}"
 							IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-							Style="{StaticResource ComboBoxToggleButton}" />
+							Style="{StaticResource ComboBoxToggleButton}"
+							local:Status.Severity="{Binding Path=(local:Status.Severity), RelativeSource={RelativeSource TemplatedParent}}" />
 						<ContentPresenter
 							x:Name="contentPresenter"
 							Margin="{TemplateBinding Padding}"
@@ -158,6 +198,13 @@
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+
+		<Style.Triggers>
+			<Trigger Property="Validation.HasError" Value="True">
+				<Setter Property="local:Status.Severity" Value="Error" />
+				<Setter Property="ToolTip" Value="{Binding (Validation.Errors)[0].ErrorContent, RelativeSource={RelativeSource Self}}" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 
 	<Style TargetType="{x:Type ComboBoxItem}">

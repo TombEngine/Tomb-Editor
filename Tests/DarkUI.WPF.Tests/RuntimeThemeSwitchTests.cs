@@ -96,6 +96,41 @@ public class RuntimeThemeSwitchTests
     }
 
     [TestMethod]
+    public void SwitchingDarkLightDark_RepaintsTheStatusFaceAndFrameOfALiveInput()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var box = new TextBox();
+            var window = CreateWindow(box);
+
+            Status.SetSeverity(box, StatusSeverity.Error);
+
+            try
+            {
+                window.Show();
+
+                foreach (Theme theme in new[] { Theme.Dark, Theme.Light, Theme.Dark })
+                {
+                    ThemeManager.Apply(theme);
+                    window.UpdateLayout();
+                    ElementKit.Settle();
+
+                    var chrome = ElementKit.FindRequiredPart<ControlChrome>(box, "Chrome");
+                    var definition = ThemeDefinition.FromBuiltIn(theme);
+
+                    Assert.AreEqual(definition.Colors["Color_Status_Error_Background"], ElementKit.ColorOf(chrome.Background), $"face, {theme}");
+                    Assert.AreEqual(definition.Colors["Color_Status_Error_Border"], ElementKit.ColorOf(chrome.BorderBrush), $"frame, {theme}");
+                }
+            }
+            finally
+            {
+                window.Close();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
     public void SwitchingThroughAThemeDefinition_RepaintsADataGridAndTheDock()
     {
         var sample = ThemeResolver.Resolve(

@@ -8,19 +8,6 @@ using System.Windows.Media;
 
 namespace DarkUI.WPF.CustomControls;
 
-/// <summary>How much an <see cref="InfoBar"/> matters: its glyph follows it.</summary>
-public enum InfoBarSeverity
-{
-	/// <summary>Something the user may want to know; nothing is wrong.</summary>
-	Information,
-
-	/// <summary>Something that needs the user, or may cost something.</summary>
-	Warning,
-
-	/// <summary>Something that did not work.</summary>
-	Error
-}
-
 /// <summary>
 /// A notice inside a page: a 1 px highlight frame with 12 px padding, a glyph, an optional title, the message, actions, optional content under the message (rows of problems) and a footer.
 /// The glyph and the actions are centred vertically on the block of the text (a text has at least the 24 px of one line, so a notice of one line is centred on its line), and a tall action centres the text too.
@@ -35,7 +22,7 @@ public class InfoBar : ContentControl
 
 	/// <summary>Identifies the <see cref="Severity"/> dependency property.</summary>
 	public static readonly DependencyProperty SeverityProperty = DependencyProperty.Register(
-		nameof(Severity), typeof(InfoBarSeverity), typeof(InfoBar), new PropertyMetadata(InfoBarSeverity.Information, OnTextChanged));
+		nameof(Severity), typeof(StatusSeverity), typeof(InfoBar), new PropertyMetadata(StatusSeverity.Information, OnTextChanged));
 
 	/// <summary>Identifies the <see cref="Title"/> dependency property.</summary>
 	public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
@@ -88,10 +75,13 @@ public class InfoBar : ContentControl
 	// The name that the notice had when its automation peer last told of it, so that a change is raised once.
 	private string _lastName = string.Empty;
 
-	/// <summary>Gets or sets how much the notice matters. It chooses the glyph that the control draws when it has no <see cref="Icon"/>.</summary>
-	public InfoBarSeverity Severity
+	/// <summary>
+	/// Gets or sets how much the notice matters. It chooses the glyph that the control draws when it has no <see cref="Icon"/>, the colour of that glyph, and the
+	/// face of the <c>InfoBarBand</c> style. <see cref="StatusSeverity.None"/> is drawn as <see cref="StatusSeverity.Information"/>.
+	/// </summary>
+	public StatusSeverity Severity
 	{
-		get => (InfoBarSeverity)GetValue(SeverityProperty);
+		get => (StatusSeverity)GetValue(SeverityProperty);
 		set => SetValue(SeverityProperty, value);
 	}
 

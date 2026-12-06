@@ -31,7 +31,19 @@ internal enum PrimitiveState
     Disabled,
     Checked,
     Default,
-    Selected
+    Selected,
+
+    /// <summary>The element reports a hint: <c>Status.Severity</c> is Information (for an <c>InfoBar</c>, its <c>Severity</c>).</summary>
+    StatusInformation,
+
+    /// <summary>The element reports success.</summary>
+    StatusSuccess,
+
+    /// <summary>The element reports a warning.</summary>
+    StatusWarning,
+
+    /// <summary>The element reports an error.</summary>
+    StatusError
 }
 
 /// <summary>

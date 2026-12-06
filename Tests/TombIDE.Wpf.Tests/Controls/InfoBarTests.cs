@@ -237,9 +237,9 @@ public class InfoBarTests
 	{
 		WpfTestHost.Run(() =>
 		{
-			var glyphs = new Dictionary<InfoBarSeverity, string>();
+			var glyphs = new Dictionary<StatusSeverity, string>();
 
-			foreach (InfoBarSeverity severity in Enum.GetValues<InfoBarSeverity>())
+			foreach (StatusSeverity severity in Enum.GetValues<StatusSeverity>().Where(static severity => severity != StatusSeverity.None))
 			{
 				InfoBar bar = Create(severity + " notice", withAction: false);
 
@@ -253,7 +253,7 @@ public class InfoBarTests
 				glyphs[severity] = Part<System.Windows.Shapes.Path>(bar, "GlyphMark").Data.ToString();
 			}
 
-			Assert.AreEqual(3, glyphs.Values.Distinct().Count(), "The three severities are drawn differently.");
+			Assert.AreEqual(4, glyphs.Values.Distinct().Count(), "The four severities are drawn differently (None is drawn as Information).");
 
 			var withIcon = Create(withAction: false);
 

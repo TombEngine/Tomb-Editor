@@ -86,6 +86,14 @@
 	<SolidColorBrush x:Key="Brush_Shadow" Color="#4D000000" />
 	<SolidColorBrush x:Key="Brush_StatusBar_Background" Color="#FF3C3F41" />
 	<SolidColorBrush x:Key="Brush_StatusBar_Text" Color="#FFDCDCDC" />
+	<SolidColorBrush x:Key="Brush_Status_Error_Background" Color="#FF6C2121" />
+	<SolidColorBrush x:Key="Brush_Status_Error_Border" Color="#FFBE1100" />
+	<SolidColorBrush x:Key="Brush_Status_Info_Background" Color="#FF063B49" />
+	<SolidColorBrush x:Key="Brush_Status_Info_Border" Color="#FF007ACC" />
+	<SolidColorBrush x:Key="Brush_Status_Success_Background" Color="#FF356B35" />
+	<SolidColorBrush x:Key="Brush_Status_Success_Border" Color="#FF73C991" />
+	<SolidColorBrush x:Key="Brush_Status_Warning_Background" Color="#FF352A05" />
+	<SolidColorBrush x:Key="Brush_Status_Warning_Border" Color="#FFB89500" />
 	<SolidColorBrush x:Key="Brush_Surface" Color="#FF3C3F41" />
 	<SolidColorBrush x:Key="Brush_Surface_Accent" Color="#FF424D5F" />
 	<SolidColorBrush x:Key="Brush_Surface_Header" Color="#FF393C3E" />
@@ -186,6 +194,14 @@
 	<Color x:Key="Color_Shadow">#4D000000</Color>
 	<Color x:Key="Color_StatusBar_Background">#FF3C3F41</Color>
 	<Color x:Key="Color_StatusBar_Text">#FFDCDCDC</Color>
+	<Color x:Key="Color_Status_Error_Background">#FF6C2121</Color>
+	<Color x:Key="Color_Status_Error_Border">#FFBE1100</Color>
+	<Color x:Key="Color_Status_Info_Background">#FF063B49</Color>
+	<Color x:Key="Color_Status_Info_Border">#FF007ACC</Color>
+	<Color x:Key="Color_Status_Success_Background">#FF356B35</Color>
+	<Color x:Key="Color_Status_Success_Border">#FF73C991</Color>
+	<Color x:Key="Color_Status_Warning_Background">#FF352A05</Color>
+	<Color x:Key="Color_Status_Warning_Border">#FFB89500</Color>
 	<Color x:Key="Color_Surface">#FF3C3F41</Color>
 	<Color x:Key="Color_Surface_Accent">#FF424D5F</Color>
 	<Color x:Key="Color_Surface_Header">#FF393C3E</Color>

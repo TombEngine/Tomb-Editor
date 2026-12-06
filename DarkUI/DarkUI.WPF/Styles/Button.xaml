@@ -80,6 +80,27 @@
 							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 						</Trigger>
 
+						<!--  Status: the face and the frame of the severity, after the default face and the focus border, so they win over both  -->
+						<Trigger Property="local:Status.Severity" Value="Information">
+							<Setter Property="Background" Value="{DynamicResource Brush_Status_Info_Background}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Info_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Success">
+							<Setter Property="Background" Value="{DynamicResource Brush_Status_Success_Background}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Success_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Warning">
+							<Setter Property="Background" Value="{DynamicResource Brush_Status_Warning_Background}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Warning_Border}" />
+						</Trigger>
+
+						<Trigger Property="local:Status.Severity" Value="Error">
+							<Setter Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Error_Border}" />
+						</Trigger>
+
 						<Trigger Property="IsMouseOver" Value="True">
 							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 						</Trigger>

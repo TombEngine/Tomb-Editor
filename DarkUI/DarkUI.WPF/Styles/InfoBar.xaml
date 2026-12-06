@@ -66,12 +66,12 @@
 												Canvas.Top="1.5"
 												Width="13"
 												Height="13"
-												Stroke="{TemplateBinding Foreground}"
+												Stroke="{DynamicResource Brush_Text_Info}"
 												StrokeThickness="1" />
 											<Path
 												x:Name="GlyphMark"
 												Data="M8,7 L8,11.5 M8,4.5 L8,5.5"
-												Stroke="{TemplateBinding Foreground}"
+												Stroke="{DynamicResource Brush_Text_Info}"
 												StrokeEndLineCap="Round"
 												StrokeStartLineCap="Round"
 												StrokeThickness="1.4" />
@@ -158,15 +158,52 @@
 							<Setter TargetName="PART_Icon" Property="Visibility" Value="Collapsed" />
 							<Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
 						</Trigger>
+						<!--  The glyph takes the text colour of its severity  -->
+						<Trigger Property="Severity" Value="Success">
+							<Setter TargetName="GlyphMark" Property="Data" Value="M4.8,8.4 L7,10.6 L11.4,5.6" />
+							<Setter TargetName="GlyphMark" Property="Stroke" Value="{DynamicResource Brush_Status_Success_Border}" />
+							<Setter TargetName="GlyphRing" Property="Stroke" Value="{DynamicResource Brush_Status_Success_Border}" />
+						</Trigger>
 						<Trigger Property="Severity" Value="Warning">
 							<Setter TargetName="GlyphMark" Property="Data" Value="M8,4.5 L8,9 M8,10.8 L8,11.6" />
+							<Setter TargetName="GlyphMark" Property="Stroke" Value="{DynamicResource Brush_Text_Warning}" />
+							<Setter TargetName="GlyphRing" Property="Stroke" Value="{DynamicResource Brush_Text_Warning}" />
 						</Trigger>
 						<Trigger Property="Severity" Value="Error">
 							<Setter TargetName="GlyphMark" Property="Data" Value="M5.8,5.8 L10.2,10.2 M10.2,5.8 L5.8,10.2" />
+							<Setter TargetName="GlyphMark" Property="Stroke" Value="{DynamicResource Brush_Text_Error}" />
+							<Setter TargetName="GlyphRing" Property="Stroke" Value="{DynamicResource Brush_Text_Error}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+	</Style>
+
+	<!--
+		The InfoBar as a band across a page or a pane (the message bar of the string table editor): no frame, a hairline under it, and the face of its severity.
+	-->
+	<Style
+		x:Key="InfoBarBand"
+		BasedOn="{StaticResource {x:Type controls:InfoBar}}"
+		TargetType="{x:Type controls:InfoBar}">
+		<Setter Property="Background" Value="{DynamicResource Brush_Status_Info_Background}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Subtle}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness_Bottom}" />
+		<Setter Property="Padding" Value="{StaticResource Metric_InfoBarBand_Padding}" />
+
+		<Style.Triggers>
+			<Trigger Property="Severity" Value="Success">
+				<Setter Property="Background" Value="{DynamicResource Brush_Status_Success_Background}" />
+			</Trigger>
+
+			<Trigger Property="Severity" Value="Warning">
+				<Setter Property="Background" Value="{DynamicResource Brush_Status_Warning_Background}" />
+			</Trigger>
+
+			<Trigger Property="Severity" Value="Error">
+				<Setter Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 </ResourceDictionary>

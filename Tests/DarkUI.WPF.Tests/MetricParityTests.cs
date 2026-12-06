@@ -22,7 +22,8 @@ public class MetricParityTests
         ["Metric_Button_LargeIconOnly_Size"] = "40",
         ["Metric_Button_LargeIconOnly_IconSize"] = "24",
         ["Metric_Button_LargeIconOnly_Padding"] = "6,6,6,6",
-        ["Metric_OutlineThickness"] = "1,1,1,1"
+        ["Metric_OutlineThickness"] = "1,1,1,1",
+        ["Metric_InfoBarBand_Padding"] = "6,4,6,4"
     };
 
     // Thicknesses that a style built edge by edge from members of Defaults: left, top, right and bottom, null for an edge of 0.
