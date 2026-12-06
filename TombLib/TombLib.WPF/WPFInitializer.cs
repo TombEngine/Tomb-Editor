@@ -53,7 +53,7 @@ public static class WPFInitializer
         CMessageBox.QuestionIconOverride = IconSources.Load("Misc/DarkUI/question");
         CMessageBox.WarningIconOverride = IconSources.Load("Misc/DarkUI/warning");
 
-        if (wpfApp.TryFindResource("Brush_Background_Alternative") is SolidColorBrush brush)
+        if (wpfApp.TryFindResource("Brush_Surface_Header") is SolidColorBrush brush)
             CMessageBox.DefaultButtonsPanelBackground = brush;
 
         // Set up dependency injection.
@@ -76,5 +76,7 @@ public static class WPFInitializer
         return services;
     }
 
-    private static void ApplyIconInversion(Theme theme) => IconSources.InvertColors = theme is Theme.Light or Theme.WinRoomEdit;
+    // It listens to ThemeChanged, which comes before ThemeDefinitionChanged: the subscribers of both events that reload icons read the flag when they run.
+    private static void ApplyIconInversion(Theme theme)
+        => IconSources.InvertColors = !ThemeManager.Current.IsDark;
 }

@@ -43,7 +43,7 @@ public static class DialogsThemeBridge
 
         Remove(application);
 
-        bool isDark = Defaults.CurrentTheme is Theme.Dark or Theme.Black;
+        bool isDark = ThemeManager.Current.IsDark;
 
         Merge(application, isDark ? DialogsResourceKeys.DarkThemeUri : DialogsResourceKeys.LightThemeUri);
         Merge(application, isDark ? ModalResourceKeys.DarkThemeUri : ModalResourceKeys.LightThemeUri);
@@ -86,6 +86,7 @@ public static class DialogsThemeBridge
         s_dictionaries.Clear();
     }
 
+    // It listens to ThemeChanged and not to ThemeDefinitionChanged so it runs before the bridge of the Workbench, which merges some of the same files and removes the copies of the old palette.
     private static void HandleThemeChanged(Theme theme)
         => Install();
 }

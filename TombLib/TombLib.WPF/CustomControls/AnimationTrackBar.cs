@@ -1,5 +1,7 @@
 #nullable enable
 
+using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -23,37 +25,30 @@ namespace TombLib.WPF.CustomControls;
 /// </summary>
 public class AnimationTrackBar : FrameworkElement
 {
-    // Timeline palette colors.
-    private static readonly Color _greyBackground = Color.FromRgb(60, 63, 65);
-    private static readonly Color _lightestBackground = Color.FromRgb(178, 178, 178);
-    private static readonly Color _lightText = Color.FromRgb(220, 220, 220);
-    private static readonly Color _disabledText = Color.FromRgb(153, 153, 153);
-    private static readonly Color _blueHighlight = Color.FromRgb(104, 151, 187);
-    private static readonly Color _greyHighlight = Color.FromRgb(122, 128, 132);
-    private static readonly Color _highlightBase = Color.FromRgb(104, 151, 187);
+    // The timeline palette is made of the tokens of the theme, which the control resolves again after every theme change.
+    private sealed record Palette(
+        Brush Background,
+        Pen FrameBorderPen,
+        Pen KeyFrameBorderPen,
+        Pen SelectionPen,
+        Brush SelectionBrush,
+        Color HighlightColor,
+        Brush CursorBrush,
+        Brush StateChangeBrush,
+        Color AnimCommandSoundColor,
+        Color AnimCommandFlipeffectColor,
+        Brush LblEndFrameBrush,
+        Brush LblKeyframeBrush,
+        Brush LblFrameBrush,
+        Brush DisabledTextBrush);
 
     private static Color Multiply(Color color, float factor) => Color.FromArgb(color.A,
         (byte)Math.Min(color.R * factor, 255.0f), (byte)Math.Min(color.G * factor, 255.0f), (byte)Math.Min(color.B * factor, 255.0f));
     private static Color MultiplyAlpha(Color color, float factor) => Color.FromArgb((byte)Math.Min(color.A * factor, 255.0f), color.R, color.G, color.B);
+    private static Color WithAlpha(Color color, byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
 
     private static SolidColorBrush FrozenBrush(Color color) { var brush = new SolidColorBrush(color); brush.Freeze(); return brush; }
     private static Pen FrozenPen(Color color, double thickness) { var pen = new Pen(FrozenBrush(color), thickness); pen.Freeze(); return pen; }
-
-    private static readonly Brush _backgroundBrush = FrozenBrush(_greyBackground);
-    private static readonly Pen _frameBorderPen = FrozenPen(Multiply(_lightestBackground, 0.7f), 1);
-    private static readonly Pen _keyFrameBorderPen = FrozenPen(_lightestBackground, 2);
-    private static readonly Pen _selectionPen = FrozenPen(MultiplyAlpha(_highlightBase, 0.8f), 1);
-    private static readonly Brush _selectionBrush = FrozenBrush(MultiplyAlpha(_highlightBase, 0.4f));
-    private static readonly Color _highlightColor = MultiplyAlpha(_greyHighlight, 0.7f);
-    private static readonly Brush _cursorBrush = FrozenBrush(MultiplyAlpha(_lightestBackground, 0.6f));
-    private static readonly Brush _stateChangeBrush = FrozenBrush(Color.FromArgb(30, 220, 160, 180));
-    private static readonly Color _animCommandSoundColor = Color.FromArgb(220, 100, 170, 255);
-    private static readonly Color _animCommandFlipeffectColor = Color.FromArgb(220, 230, 110, 110);
-
-    private static readonly Brush _lblEndFrameBrush = FrozenBrush(_blueHighlight);
-    private static readonly Brush _lblKeyframeBrush = FrozenBrush(_lightText);
-    private static readonly Brush _lblFrameBrush = FrozenBrush(MultiplyAlpha(_lightText, 0.3f));
-    private static readonly Brush _disabledTextBrush = FrozenBrush(_disabledText);
 
     private static readonly Typeface _typeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
     private const double _fontSize = 11.0; // The animation editor sets the legacy control font to 8.25pt = 11px.
@@ -82,8 +77,20 @@ public class AnimationTrackBar : FrameworkElement
 
     private bool _mouseDown = false;
 
+    private Palette? _palette;
+
     public AnimationTrackBar()
     {
+        // The palette follows the theme only while the control is in a tree: the theme event is static, so a control that stays subscribed would never be collected.
+        Loaded += (_, _) =>
+        {
+            ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+            ThemeManager.ThemeDefinitionChanged += OnThemeDefinitionChanged;
+
+            ResetPalette();
+        };
+        Unloaded += (_, _) => ThemeManager.ThemeDefinitionChanged -= OnThemeDefinitionChanged;
+
         // Some legacy rectangles intentionally overflow the bottom edge and relied on
         // GDI clipping to the control bounds.
         ClipToBounds = true;
@@ -104,6 +111,45 @@ public class AnimationTrackBar : FrameworkElement
 
     /// <summary>Mirrors the previous Invalidate() the view model calls after external changes.</summary>
     public void Invalidate() => InvalidateVisual();
+
+    private void OnThemeDefinitionChanged(ThemeDefinition theme) => ResetPalette();
+
+    private void ResetPalette()
+    {
+        _palette = null;
+        InvalidateVisual();
+    }
+
+    private Color TokenColor(string key) => TryFindResource(key) is Color color ? color : Colors.Transparent;
+
+    // The Dark values of each token are the colors that the timeline had before it read the theme; the notes say where they differ.
+    private Palette CreatePalette()
+    {
+        Color surface = TokenColor("Color_Surface");               // Dark #3C3F41.
+        Color strong = TokenColor("Color_Border_Strong");          // Dark #B2B2B2.
+        Color text = TokenColor("Color_Text");                     // Dark #DCDCDC.
+        Color muted = TokenColor("Color_Text_Muted");              // Dark #A9A9A9 (the message was #999999).
+        Color focus = TokenColor("Color_Focus");                   // Dark #6897BB.
+        Color raised = TokenColor("Color_Surface_Raised");         // Dark #5F6566 (the highlight was #7A8084).
+        Color info = TokenColor("Color_Text_Info");                // Dark #72AFEB (the sound marker was #64AAFF).
+        Color error = TokenColor("Color_Text_Error");              // Dark #FF6B6B (the flipeffect marker was #E66E6E).
+
+        return new Palette(
+            Background: FrozenBrush(surface),
+            FrameBorderPen: FrozenPen(Multiply(strong, 0.7f), 1),
+            KeyFrameBorderPen: FrozenPen(strong, 2),
+            SelectionPen: FrozenPen(MultiplyAlpha(focus, 0.8f), 1),
+            SelectionBrush: FrozenBrush(MultiplyAlpha(focus, 0.4f)),
+            HighlightColor: MultiplyAlpha(raised, 0.7f),
+            CursorBrush: FrozenBrush(MultiplyAlpha(strong, 0.6f)),
+            StateChangeBrush: FrozenBrush(WithAlpha(strong, 30)),     // The range tint was a pink #DCA0B4; it is neutral now.
+            AnimCommandSoundColor: WithAlpha(info, 220),
+            AnimCommandFlipeffectColor: WithAlpha(error, 220),
+            LblEndFrameBrush: FrozenBrush(focus),
+            LblKeyframeBrush: FrozenBrush(text),
+            LblFrameBrush: FrozenBrush(MultiplyAlpha(text, 0.3f)),
+            DisabledTextBrush: FrozenBrush(muted));
+    }
 
     private void HighlightTimer_Tick(object? sender, EventArgs e)
     {
@@ -418,11 +464,12 @@ public class AnimationTrackBar : FrameworkElement
     {
         base.OnRender(dc);
 
+        Palette palette = _palette ??= CreatePalette();
         double width = ActualWidth, height = ActualHeight;
         if (width <= 0 || height <= 0)
             return;
 
-        dc.DrawRectangle(_backgroundBrush, null, new Rect(0, 0, width, height));
+        dc.DrawRectangle(palette.Background, null, new Rect(0, 0, width, height));
 
         // Any messages in case of any errors
         string? errorMessage = null;
@@ -431,7 +478,7 @@ public class AnimationTrackBar : FrameworkElement
 
         if (!string.IsNullOrEmpty(errorMessage))
         {
-            FormattedText text = MakeText(errorMessage, _disabledTextBrush);
+            FormattedText text = MakeText(errorMessage, palette.DisabledTextBrush);
             dc.DrawText(text, new Point((width - text.Width) / 2.0, (height - text.Height) / 2.0));
             return;
         }
@@ -441,7 +488,7 @@ public class AnimationTrackBar : FrameworkElement
             foreach (var disp in sch.Dispatches)
             {
                 int realOutFrame = disp.OutFrame >= realFrameCount ? realFrameCount - 1 : disp.OutFrame;
-                dc.DrawRectangle(_stateChangeBrush, null, new Rect(_paddingLeft + disp.InFrame * frameStep,
+                dc.DrawRectangle(palette.StateChangeBrush, null, new Rect(_paddingLeft + disp.InFrame * frameStep,
                     _paddingTop,
                     Math.Max((realOutFrame - disp.InFrame) * frameStep, 0.0),
                     Math.Max(height / _stateChangeMarkerThicknessDivider - _paddingBottom - 2, 0.0)));
@@ -488,14 +535,14 @@ public class AnimationTrackBar : FrameworkElement
 
                 if (passes == 0)
                 {
-                    dc.DrawRectangle(_selectionBrush, null, rect);
+                    dc.DrawRectangle(palette.SelectionBrush, null, rect);
                     // A 1 px pen is centred on its coordinate, so offset by half a pixel to stay crisp like GDI+.
-                    dc.DrawRectangle(null, _selectionPen, new Rect(rect.X + 0.5, rect.Y + 0.5, rect.Width, rect.Height));
+                    dc.DrawRectangle(null, palette.SelectionPen, new Rect(rect.X + 0.5, rect.Y + 0.5, rect.Width, rect.Height));
                 }
                 else
                 {
-                    var highlightBrush = new SolidColorBrush(Color.FromArgb((byte)(_highlightColor.A * _highlightCounter),
-                        _highlightColor.R, _highlightColor.G, _highlightColor.B));
+                    var highlightBrush = new SolidColorBrush(Color.FromArgb((byte)(palette.HighlightColor.A * _highlightCounter),
+                        palette.HighlightColor.R, palette.HighlightColor.G, palette.HighlightColor.B));
                     highlightBrush.Freeze();
                     dc.DrawRectangle(highlightBrush, null, rect);
                 }
@@ -503,7 +550,7 @@ public class AnimationTrackBar : FrameworkElement
         }
 
         // Measure maximum label size
-        FormattedText maxLabel = MakeText(realFrameCount.ToString(), _lblKeyframeBrush);
+        FormattedText maxLabel = MakeText(realFrameCount.ToString(), palette.LblKeyframeBrush);
         double maxLabelWidth = maxLabel.Width;
 
         // Precache animcommands so we don't iterate them every drawn frame
@@ -513,7 +560,7 @@ public class AnimationTrackBar : FrameworkElement
 
         // Precache some variables for speeding up renderer with ultra-long animations (5000+ frames)
         double step = frameStep;
-        double drawStepWidth = _keyFrameBorderPen.Thickness * 4;
+        double drawStepWidth = palette.KeyFrameBorderPen.Thickness * 4;
 
         // Draw frame-specific animcommands, numericals and dividers
         for (int passes = 0; passes < 2; passes++)
@@ -540,7 +587,7 @@ public class AnimationTrackBar : FrameworkElement
 
                             if (ac.Parameter1 == i)
                             {
-                                Color baseColor = ac.Type == WadAnimCommandType.PlaySound ? _animCommandSoundColor : _animCommandFlipeffectColor;
+                                Color baseColor = ac.Type == WadAnimCommandType.PlaySound ? palette.AnimCommandSoundColor : palette.AnimCommandFlipeffectColor;
                                 var currBrush = new SolidColorBrush(Color.FromArgb((byte)(baseColor.A / (1.0f + (count / 3.0f))), baseColor.R, baseColor.G, baseColor.B));
                                 currBrush.Freeze();
                                 DrawPie(dc, currBrush, currRect, startAngle, sweepAngle);
@@ -563,13 +610,13 @@ public class AnimationTrackBar : FrameworkElement
                         // Draw frame lines
                         double lineHeight = height / (isKeyFrame ? 2 : 3);
                         double lineX = isKeyFrame ? currX : currX + 0.5;
-                        dc.DrawLine(isKeyFrame ? _keyFrameBorderPen : _frameBorderPen, new Point(lineX, _paddingTop), new Point(lineX, lineHeight));
+                        dc.DrawLine(isKeyFrame ? palette.KeyFrameBorderPen : palette.FrameBorderPen, new Point(lineX, _paddingTop), new Point(lineX, lineHeight));
                     }
                 }
 
                 // Draw cursor on 2nd pass's first occurence (only for real animations, not for single-frame ones)
                 if (i == 0 && passes == 1 && realFrameCount > 1)
-                    dc.DrawRectangle(_cursorBrush, null, new Rect(ValueToX(Value) + addShift + _paddingLeft, _paddingTop, _cursorWidth, Math.Max(height - _paddingBottom - 2, 0.0)));
+                    dc.DrawRectangle(palette.CursorBrush, null, new Rect(ValueToX(Value) + addShift + _paddingLeft, _paddingTop, _cursorWidth, Math.Max(height - _paddingBottom - 2, 0.0)));
 
                 // Draw labels
                 bool drawCurrentLabel = true;
@@ -584,7 +631,7 @@ public class AnimationTrackBar : FrameworkElement
 
                     if (drawCurrentLabel || i == Animation.WadAnimation.EndFrame)
                     {
-                        Brush brush = (i == Animation.WadAnimation.EndFrame) ? _lblEndFrameBrush : (isKeyFrame ? _lblKeyframeBrush : _lblFrameBrush);
+                        Brush brush = (i == Animation.WadAnimation.EndFrame) ? palette.LblEndFrameBrush : (isKeyFrame ? palette.LblKeyframeBrush : palette.LblFrameBrush);
                         FormattedText label = MakeText(i.ToString(), brush);
 
                         // Align first and last numerical entries so they are not concealed by control border
@@ -604,6 +651,6 @@ public class AnimationTrackBar : FrameworkElement
 
         // Draw horizontal guide (only for real anims, for single-frame anims we wouldn't wanna show that)
         if (realFrameCount > 1)
-            dc.DrawLine(_keyFrameBorderPen, new Point(_paddingLeft, _paddingTop + 1), new Point(width - _paddingLeft, _paddingTop + 1));
+            dc.DrawLine(palette.KeyFrameBorderPen, new Point(_paddingLeft, _paddingTop + 1), new Point(width - _paddingLeft, _paddingTop + 1));
     }
 }

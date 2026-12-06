@@ -15,14 +15,14 @@ public class StatusBarViewThemeTests
 {
     [TestCleanup]
     public void RestoreDark()
-        => WpfTestHost.Run(() => ThemeManager.Apply(Theme.Dark));
+        => UiThread.Run(() => ThemeManager.Apply(Theme.Dark));
 
     [TestMethod]
     public void TheBandAndTheTextsComeFromTheStatusBarTokensOnEveryTheme()
     {
-        WpfTestHost.Run(() =>
+        UiThread.Run(() =>
         {
-            DarkUiTestApplication.Install(WpfTestHost.Application);
+            DarkUiTestApplication.Install(Application.Current);
 
             using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
 

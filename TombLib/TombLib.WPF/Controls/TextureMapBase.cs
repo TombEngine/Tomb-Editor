@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,7 +50,8 @@ public abstract class TextureMapBase : Control
     private const double SelectionCornerSize = 6.0;
     private const double ViewMargin = 10.0;
 
-    private static readonly Brush CheckerBackground = CreateCheckerBrush();
+    // The classic 8 px alpha checker is the texture-map background.
+    private static readonly Brush CheckerBackground = Patterns.CreateCheckerboard(8.0);
 
     private readonly Dictionary<Texture, BitmapSource> _bitmapCache = new();
 
@@ -797,46 +799,6 @@ public abstract class TextureMapBase : Control
     private static Brush CreateFrozenBrush(Color color)
     {
         var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
-    }
-
-    private static DrawingBrush CreateCheckerBrush()
-    {
-        // Classic 8x8 alpha-checker pattern used as the texture-map background.
-        var dark = new SolidColorBrush(Color.FromRgb(102, 102, 102));
-        var light = new SolidColorBrush(Color.FromRgb(153, 153, 153));
-        dark.Freeze();
-        light.Freeze();
-
-        var group = new DrawingGroup();
-
-        group.Children.Add(new GeometryDrawing
-        {
-            Brush = dark,
-            Geometry = new RectangleGeometry(new Rect(0, 0, 16, 16))
-        });
-
-        var lightGroup = new GeometryGroup();
-        lightGroup.Children.Add(new RectangleGeometry(new Rect(0, 0, 8, 8)));
-        lightGroup.Children.Add(new RectangleGeometry(new Rect(8, 8, 8, 8)));
-
-        group.Children.Add(new GeometryDrawing
-        {
-            Brush = light,
-            Geometry = lightGroup
-        });
-
-        group.Freeze();
-
-        var brush = new DrawingBrush(group)
-        {
-            TileMode = TileMode.Tile,
-            Viewport = new Rect(0, 0, 16, 16),
-            ViewportUnits = BrushMappingMode.Absolute,
-            Stretch = Stretch.None
-        };
-
         brush.Freeze();
         return brush;
     }

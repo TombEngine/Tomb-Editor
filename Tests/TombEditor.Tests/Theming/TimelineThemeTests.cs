@@ -15,14 +15,14 @@ public class TimelineThemeTests
 {
     [TestCleanup]
     public void RestoreDark()
-        => WpfTestHost.Run(() => ThemeManager.Apply(Theme.Dark));
+        => UiThread.Run(() => ThemeManager.Apply(Theme.Dark));
 
     [TestMethod]
     public void TheDarkPaletteKeepsTheLookOfTheFormerLiterals()
     {
-        WpfTestHost.Run(() =>
+        UiThread.Run(() =>
         {
-            DarkUiTestApplication.Install(WpfTestHost.Application);
+            DarkUiTestApplication.Install(Application.Current);
 
             var palette = FlybyTimelinePalette.Create();
 
@@ -41,9 +41,9 @@ public class TimelineThemeTests
     [TestMethod]
     public void ThePaletteFollowsTheTheme()
     {
-        WpfTestHost.Run(() =>
+        UiThread.Run(() =>
         {
-            DarkUiTestApplication.Install(WpfTestHost.Application);
+            DarkUiTestApplication.Install(Application.Current);
 
             var dark = FlybyTimelinePalette.Create();
 
@@ -60,9 +60,9 @@ public class TimelineThemeTests
     [TestMethod]
     public void TheControlResolvesItsPaletteAgainOnlyWhileLoaded()
     {
-        WpfTestHost.Run(() =>
+        UiThread.Run(() =>
         {
-            DarkUiTestApplication.Install(WpfTestHost.Application);
+            DarkUiTestApplication.Install(Application.Current);
 
             var control = new FlybyTimelineControl();
 
@@ -88,9 +88,9 @@ public class TimelineThemeTests
     [TestMethod]
     public void TheControlDrawsItsTrackAndRulerInTheColoursOfTheTheme()
     {
-        WpfTestHost.Run(() =>
+        UiThread.Run(() =>
         {
-            DarkUiTestApplication.Install(WpfTestHost.Application);
+            DarkUiTestApplication.Install(Application.Current);
 
             var control = new FlybyTimelineControl();
 

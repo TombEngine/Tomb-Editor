@@ -16,14 +16,14 @@ public class OperationDialogThemeTests
 {
     [TestCleanup]
     public void RestoreDark()
-        => WpfTestHost.Run(() => ThemeManager.Apply(Theme.Dark));
+        => UiThread.Run(() => ThemeManager.Apply(Theme.Dark));
 
     [TestMethod]
     public void TheViewModelReportsSeveritiesAndTheViewMapsThemToStatusColours()
     {
-        WpfTestHost.Run(() =>
+        UiThread.Run(() =>
         {
-            DarkUiTestApplication.Install(WpfTestHost.Application);
+            DarkUiTestApplication.Install(Application.Current);
 
             var viewModel = new OperationDialogWindowViewModel("Test", false, false, (_, _) => { }, new LocalizationService());
             var reporter = (IProgressReporter)viewModel;

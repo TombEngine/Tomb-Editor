@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -52,7 +53,7 @@ public static class HostedThemeRoots
         if (s_isSubscribed)
             return;
 
-        ThemeManager.ThemeChanged += HandleThemeChanged;
+        ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
         s_isSubscribed = true;
     }
 
@@ -144,6 +145,6 @@ public static class HostedThemeRoots
         return false;
     }
 
-    private static void HandleThemeChanged(Theme theme)
+    private static void HandleThemeChanged(ThemeDefinition theme)
         => RequestRefresh();
 }

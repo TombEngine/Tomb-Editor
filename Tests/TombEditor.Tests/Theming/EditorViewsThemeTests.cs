@@ -21,14 +21,14 @@ public class EditorViewsThemeTests
 {
     [TestCleanup]
     public void RestoreDark()
-        => WpfTestHost.Run(() => ThemeManager.Apply(Theme.Dark));
+        => UiThread.Run(() => ThemeManager.Apply(Theme.Dark));
 
     [TestMethod]
     public void TheViewsOfTheEditorLoadTheirXamlOnEveryTheme()
     {
-        WpfTestHost.Run(() =>
+        UiThread.Run(() =>
         {
-            DarkUiTestApplication.Install(WpfTestHost.Application);
+            DarkUiTestApplication.Install(Application.Current);
 
             // The toolbox resolves its localization from the service locator.
             ServiceLocator.Configure(new ServiceCollection().AddSingleton<ILocalizationService>(_ => new LocalizationService()).BuildServiceProvider());

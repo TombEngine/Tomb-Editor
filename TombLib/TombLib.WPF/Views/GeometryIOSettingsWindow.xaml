@@ -7,7 +7,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:sg="clr-namespace:SpacedGridControl;assembly=SpacedGridControl"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF"
     xmlns:viewModels="clr-namespace:TombLib.WPF.ViewModels"
@@ -22,14 +21,14 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
     </UserControl.Resources>
 
-    <sg:SpacedGrid Margin="{x:Static darkUI:Defaults.MediumThickness}" RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+    <controls:SpacedGrid Margin="{x:Static darkUI:Defaults.MediumThickness}" RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Border BorderBrush="{DynamicResource Brush_Border_Low}" BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
-            <sg:SpacedGrid
+            <controls:SpacedGrid
                 Margin="{x:Static darkUI:Defaults.MediumThickness}"
                 ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}"
                 RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
@@ -42,7 +41,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <sg:SpacedGrid RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+                <controls:SpacedGrid RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
@@ -64,7 +63,7 @@
                     </GroupBox>
 
                     <GroupBox Grid.Row="1" Header="{tombLib:Localize Size}">
-                        <sg:SpacedGrid ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                        <controls:SpacedGrid ColumnSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -84,11 +83,11 @@
                                 Minimum="0.0001"
                                 TextAlignment="Left"
                                 Value="{Binding Scale}" />
-                        </sg:SpacedGrid>
+                        </controls:SpacedGrid>
                     </GroupBox>
-                </sg:SpacedGrid>
+                </controls:SpacedGrid>
 
-                <sg:SpacedGrid Grid.Column="1" RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+                <controls:SpacedGrid Grid.Column="1" RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -127,7 +126,7 @@
                                 IsEnabled="{Binding CanKeepTexturesExternal}" />
                         </controls:SpacedStack>
                     </GroupBox>
-                </sg:SpacedGrid>
+                </controls:SpacedGrid>
 
                 <Grid Grid.Row="1" Grid.ColumnSpan="2">
                     <Grid.ColumnDefinitions>
@@ -178,24 +177,19 @@
                         <Image Source="{tomb:Icon General/trash}" />
                     </Button>
                 </Grid>
-            </sg:SpacedGrid>
+            </controls:SpacedGrid>
         </Border>
 
-        <controls:SpacedStack
-            Grid.Row="2"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+        <!--  The row spacing of the grid already separates the footer from the content.  -->
+        <controls:DialogFooter Grid.Row="2" Margin="0">
             <Button
-                Width="80"
                 Command="{Binding ConfirmCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
                 IsDefault="True" />
             <Button
-                Width="80"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
-        </controls:SpacedStack>
-    </sg:SpacedGrid>
+        </controls:DialogFooter>
+    </controls:SpacedGrid>
 </dialogs:DialogView>
