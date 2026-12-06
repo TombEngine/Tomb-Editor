@@ -5,7 +5,6 @@
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:conv="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:editor="clr-namespace:TombEditor"
 	xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
 	xmlns:local="clr-namespace:TombEditor.Features.DockableViews.SectorOptionsPanel"
@@ -17,7 +16,7 @@
 	MinHeight="256"
 	d:DesignHeight="256"
 	d:DesignWidth="285"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
@@ -31,9 +30,9 @@
 	</UserControl.Resources>
 
 	<controls:SpacedGrid
-		Margin="{x:Static darkUI:Defaults.SmallThickness}"
-		ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-		RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+		Margin="{StaticResource Metric_SmallThickness}"
+		ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+		RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 		<Grid.ColumnDefinitions>
 			<ColumnDefinition />
 			<ColumnDefinition Width="Auto" />
@@ -47,8 +46,8 @@
 
 		<controls:SpacedGrid
 			Grid.Column="1"
-			ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-			RowSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+			RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="Auto" />
 				<ColumnDefinition Width="Auto" />
@@ -305,7 +304,7 @@
 		<controls:SpacedGrid
 			Grid.Row="1"
 			Grid.ColumnSpan="2"
-			ColumnSpacing="{x:Static darkUI:Defaults.SmallThicknessWidth}">
+			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition />
 				<ColumnDefinition />
@@ -323,7 +322,7 @@
 			</Button>
 			<Button
 				Grid.Column="1"
-				Padding="{x:Static darkUI:Defaults.InputControl_DefaultPadding}"
+				Padding="{StaticResource Metric_InputControl_DefaultPadding}"
 				Command="{Binding CeilingStepCommand}"
 				Style="{DynamicResource ButtonWithIconAndText}"
 				ToolTip="{editor:CommandToolTip SetDiagonalCeilingStep, Key=CeilingStepTooltip}">
