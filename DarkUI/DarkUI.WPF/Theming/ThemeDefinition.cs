@@ -50,6 +50,14 @@ public sealed record ThemeDefinition(
     public bool IsDark
         => Kind is VsCodeThemeKind.Dark or VsCodeThemeKind.HighContrastDark;
 
+    /// <summary>
+    /// <see langword="true"/> when every colour of the theme is a value of the built-in token table (the definition came from <see cref="FromBuiltIn(Theme)"/>), so
+    /// <see cref="BaseTheme"/> applied from the table gives the same theme and the Dark brightness option can act on it. A resolved theme file is not built in, even
+    /// when it resolves to the same colours.
+    /// </summary>
+    public bool IsBuiltIn
+        => Sources.Count > 0 && Sources.Values.All(static source => source == TokenSource.BuiltIn);
+
     /// <summary>The names of the tokens that took their colour from the base built-in theme. A resolved sparse theme should have none.</summary>
     public IReadOnlyList<string> BaseThemeTokens
         => [.. Sources.Where(static pair => pair.Value == TokenSource.BaseTheme).Select(static pair => pair.Key)];
