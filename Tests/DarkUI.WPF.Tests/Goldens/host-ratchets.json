@@ -34,8 +34,6 @@
       "TombLib/TombLib.WPF/Controls/TextureMapBase.cs": 7,
       "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTextureSetsPainter.cs": 4,
       "TombLib/TombLib.WPF/Services/ColorPickerService.cs": 1,
-      "WadTool/Controls/BezierCurveEditor.cs": 5,
-      "WadTool/Controls/PanelTextureMap.cs": 2,
       "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs": 1,
       "WadTool/Features/Dialogs/StateChangesEditor/BlendCurvePreview.cs": 1,
       "WadTool/Program.cs": 1
@@ -73,7 +71,7 @@
     "TIW": 22,
     "TLW": 12,
     "WB": 0,
-    "WT": 10
+    "WT": 3
   },
   "HostChromeLiteral": {
     "Demo": 0,

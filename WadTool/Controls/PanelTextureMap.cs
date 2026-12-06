@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF;
 using System;
 using System.Globalization;
 using System.IO;
@@ -39,7 +40,7 @@ public class PanelTextureMap : TextureMapBase
         if (string.IsNullOrEmpty(path) || File.Exists(path) || ActualWidth <= 0.0 || ActualHeight <= 0.0)
             return;
 
-        var foreground = TryFindResource("Brush_Text") as Brush ?? Brushes.White;
+        var foreground = ThemeTokens.Brush("Brush_Text", scope: this);
         var text = new FormattedText(Localizer.Instance["WadTool.TextureMap.ExternalTextureMissing"] + Environment.NewLine + path,
             CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch),
             FontSize, foreground, VisualTreeHelper.GetDpi(this).PixelsPerDip)
@@ -49,7 +50,7 @@ public class PanelTextureMap : TextureMapBase
             Trimming = TextTrimming.CharacterEllipsis
         };
         var origin = new Point(6.0, Math.Max(0.0, ActualHeight - text.Height - 6.0));
-        var background = TryFindResource("Brush_Status_Error_Background") as Brush ?? Brushes.DarkRed;
+        var background = ThemeTokens.Brush("Brush_Status_Error_Background", scope: this);
         drawingContext.DrawRectangle(background, null,new Rect(0.0, origin.Y - 6.0, ActualWidth, text.Height + 12.0));
         drawingContext.DrawText(text, origin);
     }
