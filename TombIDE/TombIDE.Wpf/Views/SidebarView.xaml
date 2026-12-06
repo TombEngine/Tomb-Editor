@@ -32,7 +32,7 @@
 	-->
 	<Border
 		Width="48"
-		Background="{DynamicResource Brush_Background_Low}">
+		Background="{DynamicResource Brush_Surface_Sunken}">
 		<DockPanel>
 			<ItemsControl
 				x:Name="ModeList"

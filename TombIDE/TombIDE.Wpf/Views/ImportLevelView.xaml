@@ -141,8 +141,8 @@
 							<!--  The list is the Low surface on the page tone, with its own Border edge.  -->
 							<Border
 								Margin="0,8,0,0"
-								Background="{DynamicResource Brush_Background_Low}"
-								BorderBrush="{DynamicResource Brush_Border_Low}"
+								Background="{DynamicResource Brush_Surface_Sunken}"
+								BorderBrush="{DynamicResource Brush_Border_Subtle}"
 								BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
 								<ScrollViewer
 									MaxHeight="132"

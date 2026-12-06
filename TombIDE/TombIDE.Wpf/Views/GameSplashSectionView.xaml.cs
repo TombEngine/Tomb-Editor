@@ -31,7 +31,7 @@ public partial class GameSplashSectionView : UserControl
 		e.Effects = GetDroppedFile(e) is not null ? DragDropEffects.Copy : DragDropEffects.None;
 		e.Handled = true;
 
-		PreviewFrame.BorderBrush = e.Effects == DragDropEffects.Copy ? (System.Windows.Media.Brush)FindResource("Brush_FocusHighlight") : (System.Windows.Media.Brush)FindResource("Brush_Border");
+		PreviewFrame.BorderBrush = e.Effects == DragDropEffects.Copy ? (System.Windows.Media.Brush)FindResource("Brush_Focus") : (System.Windows.Media.Brush)FindResource("Brush_Border");
 	}
 
 	private void OnDrop(object sender, DragEventArgs e)

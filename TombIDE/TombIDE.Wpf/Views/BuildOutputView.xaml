@@ -102,8 +102,8 @@
 		and the lines under it, which sit in the pane with no box of their own. The tabs Output and Problems are in the embedded tab style of the details pane, at the bottom.
 	-->
 	<Border
-		Background="{DynamicResource Brush_Background_Low}"
-		BorderBrush="{DynamicResource Brush_Border_Low}"
+		Background="{DynamicResource Brush_Surface_Sunken}"
+		BorderBrush="{DynamicResource Brush_Border_Subtle}"
 		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
 		<Grid>
 			<Grid.RowDefinitions>

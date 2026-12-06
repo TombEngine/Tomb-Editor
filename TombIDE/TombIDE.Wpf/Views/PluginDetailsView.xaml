@@ -39,8 +39,8 @@
 		on the surface of the pane (no box, no label). A plugin without a banner has no banner row and no splitter.
 	-->
 	<Border
-		Background="{DynamicResource Brush_Background_Low}"
-		BorderBrush="{DynamicResource Brush_Border_Low}"
+		Background="{DynamicResource Brush_Surface_Sunken}"
+		BorderBrush="{DynamicResource Brush_Border_Subtle}"
 		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
 		<Grid>
 			<Grid.RowDefinitions>

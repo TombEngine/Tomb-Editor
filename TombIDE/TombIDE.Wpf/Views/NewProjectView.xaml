@@ -172,8 +172,8 @@
 
 					<ListBox
 						Grid.Row="1"
-						Background="{DynamicResource Brush_Background_Low}"
-						BorderBrush="{DynamicResource Brush_Border_Low}"
+						Background="{DynamicResource Brush_Surface_Sunken}"
+						BorderBrush="{DynamicResource Brush_Border_Subtle}"
 						AlternationCount="0"
 						AutomationProperties.AutomationId="EngineList"
 						HorizontalContentAlignment="Stretch"
@@ -281,8 +281,8 @@
 						<Border
 							Grid.Row="1"
 							Padding="12,8"
-							Background="{DynamicResource Brush_Background_Low}"
-							BorderBrush="{DynamicResource Brush_Border_Low}"
+							Background="{DynamicResource Brush_Surface_Sunken}"
+							BorderBrush="{DynamicResource Brush_Border_Subtle}"
 							BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
 							<workbench:MarkdownView
 								AutomationProperties.AutomationId="EngineAbout"

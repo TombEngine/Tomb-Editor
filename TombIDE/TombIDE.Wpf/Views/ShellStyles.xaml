@@ -50,7 +50,7 @@
 		<Setter Property="Height" Value="{x:Static darkUI:Defaults.InputControl_Height}" />
 		<Setter Property="HorizontalContentAlignment" Value="Stretch" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_TextControl}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Input_Background}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
 		<Setter Property="Padding">
@@ -92,8 +92,8 @@
 	-->
 	<Style x:Key="ShellHeaderBand" TargetType="{x:Type Border}">
 		<Setter Property="Height" Value="33" />
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
-		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface_Header}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Subtle}" />
 		<Setter Property="BorderThickness">
 			<Setter.Value>
 				<Thickness Bottom="{x:Static darkUI:Defaults.BorderThicknessWidth}" />
@@ -134,7 +134,7 @@
 		<Setter Property="MinHeight" Value="64" />
 		<Setter Property="HorizontalContentAlignment" Value="Stretch" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface_Sunken}" />
 		<Setter Property="BorderBrush" Value="Transparent" />
 		<Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
 		<Setter Property="Cursor" Value="Hand" />
@@ -165,7 +165,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Surface_Header}" />
 							<Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 						</Trigger>
 						<Trigger Property="IsKeyboardFocused" Value="True">
@@ -189,7 +189,7 @@
 		x:Key="ShellTileButtonOnLow"
 		BasedOn="{StaticResource ShellTileButton}"
 		TargetType="{x:Type Button}">
-		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
 	</Style>
 
 	<!--
@@ -332,7 +332,7 @@
 								<Condition Property="IsSelected" Value="True" />
 							</MultiTrigger.Conditions>
 
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
 						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -443,7 +443,7 @@
 				<ControlTemplate TargetType="{x:Type controls:ProblemRow}">
 					<Border
 						Padding="0,8"
-						BorderBrush="{DynamicResource Brush_Border_Low}"
+						BorderBrush="{DynamicResource Brush_Border_Subtle}"
 						BorderThickness="0,1,0,0">
 						<Grid>
 							<Grid.ColumnDefinitions>

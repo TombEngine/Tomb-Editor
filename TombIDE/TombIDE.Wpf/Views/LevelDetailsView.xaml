@@ -128,8 +128,8 @@
 		wads and imported geometry that file names). With no level selected the pane says what it will show.
 	-->
 	<Border
-		Background="{DynamicResource Brush_Background_Low}"
-		BorderBrush="{DynamicResource Brush_Border_Low}"
+		Background="{DynamicResource Brush_Surface_Sunken}"
+		BorderBrush="{DynamicResource Brush_Border_Subtle}"
 		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
 		<Grid>
 			<Grid.RowDefinitions>
@@ -182,7 +182,7 @@
 								Margin="19,8,0,0"
 								AutoGenerateColumns="False"
 								AutomationProperties.AutomationId="LevelFiles"
-								Background="{DynamicResource Brush_Background}"
+								Background="{DynamicResource Brush_Surface}"
 								BorderBrush="{DynamicResource Brush_Border}"
 								BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
 								CanUserAddRows="False"

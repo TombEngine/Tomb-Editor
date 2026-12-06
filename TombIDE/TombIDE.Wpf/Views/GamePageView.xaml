@@ -64,14 +64,14 @@
 							</darkUI:ControlChrome>
 							<ControlTemplate.Triggers>
 								<DataTrigger Binding="{Binding IsCurrent}" Value="True">
-									<Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+									<Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 									<Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Brush_Text}" />
 								</DataTrigger>
 								<Trigger Property="IsMouseOver" Value="True">
 									<Setter TargetName="Underline" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Hover}" />
 								</Trigger>
 								<Trigger Property="IsKeyboardFocused" Value="True">
-									<Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+									<Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 								</Trigger>
 							</ControlTemplate.Triggers>
 						</ControlTemplate>

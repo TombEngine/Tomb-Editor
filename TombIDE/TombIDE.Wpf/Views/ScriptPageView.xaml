@@ -29,7 +29,7 @@
 		<studio:StudioSurface
 			x:Name="Surface"
 			Grid.Row="1"
-			Background="{DynamicResource Brush_Background}"
+			Background="{DynamicResource Brush_Surface}"
 			Focusable="False" />
 	</Grid>
 </UserControl>

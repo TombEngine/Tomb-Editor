@@ -13,7 +13,7 @@
 	Height="800"
 	MinWidth="1000"
 	MinHeight="500"
-	Background="{DynamicResource Brush_Background}"
+	Background="{DynamicResource Brush_Surface}"
 	Icon="pack://application:,,,/TombIDE.Wpf;component/TIDE.ico"
 	Style="{DynamicResource CustomWindowStyle}"
 	UseLayoutRounding="True"

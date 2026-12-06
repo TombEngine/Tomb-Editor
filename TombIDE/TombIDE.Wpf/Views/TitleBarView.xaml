@@ -491,7 +491,7 @@
 				Width="500"
 				Margin="{x:Static darkUI:Defaults.Thickness_ShadowMargin}"
 				Padding="{x:Static darkUI:Defaults.TinyThickness}"
-				Background="{DynamicResource Brush_Background}"
+				Background="{DynamicResource Brush_Surface}"
 				BorderBrush="{DynamicResource Brush_Border}"
 				BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
 				<Border.Effect>
