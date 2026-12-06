@@ -73,6 +73,7 @@
 						<Trigger Property="local:Status.Severity" Value="Error">
 							<Setter Property="BorderBrush" Value="{DynamicResource Brush_Status_Error_Border}" />
 						</Trigger>
+
 						<Trigger Property="IsMouseOver" Value="True">
 							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
 						</Trigger>

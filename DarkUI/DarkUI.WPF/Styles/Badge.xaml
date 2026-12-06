@@ -24,7 +24,7 @@
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Badge_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="Padding" Value="6,0" />
+		<Setter Property="Padding" Value="{StaticResource Metric_Badge_Padding}" />
 
 		<Setter Property="Template">
 			<Setter.Value>
@@ -58,7 +58,7 @@
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-		<Setter Property="Padding" Value="5,0" />
+		<Setter Property="Padding" Value="{StaticResource Metric_Chip_Padding}" />
 
 		<Setter Property="Template">
 			<Setter.Value>

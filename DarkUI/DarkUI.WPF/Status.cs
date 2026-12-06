@@ -1,4 +1,3 @@
-using System;
 using System.Windows;
 
 namespace DarkUI.WPF;
@@ -29,19 +28,11 @@ public static class Status
     /// <param name="element">The element to read.</param>
     /// <returns>The severity; <see cref="StatusSeverity.None"/> when the element reports nothing.</returns>
     public static StatusSeverity GetSeverity(DependencyObject element)
-    {
-        ArgumentNullException.ThrowIfNull(element);
-
-        return (StatusSeverity)element.GetValue(SeverityProperty);
-    }
+        => (StatusSeverity)element.GetValue(SeverityProperty);
 
     /// <summary>Sets how an element reports its state.</summary>
     /// <param name="element">The element to set.</param>
     /// <param name="value">The severity.</param>
     public static void SetSeverity(DependencyObject element, StatusSeverity value)
-    {
-        ArgumentNullException.ThrowIfNull(element);
-
-        element.SetValue(SeverityProperty, value);
-    }
+        => element.SetValue(SeverityProperty, value);
 }

@@ -26,8 +26,8 @@
 					<ControlTemplate.Resources>
 						<DataTemplate DataType="{x:Type media:ImageSource}">
 							<Image
-								Width="24"
-								Height="24"
+								Width="{StaticResource Metric_EmptyState_IconSize}"
+								Height="{StaticResource Metric_EmptyState_IconSize}"
 								Opacity="{DynamicResource Opacity_Icon}"
 								Source="{Binding}"
 								Stretch="Uniform" />
@@ -35,8 +35,8 @@
 
 						<DataTemplate DataType="{x:Type media:Geometry}">
 							<Path
-								Width="24"
-								Height="24"
+								Width="{StaticResource Metric_EmptyState_IconSize}"
+								Height="{StaticResource Metric_EmptyState_IconSize}"
 								Data="{Binding}"
 								Fill="{DynamicResource Brush_Glyph}"
 								Stretch="Uniform" />
@@ -46,7 +46,7 @@
 					<StackPanel Margin="{StaticResource Metric_LargeThickness}" HorizontalAlignment="Center">
 						<ContentPresenter
 							x:Name="IconHost"
-							Margin="0,0,0,8"
+							Margin="{StaticResource Metric_MediumThickness_Bottom}"
 							HorizontalAlignment="Center"
 							Content="{TemplateBinding Icon}"
 							Focusable="False" />
@@ -61,7 +61,7 @@
 
 						<ContentPresenter
 							x:Name="ActionHost"
-							Margin="0,8,0,0"
+							Margin="{StaticResource Metric_MediumThickness_Top}"
 							HorizontalAlignment="Center"
 							Content="{TemplateBinding Content}"
 							ContentTemplate="{TemplateBinding ContentTemplate}"

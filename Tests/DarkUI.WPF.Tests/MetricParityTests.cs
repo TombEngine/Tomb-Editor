@@ -28,6 +28,14 @@ public class MetricParityTests
         ["Metric_CaptionFontSize"] = "11",
         ["Metric_DialogButton_Width"] = "80",
         ["Metric_DataGrid_CellButton_Height"] = "20",
+        ["Metric_EmptyState_IconSize"] = "24",
+        ["Metric_SearchBox_IconSize"] = "14",
+        ["Metric_SearchBox_ClearButton_Size"] = "16",
+        ["Metric_SearchBox_ClearMark_Size"] = "8",
+        ["Metric_Badge_Padding"] = "6,0,6,0",
+        ["Metric_Chip_Padding"] = "5,0,5,0",
+        ["Metric_SearchBox_IconMargin"] = "2,0,4,0",
+        ["Metric_SearchBox_StatusMargin"] = "6,0,2,0",
         ["Metric_CornerRadius_Badge"] = "8,8,8,8",
         ["Metric_CornerRadius_Chip"] = "3,3,3,3",
         ["Metric_CornerRadius_Tile"] = "3,3,3,3"
@@ -64,6 +72,8 @@ public class MetricParityTests
 
         ["Metric_LargeThickness_LeftRight"] = ("LargeThicknessWidth", null, "LargeThicknessWidth", null),
 
+        ["Metric_MediumThickness_Bottom"] = (null, null, null, "MediumThicknessWidth"),
+
         ["Metric_MediumThickness_Left"] = ("MediumThicknessWidth", null, null, null),
 
         ["Metric_MediumThickness_LeftRight"] = ("MediumThicknessWidth", null, "MediumThicknessWidth", null),
@@ -71,6 +81,8 @@ public class MetricParityTests
         ["Metric_MediumThickness_Right"] = (null, null, "MediumThicknessWidth", null),
 
         ["Metric_MediumThickness_Top"] = (null, "MediumThicknessWidth", null, null),
+
+        ["Metric_TinyThickness_Left"] = ("TinyThicknessWidth", null, null, null),
 
         ["Metric_Padding_SmallByLarge"] = ("LargeThicknessWidth", "SmallThicknessWidth", "LargeThicknessWidth", "SmallThicknessWidth"),
 

@@ -14,7 +14,7 @@ public static class Patterns
     private static readonly Color s_dark = Color.FromRgb(0x66, 0x66, 0x66);
     private static readonly Color s_light = Color.FromRgb(0x99, 0x99, 0x99);
 
-    /// <summary>Creates the checkerboard brush for a cell size. It is frozen. <c>Brush_Checkerboard</c> of <c>Patterns.xaml</c> is the same brush for a cell of 8 px.</summary>
+    /// <summary>Creates the checkerboard brush for a cell size. It is frozen. <c>Pattern_Checkerboard</c> of <c>Patterns.xaml</c> is the same brush for a cell of 8 px.</summary>
     /// <param name="cellSize">The side of one cell, in device-independent pixels.</param>
     /// <returns>A frozen tiling brush; the top left cell is the light one.</returns>
     public static DrawingBrush CreateCheckerboard(double cellSize)

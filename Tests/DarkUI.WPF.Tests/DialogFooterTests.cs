@@ -42,6 +42,45 @@ public class DialogFooterTests
     }
 
     [TestMethod]
+    public void TheLeadingContent_IsALogicalChild_SoItInheritsTheDataContextBeforeTheTemplate()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var leading = new Button();
+            var footer = new DialogFooter { LeadingContent = leading, DataContext = "model" };
+
+            Assert.AreSame(footer, LogicalTreeHelper.GetParent(leading), "logical parent");
+            Assert.AreEqual("model", leading.DataContext, "the data context reaches it with no template");
+            CollectionAssert.Contains(LogicalTreeHelper.GetChildren(footer).Cast<object>().ToList(), leading);
+
+            var replacement = new Button();
+
+            footer.LeadingContent = replacement;
+
+            Assert.IsNull(LogicalTreeHelper.GetParent(leading), "the old content leaves the logical tree");
+            Assert.AreSame(footer, LogicalTreeHelper.GetParent(replacement));
+
+            footer.LeadingContent = null;
+
+            Assert.IsNull(LogicalTreeHelper.GetParent(replacement));
+            Assert.AreEqual(0, LogicalTreeHelper.GetChildren(footer).Cast<object>().Count());
+        });
+    }
+
+    [TestMethod]
+    public void TheLeadingContent_KeepsTheItemsAsLogicalChildrenToo()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var ok = new Button();
+            var footer = new DialogFooter { LeadingContent = new TextBlock(), Items = { ok } };
+
+            Assert.AreEqual(2, LogicalTreeHelper.GetChildren(footer).Cast<object>().Count());
+            CollectionAssert.Contains(LogicalTreeHelper.GetChildren(footer).Cast<object>().ToList(), ok);
+        });
+    }
+
+    [TestMethod]
     public void TheLeadingContent_SitsAtTheLeft_AndTheButtonsStayAtTheRight()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>

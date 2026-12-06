@@ -598,7 +598,7 @@ internal static class PrimitiveCatalog
             new Primitive
             {
                 Name = "Border.Checkerboard",
-                Create = _ => new Border { Width = 80, Height = 24, Background = (Brush)Application.Current.FindResource("Brush_Checkerboard") },
+                Create = _ => new Border { Width = 80, Height = 24, Background = (Brush)Application.Current.FindResource("Pattern_Checkerboard") },
                 Contents = s_emptyOnly,
                 PixelContent = ContentKind.Empty
             }

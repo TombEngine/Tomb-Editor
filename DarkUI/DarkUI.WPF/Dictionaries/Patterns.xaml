@@ -10,7 +10,7 @@
 		decides how it reads, as the surface of an icon preview does). From C# the same brush is Patterns.CreateCheckerboard(8).
 	-->
 	<DrawingBrush
-		x:Key="Brush_Checkerboard"
+		x:Key="Pattern_Checkerboard"
 		po:Freeze="True"
 		Stretch="None"
 		TileMode="Tile"

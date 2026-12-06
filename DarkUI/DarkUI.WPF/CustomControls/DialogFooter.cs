@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -8,11 +9,16 @@ namespace DarkUI.WPF.CustomControls;
 /// a status text, "Select all"). The footer has no background of its own and takes only a margin above it. It changes nothing about the buttons: <c>IsDefault</c>, <c>IsCancel</c>, commands and
 /// the tab order stay with the dialog.
 /// </summary>
+/// <remarks>
+/// The implicit <see cref="Button"/> style of the footer (the DarkUI button with the 80 px minimum width) is closer to its buttons than any implicit button style that the dialog defines, so it
+/// replaces that style for the buttons of the items and for the buttons of <see cref="LeadingContent"/>. The leading content is a logical child of the footer, so it inherits the
+/// <see cref="FrameworkElement.DataContext"/> of the dialog even before the template is applied.
+/// </remarks>
 public class DialogFooter : ItemsControl
 {
     /// <summary>Identifies the <see cref="LeadingContent"/> dependency property.</summary>
     public static readonly DependencyProperty LeadingContentProperty = DependencyProperty.Register(
-        nameof(LeadingContent), typeof(object), typeof(DialogFooter), new PropertyMetadata(null));
+        nameof(LeadingContent), typeof(object), typeof(DialogFooter), new PropertyMetadata(null, OnLeadingContentChanged));
 
     static DialogFooter()
         => DefaultStyleKeyProperty.OverrideMetadata(typeof(DialogFooter), new FrameworkPropertyMetadata(typeof(DialogFooter)));
@@ -22,5 +28,38 @@ public class DialogFooter : ItemsControl
     {
         get => GetValue(LeadingContentProperty);
         set => SetValue(LeadingContentProperty, value);
+    }
+
+    /// <inheritdoc/>
+    protected override IEnumerator LogicalChildren
+    {
+        get
+        {
+            IEnumerator items = base.LogicalChildren;
+
+            return LeadingContent is null ? items : EnumerateWithLeadingContent(items);
+        }
+    }
+
+    private static void OnLeadingContentChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    {
+        var footer = (DialogFooter)sender;
+
+        if (e.OldValue is not null)
+            footer.RemoveLogicalChild(e.OldValue);
+
+        if (e.NewValue is not null)
+            footer.AddLogicalChild(e.NewValue);
+    }
+
+    private IEnumerator EnumerateWithLeadingContent(IEnumerator items)
+    {
+        object? leading = LeadingContent;
+
+        if (leading is not null)
+            yield return leading;
+
+        while (items.MoveNext())
+            yield return items.Current;
     }
 }

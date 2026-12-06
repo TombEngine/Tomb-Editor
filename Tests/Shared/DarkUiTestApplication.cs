@@ -21,8 +21,6 @@ internal static class DarkUiTestApplication
     /// <param name="theme">The theme to apply; Dark by default.</param>
     public static void Install(Application application, Theme theme = Theme.Dark)
     {
-        ArgumentNullException.ThrowIfNull(application);
-
         var merged = application.Resources.MergedDictionaries;
 
         if (!merged.Any(static dictionary => dictionary.Source?.OriginalString == TemplatesUri))

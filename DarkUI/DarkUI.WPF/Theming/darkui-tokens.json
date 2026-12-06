@@ -746,6 +746,7 @@
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/EmptyState.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBlock.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
@@ -962,7 +963,6 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/EmptyState.xaml",
         "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
-        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml"
       ],
       "notes": "Drawn glyphs: radio mark, splitter grip, toolbar gripper. From Color_Border_High."

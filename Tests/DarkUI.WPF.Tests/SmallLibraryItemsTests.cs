@@ -91,7 +91,7 @@ public class SmallLibraryItemsTests
     {
         DarkUiTestHost.Run(() =>
         {
-            var fromXaml = (DrawingBrush)Application.Current.FindResource("Brush_Checkerboard");
+            var fromXaml = (DrawingBrush)Application.Current.FindResource("Pattern_Checkerboard");
             DrawingBrush fromCode = Patterns.CreateCheckerboard(8);
 
             Assert.IsTrue(fromXaml.IsFrozen, "the resource is frozen");

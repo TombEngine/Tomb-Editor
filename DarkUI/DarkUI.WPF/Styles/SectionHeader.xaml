@@ -112,7 +112,7 @@
 								DockPanel.Dock="Left"
 								RenderTransformOrigin="0.5,0.5"
 								SnapsToDevicePixels="False"
-								Stroke="{DynamicResource Brush_Glyph}"
+								Stroke="{DynamicResource Brush_Text_Muted}"
 								StrokeEndLineCap="Round"
 								StrokeLineJoin="Round"
 								StrokeStartLineCap="Round"

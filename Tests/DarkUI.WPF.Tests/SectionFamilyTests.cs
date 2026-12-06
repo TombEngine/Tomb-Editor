@@ -185,13 +185,34 @@ public class SectionFamilyTests
             var chevron = ElementKit.FindRequiredPart<Path>(toggle, "Chevron");
 
             Assert.AreEqual(0.0, ((RotateTransform)chevron.RenderTransform).Angle, "closed");
-            Assert.AreEqual(Brush("Brush_Glyph"), ElementKit.ColorOf(chevron.Stroke));
+            Assert.AreEqual(Brush("Brush_Text_Muted"), ElementKit.ColorOf(chevron.Stroke));
 
             toggle.IsChecked = true;
             ElementKit.Settle();
 
             Assert.AreEqual(90.0, ((RotateTransform)chevron.RenderTransform).Angle, "open");
         });
+    }
+
+    [TestMethod]
+    public void TheChevronOfAGroupHeader_ReachesThreeToOneOverTheHeaderBand_OnEveryTheme()
+    {
+        var low = new List<string>();
+
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                ToggleButton toggle = Header();
+                Color chevron = ElementKit.ColorOf(ElementKit.FindRequiredPart<Path>(toggle, "Chevron").Stroke);
+                double ratio = WcagContrast.Ratio(chevron, Brush("Brush_Surface_Header"));
+
+                if (ratio < 3.0)
+                    low.Add($"{theme}: {ratio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}");
+            });
+        }
+
+        Assert.AreEqual(0, low.Count, "A glyph needs 3:1 over its ground: " + string.Join(", ", low));
     }
 
     [TestMethod]

@@ -182,15 +182,17 @@
 		</controls:ControlChrome>
 
 		<ControlTemplate.Triggers>
+			<Trigger Property="IsEnabled" Value="False">
+				<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+			</Trigger>
+
 			<Trigger Property="IsMouseOver" Value="True">
 				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Hover}" />
 				<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Toolbar_Border_Overlay_Hover}" />
 			</Trigger>
+
 			<Trigger Property="IsPressed" Value="True">
 				<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Toolbar_Overlay_Pressed}" />
-			</Trigger>
-			<Trigger Property="IsEnabled" Value="False">
-				<Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 			</Trigger>
 		</ControlTemplate.Triggers>
 	</ControlTemplate>
