@@ -19,12 +19,6 @@
       "reason": "The asset tile of the content browser is a picture card, not a list row; it stays local on the tile tokens (slice E7)."
     },
     {
-      "file": "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml",
-      "target": "ListBoxItem",
-      "count": 1,
-      "reason": "Replaced by the DarkUI ListBoxItem in slice I4."
-    },
-    {
       "file": "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
       "target": "Button",
       "count": 1,
