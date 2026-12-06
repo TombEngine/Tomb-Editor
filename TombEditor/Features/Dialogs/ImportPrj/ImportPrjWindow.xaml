@@ -5,21 +5,20 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.ImportPrj"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=vm:ImportPrjWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="520">
 
-    <StackPanel Margin="{x:Static darkUI:Defaults.MediumThickness}">
+    <StackPanel Margin="{StaticResource Metric_MediumThickness}">
 
         <GroupBox Header="{tombLib:Localize ImportSettingsGroup}">
-            <StackPanel Margin="{x:Static darkUI:Defaults.SmallThickness}">
+            <StackPanel Margin="{StaticResource Metric_SmallThickness}">
                 <CheckBox
                     Content="{tombLib:Localize RespectMousepatch}"
                     IsChecked="{Binding RespectMousepatchOnFlybyHandling, Mode=TwoWay}" />
@@ -40,7 +39,7 @@
         </GroupBox>
 
         <GroupBox Margin="0,8,0,0" Header="{tombLib:Localize BaseSoundCatalogGroup}">
-            <StackPanel Margin="{x:Static darkUI:Defaults.SmallThickness}">
+            <StackPanel Margin="{StaticResource Metric_SmallThickness}">
                 <DockPanel>
                     <Button
                         Width="80"
@@ -67,7 +66,7 @@
             Margin="0,12,0,0"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button
                 Width="80"
                 Command="{Binding ConfirmCommand}"
