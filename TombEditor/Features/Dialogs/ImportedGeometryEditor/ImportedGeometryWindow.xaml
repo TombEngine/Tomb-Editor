@@ -131,7 +131,7 @@
                 <DataGridTemplateColumn Width="32">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <Button Margin="1" Command="{Binding BrowseCommand}" Content="..." />
+                            <Button Command="{Binding BrowseCommand}" Content="..." Style="{DynamicResource DataGridCellButton}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
