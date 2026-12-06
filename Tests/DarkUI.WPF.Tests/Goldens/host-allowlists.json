@@ -34,19 +34,7 @@
       "file": "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
       "target": "ListBoxItem",
       "count": 1,
-      "reason": "The menu list item of the shell reads overlay pairs; slice I7 moves it onto ControlChrome and it stays local after that (C12)."
-    },
-    {
-      "file": "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
-      "target": "ButtonBase",
-      "count": 1,
-      "reason": "Deleted with FlatControls in slice I8; the flat styles of DarkUI.WPF replace it."
-    },
-    {
-      "file": "TombLib/TombLib.Workbench.Wpf/Theming/FlatControls.xaml",
-      "target": "ToggleButton",
-      "count": 1,
-      "reason": "Deleted with FlatControls in slice I8; the flat styles of DarkUI.WPF replace it."
+      "reason": "The menu list item of the shell paints the selection without the outline of the DarkUI list row. It is drawn by a ControlChrome with the overlay tokens (slice I7, C12)."
     },
     {
       "file": "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",

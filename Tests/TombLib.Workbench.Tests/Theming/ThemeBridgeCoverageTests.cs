@@ -312,10 +312,10 @@ public class ThemeBridgeCoverageTests
         });
     }
 
-    // The hover fill lies over the surface that is hovered, so it is a translucent tint of the palette. The studio used the opaque brush of DarkUI for it
-    // (Brush_HoverHighlight is solid white on Dark), which painted a hovered row white with the text of the row unreadable on it.
+    // The hover fill lies over the surface that is hovered, so it is an overlay of the palette that paints something and leaves the text readable. The studio used the opaque brush
+    // of DarkUI for it (Brush_HoverHighlight is solid white on Dark), which painted a hovered row white with the text of the row unreadable on it.
     [TestMethod]
-    public void TheFlatHoverBrush_IsATranslucentTintWhoseTextReadsOnEveryTheme()
+    public void TheHoverFillsOfTheBridge_PaintOverlaysWhoseTextReadsOnEveryTheme()
     {
         WpfTestHost.Run(() =>
         {
@@ -331,18 +331,21 @@ public class ThemeBridgeCoverageTests
 
                     Color surface = ThemeTestKit.Resolve("Brush_Background");
 
-                    foreach (string key in new[] { "Workbench_FlatHoverBrush" })
+                    foreach (object key in new object[] { QuickPickResourceKeys.QuickPickBoxRowBackgroundHover, EditorResourceKeys.FindBarButtonBackgroundHover })
                     {
                         var brush = (SolidColorBrush)Application.Current.FindResource(key);
                         double alpha = brush.Color.A / 255.0 * brush.Opacity;
 
-                        if (alpha is <= 0.0 or >= 0.6)
-                            failures.Add($"{theme}: {key} paints at an alpha of {alpha:0.00}, which is no tint of the surface");
+                        if (alpha <= 0.0)
+                            failures.Add($"{theme}: {key} paints nothing");
 
                         Color tinted = ThemeTestKit.Resolve(key, surface);
                         double ratio = ThemeTestKit.ContrastRatio(ThemeTestKit.Resolve("Brush_Text"), tinted);
 
                         ContrastReport.Record("ThemeBridgeCoverage", $"text on {key}", theme.ToString(), $"Brush_Text on {tinted}", ratio, ContrastReport.Secondary);
+
+                        if (ratio < ContrastReport.Secondary)
+                            failures.Add($"{theme}: the text of the palette reads at {ratio:0.0}:1 on {key}");
                     }
 
                     // The opaque brush of DarkUI is what a hover must not use.
