@@ -13,9 +13,6 @@
 		and, for ExtraNG, the Add and Remove buttons of a toolbar. The grid takes the font of the editors and the colours of the editor theme (dynamic resources, so a change shows at once).
 		The view holds no logic: the view model owns the rows and the commands; the code behind wires the keys and the clipboard. -->
 	<UserControl.Resources>
-		<SolidColorBrush x:Key="ErrorTint" Color="{DynamicResource Color_Text_Error}" Opacity="0.16" />
-		<SolidColorBrush x:Key="WarningTint" Color="{DynamicResource Color_Text_Warning}" Opacity="0.14" />
-
 		<Style x:Key="TextCellStyle" TargetType="TextBlock">
 			<Setter Property="TextWrapping" Value="Wrap" />
 			<Setter Property="Padding" Value="4,2" />
@@ -54,28 +51,27 @@
 			</Style.Triggers>
 		</Style>
 
-		<Style x:Key="RowStyle" TargetType="DataGridRow">
-			<Setter Property="Background" Value="Transparent" />
+		<!-- A row with a diagnostic shows the face of its severity; the error comes last, so it wins when a row has both. -->
+		<Style x:Key="RowStyle" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding HasWarning}" Value="True">
-					<Setter Property="Background" Value="{StaticResource WarningTint}" />
+					<Setter Property="darkUI:Status.Severity" Value="Warning" />
 				</DataTrigger>
 				<DataTrigger Binding="{Binding HasError}" Value="True">
-					<Setter Property="Background" Value="{StaticResource ErrorTint}" />
+					<Setter Property="darkUI:Status.Severity" Value="Error" />
 				</DataTrigger>
 			</Style.Triggers>
 		</Style>
 	</UserControl.Resources>
 
 	<DockPanel>
-		<Border
+		<darkUI:InfoBar
 			x:Name="MessageBar"
 			DockPanel.Dock="Top"
-			Padding="6,4"
-			BorderThickness="0,0,0,1"
-			BorderBrush="{DynamicResource Brush_Border}">
-			<Border.Style>
-				<Style TargetType="Border">
+			Message="{Binding Message}"
+			Severity="Warning">
+			<darkUI:InfoBar.Style>
+				<Style TargetType="darkUI:InfoBar" BasedOn="{StaticResource InfoBarBand}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding HasMessage}" Value="True">
@@ -83,12 +79,11 @@
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>
-			</Border.Style>
-			<DockPanel>
-				<Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,2" Command="{Binding ViewCodeCommand}" Content="{tombLib:Localize ~TombIDE.StringTable.ViewCode}" />
-				<TextBlock Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Warning}" />
-			</DockPanel>
-		</Border>
+			</darkUI:InfoBar.Style>
+			<darkUI:InfoBar.Actions>
+				<Button Command="{Binding ViewCodeCommand}" Content="{tombLib:Localize ~TombIDE.StringTable.ViewCode}" />
+			</darkUI:InfoBar.Actions>
+		</darkUI:InfoBar>
 
 		<Grid x:Name="ZoomHost">
 			<Grid.ColumnDefinitions>
@@ -176,6 +171,7 @@
 					HeadersVisibility="Column"
 					GridLinesVisibility="Horizontal"
 					HorizontalGridLinesBrush="{DynamicResource Brush_Border_Low}"
+					AlternationCount="0"
 					CanUserAddRows="False"
 					CanUserDeleteRows="False"
 					CanUserSortColumns="False"

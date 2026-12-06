@@ -127,15 +127,8 @@
 			</controls:SpacedStack>
 		</ScrollViewer>
 
-		<Border
-			Grid.Row="1"
-			Padding="{x:Static darkUI:Defaults.LargeThickness}"
-			Background="{DynamicResource Brush_Background_Alternative}">
-			<Button
-				Width="{x:Static darkUI:Defaults.StandardButtonWidth}"
-				HorizontalAlignment="Right"
-				Click="Button_Click"
-				Content="OK" />
-		</Border>
+		<controls:DialogFooter Grid.Row="1" Margin="{x:Static darkUI:Defaults.LargeThickness}">
+			<Button Click="Button_Click" Content="OK" />
+		</controls:DialogFooter>
 	</Grid>
 </Window>

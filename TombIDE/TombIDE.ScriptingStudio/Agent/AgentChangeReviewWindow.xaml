@@ -4,7 +4,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:agent="clr-namespace:TombIDE.ScriptingStudio.Agent"
-	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	Width="900"
 	Height="680"
@@ -19,9 +19,6 @@
 	<!-- The review of a change that an agent proposes (plan phase 10): every changed line of every hunk, a choice for each hunk, and the description of the agent last, labelled as its own.
 	     The document headers, hunk headers and lines are one flat list that the panel virtualizes, so a rewrite of a large script does not make tens of thousands of elements; nothing is cut. -->
 	<Window.Resources>
-		<SolidColorBrush x:Key="RemovedBrush" Color="#40E05050" />
-		<SolidColorBrush x:Key="AddedBrush" Color="#4050C060" />
-
 		<DataTemplate DataType="{x:Type agent:AgentDocumentChange}">
 			<TextBlock Margin="0,10,0,4" FontWeight="Bold" Text="{Binding DisplayPath, Mode=OneWay}" />
 		</DataTemplate>
@@ -31,14 +28,14 @@
 		</DataTemplate>
 
 		<DataTemplate DataType="{x:Type agent:AgentHunkLine}">
-			<Border x:Name="Row" Margin="16,0,0,0" Background="{StaticResource AddedBrush}">
+			<Border x:Name="Row" Margin="16,0,0,0" Background="{DynamicResource Brush_Status_Success_Background}">
 				<TextBlock FontFamily="Consolas" TextWrapping="NoWrap">
 					<Run Text="{Binding Marker, Mode=OneWay}" /><Run Text="{Binding Text, Mode=OneWay}" />
 				</TextBlock>
 			</Border>
 			<DataTemplate.Triggers>
 				<DataTrigger Binding="{Binding Kind}" Value="Removed">
-					<Setter TargetName="Row" Property="Background" Value="{StaticResource RemovedBrush}" />
+					<Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
 				</DataTrigger>
 			</DataTemplate.Triggers>
 		</DataTemplate>
@@ -84,11 +81,16 @@
 			<TextBlock TextTrimming="CharacterEllipsis" MaxWidth="600" Text="{Binding Description}" />
 		</StackPanel>
 
-		<DockPanel Grid.Row="3" Margin="0,10,0,0" LastChildFill="False">
-			<Button DockPanel.Dock="Left" Margin="0,0,6,0" Padding="10,3" Command="{Binding SelectAllCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.SelectAll}" />
-			<Button DockPanel.Dock="Left" Padding="10,3" Command="{Binding SelectNoneCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.SelectNone}" />
-			<Button DockPanel.Dock="Right" Padding="14,3" IsCancel="True" Command="{Binding RejectCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.Reject}" />
-			<Button x:Name="ApplyButton" DockPanel.Dock="Right" Margin="0,0,6,0" Padding="14,3" Command="{Binding ApplyCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.Accept}" />
-		</DockPanel>
+		<darkUI:DialogFooter Grid.Row="3">
+			<darkUI:DialogFooter.LeadingContent>
+				<darkUI:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+					<Button Command="{Binding SelectAllCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.SelectAll}" />
+					<Button Command="{Binding SelectNoneCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.SelectNone}" />
+				</darkUI:SpacedStack>
+			</darkUI:DialogFooter.LeadingContent>
+
+			<Button x:Name="ApplyButton" Command="{Binding ApplyCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.Accept}" />
+			<Button Command="{Binding RejectCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.Reject}" IsCancel="True" />
+		</darkUI:DialogFooter>
 	</Grid>
 </Window>
