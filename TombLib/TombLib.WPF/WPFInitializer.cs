@@ -1,5 +1,6 @@
 using CustomMessageBox.WPF;
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.Dialogs.Wpf;
@@ -40,7 +41,7 @@ public static class WPFInitializer
         });
 
         // White glyphs turn dark on light palettes, so icons follow the palette.
-        ThemeManager.ThemeChanged += ApplyIconInversion;
+        ThemeManager.ThemeDefinitionChanged += ApplyIconInversion;
         ThemeManager.Apply(theme);
         DialogsThemeBridge.Install();
 
@@ -76,7 +77,7 @@ public static class WPFInitializer
         return services;
     }
 
-    // It listens to ThemeChanged, which comes before ThemeDefinitionChanged: the subscribers of both events that reload icons read the flag when they run.
-    private static void ApplyIconInversion(Theme theme)
-        => IconSources.InvertColors = !ThemeManager.Current.IsDark;
+    // It subscribes first, and ThemeDefinitionChanged calls its handlers in subscription order: the subscribers that reload icons read the flag after it is set.
+    private static void ApplyIconInversion(ThemeDefinition definition)
+        => IconSources.InvertColors = !definition.IsDark;
 }

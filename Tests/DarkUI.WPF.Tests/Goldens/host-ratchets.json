@@ -52,8 +52,7 @@
     "HostThemeIdentity": {
       "DarkUI/DarkUI.WPF.Demo/App.xaml.cs": 3,
       "TombEditor/Configuration.cs": 1,
-      "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.cs": 1,
-      "TombLib/TombLib.WPF/WPFInitializer.cs": 2
+      "TombLib/TombLib.WPF/WPFInitializer.cs": 1
     }
   },
   "HostAliasRead": {
@@ -148,7 +147,7 @@
     "TE": 1,
     "TI": 0,
     "TIW": 0,
-    "TLW": 3,
+    "TLW": 1,
     "WB": 0,
     "WT": 0
   }
