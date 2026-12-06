@@ -27,7 +27,7 @@
             Viewport="0,0,4,4"
             ViewportUnits="Absolute">
             <DrawingBrush.Drawing>
-                <GeometryDrawing Brush="#20FFFFFF">
+                <GeometryDrawing Brush="{DynamicResource Brush_Border}">
                     <GeometryDrawing.Geometry>
                         <GeometryGroup>
                             <RectangleGeometry Rect="3,0,1,1" />
@@ -50,7 +50,7 @@
                         <LineGeometry StartPoint="0,0" EndPoint="8,8" />
                     </GeometryDrawing.Geometry>
                     <GeometryDrawing.Pen>
-                        <Pen Brush="#4D7A8084" Thickness="1" />
+                        <Pen Brush="{DynamicResource Brush_Border_Subtle}" Thickness="1" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingBrush.Drawing>
@@ -63,7 +63,7 @@
             <Setter Property="Height" Value="6" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Fill" Value="#33FFFFFF" />
+                    <Setter Property="Fill" Value="{DynamicResource Brush_Overlay_Hover}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -377,9 +377,9 @@
                     <!--  Rubber-band selection rectangle (under the nodes)  -->
                     <Rectangle
                         x:Name="selectionRectangle"
-                        Fill="#804B6EAF"
+                        Fill="{DynamicResource Brush_Overlay_Marquee}"
                         IsHitTestVisible="False"
-                        Stroke="{DynamicResource Brush_Selection}"
+                        Stroke="{DynamicResource Brush_Focus}"
                         StrokeThickness="2"
                         Visibility="Collapsed" />
 
@@ -474,14 +474,13 @@
                                         Margin="0,-20,0,0"
                                         VerticalAlignment="Top"
                                         IsHitTestVisible="False"
-                                        Opacity="0.5"
                                         Orientation="Horizontal">
                                         <TextBlock
                                             Margin="0,0,4,0"
-                                            Foreground="Orange"
+                                            Foreground="{DynamicResource Brush_Text_Warning}"
                                             Text="&#x26a0;"
                                             Visibility="{Binding IsUnsupported, Converter={StaticResource BoolToVis}}" />
-                                        <TextBlock Text="{Binding LabelText}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Style="{StaticResource MutedText}" Text="{Binding LabelText}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
 
                                     <!--  Link grips: drag from one to pick up its link, drop on a grip of another node  -->
@@ -518,7 +517,7 @@
                                             Canvas.Top="{Binding Height}"
                                             Width="{Binding NextGrip.Width}"
                                             IsHitTestVisible="False"
-                                            Opacity="0.3"
+                                            Style="{StaticResource MutedText}"
                                             Text="then"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsCondition, Converter={StaticResource BoolToVis}}" />
@@ -527,7 +526,7 @@
                                             Canvas.Top="{Binding Height}"
                                             Width="{Binding ElseGrip.Width}"
                                             IsHitTestVisible="False"
-                                            Opacity="0.3"
+                                            Style="{StaticResource MutedText}"
                                             Text="else"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsCondition, Converter={StaticResource BoolToVis}}" />
