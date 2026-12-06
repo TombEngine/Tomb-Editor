@@ -29,19 +29,19 @@
 				DisplayMemberPath="Value"
 				SelectedValue="{Binding Scope}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" />
-			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Margin="0,0,2,0" IsChecked="{Binding ShowErrors}" AutomationProperties.Name="{Binding ErrorsText}" ToolTip="{Binding ErrorsText}">
+			<ToggleButton Style="{DynamicResource ToggleButtonFlat}" Margin="0,0,2,0" IsChecked="{Binding ShowErrors}" AutomationProperties.Name="{Binding ErrorsText}" ToolTip="{Binding ErrorsText}">
 				<StackPanel Orientation="Horizontal">
 					<icons:StudioIconImage Icon="Error" />
 					<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding ErrorCount}" />
 				</StackPanel>
 			</ToggleButton>
-			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Margin="0,0,2,0" IsChecked="{Binding ShowWarnings}" AutomationProperties.Name="{Binding WarningsText}" ToolTip="{Binding WarningsText}">
+			<ToggleButton Style="{DynamicResource ToggleButtonFlat}" Margin="0,0,2,0" IsChecked="{Binding ShowWarnings}" AutomationProperties.Name="{Binding WarningsText}" ToolTip="{Binding WarningsText}">
 				<StackPanel Orientation="Horizontal">
 					<icons:StudioIconImage Icon="Warning" />
 					<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding WarningCount}" />
 				</StackPanel>
 			</ToggleButton>
-			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Margin="0,0,6,0" IsChecked="{Binding ShowMessages}" AutomationProperties.Name="{Binding MessagesText}" ToolTip="{Binding MessagesText}">
+			<ToggleButton Style="{DynamicResource ToggleButtonFlat}" Margin="0,0,6,0" IsChecked="{Binding ShowMessages}" AutomationProperties.Name="{Binding MessagesText}" ToolTip="{Binding MessagesText}">
 				<StackPanel Orientation="Horizontal">
 					<icons:StudioIconImage Icon="Information" />
 					<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding MessageCount}" />
@@ -61,7 +61,7 @@
 				Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
 				darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.Problems.SearchTip}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.SearchTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.SearchTip}" />
-			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Padding="8,1" IsChecked="{Binding GroupByFile}" Content="{tombLib:Localize ~TombIDE.Problems.GroupByFile}" />
+			<ToggleButton Style="{DynamicResource ToggleButtonFlat}" Padding="8,1" IsChecked="{Binding GroupByFile}" Content="{tombLib:Localize ~TombIDE.Problems.GroupByFile}" />
 		</WrapPanel>
 
 		<DataGrid

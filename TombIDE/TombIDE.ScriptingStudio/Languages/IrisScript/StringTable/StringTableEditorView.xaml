@@ -144,13 +144,13 @@
 								</Style.Triggers>
 							</Style>
 						</StackPanel.Style>
-						<Button Style="{DynamicResource Workbench_FlatButton}" Padding="8,3" Command="{Binding AddStringCommand}" ToolTip="{tombLib:Localize ~TombIDE.StringTable.AddString}" AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.AddString}">
+						<Button Style="{DynamicResource ButtonFlat}" Padding="8,3" Command="{Binding AddStringCommand}" ToolTip="{tombLib:Localize ~TombIDE.StringTable.AddString}" AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.AddString}">
 							<StackPanel Orientation="Horizontal">
 								<icons:SvgIconImage Icon="General/plus_math" Margin="0,0,6,0" />
 								<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{tombLib:Localize ~TombIDE.StringTable.AddString}" />
 							</StackPanel>
 						</Button>
-						<Button Style="{DynamicResource Workbench_FlatButton}" Margin="2,0,0,0" Padding="8,3" Command="{Binding RemoveLastStringCommand}" ToolTip="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}" AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}">
+						<Button Style="{DynamicResource ButtonFlat}" Margin="2,0,0,0" Padding="8,3" Command="{Binding RemoveLastStringCommand}" ToolTip="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}" AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}">
 							<StackPanel Orientation="Horizontal">
 								<icons:SvgIconImage Icon="Misc/minus_math" Margin="0,0,6,0" />
 								<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}" />

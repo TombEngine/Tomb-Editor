@@ -31,7 +31,7 @@
 
 			<StackPanel Grid.Column="1" Orientation="Horizontal">
 				<Button
-					Style="{DynamicResource Workbench_FlatButton}"
+					Style="{DynamicResource ButtonFlat}"
 					Padding="3"
 					Command="{Binding ClearCommand}"
 					ToolTip="{tombLib:Localize ~TombIDE.References.ClearResults}"
@@ -39,7 +39,7 @@
 					<icons:SvgIconImage Icon="General/clear-all" />
 				</Button>
 				<Button
-					Style="{DynamicResource Workbench_FlatButton}"
+					Style="{DynamicResource ButtonFlat}"
 					Padding="3"
 					Command="{Binding Tree.CollapseAllCommand}"
 					ToolTip="{tombLib:Localize ~TombIDE.References.CollapseAll}"
@@ -47,7 +47,7 @@
 					<icons:SvgIconImage Icon="General/collapse-all" />
 				</Button>
 				<Button
-					Style="{DynamicResource Workbench_FlatButton}"
+					Style="{DynamicResource ButtonFlat}"
 					Padding="3"
 					Command="{Binding Tree.ExpandAllCommand}"
 					ToolTip="{tombLib:Localize ~TombIDE.References.ExpandAll}"

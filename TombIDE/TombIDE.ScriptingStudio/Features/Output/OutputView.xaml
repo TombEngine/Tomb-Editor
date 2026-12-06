@@ -20,7 +20,7 @@
 
 		<StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,2">
 			<Button
-				Style="{DynamicResource Workbench_FlatButton}"
+				Style="{DynamicResource ButtonFlat}"
 				Padding="4"
 				Command="{Binding ClearCommand}"
 				ToolTip="{tombLib:Localize ~TombIDE.Output.Clear}"
@@ -28,7 +28,7 @@
 				<icons:SvgIconImage Icon="General/clear-all" />
 			</Button>
 			<Button
-				Style="{DynamicResource Workbench_FlatButton}"
+				Style="{DynamicResource ButtonFlat}"
 				Padding="4"
 				Command="{Binding CopyAllCommand}"
 				ToolTip="{tombLib:Localize ~TombIDE.Output.CopyAll}"
@@ -36,7 +36,7 @@
 				<icons:SvgIconImage Icon="General/copy" />
 			</Button>
 			<ToggleButton
-				Style="{DynamicResource Workbench_FlatToggleButton}"
+				Style="{DynamicResource ToggleButtonFlat}"
 				Padding="4"
 				Margin="6,0,0,0"
 				IsChecked="{Binding WordWrap}"
@@ -45,7 +45,7 @@
 				<icons:SvgIconImage Icon="General/word-wrap" />
 			</ToggleButton>
 			<ToggleButton
-				Style="{DynamicResource Workbench_FlatToggleButton}"
+				Style="{DynamicResource ToggleButtonFlat}"
 				Padding="4"
 				IsChecked="{Binding AutoScroll}"
 				ToolTip="{tombLib:Localize ~TombIDE.Output.AutoScroll}"
