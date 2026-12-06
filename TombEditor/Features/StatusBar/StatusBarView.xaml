@@ -10,7 +10,6 @@
 
 	<UserControl.Resources>
 		<Style x:Key="StatusText" TargetType="TextBlock">
-			<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 			<Setter Property="FontSize" Value="11" />
 			<Setter Property="VerticalAlignment" Value="Center" />
 			<Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -28,39 +27,42 @@
 		</Style>
 	</UserControl.Resources>
 
-	<Border
-		Background="{DynamicResource Brush_Background_Low}"
-		BorderBrush="{DynamicResource Brush_Border}"
-		BorderThickness="0,1,0,0"
-		Padding="6,2">
-		<Grid>
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
+	<!--  The DarkUI StatusBar draws the band: Brush_StatusBar_Background, the top rule and Brush_StatusBar_Text for the texts.  -->
+	<StatusBar Padding="6,2">
+		<StatusBar.ItemsPanel>
+			<ItemsPanelTemplate>
+				<Grid>
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="Auto" />
+						<ColumnDefinition Width="Auto" />
+						<ColumnDefinition Width="Auto" />
+						<ColumnDefinition Width="*" />
+						<ColumnDefinition Width="Auto" />
+					</Grid.ColumnDefinitions>
+				</Grid>
+			</ItemsPanelTemplate>
+		</StatusBar.ItemsPanel>
 
-			<TextBlock
-				Grid.Column="0"
-				Style="{StaticResource StatusText}"
-				Text="{Binding SelectedRoomText}" />
-			<TextBlock
-				Grid.Column="1"
-				Margin="16,0,0,0"
-				Style="{StaticResource StatusText}"
-				Text="{Binding SelectionAreaText}" />
-			<TextBlock
-				Grid.Column="2"
-				Margin="16,0,0,0"
-				Style="{StaticResource StatusText}"
-				Text="{Binding SelectionSizeText}" />
-			<TextBlock
-				Grid.Column="4"
-				Margin="16,0,0,0"
-				Style="{StaticResource AutosaveText}"
-				Text="{Binding AutosaveText}" />
-		</Grid>
-	</Border>
+		<StatusBarItem Grid.Column="0" Padding="0">
+			<TextBlock Style="{StaticResource StatusText}" Text="{Binding SelectedRoomText}" />
+		</StatusBarItem>
+		<StatusBarItem
+			Grid.Column="1"
+			Margin="16,0,0,0"
+			Padding="0">
+			<TextBlock Style="{StaticResource StatusText}" Text="{Binding SelectionAreaText}" />
+		</StatusBarItem>
+		<StatusBarItem
+			Grid.Column="2"
+			Margin="16,0,0,0"
+			Padding="0">
+			<TextBlock Style="{StaticResource StatusText}" Text="{Binding SelectionSizeText}" />
+		</StatusBarItem>
+		<StatusBarItem
+			Grid.Column="4"
+			Margin="16,0,0,0"
+			Padding="0">
+			<TextBlock Style="{StaticResource AutosaveText}" Text="{Binding AutosaveText}" />
+		</StatusBarItem>
+	</StatusBar>
 </UserControl>
