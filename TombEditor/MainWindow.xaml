@@ -422,7 +422,7 @@
                                                                 ContentId="view3D"
                                                                 CanClose="False"
                                                                 Title="3D View">
-                                                                <Border x:Name="panel3DHost" Background="{DynamicResource Brush_Background_Low}" />
+                                                                <Border x:Name="panel3DHost" Background="{DynamicResource Brush_Surface_Sunken}" />
                                                             </avalonDock:LayoutDocument>
                                                             <avalonDock:LayoutDocument
                                                                 x:Name="view2DDocument"
