@@ -10,6 +10,12 @@ namespace DarkUI.WPF;
 /// change their background and their frame (the frame wins over the keyboard focus border), rows change their background (a selected row keeps
 /// its selection colour).
 /// </summary>
+/// <remarks>
+/// A failed validation of the text, the selected item or the value of an input sets the severity to <see cref="StatusSeverity.Error"/> with a style
+/// trigger. A style value is weaker than a local value, so an input whose <c>Status.Severity</c> is set locally (a binding included) hides its validation
+/// error: set the severity from the view model, or leave it unset on a validated input. The flat button styles (<c>ButtonFlat</c>,
+/// <c>ToggleButtonFlat</c>) and the buttons of a tool bar draw no status; only the default button style does.
+/// </remarks>
 public static class Status
 {
     /// <summary>Identifies the <c>Severity</c> attached property. The default is <see cref="StatusSeverity.None"/>, and it is not inherited.</summary>

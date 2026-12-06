@@ -178,8 +178,8 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Status_Warning_Border` | border | - | `inputValidation.warningBorder` | - | #B89500 | #B89500 | #B89500 | #8A6A00 | 5 |
 | `Color_Status_Info_Background` | surface | `Color_Surface` | `inputValidation.infoBackground` | - | #063B49 | #D6ECF2 | #052F3A | #B4D4E8 | 7 |
 | `Color_Status_Info_Border` | border | - | `inputValidation.infoBorder` | - | #007ACC | #007ACC | #007ACC | #0060A0 | 5 |
-| `Color_Status_Success_Background` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Status_Success_Border, 0.3)` | #356B35 | #BED7BD | #2C4535 | #A8D8A8 | 7 |
-| `Color_Status_Success_Border` | border | - | `testing.iconPassed` | dark: `#73C991`; light: `#388A34`; hcDark: `#73C991`; hcLight: `#007100` | #73C991 | #388A34 | #73C991 | #2E7D32 | 6 |
+| `Color_Status_Success_Background` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Status_Success_Border, 0.3)` | #356B35 | #D9EDD7 | #2C4535 | #A8D8A8 | 7 |
+| `Color_Status_Success_Border` | border | - | `testing.iconPassed` | dark: `#73C991`; light: `#388A34`; hcDark: `#73C991`; hcLight: `#007100` | #73C991 | #388A34 | #73C991 | #004D00 | 6 |
 
 ### Badge
 

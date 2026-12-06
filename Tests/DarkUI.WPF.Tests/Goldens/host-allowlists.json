@@ -76,15 +76,48 @@
   "HostChromeLiteral": [
     {
       "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
-      "fromLine": 160,
-      "toLine": 165,
+      "value": "#1F1F1F",
+      "count": 1,
       "reason": "The icon preview surfaces: the picture that is previewed decides the surface, not the theme."
     },
     {
+      "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+      "value": "#F0F0F0",
+      "count": 1,
+      "reason": "The text on the dark icon preview surface: the picture that is previewed decides the surface, not the theme."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+      "value": "#F3F3F3",
+      "count": 1,
+      "reason": "The light icon preview surface: the picture that is previewed decides the surface, not the theme."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
+      "value": "#202020",
+      "count": 1,
+      "reason": "The text on the light icon preview surface: the picture that is previewed decides the surface, not the theme."
+    },
+    {
       "file": "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
-      "fromLine": 213,
-      "toLine": 242,
-      "reason": "The scrim and the text over a picture: the comment of the view gives the reason; the background is a picture, not a theme surface."
+      "value": "#CC000000",
+      "element": "Border",
+      "count": 2,
+      "reason": "The scrim under the caption and under the shape chip: the comment of the view gives the reason; the background is a picture, not a theme surface."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+      "value": "#E0E0E0",
+      "element": "TextBlock",
+      "count": 1,
+      "reason": "The caption over the scrim: the comment of the view gives the reason; the background is a picture, not a theme surface."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
+      "value": "#E0E0E0",
+      "element": "DropDownButton",
+      "count": 1,
+      "reason": "The text of the shape chip over the scrim: the comment of the view gives the reason; the background is a picture, not a theme surface."
     }
   ]
 }

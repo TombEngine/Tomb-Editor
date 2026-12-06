@@ -10,6 +10,10 @@ the grey of VS Code's own light default (#717171, because the descriptionForegro
 not be muted) and gives the plain button a visible border; the "colors" stay as they are in Light Modern, except the two current line keys (editor.lineHighlightBackground and
 editor.lineHighlightBorder).
 
+The status colours (the faces and frames of an input, a row or a button that reports a state) that VS Code has a key for are VS Code keys: Light takes the
+defaults of VS Code (inputValidation.* and testing.iconPassed), Black sets them in "colors", so a user who edits them in a copy of the file sees the change
+in VS Code and in DarkUI. The "darkui" section holds only what VS Code has no key for, such as Color_Status_Success_Background and Color_Overlay_Marquee.
+
 darkui-black-color-theme.json is a soft true-black dark theme designed for DarkUI. Every key it does not set comes from VS Code's
 dark defaults through the theme resolver.
 

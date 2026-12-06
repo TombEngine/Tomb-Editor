@@ -53,6 +53,23 @@ public class FlatButtonStateTests
     }
 
     [TestMethod]
+    public void TheFlatTextButton_FollowsItsContentAlignment_CenteredByDefault()
+    {
+        DarkUiTestHost.WithTheme(Theme.Dark, () =>
+        {
+            (Button centred, _) = Build(new Button { Style = ElementKit.FindStyle("ButtonFlat"), Content = "Ag", HorizontalAlignment = HorizontalAlignment.Stretch });
+            (Button left, _) = Build(new Button { Style = ElementKit.FindStyle("ButtonFlat"), Content = "Ag", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left });
+
+            double centredX = ElementKit.FindRequiredPart(centred, "content").TranslatePoint(new Point(0, 0), centred).X;
+            double leftX = ElementKit.FindRequiredPart(left, "content").TranslatePoint(new Point(0, 0), left).X;
+
+            Assert.AreEqual(HorizontalAlignment.Center, centred.HorizontalContentAlignment, "the implicit style centres");
+            Assert.IsTrue(centredX > 40.0, "centred: " + centredX);
+            Assert.AreEqual(7.0, leftX, 0.5, "left: the frame and the padding only");
+        });
+    }
+
+    [TestMethod]
     public void TheFlatTextButton_TakesTheToolBarOverlays_OnHoverAndPress()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>

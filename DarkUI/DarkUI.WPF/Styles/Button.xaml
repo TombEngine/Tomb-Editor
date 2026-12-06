@@ -177,8 +177,8 @@
 			SnapsToDevicePixels="True">
 			<ContentPresenter
 				x:Name="content"
-				HorizontalAlignment="Center"
-				VerticalAlignment="Center" />
+				HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+				VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
 		</controls:ControlChrome>
 
 		<ControlTemplate.Triggers>

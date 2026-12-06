@@ -27,7 +27,8 @@ public class HostScanTests
         Assert.AreEqual(2, Total(HostScans.AliasReads(files)), "alias reads: the resource reference and the string literal, not the comment");
         Assert.AreEqual(1, Total(HostScans.OverlayPairReads(files)), "overlay pair reads");
         Assert.AreEqual(2, Total(HostScans.DefaultsReads(files)), "Defaults uses: the static in XAML and the C# read, not CurrentTheme");
-        Assert.AreEqual(3, Total(HostScans.ThemeIdentityReads(files)), "theme identity reads: CurrentTheme, ThemeChanged and a theme member");
+        Assert.AreEqual(4, Total(HostScans.ThemeIdentityReads(files)), "theme identity reads: CurrentTheme, ThemeChanged, a theme member and BaseTheme");
+        Assert.AreEqual(4, Total(HostScans.CSharpColourLiterals(files)), "C# colour literals: FromRgb, Brushes.X, Colors.X and a hex string, not Colors.Transparent");
         Assert.AreEqual(1, Total(HostScans.PrimitiveCornerRadii(files)), "primitive literal radii");
         Assert.AreEqual(1, Total(HostScans.OtherCornerRadii(files)), "other literal radii");
         Assert.AreEqual(1, HostScans.LocalTemplates(files).Count, "local templates");
@@ -45,6 +46,7 @@ public class HostScanTests
         Assert.AreEqual(0, Total(HostScans.OverlayPairReads(files)), "overlay pair reads");
         Assert.AreEqual(0, Total(HostScans.DefaultsReads(files)), "Defaults uses");
         Assert.AreEqual(0, Total(HostScans.ThemeIdentityReads(files)), "theme identity reads");
+        Assert.AreEqual(0, Total(HostScans.CSharpColourLiterals(files)), "C# colour literals");
         Assert.AreEqual(0, Total(HostScans.OtherCornerRadii(files)), "other literal radii");
         Assert.AreEqual(0, HostScans.LocalTemplates(files).Count, "local templates");
         Assert.AreEqual(0, HostScans.ColourLiterals(files).Count, "colour literals");
@@ -84,6 +86,7 @@ public class HostScanTests
 
     private static string FixtureCode(string aliasKey)
         => $$"""
+            using System.Windows.Media;
             using DarkUI.WPF;
 
             // Defaults.Comment and "{{aliasKey}}" in a comment are not reads.
@@ -93,7 +96,13 @@ public class HostScanTests
                 {
                     var padding = Defaults.Padding;
                     var theme = Defaults.CurrentTheme;
+                    var kind = ThemeManager.Current.BaseTheme;
                     var key = "{{aliasKey}}";
+                    var tint = Color.FromRgb(1, 2, 3);
+                    var back = Brushes.Red;
+                    var mark = Colors.Black;
+                    var none = Colors.Transparent;
+                    var text = "#FF8800";
 
                     ThemeManager.ThemeChanged += null;
                     var dark = Theme.Dark;

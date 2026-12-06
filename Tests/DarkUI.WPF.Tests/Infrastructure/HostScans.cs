@@ -73,13 +73,31 @@ internal static partial class HostScans
         return table;
     }
 
-    /// <summary>The reads of the theme enum and its change event in C# (<c>HostThemeIdentityTests</c>).</summary>
+    /// <summary>The reads of the theme enum, its change event and the base theme of the current definition in C# (<c>HostThemeIdentityTests</c>).</summary>
     public static SortedDictionary<string, SortedDictionary<string, int>> ThemeIdentityReads(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var table = HostProjects.NewTable();
 
         foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => !pair.File.IsXaml))
             Add(table, project, file, ThemeIdentityRead().Count(file.Code));
+
+        return table;
+    }
+
+    /// <summary>
+    /// The colour literals of the host C# files that draw with WPF colours: <c>Color.FromRgb</c>, <c>Color.FromArgb</c>, <c>Colors.X</c>, <c>Brushes.X</c>
+    /// and hex strings, except the transparent ones (<c>HostCSharpColourTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or
+    /// DarkUI.WPF, so the WinForms code with <c>System.Drawing</c> colours is not counted.
+    /// </summary>
+    public static SortedDictionary<string, SortedDictionary<string, int>> CSharpColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
+    {
+        var table = HostProjects.NewTable();
+
+        foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => !pair.File.IsXaml))
+        {
+            if (file.Code.Contains("System.Windows.Media", StringComparison.Ordinal) || file.Code.Contains("DarkUI.WPF", StringComparison.Ordinal))
+                Add(table, project, file, CSharpColourLiteral().Count(file.Code));
+        }
 
         return table;
     }
@@ -119,10 +137,13 @@ internal static partial class HostScans
         return found;
     }
 
+    /// <summary>A colour literal of a host XAML file: where it is, its value and the name of the element that carries it.</summary>
+    public sealed record ColourLiteral(string Project, string File, int Line, string Value, string Element);
+
     /// <summary>The colour literals of the host XAML: the hex values and the named colours, with their lines (<c>HostChromeLiteralTests</c>).</summary>
-    public static List<(string Project, string File, int Line, string Value)> ColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
+    public static List<ColourLiteral> ColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
-        var found = new List<(string, string, int, string)>();
+        var found = new List<ColourLiteral>();
 
         foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => pair.File.IsXaml))
         {
@@ -140,11 +161,11 @@ internal static partial class HostScans
                         || (attribute.Name.LocalName == "Value" && setterProperty is not null && s_colourProperties.Contains(setterProperty));
 
                     if (HexColour().IsMatch(value) || (colourProperty && s_colourNames.Value.Contains(value)))
-                        found.Add((project, file.RelativePath, LineOf(attribute), value));
+                        found.Add(new ColourLiteral(project, file.RelativePath, LineOf(attribute), value, element.Name.LocalName));
                 }
 
                 if (element.Name.LocalName is "Color" or "SolidColorBrush" && !element.HasElements && HexColour().IsMatch(element.Value.Trim()))
-                    found.Add((project, file.RelativePath, LineOf(element), element.Value.Trim()));
+                    found.Add(new ColourLiteral(project, file.RelativePath, LineOf(element), element.Value.Trim(), element.Name.LocalName));
             }
         }
 
@@ -300,8 +321,11 @@ internal static partial class HostScans
     [GeneratedRegex(@"\bDefaults\.(?!CurrentTheme\b)\w+")]
     private static partial Regex CSharpDefaultsRead();
 
-    [GeneratedRegex(@"\bDefaults\.CurrentTheme\b|\bThemeManager\.ThemeChanged\b|\bTheme\.(?:Dark|Black|Light|WinRoomEdit)\b")]
+    [GeneratedRegex(@"\bDefaults\.CurrentTheme\b|\bThemeManager\.ThemeChanged\b|\bTheme\.(?:Dark|Black|Light|WinRoomEdit)\b|\.BaseTheme\b")]
     private static partial Regex ThemeIdentityRead();
+
+    [GeneratedRegex(@"\bColor\.From(?:Rgb|Argb|ScRgb)\(|\b(?:Colors|Brushes)\.(?!Transparent\b)[A-Z]\w*|""#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})""")]
+    private static partial Regex CSharpColourLiteral();
 
     [GeneratedRegex(@"^#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})$")]
     private static partial Regex HexColour();

@@ -5,15 +5,20 @@ namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
 /// The allow-lists of the host guard tests, kept in <c>Goldens/host-allowlists.json</c> and edited by hand: every entry carries the reason that the
-/// form stays (a domain colour, a template that waits for its slice). An entry goes in the commit of the slice that removes the form.
+/// form stays (a domain colour, a template that waits for its slice). An entry goes in the commit of the slice that removes the form. A colour literal
+/// is allowed by its file and value (and the element that carries it), never by its line.
 /// </summary>
 internal static class HostAllowList
 {
     /// <summary>A local template that is allowed: how many templates of the target the file may hold.</summary>
     public sealed record TemplateEntry(string File, string Target, int Count, string Reason);
 
-    /// <summary>A range of lines of a file in which colour literals are allowed.</summary>
-    public sealed record LiteralEntry(string File, int FromLine, int ToLine, string Reason);
+    /// <summary>
+    /// Colour literals that are allowed: the file, the value of the literal, the name of the element that carries it (<see langword="null"/> for any) and how
+    /// many literals of that value the entry covers. The entry is anchored by what the literal says, not by its line, so a merge that moves the
+    /// lines neither makes it stale nor lets another literal in.
+    /// </summary>
+    public sealed record LiteralEntry(string File, string Value, string? Element, int Count, string Reason);
 
     private static readonly Lazy<JsonDocument> s_document = new(static () => JsonDocument.Parse(File.ReadAllText(FilePath)));
 
@@ -28,12 +33,13 @@ internal static class HostAllowList
             entry.GetProperty("count").GetInt32(),
             entry.GetProperty("reason").GetString() ?? string.Empty))];
 
-    /// <summary>The ranges of lines in which colour literals are allowed.</summary>
+    /// <summary>The colour literals that are allowed.</summary>
     public static IReadOnlyList<LiteralEntry> Literals()
         => [.. Entries("HostChromeLiteral").Select(static entry => new LiteralEntry(
             entry.GetProperty("file").GetString() ?? string.Empty,
-            entry.GetProperty("fromLine").GetInt32(),
-            entry.GetProperty("toLine").GetInt32(),
+            entry.GetProperty("value").GetString() ?? string.Empty,
+            entry.TryGetProperty("element", out JsonElement element) ? element.GetString() : null,
+            entry.GetProperty("count").GetInt32(),
             entry.GetProperty("reason").GetString() ?? string.Empty))];
 
     private static IEnumerable<JsonElement> Entries(string name)

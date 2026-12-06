@@ -131,6 +131,43 @@ public class RuntimeThemeSwitchTests
     }
 
     [TestMethod]
+    public void SwitchingDarkLightDark_RepaintsTheBadgeAndTheSelectionMarqueeOfALiveWindow()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            var badge = new Badge { Content = "3" };
+            var marquee = new Border { Style = ElementKit.FindStyle("SelectionMarquee"), Width = 60, Height = 30 };
+            var window = CreateWindow(new StackPanel { Children = { badge, marquee } });
+
+            try
+            {
+                window.Show();
+
+                foreach (Theme theme in new[] { Theme.Dark, Theme.Light, Theme.Dark })
+                {
+                    ThemeManager.Apply(theme);
+                    window.UpdateLayout();
+                    ElementKit.Settle();
+
+                    var definition = ThemeDefinition.FromBuiltIn(theme);
+                    var face = FindRequired<ControlChrome>(badge);
+                    var text = FindRequired<TextBlock>(badge);
+
+                    Assert.AreEqual(definition.Colors["Color_Badge_Background"], ElementKit.ColorOf(face.Background), $"badge face, {theme}");
+                    Assert.AreEqual(definition.Colors["Color_Badge_Text"], ElementKit.ColorOf(text.Foreground), $"badge text, {theme}");
+                    Assert.AreEqual(definition.Colors["Color_Overlay_Marquee"], ElementKit.ColorOf(marquee.Background), $"marquee veil, {theme}");
+                    Assert.AreEqual(definition.Colors["Color_Focus"], ElementKit.ColorOf(marquee.BorderBrush), $"marquee frame, {theme}");
+                }
+            }
+            finally
+            {
+                window.Close();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
     public void SwitchingThroughAThemeDefinition_RepaintsADataGridAndTheDock()
     {
         var sample = ThemeResolver.Resolve(

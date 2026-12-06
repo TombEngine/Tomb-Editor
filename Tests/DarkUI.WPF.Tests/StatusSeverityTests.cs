@@ -215,10 +215,51 @@ public class StatusSeverityTests
     }
 
     [TestMethod]
+    public void AnAutoCompleteBox_ReportsAFailedValidationLikeAnyInput()
+    {
+        DarkUiTestHost.WithTheme(Theme.Dark, () =>
+        {
+            var box = new AutoCompleteBox { DataContext = new Model() };
+            var binding = new Binding(nameof(Model.Name)) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged };
+
+            binding.ValidationRules.Add(new NoXRule());
+            box.SetBinding(AutoCompleteBox.TextProperty, binding);
+            Realize(box);
+
+            box.Text = "x";
+            Settle(box);
+
+            Assert.IsTrue(Validation.GetHasError(box));
+            Assert.AreEqual(StatusSeverity.Error, Status.GetSeverity(box));
+            Assert.AreEqual("No x.", box.ToolTip);
+            Assert.AreEqual(BrushColor(StatusSeverity.Error, "Background"), ElementKit.ColorOf(Chrome(ElementKit.FindRequiredPart(box, "PART_InputTextBox")).Background));
+            Assert.AreNotSame(Validation.GetErrorTemplate(new Border()), Validation.GetErrorTemplate(box), "no red adorner of WPF");
+
+            box.Text = "y";
+            Settle(box);
+
+            Assert.AreEqual(StatusSeverity.None, Status.GetSeverity(box));
+        });
+    }
+
+    [TestMethod]
+    public void TheErrorToolTip_ReadsTheCurrentError_SoClearingAnErrorLogsNoBindingError()
+    {
+        // (Validation.Errors)[0] throws ArgumentOutOfRangeException in the binding while the errors are cleared; the current item of the collection view does not.
+        foreach (string file in new[] { "TextBox", "ComboBox", "NumericUpDown", "SearchableComboBox", "AutoCompleteBox" })
+        {
+            SourceFile source = SourceScanner.Files.Single(candidate => candidate.RelativePath == $"DarkUI/DarkUI.WPF/Styles/{file}.xaml");
+
+            Assert.IsTrue(source.Code.Contains("(Validation.Errors)/ErrorContent", StringComparison.Ordinal), file);
+            Assert.IsFalse(source.Code.Contains("(Validation.Errors)[0]", StringComparison.Ordinal), file);
+        }
+    }
+
+    [TestMethod]
     public void TheInputs_HaveNoErrorAdorner()
     {
         // The template of the style holds the placeholder and nothing else: the XAML says so, and the element does not keep the template of WPF.
-        string[] files = ["TextBox", "ComboBox", "NumericUpDown", "SearchableComboBox"];
+        string[] files = ["TextBox", "ComboBox", "NumericUpDown", "SearchableComboBox", "AutoCompleteBox"];
 
         foreach (string file in files)
         {
@@ -235,7 +276,7 @@ public class StatusSeverityTests
         {
             ControlTemplate wpfDefault = Validation.GetErrorTemplate(new Border());
 
-            foreach (FrameworkElement element in new FrameworkElement[] { new TextBox(), new ComboBox(), new NumericUpDown(), new SearchableComboBox() })
+            foreach (FrameworkElement element in new FrameworkElement[] { new TextBox(), new ComboBox(), new NumericUpDown(), new SearchableComboBox(), new AutoCompleteBox() })
             {
                 Realize(element);
 
@@ -272,6 +313,43 @@ public class StatusSeverityTests
                 }
             });
         }
+    }
+
+    [TestMethod]
+    public void TheInfoBarGlyph_ReachesThreeToOne_OverTheSurfaceAndOverItsFace_OnEveryTheme()
+    {
+        var low = new List<string>();
+
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                (StatusSeverity Severity, string Glyph)[] glyphs =
+                [
+                    (StatusSeverity.Information, "Brush_Text_Info"),
+                    (StatusSeverity.Success, "Brush_Status_Success_Border"),
+                    (StatusSeverity.Warning, "Brush_Text_Warning"),
+                    (StatusSeverity.Error, "Brush_Text_Error")
+                ];
+
+                Color surface = ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Surface"));
+
+                foreach ((StatusSeverity severity, string key) in glyphs)
+                {
+                    Color glyph = ElementKit.ColorOf((Brush)Application.Current.FindResource(key));
+
+                    foreach ((string name, Color ground) in new[] { ("surface", surface), ("face", BrushColor(severity, "Background")) })
+                    {
+                        double ratio = WcagContrast.Ratio(glyph, ground);
+
+                        if (ratio < 3.0)
+                            low.Add($"{theme} {severity} on the {name}: {ratio.ToString("0.00", CultureInfo.InvariantCulture)}");
+                    }
+                }
+            });
+        }
+
+        Assert.AreEqual(0, low.Count, "A glyph needs 3:1 over its ground: " + string.Join(", ", low));
     }
 
     [TestMethod]
