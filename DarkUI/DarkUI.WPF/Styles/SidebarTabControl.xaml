@@ -82,7 +82,7 @@
     <Style x:Key="SidebarTabControlStyle" TargetType="{x:Type TabControl}">
         <Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
         <Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
-        <Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+        <Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
         <Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
@@ -107,7 +107,7 @@
                             <!--  Left: the category list (DarkListView-like)  -->
                             <Border
                                 Grid.Column="0"
-                                Background="{DynamicResource Brush_Background_Low}"
+                                Background="{DynamicResource Brush_Surface_Sunken}"
                                 BorderBrush="{DynamicResource Brush_Border}"
                                 BorderThickness="0,0,1,0">
                                 <ScrollViewer

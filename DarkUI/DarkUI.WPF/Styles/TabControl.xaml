@@ -14,7 +14,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Tab_Background_Active}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
@@ -129,9 +129,9 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Tab_Background_Inactive}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
 		<!--  Thicknesses  -->
 		<Setter Property="Padding">
@@ -159,7 +159,7 @@
 							<Border
 								x:Name="innerBorder"
 								Margin="{StaticResource Metric_InvertedBorderThickness}"
-								Background="{DynamicResource Brush_Background}"
+								Background="{DynamicResource Brush_Tab_Background_Active}"
 								BorderBrush="{DynamicResource Brush_Border}"
 								Visibility="Hidden" />
 						</controls:ControlChrome>
@@ -179,7 +179,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Left" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
 							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
@@ -199,7 +199,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Bottom" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
 							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
@@ -219,7 +219,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Right" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
 							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
@@ -239,7 +239,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Top" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 
 							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
@@ -340,7 +340,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Left" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Border_High}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Inactive}" />
 
 							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
@@ -387,7 +387,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Bottom" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Border_High}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Inactive}" />
 
 							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
@@ -434,7 +434,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Right" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Border_High}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Inactive}" />
 
 							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
@@ -481,7 +481,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Top" />
 							</MultiDataTrigger.Conditions>
 
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Border_High}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Inactive}" />
 
 							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>

@@ -43,7 +43,7 @@
 						x:Name="Chrome"
 						Padding="{TemplateBinding Padding}"
 						Background="{TemplateBinding Background}"
-						BorderBrush="{DynamicResource Brush_Border_Low}"
+						BorderBrush="{DynamicResource Brush_Border_Subtle}"
 						CornerRadius="{StaticResource Metric_CornerRadius_Tab}"
 						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
@@ -58,15 +58,15 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 						</Trigger>
 
 						<!--  The selected tab is the pane: it has the pane tone, the strip's rule stops under it, and its sides are the rule of the pane.  -->
 						<Trigger Property="IsSelected" Value="True">
 							<Setter Property="Panel.ZIndex" Value="1" />
-							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Tab_Text_Active}" />
 							<Setter Property="Margin" Value="0,0,0,-1" />
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Surface_Sunken}" />
 							<Setter TargetName="Chrome" Property="BorderThickness">
 								<Setter.Value>
 									<StaticResource ResourceKey="Metric_BorderThickness_LeftRight" />
@@ -111,7 +111,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_Surface_Sunken}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
@@ -135,8 +135,8 @@
 						<!--  The strip: the header-row tone with the rule of the pane under it (over it when the strip is at the bottom).  -->
 						<Border
 							x:Name="stripBorder"
-							Background="{DynamicResource Brush_Background_Alternative}"
-							BorderBrush="{DynamicResource Brush_Border_Low}"
+							Background="{DynamicResource Brush_Surface_Header}"
+							BorderBrush="{DynamicResource Brush_Border_Subtle}"
 							BorderThickness="0,0,0,1" />
 						<TabPanel
 							x:Name="headerPanel"
