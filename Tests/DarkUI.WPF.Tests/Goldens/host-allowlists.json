@@ -39,6 +39,13 @@
   ],
   "HostChromeLiteral": [
     {
+      "file": "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+      "value": "White",
+      "element": "TextBlock",
+      "count": 1,
+      "reason": "The initials on an asset tile sit on the type colours of AssetItemViewModel, which no theme chooses (slice E7)."
+    },
+    {
       "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
       "value": "#1F1F1F",
       "count": 1,
@@ -82,6 +89,20 @@
       "element": "DropDownButton",
       "count": 1,
       "reason": "The text of the shape chip over the scrim: the comment of the view gives the reason; the background is a picture, not a theme surface."
+    },
+    {
+      "file": "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+      "value": "#FFE5534B",
+      "element": "SolidColorBrush",
+      "count": 1,
+      "reason": "The error squiggle of the editor surface: the editor theme paints that surface, not the app theme, and a theme of the editor writes the key over this default (review 6, O4)."
+    },
+    {
+      "file": "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
+      "value": "#FFD9A441",
+      "element": "SolidColorBrush",
+      "count": 1,
+      "reason": "The warning squiggle of the editor surface: the editor theme paints that surface, not the app theme, and a theme of the editor writes the key over this default (review 6, O4)."
     }
   ]
 }

@@ -86,8 +86,8 @@ internal static partial class HostScans
     }
 
     /// <summary>
-    /// The colour literals of the host C# files that draw with WPF colours: <c>Color.FromRgb</c>, <c>Color.FromArgb</c>, <c>Colors.X</c>, <c>Brushes.X</c>
-    /// and hex strings, except the transparent ones (<c>HostCSharpColourTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or
+    /// The colour literals of the host C# files that draw with WPF colours: <c>Color.FromRgb</c> and <c>Color.FromArgb</c> with constant arguments (not a colour
+    /// derived from a token), <c>Colors.X</c>, <c>Brushes.X</c> and hex strings, except the transparent ones (<c>HostCSharpColourTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or
     /// DarkUI.WPF, so the WinForms code with <c>System.Drawing</c> colours is not counted.
     /// </summary>
     public static SortedDictionary<string, SortedDictionary<string, int>> CSharpColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
@@ -322,7 +322,8 @@ internal static partial class HostScans
     [GeneratedRegex(@"\bDefaults\.CurrentTheme\b|\bThemeManager\.ThemeChanged\b|\bTheme\.(?:Dark|Black|Light|WinRoomEdit)\b|\.BaseTheme\b")]
     private static partial Regex ThemeIdentityRead();
 
-    [GeneratedRegex(@"\bColor\.From(?:Rgb|Argb|ScRgb)\(|\b(?:Colors|Brushes)\.(?!Transparent\b)[A-Z]\w*|""#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})""")]
+    // A FromRgb or FromArgb counts only with constant arguments: a colour derived from a token (an alpha over the channels of a token colour) is not a literal.
+    [GeneratedRegex(@"\bColor\.From(?:Rgb|Argb|ScRgb)\(\s*(?:\(byte\)\s*)?[-+]?(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?f?)\s*(?:,\s*(?:\(byte\)\s*)?[-+]?(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?f?)\s*)*\)|\b(?:Colors|Brushes)\.(?!Transparent\b)[A-Z]\w*|""#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})""")]
     private static partial Regex CSharpColourLiteral();
 
     [GeneratedRegex(@"^#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})$")]
