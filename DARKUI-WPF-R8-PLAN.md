@@ -11,6 +11,55 @@ Abbreviations: DUI `DarkUI/DarkUI.WPF`, SS `TombIDE/TombIDE.ScriptingStudio`, TI
 WB `TombLib/TombLib.Workbench.Wpf`, TLW `TombLib/TombLib.WPF`, TE `TombEditor`, WT `WadTool`, ST `SoundTool`, LS8 `C:\ls8\src`
 (the Toolkit and CodeKit sources, branch `toolkit/1.0-naming`).
 
+## Status (updated 2026-12-06)
+
+The owner approved the plan with all 16 recommendations (Q1 to Q16 as recommended). Lane L (the DarkUI.WPF library) is done by Sonnet in 12 commits on
+`Nickelony/DarkUI-rework`, nothing pushed; RV-A (the Opus review of L3 to L11) and the app lanes I, T, E, W and S have not started.
+
+| Slice | State | Commit |
+|---|---|---|
+| L1 theme identity (`ThemeDefinition.IsDark`, `ThemeManager.Reapply`) | Done | `66d298621` |
+| L2 the seven `Host*Tests`, `host-ratchets.json`, `host-allowlists.json`, `Tests/Shared/DarkUiTestApplication.cs`, the design-time `Metrics.xaml` merges | Done | `0fb95fd23` |
+| L3 C1: 8 status tokens, `StatusSeverity`, `Status.Severity`, validation style, `InfoBar` severity colours, `InfoBarBand`, TombIDE.Wpf converter | Done | `79cf3a4cc` |
+| L4 C2: `ButtonFlat`, `ToggleButtonFlat`, shared `ButtonFlatTemplate`, tool bar radio | Done | `bc7168e0c` |
+| L5 C3: `SearchBox` | Done | `57610b30c` |
+| L6 C4: `EmptyState`, `MutedText`, `CaptionText`, `Metric_CaptionFontSize` | Done | `bd0a6f8e5` |
+| L7 C5: `Badge`, `ChipBadge`, 2 badge tokens, badge, chip and tile radius metrics | Done | `0bafd88c0` |
+| L8 C6: `SectionGroupBoxFlat`, `SectionHeader`, `GroupHeaderToggle` | Done | `c6698c1fa` |
+| L9 C7: `DialogFooter` | Done | `85496d44c` |
+| L10 C8: `DataGridCellButton`, sidebar tab selection, `Patterns`, `Color_Overlay_Marquee` with `SelectionMarquee` | Done | `505600eeb` |
+| L11 C9: `ComboBoxWheel` and the TombLib.WPF forwarder | Done | `e10977517` |
+| L12 Demo app | Done | `18e7529ff` |
+| RV-A, lanes I, T, E, W, S, section 3 | Not started | |
+
+Library state after lane L: 94 tokens (was 83: 8 status, 2 badge, 1 marquee); DarkUI.WPF.Tests 320 (was 231); the pixel sheets grew from 2144 to 3518 px (every
+old cell byte-identical except the two `TabControl.Sidebar` cells that L10 names), and `primitive-sizes.json` only gained entries. The `ControlChrome` template
+floor is 39.
+
+Where the lane differed from this plan, and what the app lanes must know:
+- **Test hosts (L2).** The premise that the TombIDE.Wpf and ScriptingStudio test hosts do not merge `Generic.xaml` was stale: both start through
+  `WPFInitializer`, which merges it. Only the TombEditor.Tests `DialogViewTests` built its own `Application`, and it now uses the shared helper.
+- **Ceilings (L2).** The ceilings count what the scans find today (all `host-ratchets.json` numbers), which differ from the counts of section 2.1 (for
+  example TE alias reads 66, TIW 63, SS 16, WB 53; Defaults uses TE 250, TIW 175, WT 76; the scans count every read, the plan counted lines or files).
+  `HostLocalTemplateTests` found 14 local templates in 11 files, which are in `host-allowlists.json` with their slice; they are the plan's list except the SS
+  `CommandCenterBox` template, which targets its own control type and is not a primitive template, so the scan does not see it. `HostThemeIdentityTests` counts the `Theme` enum members too, so a host that applies a
+  theme (`ThemeManager.Apply(Theme.Dark)`) keeps one read until R9 (the Demo keeps 3).
+- **Validation (L3).** The status triggers sit in the templates (after `IsEnabled`, before the hover outline), so a disabled control with a severity shows the
+  severity. A binding of `Status.Severity` inside a template needs `{Binding Path=(local:Status.Severity), ...}`: the positional path form does not resolve the
+  `local:` prefix. `ComboBox`, `SearchableComboBox`, `NumericUpDown` and `AutoCompleteBox` pass the severity to the part that draws through such a binding.
+- **InfoBar (L3).** `InfoBarSeverity` is gone; `InfoBar.Severity` is `StatusSeverity`, and `InfoBarTests.ASeverityHasItsOwnGlyph...` expects 4 glyphs.
+- **Flat family (L4).** The default toggle template is now the keyed `ToggleButtonTemplate` (the tool bar radio button uses it through `DynamicResource`);
+  the flat toggle draws the tool bar overlays, the radio button the button overlays, as the tool bar toggle does.
+- **Muted text on Light (L6).** `descriptionForeground` of Light Modern is the text colour, so `MutedText` would not have been muted: the Light theme file now sets
+  `Color_Text_Muted` to #717171 (VS Code's own light default, 4.7:1 on the Light surface). Classic keeps #303030 against #000000, which is barely muted; the owner
+  may want a lighter value there.
+- **Sidebar tab (L10).** The selected sidebar tab is `Brush_Selection_Inactive` at rest and `Brush_Selection` with `Brush_Selection_Text` while
+  `Selector.IsSelectionActive` (focus anywhere in the tab control) is true. The two DarkUI `TabControl.Sidebar` cells changed on all four themes (Dark #4B6EAF to
+  #5C5C5C), which the plan had counted as "pixel-identical" because it only compared the four host overrides.
+- **PORT files.** L3 did not touch `NumericUpDown.cs` (only the XAML); L10 edits `SidebarTabControl.xaml` (the trigger, the active trigger, one xmlns and
+  `TextBlockForeground.Inherit` on the header presenter); L11 changes `ComboBoxWheelHandler.cs` and `WPFInitializer.cs` in the slice commit.
+- **Commit bodies.** Each slice commit lists the golden cells it re-recorded; the check used was a byte comparison of the old region of each sheet.
+
 ## 0. Rules for every R8 slice
 
 1. **Merge first.** Before the first slice of each app lane: `git fetch origin`, then `git rev-list --count HEAD..origin/Nickelony/NEW-WPF`.
