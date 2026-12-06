@@ -790,6 +790,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Settings/ThemeOptionsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
@@ -825,6 +826,7 @@
         "TombEditor/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml",
         "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomWindow.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
         "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml",

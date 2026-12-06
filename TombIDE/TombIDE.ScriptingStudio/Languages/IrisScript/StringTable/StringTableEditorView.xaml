@@ -13,6 +13,9 @@
 		and, for ExtraNG, the Add and Remove buttons of a toolbar. The grid takes the font of the editors and the colours of the editor theme (dynamic resources, so a change shows at once).
 		The view holds no logic: the view model owns the rows and the commands; the code behind wires the keys and the clipboard. -->
 	<UserControl.Resources>
+		<SolidColorBrush x:Key="ErrorTint" Color="{DynamicResource Color_Text_Error}" Opacity="0.16" />
+		<SolidColorBrush x:Key="WarningTint" Color="{DynamicResource Color_Text_Warning}" Opacity="0.14" />
+
 		<Style x:Key="TextCellStyle" TargetType="TextBlock">
 			<Setter Property="TextWrapping" Value="Wrap" />
 			<Setter Property="Padding" Value="4,2" />
@@ -51,14 +54,16 @@
 			</Style.Triggers>
 		</Style>
 
-		<!-- A row with a diagnostic shows the face of its severity; the error comes last, so it wins when a row has both. -->
-		<Style x:Key="RowStyle" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+		<!-- The grid is painted by the editor theme, not by the app theme, so the row stays off the DarkUI row (its faces and hover fill are opaque app colours). A row with a diagnostic shows a
+			translucent tint of its severity, which reads on a dark and on a light editor surface; the error comes last, so it wins when a row has both. -->
+		<Style x:Key="RowStyle" TargetType="DataGridRow">
+			<Setter Property="Background" Value="Transparent" />
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding HasWarning}" Value="True">
-					<Setter Property="darkUI:Status.Severity" Value="Warning" />
+					<Setter Property="Background" Value="{StaticResource WarningTint}" />
 				</DataTrigger>
 				<DataTrigger Binding="{Binding HasError}" Value="True">
-					<Setter Property="darkUI:Status.Severity" Value="Error" />
+					<Setter Property="Background" Value="{StaticResource ErrorTint}" />
 				</DataTrigger>
 			</Style.Triggers>
 		</Style>
