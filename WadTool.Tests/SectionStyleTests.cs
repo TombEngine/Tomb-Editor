@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Windows;
 using System.Windows.Controls;
 using WadTool.Features.Dialogs.AnimEditor;
+using WadTool.Features.Dialogs.SkeletonEditor;
 
 namespace WadTool.Tests;
 
@@ -16,6 +17,12 @@ public class SectionStyleTests
     public void AnimationEditorGroupBoxesAreTheFlatSection()
     {
         StaTestHost.Run(() => AssertGroupBoxIsFlatSection(new AnimationEditorWindow()));
+    }
+
+    [TestMethod]
+    public void SkeletonEditorGroupBoxesAreTheFlatSection()
+    {
+        StaTestHost.Run(() => AssertGroupBoxIsFlatSection(new SkeletonEditorWindow()));
     }
 
     private static void AssertGroupBoxIsFlatSection(FrameworkElement view)
