@@ -30,6 +30,8 @@
 	<!--
 		Secondary text: a hint, a count, an empty message. The muted text colour of the theme, not the text colour at a lower opacity. It does not follow the foreground of its row: inside a template
 		that sets TextBlockForeground.Inherit (a section header, a group header, a badge) the trigger of the base style would otherwise win over the muted colour.
+		The exception is a selected item: muted text on the selection fill is unreadable (the muted colour is chosen for the surface), so inside a selected list box item, data grid row or tree view
+		item it takes the foreground of the item like the rest of the row (TextBlockForeground.InSelectedItem, which those templates set).
 	-->
 	<Style
 		x:Key="MutedText"
@@ -37,6 +39,12 @@
 		TargetType="{x:Type TextBlock}">
 		<Setter Property="local:TextBlockForeground.Inherit" Value="False" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+
+		<Style.Triggers>
+			<Trigger Property="local:TextBlockForeground.InSelectedItem" Value="True">
+				<Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Control}}}" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 
 	<!--  Small muted text: the field label of a form, the count next to a heading, the text of a status line.  -->

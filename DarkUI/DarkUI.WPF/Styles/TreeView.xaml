@@ -129,6 +129,9 @@
 	</Style>
 
 	<Style TargetType="{x:Type controls:AlternatingTreeViewItem}">
+		<!--  Muted text below the item follows its foreground while it is selected (TextBlockForeground.InSelectedItem); a nested item decides for itself  -->
+		<Setter Property="local:TextBlockForeground.InSelectedItem" Value="False" />
+
 		<!--  Control properties  -->
 		<Setter Property="AlternationCount" Value="{Binding AlternationCount, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
 
@@ -259,6 +262,10 @@
 		</Setter>
 
 		<Style.Triggers>
+			<Trigger Property="IsSelected" Value="True">
+				<Setter Property="local:TextBlockForeground.InSelectedItem" Value="True" />
+			</Trigger>
+
 			<Trigger Property="VirtualizingPanel.IsVirtualizing" Value="True">
 				<Setter Property="ItemsPanel">
 					<Setter.Value>

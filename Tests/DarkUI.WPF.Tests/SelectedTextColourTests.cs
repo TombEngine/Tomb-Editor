@@ -53,6 +53,33 @@ public class SelectedTextColourTests
         }
     }
 
+    [DataTestMethod]
+    [DataRow(ListFamily.ListBox)]
+    [DataRow(ListFamily.TreeView)]
+    [DataRow(ListFamily.DataGrid)]
+    public void MutedText_InASelectedRow_FollowsTheTextOfTheRow_AndStaysMutedInTheOtherRows(ListFamily family)
+    {
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                Color muted = Read("Brush_Text_Muted");
+                Color text = Read("Brush_Text");
+                Color selectionText = Read("Brush_Selection_Text");
+
+                (TextBlock selected, TextBlock other) = Build(family, active: true, muted: true);
+
+                Assert.AreEqual(selectionText, ((SolidColorBrush)selected.Foreground).Color, $"{theme} {family}: the muted text of the active selected row.");
+                Assert.AreEqual(muted, ((SolidColorBrush)other.Foreground).Color, $"{theme} {family}: the muted text of a row that is not selected.");
+
+                (selected, other) = Build(family, active: false, muted: true);
+
+                Assert.AreEqual(text, ((SolidColorBrush)selected.Foreground).Color, $"{theme} {family}: the muted text of the inactive selected row.");
+                Assert.AreEqual(muted, ((SolidColorBrush)other.Foreground).Color, $"{theme} {family}: the muted text of a row that is not selected, selection inactive.");
+            });
+        }
+    }
+
     [TestMethod]
     public void TheSelectionText_IsReadableOnTheSelection_OnEveryBuiltInTheme()
     {
@@ -81,20 +108,24 @@ public class SelectedTextColourTests
     private static Color Read(string key)
         => ((SolidColorBrush)Application.Current.FindResource(key)).Color;
 
-    private static (TextBlock Selected, TextBlock Other) Build(ListFamily family, bool active)
+    private static (TextBlock Selected, TextBlock Other) Build(ListFamily family, bool active, bool muted = false)
         => family switch
         {
-            ListFamily.ListBox => BuildListBox(active),
-            ListFamily.TreeView => BuildTreeView(active),
-            _ => BuildDataGrid(active)
+            ListFamily.ListBox => BuildListBox(active, muted),
+            ListFamily.TreeView => BuildTreeView(active, muted),
+            _ => BuildDataGrid(active, muted)
         };
 
-    private static (TextBlock Selected, TextBlock Other) BuildListBox(bool active)
+    // The text of a row: a plain string (the implicit text style) or a TextBlock with the muted style.
+    private static object Content(bool muted)
+        => muted ? new TextBlock { Text = Sample, Style = ElementKit.FindStyle("MutedText") } : Sample;
+
+    private static (TextBlock Selected, TextBlock Other) BuildListBox(bool active, bool muted)
     {
         var list = new ListBox { Width = 120, Height = 80 };
 
-        var first = new ListBoxItem { Content = Sample };
-        var second = new ListBoxItem { Content = Sample };
+        var first = new ListBoxItem { Content = Content(muted) };
+        var second = new ListBoxItem { Content = Content(muted) };
 
         list.Items.Add(first);
         list.Items.Add(second);
@@ -108,11 +139,11 @@ public class SelectedTextColourTests
         return (FindText(first), FindText(second));
     }
 
-    private static (TextBlock Selected, TextBlock Other) BuildTreeView(bool active)
+    private static (TextBlock Selected, TextBlock Other) BuildTreeView(bool active, bool muted)
     {
         var tree = new AlternatingTreeView { Width = 120, Height = 80, Style = ElementKit.FindStyle(typeof(TreeView)) };
-        var parent = new AlternatingTreeViewItem { Header = Sample, IsExpanded = true };
-        var child = new AlternatingTreeViewItem { Header = Sample };
+        var parent = new AlternatingTreeViewItem { Header = Content(muted), IsExpanded = true };
+        var child = new AlternatingTreeViewItem { Header = Content(muted) };
 
         parent.Items.Add(child);
         tree.Items.Add(parent);
@@ -127,11 +158,15 @@ public class SelectedTextColourTests
         return (FindText(ElementKit.FindRequiredPart(parent, "PART_Header")), FindText(child));
     }
 
-    private static (TextBlock Selected, TextBlock Other) BuildDataGrid(bool active)
+    private static (TextBlock Selected, TextBlock Other) BuildDataGrid(bool active, bool muted)
     {
         var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, IsReadOnly = true, Width = 120, Height = 100 };
+        var column = new DataGridTextColumn { Header = string.Empty, Binding = new Binding(nameof(Item.First)), Width = 50 };
 
-        grid.Columns.Add(new DataGridTextColumn { Header = string.Empty, Binding = new Binding(nameof(Item.First)), Width = 50 });
+        if (muted)
+            column.ElementStyle = ElementKit.FindStyle("MutedText");
+
+        grid.Columns.Add(column);
         grid.ItemsSource = new[] { new Item(Sample), new Item(Sample) };
 
         grid.BeginInit();

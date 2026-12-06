@@ -422,6 +422,10 @@ WithText, Disabled.
   stays the caller's binding. No new token.
 - `MutedText` (TextBlock, BasedOn the implicit TextBlock style): `Foreground` `Brush_Text_Muted`. `CaptionText` (BasedOn `MutedText`):
   `FontSize` new `Metric_CaptionFontSize` 11 (the 11 used by status texts, field labels and counts; `Metric_SmallFontSize` is 10).
+- Selection rule (review 6 S2, owner item O2 taken as recommended): inside a selected list box item, data grid row or tree view item, `MutedText` (and so `CaptionText`)
+  takes the foreground of the item like the rest of the row, because the muted colour is chosen for the surface and is unreadable on the selection fill. The three item
+  styles set the inherited `TextBlockForeground.InSelectedItem` to `True` while the item is selected and to `False` on every item (so a nested item decides for itself);
+  `MutedText` reads it. A later lane puts `MutedText` on the muted parts of a row and writes no selection workaround of its own.
 - Keyed TextBlock styles without `BasedOn` (D16) get `BasedOn="{StaticResource {x:Type TextBlock}}"` in their lane.
 - Replaces empty states (12): SS `ProblemsView.xaml:140-158`, `FindInFilesView.xaml:211-232`, `ReferencesView.xaml:62-72`,
   `ExplorerView.xaml:30-53`, `OutputView.xaml:72-90`, `ScriptCatalogView.xaml:126-150` and :154-170, `Features/Outline/OutlinePaneContributor.cs:24-32`,

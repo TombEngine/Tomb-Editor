@@ -69,6 +69,9 @@
 	</Style>
 
 	<Style TargetType="{x:Type ListBoxItem}">
+		<!--  Muted text below the item follows its foreground while it is selected (TextBlockForeground.InSelectedItem); a nested item decides for itself  -->
+		<Setter Property="local:TextBlockForeground.InSelectedItem" Value="False" />
+
 		<!--  Layout  -->
 		<Setter Property="HorizontalContentAlignment" Value="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
 		<Setter Property="VerticalContentAlignment" Value="{Binding VerticalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
@@ -185,5 +188,11 @@
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+
+		<Style.Triggers>
+			<Trigger Property="IsSelected" Value="True">
+				<Setter Property="local:TextBlockForeground.InSelectedItem" Value="True" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 </ResourceDictionary>

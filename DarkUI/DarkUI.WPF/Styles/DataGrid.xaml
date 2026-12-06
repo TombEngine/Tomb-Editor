@@ -225,6 +225,9 @@
 	</Style>
 
 	<Style TargetType="{x:Type DataGridRow}">
+		<!--  Muted text below the item follows its foreground while it is selected (TextBlockForeground.InSelectedItem); a nested item decides for itself  -->
+		<Setter Property="local:TextBlockForeground.InSelectedItem" Value="False" />
+
 		<!--  Layout  -->
 		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
@@ -338,6 +341,12 @@
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+
+		<Style.Triggers>
+			<Trigger Property="IsSelected" Value="True">
+				<Setter Property="local:TextBlockForeground.InSelectedItem" Value="True" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 
 	<Style x:Key="ColumnHeaderGripperStyle" TargetType="{x:Type Thumb}">

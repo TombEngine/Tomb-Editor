@@ -21,6 +21,28 @@ public static class TextBlockForeground
         typeof(TextBlockForeground),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
 
+    /// <summary>
+    /// Identifies the attached property that tells text that it sits in a selected item. The templates of the list box item, the data grid row and the tree view item set it while the
+    /// item is selected, and the <c>MutedText</c> style reads it: muted text on the selection fill takes the foreground of its item.
+    /// </summary>
+    public static readonly DependencyProperty InSelectedItemProperty = DependencyProperty.RegisterAttached(
+        "InSelectedItem",
+        typeof(bool),
+        typeof(TextBlockForeground),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+
+    /// <summary>Gets a value that tells whether text below an element sits in a selected item.</summary>
+    /// <param name="element">The element to read.</param>
+    /// <returns><see langword="true"/> when the text sits in a selected item.</returns>
+    public static bool GetInSelectedItem(DependencyObject element)
+        => (bool)element.GetValue(InSelectedItemProperty);
+
+    /// <summary>Sets whether text below an element sits in a selected item.</summary>
+    /// <param name="element">The element to set.</param>
+    /// <param name="value"><see langword="true"/> while the item that holds the element is selected.</param>
+    public static void SetInSelectedItem(DependencyObject element, bool value)
+        => element.SetValue(InSelectedItemProperty, value);
+
     /// <summary>Gets a value that tells whether text below an element takes the foreground of its nearest control.</summary>
     /// <param name="element">The element to read.</param>
     /// <returns><see langword="true"/> when the text follows the control.</returns>
