@@ -7,7 +7,7 @@
     xmlns:tombLibViews="clr-namespace:TombLib.WPF.Views;assembly=TombLib.WPF"
     d:DesignHeight="400"
     d:DesignWidth="300"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d">
 
     <tombLibViews:LuaPropertyGridControl x:Name="propertyGrid" />
