@@ -28,7 +28,7 @@ public class HostScanTests
         Assert.AreEqual(1, Total(HostScans.OverlayPairReads(files)), "overlay pair reads");
         Assert.AreEqual(2, Total(HostScans.DefaultsReads(files)), "Defaults uses: the static in XAML and the C# read, not CurrentTheme");
         Assert.AreEqual(4, Total(HostScans.ThemeIdentityReads(files)), "theme identity reads: CurrentTheme, ThemeChanged, a theme member and BaseTheme");
-        Assert.AreEqual(4, Total(HostScans.CSharpColourLiterals(files)), "C# colour literals: FromRgb with constants, Brushes.X, Colors.X and a hex string, not Colors.Transparent and not a FromArgb of a token colour");
+        Assert.AreEqual(4, Total(HostScans.CSharpColourLiterals(files)), "C# colour literals: FromRgb with constants, Brushes.X, Colors.X and a hex string, not Colors.Transparent, not Colors.Brightness (no colour) and not a FromArgb of a token colour");
         Assert.AreEqual(1, Total(HostScans.PrimitiveCornerRadii(files)), "primitive literal radii");
         Assert.AreEqual(1, Total(HostScans.OtherCornerRadii(files)), "other literal radii");
         Assert.AreEqual(1, HostScans.LocalTemplates(files).Count, "local templates");
@@ -103,6 +103,7 @@ public class HostScanTests
                     var back = Brushes.Red;
                     var mark = Colors.Black;
                     var none = Colors.Transparent;
+                    var level = Colors.Brightness;
                     var text = "#FF8800";
 
                     ThemeManager.ThemeChanged += null;

@@ -20,6 +20,9 @@ internal static class HostAllowList
     /// </summary>
     public sealed record LiteralEntry(string File, string Value, string? Element, int Count, string Reason);
 
+    /// <summary>A C# file that may read colours: a domain palette or a colour with no token yet, and why.</summary>
+    public sealed record CSharpColourEntry(string File, string Reason);
+
     private static readonly Lazy<JsonDocument> s_document = new(static () => JsonDocument.Parse(File.ReadAllText(FilePath)));
 
     /// <summary>The path of the file with the allow-lists.</summary>
@@ -40,6 +43,12 @@ internal static class HostAllowList
             entry.GetProperty("value").GetString() ?? string.Empty,
             entry.TryGetProperty("element", out JsonElement element) ? element.GetString() : null,
             entry.GetProperty("count").GetInt32(),
+            entry.GetProperty("reason").GetString() ?? string.Empty))];
+
+    /// <summary>The host C# files that may read colours (<c>HostCSharpColourTests</c>).</summary>
+    public static IReadOnlyList<CSharpColourEntry> CSharpColourFiles()
+        => [.. Entries("HostCSharpColour").Select(static entry => new CSharpColourEntry(
+            entry.GetProperty("file").GetString() ?? string.Empty,
             entry.GetProperty("reason").GetString() ?? string.Empty))];
 
     private static IEnumerable<JsonElement> Entries(string name)

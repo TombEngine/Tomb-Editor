@@ -104,5 +104,123 @@
       "count": 1,
       "reason": "The warning squiggle of the editor surface: the editor theme paints that surface, not the app theme, and a theme of the editor writes the key over this default (review 6, O4)."
     }
+  ],
+  "HostCSharpColour": [
+    {
+      "file": "DarkUI/DarkUI.WPF.Demo/OriginalComparison.Designer.cs",
+      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colours on purpose."
+    },
+    {
+      "file": "DarkUI/DarkUI.WPF.Demo/OriginalComparison.cs",
+      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colours on purpose."
+    },
+    {
+      "file": "TombEditor/Configuration.cs",
+      "reason": "The stored default of the legacy form highlight colour (a System.Drawing value written to the configuration), data and not a WPF read."
+    },
+    {
+      "file": "TombEditor/Features/Dialogs/BumpMaps/BumpMapsTextureMapView.cs",
+      "reason": "Texture map: the tile cover, the tile border and the bump level colours are drawn over texture pixels, so no theme decides them."
+    },
+    {
+      "file": "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorViewModel.cs",
+      "reason": "Event node colour: the grey is the starting colour of the colour picker for a node that has no colour, a data value."
+    },
+    {
+      "file": "TombEditor/Features/Dialogs/FootStepSounds/FootStepSoundsTextureMapView.cs",
+      "reason": "Texture map: the tile cover and the tile border are drawn over texture pixels, so no theme decides them."
+    },
+    {
+      "file": "TombEditor/Features/Dialogs/Moveable/MoveableWindowViewModel.cs",
+      "reason": "Object tint: the grey is the neutral tint of a moveable (a data value that is applied to the object), not a UI colour."
+    },
+    {
+      "file": "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomGridControl.cs",
+      "reason": "Sector grid of the room preview: the grid and border pens are drawn over the room colours of the map, a domain palette."
+    },
+    {
+      "file": "TombEditor/Features/Dialogs/TextureRemap/TextureRemapMapView.cs",
+      "reason": "Texture map: the yellow outline and fill of the remap tile are drawn over texture pixels, so no theme decides them."
+    },
+    {
+      "file": "TombEditor/Features/DockableViews/ContentBrowser/AssetItemViewModel.cs",
+      "reason": "Asset kind palette: the blue, green and orange of the moveable, static and imported geometry tiles tell the kinds apart (a data visualisation palette)."
+    },
+    {
+      "file": "TombEditor/Features/DockableViews/PalettePanel/PaletteGrid.cs",
+      "reason": "Palette swatch grid: the grid, border and selection pens are drawn over user-chosen swatch colours, a domain palette."
+    },
+    {
+      "file": "TombEditor/Features/DockableViews/SectorOptionsPanel/Panel2DGrid.Rendering.cs",
+      "reason": "Sector grid of the 2D map: the colours are drawn over the sector kind colours of the map, a domain palette."
+    },
+    {
+      "file": "TombEditor/Features/DockableViews/SectorOptionsPanel/Panel2DGrid.cs",
+      "reason": "Sector grid of the 2D map: the grid, border, portal and trigger pens are drawn over the sector kind colours, a domain palette."
+    },
+    {
+      "file": "TombEditor/Features/DockableViews/TexturePanel/MainTextureMapView.cs",
+      "reason": "Texture map: the default texture outline is drawn over texture pixels, so no theme decides it."
+    },
+    {
+      "file": "TombEditor/Features/Map2D/DepthBar.cs",
+      "reason": "The room colours of the depth bar: six fixed colours that tell the rooms of a level apart (a data visualisation palette)."
+    },
+    {
+      "file": "TombEditor/Features/Map2D/Panel2DMap.Rendering.cs",
+      "reason": "The 2D map: the probe and label colours are drawn over the room colours of the map, a domain palette."
+    },
+    {
+      "file": "TombEditor/Features/Map2D/Panel2DMap.cs",
+      "reason": "The 2D map: the room border, portal, grid and selection area colours are the palette of the map drawing, a domain palette."
+    },
+    {
+      "file": "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+      "reason": "A pen that widens a path into a geometry; the black is never drawn, only the outline geometry is used."
+    },
+    {
+      "file": "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/SectionSeparatorRenderer.cs",
+      "reason": "chrome colour without a token, R10: the half-transparent grey of the section line in the script editor (the nearest token would change it in Dark)."
+    },
+    {
+      "file": "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
+      "reason": "White or black picked by contrast ratio against the computed background of the hint, and a brush that only measures text; neither is a theme colour."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Controls/ColorField.xaml.cs",
+      "reason": "The colour field: the default value and the quick swatches are colours that the user picks from, data and not chrome."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Controls/PicturePreview.cs",
+      "reason": "Picture preview: the checker squares, the frame edge and the black letterbox are the neutral backdrop of a picture, which does not follow the theme."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Controls/SplashPreview.cs",
+      "reason": "Splash preview: the frame and the fallback gradient show how the splash picture looks, a picture backdrop and not chrome."
+    },
+    {
+      "file": "TombIDE/TombIDE.Wpf/Converters/SplashColorConverter.cs",
+      "reason": "Converts the colour of a splash setting (a data value) to a WPF colour; the white is the fallback of that data."
+    },
+    {
+      "file": "TombLib/TombLib.Icons/Tools/IconPipeline/Program.cs",
+      "reason": "An offline tool that renders the icon contact sheets to pictures; it has no theme."
+    },
+    {
+      "file": "TombLib/TombLib.WPF/Controls/TextureMapBase.cs",
+      "reason": "Texture map: the selection pens, fills and corner marks are drawn over texture pixels, so no theme decides them."
+    },
+    {
+      "file": "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTextureSetsPainter.cs",
+      "reason": "Texture map: the frame outlines and the labels are drawn over texture pixels, so no theme decides them."
+    },
+    {
+      "file": "TombLib/TombLib.WPF/Services/ColorPickerService.cs",
+      "reason": "The custom colours of the colour picker start white: the colours the user picks from, data and not chrome."
+    },
+    {
+      "file": "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs",
+      "reason": "The vertex colour being painted starts white: a data value of the mesh editor, not a UI colour."
+    }
   ]
 }
