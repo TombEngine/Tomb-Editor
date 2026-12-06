@@ -41,6 +41,10 @@ Excluded (another lane): the `HostCSharpColour` per-file allow-list and the two 
   reference to section 9.
 - **R7-5. Opus review after B4**, as section 7 recommends, before lane T starts.
 
+## Review 8 (Opus, after B4)
+
+`AppThemeService` is accepted as built (`b289e6438`, `0e27fa08f`): one swap per apply, `Preview` never saves, `SelectAsync` saves once after the apply, the missing-theme fallback returns only while the fallback is shown, the live edit compares file stamps, a failing contributor is logged and skipped, and a second service takes the slot with a warning. One rule for the later lanes: a theme applied past the service is matched to its built-in entry by `ThemeCatalogEntry.Label` against `ThemeDefinition.Name` (the host scan forbids the palette enum read), so the `Label` of a built-in entry stays the built-in name; the picker localizes what it shows, never the entry. `Preview` and `SelectAsync` throw `ArgumentException` for an unknown id, so the picker catches it for a file that went away while the list was open, and `ApplyStored` is the revert.
+
 ## 1. What the code has today (the facts the plan builds on)
 
 - **Theme choice.** No app has a theme picker. TE persists `Configuration.UI_WpfTheme` (`Theme`, default `Theme.Dark`,
