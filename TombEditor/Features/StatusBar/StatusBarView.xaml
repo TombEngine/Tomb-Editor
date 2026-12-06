@@ -10,7 +10,7 @@
 
 	<UserControl.Resources>
 		<Style x:Key="StatusText" TargetType="TextBlock">
-			<Setter Property="FontSize" Value="11" />
+			<Setter Property="FontSize" Value="{StaticResource Metric_CaptionFontSize}" />
 			<Setter Property="VerticalAlignment" Value="Center" />
 			<Setter Property="TextTrimming" Value="CharacterEllipsis" />
 		</Style>
