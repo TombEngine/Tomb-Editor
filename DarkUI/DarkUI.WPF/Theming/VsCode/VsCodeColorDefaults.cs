@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Threading;
 
 namespace DarkUI.WPF.Theming.VsCode;
 
@@ -14,10 +15,26 @@ public sealed class VsCodeColorDefaults
 {
     private static readonly Lazy<VsCodeColorDefaults> s_instance = new(Load, true);
 
+    private static int s_accessCount;
+
     private readonly Dictionary<string, VsCodeColorExpression?[]> _expressions;
 
     /// <summary>The loaded defaults. The file is parsed on first use; a malformed file throws <see cref="VsCodeColorParseException"/>.</summary>
-    public static VsCodeColorDefaults Instance => s_instance.Value;
+    public static VsCodeColorDefaults Instance
+    {
+        get
+        {
+            Interlocked.Increment(ref s_accessCount);
+
+            return s_instance.Value;
+        }
+    }
+
+    /// <summary>
+    /// The number of times <see cref="Instance"/> was read. A built-in theme never needs the defaults (its values are the literals of the token table), so a
+    /// test reads this number before and after applying one to show that the startup path leaves the 3,247-line file alone.
+    /// </summary>
+    public static int AccessCount => Volatile.Read(ref s_accessCount);
 
     /// <summary>Every registered colour key.</summary>
     public IReadOnlyCollection<string> Keys => _expressions.Keys;
