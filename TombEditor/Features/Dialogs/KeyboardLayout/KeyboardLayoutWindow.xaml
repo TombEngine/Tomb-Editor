@@ -129,18 +129,15 @@
                     <Style BasedOn="{StaticResource {x:Type DataGridRow}}" TargetType="DataGridRow">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsConflicting}" Value="True">
-                                <!--  Hardcoded: DarkUI has no semantic error-background brush.  -->
-                                <Setter Property="Background" Value="#80331111" />
+                                <Setter Property="darkUI:Status.Severity" Value="Error" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </DataGrid.RowStyle>
             </DataGrid>
 
-            <!--  Hardcoded colours: DarkUI has no semantic success-background brush, and the text must
-                stay white over the fixed DarkGreen backdrop regardless of the active theme.  -->
             <Border
-                Background="DarkGreen"
+                Background="{DynamicResource Brush_Status_Success_Background}"
                 BorderBrush="{DynamicResource Brush_Border}"
                 BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
                 Visibility="{Binding IsListening, Converter={StaticResource BoolToVis}}">
@@ -151,7 +148,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
-                    Foreground="White"
+                    Foreground="{DynamicResource Brush_Text}"
                     Text="{Binding ListeningText}" />
             </Border>
         </Grid>
