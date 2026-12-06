@@ -5,6 +5,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:darkExt="clr-namespace:DarkUI.WPF.Extensions;assembly=DarkUI.WPF"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
@@ -56,28 +57,30 @@
 				</darkUI:SearchBox.InputBindings>
 			</darkUI:SearchBox>
 
-			<!-- Segoe MDL2 Assets glyphs: the document and the table. -->
+			<!-- The tool bar buttons: the description of the row (a toggle) and the table, as flat buttons with the icons of the studio. -->
 			<ToggleButton
 				Grid.Column="1"
 				x:Name="DescriptionToggle"
+				Style="{DynamicResource ToggleButtonFlat}"
 				Margin="4,0,0,0"
-				Padding="6,2"
+				Padding="3"
 				IsChecked="{Binding IsDescriptionOpen, Mode=TwoWay}"
 				IsEnabled="{Binding CanShowDescription}"
 				ToolTip="{Binding DescriptionTip}"
 				AutomationProperties.Name="{Binding DescriptionTip}">
-				<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" />
+				<icons:SvgIconImage Icon="Misc/document_16xLG" />
 			</ToggleButton>
 
 			<Button
 				Grid.Column="2"
 				x:Name="TableButton"
+				Style="{DynamicResource ButtonFlat}"
 				Margin="4,0,0,0"
-				Padding="6,2"
+				Padding="3"
 				Command="{Binding OpenAsTableCommand}"
 				ToolTip="{Binding OpenAsTableTip}"
 				AutomationProperties.Name="{Binding OpenAsTableTip}">
-				<TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE80A;" />
+				<icons:SvgIconImage Icon="General/Multiline-text" />
 			</Button>
 		</Grid>
 

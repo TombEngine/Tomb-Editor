@@ -130,6 +130,54 @@ public class ColumnPriorityTests
 		return Task.CompletedTask;
 	});
 
+	[TestMethod]
+	public void TheDetailsOfTheSelectedRow_AreOneFontInOneSize_AlignTheLabels_AndTakeTheForegroundOfTheRow() => WpfTestHost.RunAsync(() =>
+	{
+		DataGrid grid = CreateGrid();
+		var window = new Window { Content = grid, Width = 300, Height = 300 };
+
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+			DataGridColumnPriority.Update(grid);
+
+			grid.SelectedIndex = 0;
+			window.UpdateLayout();
+			WpfTestHost.Flush();
+
+			System.Windows.Controls.TextBox[] boxes = [.. FindAll<System.Windows.Controls.TextBox>(grid)];
+
+			Assert.AreEqual(2, boxes.Length, "The two hidden columns are in the details.");
+
+			var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
+
+			foreach (System.Windows.Controls.TextBox box in boxes)
+			{
+				var item = (Grid)box.Parent;
+				TextBlock label = item.Children.OfType<TextBlock>().Single();
+
+				Assert.AreEqual(label.FontFamily, box.FontFamily, "The label and the value are one font.");
+				Assert.AreEqual(label.FontSize, box.FontSize, "The label and the value are one size.");
+				Assert.IsTrue(box.ActualHeight < 20.0, "The value box is as tall as its text, not the 24 px of an input: " + box.ActualHeight);
+				Assert.AreEqual(((System.Windows.Media.SolidColorBrush)row.Foreground).Color, ((System.Windows.Media.SolidColorBrush)box.Foreground).Color, "The value has the foreground of its row.");
+			}
+
+			double[] labelWidths = [.. boxes.Select(static box => ((Grid)box.Parent).ColumnDefinitions[0].ActualWidth)];
+
+			Assert.AreEqual(1, labelWidths.Distinct().Count(), "The labels share one width: " + string.Join(", ", labelWidths));
+
+			_ = ThemeTestKit.Render(grid, 300, 120, "catalog-details");
+		}
+		finally
+		{
+			window.Close();
+		}
+
+		return Task.CompletedTask;
+	});
+
 	private static IEnumerable<T> FindAll<T>(DependencyObject root)
 		where T : DependencyObject
 	{
