@@ -1,10 +1,12 @@
 using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using TombLib.LuaProperties;
 using TombLib.WPF;
+using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
 using TombLib.WPF.ViewModels;
@@ -151,6 +153,37 @@ public class TombLibWpfViewTests
                 Assert.IsTrue(ok.IsCancel);
                 Assert.IsInstanceOfType(footer.LeadingContent, typeof(TextBlock));
                 AssertBrushIs("Brush_Surface_Sunken", header.Background);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheWadTreeViewWithoutAWad_ShowsAnEmptyState_AndAFailedSearchFlashesTheStatusError()
+    {
+        UiThread.Run(() =>
+        {
+            var tree = new WadTreeView();
+            var window = Host(tree);
+
+            try
+            {
+                EmptyState emptyState = Descendants<EmptyState>(tree).Single();
+                var search = (TextBox)tree.FindName("tbSearch");
+
+                Assert.AreEqual("Click here to load new wad file.", emptyState.Message);
+                Assert.AreEqual(Visibility.Visible, ((Border)tree.FindName("emptyPanel")).Visibility);
+                Assert.AreEqual(StatusSeverity.None, Status.GetSeverity(search));
+
+                MethodInfo flash = typeof(WadTreeView).GetMethod("FlashSearchFailure", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?? throw new InvalidOperationException("WadTreeView has no FlashSearchFailure.");
+
+                flash.Invoke(tree, null);
+
+                Assert.AreEqual(StatusSeverity.Error, Status.GetSeverity(search));
             }
             finally
             {

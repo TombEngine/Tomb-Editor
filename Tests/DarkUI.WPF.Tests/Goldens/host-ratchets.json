@@ -158,7 +158,6 @@
       "TombLib/TombLib.WPF/Controls/TextureMapBase.cs": 9,
       "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs": 14,
       "TombLib/TombLib.WPF/CustomControls/TriggerParameterView.xaml.cs": 1,
-      "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml.cs": 3,
       "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTextureSetsPainter.cs": 4,
       "TombLib/TombLib.WPF/Services/ColorPickerService.cs": 2,
       "TombLib/TombLib.WPF/ViewModels/LuaPropertyRowViewModel.cs": 1,
@@ -342,7 +341,7 @@
     "TE": 116,
     "TI": 0,
     "TIW": 26,
-    "TLW": 40,
+    "TLW": 37,
     "WB": 0,
     "WT": 11
   },
