@@ -134,12 +134,7 @@
             Background="{DynamicResource Brush_Background}"
             MouseLeftButtonUp="emptyPanel_MouseLeftButtonUp"
             Visibility="Collapsed">
-            <TextBlock
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Foreground="{DynamicResource Brush_Text}"
-                Opacity="0.7"
-                Text="Click here to load new wad file." />
+            <controls:EmptyState Message="Click here to load new wad file." />
         </Border>
     </Grid>
 </UserControl>

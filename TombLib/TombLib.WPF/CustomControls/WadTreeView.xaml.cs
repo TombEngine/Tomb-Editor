@@ -9,7 +9,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -466,22 +465,17 @@ public partial class WadTreeView : UserControl
 
     private void FlashSearchFailure()
     {
-        var normal = tbSearch.Background;
-        tbSearch.Background = new SolidColorBrush(MixColors((normal as SolidColorBrush)?.Color ?? Colors.Black, Colors.DarkRed, 0.55));
+        // DarkUI.WPF has a Levenshtein of its own, so the namespace is not imported.
+        DarkUI.WPF.Status.SetSeverity(tbSearch, DarkUI.WPF.StatusSeverity.Error);
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         timer.Tick += (_, _) =>
         {
             timer.Stop();
-            tbSearch.ClearValue(Control.BackgroundProperty);
+            tbSearch.ClearValue(DarkUI.WPF.Status.SeverityProperty);
         };
         timer.Start();
     }
-
-    private static Color MixColors(Color from, Color to, double amount) => Color.FromRgb(
-        (byte)(from.R + (to.R - from.R) * amount),
-        (byte)(from.G + (to.G - from.G) * amount),
-        (byte)(from.B + (to.B - from.B) * amount));
 
     private void tbSearch_TextChanged(object sender, TextChangedEventArgs e) => _searchIndex = -1;
 
