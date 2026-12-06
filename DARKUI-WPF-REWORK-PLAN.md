@@ -630,6 +630,11 @@ every finding. R8 starts only after these batches:
 
 ## Phases
 
+**Measured effort (2026-12-06).** The S, M and L sizes below are relative weights, not time: R0 to R7 took about 5 elapsed hours on
+2026-12-05 and the morning of 2026-12-06, and R8 (without T6 and U7) about 6 elapsed hours (about 8 Sonnet worker-hours) on 2026-12-06.
+Estimate what is left from that pace: T6 and U7 about 30 to 60 min after the 10.9 preview; R9 about 2 to 3 hours (partly waiting on I554);
+R10 about 1 hour after the WPF port merges.
+
 Sizes: S is up to 1 agent-day, M is 2 to 4, L is 1 to 2 weeks. Sonnet does the work. Opus reviews
 only where the "Review" section says so.
 

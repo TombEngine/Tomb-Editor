@@ -827,6 +827,12 @@ coverage passes on four themes; P1 and P2 ship in a package the host references.
 
 ## 5. Order, estimates and parallel groups
 
+**Measured effort (2026-12-06, replaces the agent-day sizes below as a time estimate).** The sizes below were written before any slice ran
+and assumed NEW-WPF conflicts and hands-on checks that did not happen. Measured Sonnet worker time: lane L 55 min; lanes I 63, T 42, E 26,
+W and S 20; the codemod 13 and its slices 8 (T7, E12, W8) and 14 (I11, I12); review fixes 39 (RV-A), 26 (RV-I), 50 (RV-R8); Opus reviews
+15 to 28 min each. All of R8 except T6 and U7 took about 8 worker-hours, about 6 hours elapsed with the lanes in parallel. Keep the S and M
+sizes as relative weights only.
+
 Sizes as the rework plan: S up to 1 agent-day, M 2 to 4. Slice counts: lane L 12 (+ review), IDE 12, TLW 10, TE 14, WT 8 (W2 is four
 commits), SoundTool 2, upstream 7 (with the host step). Total 65 slices: 48 S and 17 M, about 85 agent-days (17 agent-weeks) of Sonnet
 work if run one at a time. That is more than the rework plan's "L" for R8, because the TE and WT consumer work of old phase 4c is counted
