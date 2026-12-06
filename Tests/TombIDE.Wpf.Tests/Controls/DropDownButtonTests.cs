@@ -123,7 +123,7 @@ public class DropDownButtonTests
 			var underline = (FrameworkElement)button.Template.FindName("underline", button);
 
 			Assert.AreEqual(22, button.ActualHeight, 0.5, "It is as high as the bar that holds it, so the hit target is the whole height.");
-			Assert.AreEqual(Application.Current.FindResource("Brush_FocusHighlight"), button.Foreground, "The accent colour.");
+			Assert.AreEqual(Application.Current.FindResource("Brush_Text_Link"), button.Foreground, "The accent colour.");
 			Assert.AreEqual(Visibility.Hidden, underline.Visibility);
 
 			FieldInfo key = typeof(UIElement).GetField("IsMouseOverPropertyKey", BindingFlags.NonPublic | BindingFlags.Static)!;

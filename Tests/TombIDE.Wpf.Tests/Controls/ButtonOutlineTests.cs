@@ -103,7 +103,7 @@ public class ButtonOutlineTests
 
 			Assert.AreEqual(1.0, stateLayer.Opacity);
 			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Overlay_Hover"), stateLayer.Background);
-			Assert.AreEqual(Application.Current.FindResource("Brush_Background_ClickableControl"), frame.Background);
+			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Background"), frame.Background);
 			Assert.AreNotEqual(s_surface, PixelAt(hovered, 3, 3), "The inside is filled.");
 
 			SetState(button, "IsPressedPropertyKey", true);
@@ -112,7 +112,7 @@ public class ButtonOutlineTests
 
 			Assert.AreEqual(1.0, stateLayer.Opacity);
 			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Overlay_Pressed"), stateLayer.Background);
-			Assert.AreEqual(Application.Current.FindResource("Brush_Background_ClickableControl"), frame.Background);
+			Assert.AreEqual(Application.Current.FindResource("Brush_Button_Background"), frame.Background);
 
 			SetState(button, "IsPressedPropertyKey", false);
 			SetState(button, "IsMouseOverPropertyKey", false);
