@@ -941,7 +941,6 @@
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
         "TombIDE/TombIDE.Wpf/Views/PluginListView.xaml",
-        "TombIDE/TombIDE.Wpf/Views/SetupPageResources.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
