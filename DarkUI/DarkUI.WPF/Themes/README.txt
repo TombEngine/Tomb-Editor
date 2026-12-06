@@ -1,3 +1,8 @@
+These five files are embedded in DarkUI.WPF (DarkUI.WPF.csproj, logical name DarkUI.WPF.Themes.<file name>) and listed by BuiltInThemes with the ids
+darkui.dark, darkui.light, darkui.black, darkui.classic and darkui.dark-original. The files on disk stay the sources: the embedded text is the file.
+BuiltInTheme.ReadText reads it; BuiltInThemesTests checks that the two are equal. Dark, Light, Black and Classic are applied from the token table
+(ThemeManager.Apply(BuiltInTheme)); Dark (Original) has no palette and is resolved from its file.
+
 These are the built-in Light and Black themes of DarkUI.WPF, as VS Code colour themes. Their resolved colours are the Light and
 Black values of Theming/darkui-tokens.json; the test class BuiltInThemeValuesTests rewrites those values from these files
 (set DARKUI_REGENERATE=1) and fails when they differ. Dark and Classic are not sourced from a theme file; their values are edited in the token table.

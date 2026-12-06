@@ -64,6 +64,21 @@ public static class ThemeManager
     }
 
     /// <summary>
+    /// Applies a built-in theme of <see cref="BuiltInThemes"/>. A theme with a palette goes through <see cref="Apply(Theme)"/>, which builds it from the token table
+    /// (and applies the Dark brightness option); the other, <see cref="BuiltInThemes.DarkOriginal"/>, goes through <see cref="Apply(ThemeDefinition)"/> with its resolved file.
+    /// </summary>
+    /// <param name="theme">The built-in theme.</param>
+    public static void Apply(BuiltInTheme theme)
+    {
+        ArgumentNullException.ThrowIfNull(theme);
+
+        if (theme.Palette is { } palette)
+            Apply(palette);
+        else
+            Apply(theme.GetDefinition());
+    }
+
+    /// <summary>
     /// Applies a resolved theme. Its base built-in theme supplies the resources that no token reproduces, and is what <see cref="Defaults.CurrentTheme"/>
     /// and <see cref="ThemeChanged"/> report; <see cref="Current"/> and <see cref="ThemeDefinitionChanged"/> report the definition itself.
     /// </summary>

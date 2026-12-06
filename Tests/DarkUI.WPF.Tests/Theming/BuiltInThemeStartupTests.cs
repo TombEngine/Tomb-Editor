@@ -33,6 +33,29 @@ public class BuiltInThemeStartupTests
     }
 
     [TestMethod]
+    public void ApplyingABuiltInThemeById_DoesNotReadTheVsCodeColorDefaults()
+    {
+        // The themes with a palette (every built-in theme but Dark (Original)) take the token-table path of Apply(BuiltInTheme).
+        DarkUiTestHost.WithTheme(Theme.Dark, () =>
+        {
+            int before = VsCodeColorDefaults.AccessCount;
+
+            ThemeManager.Apply(BuiltInThemes.Dark);
+
+            Assert.AreEqual(before, VsCodeColorDefaults.AccessCount, "Applying the built-in Dark read the VS Code colour defaults.");
+
+            foreach (var theme in BuiltInThemes.All.Where(static theme => theme.Palette is not null))
+            {
+                ThemeManager.Apply(theme);
+
+                _ = theme.GetDefinition();
+            }
+
+            Assert.AreEqual(before, VsCodeColorDefaults.AccessCount, "Applying a built-in theme with a palette read the VS Code colour defaults.");
+        });
+    }
+
+    [TestMethod]
     public void ResolvingAUserTheme_ReadsTheVsCodeColorDefaults()
     {
         // The control of the test above: the counter does move when the defaults are read.
