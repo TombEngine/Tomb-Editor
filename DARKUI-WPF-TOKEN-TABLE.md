@@ -231,7 +231,7 @@ Added 2026-12-06 (before R8 items 4 and 5): the check box and radio box fill, an
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Uses |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_ScrollBar_Track` | surface | `Color_Surface` | `scrollbar.background` | `@Color_Surface_Sunken` | #313335 | #DEDEDE | #0A0A0A | #7C7C7C | 1 |
-| `Color_ScrollBar_Thumb` | surface | `Color_ScrollBar_Track` | `scrollbarSlider.background` | `@Color_Border` | #5C5C5C | #A0A0A0 | #444444 | #000000 | 1 |
+| `Color_ScrollBar_Thumb` | surface | `Color_ScrollBar_Track` | `scrollbarSlider.background` | `@Color_Border` | #4F5355 | #A0A0A0 | #444444 | #000000 | 1 |
 | `Color_ScrollBar_Thumb_Overlay_Hover` | overlay | - | `scrollbarSlider.hoverBackground` | `@Color_Border_Strong` | #FFB2B2B2 | #FF333333 | #FFCCCCCC | #FFFFFFFF | 1 |
 | `Color_ScrollBar_Thumb_Overlay_Pressed` | overlay | - | `scrollbarSlider.activeBackground` | `@Color_Border_Strong` | #FFB2B2B2 | #FF333333 | #FFCCCCCC | #FFFFFFFF | 1 |
 | `Color_ProgressBar_Fill` | surface | `Color_Surface_Sunken` | `progressBar.background` | `@Color_Focus` | #5F6566 | #A0A0A0 | #444444 | #FFFFFF | 1 |

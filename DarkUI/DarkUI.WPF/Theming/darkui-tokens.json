@@ -1841,7 +1841,7 @@
       ],
       "rule": "@Color_Border",
       "values": {
-        "Dark": "#5C5C5C",
+        "Dark": "#4F5355",
         "Light": "#BDBDBD",
         "Black": "#262626",
         "Classic": "#000000"
