@@ -5,19 +5,18 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.QuickItemGroup"
     d:DataContext="{d:DesignInstance Type=vm:QuickItemGroupWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="320">
 
     <controls:SpacedGrid
-        Margin="{x:Static darkUI:Defaults.MediumThickness}"
-        RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -37,7 +36,7 @@
             Grid.Row="2"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button
                 Width="80"
                 Command="{Binding ConfirmCommand}"
