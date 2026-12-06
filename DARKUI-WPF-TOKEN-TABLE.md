@@ -479,13 +479,20 @@ A script over the JSON and the repository (`git ls-files`, so `bin` and `obj` ar
    because `Color_Surface` is one. Recommendation: accept; add `Color_Dock_FloatingWindow_Background` only if a
    palette ever needs a different value.
 
-## Open questions for the owner
+## Questions for the owner (all 10 recommendations accepted on 2026-12-06)
+
+Status of each, in the order below: 1 done (the deleted Classic copy, see its item); 2 accepted, nothing to build; 3 in the CheckBox and
+RadioButton step before R8 (box-fill token); 4 in R8; 5 done in R6 (row hover); 6 and 7 in the R7 Classic pass; 8 accepted; 9 done in R3c;
+10 accepted, nothing to build.
 
 1. **Delete the Classic AvalonDock copy?** `ClassicColors.xaml:120-557` and its merge of AvalonDock.Themes.VS2013's
    `DarkBrushs.xaml` are shadowed by `Theme.xaml` wherever the dock draws (see "Sources"). Recommendation: delete
    both in R3c, after one Classic screenshot of a docked and a floating tool window to confirm. The palette
    snapshot then loses its 103 Classic `ResourceKeys` entries (the 90 copy definitions and the 13 VS2013 menu
    brushes); the Dark, Light and Black sections do not change.
+   **Done 2026-12-06** (before R8, one commit): the copy and its merge are deleted from `ClassicColors.xaml` (which is itself only a parity
+   reference since R3c and is not merged at run time, so no pixel golden changed; the Classic pixels were checked by the goldens instead of a screenshot). The 103 Classic `ResourceKeys` entries are
+   gone from `palette-values.json`; the Dark, Light and Black sections did not change. The built dictionary still defines those keys from this table.
 2. **VS Code's loud defaults in sparse user themes.** A theme that sets only a few keys gets VS Code's blue
    `button.background` (default buttons), `statusBar.background`, `progressBar.background` and the blue opaque
    `menu.selectionBackground`, as it would in VS Code. Recommendation: accept, because "a sparse theme looks as it
