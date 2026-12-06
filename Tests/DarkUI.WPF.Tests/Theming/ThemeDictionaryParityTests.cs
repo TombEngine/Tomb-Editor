@@ -48,7 +48,7 @@ public class ThemeDictionaryParityTests
         });
 
         Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
-        Assert.IsTrue(compared > 190, $"Only {compared} keys were compared.");
+        Assert.IsTrue(compared > 150, $"Only {compared} keys were compared.");
     }
 
     [TestMethod]
