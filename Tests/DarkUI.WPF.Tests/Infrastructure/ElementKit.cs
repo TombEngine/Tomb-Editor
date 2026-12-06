@@ -85,6 +85,20 @@ internal static class ElementKit
         where T : DependencyObject
         => Descendants(root).OfType<T>().FirstOrDefault(item => predicate is null || predicate(item));
 
+    /// <summary>Finds a descendant, and fails the test when there is none.</summary>
+    public static T FindRequired<T>(DependencyObject root, Func<T, bool>? predicate = null)
+        where T : DependencyObject
+        => FindFirst(root, predicate) ?? throw new AssertFailedException($"{root.GetType().Name} has no {typeof(T).Name} descendant{(predicate is null ? string.Empty : " that matches")}.");
+
+    /// <summary>Finds a part of the template by its name, and fails the test when there is none.</summary>
+    public static FrameworkElement FindRequiredPart(FrameworkElement root, string name)
+        => FindPart(root, name) ?? throw new AssertFailedException($"{root.GetType().Name} has no part named {name}.");
+
+    /// <summary>Finds a part of the template by its name, as the type that the test expects, and fails the test when there is none.</summary>
+    public static T FindRequiredPart<T>(FrameworkElement root, string name)
+        where T : FrameworkElement
+        => FindRequiredPart(root, name) as T ?? throw new AssertFailedException($"The part {name} of {root.GetType().Name} is not a {typeof(T).Name}.");
+
     /// <summary>Finds a part of the template by its name.</summary>
     public static FrameworkElement? FindPart(FrameworkElement root, string name)
         => Descendants(root).OfType<FrameworkElement>().FirstOrDefault(element => string.Equals(element.Name, name, StringComparison.Ordinal));
@@ -190,6 +204,14 @@ internal static class ElementKit
                 throw new ArgumentOutOfRangeException(nameof(state), state, null);
         }
     }
+
+    /// <summary>
+    /// Makes the selection of a list look active, as when the list has the keyboard focus. The property is read-only and follows the focus, and the
+    /// element is not shown, so the test sets it.
+    /// </summary>
+    /// <param name="element">The list box, tree view or data grid. The property is inherited, so its items follow.</param>
+    public static void ForceSelectionActive(FrameworkElement element)
+        => SetReadOnly(element, typeof(Selector), "IsSelectionActivePropertyKey", true);
 
     /// <summary>Formats a size or a rectangle with two decimals and no locale, the form of the golden files.</summary>
     public static string Format(double value)
