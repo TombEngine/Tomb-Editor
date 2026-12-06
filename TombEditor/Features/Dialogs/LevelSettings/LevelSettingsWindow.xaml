@@ -308,14 +308,14 @@
                             <DataGridTemplateColumn Width="60">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Margin="1" Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" />
+                                        <Button Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" Style="{DynamicResource DataGridCellButton}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTemplateColumn Width="44" Header="{tombLib:Localize ColumnShow}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Margin="1" Click="ShowTexturePreview_Click" IsEnabled="{Binding CanPreview}" ToolTip="{tombLib:Localize ColumnShow}"><Image Width="12" Height="12" Source="{tomb:Icon General/angle_left}" /></Button>
+                                        <Button Click="ShowTexturePreview_Click" IsEnabled="{Binding CanPreview}" Style="{DynamicResource DataGridCellButton}" ToolTip="{tombLib:Localize ColumnShow}"><Image Width="12" Height="12" Source="{tomb:Icon General/angle_left}" /></Button>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -365,14 +365,14 @@
                             <DataGridTemplateColumn Width="40">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Margin="1" Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" />
+                                        <Button Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" Style="{DynamicResource DataGridCellButton}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTemplateColumn Width="44" Header="{tombLib:Localize ColumnShow}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Margin="1" Click="ShowWadPreview_Click" IsEnabled="{Binding CanPreview}" ToolTip="{tombLib:Localize ColumnShow}"><Image Width="12" Height="12" Source="{tomb:Icon General/angle_left}" /></Button>
+                                        <Button Click="ShowWadPreview_Click" IsEnabled="{Binding CanPreview}" Style="{DynamicResource DataGridCellButton}" ToolTip="{tombLib:Localize ColumnShow}"><Image Width="12" Height="12" Source="{tomb:Icon General/angle_left}" /></Button>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -410,7 +410,7 @@
                             <DataGridTemplateColumn Width="64">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Margin="1" Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" />
+                                        <Button Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" Style="{DynamicResource DataGridCellButton}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
