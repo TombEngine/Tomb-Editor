@@ -1,8 +1,6 @@
 using System;
-using System.Windows;
 using System.Windows.Controls;
 using DarkUI.WPF;
-using DarkUI.WPF.Theming;
 using TombLib.Icons;
 
 namespace TombLib.Workbench.Wpf.Surfaces;
@@ -31,22 +29,6 @@ internal sealed class ThemedIconImage : Image
 
         SetResourceReference(StyleProperty, "SmallImageIcon");
 
-        Loaded += HandleLoaded;
-        Unloaded += HandleUnloaded;
+        _ = ThemeTokens.WhenChanged(this, () => Source = IconSources.Load(_id));
     }
-
-    private void HandleLoaded(object sender, RoutedEventArgs e)
-    {
-        ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
-        ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
-
-        // The theme may have changed while the icon was not in a window.
-        Source = IconSources.Load(_id);
-    }
-
-    private void HandleUnloaded(object sender, RoutedEventArgs e)
-        => ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
-
-    private void HandleThemeChanged(ThemeDefinition theme)
-        => Source = IconSources.Load(_id);
 }
