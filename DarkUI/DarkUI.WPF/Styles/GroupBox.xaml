@@ -100,7 +100,7 @@
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<!--  Inner dark border  -->
-						<Border BorderBrush="{DynamicResource Brush_Background_Low}" BorderThickness="{StaticResource Metric_BorderThickness}">
+						<Border BorderBrush="{DynamicResource Brush_Surface_Sunken}" BorderThickness="{StaticResource Metric_BorderThickness}">
 							<Grid>
 								<Grid.RowDefinitions>
 									<RowDefinition Height="Auto" />
@@ -111,15 +111,15 @@
 									<!--  Background container with bottom border  -->
 									<Border
 										x:Name="headerBorder"
-										Background="{DynamicResource Brush_Background_Alternative}"
-										BorderBrush="{DynamicResource Brush_Border_Low}">
+										Background="{DynamicResource Brush_Surface_Header}"
+										BorderBrush="{DynamicResource Brush_Border_Subtle}">
 										<Border.BorderThickness>
 											<StaticResource ResourceKey="Metric_BorderThickness_Bottom" />
 										</Border.BorderThickness>
 									</Border>
 
 									<!--  Brighter top border  -->
-									<Border BorderBrush="{DynamicResource Brush_Background_Disabled}">
+									<Border BorderBrush="{DynamicResource Brush_Control_Background_Disabled}">
 										<Border.BorderThickness>
 											<StaticResource ResourceKey="Metric_BorderThickness_Top" />
 										</Border.BorderThickness>
