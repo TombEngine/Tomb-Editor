@@ -21,7 +21,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
         <!--  A labeled "path text + browse button" row  -->
-        <Style x:Key="PathLabel" TargetType="TextBlock">
+        <Style x:Key="PathLabel" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
             <Setter Property="Width" Value="150" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
