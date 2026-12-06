@@ -5,7 +5,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
@@ -15,7 +14,7 @@
     Height="700"
     MinWidth="800"
     MinHeight="500"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     Style="{DynamicResource CustomWindowStyle}"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
@@ -207,7 +206,7 @@
             BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="0,0,0,1"
             DockPanel.Dock="Top">
-            <StackPanel Margin="{x:Static darkUI:Defaults.SmallThickness}" Orientation="Horizontal">
+            <StackPanel Margin="{StaticResource Metric_SmallThickness}" Orientation="Horizontal">
                 <Label Content="{tombLib:Localize ~WadTool.Main.Destination}" Foreground="{DynamicResource Brush_Text}" VerticalAlignment="Center" />
                 <Button
                     Command="{Binding Commands[NewWad2Menu_Click]}"
@@ -274,19 +273,19 @@
 
         <!--  Bottom: status bar with destination wad statistics. Mirrors FormMain.statusStrip.  -->
         <Border
-            Background="{DynamicResource Brush_Background_Alternative}"
+            Background="{DynamicResource Brush_Surface_Header}"
             BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="0,1,0,0"
             DockPanel.Dock="Bottom">
             <TextBlock
                 x:Name="labelStatistics" Text="{Binding Statistics}"
-                Margin="{x:Static darkUI:Defaults.SmallThickness}"
+                Margin="{StaticResource Metric_SmallThickness}"
                 Foreground="{DynamicResource Brush_Text}" />
         </Border>
 
         <!--  Center: Destination tree | 3D preview | Source tree, same 26/48/26 split as
             FormMain.tableLayoutPanel1 (plus grid splitters, which the previous shell lacked).  -->
-        <Grid Margin="{x:Static darkUI:Defaults.SmallThickness}">
+        <Grid Margin="{StaticResource Metric_SmallThickness}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="26*" MinWidth="150" />
                 <ColumnDefinition Width="Auto" />
@@ -337,13 +336,13 @@
                             DockPanel.Dock="Top"
                             IsActive="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DockPanel}}">
                             <TextBlock
-                                Margin="{x:Static darkUI:Defaults.SmallThickness}"
+                                Margin="{StaticResource Metric_SmallThickness}"
                                 Text="{tombLib:Localize ~WadTool.Main.Destination2}" />
                         </controls:SectionHeader>
                         <tombLibControls:WadTreeView
                             x:Name="treeDestWad"
                             Padding="3"
-                            Background="{DynamicResource Brush_Background}" />
+                            Background="{DynamicResource Brush_Surface}" />
                     </DockPanel>
                 </Border>
             </DockPanel>
@@ -403,8 +402,8 @@
                     </Button>
                 </StackPanel>
 
-                <Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
-                    <Border x:Name="panel3DHost" Background="{DynamicResource Brush_Background_Low}" />
+                <Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="{StaticResource Metric_BorderThickness}">
+                    <Border x:Name="panel3DHost" Background="{DynamicResource Brush_Surface_Sunken}" />
                 </Border>
             </DockPanel>
 
@@ -449,13 +448,13 @@
                             IsActive="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DockPanel}}">
                             <TextBlock
                                 x:Name="sourceHeaderLabel"
-                                Margin="{x:Static darkUI:Defaults.SmallThickness}"
+                                Margin="{StaticResource Metric_SmallThickness}"
                                 Text="{Binding SourceHeader}" />
                         </controls:SectionHeader>
                         <tombLibControls:WadTreeView
                             x:Name="treeSourceWad"
                             Padding="3"
-                            Background="{DynamicResource Brush_Background}" />
+                            Background="{DynamicResource Brush_Surface}" />
                     </DockPanel>
                 </Border>
             </DockPanel>
