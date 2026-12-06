@@ -56,7 +56,7 @@ public class DefaultsMetricsTests
         if (!field.IsLiteral && !field.IsInitOnly)
             return $"{kind} {type}";
 
-        object value = field.GetValue(null)!;
+        object value = field.GetValue(null) ?? throw new InvalidOperationException($"{field.Name} has no value.");
 
         string text = value switch
         {

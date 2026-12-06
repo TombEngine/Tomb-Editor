@@ -118,7 +118,7 @@ public class MetricParityTests
 
                 Assert.IsTrue(metrics.Contains(key), $"Defaults.{field.Name} has no resource {key}.");
                 Assert.AreEqual(Describe(field.GetValue(null)), Describe(metrics[key]), key);
-                Assert.AreEqual(field.FieldType, metrics[key]!.GetType(), key);
+                Assert.AreEqual(field.FieldType, metrics[key]?.GetType(), key);
             }
         });
     }
@@ -195,7 +195,14 @@ public class MetricParityTests
     }
 
     private static double ReadEdge(string? member)
-        => member is null ? 0.0 : (double)typeof(Defaults).GetField(member, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
+    {
+        if (member is null)
+            return 0.0;
+
+        return typeof(Defaults).GetField(member, BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is double edge
+            ? edge
+            : throw new InvalidOperationException($"Defaults.{member} is not a double field.");
+    }
 
     private static ResourceDictionary LoadMetrics()
         => new() { Source = new Uri(MetricsSource, UriKind.Absolute) };

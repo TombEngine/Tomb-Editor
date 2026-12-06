@@ -26,7 +26,7 @@ public class VsCodeThemeWriterTests
 
     private static readonly Lazy<VsCodeThemeExport> s_classicExport = new(ExportClassic);
 
-    public TestContext TestContext { get; set; } = null!;
+    public TestContext? TestContext { get; set; }
 
     [TestMethod]
     public void TheDarkExport_ResolvesToExactlyTheBuiltInValues_WithTheDarkUiSection()
@@ -144,7 +144,7 @@ public class VsCodeThemeWriterTests
         foreach (string name in different)
             report.AppendLine($"  {name}: built-in {VsCodeThemeWriter.FormatColor(builtIn.Colors[name])}, resolved {VsCodeThemeWriter.FormatColor(definition.Colors[name])} ({definition.Sources[name]})");
 
-        TestContext.WriteLine(report.ToString());
+        TestContext?.WriteLine(report.ToString());
 
         // The tokens that no VS Code key maps to (raised and accent surfaces, state layers, ...) come from rules in this case, so they may differ.
         var notCarried = table.Tokens
@@ -161,11 +161,11 @@ public class VsCodeThemeWriterTests
     {
         var export = s_export.Value;
 
-        TestContext.WriteLine($"VS Code keys written: {export.Colors.Count}; conflicts: {export.Conflicts.Count}.");
+        TestContext?.WriteLine($"VS Code keys written: {export.Colors.Count}; conflicts: {export.Conflicts.Count}.");
 
         foreach (var conflict in export.Conflicts)
         {
-            TestContext.WriteLine(
+            TestContext?.WriteLine(
                 $"  {conflict.Key}: {conflict.Winner} {VsCodeThemeWriter.FormatColor(conflict.WinnerColor)} kept, {conflict.Loser} {VsCodeThemeWriter.FormatColor(conflict.LoserColor)} skipped");
         }
 
@@ -272,7 +272,7 @@ public class VsCodeThemeWriterTests
 
         if (GoldenFiles.Regenerating)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            RepoPaths.CreateDirectoryFor(path);
             File.WriteAllText(path, expected.Replace("\n", "\r\n", StringComparison.Ordinal), new UTF8Encoding(false));
 
             return;

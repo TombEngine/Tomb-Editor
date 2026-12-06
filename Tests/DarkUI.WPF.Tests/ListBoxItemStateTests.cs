@@ -26,7 +26,7 @@ public class ListBoxItemStateTests
             ElementKit.ForceState(item, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color);
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ElementKit.ColorOf(chrome.OverlayBrush));
         });
     }
 
@@ -65,17 +65,17 @@ public class ListBoxItemStateTests
                 ElementKit.ForceState(item, PrimitiveState.Hover);
                 ElementKit.Settle();
 
-                Assert.AreEqual(Colors.Yellow, ((SolidColorBrush)chrome.OutlineBrush!).Color, "hovered");
+                Assert.AreEqual(Colors.Yellow, ElementKit.ColorOf(chrome.OutlineBrush), "hovered");
 
                 ElementKit.ForceState(item, PrimitiveState.Focused);
                 ElementKit.Settle();
 
-                Assert.AreEqual(Colors.Cyan, ((SolidColorBrush)chrome.OutlineBrush!).Color, "keyboard focused wins over hovered");
+                Assert.AreEqual(Colors.Cyan, ElementKit.ColorOf(chrome.OutlineBrush), "keyboard focused wins over hovered");
 
                 item.IsSelected = true;
                 ElementKit.Settle();
 
-                Assert.AreEqual(Colors.Orange, ((SolidColorBrush)chrome.OutlineBrush!).Color, "selected wins over focused");
+                Assert.AreEqual(Colors.Orange, ElementKit.ColorOf(chrome.OutlineBrush), "selected wins over focused");
             }
             finally
             {
@@ -98,7 +98,7 @@ public class ListBoxItemStateTests
                 ElementKit.ForceState(item, PrimitiveState.Focused);
                 ElementKit.Settle();
 
-                Assert.AreEqual(0, ((SolidColorBrush)chrome.OutlineBrush!).Color.A, theme.ToString());
+                Assert.AreEqual(0, ElementKit.ColorOf(chrome.OutlineBrush).A, theme.ToString());
             });
         }
     }
@@ -121,8 +121,8 @@ public class ListBoxItemStateTests
         list.UpdateLayout();
         ElementKit.Settle();
 
-        ListBoxItem item = ElementKit.FindFirst<ListBoxItem>(list)!;
+        ListBoxItem item = ElementKit.FindRequired<ListBoxItem>(list);
 
-        return (item, (ControlChrome)ElementKit.FindPart(item, "Chrome")!);
+        return (item, ElementKit.FindRequiredPart<ControlChrome>(item, "Chrome"));
     }
 }

@@ -36,7 +36,7 @@ internal static class GoldenFiles
 
         if (Regenerating)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            RepoPaths.CreateDirectoryFor(path);
             File.WriteAllText(path, normalized.Replace("\n", "\r\n"), new UTF8Encoding(false));
 
             return;
@@ -68,7 +68,7 @@ internal static class GoldenFiles
 
         if (Regenerating)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            RepoPaths.CreateDirectoryFor(path);
             ImageFiles.SavePng(actual, path);
 
             return;
@@ -150,7 +150,7 @@ internal static class GoldenFiles
     {
         string path = Path.Combine(RepoPaths.Artifacts, "golden-actual", relativePath);
 
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        RepoPaths.CreateDirectoryFor(path);
         File.WriteAllText(path, text.Replace("\n", "\r\n"), new UTF8Encoding(false));
 
         return path;

@@ -26,7 +26,7 @@ public class MenuItemStateTests
             ElementKit.ForceState(item, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color);
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ElementKit.ColorOf(chrome.OverlayBrush));
         });
     }
 
@@ -48,16 +48,16 @@ public class MenuItemStateTests
             menu.Arrange(new Rect(size));
             menu.UpdateLayout();
 
-            var chrome = (ControlChrome)ElementKit.FindPart(item, "Chrome")!;
-            var checkBox = (ControlChrome)ElementKit.FindPart(item, "checkBorder")!;
+            var chrome = ElementKit.FindRequiredPart<ControlChrome>(item, "Chrome");
+            var checkBox = ElementKit.FindRequiredPart<ControlChrome>(item, "checkBorder");
 
             Assert.IsNull(chrome.OverlayBrush, "at rest");
-            Assert.AreEqual(Color.FromArgb(0x40, 0x4B, 0x6E, 0xAF), ((SolidColorBrush)checkBox.OverlayBrush!).Color, "checked box");
+            Assert.AreEqual(Color.FromArgb(0x40, 0x4B, 0x6E, 0xAF), ElementKit.ColorOf(checkBox.OverlayBrush), "checked box");
 
             ElementKit.ForceState(item, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "highlighted");
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ElementKit.ColorOf(chrome.OverlayBrush), "highlighted");
         });
     }
 
@@ -103,7 +103,7 @@ public class MenuItemStateTests
                 Assert.AreEqual(expected, foreground, $"{theme}: the text of a highlighted item.");
 
                 Color face = Over(overlay, background);
-                double ratio = Contrast(foreground, face);
+                double ratio = WcagContrast.Ratio(foreground, face);
 
                 Assert.IsTrue(ratio >= 4.5, $"{theme}: {foreground} on the hover fill {face} is {ratio:0.00}:1.");
             });
@@ -129,7 +129,7 @@ public class MenuItemStateTests
                 ElementKit.ForceState(item, PrimitiveState.Hover);
                 ElementKit.Settle();
 
-                Assert.AreEqual(Colors.Yellow, ((SolidColorBrush)chrome.OutlineBrush!).Color, "highlighted");
+                Assert.AreEqual(Colors.Yellow, ElementKit.ColorOf(chrome.OutlineBrush), "highlighted");
             }
             finally
             {
@@ -149,27 +149,6 @@ public class MenuItemStateTests
             (byte)Math.Round((top.B * alpha) + (below.B * (1.0 - alpha))));
     }
 
-    // The WCAG 2 contrast ratio of two opaque colours.
-    private static double Contrast(Color first, Color second)
-    {
-        double a = Luminance(first);
-        double b = Luminance(second);
-
-        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
-    }
-
-    private static double Luminance(Color color)
-    {
-        static double Channel(byte value)
-        {
-            double normalized = value / 255.0;
-
-            return normalized <= 0.03928 ? normalized / 12.92 : Math.Pow((normalized + 0.055) / 1.055, 2.4);
-        }
-
-        return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
-    }
-
     private static (MenuItem Item, ControlChrome Chrome) BuildMenuBar()
     {
         var bar = new Menu { Width = 160, Height = 30 };
@@ -185,6 +164,6 @@ public class MenuItemStateTests
         bar.UpdateLayout();
         ElementKit.Settle();
 
-        return (head, (ControlChrome)ElementKit.FindPart(head, "Chrome")!);
+        return (head, ElementKit.FindRequiredPart<ControlChrome>(head, "Chrome"));
     }
 }

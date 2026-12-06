@@ -1,4 +1,3 @@
-using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -36,24 +35,21 @@ internal static class DarkUiTestHost
 
     public static T Run<T>(Func<T> function)
     {
-        ExceptionDispatchInfo? failure = null;
-        T result = default!;
+        var completion = new TaskCompletionSource<T>();
 
         Dispatcher.Invoke(() =>
         {
             try
             {
-                result = function();
+                completion.SetResult(function());
             }
             catch (Exception exception)
             {
-                failure = ExceptionDispatchInfo.Capture(exception);
+                completion.SetException(exception);
             }
         });
 
-        failure?.Throw();
-
-        return result;
+        return completion.Task.GetAwaiter().GetResult();
     }
 
     /// <summary>Applies a palette and runs a body on it, then puts Dark back so that the next test starts from the same state.</summary>
@@ -111,6 +107,6 @@ internal static class DarkUiTestHost
         if (!ready.Wait(TimeSpan.FromSeconds(30)))
             throw new TimeoutException("The WPF test host did not start.");
 
-        return dispatcher!;
+        return dispatcher ?? throw new InvalidOperationException("The WPF test host did not publish its dispatcher.");
     }
 }

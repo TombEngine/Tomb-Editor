@@ -28,7 +28,7 @@ public class TabItemStateTests
             ElementKit.ForceState(Item(chromes[0]), PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromRgb(0x39, 0x3C, 0x3E), ((SolidColorBrush)chromes[1].OverlayBrush!).Color, "unselected");
+            Assert.AreEqual(Color.FromRgb(0x39, 0x3C, 0x3E), ElementKit.ColorOf(chromes[1].OverlayBrush), "unselected");
             Assert.IsNull(chromes[0].OverlayBrush, "selected");
         });
     }
@@ -56,8 +56,8 @@ public class TabItemStateTests
                 ElementKit.ForceState(Item(chromes[1]), PrimitiveState.Hover);
                 ElementKit.Settle();
 
-                Assert.AreEqual(Colors.Yellow, ((SolidColorBrush)chromes[1].OutlineBrush!).Color, "hovered");
-                Assert.AreEqual(Colors.Orange, ((SolidColorBrush)chromes[0].OutlineBrush!).Color, "selected");
+                Assert.AreEqual(Colors.Yellow, ElementKit.ColorOf(chromes[1].OutlineBrush), "hovered");
+                Assert.AreEqual(Colors.Orange, ElementKit.ColorOf(chromes[0].OutlineBrush), "selected");
             }
             finally
             {
@@ -103,6 +103,6 @@ public class TabItemStateTests
         tab.UpdateLayout();
         ElementKit.Settle();
 
-        return [.. tab.Items.Cast<TabItem>().Select(static item => (ControlChrome)ElementKit.FindPart(item, "Chrome")!)];
+        return [.. tab.Items.Cast<TabItem>().Select(static item => ElementKit.FindRequiredPart<ControlChrome>(item, "Chrome"))];
     }
 }

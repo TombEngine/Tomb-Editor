@@ -28,12 +28,12 @@ public class DockButtonStateTests
             ElementKit.ForceState(button, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "hovered");
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ElementKit.ColorOf(chrome.OverlayBrush), "hovered");
 
             button.IsChecked = true;
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromRgb(0x4B, 0x6E, 0xAF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "checked");
+            Assert.AreEqual(Color.FromRgb(0x4B, 0x6E, 0xAF), ElementKit.ColorOf(chrome.OverlayBrush), "checked");
         });
     }
 
@@ -48,7 +48,7 @@ public class DockButtonStateTests
             ElementKit.ForceState(button, PrimitiveState.Pressed);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x80, 0x00, 0x00, 0x00), ((SolidColorBrush)chrome.OverlayBrush!).Color);
+            Assert.AreEqual(Color.FromArgb(0x80, 0x00, 0x00, 0x00), ElementKit.ColorOf(chrome.OverlayBrush));
         });
     }
 
@@ -68,6 +68,6 @@ public class DockButtonStateTests
         button.UpdateLayout();
         ElementKit.Settle();
 
-        return (ControlChrome)ElementKit.FindPart(button, "Chrome")!;
+        return ElementKit.FindRequiredPart<ControlChrome>(button, "Chrome");
     }
 }

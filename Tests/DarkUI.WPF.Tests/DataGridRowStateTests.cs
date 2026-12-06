@@ -30,7 +30,7 @@ public class DataGridRowStateTests
             rows[0].IsSelected = true;
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chromes[1].OverlayBrush!).Color, "unselected");
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ElementKit.ColorOf(chromes[1].OverlayBrush), "unselected");
             Assert.IsNull(chromes[0].OverlayBrush, "selected");
         });
     }
@@ -56,8 +56,8 @@ public class DataGridRowStateTests
                 rows[0].IsSelected = true;
                 ElementKit.Settle();
 
-                Assert.AreEqual(Colors.Yellow, ((SolidColorBrush)chromes[1].OutlineBrush!).Color, "hovered");
-                Assert.AreEqual(Colors.Orange, ((SolidColorBrush)chromes[0].OutlineBrush!).Color, "selected");
+                Assert.AreEqual(Colors.Yellow, ElementKit.ColorOf(chromes[1].OutlineBrush), "hovered");
+                Assert.AreEqual(Colors.Orange, ElementKit.ColorOf(chromes[0].OutlineBrush), "selected");
             }
             finally
             {
@@ -86,6 +86,6 @@ public class DataGridRowStateTests
 
         DataGridRow[] rows = [.. ElementKit.Descendants(grid).OfType<DataGridRow>()];
 
-        return (rows, [.. rows.Select(static row => (ControlChrome)ElementKit.FindPart(row, "Chrome")!)]);
+        return (rows, [.. rows.Select(static row => ElementKit.FindRequiredPart<ControlChrome>(row, "Chrome"))]);
     }
 }

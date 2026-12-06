@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using DarkUI.WPF.Tests.Infrastructure;
@@ -125,7 +126,7 @@ public class AnimationScanTests
     // on must set the animation to None in the same element, or the dormant slide of the combo boxes would wake up.
     private static void CheckTransparentPopups(SourceFile file, List<string> problems)
     {
-        XElement root = XDocument.Parse(file.Code, LoadOptions.SetLineInfo).Root!;
+        XElement root = XDocument.Parse(file.Code, LoadOptions.SetLineInfo).Root ?? throw new InvalidDataException($"{file.RelativePath} has no root element.");
 
         foreach (XElement popup in root.DescendantsAndSelf().Where(static element => element.Name.LocalName == "Popup"))
         {

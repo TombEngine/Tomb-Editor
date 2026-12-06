@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using DarkUI.WPF.Tests.Infrastructure;
@@ -138,7 +139,7 @@ public class OverlayUseTests
     }
 
     private static XElement Parse(SourceFile file)
-        => XDocument.Parse(file.Code, LoadOptions.SetLineInfo).Root!;
+        => XDocument.Parse(file.Code, LoadOptions.SetLineInfo).Root ?? throw new InvalidDataException($"{file.RelativePath} has no root element.");
 
     private static IEnumerable<(string Key, string Property, int Line)> FindMisuse(XElement root)
     {

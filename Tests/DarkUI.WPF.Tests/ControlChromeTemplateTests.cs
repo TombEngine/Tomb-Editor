@@ -163,28 +163,28 @@ public partial class ControlChromeTemplateTests
                 (Button button, ControlChrome chrome) = BuildButton();
 
                 Assert.IsNull(chrome.OverlayBrush, "rest: no fill");
-                Assert.AreEqual(Colors.Blue, ((SolidColorBrush)chrome.OutlineBrush!).Color, "rest: the rest outline");
+                Assert.AreEqual(Colors.Blue, ElementKit.ColorOf(chrome.OutlineBrush), "rest: the rest outline");
                 Assert.AreEqual(1.0, chrome.OutlineOpacity, "rest: outline opacity");
 
                 ElementKit.ForceState(button, PrimitiveState.Hover);
                 ElementKit.Settle();
 
                 AssertColor(Brush("Brush_Button_Overlay_Hover"), chrome.OverlayBrush, "hover: the hover fill");
-                Assert.AreEqual(Colors.Yellow, ((SolidColorBrush)chrome.OutlineBrush!).Color, "hover: the hover outline");
+                Assert.AreEqual(Colors.Yellow, ElementKit.ColorOf(chrome.OutlineBrush), "hover: the hover outline");
 
                 (button, chrome) = BuildButton();
                 ElementKit.ForceState(button, PrimitiveState.Pressed);
                 ElementKit.Settle();
 
                 AssertColor(Brush("Brush_Button_Overlay_Pressed"), chrome.OverlayBrush, "pressed: the pressed fill hides the hover fill");
-                Assert.AreEqual(Colors.Yellow, ((SolidColorBrush)chrome.OutlineBrush!).Color, "pressed: the outline stays");
+                Assert.AreEqual(Colors.Yellow, ElementKit.ColorOf(chrome.OutlineBrush), "pressed: the outline stays");
 
                 (button, chrome) = BuildButton();
                 ElementKit.ForceState(button, PrimitiveState.Focused);
                 ElementKit.Settle();
 
                 Assert.IsNull(chrome.OverlayBrush, "focused: no fill");
-                Assert.AreEqual(Colors.Blue, ((SolidColorBrush)chrome.OutlineBrush!).Color, "focused: the focus ring is the focus visual, not the outline");
+                Assert.AreEqual(Colors.Blue, ElementKit.ColorOf(chrome.OutlineBrush), "focused: the focus ring is the focus visual, not the outline");
                 AssertColor(Brush("Brush_FocusHighlight"), chrome.BorderBrush, "focused: the border takes the focus colour");
 
                 (button, chrome) = BuildButton();
@@ -254,8 +254,8 @@ public partial class ControlChromeTemplateTests
                 ElementKit.ForceState(item, PrimitiveState.Hover);
                 ElementKit.Settle();
 
-                ControlChrome buttonChrome = ElementKit.FindFirst<ControlChrome>(button)!;
-                ControlChrome itemChrome = ElementKit.FindFirst<ControlChrome>(item)!;
+                ControlChrome buttonChrome = ElementKit.FindRequired<ControlChrome>(button);
+                ControlChrome itemChrome = ElementKit.FindRequired<ControlChrome>(item);
 
                 foreach (Theme theme in new[] { Theme.Dark, Theme.Light, Theme.Dark })
                 {
@@ -305,7 +305,7 @@ public partial class ControlChromeTemplateTests
         button.UpdateLayout();
         ElementKit.Settle();
 
-        return (button, ElementKit.FindFirst<ControlChrome>(button)!);
+        return (button, ElementKit.FindRequired<ControlChrome>(button));
     }
 
     private static Brush Brush(string key)

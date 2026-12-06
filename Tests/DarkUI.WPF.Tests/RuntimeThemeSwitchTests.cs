@@ -79,11 +79,11 @@ public class RuntimeThemeSwitchTests
 
                     (Color buttonFace, Color control, Color selectionLostFocus) = s_expected[theme];
 
-                    Assert.AreEqual(buttonFace, DrawnBackground(ElementKit.FindFirst<Border>(button)!), $"Button, {theme}");
+                    Assert.AreEqual(buttonFace, DrawnBackground(ElementKit.FindRequired<Border>(button)), $"Button, {theme}");
                     Assert.AreEqual(control, DrawnBackground(alias), $"Old alias key, {theme}");
                     Assert.AreEqual(
                         selectionLostFocus,
-                        DrawnBackground(ElementKit.FindFirst<Border>((ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0))!),
+                        DrawnBackground(ElementKit.FindRequired<Border>((ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0))),
                         $"Selected ListBox item, {theme}");
                 }
             }

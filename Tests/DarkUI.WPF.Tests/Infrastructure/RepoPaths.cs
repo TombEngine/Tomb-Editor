@@ -22,6 +22,11 @@ internal static class RepoPaths
     public static string Relative(string path)
         => Path.GetRelativePath(Root, path).Replace('\\', '/');
 
+    /// <summary>Creates the folder that holds a file, so that the file can be written.</summary>
+    /// <param name="path">The path of the file.</param>
+    public static void CreateDirectoryFor(string path)
+        => Directory.CreateDirectory(Path.GetDirectoryName(path) ?? throw new ArgumentException($"{path} has no folder.", nameof(path)));
+
     private static string FindRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

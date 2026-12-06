@@ -28,7 +28,7 @@ public class ToolBarOverflowButtonStateTests
             ElementKit.ForceState(button, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "hovered");
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ElementKit.ColorOf(chrome.OverlayBrush), "hovered");
         });
 
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
@@ -38,7 +38,7 @@ public class ToolBarOverflowButtonStateTests
             button.IsChecked = true;
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ((SolidColorBrush)chrome.OverlayBrush!).Color, "checked");
+            Assert.AreEqual(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), ElementKit.ColorOf(chrome.OverlayBrush), "checked");
         });
     }
 
@@ -53,7 +53,7 @@ public class ToolBarOverflowButtonStateTests
             ElementKit.Settle();
 
             Assert.AreEqual(1.0, chrome.Opacity);
-            Assert.IsTrue(ElementKit.FindPart(button, "glyphs")!.Opacity < 1.0);
+            Assert.IsTrue(ElementKit.FindRequiredPart(button, "glyphs").Opacity < 1.0);
         });
     }
 
@@ -67,6 +67,6 @@ public class ToolBarOverflowButtonStateTests
         button.UpdateLayout();
         ElementKit.Settle();
 
-        return (button, (ControlChrome)ElementKit.FindPart(button, "Chrome")!);
+        return (button, ElementKit.FindRequiredPart<ControlChrome>(button, "Chrome"));
     }
 }

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -28,8 +27,8 @@ public class ScrollThumbStateTests
             viewer.UpdateLayout();
             ElementKit.Settle();
 
-            Thumb thumb = ElementKit.FindFirst<Thumb>(viewer)!;
-            var chrome = (ControlChrome)ElementKit.FindPart(thumb, "Chrome")!;
+            Thumb thumb = ElementKit.FindRequired<Thumb>(viewer);
+            var chrome = ElementKit.FindRequiredPart<ControlChrome>(thumb, "Chrome");
 
             Assert.IsNull(chrome.OverlayBrush, "at rest");
             Assert.AreEqual(0, chrome.CornerRadius.TopLeft, "the Scroll thumb radius token");
@@ -37,14 +36,12 @@ public class ScrollThumbStateTests
             ElementKit.ForceState(thumb, PrimitiveState.Hover);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromRgb(0xB2, 0xB2, 0xB2), ((SolidColorBrush)chrome.OverlayBrush!).Color, "hovered");
+            Assert.AreEqual(Color.FromRgb(0xB2, 0xB2, 0xB2), ElementKit.ColorOf(chrome.OverlayBrush), "hovered");
 
-            var key = (DependencyPropertyKey)typeof(Thumb).GetField("IsDraggingPropertyKey", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-
-            thumb.SetValue(key, true);
+            ElementKit.SetReadOnly(thumb, typeof(Thumb), "IsDraggingPropertyKey", true);
             ElementKit.Settle();
 
-            Assert.AreEqual(Color.FromRgb(0xB2, 0xB2, 0xB2), ((SolidColorBrush)chrome.OverlayBrush!).Color, "dragged");
+            Assert.AreEqual(Color.FromRgb(0xB2, 0xB2, 0xB2), ElementKit.ColorOf(chrome.OverlayBrush), "dragged");
         });
     }
 }

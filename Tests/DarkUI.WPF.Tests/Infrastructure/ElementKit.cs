@@ -85,6 +85,10 @@ internal static class ElementKit
         where T : DependencyObject
         => Descendants(root).OfType<T>().FirstOrDefault(item => predicate is null || predicate(item));
 
+    /// <summary>Reads the colour of a solid brush, and fails the test when the brush is missing or is not a solid one.</summary>
+    public static Color ColorOf(Brush? brush)
+        => brush is SolidColorBrush solid ? solid.Color : throw new AssertFailedException($"Expected a solid brush, found {brush?.GetType().Name ?? "null"}.");
+
     /// <summary>Finds a descendant, and fails the test when there is none.</summary>
     public static T FindRequired<T>(DependencyObject root, Func<T, bool>? predicate = null)
         where T : DependencyObject
@@ -134,7 +138,12 @@ internal static class ElementKit
                 SetReadOnly(element, "IsMouseDirectlyOverPropertyKey", true);
 
                 if (element is ButtonBase)
-                    typeof(ButtonBase).GetProperty(nameof(ButtonBase.IsPressed))!.GetSetMethod(nonPublic: true)!.Invoke(element, [true]);
+                {
+                    MethodInfo setter = typeof(ButtonBase).GetProperty(nameof(ButtonBase.IsPressed))?.GetSetMethod(nonPublic: true)
+                        ?? throw new MissingMethodException(nameof(ButtonBase), "set_IsPressed");
+
+                    setter.Invoke(element, [true]);
+                }
 
                 if (element is MenuItem)
                 {
@@ -229,10 +238,11 @@ internal static class ElementKit
     private static void SetReadOnly(FrameworkElement element, string keyName, bool value)
         => SetReadOnly(element, typeof(UIElement), keyName, value);
 
-    private static void SetReadOnly(FrameworkElement element, Type owner, string keyName, bool value)
+    /// <summary>Sets a read-only dependency property of an element through the non-public key that its owner declares.</summary>
+    public static void SetReadOnly(FrameworkElement element, Type owner, string keyName, bool value)
     {
-        var key = (DependencyPropertyKey)(owner.GetField(keyName, s_nonPublicStatic)
-            ?? throw new MissingFieldException(owner.FullName, keyName)).GetValue(null)!;
+        var key = owner.GetField(keyName, s_nonPublicStatic)?.GetValue(null) as DependencyPropertyKey
+            ?? throw new MissingFieldException(owner.FullName, keyName);
 
         element.SetValue(key, value);
     }

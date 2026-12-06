@@ -132,7 +132,7 @@ public class KeyExistenceTests
             keys = keys is null ? own : [.. keys.Intersect(own)];
         }
 
-        return keys!;
+        return keys ?? [];
     }
 
     private static HashSet<string> ReadKeysDefinedOnAnyTheme()

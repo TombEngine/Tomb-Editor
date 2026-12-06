@@ -23,7 +23,7 @@ internal static class ImageFiles
 
     public static void SavePng(BitmapSource bitmap, string path)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        RepoPaths.CreateDirectoryFor(path);
 
         var encoder = new PngBitmapEncoder();
 
