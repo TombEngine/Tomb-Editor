@@ -11,7 +11,7 @@
 
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:OptionsWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="642"
     WindowHeight="605"
@@ -37,7 +37,7 @@
                     DockPanel.Dock="Right"
                     Text="{Binding Suffix}">
                     <TextBlock.Margin>
-                        <Thickness Left="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+                        <Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
                     </TextBlock.Margin>
                 </TextBlock>
                 <controls:NumericUpDown
@@ -187,7 +187,7 @@
         <DataTemplate x:Key="BoxedGroupTemplate">
             <GroupBox Header="{Binding Header}">
                 <GroupBox.Margin>
-                    <Thickness Bottom="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                    <Thickness Bottom="{StaticResource Metric_MediumThicknessWidth}" />
                 </GroupBox.Margin>
                 <ItemsControl
                     ItemContainerStyle="{StaticResource OptionContainerStyle}"
@@ -221,7 +221,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
         
 
@@ -231,7 +231,7 @@
             <controls:SpacedStack
                 HorizontalAlignment="Right"
                 Orientation="Horizontal"
-                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Button Width="80" Command="{Binding ApplyCommand}" Content="{tombLib:Localize ~Common.Apply}" />
                 <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" IsDefault="True" />
                 <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
@@ -251,7 +251,7 @@
             </TabControl.ItemContainerStyle>
             <TabControl.ContentTemplate>
                 <DataTemplate>
-                    <ScrollViewer Margin="{x:Static darkUI:Defaults.SmallThickness}" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Margin="{StaticResource Metric_SmallThickness}" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
                     </ScrollViewer>
                 </DataTemplate>
