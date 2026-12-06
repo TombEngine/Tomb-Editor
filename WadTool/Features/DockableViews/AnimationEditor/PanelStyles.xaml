@@ -84,7 +84,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_High}" />
+                                <Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Surface_Raised}" />
                                 <Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
