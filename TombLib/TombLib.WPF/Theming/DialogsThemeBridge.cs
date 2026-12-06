@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using Nickelony.Toolkit.Dialogs.Wpf;
 using Nickelony.Toolkit.Modal.Wpf;
 using System;
@@ -15,7 +16,7 @@ namespace TombLib.WPF.Theming;
 /// <para>
 /// The theme file of each package that matches the palette comes first (Dark for Dark and Black, Light for the others), and one dictionary of
 /// brushes that read palette tokens comes after it. A brush that was merged once is not re-evaluated when the palette dictionaries are swapped, so
-/// <see cref="Install"/> merges fresh copies on every <see cref="ThemeManager.ThemeChanged"/>.
+/// <see cref="Install"/> merges fresh copies on every <see cref="ThemeManager.ThemeDefinitionChanged"/>.
 /// </para>
 /// <para>Call <see cref="Install"/> on the UI thread after the application and the DarkUI theme exist, before the first dialog is shown.</para>
 /// </remarks>
@@ -43,7 +44,7 @@ public static class DialogsThemeBridge
 
         Remove(application);
 
-        bool isDark = Defaults.CurrentTheme is Theme.Dark or Theme.Black;
+        bool isDark = ThemeManager.Current.IsDark;
 
         Merge(application, isDark ? DialogsResourceKeys.DarkThemeUri : DialogsResourceKeys.LightThemeUri);
         Merge(application, isDark ? ModalResourceKeys.DarkThemeUri : ModalResourceKeys.LightThemeUri);
@@ -54,7 +55,7 @@ public static class DialogsThemeBridge
         if (s_isSubscribed)
             return;
 
-        ThemeManager.ThemeChanged += HandleThemeChanged;
+        ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
         s_isSubscribed = true;
     }
 
@@ -86,6 +87,6 @@ public static class DialogsThemeBridge
         s_dictionaries.Clear();
     }
 
-    private static void HandleThemeChanged(Theme theme)
+    private static void HandleThemeChanged(ThemeDefinition theme)
         => Install();
 }
