@@ -17,6 +17,22 @@ Excluded (another lane): the `HostCSharpColour` per-file allow-list and the two 
 |---|---|
 | All | Planned 2026-12-06; nothing built |
 
+## Review 7 decisions (Opus, before the lanes; these override the sections below)
+
+- **R7-1. Stale bundled copies in the shared user folder.** Old installs, and every TI build until I4, have the 17 bundled files, their
+  licences and `themes.json` in `<program>\Configs\Themes`, which D6 makes the shared user folder. Skipping only `themes.json` would list
+  each bundled file a second time as `user.<file>`. Rule: when the user folder holds a `themes.json`, the loader skips that file and every
+  file it lists, without an issue. B2 adds this to its done-when, with a test of a user folder that holds the bundled set plus one real user
+  file (only the real one is listed).
+- **R7-2. The `HostCSharpColour` allow-list replaced the ceilings** (lane r9-misc, merged as `2c6ddde1d`): `Goldens/host-allowlists.json`
+  lists files with reasons, and `Colors.Brightness` is no longer counted. Wherever this plan says that a slice lowers a `HostCSharpColour`
+  ceiling (section 6 brightness row, C1, G2, section 8.3), read instead: the allow-list must still pass; a file that loses all its reads
+  loses its entry (the stale-entry check fails until it does).
+- **R7-3. Lanes branch from the current `Nickelony/DarkUI-rework` head**, not from `cec722601`; it carries this plan and the r9-misc lane.
+- **R7-4. Decisions D1 to D22 are accepted as written**, and listed for the owner's veto in `DARKUI-WPF-OVERNIGHT-DECISIONS.md` by
+  reference to section 9.
+- **R7-5. Opus review after B4**, as section 7 recommends, before lane T starts.
+
 ## 1. What the code has today (the facts the plan builds on)
 
 - **Theme choice.** No app has a theme picker. TE persists `Configuration.UI_WpfTheme` (`Theme`, default `Theme.Dark`,
