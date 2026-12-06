@@ -223,11 +223,30 @@ Notes for the merge and for later lanes:
 
 ### Review 6 (RV-R8, `DARKUI-WPF-REWORK-REVIEW-6.md`): status of every item (2026-12-06, branch `Nickelony/DarkUI-rework`)
 
+All items are applied; the four owner items were taken as the review recommends (the owner vetoes). The golden pixel sheets did not change in any commit.
+
 | Item | State | Commit |
 |---|---|---|
 | B1 TLW `ThemeChanged` reads | Done: the icon inversion and `DialogsThemeBridge` listen to `ThemeDefinitionChanged` (subscription order kept); `HostThemeIdentity` TLW 3 to 1 (the `Theme.Dark` default of `InitializeWPF`, which goes with `TE/Configuration.cs` in R9) | `5a3888c8f` |
-| B2 chrome literals | Done: the Material editor path box uses `Status.Severity` (PORT, with a view test); the content browser initials and the two squiggle colours of the bridge are allow-listed (owner item O4 as recommended); `HostChromeLiteral` is 0 in every project | `3b9d9148e`, `40ad9339e` |
-| S5 status sections | Done (this section, the table above, and the status row of `DARKUI-WPF-REWORK-PLAN.md`) | |
+| B2 chrome literals | Done: the Material editor path box uses `Status.Severity` (PORT, with a view test); the content browser initials and the two squiggle colours of the bridge are allow-listed (O4 as recommended); `HostChromeLiteral` is 0 in every project | `3b9d9148e`, `40ad9339e` |
+| S5 status sections | Done (this section, the table above, the lane merges and the status rows of `DARKUI-WPF-REWORK-PLAN.md`) | `8fa413f2b` and the final status commit |
+| S1 node editor grid | Done: the lines are `Color_Border_Strong` at a quarter of its strength over the canvas (`Color_Border_Subtle` equals the canvas on Dark, Light and Black, and `Color_Border` is 1.19:1 on Light), frozen, no literal fallback; `EditorViewsThemeTests` checks 1.3:1 or better on Dark, Light, Black and Classic. `TombEditor` exposes its internals to `TombEditor.Tests` for it. Light is not changed. Not seen in the app (needs a level with event sets) | `c75747b66` |
+| S2 muted text in selected rows (O2) | Done in the library: the list box item, data grid row and tree view item styles set the inherited `TextBlockForeground.InSelectedItem` while the item is selected and `False` otherwise (so a nested item decides for itself), and `MutedText` takes the foreground of its nearest control while it is `True`. The review proposed two data triggers with `Brush_Selection_Text`; the item foreground is the same colour while the selection is active and the right one (`Brush_Text`) while it is not, and there is no binding that logs when no list item is above the text. `SelectedTextColourTests` covers the three families on four themes, active and inactive. Per-site workarounds removed: Start page, Level list, Plugin list and Setup page muted lines (TIW), the result list folder and line number (SS). The State changes grid of WadTool needed nothing. The rule is in the C4 text | `5fa8321cc`, `a79bc05b3`, `54c158abe`, `83ad59ef6` |
+| S4 `ThemeTokens` (O3) | Done: `DarkUI.WPF/ThemeTokens.cs` next to `ThemeManager` (`Color`, `Brush`, `Pen`: a colour or a brush key, an optional element scope, frozen, opacity factor, one fallback: Transparent plus a debug line; `WhenChanged`: Loaded to Unloaded, disposable, optionally deferred through the dispatcher for the icon classes). The seven lookups and nine subscriptions moved: `TokenBrushes` deleted, flyby timeline and 2D map (TE), node editor, animation track bar, rendering error panel (TLW), Bezier editor and panel texture map (WT), the three icon images, the output view and the argument hint box (SS), the themed menu icon (WB). Left on purpose: `ThemedTreeIcons` keeps a weak-reference follower, and the static subscribers (bridges, `EditorThemeService`, `StudioIcons`) are once per process. PORT files in their own commits | library `2f61bb064`, `db7a11fb8` (deferred), `1e8ec2c17` and `df3b8f39c` (an `IsLoaded` guard tried and taken out again); TE `e33cea56d`, `f4beae076` (PORT); TLW `5f0018d4d` (PORT), `776260d75`; WT `0f1c17f28` (PORT), `a83b6c777`; WB `165d5c04c`; SS `131fc1bce` |
+| S3 test hosts | Done: `Tests/Shared/StaUiThread.cs` (linked) replaces `UiThread` and the two `StaTestHost` classes; the dispatcher comes through a `TaskCompletionSource`, so there is no `!` and a failing start surfaces | `ab05d235e` |
+| Nit: content browser | Done (PORT): `EmptyState`, `Metric_SmallFontSize` for the three status texts | `2e2fc2329` |
+| Nit: XAML prefixes | Not changed; written into the rework plan as an R10 codemod. The Material editor uses `darkUI:` in place of its clr prefix, so no file got a second prefix | |
+| Nit: redundant `#nullable enable` | Done in the ten new `WadTool.Tests` files (`StaTestHost` is gone), and the `!` of `TimelineThemeTests` | `ab05d235e` |
+| Nit: `HostCSharpColour` counts derived colours | Done (O1): only `FromRgb` and `FromArgb` with constant arguments, `Colors.X`, `Brushes.X` and hex strings count; the ratchet stays a ratchet in R8 and the R9 allow-list is an open item | `40ad9339e` |
+| Nit: W6 swatch workaround | Done (PORT): the `Background` binding and its comment are gone from `MeshEditorWindow.xaml`; `MeshEditorSwatchTests` checks the library path | `5202fe925` |
+| Nit: design-time metrics | Not changed; the note and the options are in the rework plan (R10) | |
+| Nit: English in XAML | Done (PORT): `WadTreeView` message is `TombLib.WadTree.EmptyMessage` | `20583e6a3` |
+| Nit: search boxes not in the plan | R9 backlog (rework plan) | |
+| O1 to O4 | O1 ratchet only in R8, scan fixed, R9 item written; O2 library rule; O3 DarkUI.WPF; O4 allow-listed | |
+
+Beyond the review: the collection test of the animation track bar (`TheAnimationTrackBar_IsCollectedAfterItsWindowCloses`) failed in about one run in ten before and after S4 because it did not drain the dispatcher between collections; it drains it now (`3bc159576`, 24 runs in a row pass).
+
+Ratchets after review 6 (`HostCSharpColour` 147 reads in 34 files: Demo 37, TE 52, TIW 22, Other 12, TLW 12, SS 7, WT 3, ST 2; `HostThemeIdentity` 5: TLW 1, TE 1, Demo 3; every other `Host*` ratchet is 0).
 
 ## 0. Rules for every R8 slice
 
