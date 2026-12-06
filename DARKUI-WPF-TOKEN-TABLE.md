@@ -11,7 +11,7 @@ writes into the JSON (`TokenConsumers`). The tests of `TokenConsumersTests` fail
 reader changes, run `TokenConsumersTests` with `DARKUI_REGENERATE=1` and commit the JSON and this file.
 
 <!-- generated:summary -->
-**Summary:** 91 tokens (28 surface, 22 overlay, 19 border, 17 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
+**Summary:** 93 tokens (29 surface, 22 overlay, 19 border, 18 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
 <!-- /generated:summary -->
 
 ## Rules applied
@@ -127,7 +127,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #E5E5E5 | #262626 | #000000 | 66 |
+| `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #E5E5E5 | #262626 | #000000 | 67 |
 | `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 5 |
 | `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #F8F8F8 | #0D0D0D | #888888 | 23 |
 | `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 21 |
@@ -137,7 +137,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 89 |
+| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 90 |
 | `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #717171 | #8C8C8C | #303030 | 46 |
 | `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 15 |
 | `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 11 |
@@ -179,6 +179,13 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Status_Info_Border` | border | - | `inputValidation.infoBorder` | - | #007ACC | #007ACC | #007ACC | #0060A0 | 5 |
 | `Color_Status_Success_Background` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Status_Success_Border, 0.3)` | #356B35 | #BED7BD | #2C4535 | #A8D8A8 | 7 |
 | `Color_Status_Success_Border` | border | - | `testing.iconPassed` | dark: `#73C991`; light: `#388A34`; hcDark: `#73C991`; hcLight: `#007100` | #73C991 | #388A34 | #73C991 | #2E7D32 | 6 |
+
+### Badge
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_Badge_Background` | surface | `Color_Surface` | `badge.background` | - | #45494A | #CCCCCC | #262626 | #404040 | 1 |
+| `Color_Badge_Text` | text | - | `badge.foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #FFFFFF | 1 |
 
 ### Button
 

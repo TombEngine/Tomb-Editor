@@ -434,6 +434,7 @@
         "DarkUI/DarkUI.WPF.Demo/MainWindow.xaml",
         "DarkUI/DarkUI.WPF/CustomControls/FloatingToolbox.cs",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Badge.xaml",
         "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
@@ -628,6 +629,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/Badge.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
@@ -1385,6 +1387,43 @@
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
       ],
       "notes": "Frame of an input or button that reports success. VS Code's testing.iconPassed has no entry in the embedded defaults, so the rule holds its default for each kind."
+    },
+    {
+      "name": "Color_Badge_Background",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "badge.background"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#45494A",
+        "Light": "#CCCCCC",
+        "Black": "#262626",
+        "Classic": "#404040"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Badge.xaml"
+      ],
+      "notes": "Face of a count badge (the number next to a heading or a tab). Dark is the old clickable control face; Light is VS Code Light Modern."
+    },
+    {
+      "name": "Color_Badge_Text",
+      "kind": "text",
+      "vscode": [
+        "badge.foreground"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#DCDCDC",
+        "Light": "#3B3B3B",
+        "Black": "#D6D6D6",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Badge.xaml"
+      ],
+      "notes": "Text of a count badge."
     },
     {
       "name": "Color_Button_Background",

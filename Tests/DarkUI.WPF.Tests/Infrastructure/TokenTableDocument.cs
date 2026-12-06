@@ -22,6 +22,7 @@ internal static class TokenTableDocument
         ("Semantic state overlays", static name => name.StartsWith("Color_Overlay_", StringComparison.Ordinal)),
         ("Outlines and shadow", static name => name.StartsWith("Color_Outline", StringComparison.Ordinal) || name == "Color_Shadow"),
         ("Status (validation, notices, rows)", static name => name.StartsWith("Color_Status_", StringComparison.Ordinal)),
+        ("Badge", static name => name.StartsWith("Color_Badge_", StringComparison.Ordinal)),
         ("Button", static name => name.StartsWith("Color_Button_", StringComparison.Ordinal)),
         ("Input, drop-down and check box", static name => name.StartsWith("Color_Input_", StringComparison.Ordinal) || name.StartsWith("Color_Dropdown_", StringComparison.Ordinal)
             || name.StartsWith("Color_ComboBox_", StringComparison.Ordinal) || name.StartsWith("Color_CheckBox_", StringComparison.Ordinal)),

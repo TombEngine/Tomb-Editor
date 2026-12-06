@@ -4,6 +4,8 @@
   "type": "dark",
   "semanticHighlighting": true,
   "colors": {
+    "badge.background": "#262626",
+    "badge.foreground": "#D6D6D6",
     "button.background": "#2F6FD1",
     "button.foreground": "#FFFFFF",
     "button.hoverBackground": "#3B7BE0",

@@ -25,7 +25,10 @@ public class MetricParityTests
         ["Metric_OutlineThickness"] = "1,1,1,1",
         ["Metric_InfoBarBand_Padding"] = "6,4,6,4",
         ["Metric_Button_FlatPadding"] = "6,1,6,1",
-        ["Metric_CaptionFontSize"] = "11"
+        ["Metric_CaptionFontSize"] = "11",
+        ["Metric_CornerRadius_Badge"] = "8,8,8,8",
+        ["Metric_CornerRadius_Chip"] = "3,3,3,3",
+        ["Metric_CornerRadius_Tile"] = "3,3,3,3"
     };
 
     // Thicknesses that a style built edge by edge from members of Defaults: left, top, right and bottom, null for an edge of 0.
@@ -226,6 +229,7 @@ public class MetricParityTests
             Thickness thickness => ElementKit.Format(thickness),
             GridLength length => length.IsAuto ? "Auto" : length.Value.ToString("R", CultureInfo.InvariantCulture) + length.GridUnitType,
             Rect rect => $"{rect.X},{rect.Y},{rect.Width},{rect.Height}",
+            CornerRadius radius => $"{radius.TopLeft},{radius.TopRight},{radius.BottomRight},{radius.BottomLeft}",
             _ => throw new NotSupportedException($"{value?.GetType().Name ?? "null"} is not a metric type.")
         };
 }

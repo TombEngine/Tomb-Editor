@@ -194,4 +194,9 @@
 	<CornerRadius x:Key="Metric_CornerRadius_Tab">0</CornerRadius>
 	<CornerRadius x:Key="Metric_CornerRadius_ScrollThumb">0</CornerRadius>
 	<CornerRadius x:Key="Metric_CornerRadius_Focus">0</CornerRadius>
+
+	<!--  The shapes that are round on purpose (a badge may be a pill; a chip and a tile have a small radius): they are not primitives, so the rule that primitives are square holds.  -->
+	<CornerRadius x:Key="Metric_CornerRadius_Badge">8</CornerRadius>
+	<CornerRadius x:Key="Metric_CornerRadius_Chip">3</CornerRadius>
+	<CornerRadius x:Key="Metric_CornerRadius_Tile">3</CornerRadius>
 </ResourceDictionary>

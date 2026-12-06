@@ -34,6 +34,7 @@ public class PaletteContrastReportTests
         ("Color_Text", "Color_Status_Warning_Background", false),
         ("Color_Text", "Color_Status_Info_Background", false),
         ("Color_Text", "Color_Status_Success_Background", false),
+        ("Color_Badge_Text", "Color_Badge_Background", false),
         ("Color_Border", "Color_Background", true),
         ("Color_Highlight", "Color_Background", true)
     ];

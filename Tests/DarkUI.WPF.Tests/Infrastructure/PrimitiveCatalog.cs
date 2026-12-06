@@ -529,6 +529,20 @@ internal static class PrimitiveCatalog
                 },
                 Contents = [ContentKind.Rectangle],
                 Cell = new Size(120, 100)
+            },
+
+            // The badge and the chip (R8, C5).
+            new Primitive
+            {
+                Name = "Badge",
+                Create = content => new Badge { Content = ElementKit.CreateContent(content) },
+                Cell = new Size(104, 40)
+            },
+            new Primitive
+            {
+                Name = "Badge.Chip",
+                Create = content => new Badge { Style = ElementKit.FindStyle("ChipBadge"), Content = ElementKit.CreateContent(content) },
+                Cell = new Size(104, 40)
             }
         ];
     }

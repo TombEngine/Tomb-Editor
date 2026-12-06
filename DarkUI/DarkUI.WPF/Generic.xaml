@@ -4,6 +4,7 @@
 		<ResourceDictionary Source="Dictionaries/MarginsPaddingsAndSizes.xaml" />
 		<ResourceDictionary Source="Dictionaries/PathDefinitions.xaml" />
 
+		<ResourceDictionary Source="Styles/Badge.xaml" />
 		<ResourceDictionary Source="Styles/Button.xaml" />
 		<ResourceDictionary Source="Styles/CheckBox.xaml" />
 		<ResourceDictionary Source="Styles/ColorPickerButton.xaml" />

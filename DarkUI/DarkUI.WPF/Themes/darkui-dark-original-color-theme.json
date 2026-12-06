@@ -5,6 +5,8 @@
   "semanticHighlighting": true,
   "colors": {
     "activityBarBadge.background": "#72AFEB",
+    "badge.background": "#45494A",
+    "badge.foreground": "#DCDCDC",
     "button.background": "#343942",
     "button.foreground": "#DCDCDC",
     "button.hoverBackground": "#FFFFFF26",
