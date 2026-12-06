@@ -6,12 +6,11 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.StaticEditor"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     d:DataContext="{d:DesignInstance Type=local:StaticEditorWindowViewModel}"
-    Background="{DynamicResource Brush_Background}"
+    Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="900"
     WindowHeight="765">
@@ -30,7 +29,7 @@
         </Style>
     </UserControl.Resources>
 
-    <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
 
         <!--  Footer: mesh import/export + OK / Cancel  -->
@@ -38,9 +37,9 @@
             DockPanel.Dock="Bottom"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <controls:SpacedStack.Margin>
-                <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
             </controls:SpacedStack.Margin>
             <Button
                 Width="60"
@@ -67,7 +66,7 @@
             Orientation="Vertical"
             Spacing="10">
             <controls:SpacedStack.Margin>
-                <Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
             </controls:SpacedStack.Margin>
 
                 <!--  Transform  -->
