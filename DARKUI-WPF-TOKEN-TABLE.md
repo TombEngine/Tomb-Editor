@@ -185,6 +185,10 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Dropdown_Border` | border | - | `dropdown.border` | `@Color_Border` | #5C5C5C | #A0A0A0 | #444444 | #000000 | 3 |
 | `Color_CheckBox_Border` | border | - | `checkbox.border` | `@Color_Border_Strong` | #B2B2B2 | #333333 | #CCCCCC | #000000 | 2 |
 | `Color_CheckBox_Foreground` | text | - | `checkbox.foreground` | `@Color_Glyph` | #B2B2B2 | #333333 | #CCCCCC | #000000 | 2 |
+| `Color_CheckBox_Background` | overlay | - | none (rule: `ifDefinedThenElse(@checkbox.background, @checkbox.background, #00000000)`) | transparent unless the theme defines `checkbox.background` | #00000000 | #00000000 | #00000000 | #FFFFFF | 2 |
+| `Color_ComboBox_Background` | surface | `Color_Surface` | `dropdown.background` | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | 2 |
+
+Added 2026-12-06 (before R8 items 4 and 5): the check box and radio box fill, and the combo face (White on Classic beside its grey arrow box). Since then the check box and radio templates read `Color_CheckBox_Border` and `Color_CheckBox_Foreground` (the Light and Black files override them with `Color_Border_Strong`, today's colour, so no flat pixel moved; the Light and Black values in the rows above are the pre-override ones), and on Classic `Color_Button_Overlay_Hover` and `Color_Button_Default_Overlay_Hover` are #4DFFFFFF (their rule) instead of transparent.
 
 ### List, tree and grid
 
@@ -498,7 +502,7 @@ RadioButton step before R8 (box-fill token); 4 in R8; 5 done in R6 (row hover); 
    `menu.selectionBackground`, as it would in VS Code. Recommendation: accept, because "a sparse theme looks as it
    does in VS Code" is the decided claim (S3). The alternative is to take `Color_StatusBar_Background` and
    `Color_ProgressBar_Fill` off the map.
-3. **Check box fill.** VS Code fills the box with `checkbox.background`; DarkUI's box is hollow, except on Classic,
+3. **Check box fill.** (Done 2026-12-06: `Color_CheckBox_Background`, built with `ifDefinedThenElse` so that `checkbox.background` fills the box only when a theme defines it; White on Classic.) VS Code fills the box with `checkbox.background`; DarkUI's box is hollow, except on Classic,
    where its template fills it White. A hollow box cannot be a surface token (transparent), so the table has no
    `Color_CheckBox_Background`. Recommendation: in R6, when the Classic template merges, add it as an allow-listed
    translucent token: transparent on the flat themes, White on Classic, `checkbox.background` only when a theme
@@ -513,7 +517,7 @@ RadioButton step before R8 (box-fill token); 4 in R8; 5 done in R6 (row hover); 
    `Border_Low` reader draws `#DEDEDE`. On Classic, the auto-hide tab is White (`Color_Background_Control`), while
    every button is `#989898`. Recommendation: keep them through Legacy tokens until R7; there, the Light rebuild
    and the Classic tweak let both take the semantic value, and the two Legacy tokens go.
-7. **The Classic radio mark.** The modern RadioButton template draws its ring and mark White on Classic
+7. **The Classic radio mark.** (Done 2026-12-06: the radio ring and mark read `Color_CheckBox_Border` and `Color_CheckBox_Foreground`, Black on Classic.) The modern RadioButton template draws its ring and mark White on Classic
    (`Color_Border_High`), while the Classic CheckBox draws Black. Recommendation: keep both as they are through R6,
    and make the radio Black in R7's Classic tweak.
 8. **`Color_Background_Alternative` aliases to the header surface.** That old key serves both header bands and
