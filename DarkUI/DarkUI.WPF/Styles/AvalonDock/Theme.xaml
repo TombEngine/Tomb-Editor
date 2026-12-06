@@ -35,21 +35,10 @@
     -->
 
     <!--
-        Auto-hide tabs (the strips that pinned panes collapse to at the window edge). Every pair is a
-        background with the text that the palette already pairs with it, so each palette keeps the label
-        readable: Color_Background_Control and Color_Background_High carry Color_Text, Color_Selection
-        carries Color_Text_OnHighlight (the pair of a selected document tab). The keys are our own so the
-        look does not depend on which palette dictionary defines the VS2013 AutoHideTab keys.
+        Auto-hide tabs (the strips that pinned panes collapse to at the window edge): every pair is a background with the text that the palette already pairs
+        with it, so each palette keeps the label readable. The template reads the token brushes directly: Legacy_Brush_Background_Control carries Brush_Text,
+        Brush_Surface_Raised carries Brush_Text, Brush_Selection carries Brush_Selection_Text (the pair of a selected document tab).
     -->
-    <SolidColorBrush x:Key="DarkUIAutoHideTabBackground" Color="{DynamicResource Color_Background_Control}" />
-    <SolidColorBrush x:Key="DarkUIAutoHideTabBorder" Color="{DynamicResource Color_Border}" />
-    <SolidColorBrush x:Key="DarkUIAutoHideTabText" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="DarkUIAutoHideTabHoveredBackground" Color="{DynamicResource Color_Background_High}" />
-    <SolidColorBrush x:Key="DarkUIAutoHideTabHoveredBorder" Color="{DynamicResource Color_Highlight}" />
-    <SolidColorBrush x:Key="DarkUIAutoHideTabHoveredText" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="DarkUIAutoHideTabActiveBackground" Color="{DynamicResource Color_Selection}" />
-    <SolidColorBrush x:Key="DarkUIAutoHideTabActiveBorder" Color="{DynamicResource Color_Highlight}" />
-    <SolidColorBrush x:Key="DarkUIAutoHideTabActiveText" Color="{DynamicResource Color_Text_OnHighlight}" />
 
     <!--  Tool window caption grips.  -->
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.ToolWindowCaptionActiveGrip}" Color="Transparent" />
@@ -149,7 +138,7 @@
     <Style x:Key="AvalonDockThemeVs2013DocumentPaneControlStyle" TargetType="{x:Type avalonDockControls:LayoutDocumentPaneControl}">
         <Setter Property="Padding" Value="0" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+        <Setter Property="Background" Value="{DynamicResource Brush_Surface}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutDocumentPaneControl}">
@@ -297,7 +286,7 @@
                         </Border>
                         <avalonDockControls:AnchorablePaneTabPanel
                             x:Name="HeaderPanel"
-                            Background="{DynamicResource Dock_TabStrip}"
+                            Background="{DynamicResource Brush_Surface_Sunken}"
                             Grid.Row="1"
                             Margin="0"
                             Panel.ZIndex="1"
@@ -408,13 +397,10 @@
         </Setter>
     </Style>
 
-    <SolidColorBrush x:Key="Dock_TabStrip" Color="{DynamicResource Color_Background_Low}" />
-    <SolidColorBrush x:Key="Dock_HeaderDark" Color="{DynamicResource Color_Border_Low}" />
-    <SolidColorBrush x:Key="Dock_HeaderLight" Color="{DynamicResource Color_Border}" />
 
     <Style TargetType="avalonDockControls:AnchorablePaneTitle">
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Dock_HeaderDark}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Subtle}" />
         <Setter Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveBackground}}" />
         <Setter Property="Foreground" Value="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveText}}" />
         <Setter Property="Template">
@@ -431,7 +417,7 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Rectangle x:Name="PART_HeaderLight" Grid.ColumnSpan="4" Height="1" Margin="-2,-2,-6,0" VerticalAlignment="Top" Fill="{DynamicResource Dock_HeaderLight}" />
+                            <Rectangle x:Name="PART_HeaderLight" Grid.ColumnSpan="4" Height="1" Margin="-2,-2,-6,0" VerticalAlignment="Top" Fill="{DynamicResource Brush_Border}" />
                             <Rectangle
                                 x:Name="DragHandleGeometryPlaceholder"
                                 Fill="{DynamicResource {x:Static reskeys:ResourceKeys.ToolWindowCaptionInactiveGrip}}"
@@ -711,10 +697,10 @@
             x:Name="Bd"
             Margin="0,0,12,0"
             Padding="0,6,0,4"
-            Background="{DynamicResource DarkUIAutoHideTabBackground}"
-            BorderBrush="{DynamicResource DarkUIAutoHideTabBorder}"
+            Background="{DynamicResource Legacy_Brush_Background_Control}"
+            BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="0,0,0,6"
-            TextElement.Foreground="{DynamicResource DarkUIAutoHideTabText}"
+            TextElement.Foreground="{DynamicResource Brush_Text}"
             TextOptions.TextFormattingMode="Display">
             <TextBlock
                 Foreground="{Binding Path=(TextElement.Foreground), ElementName=Bd}"
@@ -733,16 +719,16 @@
             </Trigger>
 
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DarkUIAutoHideTabHoveredBackground}" />
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DarkUIAutoHideTabHoveredBorder}" />
-                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource DarkUIAutoHideTabHoveredText}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush_Surface_Raised}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource Brush_Text}" />
             </Trigger>
 
             <!--  The pane whose flyout is open (or that has the focus) wins over the hover look.  -->
             <DataTrigger Binding="{Binding Model.IsActive, RelativeSource={RelativeSource Self}}" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DarkUIAutoHideTabActiveBackground}" />
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DarkUIAutoHideTabActiveBorder}" />
-                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource DarkUIAutoHideTabActiveText}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush_Selection}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
+                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource Brush_Selection_Text}" />
             </DataTrigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -1287,14 +1273,13 @@
     <!--  Grid splitters: the gap between docks, filled with the dock tab colour. The hit area is set by
           DockingManager.GridSplitterWidth / GridSplitterHeight in MainWindow.xaml, and AvalonDock picks these
           styles through DockingManager.GridSplitterVerticalStyle / GridSplitterHorizontalStyle.  -->
-    <SolidColorBrush x:Key="Dock_Gap" Color="{DynamicResource Color_Background_Low}" />
 
     <Style x:Key="Dock_SplitterVertical" TargetType="{x:Type avalonDockControls:LayoutGridResizerControl}">
         <Setter Property="Panel.ZIndex" Value="1" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutGridResizerControl}">
-                    <Border Background="{DynamicResource Dock_Gap}" />
+                    <Border Background="{DynamicResource Brush_Surface_Sunken}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -1305,7 +1290,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutGridResizerControl}">
-                    <Border Background="{DynamicResource Dock_Gap}" />
+                    <Border Background="{DynamicResource Brush_Surface_Sunken}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -2364,7 +2349,7 @@
     </Style>
 
     <Style x:Key="{x:Type avalonDockControls:NavigatorWindow}" TargetType="{x:Type avalonDockControls:NavigatorWindow}">
-        <Setter Property="Background" Value="{DynamicResource Brush_Background}" />
+        <Setter Property="Background" Value="{DynamicResource Brush_Popup_Background}" />
         <Setter Property="SizeToContent" Value="WidthAndHeight" />
         <Setter Property="ResizeMode" Value="NoResize" />
 
