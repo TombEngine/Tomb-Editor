@@ -278,7 +278,7 @@
                                 <!--  Normal filter label  -->
                                 <TextBlock Text="{Binding DisplayName}">
                                     <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
+                                        <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
                                             <Setter Property="Visibility" Value="Visible" />
 
                                             <Style.Triggers>
