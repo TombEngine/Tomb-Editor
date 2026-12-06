@@ -275,7 +275,6 @@
         "Classic": "#989898"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/AutoCompleteBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
@@ -320,7 +319,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
@@ -356,7 +354,6 @@
         "Classic": "#888888"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
@@ -383,8 +380,6 @@
         "Classic": "#989898"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
@@ -413,10 +408,6 @@
         "Classic": "#888888"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
@@ -447,11 +438,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/CustomControls/FloatingToolbox.cs",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
@@ -534,11 +520,6 @@
         "Classic": "#FFFFFF"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
         "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
@@ -597,8 +578,6 @@
         "Classic": "#333333"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
@@ -655,10 +634,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
@@ -1184,7 +1159,6 @@
         "Classic": "#4D000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ContextMenu.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
@@ -1209,7 +1183,6 @@
         "Classic": "#989898"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml"
       ],
       "notes": "Secondary (normal) button face."
@@ -1228,7 +1201,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml"
       ],
       "notes": ""
@@ -1247,8 +1219,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
@@ -1268,7 +1238,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
@@ -1287,7 +1256,7 @@
         "Dark": "#26FFFFFF",
         "Light": "#CCCCCC",
         "Black": "#0FFFFFFF",
-        "Classic": "#00000000"
+        "Classic": "#4DFFFFFF"
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
@@ -1307,7 +1276,6 @@
         "Classic": "#FF7C7C7C"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml"
       ],
       "notes": "Exists because Classic presses with Brush_Background_Low at 1.0 (#7C7C7C), not Black. Default buttons share it."
@@ -1326,7 +1294,6 @@
         "Classic": "#FF7C7C7C"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
       ],
       "notes": "Checked toggle; a pressed toggle shows it too (kept). Classic fills with Brush_Background_Low at 1.0."
@@ -1362,7 +1329,6 @@
         "Classic": "#646464"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml"
       ],
       "notes": "Primary (IsDefault) button face. From Color_Background_Defaulted."
@@ -1381,7 +1347,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml"
       ],
       "notes": "Text of an IsDefault button (the IsDefault trigger of both Button templates sets Foreground to Brush_Button_Default_Text and TextBlockForeground.Inherit on the content, because the implicit TextBlock style beats an inherited foreground). The built-in values are Color_Text (a default button kept it before); under a VS Code theme it reads button.foreground."
@@ -1397,7 +1362,7 @@
         "Dark": "#26FFFFFF",
         "Light": "#0258A8",
         "Black": "#3B7BE0",
-        "Classic": "#00000000"
+        "Classic": "#4DFFFFFF"
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml"
@@ -1419,8 +1384,6 @@
         "Classic": "#FFFFFF"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
@@ -1442,7 +1405,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
       ],
       "notes": ""
@@ -1461,7 +1423,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
       ],
       "notes": "input.border has no dark or light default, so sparse themes take the rule."
@@ -1480,11 +1441,30 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml"
       ],
       "notes": "VS Code's dark default equals dropdown.background, so a sparse dark theme shows borderless combo boxes, as VS Code does."
+    },
+    {
+      "name": "Color_ComboBox_Background",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "dropdown.background"
+      ],
+      "rule": "@Color_Control_Background",
+      "values": {
+        "Dark": "#45494A",
+        "Light": "#FFFFFF",
+        "Black": "#161616",
+        "Classic": "#FFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml"
+      ],
+      "notes": "Face of the text part of a combo box. The same colour as Color_Control_Background on the flat themes; Classic draws the text part White beside its grey arrow box (Color_Control_Background reads #989898 there). The arrow box keeps the clickable face."
     },
     {
       "name": "Color_CheckBox_Border",
@@ -1554,7 +1534,6 @@
         "Classic": "#989898"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
@@ -1996,11 +1975,6 @@
         "Classic": "#FFFFFF"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
@@ -2021,11 +1995,6 @@
         "Classic": "#000000"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/Button.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ComboBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/TextBox.xaml",
-        "DarkUI/DarkUI.WPF/ClassicRoomEdit/ToggleButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",

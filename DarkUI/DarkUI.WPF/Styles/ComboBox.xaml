@@ -25,7 +25,7 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ToggleButton}">
-					<!--  One element draws the face and the frame (the combo box is the tab stop, so the focus ring is not the toggle's) and the outline; Classic keeps its own template.  -->
+					<!--  One element draws the face and the frame (the combo box is the tab stop, so the focus ring is not the toggle's) and the outline.  -->
 					<controls:ControlChrome
 						x:Name="Chrome"
 						Background="{TemplateBinding Background}"
@@ -40,9 +40,11 @@
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Border
+							x:Name="arrowBox"
 							Width="{StaticResource Metric_ComboBox_ArrowBox_Width}"
 							Padding="{StaticResource Metric_ComboBox_ArrowBox_Padding}"
 							HorizontalAlignment="Right"
+							Background="{DynamicResource Brush_Background_ClickableControl}"
 							BorderBrush="{TemplateBinding BorderBrush}">
 							<Border.BorderThickness>
 								<StaticResource ResourceKey="Metric_BorderThickness_Left" />
@@ -61,6 +63,7 @@
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="arrowDown" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="arrowBox" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
 							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
 							<Setter TargetName="Chrome" Property="OutlineOpacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
@@ -81,7 +84,7 @@
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
-		<Setter Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
+		<Setter Property="Background" Value="{DynamicResource Brush_ComboBox_Background}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 

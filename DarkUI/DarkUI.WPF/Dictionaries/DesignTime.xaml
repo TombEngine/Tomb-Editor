@@ -39,6 +39,7 @@
 	<SolidColorBrush x:Key="Brush_CheckBox_Border" Color="#FFB2B2B2" />
 	<SolidColorBrush x:Key="Brush_CheckBox_Foreground" Color="#FFB2B2B2" />
 	<SolidColorBrush x:Key="Brush_CheckedHighlight" Color="#FF4B6EAF" />
+	<SolidColorBrush x:Key="Brush_ComboBox_Background" Color="#FF45494A" />
 	<SolidColorBrush x:Key="Brush_Control_Background" Color="#FF45494A" />
 	<SolidColorBrush x:Key="Brush_Control_Background_Disabled" Color="#FF525252" />
 	<SolidColorBrush x:Key="Brush_Dock_Button_Overlay_Checked" Color="#FF4B6EAF" />
@@ -138,6 +139,7 @@
 	<Color x:Key="Color_CheckBox_Background">#00000000</Color>
 	<Color x:Key="Color_CheckBox_Border">#FFB2B2B2</Color>
 	<Color x:Key="Color_CheckBox_Foreground">#FFB2B2B2</Color>
+	<Color x:Key="Color_ComboBox_Background">#FF45494A</Color>
 	<Color x:Key="Color_Control_Background">#FF45494A</Color>
 	<Color x:Key="Color_Control_Background_Disabled">#FF525252</Color>
 	<Color x:Key="Color_Dock_Button_Overlay_Checked">#FF4B6EAF</Color>

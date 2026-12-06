@@ -31,8 +31,7 @@ public static class ThemeManager
     }
 
     /// <summary>
-    /// Applies a resolved theme. Its base built-in theme supplies the resources that no token reproduces and, for the classic skin, its control
-    /// templates.
+    /// Applies a resolved theme. Its base built-in theme supplies the resources that no token reproduces.
     /// </summary>
     public static void Apply(ThemeDefinition definition)
     {
@@ -78,23 +77,10 @@ public static class ThemeManager
             throw new ArgumentOutOfRangeException(nameof(theme), theme, null);
 
         yield return ThemeDictionaryBuilder.Build(theme);
-
-        if (theme == Theme.WinRoomEdit)
-            yield return LoadClassicTemplates();
     }
 
     private static IEnumerable<ResourceDictionary> Load(ThemeDefinition definition)
     {
         yield return ThemeDictionaryBuilder.Build(definition);
-
-        if (definition.BaseTheme == Theme.WinRoomEdit)
-            yield return LoadClassicTemplates();
     }
-
-    // The classic skin adds its control templates on top of the palette (implicit styles override the modern Generic.xaml ones).
-    private static ResourceDictionary LoadClassicTemplates()
-        => new() { Source = Pack("ClassicRoomEdit/ClassicRoomEdit.xaml") };
-
-    private static Uri Pack(string relativePath)
-        => new($"pack://application:,,,/DarkUI.WPF;component/{relativePath}", UriKind.Absolute);
 }
