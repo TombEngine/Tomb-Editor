@@ -42,7 +42,14 @@
 							VerticalAlignment="Center"
 							Content="{TemplateBinding Content}"
 							ContentStringFormat="{TemplateBinding ContentStringFormat}"
-							ContentTemplate="{TemplateBinding ContentTemplate}" />
+							ContentTemplate="{TemplateBinding ContentTemplate}">
+							<ContentPresenter.Resources>
+								<!--  A text content takes the font size of the badge, not the one of the implicit text style (the chips are 10 px)  -->
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+									<Setter Property="FontSize" Value="{Binding FontSize, RelativeSource={RelativeSource AncestorType={x:Type controls:Badge}}}" />
+								</Style>
+							</ContentPresenter.Resources>
+						</ContentPresenter>
 					</controls:ControlChrome>
 				</ControlTemplate>
 			</Setter.Value>
@@ -78,7 +85,14 @@
 							VerticalAlignment="Center"
 							Content="{TemplateBinding Content}"
 							ContentStringFormat="{TemplateBinding ContentStringFormat}"
-							ContentTemplate="{TemplateBinding ContentTemplate}" />
+							ContentTemplate="{TemplateBinding ContentTemplate}">
+							<ContentPresenter.Resources>
+								<!--  A text content takes the font size of the badge, not the one of the implicit text style (the chips are 10 px)  -->
+								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+									<Setter Property="FontSize" Value="{Binding FontSize, RelativeSource={RelativeSource AncestorType={x:Type controls:Badge}}}" />
+								</Style>
+							</ContentPresenter.Resources>
+						</ContentPresenter>
 					</controls:ControlChrome>
 				</ControlTemplate>
 			</Setter.Value>

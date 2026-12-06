@@ -11,7 +11,7 @@ namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
 /// The command center box looks like a text box, and a text box of the suite is square. It is drawn by one chrome with the input tokens, and its press is the pressed overlay of
-/// the palette, which is translucent, and not a solid block of the palette brush.
+/// the button of the palette (translucent on Dark, Light and Black, a grey on Classic), and not a solid block of the palette brush.
 /// </summary>
 [TestClass]
 public class CommandCenterBoxChromeTests
@@ -38,12 +38,21 @@ public class CommandCenterBoxChromeTests
 				Assert.AreSame(Application.Current.FindResource("Brush_Input_Background"), chrome.Background, $"{palette}: the face is the input face.");
 
 				Assert.AreEqual("Brush_Overlay_Hover", OverlayKey(box, UIElement.IsMouseOverProperty), $"{palette}: the hover fill.");
-				Assert.AreEqual("Brush_Overlay_Pressed", OverlayKey(box, System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty), $"{palette}: the press fill.");
+				Assert.AreEqual("Brush_Button_Overlay_Pressed", OverlayKey(box, System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty), $"{palette}: the press fill.");
 
-				// The press of Classic is opaque in the palette (it was, at an opacity of 1, before the overlay tokens); the other palettes tint the face.
-				var press = (SolidColorBrush)Application.Current.FindResource("Brush_Overlay_Pressed");
+				// The press of Classic is the grey of the button press, not opaque black, so the muted text and the glyphs of the box read on it.
+				var press = (SolidColorBrush)Application.Current.FindResource("Brush_Button_Overlay_Pressed");
+				var surface = ((SolidColorBrush)Application.Current.FindResource("Brush_Input_Background")).Color;
+				var muted = ((SolidColorBrush)Application.Current.FindResource("Brush_Text_Muted")).Color;
+				double alpha = press.Color.A / 255.0 * press.Opacity;
+				var pressed = Color.FromRgb(
+					(byte)((press.Color.R * alpha) + (surface.R * (1.0 - alpha))),
+					(byte)((press.Color.G * alpha) + (surface.G * (1.0 - alpha))),
+					(byte)((press.Color.B * alpha) + (surface.B * (1.0 - alpha))));
 
-				if (palette != Theme.WinRoomEdit)
+				if (palette == Theme.WinRoomEdit)
+					Assert.IsTrue(ThemeTestKit.ContrastRatio(muted, pressed) >= 3.0, $"{palette}: the muted text of the box ({muted}) reads on the pressed face ({pressed}).");
+				else
 					Assert.IsTrue(press.Color.A * press.Opacity < 255.0, $"{palette}: the press fill is translucent, so the frame shows through it.");
 			}
 		}

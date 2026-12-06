@@ -138,7 +138,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 88 |
-| `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #717171 | #8C8C8C | #303030 | 45 |
+| `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #717171 | #8C8C8C | #303030 | 44 |
 | `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 15 |
 | `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 11 |
 | `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 8 |
@@ -152,7 +152,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Overlay_Hover` | overlay | - | - | `transparent(@Color_Text, 0.15)` | #1AFFFFFF | #263B3B3B | #26D6D6D6 | #4DFFFFFF | 7 |
-| `Color_Overlay_Pressed` | overlay | - | - | dark: `transparent(#000000, 0.5)`; light: `transparent(#000000, 0.25)`; hcDark: `transparent(#000000, 0.5)`; hcLight: `transparent(#000000, 0.25)` | #80000000 | #40000000 | #80000000 | #FF000000 | 6 |
+| `Color_Overlay_Pressed` | overlay | - | - | dark: `transparent(#000000, 0.5)`; light: `transparent(#000000, 0.25)`; hcDark: `transparent(#000000, 0.5)`; hcLight: `transparent(#000000, 0.25)` | #80000000 | #40000000 | #80000000 | #FF000000 | 4 |
 | `Color_Overlay_Checked` | overlay | - | - | dark: `transparent(@Color_Focus, 0.4)`; light: `transparent(@Color_Focus, 0.2)`; hcDark: `transparent(@Color_Focus, 0.4)`; hcLight: `transparent(@Color_Focus, 0.2)` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 3 |
 | `Color_Overlay_CheckedHover` | overlay | - | - | `@Color_Overlay_Checked` | #404B6EAF | #33005FB8 | #663B82F6 | #FF000000 | 1 |
 | `Color_Overlay_Drop` | overlay | - | `editorGroup.dropBackground`, `list.dropBackground` | `transparent(@Color_Selection, 0.3)` | #4D4B6EAF | #2E2677CB | #8053595D | #4D000000 | 1 |
@@ -197,7 +197,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Button_Border` | border | - | `button.secondaryBorder` | `@Color_Border` | #4F5355 | #CECECE | #262626 | #000000 | 2 |
 | `Color_Button_Border_Checked` | border | - | `inputOption.activeBorder` | `@Color_Focus` | #4B6EAF | #005FB8 | #007ACC | #000000 | 2 |
 | `Color_Button_Overlay_Hover` | overlay | - | `button.secondaryHoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #CCCCCC | #0FFFFFFF | #4DFFFFFF | 2 |
-| `Color_Button_Overlay_Pressed` | overlay | - | - | `@Color_Overlay_Pressed` | #80000000 | #40000000 | #80000000 | #FF7C7C7C | 1 |
+| `Color_Button_Overlay_Pressed` | overlay | - | - | `@Color_Overlay_Pressed` | #80000000 | #40000000 | #80000000 | #FF7C7C7C | 3 |
 | `Color_Button_Overlay_Checked` | overlay | - | `inputOption.activeBackground` | `@Color_Overlay_Checked` | #404B6EAF | #BED6ED | #663B82F6 | #FF7C7C7C | 3 |
 | `Color_Button_Overlay_CheckedHover` | overlay | - | - | `@Color_Button_Overlay_Checked` | #404B6EAF | #BED6ED | #663B82F6 | #FF7C7C7C | 1 |
 | `Color_Button_Default_Background` | surface | `Color_Surface` | `button.background` | `@Color_Control_Background` | #343942 | #005FB8 | #2F6FD1 | #646464 | 1 |

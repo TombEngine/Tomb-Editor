@@ -730,7 +730,6 @@
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/EmptyState.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
-        "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBlock.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
@@ -990,8 +989,6 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
-        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Generic pressed layer; also the open top-level menu header. Color_PressedHighlight at Opacity_PressedHighlight."
@@ -1540,7 +1537,9 @@
         "Classic": "#FF7C7C7C"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/Button.xaml"
+        "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml"
       ],
       "notes": "Exists because Classic presses with Brush_Background_Low at 1.0 (#7C7C7C), not Black. Default buttons share it."
     },

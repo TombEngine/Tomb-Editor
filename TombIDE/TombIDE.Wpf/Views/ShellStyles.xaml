@@ -342,7 +342,7 @@
 
 	<!--
 		The close button of a row of the switcher list: the DarkUI flat icon button (24 by 24, no fill until the pointer is over it) with its hover and pressed fills drawn as the translucent
-		overlays of the palette (Brush_Overlay_Hover; pressed: Brush_Overlay_Pressed), instead of the opaque Background_High and
+		overlays of the palette (Brush_Overlay_Hover; pressed: Brush_Button_Overlay_Pressed), instead of the opaque Background_High and
 		Background_Low fills, which clash with the blue of the selected row. Only the hover and pressed looks differ from ButtonFlatIconOnly; the translucent fill has no frame edge, as the menu items have none.
 	-->
 	<Style
@@ -378,7 +378,7 @@
 						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="frame" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Pressed}" />
+							<Setter TargetName="frame" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Pressed}" />
 						</Trigger>
 
 						<Trigger Property="IsEnabled" Value="False">

@@ -52,6 +52,27 @@ public class BadgeTests
     }
 
     [TestMethod]
+    public void TheTextOfABadgeAndOfAChip_TakesTheFontSizeOfTheBadge_OnEveryTheme()
+    {
+        foreach (Theme theme in DarkUiTestHost.Themes)
+        {
+            DarkUiTestHost.WithTheme(theme, () =>
+            {
+                // The implicit text style sets 11, and a style value beats an inherited size: the badge hands its own size to the text of its content.
+                Badge count = Show(new Badge { Content = "12", FontSize = 10.0 });
+                Badge chip = Show(new Badge { Style = ElementKit.FindStyle("ChipBadge"), Content = "backup", FontSize = 10.0 });
+
+                Assert.AreEqual(10.0, ElementKit.FindRequired<TextBlock>(count).FontSize, theme + " count");
+                Assert.AreEqual(10.0, ElementKit.FindRequired<TextBlock>(chip).FontSize, theme + " chip");
+
+                // The size of a style on the badge works the way the chips of the shell set it.
+                Badge styled = Show(new Badge { Style = ElementKit.FindStyle("ChipBadge"), Content = "1.2", FontSize = (double)Application.Current.FindResource("Metric_SmallFontSize") });
+
+                Assert.AreEqual(10.0, ElementKit.FindRequired<TextBlock>(styled).FontSize, theme + " small chip");
+            });
+        }
+    }
+    [TestMethod]
     public void TheChip_HasNoFace_AFrameAndASmallRadius()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)

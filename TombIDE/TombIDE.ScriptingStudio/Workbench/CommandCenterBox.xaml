@@ -77,7 +77,7 @@
 					<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Focus}" />
 				</Trigger>
 				<Trigger Property="IsPressed" Value="True">
-					<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Pressed}" />
+					<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Button_Overlay_Pressed}" />
 				</Trigger>
 				<Trigger Property="IsCompact" Value="True">
 					<Setter TargetName="PlaceholderText" Property="Visibility" Value="Collapsed" />
