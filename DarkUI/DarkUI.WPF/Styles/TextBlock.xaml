@@ -26,4 +26,20 @@
 			</Trigger>
 		</Style.Triggers>
 	</Style>
+
+	<!--  Secondary text: a hint, a count, an empty message. The muted text colour of the theme, not the text colour at a lower opacity.  -->
+	<Style
+		x:Key="MutedText"
+		BasedOn="{StaticResource {x:Type TextBlock}}"
+		TargetType="{x:Type TextBlock}">
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+	</Style>
+
+	<!--  Small muted text: the field label of a form, the count next to a heading, the text of a status line.  -->
+	<Style
+		x:Key="CaptionText"
+		BasedOn="{StaticResource MutedText}"
+		TargetType="{x:Type TextBlock}">
+		<Setter Property="FontSize" Value="{StaticResource Metric_CaptionFontSize}" />
+	</Style>
 </ResourceDictionary>

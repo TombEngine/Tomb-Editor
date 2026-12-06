@@ -488,6 +488,47 @@ internal static class PrimitiveCatalog
                 Contents = s_emptyOnly,
                 States = s_statusStates,
                 PixelContent = ContentKind.Empty
+            },
+
+            // Muted text and the empty state (R8, C4). The text styles draw nothing without text, so only their sizes are pinned.
+            new Primitive
+            {
+                Name = "TextBlock.MutedText",
+                DrawsPixels = false,
+                Create = content => new TextBlock { Style = ElementKit.FindStyle("MutedText"), Text = content == ContentKind.Text ? ElementKit.SampleText : string.Empty },
+                Contents = s_textOnly,
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                Name = "TextBlock.CaptionText",
+                DrawsPixels = false,
+                Create = content => new TextBlock { Style = ElementKit.FindStyle("CaptionText"), Text = content == ContentKind.Text ? ElementKit.SampleText : string.Empty },
+                Contents = s_textOnly,
+                PixelContent = ContentKind.Empty
+            },
+            new Primitive
+            {
+                // The message is text, so the pixel cell shows the icon alone; the size cells measure the message.
+                Name = "EmptyState",
+                Create = content => new EmptyState
+                {
+                    Message = content == ContentKind.Text ? ElementKit.SampleText : null,
+                    Icon = content == ContentKind.Rectangle ? ElementKit.CreateRectangle() : null
+                },
+                Contents = [ContentKind.Empty, ContentKind.Text, ContentKind.Rectangle],
+                Cell = new Size(120, 80)
+            },
+            new Primitive
+            {
+                Name = "EmptyState.WithAction",
+                Create = content => new EmptyState
+                {
+                    Icon = ElementKit.CreateRectangle(),
+                    Content = new Button { Style = ElementKit.FindStyle("ButtonLink"), Content = ElementKit.CreateContent(content) }
+                },
+                Contents = [ContentKind.Rectangle],
+                Cell = new Size(120, 100)
             }
         ];
     }

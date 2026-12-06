@@ -728,7 +728,7 @@
       "rule": null,
       "values": {
         "Dark": "#A9A9A9",
-        "Light": "#3B3B3B",
+        "Light": "#717171",
         "Black": "#8C8C8C",
         "Classic": "#303030"
       },
@@ -736,7 +736,9 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGridDetails.xaml",
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
+        "DarkUI/DarkUI.WPF/Styles/EmptyState.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
+        "DarkUI/DarkUI.WPF/Styles/TextBlock.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
@@ -947,6 +949,7 @@
         "Classic": "#FFFFFF"
       },
       "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/EmptyState.xaml",
         "DarkUI/DarkUI.WPF/Styles/GridSplitter.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml"

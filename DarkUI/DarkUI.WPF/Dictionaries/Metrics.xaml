@@ -16,6 +16,8 @@
 
 	<sys:Double x:Key="Metric_DefaultFontSize">11</sys:Double>
 
+	<sys:Double x:Key="Metric_CaptionFontSize">11</sys:Double>
+
 	<sys:Double x:Key="Metric_LargeFontSize">13</sys:Double>
 
 	<sys:Double x:Key="Metric_H1FontSize">20</sys:Double>

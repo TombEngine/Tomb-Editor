@@ -1,0 +1,88 @@
+﻿<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
+	xmlns:media="clr-namespace:System.Windows.Media;assembly=PresentationCore">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
+	<!--
+		The empty state of a list or a pane: a centred stack of an icon (24 px, in the glyph colour), the message (muted, wrapped, centred) and the action under it. A part that has no value takes no room.
+	-->
+	<Style TargetType="{x:Type controls:EmptyState}">
+		<!--  Layout  -->
+		<Setter Property="Focusable" Value="False" />
+		<Setter Property="HorizontalAlignment" Value="Center" />
+		<Setter Property="IsTabStop" Value="False" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type controls:EmptyState}">
+					<ControlTemplate.Resources>
+						<DataTemplate DataType="{x:Type media:ImageSource}">
+							<Image
+								Width="24"
+								Height="24"
+								Opacity="{DynamicResource Opacity_Icon}"
+								Source="{Binding}"
+								Stretch="Uniform" />
+						</DataTemplate>
+
+						<DataTemplate DataType="{x:Type media:Geometry}">
+							<Path
+								Width="24"
+								Height="24"
+								Data="{Binding}"
+								Fill="{DynamicResource Brush_Glyph}"
+								Stretch="Uniform" />
+						</DataTemplate>
+					</ControlTemplate.Resources>
+
+					<StackPanel Margin="{StaticResource Metric_LargeThickness}" HorizontalAlignment="Center">
+						<ContentPresenter
+							x:Name="IconHost"
+							Margin="0,0,0,8"
+							HorizontalAlignment="Center"
+							Content="{TemplateBinding Icon}"
+							Focusable="False" />
+
+						<TextBlock
+							x:Name="MessageText"
+							HorizontalAlignment="Center"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{TemplateBinding Message}"
+							TextAlignment="Center"
+							TextWrapping="Wrap" />
+
+						<ContentPresenter
+							x:Name="ActionHost"
+							Margin="0,8,0,0"
+							HorizontalAlignment="Center"
+							Content="{TemplateBinding Content}"
+							ContentTemplate="{TemplateBinding ContentTemplate}"
+							Focusable="False" />
+					</StackPanel>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="Icon" Value="{x:Null}">
+							<Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+						</Trigger>
+
+						<Trigger Property="Message" Value="{x:Null}">
+							<Setter TargetName="MessageText" Property="Visibility" Value="Collapsed" />
+						</Trigger>
+
+						<Trigger Property="Content" Value="{x:Null}">
+							<Setter TargetName="ActionHost" Property="Visibility" Value="Collapsed" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+</ResourceDictionary>

@@ -5,8 +5,9 @@ Black values of Theming/darkui-tokens.json; the test class BuiltInThemeValuesTes
 darkui-light-color-theme.json holds the colours of VS Code's Light Modern theme, unchanged (the "colors" of light_modern.json
 merged over those of light_vs.json, its include chain). VS Code is copyright Microsoft Corporation and licensed under the MIT
 License; see TombLib/TombLib.Scripting.Wpf/Themes/VSCode/LICENSE.txt.
-Its "darkui" section (ignored by VS Code) darkens the error and warning text to 4.5:1 or more on the Light surfaces and gives the
-plain button a visible border; the "colors" stay as they are in Light Modern, except the two current line keys (editor.lineHighlightBackground and
+Its "darkui" section (ignored by VS Code) darkens the error and warning text to 4.5:1 or more on the Light surfaces, gives the muted text
+the grey of VS Code's own light default (#717171, because the descriptionForeground of Light Modern is the text colour, so muted text would
+not be muted) and gives the plain button a visible border; the "colors" stay as they are in Light Modern, except the two current line keys (editor.lineHighlightBackground and
 editor.lineHighlightBorder).
 
 darkui-black-color-theme.json is a soft true-black dark theme designed for DarkUI. Every key it does not set comes from VS Code's
