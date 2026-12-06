@@ -1,10 +1,14 @@
 {
   "shared": {
     "AutoCompleteBox/Empty.border": "0,0,0,0",
+    "AutoCompleteBox/Empty.content": "1,39 198x22",
+    "AutoCompleteBox/Empty.desired": "6x24",
     "AutoCompleteBox/Empty.padding": "0,0,0,0",
     "AutoCompleteBox/Empty.popup": "24x21",
     "AutoCompleteBox/Empty.slot": "200x100",
     "AutoCompleteBox/Text.border": "0,0,0,0",
+    "AutoCompleteBox/Text.content": "1,39 198x22",
+    "AutoCompleteBox/Text.desired": "6x24",
     "AutoCompleteBox/Text.padding": "0,0,0,0",
     "AutoCompleteBox/Text.popup": "24x21",
     "AutoCompleteBox/Text.slot": "200x100",
@@ -187,28 +191,38 @@
     "CheckBox/Text.padding": "4,0,0,0",
     "CheckBox/Text.part-box": "0,44 13x13",
     "CheckBox/Text.slot": "200x100",
+    "ColorPickerButton/Empty.border": "1,1,1,1",
     "ColorPickerButton/Empty.content": "-",
+    "ColorPickerButton/Empty.desired": "2x24",
     "ColorPickerButton/Empty.padding": "1,1,1,1",
     "ColorPickerButton/Empty.slot": "200x24",
     "ComboBox/Empty.border": "1,1,1,1",
     "ComboBox/Empty.content": "4,4 0x15",
     "ComboBox/Empty.desired": "25x24",
     "ComboBox/Empty.padding": "4,4,4,4",
+    "ComboBox/Empty.part-arrow": "186,9 10x6",
+    "ComboBox/Empty.popup": "200x40",
     "ComboBox/Empty.slot": "200x24",
     "ComboBox/Icon.border": "1,1,1,1",
     "ComboBox/Icon.content": "4,4 16x16",
     "ComboBox/Icon.desired": "41x24",
     "ComboBox/Icon.padding": "4,4,4,4",
+    "ComboBox/Icon.part-arrow": "186,9 10x6",
+    "ComboBox/Icon.popup": "200x68",
     "ComboBox/Icon.slot": "200x24",
     "ComboBox/Rectangle.border": "1,1,1,1",
     "ComboBox/Rectangle.content": "4,4 10x10",
     "ComboBox/Rectangle.desired": "35x24",
     "ComboBox/Rectangle.padding": "4,4,4,4",
+    "ComboBox/Rectangle.part-arrow": "186,9 10x6",
+    "ComboBox/Rectangle.popup": "200x50",
     "ComboBox/Rectangle.slot": "200x24",
     "ComboBox/Text.border": "1,1,1,1",
     "ComboBox/Text.content": "4,4 14x15",
     "ComboBox/Text.desired": "39x24",
     "ComboBox/Text.padding": "4,4,4,4",
+    "ComboBox/Text.part-arrow": "186,9 10x6",
+    "ComboBox/Text.popup": "200x65",
     "ComboBox/Text.slot": "200x24",
     "ContextMenu/Empty.border": "1,1,1,1",
     "ContextMenu/Empty.content": "3,3 188x108",
@@ -392,6 +406,8 @@
     "Menu/Text.popup": "102x89",
     "Menu/Text.slot": "200x100",
     "NumericUpDown/Empty.border": "1,1,1,1",
+    "NumericUpDown/Empty.content": "1,1 181x22",
+    "NumericUpDown/Empty.desired": "26x24",
     "NumericUpDown/Empty.padding": "0,0,0,0",
     "NumericUpDown/Empty.part-decrease": "182,12 17x11",
     "NumericUpDown/Empty.part-increase": "182,1 17x11",
@@ -546,15 +562,23 @@
     "TextBlock/Text.desired": "14x15",
     "TextBlock/Text.slot": "200x100",
     "TextBox.FlatDark/Empty.border": "1,1,1,1",
+    "TextBox.FlatDark/Empty.content": "1,1 198x22",
+    "TextBox.FlatDark/Empty.desired": "6x24",
     "TextBox.FlatDark/Empty.padding": "0,3,0,3",
     "TextBox.FlatDark/Empty.slot": "200x24",
     "TextBox.FlatDark/Text.border": "1,1,1,1",
+    "TextBox.FlatDark/Text.content": "1,1 198x22",
+    "TextBox.FlatDark/Text.desired": "20x24",
     "TextBox.FlatDark/Text.padding": "0,3,0,3",
     "TextBox.FlatDark/Text.slot": "200x24",
     "TextBox/Empty.border": "1,1,1,1",
+    "TextBox/Empty.content": "1,1 198x22",
+    "TextBox/Empty.desired": "6x24",
     "TextBox/Empty.padding": "0,3,0,3",
     "TextBox/Empty.slot": "200x24",
     "TextBox/Text.border": "1,1,1,1",
+    "TextBox/Text.content": "1,1 198x22",
+    "TextBox/Text.desired": "20x24",
     "TextBox/Text.padding": "0,3,0,3",
     "TextBox/Text.slot": "200x24",
     "ToggleButton.ToolBar/Empty.border": "1,1,1,1",
@@ -729,150 +753,5 @@
     "TreeView/Text.part-item": "1,1 198x38",
     "TreeView/Text.slot": "200x100"
   },
-  "themeSpecific": {
-    "AutoCompleteBox/Empty.content": {
-      "Black": "1,39 198x22",
-      "Dark": "1,39 198x22",
-      "Light": "1,39 198x22",
-      "WinRoomEdit": "1,39 199x23"
-    },
-    "AutoCompleteBox/Empty.desired": {
-      "Black": "6x24",
-      "Dark": "6x24",
-      "Light": "6x24",
-      "WinRoomEdit": "5x24"
-    },
-    "AutoCompleteBox/Text.content": {
-      "Black": "1,39 198x22",
-      "Dark": "1,39 198x22",
-      "Light": "1,39 198x22",
-      "WinRoomEdit": "1,39 199x23"
-    },
-    "AutoCompleteBox/Text.desired": {
-      "Black": "6x24",
-      "Dark": "6x24",
-      "Light": "6x24",
-      "WinRoomEdit": "5x24"
-    },
-    "ColorPickerButton/Empty.border": {
-      "Black": "1,1,1,1",
-      "Dark": "1,1,1,1",
-      "Light": "1,1,1,1",
-      "WinRoomEdit": "3,3,3,3"
-    },
-    "ColorPickerButton/Empty.desired": {
-      "Black": "2x24",
-      "Dark": "2x24",
-      "Light": "2x24",
-      "WinRoomEdit": "1x24"
-    },
-    "ComboBox/Empty.part-arrow": {
-      "Black": "186,9 10x6",
-      "Dark": "186,9 10x6",
-      "Light": "186,9 10x6",
-      "WinRoomEdit": "187,9 10x6"
-    },
-    "ComboBox/Empty.popup": {
-      "Black": "200x40",
-      "Dark": "200x40",
-      "Light": "200x40",
-      "WinRoomEdit": "8x46"
-    },
-    "ComboBox/Icon.part-arrow": {
-      "Black": "186,9 10x6",
-      "Dark": "186,9 10x6",
-      "Light": "186,9 10x6",
-      "WinRoomEdit": "187,9 10x6"
-    },
-    "ComboBox/Icon.popup": {
-      "Black": "200x68",
-      "Dark": "200x68",
-      "Light": "200x68",
-      "WinRoomEdit": "34x74"
-    },
-    "ComboBox/Rectangle.part-arrow": {
-      "Black": "186,9 10x6",
-      "Dark": "186,9 10x6",
-      "Light": "186,9 10x6",
-      "WinRoomEdit": "187,9 10x6"
-    },
-    "ComboBox/Rectangle.popup": {
-      "Black": "200x50",
-      "Dark": "200x50",
-      "Light": "200x50",
-      "WinRoomEdit": "28x56"
-    },
-    "ComboBox/Text.part-arrow": {
-      "Black": "186,9 10x6",
-      "Dark": "186,9 10x6",
-      "Light": "186,9 10x6",
-      "WinRoomEdit": "187,9 10x6"
-    },
-    "ComboBox/Text.popup": {
-      "Black": "200x65",
-      "Dark": "200x65",
-      "Light": "200x65",
-      "WinRoomEdit": "32x71"
-    },
-    "NumericUpDown/Empty.content": {
-      "Black": "1,1 181x22",
-      "Dark": "1,1 181x22",
-      "Light": "1,1 181x22",
-      "WinRoomEdit": "2,2 180x21"
-    },
-    "NumericUpDown/Empty.desired": {
-      "Black": "26x24",
-      "Dark": "26x24",
-      "Light": "26x24",
-      "WinRoomEdit": "27x24"
-    },
-    "TextBox.FlatDark/Empty.content": {
-      "Black": "1,1 198x22",
-      "Dark": "1,1 198x22",
-      "Light": "1,1 198x22",
-      "WinRoomEdit": "1,1 199x23"
-    },
-    "TextBox.FlatDark/Empty.desired": {
-      "Black": "6x24",
-      "Dark": "6x24",
-      "Light": "6x24",
-      "WinRoomEdit": "5x24"
-    },
-    "TextBox.FlatDark/Text.content": {
-      "Black": "1,1 198x22",
-      "Dark": "1,1 198x22",
-      "Light": "1,1 198x22",
-      "WinRoomEdit": "1,1 199x23"
-    },
-    "TextBox.FlatDark/Text.desired": {
-      "Black": "20x24",
-      "Dark": "20x24",
-      "Light": "20x24",
-      "WinRoomEdit": "19x24"
-    },
-    "TextBox/Empty.content": {
-      "Black": "1,1 198x22",
-      "Dark": "1,1 198x22",
-      "Light": "1,1 198x22",
-      "WinRoomEdit": "1,1 199x23"
-    },
-    "TextBox/Empty.desired": {
-      "Black": "6x24",
-      "Dark": "6x24",
-      "Light": "6x24",
-      "WinRoomEdit": "5x24"
-    },
-    "TextBox/Text.content": {
-      "Black": "1,1 198x22",
-      "Dark": "1,1 198x22",
-      "Light": "1,1 198x22",
-      "WinRoomEdit": "1,1 199x23"
-    },
-    "TextBox/Text.desired": {
-      "Black": "20x24",
-      "Dark": "20x24",
-      "Light": "20x24",
-      "WinRoomEdit": "19x24"
-    }
-  }
+  "themeSpecific": {}
 }
