@@ -193,7 +193,7 @@
         </DataTemplate>
     </Window.Resources>
 
-    <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+    <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
         <!--  Buttons  -->
         <controls:DialogFooter DockPanel.Dock="Bottom">
@@ -273,7 +273,7 @@
                 <TabControl.ContentTemplate>
                     <DataTemplate>
                         <Grid>
-                            <DockPanel Margin="{x:Static darkUI:Defaults.SmallThickness}" Visibility="{Binding IsGenerated, Converter={StaticResource BoolToVis}}">
+                            <DockPanel Margin="{StaticResource Metric_SmallThickness}" Visibility="{Binding IsGenerated, Converter={StaticResource BoolToVis}}">
                                 <ContentPresenter
                                     Margin="0,6,0,0"
                                     Content="{Binding PreviewContent}"
@@ -293,7 +293,7 @@
                                     <ItemsControl Focusable="False" IsTabStop="False" ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
                                 </ScrollViewer>
                             </DockPanel>
-                            <ContentPresenter Margin="{x:Static darkUI:Defaults.SmallThickness}" Content="{Binding CustomContent}" />
+                            <ContentPresenter Margin="{StaticResource Metric_SmallThickness}" Content="{Binding CustomContent}" />
                         </Grid>
                     </DataTemplate>
                 </TabControl.ContentTemplate>
