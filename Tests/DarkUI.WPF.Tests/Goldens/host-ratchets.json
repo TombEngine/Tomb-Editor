@@ -177,7 +177,6 @@
       "TombEditor/Features/Dialogs/Options/OptionsWindow.xaml": 1,
       "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml": 5,
       "TombIDE/TombIDE.ScriptingStudio/Agent/AgentChangeReviewWindow.xaml": 2,
-      "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml": 2,
       "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml": 1,
       "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml": 2,
       "WadTool/Features/Dialogs/Options/OptionsWindow.xaml": 1,
@@ -355,7 +354,7 @@
     "TE": 17,
     "TI": 0,
     "TIW": 0,
-    "TLW": 3,
+    "TLW": 1,
     "WB": 2,
     "WT": 5
   },

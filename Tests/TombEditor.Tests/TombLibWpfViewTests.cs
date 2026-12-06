@@ -6,6 +6,7 @@ using System.Windows.Media;
 using TombLib.LuaProperties;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Features.About;
 using TombLib.WPF.ViewModels;
 using TombLib.WPF.Views;
 
@@ -124,6 +125,37 @@ public class TombLibWpfViewTests
 
             Assert.AreEqual(twoColumns.ColumnDefinitions[0].ActualWidth, twoColumns.ColumnDefinitions[1].ActualWidth, 1.0);
             Assert.IsTrue(twoColumns.ColumnDefinitions[0].ActualWidth > 100.0, "A column of the settings has no room.");
+        });
+    }
+
+    [TestMethod]
+    public void TheAboutWindow_HasADialogFooterAndAHeaderOnTheSunkenSurface()
+    {
+        UiThread.Run(() =>
+        {
+            var window = new AboutWindow(new DrawingImage());
+
+            try
+            {
+                var content = (FrameworkElement)window.Content;
+
+                content.Measure(new Size(700, double.PositiveInfinity));
+                content.Arrange(new Rect(0, 0, 700, content.DesiredSize.Height));
+                content.UpdateLayout();
+
+                DialogFooter footer = Descendants<DialogFooter>(content).Single();
+                Button ok = Descendants<Button>(footer).Single(button => Equals(button.Content, "OK"));
+                Grid header = Descendants<Grid>(content).First(grid => DockPanel.GetDock(grid) == Dock.Top);
+
+                Assert.IsTrue(ok.IsDefault);
+                Assert.IsTrue(ok.IsCancel);
+                Assert.IsInstanceOfType(footer.LeadingContent, typeof(TextBlock));
+                AssertBrushIs("Brush_Surface_Sunken", header.Background);
+            }
+            finally
+            {
+                window.Close();
+            }
         });
     }
 
