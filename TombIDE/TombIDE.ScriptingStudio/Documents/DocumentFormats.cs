@@ -44,8 +44,10 @@ internal static class DocumentFormats
 	/// </summary>
 	/// <remarks>
 	/// A byte-order mark decides the encoding of a file that has one, so the reopen list ignores the mark. UTF-16 is saved with its mark, as the editors of
-	/// Windows save it. The code pages are Windows-1252 and the two East Asian ones the community of the games writes in; the detection of an opened file
-	/// (<c>Candidates</c>) knows more, and a file in one of those still opens.
+	/// Windows save it. The code pages are Windows-1252, Windows-1250 (Central European) and Windows-1251 (Cyrillic), which the Polish, Czech and Russian translations of the
+	/// games are written in, and the two East Asian ones. The detection of an opened file (<c>Candidates</c>) knows only UTF-8 and Windows-1252, so a file in another code page
+	/// opens as Windows-1252 until it is reopened with its own code page from this list; Save with Encoding offers the same list, so a file that was reopened can always be saved
+	/// in the code page it was read in.
 	/// </remarks>
 	public static IReadOnlyList<TextFileFormat> Listed
 		=> s_listed ??= [
@@ -54,6 +56,8 @@ internal static class DocumentFormats
 			Of(TextEncoding.Utf16LittleEndian, hasBom: true),
 			Of(TextEncoding.Utf16BigEndian, hasBom: true),
 			Of(TextEncoding.Windows1252, hasBom: false),
+			Of(TextEncoding.FromCodePage(1250), hasBom: false),
+			Of(TextEncoding.FromCodePage(1251), hasBom: false),
 			Of(TextEncoding.FromCodePage(932), hasBom: false),
 			Of(TextEncoding.FromCodePage(936), hasBom: false)
 		];

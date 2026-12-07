@@ -46,7 +46,7 @@ public class NumericUpDownWheelTests
             viewer.UpdateLayout();
 
             if (!Wheel(box, -120))
-                box.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.MouseWheelEvent, Source = box });
+                Inner(box).RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.MouseWheelEvent, Source = Inner(box) });
 
             viewer.UpdateLayout();
 
@@ -145,12 +145,30 @@ public class NumericUpDownWheelTests
     private static NumericUpDown Create()
         => new() { Minimum = 0, Maximum = 10, Increment = 1, Value = 5 };
 
-    // Raises a wheel notch on the number box and says whether it took it.
+    // The pointer is over the text box inside the number box (PART_TextBox), so that is where the wheel starts.
+    private static UIElement Inner(NumericUpDown box)
+    {
+        // A number box needs a layout pass to have its template: a bare one is put in a host and measured.
+        if (box.Parent is null)
+        {
+            var host = new Border { Child = box };
+
+            host.Measure(new Size(120, 30));
+            host.Arrange(new Rect(0, 0, 120, 30));
+        }
+
+        box.ApplyTemplate();
+
+        return box.TextBox ?? FindTextBox(box) ?? throw new InvalidOperationException("The template has no text box.");
+    }
+
+    // Raises a wheel notch on the text box of the number box and says whether the number box took it.
     private static bool Wheel(NumericUpDown box, int delta)
     {
-        var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent, Source = box };
+        UIElement source = Inner(box);
+        var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent, Source = source };
 
-        box.RaiseEvent(args);
+        source.RaiseEvent(args);
 
         return args.Handled;
     }

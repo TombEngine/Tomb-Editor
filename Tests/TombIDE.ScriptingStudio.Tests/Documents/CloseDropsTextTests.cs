@@ -82,12 +82,17 @@ public class CloseDropsTextTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 
-		documents.ActiveView!.ToggleBookmark();
+		var view = documents.ActiveView;
+
+		Assert.IsNotNull(view);
+
+		view.ToggleBookmark();
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.EditClearBookmarks));
 		Assert.AreEqual(1, messages.Questions.Count);
-		Assert.AreEqual("Clear Bookmarks", messages.Questions[0].Caption, "Every box of the studio is titled; this one with the name of its command.");
-		Assert.AreEqual(1, documents.ActiveView.BookmarkedLines.Count, "No keeps the bookmark.");
+		Assert.AreEqual("Clear Bookmarks", messages.Questions[0].Caption, "Every box of the studio is titled; this one with the title of its command, from the string table.");
+		StringAssert.Contains(messages.Questions[0].Message, "clear all bookmarks");
+		Assert.AreEqual(1, view.BookmarkedLines.Count, "No keeps the bookmark.");
 	});
 
 	[TestMethod]

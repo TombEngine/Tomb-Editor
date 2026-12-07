@@ -273,11 +273,17 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 		=> messages.ConfirmAsync(text, caption);
 
 	/// <summary>
-	/// Creates the labels of the editors that the studio localizes: the title of the box that asks whether to clear the bookmarks.
+	/// Creates the labels of the editors from the string table: the quick fix row of a diagnostic popup, and the box that asks whether to clear the bookmarks, which is titled with the
+	/// title of its command.
 	/// </summary>
-	/// <returns>The labels; the ones the studio does not set keep the defaults of the editor.</returns>
+	/// <returns>The labels.</returns>
 	public ScriptEditorLabels CreateEditorLabels()
-		=> new() { ClearBookmarksCaption = localization["~TombIDE.Documents.ClearBookmarksCaption"] };
+		=> new()
+		{
+			QuickFix = localization["~TombIDE.Documents.QuickFix"],
+			ClearBookmarksPrompt = localization["~TombIDE.Documents.ClearBookmarksPrompt"],
+			ClearBookmarksCaption = localization["~TombIDE.Commands.edit.clearBookmarks"]
+		};
 
 	/// <summary>
 	/// Asks whether to apply an edit whose annotations ask for confirmation (a rename of a language service that wants the user to look).

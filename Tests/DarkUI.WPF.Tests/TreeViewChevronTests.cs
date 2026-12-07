@@ -1,13 +1,12 @@
 using System.IO;
-using Path = System.Windows.Shapes.Path;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Tests.Infrastructure;
+using Path = System.Windows.Shapes.Path;
 
 namespace DarkUI.WPF.Tests;
 

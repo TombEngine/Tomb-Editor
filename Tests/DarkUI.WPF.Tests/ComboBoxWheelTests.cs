@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
@@ -232,6 +233,42 @@ public class ComboBoxWheelTests
     }
 
     [TestMethod]
+    public void ASearchableCombo_FollowsTheSameRule_WithTheWheelStartingInsideItsTemplate()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            bool before = WheelBehavior.RequireFocus;
+
+            try
+            {
+                var box = new SearchableComboBox();
+
+                box.BeginInit();
+                box.EndInit();
+
+                for (int i = 0; i < 3; i++)
+                    box.Items.Add("item " + i);
+
+                box.SelectedIndex = 0;
+
+                Assert.IsNotNull(Inner(box), "The template has a face.");
+                Assert.AreNotSame(box, Inner(box), "The wheel starts on a part of the template, not on the box.");
+                Assert.IsFalse(Wheel(box, -120), "Unfocused, the searchable box leaves the wheel to the page.");
+                Assert.AreEqual(0, box.SelectedIndex);
+
+                WheelBehavior.RequireFocus = false;
+
+                Assert.IsTrue(Wheel(box, -120), "On hover when the app asks for it.");
+                Assert.AreEqual(1, box.SelectedIndex);
+            }
+            finally
+            {
+                WheelBehavior.RequireFocus = before;
+            }
+        });
+    }
+
+    [TestMethod]
     public void AFocusedClosedCombo_StepsWithTheWheel_ByDefault()
     {
         DarkUiTestHost.Run(() =>
@@ -298,15 +335,41 @@ public class ComboBoxWheelTests
         if (Wheel(box, delta))
             return;
 
-        box.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.MouseWheelEvent, Source = box });
+        UIElement source = Inner(box);
+
+        source.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.MouseWheelEvent, Source = source });
+    }
+
+    // The pointer is over the closed face of the combo box, not over the box itself: the toggle button of its template (or its content), which is where the wheel starts.
+    private static UIElement Inner(ComboBox box)
+    {
+        box.ApplyTemplate();
+
+        return Descendants<ToggleButton>(box).FirstOrDefault() ?? Descendants<ContentPresenter>(box).FirstOrDefault() ?? (UIElement)box;
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+
+            if (child is T match)
+                yield return match;
+
+            foreach (T inner in Descendants<T>(child))
+                yield return inner;
+        }
     }
 
     // Raises a wheel notch on the combo box and says whether the handler took it.
     private static bool Wheel(ComboBox box, int delta)
     {
-        var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent, Source = box };
+        UIElement source = Inner(box);
+        var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent, Source = source };
 
-        box.RaiseEvent(args);
+        source.RaiseEvent(args);
 
         return args.Handled;
     }

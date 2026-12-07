@@ -79,7 +79,7 @@ internal sealed class OverviewFeature : IDisposable
 	internal ILineStatusSource SelectionTrack => _selection;
 
 	/// <summary>
-	/// Shows or hides the ruler and its minimap. While the ruler is shown it is the vertical scroll bar of the editor, so the bar of the editor is hidden; the wheel, the keys and the ruler
+	/// Shows or hides the ruler and its minimap. While the ruler is shown it is the vertical scroll bar of the editor, so the bar of the editor is hidden (and goes back to its default when the ruler is hidden); the wheel, the keys and the ruler
 	/// still scroll, and the horizontal bar is not touched.
 	/// </summary>
 	/// <param name="shown">Whether the strip is shown.</param>
@@ -89,7 +89,10 @@ internal sealed class OverviewFeature : IDisposable
 		Ruler.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
 		Ruler.IsMinimapShown = shown && minimap;
 
-		_editor.VerticalScrollBarVisibility = shown ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
+		if (shown)
+			_editor.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
+		else
+			_editor.ClearValue(TextEditor.VerticalScrollBarVisibilityProperty);
 	}
 
 	/// <summary>

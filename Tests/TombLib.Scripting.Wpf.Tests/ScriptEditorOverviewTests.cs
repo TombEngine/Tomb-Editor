@@ -1,3 +1,4 @@
+using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using Moq;
 using Nickelony.CodeKit.Editor.LineStatus;
@@ -122,7 +123,7 @@ public class ScriptEditorOverviewTests
 
 		view.ApplySettings(ScriptEditorFixture.Settings with { OverviewRuler = false });
 
-		Assert.AreEqual(ScrollBarVisibility.Auto, view.Editor.VerticalScrollBarVisibility, "Without the strip the editor has its own bar.");
+		Assert.AreEqual(TextEditor.VerticalScrollBarVisibilityProperty.GetMetadata(view.Editor).DefaultValue, view.Editor.VerticalScrollBarVisibility, "Without the strip the editor has its own bar, at its default.");
 
 		view.ApplySettings(ScriptEditorFixture.Settings);
 
