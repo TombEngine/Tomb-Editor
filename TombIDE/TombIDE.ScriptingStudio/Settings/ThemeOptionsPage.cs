@@ -15,7 +15,7 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The page "Colour theme" of the Options window (plan T31, R9 slice I3b): the window theme on top (the shared theme picker: live preview, stored on Apply, shown again on
+/// The page "Color theme" of the Options window (plan T31, R9 slice I3b): the window theme on top (the shared theme picker: live preview, stored on Apply, shown again on
 /// Cancel) and below it the code colours of the editors (the themes grouped by where they come from, "same as the window theme" first), with a live preview of the effective
 /// colours in a short script of each language of the workspace.
 /// </summary>
