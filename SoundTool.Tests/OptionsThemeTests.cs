@@ -177,7 +177,7 @@ public class OptionsThemeTests
             Flush();
 
             var picker = FindDescendants<ThemePickerView>(view).Single();
-            var multipleInstances = FindDescendants<CheckBox>(view).Single();
+            var multipleInstances = FindDescendants<CheckBox>(view).Except(FindDescendants<CheckBox>(picker)).Single();
 
             Assert.AreSame(options.ThemePicker, picker.DataContext);
             Assert.IsTrue(multipleInstances.TranslatePoint(default, view).Y > picker.TranslatePoint(default, view).Y, "the picker comes first");
