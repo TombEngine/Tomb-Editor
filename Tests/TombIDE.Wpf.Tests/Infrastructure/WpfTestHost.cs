@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Windows;
@@ -6,6 +7,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using TestSupport;
 using TombIDE.Wpf.Hosting;
+using TombLib.Theming.Wpf;
 using TombLib.Workbench.Wpf.Theming;
 using TombLib.WPF;
 
@@ -152,13 +154,14 @@ internal static class WpfTestHost
 
 		var thread = new Thread(() =>
 		{
-			_ = WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions());
+			ServiceCollection services = WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions());
 
 			// The views read their texts through the Localize extension of the Toolkit, which reads this localizer.
 			ShellLocalization.Install(ShellLocalization.Create());
 
 			Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE.Wpf;component/Views/ShellTemplates.xaml") });
-			NickelonyThemeBridge.Install();
+			// The shell registers the bridge of the Workbench with its theme service before the first window; the host does the same.
+			NickelonyThemeBridge.EnsureRegistered((AppThemeService)services.Single(static descriptor => descriptor.ServiceType == typeof(AppThemeService)).ImplementationInstance!);
 
 			dispatcher = Dispatcher.CurrentDispatcher;
 			ready.Set();

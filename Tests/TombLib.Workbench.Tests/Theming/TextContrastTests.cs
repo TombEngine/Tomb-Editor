@@ -40,8 +40,6 @@ public class TextContrastTests
     {
         WpfTestHost.Run(() =>
         {
-            NickelonyThemeBridge.Install();
-
             try
             {
                 var table = new List<string> { "| Text | " + string.Join(" | ", ThemeTestKit.Themes) + " |", "| --- | --- | --- | --- | --- |" };
@@ -86,7 +84,6 @@ public class TextContrastTests
             }
             finally
             {
-                NickelonyThemeBridge.Uninstall();
                 ThemeManager.Apply(Theme.Dark);
             }
         });

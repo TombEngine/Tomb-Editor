@@ -8,11 +8,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using TombIDE.Hosting;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Shared;
 using TombIDE.Shared.SharedClasses;
+using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -55,7 +57,16 @@ namespace TombIDE
 			// everything that follows, the composition included, can log.
 			using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: 0, initialEvents: []);
 
-			var services = WPFInitializer.InitializeWPF();
+			// The theme is the one that the user chose in the studio, kept in TombIDEConfiguration.xml. The WinForms frame stays on the DarkUI colours of WinForms, so the picker shows its scope note.
+			var ideConfiguration = IDEConfiguration.Load();
+			var themeOptions = new AppThemeOptions(
+				ThemeSelectionStore.FromDelegates(() => ideConfiguration.ColorTheme, (id, _) => SaveColorTheme(ideConfiguration, id)),
+				AppThemeOptions.ProgramUserFolder)
+			{
+				ShellFollowsTheme = false
+			};
+
+			var services = WPFInitializer.InitializeWPF(themeOptions);
 			services.AddStudioLogging();
 
 			services.AddScriptingStudio();
@@ -64,21 +75,23 @@ namespace TombIDE
 			services.AddStudioRequestRelay();
 
 			ServiceProvider provider = services.BuildServiceProvider();
+			var themes = provider.GetRequiredService<AppThemeService>();
 
 			ServiceLocator.Configure(provider);
 
 			try
 			{
-				return RunApplication(args, log, out relaunch);
+				return RunApplication(args, log, ideConfiguration, themes, out relaunch);
 			}
 			finally
 			{
 				// The services that hold something unwritten (the named layouts) flush it here, after the last window is gone.
 				provider.DisposeAtExit();
+				themes.Dispose();
 			}
 		}
 
-		private static int RunApplication(string[] args, Logging log, out ProcessStartInfo? relaunch)
+		private static int RunApplication(string[] args, Logging log, IDEConfiguration ideConfiguration, AppThemeService themes, out ProcessStartInfo? relaunch)
 		{
 			relaunch = null;
 
@@ -97,7 +110,6 @@ namespace TombIDE
 			if (SynchronizationContext.Current is null)
 				SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
 
-			var ideConfiguration = IDEConfiguration.Load();
 			var availableProjects = XmlHandling.GetProjectsFromXml().ToList();
 
 			using var ide = new IDE(ideConfiguration, availableProjects);
@@ -105,6 +117,9 @@ namespace TombIDE
 			IDE.Instance = ide;
 
 			using var form = new FormStart(ide);
+
+			// The folder of the user's themes is watched once the first window shows (not while it starts), so a theme file that is dropped there shows in the list.
+			form.Shown += (_, _) => themes.StartWatching();
 
 			if (args.Length > 0)
 			{
@@ -134,6 +149,15 @@ namespace TombIDE
 			relaunch = form.PendingRelaunch;
 
 			return 0;
+		}
+
+		// The studio stores the choice of the theme in the configuration that the IDE keeps, so the IDE saves it with its other settings, and the configuration that it saves at exit holds it.
+		private static ValueTask SaveColorTheme(IDEConfiguration configuration, string id)
+		{
+			configuration.ColorTheme = id;
+			configuration.Save();
+
+			return ValueTask.CompletedTask;
 		}
 
 		private static void OnThreadException(Logging log, Exception exception)

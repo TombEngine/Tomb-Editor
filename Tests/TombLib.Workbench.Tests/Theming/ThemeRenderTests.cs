@@ -335,8 +335,6 @@ public class ThemeRenderTests
     {
         WpfTestHost.Run(() =>
         {
-            NickelonyThemeBridge.Install();
-
             try
             {
                 foreach (Theme theme in ThemeTestKit.Themes)
@@ -347,7 +345,6 @@ public class ThemeRenderTests
             }
             finally
             {
-                NickelonyThemeBridge.Uninstall();
                 ThemeManager.Apply(Theme.Dark);
             }
         });

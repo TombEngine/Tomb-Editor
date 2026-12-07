@@ -5,6 +5,7 @@ using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
@@ -109,6 +110,7 @@ public class TwoStudiosTests
 		var services = new ServiceCollection();
 
 		services.AddSingleton<ILocalizationService, StubLocalization>();
+		services.AddSingleton(WpfTestHost.Themes);
 		compose(services);
 		services.TryAddSingleton<IUiDispatcher>(new UiDispatcherStub());
 		services.AddLogging();

@@ -1,6 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Runtime.ExceptionServices;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.Theming.Wpf;
 using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -18,7 +20,20 @@ internal static class WpfTestHost
 {
 	private static readonly Lazy<Dispatcher> s_dispatcher = new(Start);
 
+	private static AppThemeService? s_themes;
+
 	public static Dispatcher Dispatcher => s_dispatcher.Value;
+
+	/// <summary>Gets the theme service that <see cref="WPFInitializer"/> made: the studio takes it from its container, and a test registers the bridge of the Workbench with it.</summary>
+	public static AppThemeService Themes
+	{
+		get
+		{
+			_ = Dispatcher;
+
+			return s_themes!;
+		}
+	}
 
 	/// <summary>Runs a synchronous test body on the dispatcher thread.</summary>
 	/// <param name="action">The body.</param>
@@ -104,7 +119,9 @@ internal static class WpfTestHost
 
 		var thread = new Thread(() =>
 		{
-			WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions());
+			ServiceCollection services = WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions());
+
+			s_themes = (AppThemeService)services.Single(static descriptor => descriptor.ServiceType == typeof(AppThemeService)).ImplementationInstance!;
 			dispatcher = Dispatcher.CurrentDispatcher;
 			ready.Set();
 			Dispatcher.Run();

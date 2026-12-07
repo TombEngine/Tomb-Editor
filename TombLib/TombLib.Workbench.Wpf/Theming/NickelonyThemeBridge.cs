@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using DarkUI.WPF;
 using DarkUI.WPF.Theming;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
@@ -17,6 +16,7 @@ using Nickelony.Toolkit.MessageBox.Wpf;
 using Nickelony.Toolkit.Modal.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
+using TombLib.Theming.Wpf;
 using TombLib.WPF.Theming;
 
 namespace TombLib.Workbench.Wpf.Theming;
@@ -24,45 +24,67 @@ namespace TombLib.Workbench.Wpf.Theming;
 /// <summary>
 /// Maps the colour keys of the Nickelony controls (QuickPick, TreeList, MessageBox, Modal, Dialogs, FindBar, the language feature popups, the Markdown
 /// renderer, the change review panel and the docking presenter) onto the DarkUI palette, so every Nickelony control follows the DarkUI
-/// theme (Dark, Black, Light and Classic).
+/// theme (Dark, Black, Light, Classic and a theme of the user).
 /// </summary>
 /// <remarks>
 /// <para>
-/// There are two layers, and the second wins. The first is the theme file of each package that matches the palette (<c>Dark.xaml</c> for
-/// Dark and Black, <c>Light.xaml</c> for Light and Classic): without it a key that nothing maps falls back to the Light values that
-/// <c>Generic.xaml</c> of the package merges, which is black text on a dark popup. The second is one resource dictionary of brushes that
-/// read palette tokens through <c>DynamicResource</c>, and no colour is fixed in it.
+/// It is a contributor of <see cref="AppThemeService"/> (see <see cref="ContributorOrder"/>): it writes into the palette dictionary that
+/// the service is about to swap in, so a theme switch stays one replace of the palette and nothing is merged into the application
+/// resources afterwards. There are two layers, and the second wins. The first is the theme file of each package that matches the kind of
+/// the theme (<c>Dark.xaml</c> for a dark theme, <c>Light.xaml</c> for the others): without it a key that nothing maps falls back to the
+/// Light values that <c>Generic.xaml</c> of the package merges, which is black text on a dark popup. The second is one resource dictionary
+/// of brushes that read palette tokens through <c>DynamicResource</c>, and no colour is fixed in it.
 /// </para>
 /// <para>
-/// <see cref="Install"/> merges both into the application resources and follows <see cref="ThemeManager.ThemeDefinitionChanged"/>: a brush that was
-/// merged once is not re-evaluated when the palette dictionaries are swapped, so a new copy of the dictionary is merged on every palette
-/// swap, which is also how <see cref="ThemeManager"/> swaps the palette. A colour that a theme of the editor writes into the application
-/// resources outranks both layers.
+/// A brush that was merged once is not re-evaluated when the palette dictionaries are swapped, so every apply merges fresh copies of
+/// all of it (the theme files of the packages and the mapping), as the dialogs bridge does. The editor colours (<c>EditorColorsContributor</c>,
+/// order 300) are own keys of the same dictionary, so they outrank both layers; a key that the theme does not describe keeps the value
+/// that the bridge gives it.
 /// </para>
 /// <para>
-/// Call <see cref="Install"/> on the UI thread after the application and the DarkUI theme exist, before the first Nickelony control is
-/// created.
+/// Call <see cref="EnsureRegistered"/> on the UI thread after the application and the DarkUI templates exist, before the first Nickelony
+/// control is created.
 /// </para>
 /// </remarks>
-public static class NickelonyThemeBridge
+public sealed class NickelonyThemeBridge : IThemeContributor
 {
+    /// <summary>The order of the bridge among the contributors: after the dialogs bridge (100), so it outranks it, and before the editor colours (300), which outrank it.</summary>
+    public const int ContributorOrder = 200;
+
+    private static readonly ConditionalWeakTable<AppThemeService, NickelonyThemeBridge> s_registered = new();
+    private static readonly object s_registrationGate = new();
+
+    private NickelonyThemeBridge()
+    {
+    }
+
     /// <summary>Gets the location of the dictionary that holds the mapping.</summary>
     public static Uri DictionaryUri { get; } = new("pack://application:,,,/TombLib.Workbench.Wpf;component/Theming/NickelonyThemeBridge.xaml", UriKind.Absolute);
 
-    private static readonly List<ResourceDictionary> s_packageDictionaries = [];
+    /// <inheritdoc />
+    public int Order
+        => ContributorOrder;
 
-    private static ResourceDictionary? s_dictionary;
-    private static ResourceDictionary? s_dialogsDictionary;
-    private static bool s_isSubscribed;
+    /// <summary>
+    /// Registers the bridge as a contributor of the service, once: the call is idempotent for a service, so every window of an application and
+    /// every studio may ask for it. The service applies the theme again when it registers the bridge, so the keys are there at once.
+    /// </summary>
+    /// <param name="themes">The theme service of the application.</param>
+    public static void EnsureRegistered(AppThemeService themes)
+    {
+        ArgumentNullException.ThrowIfNull(themes);
 
-    /// <summary>Gets the dictionary that is merged into the application now, or <see langword="null"/> before <see cref="Install"/>.</summary>
-    public static ResourceDictionary? Current => s_dictionary;
+        lock (s_registrationGate)
+        {
+            if (s_registered.TryGetValue(themes, out _))
+                return;
 
-    /// <summary>Gets the theme files of the packages that match a built-in palette, in the order that they are merged.</summary>
-    /// <param name="palette">The palette of the window.</param>
-    /// <returns>The Dark files for the Dark and Black palettes, and the Light files for the others.</returns>
-    public static IReadOnlyList<Uri> GetPackageThemeUris(Theme palette)
-        => GetPackageThemeUris(ThemeDefinition.FromBuiltIn(palette));
+            var bridge = new NickelonyThemeBridge();
+
+            _ = themes.AddContributor(bridge);
+            s_registered.Add(themes, bridge);
+        }
+    }
 
     /// <summary>Gets the theme files of the packages that match a theme, in the order that they are merged.</summary>
     /// <param name="theme">The theme of the window; a user theme picks the files by its kind, not by its base palette.</param>
@@ -98,67 +120,36 @@ public static class NickelonyThemeBridge
                 TreeListResourceKeys.LightThemeUri
             ];
 
-    /// <summary>Tells whether a built-in palette has a dark surface, so the Dark files of the packages suit it.</summary>
-    /// <param name="palette">The palette of the window.</param>
-    public static bool IsDark(Theme palette)
-        => ThemeDefinition.FromBuiltIn(palette).IsDark;
-
-    /// <summary>
-    /// Merges the theme files of the packages and the bridge into the application resources and keeps them current while the theme changes.
-    /// </summary>
+    /// <inheritdoc />
     /// <exception cref="InvalidOperationException">There is no <see cref="Application"/>.</exception>
-    public static void Install()
+    public void Contribute(ThemeContribution contribution)
     {
         Application application = Application.Current
             ?? throw new InvalidOperationException("The theme bridge needs Application.Current. Call it after the WPF application and the DarkUI theme exist.");
 
-        RemoveDictionaries(application);
+        var merged = contribution.Resources.MergedDictionaries;
 
         // The files of the packages come first, so the bridge outranks them.
-        foreach (Uri uri in GetPackageThemeUris(ThemeManager.Current))
+        foreach (Uri uri in GetPackageThemeUris(contribution.Definition))
         {
-            // The files of Dialogs and Modal are merged at startup by the dialog bridge of TombLib.WPF, which every application installs.
-            if (application.Resources.MergedDictionaries.Any(existing => existing.Source == uri))
-                continue;
-
-            var dictionary = new ResourceDictionary { Source = uri };
-
-            s_packageDictionaries.Add(dictionary);
-            application.Resources.MergedDictionaries.Add(dictionary);
+            // The files of Dialogs and Modal are merged before this by the dialogs bridge, when the application registered it.
+            if (!HasSource(merged, uri))
+                merged.Add(new ResourceDictionary { Source = uri });
         }
 
-        s_dictionary = new ResourceDictionary { Source = DictionaryUri };
-        application.Resources.MergedDictionaries.Add(s_dictionary);
+        var bridge = new ResourceDictionary { Source = DictionaryUri };
 
-        MapFindBarStyles(application, s_dictionary);
+        merged.Add(bridge);
+
+        MapFindBarStyles(application, bridge);
 
         // The colour keys and the window style of Modal and Dialogs are defined once, by the dialogs bridge of TombLib.WPF. They are merged here as well, after the files of the packages
-        // (the message box defines the same keys, and the one merged last wins), as a fresh copy on each palette swap.
-        s_dialogsDictionary = new ResourceDictionary { Source = DialogsThemeBridge.DictionaryUri };
-        application.Resources.MergedDictionaries.Add(s_dialogsDictionary);
+        // (the message box defines the same keys, and the one merged last wins), as a fresh copy on each apply.
+        var dialogs = new ResourceDictionary { Source = DialogsThemeBridge.DictionaryUri };
 
-        DialogsThemeBridge.MapModalWindowStyle(application, s_dialogsDictionary);
+        merged.Add(dialogs);
 
-        if (s_isSubscribed)
-            return;
-
-        ThemeManager.ThemeDefinitionChanged += HandleThemeChanged;
-        s_isSubscribed = true;
-    }
-
-    /// <summary>
-    /// Removes the bridge and stops following the theme, for a test that needs a clean application.
-    /// </summary>
-    public static void Uninstall()
-    {
-        if (s_isSubscribed)
-        {
-            ThemeManager.ThemeDefinitionChanged -= HandleThemeChanged;
-            s_isSubscribed = false;
-        }
-
-        if (Application.Current is { } application)
-            RemoveDictionaries(application);
+        DialogsThemeBridge.MapModalWindowStyle(application, dialogs);
     }
 
     /// <summary>
@@ -167,7 +158,7 @@ public static class NickelonyThemeBridge
     /// The package draws the primitives square, and so do these styles, so the bar has no rounded corner of its own.
     /// </summary>
     /// <param name="application">The application whose resources hold the styles of DarkUI.</param>
-    /// <param name="target">The dictionary that receives the styles; it is the copy that a swap of the palette replaces.</param>
+    /// <param name="target">The dictionary that receives the styles; it is a fresh copy for each apply.</param>
     private static void MapFindBarStyles(Application application, ResourceDictionary target)
     {
         Map(application, target, EditorResourceKeys.FindBarButtonStyle, typeof(Button), "ButtonFlatIconOnly");
@@ -184,24 +175,14 @@ public static class NickelonyThemeBridge
             target[key] = new Style(targetType, darkUi);
     }
 
-    private static void RemoveDictionaries(Application application)
+    private static bool HasSource(IEnumerable<ResourceDictionary> dictionaries, Uri uri)
     {
-        foreach (ResourceDictionary dictionary in s_packageDictionaries)
-            application.Resources.MergedDictionaries.Remove(dictionary);
+        foreach (ResourceDictionary dictionary in dictionaries)
+        {
+            if (dictionary.Source == uri)
+                return true;
+        }
 
-        s_packageDictionaries.Clear();
-
-        if (s_dictionary is not null)
-            application.Resources.MergedDictionaries.Remove(s_dictionary);
-
-        s_dictionary = null;
-
-        if (s_dialogsDictionary is not null)
-            application.Resources.MergedDictionaries.Remove(s_dialogsDictionary);
-
-        s_dialogsDictionary = null;
+        return false;
     }
-
-    private static void HandleThemeChanged(ThemeDefinition theme)
-        => Install();
 }

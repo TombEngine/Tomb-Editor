@@ -9,6 +9,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Tests.Hosting;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Scripting;
 using TombLib.Scripting.Integration;
@@ -147,6 +148,7 @@ public class ScriptRequestRouterTests
 		var services = new ServiceCollection();
 		services.AddScriptingStudio(new UiDispatcherStub());
 		services.AddSingleton<TombLib.WPF.Services.Abstract.ILocalizationService, StubLocalization>();
+		services.AddSingleton(WpfTestHost.Themes);
 		services.AddScoped<IScriptIntegrationFactory>(_ => new FakeFactory(integration));
 		await using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 
@@ -256,6 +258,7 @@ public class ScriptRequestRouterTests
 		var services = new ServiceCollection();
 		services.AddScriptingStudio(new UiDispatcherStub());
 		services.AddSingleton<TombLib.WPF.Services.Abstract.ILocalizationService, StubLocalization>();
+		services.AddSingleton(WpfTestHost.Themes);
 		services.AddSingleton<IScriptingStudioRequests>(relay);
 		using ServiceProvider provider = services.BuildServiceProvider();
 

@@ -20,7 +20,7 @@ public class CommandCenterBoxChromeTests
 	[TestMethod]
 	public void TheCommandCenterBox_IsSquare_AndPaintsItsHoverAndPressAsOverlays() => WpfTestHost.Run(() =>
 	{
-		NickelonyThemeBridge.Install();
+		NickelonyThemeBridge.EnsureRegistered(WpfTestHost.Themes);
 
 		try
 		{
@@ -59,7 +59,6 @@ public class CommandCenterBoxChromeTests
 		}
 		finally
 		{
-			NickelonyThemeBridge.Uninstall();
 			ThemeManager.Apply(Theme.Dark);
 		}
 	});

@@ -383,6 +383,7 @@ public class WpfMountTests
 			var services = new ServiceCollection();
 
 			services.AddSingleton<ILocalizationService, StubLocalization>();
+			services.AddSingleton(WpfTestHost.Themes);
 
 			// The whole studio composition for a test of the requests, the hosting slice alone for the others.
 			if (full)
