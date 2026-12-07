@@ -1,5 +1,5 @@
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
-using System;
+using Nickelony.CodeKit.Text;
 using System.Collections.Generic;
 
 namespace TombIDE.ScriptingStudio.StatusBar;
@@ -24,23 +24,13 @@ internal sealed record ArgumentHint(string Label, IReadOnlyList<(int Start, int 
 
 		SignatureInformation signature = information.ActiveSignature;
 		var parameters = new List<(int Start, int Length)>(signature.Parameters.Count);
-		int searchFrom = 0;
 
-		foreach (ParameterInformation parameter in signature.Parameters)
+		for (int index = 0; index < signature.Parameters.Count; index++)
 		{
-			if (parameter.LabelRange is { } range && range.Offset >= 0 && range.Offset + range.Length <= signature.Label.Length)
-			{
-				parameters.Add((range.Offset, range.Length));
-				searchFrom = range.Offset + range.Length;
+			// The library gives the range of the parameter, or finds its text after the one before it; a range that does not fit the label, or none, shows no highlight.
+			TextRange? range = signature.GetParameterLabelRange(index);
 
-				continue;
-			}
-
-			// A parameter without a range is found by its text, after the one before it.
-			int found = parameter.Label.Length == 0 ? -1 : signature.Label.IndexOf(parameter.Label, searchFrom, StringComparison.Ordinal);
-
-			parameters.Add(found < 0 ? (0, 0) : (found, parameter.Label.Length));
-			searchFrom = found < 0 ? searchFrom : found + parameter.Label.Length;
+			parameters.Add(range is { Offset: >= 0 } located && located.EndOffset <= signature.Label.Length ? (located.Offset, located.Length) : (0, 0));
 		}
 
 		return new ArgumentHint(signature.Label, parameters, information.ActiveParameterIndex);

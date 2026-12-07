@@ -168,7 +168,7 @@ public class WorkbenchSettingsStore : ISettingsStore
 
     private void LogRejection(JsonSettingsLoadResult<SettingsDocument> load)
     {
-        if (load.Outcome == JsonSettingsLoadOutcome.Rejected)
+        if (load.Outcome is JsonSettingsLoadOutcome.Rejected or JsonSettingsLoadOutcome.Failed)
             _logger.LogWarning(load.Exception, "The settings file {File} is ignored until it is fixed: {Reason}", FilePath, load.RejectionReason);
     }
 

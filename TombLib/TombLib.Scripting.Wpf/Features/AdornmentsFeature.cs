@@ -83,16 +83,11 @@ internal sealed class AdornmentsFeature : IDisposable
 		_brackets.IsPairColoringEnabled = settings.BracketPairColorization && _hasNestedBrackets;
 		_brackets.IsMatchHighlightEnabled = settings.BracketPairHighlight;
 
+		// The renderer adds itself to the background renderers of the view and removes itself when it is disposed.
 		if (settings.IndentationGuides && _guides is null)
-		{
 			_guides = new IndentationGuideRenderer(_editor.TextArea);
-
-			_editor.TextArea.TextView.BackgroundRenderers.Add(_guides);
-		}
 		else if (!settings.IndentationGuides && _guides is not null)
-		{
 			RemoveGuides();
-		}
 
 		if (settings.CharacterMarks && _marks is null)
 			_marks = new CharacterMarkRenderer(_editor.TextArea) { Comments = _configuration.Comments };
@@ -123,12 +118,7 @@ internal sealed class AdornmentsFeature : IDisposable
 	/// Runs the bracket colorizer after the other transformers of the text view, so its colours win over theirs.
 	/// </summary>
 	public void MoveBracketsToEnd()
-	{
-		var transformers = _editor.TextArea.TextView.LineTransformers;
-
-		if (transformers.Remove(_brackets))
-			transformers.Add(_brackets);
-	}
+		=> _brackets.MoveToEnd();
 
 	/// <inheritdoc/>
 	public void Dispose()
@@ -149,7 +139,6 @@ internal sealed class AdornmentsFeature : IDisposable
 		if (_guides is null)
 			return;
 
-		_editor.TextArea.TextView.BackgroundRenderers.Remove(_guides);
 		_guides.Dispose();
 		_guides = null;
 	}

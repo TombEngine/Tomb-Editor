@@ -201,10 +201,8 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// </remarks>
 	public async ValueTask DisposeAsync()
 	{
-		ValueTask pending = default;
-
-		await _dispatcher.InvokeAsync(() => pending = _source.DisposeAsync()).ConfigureAwait(false);
-		await pending.ConfigureAwait(false);
+		// The source marshals its own disposal to its dispatcher when it is called from another thread, and waits for the analysis in flight.
+		await _source.DisposeAsync().ConfigureAwait(false);
 
 		(_provider as IDisposable)?.Dispose();
 	}

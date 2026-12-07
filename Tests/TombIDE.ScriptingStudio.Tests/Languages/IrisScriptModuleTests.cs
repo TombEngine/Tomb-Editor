@@ -97,7 +97,7 @@ public class IrisScriptModuleTests
 
 		Assert.AreEqual(typed.Length - 2, sub.TextEdit!.Value.InsertRange.Offset);
 		Assert.AreEqual(2, sub.TextEdit.Value.InsertRange.Length);
-		CollectionAssert.Contains(((ICompletionTriggerCharacters)view.Features.Completion).TriggerCharacters.ToList(), "\"");
+		CollectionAssert.Contains(((ICompletionTriggerCharacters)view.Features.Completion).TriggerCharacters.ToList(), '"');
 
 		// Another line is the business of the language provider: the new-line list has commands.
 		const string other = ScriptText + "F";

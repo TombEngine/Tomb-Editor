@@ -39,7 +39,7 @@ public sealed class IrisScriptIncludeCompletionProvider : ICompletionProvider, I
 		=> _inner = inner;
 
 	/// <inheritdoc/>
-	public IReadOnlyList<string> TriggerCharacters { get; } = ["\""];
+	public IReadOnlyList<char> TriggerCharacters { get; } = ['"'];
 
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)

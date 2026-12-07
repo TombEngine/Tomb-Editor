@@ -37,7 +37,7 @@ public sealed class MarkdownView : Decorator
     private static readonly MarkdownRenderOptions s_options = MarkdownRenderOptions.Default with
     {
         AllowContentInteraction = true,
-        OpenLink = OpenInBrowser
+        TryOpenLink = OpenInBrowser
     };
 
     /// <summary>Identifies the <see cref="IsPlainText"/> dependency property.</summary>

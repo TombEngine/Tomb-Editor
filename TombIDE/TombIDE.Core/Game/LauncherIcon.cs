@@ -1,6 +1,5 @@
 using Nickelony.Toolkit.Imaging;
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -109,6 +108,9 @@ public enum LauncherIconFailure
 	/// <summary>The launcher is not a program that can be read.</summary>
 	Unreadable,
 
+	/// <summary>The launcher is a program that can be read, but it cannot take another icon: it has no resource section, or no place for a new one.</summary>
+	CannotTakeIcon,
+
 	/// <summary>The launcher cannot be written: it is running, or read-only.</summary>
 	WriteFailed,
 
@@ -133,37 +135,4 @@ public sealed class LauncherIconException : Exception
 
 	/// <summary>Why the icon was not changed.</summary>
 	public LauncherIconFailure Failure { get; }
-}
-
-/// <summary>
-/// Facts about the file of a program that the icon service needs.
-/// </summary>
-internal static class ProgramFiles
-{
-	/// <summary>
-	/// Tells whether a Windows program carries a signature: the security directory of its header points at a certificate table.
-	/// </summary>
-	/// <param name="program">The content of the program.</param>
-	/// <returns><see langword="true"/> when it is signed.</returns>
-	public static bool IsSigned(ReadOnlySpan<byte> program)
-	{
-		if (program.Length < 0x40)
-			return false;
-
-		int header = BinaryPrimitives.ReadInt32LittleEndian(program[0x3C..]);
-
-		if (header < 0 || header + 24 + 2 > program.Length)
-			return false;
-
-		int optional = header + 24;
-		int directories = optional + (BinaryPrimitives.ReadUInt16LittleEndian(program[optional..]) == 0x20B ? 112 : 96);
-
-		// The fifth entry of the data directory is the certificate table: its offset in the file, and its size.
-		int security = directories + 4 * 8;
-
-		if (security + 8 > program.Length)
-			return false;
-
-		return BinaryPrimitives.ReadInt32LittleEndian(program[security..]) != 0 && BinaryPrimitives.ReadInt32LittleEndian(program[(security + 4)..]) != 0;
-	}
 }

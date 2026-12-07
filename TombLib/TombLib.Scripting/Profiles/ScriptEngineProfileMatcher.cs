@@ -63,7 +63,7 @@ public sealed class ScriptEngineProfileMatcher
 			if (relativePath.Length == 0 || ProjectStateFolder.IsExcludedRelativePath(relativePath))
 				continue;
 
-			if (filters.Include.Matches(relativePath) && !filters.Exclude.ExcludesPath(relativePath))
+			if (filters.Include.Matches(relativePath) && !filters.Exclude.MatchesPathOrAncestor(relativePath))
 				return filters.Binding;
 		}
 
@@ -88,7 +88,7 @@ public sealed class ScriptEngineProfileMatcher
 			if (!LocalPath.TryGetRelativePathWithSlashes(normalizedPath, filters.Root, _comparison, out string relativePath) || relativePath.Length == 0)
 				continue;
 
-			if (!filters.Exclude.ExcludesPath(relativePath))
+			if (!filters.Exclude.MatchesPathOrAncestor(relativePath))
 				return false;
 
 			isBelowARoot = true;

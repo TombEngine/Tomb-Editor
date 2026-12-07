@@ -26,6 +26,7 @@ using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.CodeKit.Text.Editing;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.LocalPaths;
+using TombLib.Scripting.Editing;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Features;
@@ -77,6 +78,46 @@ public class ScriptEditorSessionTests
 		InlineValues = Mock.Of<IInlineValueProvider>(),
 		Folding = Mock.Of<IFoldingRangeProvider>()
 	};
+
+	[TestMethod]
+	public void AFaultOfTheOnTypeFormatter_IsLoggedAsAWarning_NotLost() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		FaultLogger logger = new();
+		Mock<IOnTypeFormattingProvider> provider = new();
+
+		provider.As<IOnTypeFormattingTriggerCharacters>().SetupGet(static characters => characters.TriggerCharacters).Returns([';']);
+		provider.Setup(static formatter => formatter.GetOnTypeFormattingEditsAsync(It.IsAny<OnTypeFormattingRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("The formatter failed."));
+
+		using ScriptEditorView view = fixture.CreateView(
+			new LanguageFeatures { OnTypeFormatting = provider.Object },
+			"text",
+			new ScriptEditorServices { IdentityPolicy = new(), Logger = logger });
+
+		view.Editor.Focus();
+		view.Editor.TextArea.PerformTextInput(";");
+
+		await WpfTest.WaitUntilAsync(() => logger.Warnings > 0, because: "the fault of the formatter reaches the log");
+	});
+
+	private sealed class FaultLogger : Microsoft.Extensions.Logging.ILogger
+	{
+		private int _warnings;
+
+		public int Warnings => Volatile.Read(ref _warnings);
+
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull
+			=> null;
+
+		public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+		public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+		{
+			if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning)
+				_ = Interlocked.Increment(ref _warnings);
+		}
+	}
 
 	// The creation matrix.
 
@@ -577,7 +618,11 @@ public class ScriptEditorSessionTests
 		Assert.AreEqual(8, view.Editor.CaretOffset);
 
 		view.Editor.CaretOffset = 5;
-		Assert.AreEqual(1, (await view.GoToImplementationAsync()).Count);
+
+		ImplementationResult implementation = await view.GoToImplementationAsync();
+
+		Assert.AreEqual(1, implementation.Locations.Count);
+		Assert.IsTrue(implementation.Navigated, "The only implementation is gone to, so the application has no list to show.");
 	});
 
 	[TestMethod]
@@ -589,7 +634,7 @@ public class ScriptEditorSessionTests
 		Assert.IsFalse(await view.GoToDefinitionAsync());
 		Assert.IsFalse(await view.GoToTypeDefinitionAsync());
 		Assert.IsFalse(await view.GoToDeclarationAsync());
-		Assert.AreEqual(0, (await view.GoToImplementationAsync()).Count);
+		Assert.AreEqual(0, (await view.GoToImplementationAsync()).Locations.Count);
 		Assert.AreEqual(0, (await view.FindReferencesAsync()).Count);
 		Assert.IsFalse(await view.ExpandSelectionAsync());
 		Assert.IsFalse(view.ShrinkSelection());
@@ -628,7 +673,7 @@ public class ScriptEditorSessionTests
 		Mock<IRenameProvider> provider = new();
 
 		provider.Setup(static rename => rename.GetRenameEditsAsync(It.IsAny<RenameRequest>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new WorkspaceEdit([]));
+			.ReturnsAsync(RenameResult.Edited(new WorkspaceEdit([])));
 
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { Rename = provider.Object }, "use foo");
@@ -636,9 +681,10 @@ public class ScriptEditorSessionTests
 		view.Editor.CaretOffset = 5;
 
 		await view.PrepareRenameAsync();
-		WorkspaceEdit? edits = await view.GetRenameEditsAsync("bar");
+		RenameResult renamed = await view.GetRenameEditsAsync("bar");
 
-		Assert.IsNotNull(edits);
+		Assert.AreEqual(RenameOutcome.Edited, renamed.Outcome);
+		Assert.IsNotNull(renamed.Edit);
 		provider.Verify(
 			static rename => rename.GetRenameEditsAsync(It.Is<RenameRequest>(request => request.NewName == "bar" && request.SymbolOffset == 5), It.IsAny<CancellationToken>()),
 			Times.Once);
@@ -650,7 +696,7 @@ public class ScriptEditorSessionTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, "use foo");
 
-		Assert.IsNull(await view.GetRenameEditsAsync("bar"));
+		Assert.AreEqual(RenameOutcome.Unsupported, (await view.GetRenameEditsAsync("bar")).Outcome);
 		Assert.AreEqual(RenamePreparationOutcome.Unsupported, (await view.PrepareRenameAsync()).Outcome);
 	});
 
@@ -661,9 +707,7 @@ public class ScriptEditorSessionTests
 		Mock<IFormattingProvider> provider = new();
 
 		provider.Setup(static formatter => formatter.GetFormattingEditsAsync(It.IsAny<FormattingRequest>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new WorkspaceEdit([
-				new TextDocumentEdit(fixture.Uri, [new TextEdit(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)), "x = 1")])
-			]));
+			.ReturnsAsync([new TextEdit(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)), "x = 1")]);
 
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { Formatting = provider.Object }, "x=1  \nb");
 
@@ -678,9 +722,7 @@ public class ScriptEditorSessionTests
 		Mock<IRangeFormattingProvider> provider = new();
 
 		provider.Setup(static formatter => formatter.GetRangeFormattingEditsAsync(It.IsAny<RangeFormattingRequest>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new WorkspaceEdit([
-				new TextDocumentEdit(fixture.Uri, [new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 3)), "b = 2")])
-			]));
+			.ReturnsAsync([new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 3)), "b = 2")]);
 
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { RangeFormatting = provider.Object }, "a = 1\nb=2");
 

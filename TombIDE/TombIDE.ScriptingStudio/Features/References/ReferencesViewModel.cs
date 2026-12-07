@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
 using Nickelony.Toolkit.LocalPaths;
@@ -112,28 +111,53 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	/// </summary>
 	/// <param name="view">The editor.</param>
 	/// <returns>A task that completes when the list shows the answer.</returns>
-	public async Task FindAsync(ScriptEditorView view)
+	public Task FindAsync(ScriptEditorView view)
+		=> ListAsync(WordAt(view), view.FindReferencesAsync, _ => Summarize(), "The references of {Word} could not be read.");
+
+	/// <summary>
+	/// Lists the implementations that a Go to Implementation found but did not go to (several, or one that could not be reached), in the list of the pane.
+	/// </summary>
+	/// <param name="view">The editor whose caret asked.</param>
+	/// <param name="implementations">The implementations, with the document of each (none for the document of the editor).</param>
+	/// <returns>A task that completes when the list shows them.</returns>
+	public Task ShowImplementationsAsync(ScriptEditorView view, IReadOnlyList<DefinitionLocation> implementations)
 	{
-		ArgumentNullException.ThrowIfNull(view);
+		List<ReferenceLocation> places = [];
+
+		foreach (DefinitionLocation implementation in implementations)
+		{
+			if ((implementation.DocumentUri ?? view.DocumentUri) is { } uri)
+				places.Add(new ReferenceLocation(uri, implementation.SelectionRange ?? implementation.TargetRange));
+		}
 
 		string word = WordAt(view);
 
+		return ListAsync(
+			word,
+			() => Task.FromResult<IReadOnlyList<ReferenceLocation>>(places),
+			count => count == 1 ? _localization.Format("~TombIDE.References.ImplementationsOne", word) : _localization.Format("~TombIDE.References.Implementations", count, word),
+			"The implementations of {Word} could not be listed.");
+	}
+
+	// Shows a list of places in the tree, with the line that says what it holds, and asks for the pane.
+	private async Task ListAsync(string word, Func<Task<IReadOnlyList<ReferenceLocation>>> readAsync, Func<int, string> describe, string failureMessage)
+	{
 		try
 		{
-			IReadOnlyList<ReferenceLocation> references = await view.FindReferencesAsync().ConfigureAwait(true);
+			IReadOnlyList<ReferenceLocation> places = await readAsync().ConfigureAwait(true);
 
 			Symbol = word;
-			Tree.SetRoots(await BuildAsync(references).ConfigureAwait(true));
+			Tree.SetRoots(await BuildAsync(places).ConfigureAwait(true));
 
-			IsEmpty = references.Count == 0;
-			Status = references.Count == 0 ? _localization.Format("~TombIDE.References.None", word) : Summarize();
+			IsEmpty = places.Count == 0;
+			Status = places.Count == 0 ? _localization.Format("~TombIDE.References.None", word) : describe(places.Count);
 
 			if (!IsEmpty)
 				_navigator.Use(Tree);
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
-			_logger.LogWarning(exception, "The references of {Word} could not be read.", word);
+			_logger.LogWarning(exception, failureMessage, word);
 
 			Status = _localization.Format("~TombIDE.References.Failed", exception.Message);
 		}
@@ -173,11 +197,14 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		if (answer.Outcome != MessageBoxOutcome.OK || answer.Text is not { Length: > 0 } newName)
 			return;
 
-		WorkspaceEdit? edit = await view.GetRenameEditsAsync(newName).ConfigureAwait(true);
+		RenameResult renamed = await view.GetRenameEditsAsync(newName).ConfigureAwait(true);
 
-		if (edit is null || edit.DocumentEdits.Count == 0)
+		if (renamed.Outcome == RenameOutcome.Canceled)
+			return;
+
+		if (renamed.Outcome != RenameOutcome.Edited || renamed.Edit is not { DocumentEdits.Count: > 0 } edit)
 		{
-			await _messages.ShowAsync(_localization["~TombIDE.References.NoEdits"], _localization["~TombIDE.References.RenameCaption"], MessageBoxButtons.OK, MessageBoxIcon.Information).ConfigureAwait(true);
+			await _messages.ShowAsync(DescribeFailedRename(renamed), _localization["~TombIDE.References.RenameCaption"], MessageBoxButtons.OK, MessageBoxIcon.Information).ConfigureAwait(true);
 
 			return;
 		}
@@ -242,6 +269,18 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		Tree.Activated -= HandleActivated;
 		Tree.Dismissed -= HandleDismissed;
 	}
+
+	// The text for a rename that produced no edit to apply; the message of a rejection is the language server's own, and a server that gave no answer is told apart from a rename that
+	// changes nothing.
+	private string DescribeFailedRename(RenameResult renamed)
+		=> renamed.Outcome switch
+		{
+			RenameOutcome.Rejected when !string.IsNullOrWhiteSpace(renamed.Message) => renamed.Message,
+			RenameOutcome.Unsupported => _localization["~TombIDE.References.NotRenameable"],
+			RenameOutcome.FileOperationsWithheld => _localization["~TombIDE.References.RenameFileOperations"],
+			RenameOutcome.Failed => _localization["~TombIDE.References.RenameUnavailable"],
+			_ => _localization["~TombIDE.References.NoEdits"]
+		};
 
 	// "3 references in 2 files", with the singular where it applies; the symbol is shown beside it.
 	private string Summarize()

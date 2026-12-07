@@ -203,7 +203,7 @@ public sealed class ScriptIndentation
 
 	private IndentationDetection DetectCore(bool defaultInsertSpaces, int defaultSize)
 	{
-		IndentationDetection detection = _codeEditor.DetectIndentation(defaultInsertSpaces, Math.Clamp(defaultSize, 1, MaxSize));
+		IndentationDetection detection = _codeEditor.ApplyDetectedIndentation(defaultInsertSpaces, Math.Clamp(defaultSize, 1, MaxSize));
 
 		Detection = detection;
 		Source = detection.InsertSpacesDetected || detection.SizeDetected ? ScriptIndentationSource.Detected : ScriptIndentationSource.Default;

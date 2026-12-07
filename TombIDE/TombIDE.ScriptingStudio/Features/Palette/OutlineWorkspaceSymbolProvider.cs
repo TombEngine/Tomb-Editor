@@ -92,7 +92,10 @@ internal sealed class OutlineWorkspaceSymbolProvider(ActiveBinding binding, Lang
 		if (_cache.TryGetValue(path, out var cached) && cached.Text == text && (open is not null || cached.Stamp == stamp))
 			return cached.Symbols;
 
-		IReadOnlyList<DocumentSymbol> symbols = await provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, text, string.Empty), cancellationToken).ConfigureAwait(true);
+		// No answer lists nothing and is not cached, so the next search asks again.
+		if (await provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, text), cancellationToken).ConfigureAwait(true) is not { } symbols)
+			return [];
+
 		var flat = new List<WorkspaceSymbol>();
 
 		Flatten(symbols, null, uri, LineStarts(text), flat);

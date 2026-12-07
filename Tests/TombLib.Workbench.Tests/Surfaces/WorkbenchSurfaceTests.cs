@@ -216,8 +216,11 @@ public class WorkbenchSurfaceTests
         public TResult Invoke<TResult>(Func<TResult> callback)
             => callback();
 
-        public Task InvokeAsync(Action callback)
+        public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
         {
+            if (cancellationToken.IsCancellationRequested)
+                return Task.FromCanceled(cancellationToken);
+
             callback();
 
             return Task.CompletedTask;

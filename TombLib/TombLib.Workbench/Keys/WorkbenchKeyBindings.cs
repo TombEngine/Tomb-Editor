@@ -27,9 +27,12 @@ namespace TombLib.Workbench.Keys;
 /// service starts on US QWERTY because it is created before any window exists.
 /// </para>
 /// <para>
-/// A file the store cannot read, or one the service rejects, leaves the default bindings in force and the file untouched:
-/// <see cref="RejectionReason"/> says why (the studio writes the sentence for the user, T3), and a rebinding is refused until the
-/// user fixes the file.
+/// A file the service rejects (one of another schema version, or with two commands on one chord), or one that is not valid JSON, leaves
+/// the default bindings in force and the file untouched: <see cref="RejectionReason"/> says why (the studio writes the sentence for
+/// the user, T3), and a rebinding is refused until the user fixes the file. A file that cannot be opened now (in use, access denied)
+/// leaves the default bindings in force too, but the store is not rejected by the host: <see cref="RejectionReason"/> names the I/O
+/// error and a rebinding is refused only until a load reads the file (<see cref="KeyBindingService.ReloadAsync"/>), which clears
+/// the reason, and then it is saved.
 /// </para>
 /// <para>
 /// One chord belongs to one command, in both tiers: there is a single catalog of the default bindings of the whole application, so
@@ -205,7 +208,7 @@ public sealed partial class WorkbenchKeyBindings
     /// <param name="source">The source, such as the layout reader over the window that routes the key presses.</param>
     /// <returns>The handle that stops the reading and returns the service to US QWERTY.</returns>
     public IDisposable ObserveLayout(IKeyLayoutSource source)
-        => _layout.Observe(source);
+        => _layout.Attach(source);
 
     private static async Task<WorkbenchKeyBindings> CreateCoreAsync(
         CommandHost host,
@@ -220,12 +223,11 @@ public sealed partial class WorkbenchKeyBindings
 
         WorkbenchKeyBinding[] bindings = [.. declarations];
 
-        ThrowForSharedChords(bindings);
-
         HashSet<string> globalCommands = [.. bindings.Where(static binding => binding.Scope is KeyScope.Global).Select(static binding => binding.CommandId)];
         var catalog = new KeyBindingCatalog([.. bindings.Select(static binding => binding.ToDescriptor())]);
 
-        var layout = new DeferredKeyLayoutSource();
+        // The service takes its layout source when it is created, and the window that the source observes is created later.
+        var layout = new DeferredKeyLayoutSource(options.Logger is { } layoutLogger ? exception => LogLayoutHandlerFailed(layoutLogger, exception) : null);
         var formatter = new DesktopKeyDisplayTextFormatter(options.DisplayProfile ?? KeyDisplayProfile.ForCurrentPlatform);
 
         var serviceOptions = new KeyBindingServiceOptions
@@ -247,8 +249,10 @@ public sealed partial class WorkbenchKeyBindings
         return new WorkbenchKeyBindings(catalog, service, formatter, layout, chain, jsonStore, bindings.ToDictionary(static binding => binding.CommandId, static binding => binding.Scope, StringComparer.Ordinal));
     }
 
-    // A file the store cannot read or the service rejects, such as one of another schema version or with two commands on one chord,
-    // leaves the catalog defaults in force. The store then refuses every save, so the file stays as the user wrote it.
+    // A file the service rejects, such as one of another schema version or with two commands on one chord, or that is not valid JSON, leaves
+    // the catalog defaults in force. The store is rejected then and refuses every save, so the file stays as the user wrote it. A file that
+    // cannot be opened now is no refused document: the defaults apply over an empty document, the store is not rejected, and it refuses
+    // the saves only until a load reads the file (the I/O error of a transient lock does not outlive it).
     private static async Task<KeyBindingService> CreateServiceAsync(
         KeyBindingCatalog catalog,
         IKeyBindingOverrideStore store,
@@ -261,7 +265,7 @@ public sealed partial class WorkbenchKeyBindings
         {
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (jsonStore is not null && exception is InvalidDataException or NotSupportedException or InvalidOperationException or ArgumentException)
+        catch (InvalidDataException exception) when (jsonStore is not null)
         {
             if (logger is not null)
                 LogOverridesRejected(logger, exception);
@@ -270,73 +274,21 @@ public sealed partial class WorkbenchKeyBindings
 
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
         }
-    }
-
-    // The library rejects a chord that two commands claim too, but its message names no command, and with a dozen slices that is the
-    // first thing to ask. The check here covers the same spelling; a claim that only the layout pairing finds is left to the library.
-    private static void ThrowForSharedChords(WorkbenchKeyBinding[] bindings)
-    {
-        var owners = new Dictionary<KeyChord, string>();
-
-        foreach (WorkbenchKeyBinding binding in bindings)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            foreach (KeyChord chord in binding.DefaultBindings)
-            {
-                if (!owners.TryAdd(chord, binding.CommandId) && owners[chord] != binding.CommandId)
-                    throw new ArgumentException($"The commands '{owners[chord]}' and '{binding.CommandId}' both claim the chord {chord}. One chord belongs to one command.", nameof(bindings));
-            }
+            if (logger is not null)
+                LogOverridesUnreadable(logger, exception);
+
+            return KeyBindingService.Create(catalog, store, new KeyBindingOverrides(), serviceOptions, logger);
         }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The key bindings file was rejected, so the default key bindings apply.")]
     private static partial void LogOverridesRejected(ILogger logger, Exception exception);
 
-    // The service takes its layout source when it is created, and the window that the source observes is created later.
-    private sealed class DeferredKeyLayoutSource : IKeyLayoutSource
-    {
-        private volatile IKeyLayoutSource? _source;
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The key bindings file cannot be read now, so the default key bindings apply until it can be.")]
+    private static partial void LogOverridesUnreadable(ILogger logger, Exception exception);
 
-        public event EventHandler? Changed;
-
-        public KeyLayout Current => _source?.Current ?? KeyLayout.UsQwerty;
-
-        internal IDisposable Observe(IKeyLayoutSource source)
-        {
-            void Forward(object? sender, EventArgs e)
-                => Changed?.Invoke(this, EventArgs.Empty);
-
-            source.Changed += Forward;
-            _source = source;
-
-            // The text that the service built so far names the keys of US QWERTY.
-            Changed?.Invoke(this, EventArgs.Empty);
-
-            return new Observation(this, source, Forward);
-        }
-
-        private void Stop(IKeyLayoutSource source, EventHandler forward)
-        {
-            source.Changed -= forward;
-
-            if (ReferenceEquals(_source, source))
-            {
-                _source = null;
-                Changed?.Invoke(this, EventArgs.Empty);
-            }
-        }
-
-        private sealed class Observation(DeferredKeyLayoutSource owner, IKeyLayoutSource source, EventHandler forward) : IDisposable
-        {
-            private bool _isDisposed;
-
-            public void Dispose()
-            {
-                if (_isDisposed)
-                    return;
-
-                _isDisposed = true;
-                owner.Stop(source, forward);
-            }
-        }
-    }
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A handler of the keyboard layout change failed.")]
+    private static partial void LogLayoutHandlerFailed(ILogger logger, Exception exception);
 }

@@ -1,7 +1,6 @@
 using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.Text;
-using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,17 +23,17 @@ public sealed class StringFileNodesProvider : IDocumentSymbolProvider
 		=> _lineService = lineService;
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return Task.FromResult(GetDocumentSymbols(request));
+		return Task.FromResult<IReadOnlyList<DocumentSymbol>?>(GetDocumentSymbols(request));
 	}
 
 	/// <summary>
 	/// Gets the section-header symbols for the supplied request.
 	/// </summary>
 	/// <param name="request">The document-symbol request.</param>
-	/// <returns>The section-header symbols that match the filter.</returns>
+	/// <returns>The section-header symbols.</returns>
 	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentSymbolRequest request)
 	{
 		var nodes = new List<string>();
@@ -48,7 +47,7 @@ public sealed class StringFileNodesProvider : IDocumentSymbolProvider
 			{
 				string? headerText = _lineService.GetSectionHeaderText(lineText);
 
-				if (headerText is not null && headerText.Contains(request.FilterText, StringComparison.OrdinalIgnoreCase))
+				if (headerText is not null)
 					nodes.Add(headerText);
 			}
 		}

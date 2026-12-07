@@ -21,7 +21,7 @@
 
   <PropertyGroup>
     <Version>2.1</Version>
-    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.82.1</NickelonyVersion>
+    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.83.3</NickelonyVersion>
     <!-- The libraries that decode pictures: Pfim reads the TGA files of Tomb Editor (TombLib) and of TombIDE.Core, and SkiaSharp decodes BMP, JPEG and WEBP in TombIDE.Core. One version each, so that
          the two cannot drift apart in the shared output folder. -->
     <PfimVersion Condition="'$(PfimVersion)' == ''">0.10.3</PfimVersion>

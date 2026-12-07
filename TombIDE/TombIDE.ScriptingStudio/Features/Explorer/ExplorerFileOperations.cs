@@ -279,17 +279,28 @@ internal sealed class ExplorerFileOperations
 
 		if (!Directory.Exists(destination))
 		{
-			_ = _bookmarks.TryRename(DocumentUri.FromLocalPath(source), DocumentUri.FromLocalPath(destination));
+			if (!_bookmarks.TryRename(DocumentUri.FromLocalPath(source), DocumentUri.FromLocalPath(destination)))
+				_logger.LogWarning("The bookmarks of {Source} did not follow the file to {Destination} and stay behind.", source, destination);
 
 			return Task.CompletedTask;
 		}
+
+		// The store moves the entries below a folder in one update; a store that has no folder form says false, and the files are moved one by one.
+		if (_bookmarks.TryRenameFolder(DocumentUri.FromLocalPath(source), DocumentUri.FromLocalPath(destination)))
+			return Task.CompletedTask;
+
+		int stayed = 0;
 
 		foreach (string file in Directory.EnumerateFiles(destination, "*", SearchOption.AllDirectories))
 		{
 			string old = Path.Combine(source, Path.GetRelativePath(destination, file));
 
-			_ = _bookmarks.TryRename(DocumentUri.FromLocalPath(old), DocumentUri.FromLocalPath(file));
+			if (!_bookmarks.TryRename(DocumentUri.FromLocalPath(old), DocumentUri.FromLocalPath(file)))
+				stayed++;
 		}
+
+		if (stayed > 0)
+			_logger.LogWarning("The bookmarks of {Count} file(s) of {Source} did not follow the folder to {Destination} and stay behind.", stayed, source, destination);
 
 		return Task.CompletedTask;
 	}
@@ -303,8 +314,16 @@ internal sealed class ExplorerFileOperations
 
 		if (_removing.TryRemove(path, out string[]? files))
 		{
-			foreach (string file in files)
-				_ = _bookmarks.TrySave(DocumentUri.FromLocalPath(file), []);
+			// A folder goes in one update of the store; the files that were listed before the delete are the fallback of a store that has no folder form.
+			bool isFile = files is [var only] && string.Equals(only, path, StringComparison.OrdinalIgnoreCase);
+
+			if (!isFile && _bookmarks.TryRemoveFolder(DocumentUri.FromLocalPath(path)))
+				return;
+
+			int stayed = files.Count(file => !_bookmarks.TrySave(DocumentUri.FromLocalPath(file), []));
+
+			if (stayed > 0)
+				_logger.LogWarning("The bookmarks of {Count} deleted file(s) below {Path} could not be cleared and stay in the project state.", stayed, path);
 		}
 	}
 

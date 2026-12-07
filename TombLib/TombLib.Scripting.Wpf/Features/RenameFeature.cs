@@ -1,5 +1,4 @@
 using ICSharpCode.AvalonEdit;
-using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
 using Nickelony.Toolkit.LocalPaths;
 using System.Threading.Tasks;
@@ -23,7 +22,7 @@ internal sealed class RenameFeature(TextEditor editor, DocumentUri documentUri, 
 	/// Asks for the edits that rename the name at the caret.
 	/// </summary>
 	/// <param name="newName">The new name.</param>
-	/// <returns>The edits, or <see langword="null"/> when the provider has none.</returns>
-	public Task<WorkspaceEdit?> GetEditsAsync(string newName)
+	/// <returns>How the request ended, with the edits when the provider has them.</returns>
+	public Task<RenameResult> GetEditsAsync(string newName)
 		=> provider.GetRenameEditsAsync(new RenameRequest(documentUri, editor.Text, editor.CaretOffset, newName));
 }

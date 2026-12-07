@@ -60,6 +60,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	private bool _isMainWindowFocused = true;
 	private int _restoredDraftQuestionsOpen;
 	private volatile bool _isStopped;
+	private volatile bool _hasReportedFailure;
 	private bool _isDisposed;
 
 	/// <summary>
@@ -97,10 +98,14 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 			documents.Coordinator,
 			dispatcher,
 			DecideConflictAsync,
-			ReportFailureAsync,
-			ReportReloadedAsync);
+			new DocumentViewReloadReportHooks
+			{
+				ReportReloadFailureAsync = ReportFailureAsync,
+				ReportReloadedAsync = ReportReloadedAsync,
+				ReportResolutionAsync = ReportResolutionAsync
+			});
 
-		_reloads = new FileReloadCoordinator<DocumentConflictResolutionMode?>(documents.Store, ObserveResolutions(hooks));
+		_reloads = new FileReloadCoordinator<DocumentConflictResolutionMode?>(documents.Store, hooks);
 
 		scope.MainWindowFocusChanged += HandleMainWindowFocusChanged;
 	}
@@ -134,12 +139,14 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	{
 		string folder = _source.ScriptFolder;
 
-		if (string.IsNullOrWhiteSpace(folder) || !System.IO.Directory.Exists(folder))
+		if (string.IsNullOrWhiteSpace(folder))
 		{
-			_logger.LogWarning("The script folder {Folder} does not exist, so changes of its files on disk are not followed.", folder);
+			_logger.LogWarning("The project has no script folder, so changes of its files on disk are not followed.");
 
 			return;
 		}
+
+		// A folder that is missing, at the start or later, is reported once by the supervisor (RootUnavailable), so no check of the folder is made here.
 
 		_supervisor = new FileWatchSupervisor(
 			new FileWatchSupervisorRequest(
@@ -148,14 +155,18 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 				WatchSpecifications: s_everything,
 				FileWatcherFactory: null,
 				FileSnapshotTrackerFactory: null,
-				RootRetryInterval: null,
+				RootRetryInterval: _options.WatchRootRetry,
 				TimeProvider: null,
 				WatcherOptions: new FileWatcherOptions { DispatchDebounceDelay = _options.WatchDebounce, MaxLockedFileWait = TimeSpan.FromSeconds(2) }),
 			new FileWatchSupervisorHooks
 			{
 				IsEnabled = () => true,
 				IsDisposed = () => _isStopped,
-				ReportFailure = failure => _logger.LogWarning("The script folder {Folder} is not watched ({Code}), so changes of its files on disk are not followed.", failure.RootFolderPath, failure.Code),
+				ReportFailure = failure =>
+				{
+					_hasReportedFailure = true;
+					_logger.LogWarning("The script folder {Folder} is not watched ({Code}), so changes of its files on disk are not followed.", failure.RootFolderPath, failure.Code);
+				},
 				DispatchAsync = DispatchAsync,
 				ObserveBackgroundTask = (task, description) => _ = TaskFaultObserver.ObserveAsync(task, exception => _logger.LogWarning(exception, "The file watcher task {Description} failed.", description))
 			},
@@ -166,7 +177,8 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 
 		await _supervisor.EnsureWatcherStartedAsync(starting.Token).ConfigureAwait(true);
 
-		if (!_supervisor.IsWatcherActive)
+		// A watcher that did not start and was reported by the supervisor is told once; one that failed without a report is told here.
+		if (!_supervisor.IsWatcherActive && !_hasReportedFailure)
 			_logger.LogWarning("The script folder {Folder} could not be watched, so changes of its files on disk are not followed.", folder);
 	}
 
@@ -310,44 +322,23 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		}
 	}
 
-	// The hooks reload and resolve through the coordinator; this adds what the studio does when the user's choice lands.
-	private FileReloadHooks<DocumentConflictResolutionMode?> ObserveResolutions(FileReloadHooks<DocumentConflictResolutionMode?> hooks)
+	// What the studio does when the user's choice lands, on the UI thread: reload dropped the unsaved text (its draft must not come back), keep wrote the file.
+	private Task ReportResolutionAsync(DocumentConflictResolutionResult resolved, CancellationToken cancellationToken)
 	{
-		Func<DocumentReloadResult, DocumentConflictResolutionMode?, CancellationToken, Task<DocumentConflictResolutionResult?>>? resolve = hooks.ResolveConflictAsync;
+		DocumentUri documentUri = resolved.RequestedIdentity.DocumentUri;
 
-		return new FileReloadHooks<DocumentConflictResolutionMode?>
+		switch (resolved.Outcome)
 		{
-			ReloadDocumentAsync = hooks.ReloadDocumentAsync,
-			DecideConflictAsync = hooks.DecideConflictAsync,
+			case DocumentConflictResolutionOutcome.ResolvedWithDisk:
+				_documents.NotifyTextDropped(documentUri);
+				break;
 
-			ResolveConflictAsync = resolve is null
-				? null
-				: async (conflict, mode, cancellationToken) =>
-				{
-					DocumentConflictResolutionResult? resolved = await resolve(conflict, mode, cancellationToken).ConfigureAwait(false);
+			case DocumentConflictResolutionOutcome.ResolvedWithLogical:
+				_documents.NotifySaved(documentUri, DocumentSaveOrigin.User);
+				break;
+		}
 
-					if (resolved is not null)
-					{
-						// The user's answer, applied on the UI thread: reload dropped the unsaved text (its draft must not come back), keep wrote the file.
-						DocumentUri documentUri = conflict.RequestedIdentity.DocumentUri;
-
-						switch (resolved.Outcome)
-						{
-							case DocumentConflictResolutionOutcome.ResolvedWithDisk:
-								_dispatcher.Post(() => _documents.NotifyTextDropped(documentUri));
-								break;
-
-							case DocumentConflictResolutionOutcome.ResolvedWithLogical:
-								_dispatcher.Post(() => _documents.NotifySaved(documentUri, DocumentSaveOrigin.User));
-								break;
-						}
-					}
-
-					return resolved;
-				},
-
-			ReportReloadFailureAsync = hooks.ReportReloadFailureAsync
-		};
+		return Task.CompletedTask;
 	}
 
 	private async Task<DocumentConflictResolutionMode?> DecideConflictAsync(DocumentReloadResult conflict, CancellationToken cancellationToken)

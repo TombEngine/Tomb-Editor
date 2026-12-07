@@ -152,7 +152,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		ReleaseDecorator();
 
 		// The window is the host's to make the owner of the dialogs of the process (the studios of several projects share it), so only the handle is recorded here.
-		_projectScope.SetOwner(ownerWindow.GetNativeWindow().Handle, registerAsDialogOwner: false);
+		_projectScope.SetOwner(ownerWindow.EnsureNativeWindow().Handle, registerAsDialogOwner: false);
 
 		_decorator = hostContainer;
 

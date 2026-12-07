@@ -26,14 +26,14 @@ public sealed class TrxDocumentSymbolProvider : IDocumentSymbolProvider
 	private static readonly Regex s_levelComment = new(@"^\s*//\s*(?:Level\s+)?\d+\s*[:.]\s*(?<name>.+?)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
 		string text = request.DocumentText;
 
 		if (!TrxLevelsLocator.TryFind(text, out TrxLevelsInfo info, out _))
-			return Task.FromResult<IReadOnlyList<DocumentSymbol>>([]);
+			return Task.FromResult<IReadOnlyList<DocumentSymbol>?>([]);
 
 		var symbols = new List<DocumentSymbol>(info.Elements.Count);
 
@@ -48,7 +48,7 @@ public sealed class TrxDocumentSymbolProvider : IDocumentSymbolProvider
 			symbols.Add(new DocumentSymbol(name, DocumentSymbolKind.Module, TextRange.FromBounds(start, element.End), selection));
 		}
 
-		return Task.FromResult(DocumentSymbolFilter.FilterByName(symbols, request.FilterText));
+		return Task.FromResult<IReadOnlyList<DocumentSymbol>?>(symbols);
 	}
 
 	// The name and the place of the text that names the level: the value of its title, the comment above it, the value of its path, or the brace.

@@ -231,8 +231,8 @@ public class DialogView : UserControl, IModalContent
         // The window of the dialog service learns its size only once it is on screen, after the start location was applied with another size, so it is centered again now.
         _ = host.WindowStartupLocation switch
         {
-            WindowStartupLocation.CenterOwner => host.CenterOverOwner(),
-            WindowStartupLocation.CenterScreen => host.CenterOnCursorScreen(),
+            WindowStartupLocation.CenterOwner => host.TryCenterOverOwner(),
+            WindowStartupLocation.CenterScreen => host.TryCenterOnCursorScreen(),
             _ => false
         };
     }

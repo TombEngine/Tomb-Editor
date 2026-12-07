@@ -9,7 +9,9 @@ using System.Windows;
 using System.Windows.Input;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.References;
 using TombIDE.ScriptingStudio.Hosting;
+using TombLib.Scripting.Editing;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
@@ -37,7 +39,7 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// <see cref="CoreKeyBindings"/>. The Edit menu holds these commands before the navigation commands of the history, because this slice registers first.
 /// </para>
 /// </remarks>
-internal sealed class EditCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, IEnumerable<IDefinitionFallback> fallbacks, EditorAvailability availability) : IStudioStartupStep, IDisposable
+internal sealed class EditCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, IEnumerable<IDefinitionFallback> fallbacks, EditorAvailability availability, ReferencesViewModel references) : IStudioStartupStep, IDisposable
 {
 	private const string EditMenu = "Edit";
 	private const string DocumentMenu = "Document";
@@ -184,7 +186,7 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.WithAvailability(() => FeatureReason(static features => features.TypeDefinitions is not null));
 
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.EditGoToImplementation, CommandKind.Action, (_, _) => RunAsync(static view => view.GoToImplementationAsync()))
+			.CreateWithoutResult(StudioCommandIds.EditGoToImplementation, CommandKind.Action, (_, _) => RunAsync(GoToImplementationAsync))
 			.WithMenuPlacement(EditMenu)
 			.WithAvailability(() => FeatureReason(static features => features.Implementations is not null));
 
@@ -328,6 +330,15 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 
 	private string? GoToDefinitionReason()
 		=> NoEditorReason() ?? (documents.ActiveView is { } view && (view.Features?.Definitions is not null || fallbacks.Any(fallback => fallback.CanServe(view))) ? null : localization["~TombIDE.Edit.NoLanguageFeature"]);
+
+	// One implementation is gone to; several (or one that could not be reached) are listed in the pane of the references, which the user picks from.
+	private async Task GoToImplementationAsync(ScriptEditorView view)
+	{
+		ImplementationResult result = await view.GoToImplementationAsync().ConfigureAwait(true);
+
+		if (!result.Navigated && result.Locations.Count > 0)
+			await references.ShowImplementationsAsync(view, result.Locations).ConfigureAwait(true);
+	}
 
 	private async Task RunAsync(Func<ScriptEditorView, Task> action)
 	{

@@ -662,8 +662,11 @@ public class SplashSectionTests
 		public T Invoke<T>(Func<T> callback)
 			=> callback();
 
-		public Task InvokeAsync(Action callback)
+		public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
 		{
+			if (cancellationToken.IsCancellationRequested)
+				return Task.FromCanceled(cancellationToken);
+
 			callback();
 
 			return Task.CompletedTask;

@@ -40,19 +40,16 @@ internal sealed class ProblemsStringTableDiagnostics : IStringTableDiagnostics, 
 {
 	private readonly ProblemsService _problems;
 	private readonly DocumentUri _document;
-	private readonly IEqualityComparer<DocumentUri> _identity;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ProblemsStringTableDiagnostics"/> class.
 	/// </summary>
 	/// <param name="problems">The problems service.</param>
 	/// <param name="document">The document.</param>
-	/// <param name="identity">How two document URIs are told to be the same file.</param>
-	public ProblemsStringTableDiagnostics(ProblemsService problems, DocumentUri document, IEqualityComparer<DocumentUri> identity)
+	public ProblemsStringTableDiagnostics(ProblemsService problems, DocumentUri document)
 	{
 		_problems = problems;
 		_document = document;
-		_identity = identity;
 
 		_problems.Tracker.Changed += HandleChanged;
 	}
@@ -62,25 +59,12 @@ internal sealed class ProblemsStringTableDiagnostics : IStringTableDiagnostics, 
 
 	/// <inheritdoc/>
 	public IReadOnlyList<StringTableDiagnostic> Read()
-		=> [.. Flatten(_problems.Tracker.Groups)
-			.Where(entry => _identity.Equals(entry.DocumentUri, _document))
+		=> [.. _problems.Tracker.GetEntries(_document)
 			.Select(static entry => new StringTableDiagnostic(entry.Range.Start.Line, entry.Severity, entry.Message))];
 
 	/// <inheritdoc/>
 	public void Dispose()
 		=> _problems.Tracker.Changed -= HandleChanged;
-
-	private static IEnumerable<ProblemEntry> Flatten(IEnumerable<ProblemGroup> groups)
-	{
-		foreach (ProblemGroup group in groups)
-		{
-			foreach (ProblemEntry entry in group.Entries)
-				yield return entry;
-
-			foreach (ProblemEntry entry in Flatten(group.Children))
-				yield return entry;
-		}
-	}
 
 	private void HandleChanged(object? sender, EventArgs e)
 		=> Changed?.Invoke(this, EventArgs.Empty);

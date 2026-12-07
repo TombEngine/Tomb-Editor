@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Editor;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
@@ -6,6 +7,7 @@ using Nickelony.CodeKit.LanguageFeatures.Controllers.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.WorkspaceSymbols;
 using Nickelony.CodeKit.LanguageFeatures.WorkspaceSymbols;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.QuickPick.Files;
@@ -57,7 +59,7 @@ internal sealed class StudioPaletteModes(
 	private readonly List<IDisposable> _handles = [];
 	private readonly List<OutlineWorkspaceSymbolProvider> _outlineProviders = [];
 
-	private LazyFileQuickPickProvider? _files;
+	private FileQuickPickProvider? _files;
 
 	/// <summary>
 	/// Gets the provider of the files mode, or <see langword="null"/> before the studio starts.
@@ -70,8 +72,8 @@ internal sealed class StudioPaletteModes(
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
-		// The provider walks the script folder and watches it, which a project that never opens the palette should not pay for: it is made on the first use.
-		_files = new LazyFileQuickPickProvider(() => new FileQuickPickProvider(
+		// The provider walks the script folder and watches it only when the mode is first queried, so a project that never opens the palette pays nothing for it.
+		_files = new FileQuickPickProvider(
 			[explorer.RootPath],
 			LocalPathComparisonPolicy.CaseInsensitive,
 			OpenFileAsync,
@@ -84,7 +86,7 @@ internal sealed class StudioPaletteModes(
 				EmptyText = localization["~TombIDE.Palette.Files.Empty"]
 			},
 			logger,
-			ReportFault));
+			ReportFault);
 
 		Add(PaletteModes.Files, _files);
 		Add(PaletteModes.DocumentSymbols, new DocumentSymbolQuickPickProvider(GetSymbolDocument, strings.Fill(new DocumentSymbolQuickPickOptions { GroupByKind = false }), ReportFault));
@@ -161,14 +163,38 @@ internal sealed class StudioPaletteModes(
 			_ = navigation.GoToAsync(NavigationTarget.ForFile(path));
 	}
 
-	internal Task OpenFileAsync(FileOpenRequest request, CancellationToken cancellationToken)
+	internal async Task OpenFileAsync(FileOpenRequest request, CancellationToken cancellationToken)
 	{
-		// A line and a column typed after the name are one-based; the target is zero-based.
-		NavigationTarget target = request.LineNumber is { } line
-			? NavigationTarget.ForPosition(request.FilePath, Math.Max(0, line - 1), Math.Max(0, (request.ColumnNumber ?? 1) - 1))
+		// A file that is not there is the navigation's to refuse; opening it here would make a new empty document.
+		if (request.Position is not { } position || !File.Exists(request.FilePath))
+		{
+			_ = await navigation.GoToAsync(NavigationTarget.ForFile(request.FilePath), cancellationToken: cancellationToken).ConfigureAwait(true);
+
+			return;
+		}
+
+		// The file opens first, behind the active tab so the history still records the place that the user leaves, and the line is resolved against the text that the
+		// document shows: a negative line counts from the end of that text, and no second reading of the file on the thread of the palette is needed.
+		EditorTab? tab = await documents.OpenAsync(request.FilePath, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
+
+		// A file that could not be opened was logged by the open, and the navigation would only try it again.
+		if (tab is null)
+			return;
+
+		// The line count of the text on show; an editor with no text view (the string table) counts the text of the document in the store, which counts lines the same way.
+		int lineCount = DocumentSession.GetView(tab) is { } view
+			? view.Editor.Document.LineCount
+			: documents.Store.TryGetSnapshot(tab.DocumentUri, out DocumentSnapshot? snapshot) ? snapshot.Text.LineCount : 0;
+
+		// A line and a column typed after the name are one-based; the target is zero-based, and the navigation clamps both to the text. Without any line count a negative line
+		// has nothing to count from the end of, so the file opens as it is.
+		int? line = lineCount > 0 ? position.ResolveLine(lineCount) : position.LineNumber >= 0 ? position.ResolveLine(int.MaxValue) : null;
+
+		NavigationTarget target = line is { } resolved
+			? NavigationTarget.ForPosition(request.FilePath, resolved - 1, Math.Max(0, (position.ColumnNumber ?? 1) - 1))
 			: NavigationTarget.ForFile(request.FilePath);
 
-		return navigation.GoToAsync(target, cancellationToken: cancellationToken);
+		_ = await navigation.GoToAsync(target, cancellationToken: cancellationToken).ConfigureAwait(true);
 	}
 
 	private Task OpenSymbolAsync(WorkspaceSymbol symbol, CancellationToken cancellationToken)

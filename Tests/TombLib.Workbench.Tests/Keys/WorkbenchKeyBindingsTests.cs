@@ -274,6 +274,46 @@ public class WorkbenchKeyBindingsTests
         }
     }
 
+    [TestMethod]
+    public async Task CreateAsync_StartsFromTheDefaultsWithoutAHostRejectionWhenTheFileCannotBeOpenedNow_AndARebindingSavesOnceItIsFree()
+    {
+        string folder = CreateTemporaryFolder();
+        string path = Path.Combine(folder, "keybindings.json");
+
+        try
+        {
+            // An earlier session saved a rebinding.
+            var earlier = new KeyTestKit();
+            WorkbenchKeyBindings saved = await earlier.CreateAsync(path: path);
+
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, await saved.Service.ApplyAsync("build.run", [new KeyChord(KeyTestKit.F10)]));
+
+            var kit = new KeyTestKit();
+            WorkbenchKeyBindings keys;
+
+            // Another process holds the file while the shortcuts start: nothing is wrong with the file, so the host does not reject the store for the session.
+            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                keys = await kit.CreateAsync(path: path);
+
+                Assert.IsNotNull(keys.RejectionReason, "The store names the error that kept it from reading the file, until a load reads it.");
+                Assert.AreEqual("F5", keys.GetDisplayText("build.run"), "The default shortcuts apply for the moment.");
+                Assert.AreNotEqual(KeyBindingOutcome.Succeeded, await keys.Service.ApplyAsync("build.run", [new KeyChord(KeyTestKit.F10)]), "A rebinding is refused until the file can be read.");
+            }
+
+            // The file is free: a reload reads it, and a rebinding is saved again.
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.Service.ReloadAsync());
+            Assert.IsNull(keys.RejectionReason, "The load that read the file cleared the reason.");
+            Assert.AreEqual("F10", keys.GetDisplayText("build.run"), "The file of the earlier session applies.");
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.Service.ApplyAsync("tab.back", [new KeyChord(KeyTestKit.F5)]));
+            StringAssert.Contains(File.ReadAllText(path), "tab.back", StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     private static string CreateTemporaryFolder()
     {
         string folder = Path.Combine(Path.GetTempPath(), "workbench-keys-" + Guid.NewGuid().ToString("N"));

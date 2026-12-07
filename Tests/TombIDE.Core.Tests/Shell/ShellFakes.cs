@@ -35,8 +35,11 @@ internal sealed class ImmediateDispatcher : IUiDispatcher
 	public T Invoke<T>(Func<T> callback)
 		=> callback();
 
-	public Task InvokeAsync(Action callback)
+	public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
 	{
+		if (cancellationToken.IsCancellationRequested)
+			return Task.FromCanceled(cancellationToken);
+
 		callback();
 
 		return Task.CompletedTask;
@@ -494,8 +497,8 @@ internal sealed class SwitchableDispatcher : IUiDispatcher
 	public T Invoke<T>(Func<T> callback)
 		=> Inner.Invoke(callback);
 
-	public Task InvokeAsync(Action callback)
-		=> Inner.InvokeAsync(callback);
+	public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
+		=> Inner.InvokeAsync(callback, cancellationToken);
 
 	public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
 		=> Inner.Post(callback, priority);

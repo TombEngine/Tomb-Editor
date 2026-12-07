@@ -29,6 +29,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="TombLib.Workbench.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib.WPF\TombLib.WPF.csproj" />

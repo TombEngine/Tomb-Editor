@@ -116,13 +116,11 @@ public class ScriptEditorUndoTests
 		Mock<IFormattingProvider> provider = new();
 
 		provider.Setup(static formatter => formatter.GetFormattingEditsAsync(It.IsAny<FormattingRequest>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(new WorkspaceEdit([
-				new TextDocumentEdit(fixture.Uri, [
-					new TextEdit(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)), "x = 1"),
-					new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 5)), "y = 2"),
-					new TextEdit(new TextPositionRange(new TextPosition(2, 0), new TextPosition(2, 5)), "z = 3")
-				])
-			]));
+			.ReturnsAsync([
+				new TextEdit(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)), "x = 1"),
+				new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 5)), "y = 2"),
+				new TextEdit(new TextPositionRange(new TextPosition(2, 0), new TextPosition(2, 5)), "z = 3")
+			]);
 
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { Formatting = provider.Object }, "x=1  \ny=2  \nz=3  ");
 

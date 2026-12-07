@@ -143,7 +143,7 @@ internal sealed class ProjectStateService : IAsyncDisposable
 		if (result.Outcome == WorkspaceStateReadOutcome.Read)
 			return result.Value;
 
-		if (result.Outcome == WorkspaceStateReadOutcome.Failed && Interlocked.Exchange(ref _readFailureLogged, 1) == 0)
+		if (result.Outcome is WorkspaceStateReadOutcome.Failed or WorkspaceStateReadOutcome.Undecodable && Interlocked.Exchange(ref _readFailureLogged, 1) == 0)
 			_logger.LogWarning(result.Exception, "The state file {File} in {Folder} cannot be read; it is ignored and the next write replaces it.", fileName, StateFolderPath);
 
 		return null;
@@ -170,7 +170,7 @@ internal sealed class ProjectStateService : IAsyncDisposable
 			case WorkspaceStateReadOutcome.Missing:
 				return new ProjectStateRead<T>(ProjectStateReadOutcome.Missing, null);
 
-			case WorkspaceStateReadOutcome.Failed when result.Exception is JsonException:
+			case WorkspaceStateReadOutcome.Undecodable:
 				_logger.LogWarning(result.Exception, "The state file {File} in {Folder} is damaged or of another form; it is ignored and the next write replaces it.", fileName, StateFolderPath);
 
 				return new ProjectStateRead<T>(ProjectStateReadOutcome.Damaged, null);

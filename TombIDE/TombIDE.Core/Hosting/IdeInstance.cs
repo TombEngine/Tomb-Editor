@@ -41,9 +41,35 @@ public static class IdeInstance
 	/// Makes what a later start hands over: the files of its command line as full paths. The running IDE needs no switch, and a relative path would be relative to the folder of the running IDE.
 	/// </summary>
 	/// <param name="args">The arguments of this process.</param>
-	/// <returns>The full paths, in the order of the command line; empty when the command line names no file (the later start only wants the window in front).</returns>
+	/// <returns>
+	/// The full paths, in the order of the command line, within the bounds of one hand-over (<see cref="SingleInstanceGate.MaxArguments"/> files, each of at most <see cref="SingleInstanceGate.MaxArgumentBytes"/> bytes in UTF-8; a file
+	/// beyond them stays behind and is logged); empty when the command line names no file (the later start only wants the window in front).
+	/// </returns>
 	public static IReadOnlyList<string> HandOverArguments(IReadOnlyList<string> args)
-		=> [.. CommandLineOptions.Parse(args).Files.Select(ToFullPath)];
+	{
+		List<string> handOver = [];
+
+		foreach (string path in CommandLineOptions.Parse(args).Files.Select(ToFullPath))
+		{
+			if (Encoding.UTF8.GetByteCount(path) > SingleInstanceGate.MaxArgumentBytes)
+			{
+				s_logger.Warn("The file {0} is not handed over to the running IDE: its path is longer than {1} bytes.", path, SingleInstanceGate.MaxArgumentBytes);
+
+				continue;
+			}
+
+			if (handOver.Count == SingleInstanceGate.MaxArguments)
+			{
+				s_logger.Warn("Only the first {0} files of the command line are handed over to the running IDE.", SingleInstanceGate.MaxArguments);
+
+				break;
+			}
+
+			handOver.Add(path);
+		}
+
+		return handOver;
+	}
 
 	/// <summary>
 	/// Becomes the instance that owns the name, or hands the command line to the one that owns it.
@@ -60,8 +86,20 @@ public static class IdeInstance
 
 		for (int attempt = 1; attempt <= Attempts; attempt++)
 		{
-			if (TryOwn(name, commands, out gate, out bool unguarded))
-				return unguarded ? InstanceStart.Unguarded : InstanceStart.Owner;
+			SingleInstanceAcquireResult result = SingleInstanceGate.Acquire(name, new SingleInstanceGateOptions { HandleArguments = commands.Post, ReportFault = ReportFault });
+
+			gate = result.Gate;
+
+			if (result.Outcome == SingleInstanceAcquireOutcome.Owner)
+				return InstanceStart.Owner;
+
+			if (result.Outcome == SingleInstanceAcquireOutcome.Unavailable)
+			{
+				// The user has no folder that the lock can live in. The project lock still keeps two IDEs from one project, so the IDE runs without the single instance.
+				s_logger.Warn(result.Exception, "The single instance check is not available; this IDE runs without it.");
+
+				return InstanceStart.Unguarded;
+			}
 
 			SingleInstanceSendOutcome outcome = SingleInstanceGate.SendAsync(name, handOver, cancellationToken).GetAwaiter().GetResult();
 
@@ -76,26 +114,6 @@ public static class IdeInstance
 		gate = null;
 
 		return InstanceStart.NoAnswer;
-	}
-
-	private static bool TryOwn(string name, StartupCommandGate commands, out SingleInstanceGate? gate, out bool unguarded)
-	{
-		unguarded = false;
-
-		try
-		{
-			return SingleInstanceGate.TryAcquire(name, out gate, handleArguments: commands.Post, reportFault: ReportFault);
-		}
-		catch (UnauthorizedAccessException exception)
-		{
-			// The user has no folder that the lock can live in. The project lock still keeps two IDEs from one project, so the IDE runs without the single instance.
-			s_logger.Warn(exception, "The single instance check is not available; this IDE runs without it.");
-
-			gate = null;
-			unguarded = true;
-
-			return true;
-		}
 	}
 
 	private static void ReportFault(Exception exception)

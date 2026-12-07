@@ -47,7 +47,7 @@ public class BundledLanguageConfigurationTests
 
 	private static EnterActionKind Enter(LanguageConfiguration configuration, string previousLine, string currentLine)
 		=> configuration.CreateIndentationPolicy()
-			.GetEnterAction(new IndentationRequest(previousLine, currentLine, "\t", UseSmartIndent: true))
+			.GetEnterAction(new IndentationRequest(previousLine, currentLine, "\t"))
 			.Kind;
 
 	public static IEnumerable<object[]> Languages =>

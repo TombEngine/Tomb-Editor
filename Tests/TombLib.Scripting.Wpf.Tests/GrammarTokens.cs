@@ -25,7 +25,7 @@ internal static class GrammarTokens
 	/// <param name="language">The language.</param>
 	/// <returns>The grammar.</returns>
 	public static IGrammar Read(IScriptLanguage language)
-		=> TextMateGrammarReader.ReadFile(GetPath(language));
+		=> TextMateGrammarReader.ReadFile(GetPath(language)).Grammar ?? throw new AssertFailedException($"{language.DisplayName} has no readable grammar.");
 
 	/// <summary>
 	/// Tokenizes the lines of a text, carrying the state from one line to the next.

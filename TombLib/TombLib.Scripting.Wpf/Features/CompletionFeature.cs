@@ -5,6 +5,7 @@ using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
+using Nickelony.CodeKit.Markdown;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Threading.Tasks;
@@ -41,14 +42,14 @@ internal sealed class CompletionFeature : IDisposable
 		// A language server provider runs the command its server attached to an item, after the commit applied the edits.
 		CompletionItemAdapterHooks itemHooks = new()
 		{
-			RunCommandAsync = provider is ICodeActionCommandRunner runner ? command => runner.TryRunAsync(command) : null,
+			TryRunCommandAsync = provider is ICodeActionCommandRunner runner ? runner.TryRunAsync : null,
 			GetImage = imageFor
 		};
 
 		// The documentation of a library function and of a server item is Markdown, so the tooltip renders it as the hover does.
 		CompletionPresenterHooks hooks = new()
 		{
-			BuildMarkdownContent = markdown => presentation.RenderMarkdown(markdown),
+			BuildMarkdownContent = markdown => presentation.RenderMarkdown(markdown, MarkdownRenderOptions.Default with { TryOpenLinkFallback = HoverFeature.OpenInBrowser }),
 			ItemAdapterHooks = itemHooks
 		};
 

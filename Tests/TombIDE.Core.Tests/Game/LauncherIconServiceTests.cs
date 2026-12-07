@@ -210,6 +210,23 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	}
 
 	[TestMethod]
+	public void AProgramThatHasNoSectionCannotTakeAnIconWhichIsAFailureOfItsOwn()
+	{
+		byte[] program = File.ReadAllBytes(Path.Combine(RepositoryResources.TemplatesDirectory, "Shared", "PLAY.exe"));
+		var icon = new IconImageSet([IconImage.FromBitmap(Picture(48, 41))]);
+
+		// A program with no section at all has no resource section to write into.
+		int header = BitConverter.ToInt32(program, 0x3C);
+
+		program[header + 6] = 0;
+		program[header + 7] = 0;
+
+		LauncherIconException error = Assert.ThrowsException<LauncherIconException>(() => LauncherIconService.Replace(program, icon));
+
+		Assert.AreEqual(LauncherIconFailure.CannotTakeIcon, error.Failure);
+	}
+
+	[TestMethod]
 	public async Task TheSizesThatTheIconOfTheLauncherLacksAreMadeFromItsLargestImageAndWrittenBack()
 	{
 		FixtureProject fixture = CreateFixtureWithLauncher();

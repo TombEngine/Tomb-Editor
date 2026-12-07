@@ -12,7 +12,7 @@ namespace TombLib.Workbench.Tests.Palette;
 public class WorkbenchPalettePresenterTests
 {
     [TestMethod]
-    public void ThePopupFollowsTheSessionAndTheReplacedController()
+    public void ThePopupFollowsTheSessionAndAModeThatWasAddedAfterwards()
     {
         WpfTestHost.Run(() =>
         {
@@ -36,7 +36,7 @@ public class WorkbenchPalettePresenterTests
                 using IDisposable handle = palette.AddMode(PaletteModes.Line, new LineProvider());
 
                 palette.Open(PaletteModes.Line);
-                WpfTestHost.WaitUntil(() => presenter.IsOpen, "the popup of the replaced controller to open");
+                WpfTestHost.WaitUntil(() => presenter.IsOpen, "the popup to open for the mode that was added after the presenter");
                 Assert.IsNotNull(presenter.Box);
             }
             finally

@@ -21,6 +21,20 @@ public class WorkbenchMessageBoxServiceTests
     }
 
     [TestMethod]
+    public void ABoxWithNoWpfOwnerGetsTheNativeOwnerOfTheHostOnlyWhenThereIsOne()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var none = new WorkbenchMessageBoxService(new WorkbenchMessageBoxServiceOptions { GetOwnerHandle = static () => 0 });
+            var registered = new WorkbenchMessageBoxService(new WorkbenchMessageBoxServiceOptions { GetOwnerHandle = static () => 0x1234 });
+
+            Assert.IsNull(none.GetNativeOwner(owner: null), "A zero handle names no window, so the modal looks for a window of the application.");
+            Assert.IsNotNull(registered.GetNativeOwner(owner: null));
+            Assert.IsNull(registered.GetNativeOwner(new Window()), "A WPF owner is used as it is.");
+        });
+    }
+
+    [TestMethod]
     public void ShowAsync_ReturnsTheButtonTheUserClicked()
     {
         WpfTestHost.Run(() =>

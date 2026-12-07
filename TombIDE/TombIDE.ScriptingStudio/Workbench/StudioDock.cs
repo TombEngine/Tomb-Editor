@@ -36,7 +36,6 @@ internal sealed class StudioDock : IDisposable
 	private readonly IDisposable _floatingWindows;
 	private readonly IDisposable _rescue;
 	private readonly AutoHideSides _autoHideSides;
-	private readonly IReadOnlyDictionary<string, string> _titles;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="StudioDock"/> class.
@@ -70,7 +69,7 @@ internal sealed class StudioDock : IDisposable
 			GetContextMenu = tabMenu
 		};
 
-		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, logger);
+		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, logger: logger);
 
 		// The look of Tomb Editor's docking: the DarkUI theme and its splitter styles, which follow the palette.
 		Manager.Theme = new DarkUIDockTheme();
@@ -88,8 +87,6 @@ internal sealed class StudioDock : IDisposable
 
 		foreach (DockedPanel panel in panels)
 			Presenter.AddPanel(panel);
-
-		_titles = panels.ToDictionary(static panel => panel.Id, static panel => panel.Title);
 
 		_rescue = FloatingWindowRescuer.Attach(Manager);
 		_autoHideSides = new AutoHideSides(Manager);
@@ -208,11 +205,11 @@ internal sealed class StudioDock : IDisposable
 		=> (Documents.Layout.Capture(), Presenter.CapturePanels());
 
 	/// <summary>
-	/// Applies a saved arrangement: the open tabs move into the saved groups and windows, and the panels stand where the text puts them.
+	/// Applies a saved arrangement: the open tabs move into the saved groups and windows, and the panels stand where the text puts them (their titles are the string table's, whatever language the text was saved in).
 	/// </summary>
 	/// <param name="editors">The saved arrangement of the editors; one with no group leaves the tabs where they are.</param>
 	/// <param name="panels">The saved text of the panels.</param>
-	/// <exception cref="Exception">The text of the panels cannot be read; the dock stays as it was.</exception>
+	/// <exception cref="ArgumentException">The text of the panels cannot be read; the dock stays as it was.</exception>
 	public void Apply(EditorLayoutState editors, string panels)
 	{
 		if (editors.Groups.Count > 0)
@@ -220,13 +217,6 @@ internal sealed class StudioDock : IDisposable
 
 		Presenter.RestorePanels(panels);
 		_autoHideSides.Remember();
-
-		// The titles are the string table's, so a saved text of another language does not keep its words.
-		foreach (LayoutAnchorable anchorable in Manager.Layout.Descendents().OfType<LayoutAnchorable>())
-		{
-			if (_titles.TryGetValue(anchorable.ContentId ?? string.Empty, out string? title))
-				anchorable.Title = title;
-		}
 	}
 
 	/// <inheritdoc/>

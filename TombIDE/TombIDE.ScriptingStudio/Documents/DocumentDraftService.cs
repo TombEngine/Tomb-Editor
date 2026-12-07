@@ -16,7 +16,7 @@ using TombIDE.ScriptingStudio.State;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Keeps the unsaved text of the open documents as drafts, so a crash loses nothing, and puts them back when the project opens again (plan T36).
+/// Keeps the unsaved text of the open documents as drafts, so a crash loses at most the typing of the last quiet period, and puts them back when the project opens again (plan T36).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -58,7 +58,7 @@ internal sealed class DocumentDraftService(
 	/// <inheritdoc/>
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
-		_store = new DocumentDraftStore(GetFolder());
+		_store = new DocumentDraftStore(documents.Store, GetFolder());
 
 		// The synchronizer runs from here on, so the documents the restore opens are written again (and their old files replaced) before the old
 		// drafts are deleted.
@@ -101,7 +101,8 @@ internal sealed class DocumentDraftService(
 	/// <inheritdoc/>
 	public void Dispose()
 	{
-		// Idempotent: the scope disposes the instance once for every service that names it.
+		// Idempotent: the scope disposes the instance once for every service that names it. The synchronous disposal drops the writes that still wait for their quiet period (the
+		// library does not flush inside Dispose, which would block on the store); a disposal that must keep them is DisposeAsync, and a normal stop flushes first.
 		documents.TextDropped -= HandleTextDropped;
 		_synchronizer?.Dispose();
 		_synchronizer = null;
@@ -144,13 +145,14 @@ internal sealed class DocumentDraftService(
 		foreach (string unreadable in found.UnreadableFilePaths)
 			logger.LogWarning("The draft file {Path} could not be read; it is left where it is.", unreadable);
 
-		var restorer = new DocumentDraftRestorer(documents.Coordinator, documents.OpenOptions);
+		// A draft over a file that changed since it was typed still comes back as unsaved text; the library checks the replacement and the views that block it.
+		var restorer = new DocumentDraftRestorer(documents.Coordinator, new DocumentDraftRestorerOptions { OpenOptions = documents.OpenOptions, RestoreOverChangedFile = true });
 		var obsolete = new List<ObsoleteDraft>();
 		var restoredBy = new Dictionary<DocumentUri, RestoredDraft>(documents.IdentityPolicy.Comparer);
 		int restored = 0;
 
-		// The text comes back under the spelling that the tab of the file has (the workspace one), whatever spelling the draft was typed under; a draft that is restored under another
-		// spelling is replaced by the new one that the flush below writes, and the old one goes then.
+		// The text comes back under the spelling that the tab of the file has (the workspace one), whatever spelling the draft was typed under. The flush below writes the restored document under that
+		// spelling: the store removes the earlier-named drafts of that document itself, and a draft of a spelling that the identity policy keeps apart has a file of its own, which goes after the flush.
 		DocumentUri?[] targets = [.. found.Drafts.Select(draft => draft.DocumentUri.LocalPath is { } local ? DocumentUri.FromLocalPath(documents.InWorkspaceSpelling(local)) : null)];
 		HashSet<int> leftAlone = FindLeftAlone(found.Drafts, targets);
 
@@ -188,16 +190,14 @@ internal sealed class DocumentDraftService(
 					restored++;
 					restoredBy[restoring.DocumentUri] = new RestoredDraft(draft.DocumentUri, draft.Content);
 
-					if (!IsSameSpelling(draft.DocumentUri, restoring.DocumentUri))
-						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
+					ReplaceDraft(obsolete, draft, restoring.DocumentUri);
 
 					await documents.OpenAsync(path, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
 					break;
 
 				// The file changed on disk since the draft was typed. The text the user typed still comes back as unsaved text; saving it later meets the
 				// changed file as a conflict, and the external-change prompt decides.
-				case DocumentDraftRestoreOutcome.FileChanged when result.Snapshot is { } current:
-					await documents.Coordinator.ReplaceAsync(new DocumentReplaceRequest(current.Identity, draft.Content, draft.FileFormat), cancellationToken).ConfigureAwait(true);
+				case DocumentDraftRestoreOutcome.RestoredOverChangedFile:
 					restored++;
 					restoredBy[restoring.DocumentUri] = new RestoredDraft(draft.DocumentUri, draft.Content);
 
@@ -207,8 +207,7 @@ internal sealed class DocumentDraftService(
 					// The user decides which text wins. The question is not awaited: it must not hold up the start of the studio.
 					_ = reload.ResolveRestoredDraftAsync(restoring.DocumentUri);
 
-					if (!IsSameSpelling(draft.DocumentUri, restoring.DocumentUri))
-						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
+					ReplaceDraft(obsolete, draft, restoring.DocumentUri);
 					break;
 
 				// What was typed was saved already (a crash between the save and the deletion of the draft); no draft takes its place.
@@ -219,8 +218,7 @@ internal sealed class DocumentDraftService(
 				// A second draft of a file that this loop restored already (the same file typed under another spelling), with the same text (drafts with other text never get here: see
 				// FindLeftAlone), is stale.
 				case DocumentDraftRestoreOutcome.UnsavedChanges when restoredBy.TryGetValue(restoring.DocumentUri, out RestoredDraft? first) && string.Equals(first.Content, draft.Content, StringComparison.Ordinal):
-					if (!IsSameSpelling(draft.DocumentUri, restoring.DocumentUri))
-						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
+					ReplaceDraft(obsolete, draft, restoring.DocumentUri);
 
 					logger.LogInformation("The draft {Draft} of {Path} holds the text that the draft {Restored} restored, so it is stale.", draft.DocumentUri, path, first.Source);
 					break;
@@ -240,15 +238,21 @@ internal sealed class DocumentDraftService(
 			logger.LogInformation("{Count} unsaved document(s) were restored from drafts.", restored);
 	}
 
-	// The file of a draft is named for a hash of its URI as written, so two URIs that differ in letter case only are two files, though the identity policy takes them for one document. What
-	// decides which file a flush rewrites, and which draft is the one that replaces another, is the exact spelling, and never the identity of the document.
-	private static bool IsSameSpelling(DocumentUri first, DocumentUri second)
-		=> string.Equals(first.ToString(), second.ToString(), StringComparison.Ordinal);
+	// A draft of a spelling that the identity policy keeps apart from the one of the workspace (the real path of a folder that the workspace spells through a junction) has a file of its own, which
+	// the write of the restored document leaves, so it goes once that write is read back. A draft of a spelling that the policy takes for the same document (another letter case) shares the file
+	// of the restored one: the store removes the earlier-named drafts of the document when it writes, so nothing is made obsolete for it.
+	private void ReplaceDraft(List<ObsoleteDraft> obsolete, DocumentDraft draft, DocumentUri replacement)
+	{
+		if (!documents.IdentityPolicy.Comparer.Equals(draft.DocumentUri, replacement))
+			obsolete.Add(new ObsoleteDraft(draft.DocumentUri, replacement, draft.Content));
+	}
 
-	// Several drafts that one file has under several spellings are restored into one document, and the file of a draft is named for a hash of its URI, so the flush that follows the restore
-	// rewrites the draft of the spelling of the workspace with the text of the document. Drafts with the same text are one text and the extra ones go (see the restore loop). When the texts
-	// differ, only one draft is restored: the one that has the spelling of the workspace already (its file is the one that the flush rewrites, so it keeps its own text), or else the newest
-	// (its file is a new one, so nothing is overwritten). The others are left alone, and never made obsolete, so their text stays on disk. Returns the indexes of the drafts to leave alone.
+	// Several drafts that one file has under several spellings are restored into one document, and the flush that follows the restore writes it under the spelling of the workspace. Drafts with the
+	// same text are one text and the extra ones go (see the restore loop). When the texts differ, only one draft is restored: a draft of the document itself (a spelling that the identity policy takes
+	// for the one of the workspace: its file is the one that the write replaces, and the store keeps one draft for the document, so the text of the others goes with it), the newest of those, or
+	// else the newest of the spellings that the policy keeps apart (its file is a new one, so nothing is overwritten). A draft that the identity policy keeps apart from the chosen one is left alone,
+	// and never made obsolete, so it stays on disk; one that the policy takes for the chosen draft's own document goes when the draft of that document is written or deleted (the store removes
+	// its earlier-named files then), and it is older than the chosen one. Returns the indexes of the drafts to leave alone.
 	private HashSet<int> FindLeftAlone(IReadOnlyList<DocumentDraft> drafts, IReadOnlyList<DocumentUri?> targets)
 	{
 		Dictionary<DocumentUri, List<int>> groups = new(documents.IdentityPolicy.Comparer);
@@ -271,15 +275,15 @@ internal sealed class DocumentDraftService(
 			if (members.TrueForAll(member => string.Equals(drafts[member].Content, drafts[members[0]].Content, StringComparison.Ordinal)))
 				continue;
 
-			int restoring = members.FindIndex(member => IsSameSpelling(drafts[member].DocumentUri, target));
-			int chosen = restoring >= 0 ? members[restoring] : members.MaxBy(member => drafts[member].WrittenAt);
+			List<int> ofTheDocument = members.FindAll(member => documents.IdentityPolicy.Comparer.Equals(drafts[member].DocumentUri, target));
+			int chosen = (ofTheDocument.Count > 0 ? ofTheDocument : members).MaxBy(member => drafts[member].WrittenAt);
 
 			foreach (int index in members.Where(member => member != chosen))
 			{
 				_ = leftAlone.Add(index);
 
 				logger.LogWarning(
-					"The drafts {Restored} and {Draft} of {Path} hold different text; the first is restored and the second is left where it is.",
+					"The drafts {Restored} and {Draft} of {Path} hold different text; the first is restored, and the second is left where it is or, when both are drafts of one document, goes with the draft of that document.",
 					drafts[chosen].DocumentUri,
 					drafts[index].DocumentUri,
 					target.LocalPath);
@@ -290,7 +294,8 @@ internal sealed class DocumentDraftService(
 	}
 
 	// Deletes the drafts that the restore made obsolete. The flush does not throw when a write fails, so a draft that another one replaces goes only when the store holds the new one with the
-	// text that it replaces; read back, because the failure of a write is the thing that must not lose the text.
+	// text that it replaces; read back, because the failure of a write is the thing that must not lose the text. A draft of the same document as its replacement is not here: the store removes
+	// it with the write.
 	private async Task DeleteObsoleteAsync(DocumentDraftStore store, List<ObsoleteDraft> obsolete, CancellationToken cancellationToken)
 	{
 		if (obsolete.Count == 0)
@@ -320,7 +325,7 @@ internal sealed class DocumentDraftService(
 	{
 		foreach (DocumentDraft draft in drafts)
 		{
-			if (IsSameSpelling(draft.DocumentUri, documentUri) && string.Equals(draft.Content, content, StringComparison.Ordinal))
+			if (documents.IdentityPolicy.Comparer.Equals(draft.DocumentUri, documentUri) && string.Equals(draft.Content, content, StringComparison.Ordinal))
 				return true;
 		}
 

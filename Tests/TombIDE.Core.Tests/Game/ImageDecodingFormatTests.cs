@@ -61,10 +61,18 @@ public class ImageDecodingFormatTests
 		fourPlanes[65] = 4;
 
 		Assert.ThrowsException<InvalidDataException>(() => s_decoder.Decode(fourPlanes));
+	}
 
+	[TestMethod]
+	public void ARunThatReachesPastTheLastScanlineIsCutAtItWhereTheDecoderOfTheHostRefusedTheFile()
+	{
+		byte[] full = TestImages.Pcx(TestImages.Gradient(20, 10));
 		byte[] hugeRun = [.. full[..128], 0xFF, 0x55, .. Enumerable.Repeat((byte)0xFF, 600)];
 
-		Assert.ThrowsException<InvalidDataException>(() => s_decoder.Decode(hugeRun));
+		DecodedImage clipped = s_decoder.Decode(hugeRun);
+
+		Assert.AreEqual(20, clipped.Pixels.Width);
+		Assert.AreEqual(10, clipped.Pixels.Height);
 	}
 
 	[TestMethod]

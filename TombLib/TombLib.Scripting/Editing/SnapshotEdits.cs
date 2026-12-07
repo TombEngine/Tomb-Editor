@@ -96,5 +96,5 @@ public static class SnapshotEdits
 	/// <param name="edit">The edit, or <see langword="null"/> when the writer had nothing to change.</param>
 	/// <returns>The workspace edit, or <see langword="null"/> when <paramref name="edit"/> is <see langword="null"/>.</returns>
 	public static WorkspaceEdit? ToWorkspaceEdit(DocumentUri documentUri, TextEdit? edit)
-		=> edit is null ? null : new WorkspaceEdit([new TextDocumentEdit(documentUri, [edit])]);
+		=> edit is null ? null : WorkspaceEdit.ForDocument(documentUri, [edit]);
 }

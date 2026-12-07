@@ -39,13 +39,13 @@ internal sealed class LineEndingService(DocumentSession documents)
 	/// </returns>
 	public async Task<bool> ConvertAsync(ScriptEditorView view, LineTerminatorStyle style)
 	{
-		// A read-only editor, such as a library stub, keeps its text and its endings.
-		if (view.Editor.IsReadOnly)
+		// A read-only editor, such as a library stub, keeps its text and its endings; a style that is no terminator (mixed or none) is none to convert to.
+		if (view.Editor.IsReadOnly || style.ToTerminator() is not { } terminator)
 			return false;
 
 		CodeEditor editor = view.Editor.GetCodeEditor();
 
-		if (editor.ConvertLineTerminators(style))
+		if (editor.ConvertLineTerminators(terminator))
 		{
 			// The view publishes once typing pauses, so the document records the style at once only when asked.
 			if (view.DocumentUri is { } documentUri)
@@ -63,7 +63,7 @@ internal sealed class LineEndingService(DocumentSession documents)
 				_ = _choices.Remove(view);
 			}
 
-			_choices.Add(view, editor.UseLineTerminator(style));
+			_choices.Add(view, editor.UseLineTerminator(terminator));
 		}
 
 		return false;

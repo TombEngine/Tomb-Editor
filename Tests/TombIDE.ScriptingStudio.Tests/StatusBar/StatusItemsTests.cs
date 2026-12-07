@@ -152,7 +152,7 @@ public class StatusItemsTests
 		foreach (LineTerminatorStyle style in new[] { LineTerminatorStyle.Lf, LineTerminatorStyle.CrLf, LineTerminatorStyle.Lf })
 		{
 			Assert.IsFalse(await lineEndings.ConvertAsync(view, style), "There is nothing to convert.");
-			Assert.AreEqual(style, editor.ChosenLineTerminator, "The choice replaces the one before it.");
+			Assert.AreEqual(style.ToTerminator(), editor.ChosenLineTerminator, "The choice replaces the one before it.");
 		}
 	});
 

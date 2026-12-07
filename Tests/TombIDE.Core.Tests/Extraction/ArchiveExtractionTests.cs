@@ -43,7 +43,7 @@ public class ArchiveExtractionTests
 		Assert.IsTrue(Directory.Exists(Path.Combine(Target, "Engine")));
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "Engine", "Bin", "game.exe")));
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "readme.txt")));
-		Assert.AreEqual(new ArchiveExtractionResult(2, 0, 1), result);
+		Assert.AreEqual(new ArchiveExtractionResult(2, 0, 2), result, "The folders are counted whether or not an entry names them: Engine and Engine/Bin.");
 	}
 
 	[TestMethod]

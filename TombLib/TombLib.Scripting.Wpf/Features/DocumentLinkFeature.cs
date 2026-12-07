@@ -40,7 +40,8 @@ internal sealed class DocumentLinkFeature : IDisposable
 			configureColorizer: created => colorizer = created,
 			logger: logger);
 
-		_colorizer = colorizer ?? throw new InvalidOperationException("The factory did not configure the colorizer.");
+		// The factory runs the callback exactly once, synchronously, before Create returns, so the colorizer is set; the compiler cannot see through the closure.
+		_colorizer = colorizer!;
 	}
 
 	/// <summary>

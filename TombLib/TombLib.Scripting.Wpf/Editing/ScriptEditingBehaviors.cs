@@ -12,7 +12,6 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.CodeKit.Editor.Wpf.Zoom;
-using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -40,9 +39,6 @@ namespace TombLib.Scripting.Wpf.Editing;
 /// </remarks>
 public sealed class ScriptEditingBehaviors : IDisposable
 {
-	// A WPF mouse wheel reports 120 for one notch, which is what the zoom subscription counts steps in.
-	private const double WheelNotch = 120.0;
-
 	private const ModifierKeys ColumnSelectionModifiers = ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt;
 
 	private static readonly (Key Key, RoutedCommand Command)[] s_columnSelection =
@@ -260,13 +256,13 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	/// Makes the font of the editor one step larger. Ctrl and the mouse wheel zoom the same way.
 	/// </summary>
 	public void ZoomIn()
-		=> _zoom.ZoomBy(WheelNotch);
+		=> _ = _zoom.ZoomIn();
 
 	/// <summary>
 	/// Makes the font of the editor one step smaller.
 	/// </summary>
 	public void ZoomOut()
-		=> _zoom.ZoomBy(-WheelNotch);
+		=> _ = _zoom.ZoomOut();
 
 	/// <summary>
 	/// Gives the editor <see cref="BaseFontSize"/> again, undoing every zoom step.
@@ -298,16 +294,13 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	public bool ApplySavePass(SavePassOptions options, IReadOnlyList<int>? otherCaretOffsets = null, IReadOnlySet<int>? literalLines = null)
 	{
 		// The pass is the library's (SavePassPlanner); the host names the lines that it must spare: the carets of the other editors of the document, and the lines of the strings of the
-		// language, whose whitespace is the text of the string. A line that begins inside a string sits behind the end of the line before it, which ends inside the string too (the line that
-		// opens the string, whose trailing whitespace is the first characters of the string), so that line is spared as well.
+		// language, whose whitespace is the text of the string. The set of the lines that begin inside a string is the grammar's, and the planner itself spares the line before each entry.
 		if (otherCaretOffsets is { Count: > 0 } || literalLines is { Count: > 0 })
 		{
-			ITextSnapshot snapshot = _codeEditor.CaptureSnapshot();
-
 			options = options with
 			{
-				ExtraCaretLineNumbers = otherCaretOffsets is null ? null : otherCaretOffsets.Select(offset => snapshot.GetLineByOffset(Math.Clamp(offset, 0, snapshot.TextLength)).LineNumber).ToHashSet(),
-				LiteralLineNumbers = literalLines is null ? null : literalLines.SelectMany(static line => new[] { line, line - 1 }).ToHashSet()
+				ExtraCaretOffsets = otherCaretOffsets,
+				LiteralLineNumbers = literalLines ?? new HashSet<int>()
 			};
 		}
 

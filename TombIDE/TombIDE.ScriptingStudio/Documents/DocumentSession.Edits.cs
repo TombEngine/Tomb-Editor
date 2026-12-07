@@ -349,10 +349,10 @@ internal sealed partial class DocumentSession
 		{
 			WorkspaceChange mapped = change switch
 			{
-				TextDocumentEdit text => new TextDocumentEdit(Map(text.DocumentUri), text.TextEdits) { Version = text.Version },
-				CreateFile create => new CreateFile(MapEntry(create.DocumentUri)) { Overwrite = create.Overwrite, IgnoreIfExists = create.IgnoreIfExists, Annotation = create.Annotation },
-				DeleteFile delete => new DeleteFile(MapEntry(delete.DocumentUri)) { Recursive = delete.Recursive, IgnoreIfNotExists = delete.IgnoreIfNotExists, Annotation = delete.Annotation },
-				RenameFile rename => new RenameFile(MapEntry(rename.OldDocumentUri), MapEntry(rename.NewDocumentUri)) { Overwrite = rename.Overwrite, IgnoreIfExists = rename.IgnoreIfExists, Annotation = rename.Annotation },
+				TextDocumentEdit text => text with { DocumentUri = Map(text.DocumentUri) },
+				CreateFile create => create with { DocumentUri = MapEntry(create.DocumentUri) },
+				DeleteFile delete => delete with { DocumentUri = MapEntry(delete.DocumentUri) },
+				RenameFile rename => rename with { OldDocumentUri = MapEntry(rename.OldDocumentUri), NewDocumentUri = MapEntry(rename.NewDocumentUri) },
 				_ => change
 			};
 

@@ -33,7 +33,7 @@ public sealed class LuaDocumentSymbolsProviderTests
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
 		IReadOnlyList<DocumentSymbol> symbols = provider.GetDocumentSymbolsAsync(
-			new DocumentSymbolRequest(DocumentUri.Untitled("test"), "local value = 1", string.Empty)).GetAwaiter().GetResult();
+			new DocumentSymbolRequest(DocumentUri.Untitled("test"), "local value = 1")).GetAwaiter().GetResult()!;
 
 		Assert.AreEqual(1, intelliSenseProvider.SymbolRequests.Count);
 		Assert.AreEqual(DocumentUri.FromLocalPath(FilePath), intelliSenseProvider.SymbolRequests[0].DocumentUri);
@@ -54,7 +54,7 @@ public sealed class LuaDocumentSymbolsProviderTests
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
 		IReadOnlyList<DocumentSymbol> symbols = provider.GetDocumentSymbolsAsync(
-			new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content", string.Empty)).GetAwaiter().GetResult();
+			new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content")).GetAwaiter().GetResult()!;
 
 		Assert.AreEqual(2, symbols.Count);
 		Assert.AreEqual("engine", symbols[0].Name);
@@ -71,8 +71,9 @@ public sealed class LuaDocumentSymbolsProviderTests
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		IReadOnlyList<DocumentSymbol> symbols = provider.GetDocumentSymbolsAsync(
-			new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content", "SPA")).GetAwaiter().GetResult();
+		IReadOnlyList<DocumentSymbol> symbols = DocumentSymbolFilter.FilterByName(
+			provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content")).GetAwaiter().GetResult()!,
+			"SPA");
 
 		// The matching child keeps its ancestor chain visible; non-matching siblings and unrooted
 		// symbols are omitted.
@@ -91,8 +92,9 @@ public sealed class LuaDocumentSymbolsProviderTests
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		IReadOnlyList<DocumentSymbol> symbols = provider.GetDocumentSymbolsAsync(
-			new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content", "engine")).GetAwaiter().GetResult();
+		IReadOnlyList<DocumentSymbol> symbols = DocumentSymbolFilter.FilterByName(
+			provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content")).GetAwaiter().GetResult()!,
+			"engine");
 
 		Assert.AreEqual(1, symbols.Count);
 		Assert.AreEqual("engine", symbols[0].Name);
@@ -100,7 +102,7 @@ public sealed class LuaDocumentSymbolsProviderTests
 	}
 
 	[TestMethod]
-	public void GetSymbols_FailedRequest_ReturnsTheLastSuccessfulSnapshot()
+	public void GetSymbols_FailedRequest_IsNoAnswer_SoTheOutlineKeepsWhatItShows()
 	{
 		using var intelliSenseProvider = new FakeIntelliSenseProvider
 		{
@@ -108,20 +110,31 @@ public sealed class LuaDocumentSymbolsProviderTests
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		IReadOnlyList<DocumentSymbol> firstSymbols = provider.GetDocumentSymbolsAsync(
-			new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content", string.Empty)).GetAwaiter().GetResult();
+		IReadOnlyList<DocumentSymbol>? first = provider.GetDocumentSymbolsAsync(
+			new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content")).GetAwaiter().GetResult();
 
 		intelliSenseProvider.ThrowOnSymbolRequest = true;
 
-		IReadOnlyList<DocumentSymbol> fallbackSymbols = provider.GetDocumentSymbolsAsync(
-			new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content", string.Empty)).GetAwaiter().GetResult();
-
-		// A failed request keeps showing the last successful snapshot instead of blanking the outline.
-		Assert.AreSame(firstSymbols, fallbackSymbols);
+		// A failed request is no answer: null tells the outline to keep the tree on show, and the provider holds no snapshot of its own.
+		Assert.IsNotNull(first);
+		Assert.IsNull(provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content")).GetAwaiter().GetResult());
 	}
 
 	[TestMethod]
-	public void GetSymbols_SuccessfulEmptyResponse_ReplacesTheSnapshotWithAnEmptyOutline()
+	public void GetSymbols_ServerWithoutAnAnswer_IsNoAnswer()
+	{
+		using var intelliSenseProvider = new FakeIntelliSenseProvider
+		{
+			SymbolResponse = null
+		};
+		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
+
+		// The provider of the library answers null for a timeout or a server that is not there; an empty list would blank the outline.
+		Assert.IsNull(provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content")).GetAwaiter().GetResult());
+	}
+
+	[TestMethod]
+	public void GetSymbols_SuccessfulEmptyResponse_IsAnEmptyOutline()
 	{
 		using var intelliSenseProvider = new FakeIntelliSenseProvider
 		{
@@ -129,15 +142,12 @@ public sealed class LuaDocumentSymbolsProviderTests
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content", string.Empty)).GetAwaiter().GetResult();
+		provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content")).GetAwaiter().GetResult();
 
 		intelliSenseProvider.SymbolResponse = [];
-		provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content", string.Empty)).GetAwaiter().GetResult();
-
-		intelliSenseProvider.ThrowOnSymbolRequest = true;
 
 		// A successful empty response is authoritative: the server reports no symbols for the document.
-		Assert.AreEqual(0, provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content", string.Empty)).GetAwaiter().GetResult().Count);
+		Assert.AreEqual(0, provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.Untitled("test"), "content")).GetAwaiter().GetResult()!.Count);
 	}
 
 	[TestMethod]
@@ -173,13 +183,13 @@ public sealed class LuaDocumentSymbolsProviderTests
 
 	private sealed class FakeIntelliSenseProvider : FakeLanguageServerFeatureProvider
 	{
-		public IReadOnlyList<DocumentSymbol> SymbolResponse { get; set; } = [];
+		public IReadOnlyList<DocumentSymbol>? SymbolResponse { get; set; } = [];
 
 		public bool ThrowOnSymbolRequest { get; set; }
 
 		public List<(DocumentUri DocumentUri, string Content)> SymbolRequests { get; } = [];
 
-		public override Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+		public override Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 		{
 			SymbolRequests.Add((request.DocumentUri, request.DocumentText));
 

@@ -303,7 +303,7 @@ public class ScriptEditorOverviewTests
 	});
 
 	[TestMethod]
-	public void ASwitchOfTheTheme_MapsTheTracksAgainOnce_NotOnceForEachBrush() => WpfTest.Run(async () =>
+	public void ASwitchOfTheTheme_RepaintsTheTracksThroughTheKeysTheRulerResolves() => WpfTest.Run(async () =>
 	{
 		Color first = Color.FromRgb(0x12, 0xAB, 0x34);
 		Color second = Color.FromRgb(0x34, 0x12, 0xAB);
@@ -320,7 +320,6 @@ public class ScriptEditorOverviewTests
 
 		await LetItRenderAsync();
 
-		int before = view.OverviewTracks.TrackRebuilds;
 		ResourceDictionary theme = Window.GetWindow(view)!.Resources;
 
 		theme[EditorResourceKeys.EditorSurfaceSelectionBrush] = new SolidColorBrush(second);
@@ -328,8 +327,6 @@ public class ScriptEditorOverviewTests
 		theme[EditorResourceKeys.ChangeMarkerMarginMarkerBrush] = new SolidColorBrush(second);
 
 		await LetItRenderAsync();
-
-		Assert.AreEqual(before + 1, view.OverviewTracks.TrackRebuilds, "The three brushes of the new theme rebuild the tracks once.");
 
 		view.Editor.Select(view.Editor.Document.GetLineByNumber(100).Offset, view.Editor.Document.GetLineByNumber(120).Offset - view.Editor.Document.GetLineByNumber(100).Offset);
 

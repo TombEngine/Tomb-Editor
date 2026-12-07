@@ -58,6 +58,34 @@ public class ProblemsAndOutputTests
 	});
 
 	[TestMethod]
+	public void AProblemThatTheBuildAndTheAnalysisBothReport_IsOneProblemInTheStatusBarAndTheContextOfTheAgent() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+		var counts = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.StatusBar.ProblemCounts>();
+		var viewModel = studio.Services.GetRequiredService<ProblemsViewModel>();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+
+		int before = counts.Errors;
+		int tracked = problems.Tracker.TotalCounts.Errors;
+
+		problems.SetProblems("Build", [new ScriptProblem(script, new(new(2, 0), new(2, 4)), DiagnosticSeverity.Error, "twice", "Build")]);
+		problems.SetProblems("Analysis", [new ScriptProblem(script, new(new(2, 0), new(2, 4)), DiagnosticSeverity.Error, "twice", "Analysis")]);
+
+		Assert.AreEqual(tracked + 2, problems.Tracker.TotalCounts.Errors, "The tracker holds both copies.");
+		Assert.AreEqual(before + 1, counts.Errors, "The status bar counts the problem once, as the list does.");
+
+		await WpfTestHost.WaitUntilAsync(() => viewModel.Rows.Count(static row => row.Message == "twice") == 1, "the list shows it once");
+
+		using var source = new TombIDE.ScriptingStudio.Agent.ProblemsContextDiagnostics(problems);
+
+		var diagnostics = source.GetDiagnostics(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(script), Nickelony.CodeKit.Text.TextLineMap.Build("aaaa"));
+
+		Assert.AreEqual(1, diagnostics.Count(static diagnostic => diagnostic.Message == "twice"), "The agent reads the problem once.");
+	});
+
+	[TestMethod]
 	public void OpeningARow_GoesToItsPlaceThroughTheNavigationService() => WpfTestHost.RunAsync(async () =>
 	{
 		var navigation = new RecordingNavigation();

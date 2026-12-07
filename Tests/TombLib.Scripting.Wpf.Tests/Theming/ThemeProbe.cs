@@ -47,10 +47,10 @@ internal static class ThemeProbe
 	/// Gets the colour of the editor's plain text.
 	/// </summary>
 	public static string GetForeground(ColorTheme theme)
-		=> theme.Colors.TryGetValue("EditorSurfaceForeground", out ArgbColor color) ? Hex(color) : throw new AssertFailedException($"{theme.Name} has no foreground.");
+		=> theme.EditorColors.TryGetValue("EditorSurfaceForeground", out ArgbColor color) ? Hex(color) : throw new AssertFailedException($"{theme.Name} has no foreground.");
 
 	public static string GetBackground(ColorTheme theme)
-		=> theme.Colors.TryGetValue("EditorSurfaceBackground", out ArgbColor color) ? Hex(color) : throw new AssertFailedException($"{theme.Name} has no background.");
+		=> theme.EditorColors.TryGetValue("EditorSurfaceBackground", out ArgbColor color) ? Hex(color) : throw new AssertFailedException($"{theme.Name} has no background.");
 
 	/// <summary>
 	/// Gets what the token rules of the theme give the scopes of a grammar token.

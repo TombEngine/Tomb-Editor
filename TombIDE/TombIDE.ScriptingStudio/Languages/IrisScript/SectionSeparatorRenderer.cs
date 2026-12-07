@@ -1,6 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
@@ -104,20 +105,20 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 
 		try
 		{
-			if (_view.Features?.DocumentSymbols is not { } provider || _view.DocumentUri is not { } documentUri)
+			if (_view.Features?.DocumentSymbols is null)
 				return;
 
-			string text = _view.Editor.Document.Text;
-			IReadOnlyList<DocumentSymbol> symbols = await provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(documentUri, text, string.Empty), request.Token).ConfigureAwait(true);
+			// The one request of the session that the other panels share; the answer is that of the text on show.
+			DocumentSymbolSnapshot? snapshot = await _view.RefreshSymbolsAsync(request.Token).ConfigureAwait(true);
 
-			if (request.IsCancellationRequested || _isDisposed)
+			// No answer, or an edit that overtook it, keeps the lines as they are.
+			if (snapshot is null || request.IsCancellationRequested || _isDisposed)
 				return;
 
-			// The symbols were computed for the text above; a line number that no longer exists (the text got shorter meanwhile) is left out.
 			TextDocument document = _view.Editor.Document;
 			var lines = new HashSet<int>();
 
-			Collect(symbols, document, lines);
+			Collect(snapshot.Symbols, document, lines);
 
 			if (!lines.SetEquals(_headerLines))
 			{

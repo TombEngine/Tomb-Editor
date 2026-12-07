@@ -87,11 +87,7 @@ public class PaletteModesTests
 		Assert.AreEqual(PaletteModes.Line.Prefix, new GoToLineQuickPickProvider(() => null, GoToLineQuickPickOptions.Default).Prefix);
 		Assert.AreEqual(PaletteModes.WorkspaceSymbols.Prefix, new WorkspaceSymbolQuickPickProvider(() => [], static (_, _) => Task.CompletedTask, identity, WorkspaceSymbolQuickPickOptions.Default, null).Prefix);
 		Assert.AreEqual(PaletteModes.OpenEditors.Prefix, new OpenEditorsQuickPickProvider(static () => [], static _ => { }, identity, OpenEditorsQuickPickOptions.Default).Prefix);
-		var files = (LazyFileQuickPickProvider)studio.Services.GetRequiredService<StudioPaletteModes>().Files!;
-
-		Assert.IsFalse(files.IsCreated, "The files provider walks the folder, so it is made on the first use of the mode.");
-		Assert.AreEqual(PaletteModes.Files.Prefix, files.LibraryPrefix);
-		Assert.IsTrue(files.IsCreated);
+		Assert.AreEqual(PaletteModes.Files.Prefix, studio.Services.GetRequiredService<StudioPaletteModes>().Files!.Prefix);
 		Assert.AreEqual(PaletteModes.ScriptCatalog.Prefix, new ScriptCatalogQuickPickProvider(studio.Services.GetRequiredService<ScriptCatalogViewModel>(), studio.Services.GetRequiredService<ReferenceDescriptionService>(), studio.Services.GetRequiredService<TombLib.WPF.Services.Abstract.ILocalizationService>()).Prefix);
 	});
 
@@ -105,8 +101,6 @@ public class PaletteModesTests
 		File.WriteAllText(Path.Combine(studio.ScriptFolder, ".tide", "state.json"), "{}");
 
 		IQuickPickProvider files = studio.Services.GetRequiredService<StudioPaletteModes>().Files!;
-
-		Assert.IsFalse(((LazyFileQuickPickProvider)files).IsCreated);
 		string[] labels = [];
 
 		for (int attempt = 0; attempt < 50 && !labels.Contains("Script.txt"); attempt++)
@@ -132,12 +126,49 @@ public class PaletteModesTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		string path = Path.Combine(studio.ScriptFolder, "Script.txt");
 
-		await modes.OpenFileAsync(new FileOpenRequest(path, 4, 3), CancellationToken.None);
+		await modes.OpenFileAsync(new FileOpenRequest(path, new LineColumnQuery(4, 3)), CancellationToken.None);
 
 		var editor = documents.ActiveView!.Editor;
 
 		Assert.AreEqual(4, editor.Document.GetLineByOffset(editor.CaretOffset).LineNumber);
 		Assert.AreEqual(3, editor.CaretOffset - editor.Document.GetLineByOffset(editor.CaretOffset).Offset + 1);
+	});
+
+	[TestMethod]
+	public void AFileWithANegativeLine_OpensThereCountedFromTheEnd() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var modes = studio.Services.GetRequiredService<StudioPaletteModes>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.ScriptFolder, "Script.txt");
+
+		await modes.OpenFileAsync(new FileOpenRequest(path, new LineColumnQuery(-2, null)), CancellationToken.None);
+
+		var editor = documents.ActiveView!.Editor;
+
+		Assert.AreEqual(editor.Document.LineCount - 1, editor.Document.GetLineByOffset(editor.CaretOffset).LineNumber, "-2 is the line before the last one.");
+	});
+
+	[TestMethod]
+	public void AClosedFileWithATrailingNewline_CountsItsLastLineFromTheEnd_AsTheEditorDoes() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var modes = studio.Services.GetRequiredService<StudioPaletteModes>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.ScriptFolder, "Tail.txt");
+
+		File.WriteAllText(path, "one\r\ntwo\r\nthree\r\n");
+
+		await modes.OpenFileAsync(new FileOpenRequest(path, new LineColumnQuery(-1, 99)), CancellationToken.None);
+
+		var editor = documents.ActiveView!.Editor;
+
+		// The editor shows the empty line after the last terminator, and that is the last line: a count of the lines of the file on disk would stop one line short.
+		Assert.AreEqual(4, editor.Document.LineCount);
+		Assert.AreEqual(4, editor.Document.GetLineByOffset(editor.CaretOffset).LineNumber);
+		Assert.AreEqual(editor.Document.TextLength, editor.CaretOffset, "A column past the end of the line stays on the line.");
 	});
 
 	[TestMethod]

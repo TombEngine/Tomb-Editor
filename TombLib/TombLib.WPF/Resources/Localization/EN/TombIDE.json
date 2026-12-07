@@ -236,6 +236,19 @@
 			"Placeholder": "Type the name of a symbol to go to",
 			"SymbolsLabel": "symbols"
 		},
+		"DragOptions": {
+			"CheckFailedText": "This drop could not be checked.",
+			"DeferredAgainText": "A deferred decision cannot defer again.",
+			"DropIntoItselfText": "An item cannot be dropped into itself.",
+			"EffectNotAllowedText": "The source does not allow that effect.",
+			"ItemCountFormat": {
+				"one": "{0} item",
+				"other": "{0} items"
+			},
+			"NoDropsText": "This list accepts no drops.",
+			"OrderedViewText": "A sorted or grouped list cannot be reordered by dragging",
+			"OtherHubText": "The source belongs to another drag hub"
+		},
 		"FileOperationMessages": {
 			"AlreadyExistsFormat": "\"{0}\" already exists.",
 			"AlreadyExistsInFolderFormat": "\"{0}\" already exists in this folder.",
@@ -445,7 +458,10 @@
 		"SaveWithEncodingFailedPrompt": "{0} could not be saved as {1}.\n\n{2}",
 		"UnencodableCaption": "Character cannot be saved",
 		"UnencodableGamePrompt": "{0} contains the character {1} (line {2}, column {3}), which Windows-1252 cannot store.\n\nThe game and its compilers read script files as Windows-1252, so the build rejects this character. Cancel keeps the file as it is. Save as UTF-8 with BOM keeps your text, but the build rejects the file until the character is removed.",
-		"UnencodablePrompt": "{0} contains the character {1} (line {2}, column {3}), which {4} cannot store.\n\nCancel keeps the file as it is. Save as UTF-8 with BOM keeps your text."
+		"UnencodablePrompt": "{0} contains the character {1} (line {2}, column {3}), which {4} cannot store.\n\nCancel keeps the file as it is. Save as UTF-8 with BOM keeps your text.",
+		"UseOtherVersion": "Use the other version",
+		"ViewConflictCaption": "Conflicting changes",
+		"ViewConflictPrompt": "The text of {0} that you typed overlaps a change that another editor or a tool made to the same lines, so your typing is held back and cannot be saved yet.\n\nKeep my version keeps your text where the changes overlap. Use the other version takes the other change there. The rest of both changes stays."
 	},
 	"Edit": {
 		"CellEditing": "A cell is being edited: its own box takes the keys.",
@@ -982,6 +998,8 @@
 		"NoResultToGoTo": "There is no search result to go to, so F4 launches the game.",
 		"Refresh": "Refresh results",
 		"ReplacePlaceholder": "Replace",
+		"ReplaceTimedOut": "{0} files took too long to search, so a replacement would miss them. Narrow the search with include globs or a simpler pattern.",
+		"TimedOut": "{0}; {1} files took too long to search",
 		"ToggleDetails": "Toggle search details",
 		"Empty": "Type what to find and press Enter.",
 		"ExcludeTip": "Files and folders to leave out (globs, separated by commas)",
@@ -1047,6 +1065,8 @@
 		"Found": "{0} references in {1} files",
 		"FoundInOneFile": "{0} references in 1 file",
 		"FoundOne": "1 reference in 1 file",
+		"Implementations": "{0} implementations of '{1}'",
+		"ImplementationsOne": "1 implementation of '{0}'",
 		"NameRequired": "Type a name.",
 		"NameUnchanged": "This is the name it has.",
 		"NoEdits": "The language found nothing to change.",
@@ -1056,7 +1076,9 @@
 		"RenameConfirm": "Rename '{0}' to '{1}'?\n\n{2} places in {3} files change, as one step that one Undo takes back.",
 		"RenameDescription": "Rename '{0}' to '{1}'",
 		"RenameFailed": "The rename failed: {0}",
+		"RenameFileOperations": "The language also wants to rename or move files, which a rename here does not do.",
 		"RenamePrompt": "New name for '{0}':",
+		"RenameUnavailable": "The language server did not start, did not answer in time or lost its connection, so the rename could not be done.",
 		"Renamed": "Renamed {0} places in {1} files."
 	},
 	"Results": {
@@ -2632,6 +2654,7 @@
 					"NotReady": "The icon is not an icon with every size.",
 					"DefaultMissing": "The default icon of the engine is not in the templates of TombIDE.",
 					"Unreadable": "The launcher cannot be read.",
+					"CannotTakeIcon": "The launcher has no place for another icon.",
 					"WriteFailed": "The launcher could not be written. It may be running.",
 					"ChangedSince": "The launcher is not the file that got the new icon: an update of the engine may have replaced it. The old launcher is not put back."
 				}

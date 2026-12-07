@@ -57,8 +57,8 @@ public sealed class ProjectsQuickPickProvider : IQuickPickProvider
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<QuickPickItem>> GetItemsAsync(QuickPickRequest request, CancellationToken cancellationToken = default)
 	{
-		var openGroup = new QuickPickGroup("open", _text["TombIDE.Shell.CommandCenter.Projects.Open"], false, 0);
-		var recentGroup = new QuickPickGroup("recent", _text["TombIDE.Shell.CommandCenter.Projects.Recent"], false, 1);
+		var openGroup = new QuickPickGroup("open", _text["TombIDE.Shell.CommandCenter.Projects.Open"]) { Order = 0 };
+		var recentGroup = new QuickPickGroup("recent", _text["TombIDE.Shell.CommandCenter.Projects.Recent"]) { Order = 1 };
 		var items = new List<QuickPickItem>();
 
 		foreach (ProjectSessionViewModel session in _shell.Sessions)

@@ -14,7 +14,7 @@ public class TRXNodesProviderTests
 	private readonly ITRXLineService _lineService = new TRXLineService();
 
 	private static IReadOnlyList<DocumentSymbol> GetSymbols(string content, string filter = "")
-		=> new TRXNodesProvider(new TRXLineService()).GetDocumentSymbols(new DocumentSymbolRequest(DocumentUri.Untitled("test"), content, filter));
+		=> DocumentSymbolFilter.FilterByName(new TRXNodesProvider(new TRXLineService()).GetDocumentSymbols(new DocumentSymbolRequest(DocumentUri.Untitled("test"), content)), filter);
 
 	// ---------------------------------------------------------------------------
 	// Title properties

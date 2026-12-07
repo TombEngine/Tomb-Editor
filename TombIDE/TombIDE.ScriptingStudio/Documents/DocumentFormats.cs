@@ -79,35 +79,30 @@ internal static class DocumentFormats
 	{
 		RegisterCodePages();
 
-		Encoding strict = Encoding.GetEncoding(encoding.CodePage, new EncoderExceptionFallback(), new DecoderExceptionFallback());
+		// The codec applies the rules of its Encode, which include the characters that a Windows single-byte page leaves undefined.
+		int index = TextFileCodec.IndexOfUnencodable(content, encoding);
 
-		try
-		{
-			_ = strict.GetByteCount(content);
-
+		if (index < 0)
 			return null;
-		}
-		catch (EncoderFallbackException exception)
+
+		int line = 1;
+		int lineStart = 0;
+
+		for (int i = 0; i < index; i++)
 		{
-			int index = exception.Index;
-			int line = 1;
-			int lineStart = 0;
-
-			for (int i = 0; i < index && i < content.Length; i++)
+			if (content[i] == '\n' || (content[i] == '\r' && (i + 1 >= content.Length || content[i + 1] != '\n')))
 			{
-				if (content[i] == '\n' || (content[i] == '\r' && (i + 1 >= content.Length || content[i + 1] != '\n')))
-				{
-					line++;
-					lineStart = i + 1;
-				}
+				line++;
+				lineStart = i + 1;
 			}
-
-			string character = exception.IsUnknownSurrogate()
-				? char.ConvertFromUtf32(char.ConvertToUtf32(exception.CharUnknownHigh, exception.CharUnknownLow))
-				: exception.CharUnknown.ToString();
-
-			return new UnencodableCharacter(line, index - lineStart + 1, character);
 		}
+
+		// A pair of surrogates that the encoding cannot store is one character, whose index is the one of its high surrogate.
+		string character = char.IsHighSurrogate(content[index]) && index + 1 < content.Length && char.IsLowSurrogate(content[index + 1])
+			? content.Substring(index, 2)
+			: content[index].ToString();
+
+		return new UnencodableCharacter(line, index - lineStart + 1, character);
 	}
 
 	private static TextFileFormat Of(TextEncoding encoding, bool hasBom)

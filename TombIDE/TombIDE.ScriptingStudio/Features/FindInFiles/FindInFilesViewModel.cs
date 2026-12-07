@@ -65,6 +65,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	private CancellationTokenSource? _search;
 	private SearchSignature? _listSignature;
 	private bool _isTruncated;
+	private int _filesTimedOut;
 	private bool _isDisposed;
 
 	[ObservableProperty]
@@ -270,6 +271,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			Show(found, nodes, ref shown, final: true);
 
 			_isTruncated = result.Truncated;
+			_filesTimedOut = result.Progress.FilesTimedOut;
 			_listSignature = Signature();
 			HasResults = found.Count > 0;
 			Status = found.Count == 0 ? _localization.Format("~TombIDE.FindInFiles.NoResults", FindText) : Summarize();
@@ -407,6 +409,14 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			return 0;
 		}
 
+		// A file whose match attempt timed out is not in the list either, so a replacement over the list would leave it as it was without a word.
+		if (_filesTimedOut > 0)
+		{
+			Status = _localization.Format("~TombIDE.FindInFiles.ReplaceTimedOut", _filesTimedOut);
+
+			return 0;
+		}
+
 		// The places of the results that the list holds now, for each file.
 		var wanted = new Dictionary<string, HashSet<(int Line, int Character)>>(StringComparer.OrdinalIgnoreCase);
 
@@ -451,7 +461,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 				continue;
 
 			// Only the places of the list: the edit of a match that the user removed from it is left out.
-			FileSearchEdit[] edits = [.. PlanEdits(text, query, ReplaceText, preserveCase).Where(edit => wanted[path].Contains((edit.Line, edit.Character)))];
+			FileSearchEdit[] edits = [.. FileSearchOperations.PlanReplacement(text, query, ReplaceText, preserveCase).Where(edit => wanted[path].Contains((edit.Line, edit.Character)))];
 
 			if (edits.Length > 0)
 			{
@@ -486,26 +496,6 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		return applied.Succeeded ? replacements : 0;
 	}
 
-	// The edits that replace the matches of a text. The case shape of a match is the matching of the find widget of the editors, so a replacement that keeps it plans with that matcher.
-	private static IReadOnlyList<FileSearchEdit> PlanEdits(string text, FileSearchQuery query, string replacement, bool preserveCase)
-	{
-		if (!preserveCase)
-			return FileSearchOperations.PlanReplacement(text, query, replacement);
-
-		var controller = new FindController { Text = text, Query = new FindQuery(query.Text, query.MatchCase, query.MatchWholeWord, query.UseRegex) };
-		var lines = TextLineMap.Build(text);
-
-		return
-		[
-			.. controller.GetReplaceAllEdits(replacement, preserveCase: true).Select(edit =>
-			{
-				TextPositionRange range = lines.GetPositionRange(edit.Range);
-
-				return new FileSearchEdit(range.Start.Line, range.Start.Character, range.End.Line, range.End.Character, edit.NewText);
-			}),
-		];
-	}
-
 	/// <summary>
 	/// Makes the query of a scope that is not the folder of the pane: the options of the find widget, no include globs, and the folders that the pane leaves out by default.
 	/// </summary>
@@ -531,8 +521,8 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// </summary>
 	/// <param name="query">The query, made by <see cref="CreateScopeQuery"/>.</param>
 	/// <param name="cancellationToken">A token that ends the search.</param>
-	/// <returns>The files, and whether the search stopped at its limit.</returns>
-	internal async Task<(List<FileSearchFileMatch> Files, bool Truncated)> SearchProjectAsync(FileSearchQuery query, CancellationToken cancellationToken)
+	/// <returns>The files, whether the search stopped at its limit, and how many files it left out because their match attempt timed out.</returns>
+	internal async Task<ScopeSearchResult> SearchProjectAsync(FileSearchQuery query, CancellationToken cancellationToken)
 	{
 		FileSearchHandle handle = FileSearchOperations.StartSearch(_workspace.ScriptFolder, query, CreateOptions(), cancellationToken);
 		List<FileSearchFileMatch> found = [];
@@ -549,7 +539,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 		found.Sort(static (left, right) => string.Compare(left.FilePath, right.FilePath, StringComparison.OrdinalIgnoreCase));
 
-		return (found, result.Truncated);
+		return new ScopeSearchResult(found, result.Truncated, result.Progress.FilesTimedOut);
 	}
 
 	/// <summary>
@@ -559,8 +549,9 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// <param name="state">The state of the find widget: the query, the replacement and the switches.</param>
 	/// <param name="files">The files with their matches, sorted by path.</param>
 	/// <param name="truncated">Whether the search stopped at its limit, which a replacement refuses.</param>
+	/// <param name="filesTimedOut">How many files the search left out because their match attempt timed out, which a replacement refuses too.</param>
 	/// <param name="focusResults">Whether the pane takes the keyboard focus on its results.</param>
-	internal void ShowResults(FindBarState state, IReadOnlyList<FileSearchFileMatch> files, bool truncated, bool focusResults)
+	internal void ShowResults(FindBarState state, IReadOnlyList<FileSearchFileMatch> files, bool truncated, int filesTimedOut, bool focusResults)
 	{
 		_search?.Cancel();
 
@@ -575,6 +566,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		Results.SetRoots([.. files.Select(file => ToNode(file, root))]);
 
 		_isTruncated = truncated;
+		_filesTimedOut = filesTimedOut;
 		_listSignature = Signature();
 		HasResults = files.Count > 0;
 		IsSearching = false;
@@ -774,7 +766,10 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		string key = matches == 1 ? "~TombIDE.FindInFiles.SummaryOne" : files == 1 ? "~TombIDE.FindInFiles.SummaryOneFile" : "~TombIDE.FindInFiles.Summary";
 		string text = matches == 1 ? _localization[key] : files == 1 ? _localization.Format(key, matches) : _localization.Format(key, matches, files);
 
-		return _isTruncated ? _localization.Format("~TombIDE.FindInFiles.Truncated", text) : text;
+		if (_isTruncated)
+			text = _localization.Format("~TombIDE.FindInFiles.Truncated", text);
+
+		return _filesTimedOut > 0 ? _localization.Format("~TombIDE.FindInFiles.TimedOut", text, _filesTimedOut) : text;
 	}
 
 	private void HandleActivated(object? sender, ResultActivatedEventArgs e)

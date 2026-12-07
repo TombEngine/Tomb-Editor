@@ -434,13 +434,25 @@ public class OneSpellingTests
 	private static string PropertyOf(JsonObject json, string name)
 		=> json.Select(static pair => pair.Key).First(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase));
 
-	// The file of a draft is named for a hash of its URI as written, which keeps the letter case: two URIs that differ in case are two files.
-	private static string DraftFileNameOf(string uri)
+	// A draft of an earlier version is named for a hash of its URI as written, which keeps the letter case: two URIs that differ in case are two files. The library still reads such a file,
+	// and replaces it with the file of the current name when it writes the draft again.
+	private static string EarlierDraftFileNameOf(string uri)
 	{
 		string written = DocumentUri.TryParse(uri, FileUriAuthorityPolicy.AllowRemote, out DocumentUri? parsed) ? parsed.ToString() : uri;
 
-		return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(written)))[..32] + ".draft.json";
+		return HashedDraftFileName(written);
 	}
+
+	// The current name is a hash of the identity key of the URI, which the identity policy of the studio gives, so every spelling that it treats as one document shares one file.
+	private static string DraftFileNameOf(StudioHarness studio, string uri)
+	{
+		var identity = studio.Services.GetRequiredService<DocumentSession>().IdentityPolicy;
+
+		return HashedDraftFileName(identity.GetIdentityKey(DocumentUri.TryParse(uri, FileUriAuthorityPolicy.AllowRemote, out DocumentUri? parsed) ? parsed : DocumentUri.FromLocalPath(uri)));
+	}
+
+	private static string HashedDraftFileName(string text)
+		=> Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32] + ".draft.json";
 
 	// Drafts of one file that are written by hand (a session cannot make two that differ in case only), each a copy of a real draft with another URI, text and time.
 	private static async Task WithCraftedDraftsAsync(Func<string, (string Uri, string Text, int Minutes)[]> specs, Func<StudioHarness, string, Task> body)
@@ -473,7 +485,7 @@ public class OneSpellingTests
 						json[PropertyOf(json, "content")] = content + text;
 						json[PropertyOf(json, "savedAt")] = DateTimeOffset.UtcNow.AddMinutes(minutes - 100).ToString("O");
 
-						File.WriteAllText(Path.Combine(folder, DraftFileNameOf(uri)), json.ToJsonString());
+						File.WriteAllText(Path.Combine(folder, EarlierDraftFileNameOf(uri)), json.ToJsonString());
 					}
 				});
 
@@ -488,40 +500,119 @@ public class OneSpellingTests
 		}
 	}
 
+	// The crafted drafts name the folder through the junction (the alias, which the workspace uses); the real path is the same folder without the suffix of the junction.
+	private static string RealPathOf(string uri)
+		=> uri.Replace("-alias/", "/", StringComparison.Ordinal);
+
 	private static string CaseVariantOf(string uri)
 		=> uri.Replace("Script.txt", "SCRIPT.TXT", StringComparison.Ordinal);
 
+	// A draft of one document under the spellings that differ in letter case only: the store keeps one draft for the document, so the one that the restore writes replaces the earlier-named
+	// files of the other spellings, and the text of a draft that was not restored is gone with them.
 	[TestMethod]
-	public void TwoDraftsWithDifferentText_WhenTheyDifferInLetterCaseOnly_RestoreTheExactWorkspaceDraft_AndLeaveTheCaseVariantAlone() => WpfTestHost.RunAsync(() => WithCraftedDraftsAsync(
+	public void TwoDraftsWithDifferentText_WhenTheyDifferInLetterCaseOnly_RestoreTheNewerOne_AndTheWriteReplacesTheCaseVariant() => WpfTestHost.RunAsync(() => WithCraftedDraftsAsync(
 		workspace => [(CaseVariantOf(workspace), "CASEVAR", 1), (workspace, "EXACTW", 2)],
-		(studio, folder) =>
+		async (studio, folder) =>
 		{
 			string workspace = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Script", "Script.txt")).ToString();
-			string variantFile = Path.Combine(folder, DraftFileNameOf(CaseVariantOf(workspace)));
-			string exactFile = Path.Combine(folder, DraftFileNameOf(workspace));
+			string variantFile = Path.Combine(folder, EarlierDraftFileNameOf(CaseVariantOf(workspace)));
+			string current = Path.Combine(folder, DraftFileNameOf(studio, workspace));
 
-			StringAssert.EndsWith(EditorTextOf(studio), "EXACTW", "The draft that has the spelling of the workspace is the one that was restored.", StringComparison.Ordinal);
-			Assert.IsTrue(File.Exists(variantFile), "The case variant is left where it is.");
-			StringAssert.Contains(ReadDraft(variantFile), "CASEVAR", StringComparison.Ordinal);
-			Assert.IsFalse(ReadDraft(variantFile).Contains("EXACTW", StringComparison.Ordinal), "The case variant keeps its own text.");
-			StringAssert.Contains(ReadDraft(exactFile), "EXACTW", StringComparison.Ordinal);
-			Assert.IsFalse(ReadDraft(exactFile).Contains("CASEVAR", StringComparison.Ordinal), "The draft of the workspace spelling was not overwritten.");
+			StringAssert.EndsWith(EditorTextOf(studio), "EXACTW", "The newer draft is the one that was restored.", StringComparison.Ordinal);
 
-			return Task.CompletedTask;
+			await WpfTestHost.WaitUntilAsync(() => File.Exists(current), "the restored draft is written under the current name");
+
+			Assert.IsFalse(File.Exists(variantFile), "The case variant is replaced by the write of the document.");
+			Assert.AreEqual(1, Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length, "One draft is left for the document.");
+			StringAssert.Contains(ReadDraft(current), "EXACTW", StringComparison.Ordinal);
+			Assert.IsFalse(ReadDraft(current).Contains("CASEVAR", StringComparison.Ordinal), "The draft holds the text that was restored.");
+		}));
+
+	[TestMethod]
+	public void TwoDraftsWithDifferentText_WhenTheCaseVariantIsTheNewerOne_RestoreTheCaseVariant_AndTheWriteReplacesTheOlderOne() => WpfTestHost.RunAsync(() => WithCraftedDraftsAsync(
+		workspace => [(workspace, "EXACTW", 1), (CaseVariantOf(workspace), "CASEVAR", 2)],
+		async (studio, folder) =>
+		{
+			string workspace = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Script", "Script.txt")).ToString();
+			string current = Path.Combine(folder, DraftFileNameOf(studio, workspace));
+
+			StringAssert.EndsWith(EditorTextOf(studio), "CASEVAR", "The newer draft is the one that was restored, whatever its spelling.", StringComparison.Ordinal);
+
+			await WpfTestHost.WaitUntilAsync(() => File.Exists(current), "the restored draft is written under the current name");
+
+			Assert.AreEqual(1, Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length, "One draft is left for the document.");
+			StringAssert.Contains(ReadDraft(current), "CASEVAR", StringComparison.Ordinal);
+		}));
+
+	// A spelling that the identity policy keeps apart (the real path of the folder that the workspace spells through a junction) has a file of its own that the write of the restore leaves, so the
+	// rule differs from the one of the case variants: the draft of the workspace spelling is restored even when it is the older one, and the newer text stays on disk for the question of which wins.
+	[TestMethod]
+	public void TwoDraftsWithDifferentText_WhenTheNewerOneIsOfTheRealPath_RestoreTheOlderOneOfTheWorkspace_AndLeaveTheNewerOneAlone() => WpfTestHost.RunAsync(() => WithCraftedDraftsAsync(
+		workspace => [(workspace, "OLDERW", 1), (RealPathOf(workspace), "NEWERR", 2)],
+		async (studio, folder) =>
+		{
+			string workspace = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Script", "Script.txt")).ToString();
+			string realFile = Path.Combine(folder, EarlierDraftFileNameOf(RealPathOf(workspace)));
+			string current = Path.Combine(folder, DraftFileNameOf(studio, workspace));
+
+			StringAssert.EndsWith(EditorTextOf(studio), "OLDERW", "The draft of the spelling of the workspace is the one that was restored.", StringComparison.Ordinal);
+
+			await WpfTestHost.WaitUntilAsync(() => File.Exists(current), "the restored draft is written under the current name");
+
+			Assert.IsTrue(File.Exists(realFile), "The newer draft of the real path is left where it is.");
+			StringAssert.Contains(ReadDraft(realFile), "NEWERR", StringComparison.Ordinal);
+			Assert.IsFalse(ReadDraft(realFile).Contains("OLDERW", StringComparison.Ordinal), "The newer draft keeps its own text.");
+			StringAssert.Contains(ReadDraft(current), "OLDERW", StringComparison.Ordinal);
+			Assert.IsFalse(ReadDraft(current).Contains("NEWERR", StringComparison.Ordinal), "The draft of the workspace spelling was not overwritten with the newer text.");
 		}));
 
 	[TestMethod]
 	public void TwoDraftsWithTheSameText_WhenTheyDifferInLetterCaseOnly_RemoveTheCaseVariant_AndKeepTheExactWorkspaceDraft() => WpfTestHost.RunAsync(() => WithCraftedDraftsAsync(
 		workspace => [(CaseVariantOf(workspace), "SAME", 1), (workspace, "SAME", 2)],
-		(studio, folder) =>
+		async (studio, folder) =>
 		{
 			string workspace = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Script", "Script.txt")).ToString();
+			string current = Path.Combine(folder, DraftFileNameOf(studio, workspace));
+			string variantFile = Path.Combine(folder, EarlierDraftFileNameOf(CaseVariantOf(workspace)));
 
 			StringAssert.EndsWith(EditorTextOf(studio), "SAME", StringComparison.Ordinal);
-			Assert.IsFalse(File.Exists(Path.Combine(folder, DraftFileNameOf(CaseVariantOf(workspace)))), "The stale case variant is removed.");
-			StringAssert.Contains(ReadDraft(Path.Combine(folder, DraftFileNameOf(workspace))), "SAME", StringComparison.Ordinal);
 
-			return Task.CompletedTask;
+			// The draft of the restored document is written again under the current name, and the store removes the files of the earlier names, the one of the case variant too.
+			await WpfTestHost.WaitUntilAsync(() => File.Exists(current), "the restored draft is written under the current name");
+
+			Assert.IsFalse(File.Exists(variantFile), "The stale case variant is removed.");
+			Assert.AreEqual(1, Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length, "One draft is left for the document.");
+			StringAssert.Contains(ReadDraft(current), "SAME", StringComparison.Ordinal);
+		}));
+
+	// A draft that an earlier version wrote under another letter case of the file is replaced by the write of the restore, so it does not come back at the next start once the document is saved.
+	[TestMethod]
+	public void ADraftUnderAnotherLetterCase_IsReplacedByTheRestore_SoItDoesNotComeBackAfterASave() => WpfTestHost.RunAsync(() => WithCraftedDraftsAsync(
+		workspace => [(CaseVariantOf(workspace), "VARIANT", 1)],
+		async (studio, folder) =>
+		{
+			var documents = studio.Services.GetRequiredService<DocumentSession>();
+			string workspace = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Script", "Script.txt")).ToString();
+			string current = Path.Combine(folder, DraftFileNameOf(studio, workspace));
+			string variantFile = Path.Combine(folder, EarlierDraftFileNameOf(CaseVariantOf(workspace)));
+			EditorTab tab = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.GetTitle(tab) == "Script.txt");
+
+			StringAssert.EndsWith(EditorTextOf(studio), "VARIANT", StringComparison.Ordinal);
+
+			await WpfTestHost.WaitUntilAsync(() => File.Exists(current), "the restored draft is written under the current name");
+
+			Assert.IsFalse(File.Exists(variantFile), "The draft of the other letter case is replaced by the write.");
+
+			Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
+
+			await WpfTestHost.WaitUntilAsync(() => Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length == 0, "the draft is removed after the save");
+
+			_ = await studio.CrashAsync();
+
+			await using StudioHarness next = await StudioHarness.StartAsync(existingRoot: studio.Root);
+
+			Assert.AreEqual(0, next.Services.GetRequiredService<DocumentSession>().GetModifiedDocuments().Count, "No draft comes back.");
+			Assert.AreEqual(0, Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length);
 		}));
 
 	[TestMethod]

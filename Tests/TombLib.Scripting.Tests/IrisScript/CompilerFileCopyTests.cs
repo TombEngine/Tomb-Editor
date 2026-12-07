@@ -192,6 +192,8 @@ public class CompilerFileCopyTests
 	[DataRow("a\nb\nX中", 3, 2)]
 	[DataRow("a\rb\rX中", 3, 2)]
 	[DataRow("中", 1, 1)]
+	[DataRow("a\u0081", 1, 2)]
+	[DataRow("a\u0085", 1, 2)]
 	public void EncodeWindows1252_AnyLineTerminator_CountsLinesAndCharacters(string text, int line, int character)
 	{
 		ScriptEncodingException exception = Assert.ThrowsException<ScriptEncodingException>(() => ScriptTextFile.EncodeWindows1252(text, "x.txt"));

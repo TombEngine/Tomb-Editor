@@ -190,8 +190,8 @@ internal sealed class OutputService
 
 		// A binary file is shown in its folder: a text view would only show noise.
 		return target.DocumentUri.LocalPath is { } path && s_binaryExtensions.Contains(Path.GetExtension(path))
-			? new OutputLine(text, severity, null, found.Start, found.Length, RevealPath: path)
-			: new OutputLine(text, severity, target, found.Start, found.Length);
+			? new OutputLine(text, severity, null, found.Range.Offset, found.Range.Length, RevealPath: path)
+			: new OutputLine(text, severity, target, found.Range.Offset, found.Range.Length);
 	}
 
 	private OutputLine CreateProducedLine(string text, DiagnosticSeverity severity, string produced)

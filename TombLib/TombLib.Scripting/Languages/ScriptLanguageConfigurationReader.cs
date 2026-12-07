@@ -58,15 +58,15 @@ public static class ScriptLanguageConfigurationReader
 			if (s_cache.TryGetValue(path, out CachedConfiguration? cached) && cached.WriteTime == file.LastWriteTimeUtc && cached.Length == file.Length)
 				return new(cached.Configuration, null);
 
-			LanguageConfiguration configuration = LanguageConfigurationParser.Parse(File.ReadAllText(path));
+			LanguageConfigurationReadResult read = LanguageConfigurationParser.Read(File.ReadAllText(path));
 
-			s_cache[path] = new CachedConfiguration(configuration, file.LastWriteTimeUtc, file.Length);
+			// A file that a user edits is an expected failure, which the parser returns as an issue; it is not cached.
+			if (!read.Succeeded)
+				return Fail($"The language configuration '{path}' is not valid: {read.Issue.Message}");
 
-			return new(configuration, null);
-		}
-		catch (FormatException exception)
-		{
-			return Fail($"The language configuration '{path}' is not valid: {exception.Message}");
+			s_cache[path] = new CachedConfiguration(read.Configuration, file.LastWriteTimeUtc, file.Length);
+
+			return new(read.Configuration, null);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

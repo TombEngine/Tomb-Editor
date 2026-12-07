@@ -26,12 +26,12 @@ internal sealed class IrisScriptSymbolProvider : IDocumentSymbolProvider
 		=> _context = context;
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
 		// The context reads the files of the project and parses them ("call it on a pool thread"), and this is asked on the UI thread: the first refresh of the Outline held it for the includes of a large script.
-		return Task.Run(() => GetDocumentSymbols(request.DocumentUri, request.DocumentText, request.FilterText, cancellationToken), cancellationToken);
+		return Task.Run(() => GetDocumentSymbols(request.DocumentUri, request.DocumentText, cancellationToken), cancellationToken);
 	}
 
 	/// <summary>
@@ -39,11 +39,10 @@ internal sealed class IrisScriptSymbolProvider : IDocumentSymbolProvider
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
 	/// <param name="text">The text of the document.</param>
-	/// <param name="filterText">The text that a symbol name must contain, or an empty text for all of them.</param>
 	/// <param name="cancellationToken">A token that ends the work between its steps (a request that a newer one replaced).</param>
 	/// <returns>The symbols; none when the document is not a file of the project.</returns>
 	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
-	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentUri documentUri, string text, string filterText, CancellationToken cancellationToken = default)
+	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentUri documentUri, string text, CancellationToken cancellationToken = default)
 	{
 		if (_context.GetDocument(documentUri, text) is not { } parsed)
 			return [];
@@ -60,7 +59,7 @@ internal sealed class IrisScriptSymbolProvider : IDocumentSymbolProvider
 			result.Add(ToSymbol(parsed, symbol));
 		}
 
-		return DocumentSymbolFilter.FilterByName(result, filterText);
+		return result;
 	}
 
 	private static DocumentSymbol ToSymbol(IrisScriptParsedDocument parsed, IrisScriptSymbol symbol)

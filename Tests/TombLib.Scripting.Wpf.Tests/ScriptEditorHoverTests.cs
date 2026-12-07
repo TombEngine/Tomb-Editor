@@ -98,6 +98,14 @@ public class ScriptEditorHoverTests
 	});
 
 	[TestMethod]
+	public void ALinkOfACustomScheme_IsNeverHandedToTheShell()
+	{
+		// The shell would start whatever application is registered for the scheme, or ask the user to pick one.
+		Assert.IsFalse(HoverFeature.OpenInBrowser(new Uri("tide-hover://script-catalog/Fog")));
+		Assert.IsFalse(HoverFeature.OpenInBrowser(new Uri("file:///C:/Windows/notepad.exe")));
+	}
+
+	[TestMethod]
 	public void ShowHover_AnAnswerThatArrivesAfterTheCaretMoved_IsDropped() => WpfTest.Run(async () =>
 	{
 		TaskCompletionSource<HoverInformation?> answer = new();

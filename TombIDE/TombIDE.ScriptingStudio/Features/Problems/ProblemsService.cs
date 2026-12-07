@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Problems;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using System;
@@ -137,11 +138,28 @@ internal sealed class ProblemsService : IDisposable
 		_feeds.Clear();
 	}
 
+	/// <summary>
+	/// Lists every problem once: the build repeats what the analysis already reported for the same place, so the copies that agree in file, place, severity and text count as one.
+	/// The Problems list, the badges of the Explorer, the agent and the counts of the status bar all read this list, so they never disagree.
+	/// </summary>
+	/// <returns>The problems of the tracker without the repeats, in the order of the tracker.</returns>
+	public IReadOnlyList<ProblemEntry> GetDistinctEntries()
+		=> [.. Tracker.Entries.DistinctBy(static entry => (entry.DocumentUri, entry.Range, entry.Severity, entry.Message))];
+
+	/// <summary>
+	/// Lists the problems of one document, each once (see <see cref="GetDistinctEntries()"/>).
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <returns>The problems of the document, ordered by severity, line and character.</returns>
+	public IReadOnlyList<ProblemEntry> GetDistinctEntries(DocumentUri documentUri)
+		=> [.. Tracker.GetEntries(documentUri).DistinctBy(static entry => (entry.Range, entry.Severity, entry.Message))];
+
 	private void HandleTrackerChanged(object? sender, EventArgs e)
 	{
-		Nickelony.CodeKit.Editor.Problems.ProblemCounts counts = Tracker.TotalCounts;
+		// The tracker raises once for a publish of several documents, and the count reads the list that the other views read.
+		IReadOnlyList<ProblemEntry> entries = GetDistinctEntries();
 
-		_counts.Set(counts.Errors, counts.Warnings);
+		_counts.Set(entries.Count(static entry => entry.Severity == DiagnosticSeverity.Error), entries.Count(static entry => entry.Severity == DiagnosticSeverity.Warning));
 	}
 
 	// A file was opened in an editor or is closing: the tab list is final only after the work in progress, so the library files are listed again then.
@@ -374,14 +392,18 @@ internal sealed class ProblemsService : IDisposable
 			long started = Stopwatch.GetTimestamp();
 			long entries = 0;
 
+			// One call for the whole burst: the tracker raises Changed once, so the views and the counts read the list once.
+			Dictionary<DocumentUri, IReadOnlyList<ProblemEntry>> batch = new(_owner._identityPolicy.Comparer);
+
 			foreach (DocumentUri uri in _changed)
 			{
 				IReadOnlyList<ProblemEntry> problems = IsHiddenFile(uri, isHidden) ? [] : _byDocument.GetValueOrDefault(uri) ?? [];
 
 				entries += problems.Count;
-				_owner.Tracker.SetDocumentProblems(uri, problems);
+				batch[uri] = problems;
 			}
 
+			_owner.Tracker.SetDocumentProblems(batch);
 			_changed.Clear();
 
 			_ = Interlocked.Increment(ref _owner._publishes);

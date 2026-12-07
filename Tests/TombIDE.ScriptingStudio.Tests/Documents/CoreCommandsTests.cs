@@ -402,6 +402,28 @@ public class CoreCommandsTests
 	});
 
 	[TestMethod]
+	public void GoToImplementation_WithSeveralImplementations_ListsThemInThePaneOfTheReferences() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var references = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Features.References.ReferencesViewModel>();
+		EditorTab tab = documents.Layout.ActiveTab!;
+		string notes = Path.Combine(studio.Root, "Notes.txt");
+		var first = new DefinitionLocation(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 3)), DocumentUri.FromLocalPath(notes));
+		var second = new DefinitionLocation(new TextPositionRange(new TextPosition(0, 4), new TextPosition(0, 7)), DocumentUri.FromLocalPath(notes));
+
+		DocumentSession.GetView(tab)!.Attach(tab.DocumentUri, new LanguageFeatures { Implementations = new FakeImplementations(first, second) });
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.EditGoToImplementation));
+
+		// The editor stays where it is: two places are no place to go to, so the pane lists them.
+		Assert.AreEqual(tab, documents.Layout.ActiveTab);
+		Assert.AreEqual(2, references.Tree.MatchCount);
+		StringAssert.Contains(references.Status, "2 implementations");
+	});
+
+	[TestMethod]
 	public void TheOptionsCommandExists_IsAvailableWithoutADocument_AndHasCtrlCommaAsItsKey() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
@@ -432,9 +454,9 @@ public class CoreCommandsTests
 			=> Task.FromResult<DefinitionLocation?>(location);
 	}
 
-	private sealed class FakeImplementations(DefinitionLocation location) : IImplementationProvider
+	private sealed class FakeImplementations(params DefinitionLocation[] locations) : IImplementationProvider
 	{
 		public Task<IReadOnlyList<DefinitionLocation>> GetImplementationsAsync(DefinitionRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<DefinitionLocation>>([location]);
+			=> Task.FromResult<IReadOnlyList<DefinitionLocation>>(locations);
 	}
 }

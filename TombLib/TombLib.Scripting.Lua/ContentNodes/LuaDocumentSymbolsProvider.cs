@@ -17,18 +17,15 @@ namespace TombLib.Scripting.Lua.ContentNodes;
 /// path and is created per document.
 /// </para>
 /// <para>
-/// The filter text narrows the returned tree by name (case-insensitive containment); a matching
-/// descendant keeps its ancestor chain visible, and children that do not match are omitted. When the
-/// request cannot produce a result, the last successful snapshot for the document is returned instead
-/// so a transient failure does not blank the outline.
+/// The outline is not narrowed here; a caller that filters by name applies <see cref="DocumentSymbolFilter.FilterByName"/> to the answer. When the
+/// request cannot produce a result (the server did not answer, or the call failed) the answer is <see langword="null"/>, which the outline reads as
+/// "keep what is shown", so a transient failure does not blank the tree; an empty list is the answer of a document without symbols.
 /// </para>
 /// </remarks>
 public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 {
 	private readonly ILanguageServerFeatureProvider _intelliSenseProvider;
 	private readonly DocumentUri _documentUri;
-
-	private IReadOnlyList<DocumentSymbol> _lastSymbols = [];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LuaDocumentSymbolsProvider"/> class.
@@ -48,17 +45,15 @@ public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 	}
 
 	/// <inheritdoc/>
-	public async Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	public async Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		IReadOnlyList<DocumentSymbol> symbols;
-
 		try
 		{
-			// The server sees the bound document path; the filter is applied here, because the server has no filter.
-			symbols = await _intelliSenseProvider
-				.GetDocumentSymbolsAsync(new DocumentSymbolRequest(_documentUri, request.DocumentText, string.Empty), cancellationToken)
+			// The server sees the bound document path. The provider answers null when it has none (a timeout, a server that is not there).
+			return await _intelliSenseProvider
+				.GetDocumentSymbolsAsync(new DocumentSymbolRequest(_documentUri, request.DocumentText), cancellationToken)
 				.ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -67,55 +62,8 @@ public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 		}
 		catch (Exception)
 		{
-			// Outline generation is best-effort: keep showing the last successful snapshot instead of
-			// letting a failed or unavailable request blank the tree.
-			return _lastSymbols;
-		}
-
-		_lastSymbols = symbols;
-
-		return string.IsNullOrWhiteSpace(request.FilterText)
-			? symbols
-			: FilterSymbols(symbols, request.FilterText);
-	}
-
-	private static IReadOnlyList<DocumentSymbol> FilterSymbols(IReadOnlyList<DocumentSymbol> symbols, string filterText)
-	{
-		var result = new List<DocumentSymbol>(symbols.Count);
-
-		foreach (DocumentSymbol symbol in symbols)
-		{
-			DocumentSymbol? filtered = FilterSymbol(symbol, filterText);
-
-			if (filtered is not null)
-				result.Add(filtered);
-		}
-
-		return result;
-	}
-
-	private static DocumentSymbol? FilterSymbol(DocumentSymbol symbol, string filterText)
-	{
-		var matchingChildren = new List<DocumentSymbol>(symbol.Children.Count);
-
-		foreach (DocumentSymbol child in symbol.Children)
-		{
-			DocumentSymbol? filteredChild = FilterSymbol(child, filterText);
-
-			if (filteredChild is not null)
-				matchingChildren.Add(filteredChild);
-		}
-
-		// A symbol stays visible when it matches or when a descendant matches; a matching ancestor
-		// keeps its matching subtree only.
-		if (!symbol.Name.Contains(filterText, StringComparison.OrdinalIgnoreCase) && matchingChildren.Count == 0)
+			// Outline generation is best-effort: a failed request is no answer, and the outline keeps what it shows.
 			return null;
-
-		return new DocumentSymbol(symbol.Name, symbol.Kind, symbol.Range, symbol.SelectionRange)
-		{
-			Detail = symbol.Detail,
-			Data = symbol.Data,
-			Children = matchingChildren
-		};
+		}
 	}
 }

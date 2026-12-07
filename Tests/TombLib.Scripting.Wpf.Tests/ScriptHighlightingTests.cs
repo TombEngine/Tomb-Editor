@@ -354,6 +354,16 @@ public class ScriptHighlightingTests
 		}
 	}
 
+	[TestMethod]
+	public void GrammarCache_APathTheFileSystemRefuses_GivesNullAndLogsTheReason()
+	{
+		RecordingLogger logger = new();
+
+		// A NUL in the path is refused by the file system before any file is looked at, as an access error or a too long path would be.
+		Assert.IsNull(ScriptGrammarCache.TryGet("grammar" + (char)0 + ".tmLanguage.json", logger));
+		Assert.AreEqual(1, logger.Warnings);
+	}
+
 	private static readonly Nickelony.Toolkit.LocalPaths.DocumentUri ScriptEditorFixtureUri = Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(@"C:\Scripts\script.txt");
 
 	// Sections, commands with mnemonics, values, hex numbers and comments, like the benchmark script of spike D2.

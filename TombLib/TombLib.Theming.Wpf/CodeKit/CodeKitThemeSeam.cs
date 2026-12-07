@@ -21,8 +21,7 @@ internal static class CodeKitThemeSeam
     /// <param name="theme">The theme that CodeKit read.</param>
     /// <returns>The colours, which CodeKit completes from the kind of the theme.</returns>
     public static IReadOnlyDictionary<string, ArgbColor> EditorColors(ColorTheme theme)
-        // 10.9 (CV-N4): theme.EditorColors.
-        => theme.Colors;
+        => theme.EditorColors;
 
     /// <summary>
     /// Gets the <c>colors</c> of a theme as VS Code writes them, which the chrome resolves its tokens from.

@@ -17,9 +17,9 @@ using Nickelony.CodeKit.Editor.Wpf.Gutter;
 using Nickelony.CodeKit.Editor.Wpf.Navigation;
 using Nickelony.CodeKit.Editor.Wpf.Overview;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.DocumentColors;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
-using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Formatting;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
@@ -179,7 +179,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
 
 		// The code scroll map: a strip in a column beside the editor. The minimap takes the colours of the tokens of the grammar.
-		_overview = new OverviewFeature(this, Editor, FindBar.Controller, _changeMarkers.Source, _bookmarks.Source);
+		_overview = new OverviewFeature(Editor, FindBar.Controller, _changeMarkers.Source, _bookmarks.Source);
 		_overview.Apply(_settings.OverviewRuler, _settings.Minimap);
 		_overview.FollowColors(_highlighting.Session);
 
@@ -568,8 +568,8 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		=> _session?.Navigation.GoToDeclarationAsync() ?? Task.FromResult(false);
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<DefinitionLocation>> GoToImplementationAsync()
-		=> _session?.Navigation.GoToImplementationAsync() ?? Task.FromResult<IReadOnlyList<DefinitionLocation>>([]);
+	public Task<ImplementationResult> GoToImplementationAsync()
+		=> _session?.Navigation.GoToImplementationAsync() ?? Task.FromResult(ImplementationResult.None);
 
 	/// <inheritdoc/>
 	public Task<IReadOnlyList<ReferenceLocation>> FindReferencesAsync()
@@ -602,8 +602,8 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		=> _session?.Rename?.PrepareAsync() ?? Task.FromResult(RenamePreparationResult.Unsupported());
 
 	/// <inheritdoc/>
-	public Task<WorkspaceEdit?> GetRenameEditsAsync(string newName)
-		=> _session?.Rename?.GetEditsAsync(newName) ?? Task.FromResult<WorkspaceEdit?>(null);
+	public Task<RenameResult> GetRenameEditsAsync(string newName)
+		=> _session?.Rename?.GetEditsAsync(newName) ?? Task.FromResult(RenameResult.Unsupported());
 
 	/// <inheritdoc/>
 	public Task<FormattingOutcome> FormatDocumentAsync()
@@ -733,10 +733,29 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	{
 		int length = Editor.Document?.TextLength ?? 0;
 
-		if (_session?.Symbols?.Symbols.Snapshot is { } snapshot && InnermostSymbolBlock(snapshot.Symbols, offset, snapshot.LineMap, length) is { } block && block.Range.Offset <= length)
-			return block with { Range = new TextRange(block.Range.Offset, Math.Min(block.Range.Length, length - block.Range.Offset)) };
+		// The offsets of a snapshot that an edit has overtaken address text that is gone, so only a snapshot of the text on show is read; the folds answer otherwise.
+		if (_session?.Symbols?.Symbols is { IsSnapshotCurrent: true, Snapshot: { } snapshot } && InnermostSymbolBlock(snapshot.Symbols, offset, snapshot.LineMap, length) is { } block)
+			return block;
 
 		return FoldBlockAt(offset);
+	}
+
+	/// <summary>
+	/// Asks the document symbols now, through the controller that the breadcrumbs and the sticky scroll share, so a panel reads the one answer instead of asking the provider again.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>
+	/// The snapshot when it answers the text on show; <see langword="null"/> when the language has no symbols, the provider gave no answer, or an edit overtook the answer
+	/// (a panel then keeps what it shows).
+	/// </returns>
+	public async Task<DocumentSymbolSnapshot?> RefreshSymbolsAsync(CancellationToken cancellationToken = default)
+	{
+		if (_session?.Symbols?.Symbols is not { } controller)
+			return null;
+
+		await controller.RefreshAsync(cancellationToken).ConfigureAwait(true);
+
+		return controller.IsSnapshotCurrent ? controller.Snapshot : null;
 	}
 
 	// A section or a module of a script runs to the next one, so the comments and the blank lines after its last statement belong to it; a function ends where the language says.

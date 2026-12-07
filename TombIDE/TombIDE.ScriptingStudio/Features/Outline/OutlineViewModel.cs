@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.AsyncCoordination.Requests;
@@ -110,7 +111,7 @@ internal sealed partial class OutlineViewModel : ObservableObject, IDisposable
 		RequestHandle request = _gate.Begin();
 		ScriptEditorView? view = _view;
 
-		if (view is null || view.DocumentUri is not { } uri || view.Features?.DocumentSymbols is not { } provider)
+		if (view is null || view.DocumentUri is not { } uri || view.Features?.DocumentSymbols is null)
 		{
 			Fill([], uri: null, text: string.Empty, language: null);
 
@@ -119,18 +120,31 @@ internal sealed partial class OutlineViewModel : ObservableObject, IDisposable
 			return;
 		}
 
-		string text = view.Editor.Text;
-
 		try
 		{
-			IReadOnlyList<DocumentSymbol> symbols = await provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, text, string.Empty)).ConfigureAwait(true);
+			// The session of the editor asks the provider once for everyone (the breadcrumbs, the sticky scroll and this tree), and the answer is that of the text on show.
+			DocumentSymbolSnapshot? snapshot = await view.RefreshSymbolsAsync().ConfigureAwait(true);
 
 			if (!_gate.CanPublish(request) || _isDisposed)
 				return;
 
+			// No answer, or an edit that overtook it, leaves the tree as it is, when the tree shows this document. The tree is shared by every document, so the rows of the one
+			// that was shown before are no answer for this one: they would send the user to another file.
+			if (snapshot is null)
+			{
+				if (!Equals(_filledFor, uri))
+				{
+					Fill([], uri: null, text: string.Empty, language: null);
+
+					_filledFor = null;
+				}
+
+				return;
+			}
+
 			ScriptLanguageId? language = _documents.BindingOf(view)?.Language.Id;
 
-			Fill(symbols, uri, text, language);
+			Fill(snapshot.Symbols, uri, view.Editor.Text, language);
 
 			// The groups open when a document is shown for the first time; a refresh of the same document keeps what the user opened and closed.
 			if (!Equals(_filledFor, uri))

@@ -39,7 +39,7 @@ internal sealed class StringTableEditorFactory(IUiDispatcher dispatcher, ILocali
 		}
 
 		var history = new StringTableHistory(session.Undo, document, context.Snapshot.DocumentUri);
-		var diagnostics = new ProblemsStringTableDiagnostics(problems, context.Snapshot.DocumentUri, session.IdentityPolicy.Comparer);
+		var diagnostics = new ProblemsStringTableDiagnostics(problems, context.Snapshot.DocumentUri);
 		var viewModel = new StringTableViewModel(document, history, localization, () => ViewCodeAsync(session, document), diagnostics, editor, action => dispatcher.Post(action));
 
 		return new StringTableEditor(session.Coordinator, document, history, viewModel);

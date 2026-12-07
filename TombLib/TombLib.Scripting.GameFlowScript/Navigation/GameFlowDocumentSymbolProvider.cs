@@ -35,7 +35,7 @@ public sealed class GameFlowDocumentSymbolProvider : IDocumentSymbolProvider
 		=> _lineService = lineService;
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 	{
 		var snapshot = new StringTextSnapshot(request.DocumentText);
 		var symbols = new List<DocumentSymbol>();
@@ -70,7 +70,7 @@ public sealed class GameFlowDocumentSymbolProvider : IDocumentSymbolProvider
 		if (block is { } last)
 			symbols.Add(last.ToSymbol(request.DocumentText.Length));
 
-		return Task.FromResult<IReadOnlyList<DocumentSymbol>>(DocumentSymbolFilter.FilterByName(symbols, request.FilterText));
+		return Task.FromResult<IReadOnlyList<DocumentSymbol>?>(symbols);
 	}
 
 	private static string NameOf(string header, string lineText)

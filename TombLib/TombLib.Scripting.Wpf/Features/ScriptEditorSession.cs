@@ -140,7 +140,8 @@ internal sealed class ScriptEditorSession : IDisposable
 			documentUri,
 			features.Formatting,
 			features.RangeFormatting,
-			features.OnTypeFormatting);
+			features.OnTypeFormatting,
+			logger);
 
 		if (features.DocumentColors is { } colors)
 			Colors = new DocumentColorFeature(editor, colors, features.ColorPresentations, documentUri, logger);

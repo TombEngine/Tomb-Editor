@@ -28,7 +28,7 @@ public interface IIdeSettingsStore
 	/// <param name="change">Makes the new settings from the ones that the file holds.</param>
 	/// <param name="cancellationToken">A token that cancels the wait before the file is written.</param>
 	/// <returns>The settings that the file holds now.</returns>
-	/// <exception cref="IOException">The file cannot be read or written now; it is left as it is.</exception>
+	/// <exception cref="IOException">The file cannot be read or written now; it is left as it is, except when the last step of the write failed in a way that does not say whether it took effect.</exception>
 	Task<IdeSettings> UpdateAsync(Func<IdeSettings, IdeSettings> change, CancellationToken cancellationToken = default);
 }
 
@@ -74,7 +74,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 			JsonSettingsLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
 
 			// The file is there but cannot be read now: the defaults apply for the moment and the file is left as it is.
-			if (load.Outcome == JsonSettingsLoadOutcome.Rejected)
+			if (load.Outcome is JsonSettingsLoadOutcome.Rejected or JsonSettingsLoadOutcome.Failed)
 				s_logger.Warn(load.Exception, "The settings file {0} cannot be read now; the defaults apply.", _file);
 
 			return load.Value;
@@ -98,22 +98,13 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 			JsonSettingsLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
 
 			// A change is never written over a file that cannot be read now.
-			if (load.Outcome == JsonSettingsLoadOutcome.Rejected)
+			if (load.Outcome is JsonSettingsLoadOutcome.Rejected or JsonSettingsLoadOutcome.Failed)
 				Rethrow(load.Exception, "The settings file " + _file + " cannot be read now.");
 
 			IdeSettings updated = change(load.Value);
 			JsonSettingsSaveResult result = await _store.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
 
-			switch (result.Outcome)
-			{
-				case JsonSettingsSaveOutcome.Saved:
-				case JsonSettingsSaveOutcome.Merged:
-					return updated;
-				case JsonSettingsSaveOutcome.Canceled:
-					throw new OperationCanceledException(cancellationToken);
-				default:
-					throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + ").", result.Exception);
-			}
+			return Settle(updated, result, cancellationToken);
 		}
 		finally
 		{
@@ -122,7 +113,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 	}
 
 	// Reads the file through the store. A file that is not valid settings JSON is set aside and the defaults apply (the outcome is then Missing); a file that cannot be read now (in use, access
-	// denied) stays rejected, with its I/O error, and is never set aside or written over.
+	// denied) is a failed load, with its I/O error, and is never set aside or written over.
 	private async Task<JsonSettingsLoadResult<IdeSettings>> ReadAsync(CancellationToken cancellationToken)
 	{
 		JsonSettingsLoadResult<IdeSettings> load = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
@@ -130,7 +121,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 		if (load.Outcome == JsonSettingsLoadOutcome.Canceled)
 			throw new OperationCanceledException(cancellationToken);
 
-		if (load.Outcome != JsonSettingsLoadOutcome.Rejected || load.Exception is IOException or UnauthorizedAccessException)
+		if (load.Outcome != JsonSettingsLoadOutcome.Rejected)
 			return load;
 
 		s_logger.Warn(load.Exception, "The settings file {0} could not be read ({1}); the defaults apply.", _file, load.RejectionReason);
@@ -138,6 +129,25 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 		TryKeepCorrupt();
 
 		return await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
+	}
+
+	// What the change comes to once the store answered. The store reads the file back itself when the final replace raised an error that does not say whether it took effect: a file that holds the
+	// change is Saved, one that holds the old settings is Failed, and PublishStateUnknown is what is left when the file cannot be read back or holds neither, so the change is refused like any
+	// other write that failed, with the outcome in the message.
+	internal IdeSettings Settle(IdeSettings updated, JsonSettingsSaveResult result, CancellationToken cancellationToken)
+	{
+		switch (result.Outcome)
+		{
+			case JsonSettingsSaveOutcome.Saved:
+			case JsonSettingsSaveOutcome.Merged:
+				return updated;
+			case JsonSettingsSaveOutcome.Canceled:
+				throw new OperationCanceledException(cancellationToken);
+			case JsonSettingsSaveOutcome.PublishStateUnknown:
+				throw new IOException("The settings file " + _file + " was written with an error of unknown effect (" + result.Outcome + "): whether it holds the change is not known.", result.Exception);
+			default:
+				throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + ").", result.Exception);
+		}
 	}
 
 	// The callers catch IOException and UnauthorizedAccessException: an I/O error keeps its type, and anything else (a file that is not valid JSON and could not be set aside) becomes an

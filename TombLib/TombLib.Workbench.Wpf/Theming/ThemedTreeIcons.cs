@@ -47,7 +47,7 @@ public static class ThemedTreeIcons
         public void Apply()
         {
             if (_tree.TryGetTarget(out TreeListView? tree))
-                tree.IconFactory = row => _factory(row);
+                tree.IconFactory = _factory;
         }
 
         public void Subscribe()

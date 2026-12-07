@@ -129,7 +129,7 @@ internal sealed class LegacyBackupRestore(
 
 			return true;
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.DecoderFallbackException)
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.DecoderFallbackException or EncodingUnavailableException)
 		{
 			logger.LogWarning(exception, "The backup {Backup} could not be read, so it is not restored and stays.", backup);
 
