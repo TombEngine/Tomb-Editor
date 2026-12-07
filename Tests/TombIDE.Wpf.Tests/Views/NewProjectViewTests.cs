@@ -88,6 +88,11 @@ public class NewProjectViewTests
 
 			Assert.IsTrue(next.IsEnabled);
 			Assert.IsTrue(next.IsDefault, "Next is the default button of step 1.");
+
+			Button cancel = FindAll<Button>(view).First(static button => AutomationId(button) == "NewCancel");
+
+			Assert.IsTrue(cancel.IsCancel, "Esc cancels the wizard.");
+			Assert.IsTrue(next.ActualWidth >= 75 && cancel.ActualWidth >= 75, "The footer buttons are at least 75 px wide: " + next.ActualWidth + " and " + cancel.ActualWidth);
 		});
 	}
 

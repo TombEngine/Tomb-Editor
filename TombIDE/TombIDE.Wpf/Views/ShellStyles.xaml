@@ -250,6 +250,15 @@
 							Padding="0,12"
 							BorderBrush="{DynamicResource Brush_Border}"
 							BorderThickness="0,1,0,0">
+							<!--  The buttons of a page footer are at least as wide as any dialog button (Metric_DialogButton_Width).  -->
+							<Border.Resources>
+								<Style
+									BasedOn="{StaticResource {x:Type Button}}"
+									TargetType="{x:Type Button}">
+									<Setter Property="MinWidth" Value="{StaticResource Metric_DialogButton_Width}" />
+								</Style>
+							</Border.Resources>
+
 							<Border
 								MaxWidth="872"
 								Padding="16,0">

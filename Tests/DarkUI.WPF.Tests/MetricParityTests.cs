@@ -26,7 +26,7 @@ public class MetricParityTests
         ["Metric_InfoBarBand_Padding"] = "6,4,6,4",
         ["Metric_Button_FlatPadding"] = "6,1,6,1",
         ["Metric_CaptionFontSize"] = "11",
-        ["Metric_DialogButton_Width"] = "80",
+        ["Metric_DialogButton_Width"] = "75",
         ["Metric_DataGrid_CellButton_Height"] = "20",
         ["Metric_EmptyState_IconSize"] = "24",
         ["Metric_SearchBox_IconSize"] = "14",

@@ -5,7 +5,7 @@ using System.Windows.Controls;
 namespace DarkUI.WPF.CustomControls;
 
 /// <summary>
-/// The row of buttons at the bottom of a dialog: the items are the buttons, right-aligned and 8 px apart, each at least 80 px wide, and <see cref="LeadingContent"/> sits at the left (a reset button,
+/// The row of buttons at the bottom of a dialog: the items are the buttons, right-aligned and 8 px apart, each at least 75 px wide, and <see cref="LeadingContent"/> sits at the left (a reset button,
 /// a status text, "Select all"). The footer has no background of its own and takes only a margin above it. It changes nothing about the buttons: <c>IsDefault</c>, <c>IsCancel</c>, commands and
 /// the tab order stay with the dialog.
 /// </summary>

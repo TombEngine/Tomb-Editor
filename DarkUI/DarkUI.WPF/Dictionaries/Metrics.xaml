@@ -39,7 +39,7 @@
 	<sys:Double x:Key="Metric_JumboThicknessWidth">32</sys:Double>
 
 	<sys:Double x:Key="Metric_StandardButtonWidth">75</sys:Double>
-	<sys:Double x:Key="Metric_DialogButton_Width">80</sys:Double>
+	<sys:Double x:Key="Metric_DialogButton_Width">75</sys:Double>
 	<sys:Double x:Key="Metric_DataGrid_CellButton_Height">20</sys:Double>
 	<sys:Double x:Key="Metric_EmptyState_IconSize">24</sys:Double>
 	<sys:Double x:Key="Metric_SearchBox_IconSize">14</sys:Double>
