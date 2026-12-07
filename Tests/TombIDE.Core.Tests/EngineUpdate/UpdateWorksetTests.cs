@@ -4,7 +4,8 @@ using TombIDE.Core.EngineUpdate;
 namespace TombIDE.Core.Tests.EngineUpdate;
 
 /// <summary>
-/// The work set of an update refuses an entry that names no usable path with an <see cref="InvalidDataException"/> that names the entry, as the library resolver does for blank and device names.
+/// The work set of an update refuses an entry that names no usable path with an <see cref="InvalidDataException"/> that names the entry, as the library resolver does for a blank name and for a character that a path cannot hold.
+/// A device name (<c>CON</c>) is not pinned: the resolver documents it as refused, but does not refuse it (friction log F8).
 /// </summary>
 [TestClass]
 public class UpdateWorksetTests
