@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -305,30 +304,20 @@ public static class TenApiStubs
 	{
 		string replaced = Path.Combine(Path.GetDirectoryName(outputPath) ?? string.Empty, ReplacedFolderPrefix + Guid.NewGuid().ToString("N"));
 
-		// The replacer never waits for the UI thread, so the wait on its task cannot deadlock.
+		// A synchronous caller may block on the task of the replacer, as its remarks say.
 		AtomicFolderReplaceResult result = new AtomicFolderReplacer()
 			.ReplaceAsync(new AtomicFolderReplaceRequest { StagedFolderPath = temporaryPath, DestinationFolderPath = outputPath, BackupFolderPath = replaced, KeepBackup = true })
 			.GetAwaiter()
 			.GetResult();
 
-		switch (result.Outcome)
-		{
-			case AtomicFolderReplaceOutcome.Replaced:
-				if (result.BackupFolderPath is not null)
-					RetireReplaced(result.BackupFolderPath, outputPath, manifest);
+		if (result.Outcome == AtomicFolderReplaceOutcome.RollbackFailed)
+			s_logger.Error(result.Exception, "The new API folder could not be moved in and the old one could not be put back; it is kept as {0}.", result.BackupFolderPath);
 
-				break;
-			case AtomicFolderReplaceOutcome.RollbackFailed:
-				s_logger.Error(result.Exception, "The new API folder could not be moved in and the old one could not be put back; it is kept as {0}.", result.BackupFolderPath);
+		// Any outcome but Replaced throws: an I/O error of a swap that left the old folder where it was keeps its type, and the others become an IOException that names the outcome (or the folder that waits in the backup).
+		result.ThrowIfNotReplaced(outputPath);
 
-				throw new IOException("The API folder could not be replaced, and the old folder is kept as '" + result.BackupFolderPath + "'.", result.Exception);
-			default:
-				// Failed or rolled back: the old folder is where it was.
-				if (result.Exception is IOException or UnauthorizedAccessException)
-					ExceptionDispatchInfo.Capture(result.Exception).Throw();
-
-				throw new IOException("The API folder could not be replaced (" + result.Outcome + ").", result.Exception);
-		}
+		if (result.BackupFolderPath is not null)
+			RetireReplaced(result.BackupFolderPath, outputPath, manifest);
 	}
 
 	// The files of the author in the old folder (the ones that its manifest does not list) go into the new folder, and what is left of the old folder is deleted. A file that cannot be

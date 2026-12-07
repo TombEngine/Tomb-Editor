@@ -69,7 +69,7 @@ public sealed record LevelFile(string Name, string? StartupFile)
 
 		var settings = new XmlWriterSettings { Indent = true, IndentChars = "\t", Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false) };
 
-		// The content is built first and published whole; a blocking wait is safe, because the writer does not resume on the context of the caller.
+		// The content is built first and published whole; the blocking wait is the one that the remarks of the writer allow.
 		using var content = new MemoryStream();
 
 		using (XmlWriter writer = XmlWriter.Create(content, settings))

@@ -128,7 +128,7 @@ public sealed class LauncherRenamer : ILauncherRenamer
 		if (string.Equals(name, current, StringComparison.Ordinal))
 			return new LauncherNameCheck(LauncherNameStatus.Unchanged, name, fileName, current);
 
-		if (FileNamePolicy.Windows.Validate(fileName) is not null || !string.Equals(ProjectFileNames.Sanitize(name), name, StringComparison.Ordinal))
+		if (FileNamePolicy.Windows.Validate(fileName) is { Severity: FileOperationSeverity.Error } || !string.Equals(ProjectFileNames.Sanitize(name), name, StringComparison.Ordinal))
 			return new LauncherNameCheck(LauncherNameStatus.Invalid, name, fileName, current);
 
 		if (project.Engine.Executables.Names.Any(executable => string.Equals(executable, fileName, StringComparison.OrdinalIgnoreCase)))
