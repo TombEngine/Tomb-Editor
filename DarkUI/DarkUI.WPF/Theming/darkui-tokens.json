@@ -1492,7 +1492,8 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": ""
     },
@@ -1567,7 +1568,8 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
-        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml"
+        "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Exists because Classic presses with Brush_Background_Low at 1.0 (#7C7C7C), not Black. Default buttons share it."
     },
