@@ -42,7 +42,7 @@ internal sealed class SymbolFeature : IDisposable
 	private StickyScrollController? _stickyScroll;
 	private StickyScrollStrip? _strip;
 
-	public SymbolFeature(TextEditor editor, DocumentUri documentUri, IDocumentSymbolProvider provider, BreadcrumbBar bar, ILogger? logger)
+	public SymbolFeature(TextEditor editor, DocumentUri documentUri, IDocumentSymbolProvider provider, BreadcrumbBar bar, Func<DocumentUri, object?>? fileIconFor, ILogger? logger)
 	{
 		_editor = editor;
 		_bar = bar;
@@ -52,6 +52,7 @@ internal sealed class SymbolFeature : IDisposable
 
 		// The first segment of the path is the file, which the symbols do not name.
 		bar.FileName = documentUri.LocalPath is { } path ? Path.GetFileName(path) : string.Empty;
+		bar.FileIcon = fileIconFor?.Invoke(documentUri);
 	}
 
 	/// <summary>

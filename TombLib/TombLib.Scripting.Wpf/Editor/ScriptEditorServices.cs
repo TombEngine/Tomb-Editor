@@ -76,6 +76,11 @@ public sealed record ScriptEditorServices
 	public Func<DocumentSymbol, object?>? BreadcrumbIconFor { get; init; }
 
 	/// <summary>
+	/// Gets what gives the file segment of the breadcrumb bar its icon (an image of 16 by 16 or a new element for each call, which keeps the icon right when the theme changes), or <see langword="null"/> for none.
+	/// </summary>
+	public Func<DocumentUri, object?>? BreadcrumbFileIconFor { get; init; }
+
+	/// <summary>
 	/// Gets what gives a row of the completion popup its icon by the kind of the item, or <see langword="null"/> for rows without one. The popup asks on each read, on the UI thread, so
 	/// the application keeps the images it returns.
 	/// </summary>

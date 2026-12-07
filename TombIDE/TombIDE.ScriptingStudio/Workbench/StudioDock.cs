@@ -15,6 +15,7 @@ using System.Windows.Forms.Integration;
 using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Wpf.Input;
 
 namespace TombIDE.ScriptingStudio.Workbench;
@@ -34,6 +35,7 @@ namespace TombIDE.ScriptingStudio.Workbench;
 internal sealed class StudioDock : IDisposable
 {
 	private readonly IDisposable _floatingWindows;
+	private readonly IDisposable _themeIcons;
 	private readonly IDisposable _rescue;
 	private readonly AutoHideSides _autoHideSides;
 
@@ -45,6 +47,7 @@ internal sealed class StudioDock : IDisposable
 	/// <param name="router">The key router that serves the floating windows.</param>
 	/// <param name="dispatcher">The UI dispatcher.</param>
 	/// <param name="logger">The logger the presenter reports its faults to.</param>
+	/// <param name="localization">The localization of the texts that the presenter shows itself (the tooltip of the pin).</param>
 	/// <param name="tabMenu">Makes the context menu of a tab when its header is pressed, or <see langword="null"/> for none.</param>
 	/// <param name="enableKeyboardInterop">
 	/// Gives a floating window the keyboard of the WinForms host; <see langword="null"/> uses <see cref="ElementHost.EnableModelessKeyboardInterop"/>.
@@ -55,6 +58,7 @@ internal sealed class StudioDock : IDisposable
 		WorkbenchKeyRouter router,
 		IUiDispatcher dispatcher,
 		ILogger<StudioDock> logger,
+		ILocalizationService localization,
 		Func<EditorTab, ContextMenu?>? tabMenu = null,
 		Action<Window>? enableKeyboardInterop = null)
 	{
@@ -63,13 +67,18 @@ internal sealed class StudioDock : IDisposable
 		var hooks = new EditorAvalonDockPresenterHooks
 		{
 			GetTitle = DocumentSession.GetTitle,
+			GetIcon = DocumentSession.GetIcon,
 			GetContent = DocumentSession.GetContent,
 			IsDirty = tab => documents.IsModified(tab.DocumentUri),
 			GetFocusTarget = static tab => DocumentSession.GetView(tab)?.Editor.TextArea,
 			GetContextMenu = tabMenu
 		};
 
-		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, logger: logger);
+		// A pinned tab has no close button: its pin unpins it, and the tooltip and the accessible name of the pin are the label of the Unpin Tab command.
+		var options = new EditorAvalonDockPresenterOptions { UnpinLabel = localization["~TombIDE.Commands.tab.unpin"] };
+
+		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, options, logger);
+		_themeIcons = ThemeTokens.WhenChanged(Manager, Presenter.Refresh, deferred: true);
 
 		// The look of Tomb Editor's docking: the DarkUI theme and its splitter styles, which follow the palette.
 		Manager.Theme = new DarkUIDockTheme();
@@ -226,6 +235,7 @@ internal sealed class StudioDock : IDisposable
 		Manager.LayoutChanged -= HandleArrangementChanged;
 		Documents.Layout.Changed -= HandleArrangementChanged;
 
+		_themeIcons.Dispose();
 		_floatingWindows.Dispose();
 		_rescue.Dispose();
 		_autoHideSides.Dispose();

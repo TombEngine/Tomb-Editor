@@ -125,7 +125,7 @@ internal sealed class ScriptEditorSession : IDisposable
 			Rename = new RenameFeature(editor, documentUri, rename);
 
 		if (features.DocumentSymbols is { } symbols)
-			Symbols = new SymbolFeature(editor, documentUri, symbols, breadcrumbBar, logger);
+			Symbols = new SymbolFeature(editor, documentUri, symbols, breadcrumbBar, services.BreadcrumbFileIconFor, logger);
 
 		if (features.Folding is { } folding)
 			Folding = FoldingControllerFactory.Create(editor.TextArea, documentUri, folding, logger: logger);

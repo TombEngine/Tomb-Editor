@@ -23,6 +23,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
+using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Icons;
 using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Settings;
@@ -176,6 +178,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			OpenLinkAsync = (target, cancellationToken) => Navigation?.OpenLinkAsync(target, cancellationToken) ?? Task.FromResult(false),
 			GetCompletionImage = static item => StudioIcons.Get(SymbolIcons.For(item.Kind)),
 			BreadcrumbIconFor = static symbol => StudioIcons.Get(SymbolIcons.For(symbol.Kind)),
+			BreadcrumbFileIconFor = static documentUri => new FileIconImage { FilePath = documentUri.LocalPath },
 			CreateHoverLink = (documentUri, information) => HoverLinkFactory?.Invoke(documentUri, information),
 			OpenHoverLinkAsync = (link, cancellationToken) => HoverLinkOpener?.Invoke(link, cancellationToken) ?? Task.FromResult(false),
 			ResolveGrammar = ResolveFenceGrammar,
@@ -355,6 +358,14 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <returns>The file name, or the title of a reference.</returns>
 	public static string GetTitle(EditorTab tab)
 		=> tab.Tag is ReferenceTabContent reference ? reference.Title : tab.DocumentUri.LocalPath is { } path ? Path.GetFileName(path) : tab.DocumentUri.ToString();
+
+	/// <summary>
+	/// Gets the icon of a tab: the icon of the Explorer for the file, none for a reference.
+	/// </summary>
+	/// <param name="tab">The tab.</param>
+	/// <returns>The image, or <see langword="null"/> for a reference.</returns>
+	public static ImageSource? GetIcon(EditorTab tab)
+		=> tab.Tag is ReferenceTabContent ? null : ExplorerIcons.GetFileIcon(tab.DocumentUri.LocalPath ?? tab.DocumentUri.ToString());
 
 	/// <summary>
 	/// Gets the element a tab shows.

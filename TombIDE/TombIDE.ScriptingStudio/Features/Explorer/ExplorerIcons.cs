@@ -2,6 +2,7 @@ using Nickelony.Toolkit.TreeList;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Windows.Media;
 using TombLib.Icons;
 
 namespace TombIDE.ScriptingStudio.Features.Explorer;
@@ -44,6 +45,14 @@ internal static class ExplorerIcons
 	/// <returns>The image, or <see langword="null"/> for a row with no icon.</returns>
 	public static object? Create(TreeListRow row)
 		=> row.Descriptor.IconKey is null ? null : IconSources.Load(Pick(row.Descriptor.IconKey, row.Key as string));
+
+	/// <summary>
+	/// Gets the icon of a file by its name: the one of the Explorer row, so a tab, a breadcrumb and a row show the same picture for the same file.
+	/// </summary>
+	/// <param name="path">The full path or the name of the file.</param>
+	/// <returns>The cached, frozen image.</returns>
+	public static DrawingImage GetFileIcon(string path)
+		=> IconSources.Load(Pick("file", path));
 
 	/// <summary>
 	/// Picks the icon of a kind of row.
