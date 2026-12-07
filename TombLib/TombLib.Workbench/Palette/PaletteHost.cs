@@ -256,7 +256,7 @@ public sealed class PaletteHost : IDisposable
 
         _controllerContext = SynchronizationContext.Current;
 
-        var controller = new QuickPickController(modes, GetRecentStore(), controllerOptions, timeProvider: null, ReportFault);
+        var controller = new QuickPickController(modes, GetRecentStore(), controllerOptions, dispatcher: null, timeProvider: null, ReportFault);
 
         controller.Changed += HandleControllerStateChanged;
 

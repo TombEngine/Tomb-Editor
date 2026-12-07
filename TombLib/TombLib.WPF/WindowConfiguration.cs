@@ -93,7 +93,7 @@ public static class WindowConfiguration
         // A shown window, such as the one of the dialog service, centers on its WPF or native owner in device pixels.
         if (new WindowInteropHelper(window).Handle != IntPtr.Zero)
         {
-            _ = window.CenterOverOwner();
+            _ = window.TryCenterOverOwner();
             return;
         }
 

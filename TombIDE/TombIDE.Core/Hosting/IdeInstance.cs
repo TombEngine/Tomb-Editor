@@ -82,19 +82,25 @@ public static class IdeInstance
 	{
 		unguarded = false;
 
-		try
-		{
-			return SingleInstanceGate.TryAcquire(name, out gate, handleArguments: commands.Post, reportFault: ReportFault);
-		}
-		catch (UnauthorizedAccessException exception)
-		{
-			// The user has no folder that the lock can live in. The project lock still keeps two IDEs from one project, so the IDE runs without the single instance.
-			s_logger.Warn(exception, "The single instance check is not available; this IDE runs without it.");
+		SingleInstanceAcquireResult result = SingleInstanceGate.Acquire(name, new SingleInstanceGateOptions { HandleArguments = commands.Post, ReportFault = ReportFault });
 
-			gate = null;
-			unguarded = true;
+		gate = result.Gate;
 
-			return true;
+		switch (result.Outcome)
+		{
+			case SingleInstanceAcquireOutcome.Owner:
+				return true;
+
+			case SingleInstanceAcquireOutcome.Unavailable:
+				// The user has no folder that the lock can live in. The project lock still keeps two IDEs from one project, so the IDE runs without the single instance.
+				s_logger.Warn(result.Exception, "The single instance check is not available; this IDE runs without it.");
+
+				unguarded = true;
+
+				return true;
+
+			default:
+				return false;
 		}
 	}
 

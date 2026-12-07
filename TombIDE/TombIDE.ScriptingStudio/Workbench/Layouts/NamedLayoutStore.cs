@@ -104,7 +104,7 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 
 		JsonSettingsLoadResult<LayoutsDocument> load = await _file.LoadAsync(cancellationToken).ConfigureAwait(true);
 
-		if (load.Outcome == JsonSettingsLoadOutcome.Rejected)
+		if (load.Outcome is JsonSettingsLoadOutcome.Rejected or JsonSettingsLoadOutcome.Failed)
 			_logger.LogWarning(load.Exception, "The layouts file {File} is ignored and left as it is until it is fixed: {Reason}", _file.FilePath, load.RejectionReason);
 
 		DockingLayoutStoreState? saved = _file.RejectionReason is null ? _file.Current.Store : null;
@@ -151,7 +151,7 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 	/// <returns>The layout, or <see langword="null"/> when there is none of that name (the layout in force stays).</returns>
 	public DockingNamedLayout? Switch(string name)
 	{
-		if (!_store.TrySwitch(name, out DockingNamedLayout? layout) || layout is null)
+		if (!_store.TrySwitch(name, out DockingNamedLayout? layout))
 			return null;
 
 		RaiseChanged();

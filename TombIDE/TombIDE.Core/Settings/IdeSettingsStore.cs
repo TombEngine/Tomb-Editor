@@ -74,7 +74,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 			JsonSettingsLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
 
 			// The file is there but cannot be read now: the defaults apply for the moment and the file is left as it is.
-			if (load.Outcome == JsonSettingsLoadOutcome.Rejected)
+			if (load.Outcome is JsonSettingsLoadOutcome.Rejected or JsonSettingsLoadOutcome.Failed)
 				s_logger.Warn(load.Exception, "The settings file {0} cannot be read now; the defaults apply.", _file);
 
 			return load.Value;
@@ -98,7 +98,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 			JsonSettingsLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
 
 			// A change is never written over a file that cannot be read now.
-			if (load.Outcome == JsonSettingsLoadOutcome.Rejected)
+			if (load.Outcome is JsonSettingsLoadOutcome.Rejected or JsonSettingsLoadOutcome.Failed)
 				Rethrow(load.Exception, "The settings file " + _file + " cannot be read now.");
 
 			IdeSettings updated = change(load.Value);
@@ -122,7 +122,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 	}
 
 	// Reads the file through the store. A file that is not valid settings JSON is set aside and the defaults apply (the outcome is then Missing); a file that cannot be read now (in use, access
-	// denied) stays rejected, with its I/O error, and is never set aside or written over.
+	// denied) is a failed load, with its I/O error, and is never set aside or written over.
 	private async Task<JsonSettingsLoadResult<IdeSettings>> ReadAsync(CancellationToken cancellationToken)
 	{
 		JsonSettingsLoadResult<IdeSettings> load = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
@@ -130,7 +130,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 		if (load.Outcome == JsonSettingsLoadOutcome.Canceled)
 			throw new OperationCanceledException(cancellationToken);
 
-		if (load.Outcome != JsonSettingsLoadOutcome.Rejected || load.Exception is IOException or UnauthorizedAccessException)
+		if (load.Outcome != JsonSettingsLoadOutcome.Rejected)
 			return load;
 
 		s_logger.Warn(load.Exception, "The settings file {0} could not be read ({1}); the defaults apply.", _file, load.RejectionReason);

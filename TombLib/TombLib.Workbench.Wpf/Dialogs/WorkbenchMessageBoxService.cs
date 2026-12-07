@@ -10,6 +10,7 @@ using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.MessageBox.Wpf;
 using Nickelony.Toolkit.Modal;
 using Nickelony.Toolkit.Modal.Wpf;
+using Nickelony.Toolkit.Windowing;
 using TombLib.Icons;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF;
@@ -88,7 +89,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         CancellationToken cancellationToken = default)
         where TOutcome : struct
     {
-        return ShowCoreAsync((owner, options) => MessageBoxPresenter.ShowAsync(owner, message, caption, icon, buttons, options), cancellationToken);
+        return ShowCoreAsync((owner, options) => MessageBoxPresenter.ShowAsync(owner, message, caption, buttons, icon, options), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -150,7 +151,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
                 // A box that a token closes must be a window: the overlay lives inside the owner window, which the closer must never close.
                 Presentation = closer.IsCancelable ? ModalPresentationMode.Window : _options.Presentation,
 
-                OwnerHandle = owner is null ? _options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle : 0,
+                NativeOwner = owner is null ? new NativeWindow(_options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle, NativeWindowKind.Win32) : null,
                 WindowStyleKey = Application.Current?.TryFindResource(WindowStyleResourceKey) is Style ? WindowStyleResourceKey : null
             },
 

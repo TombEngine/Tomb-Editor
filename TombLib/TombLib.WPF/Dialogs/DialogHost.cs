@@ -2,6 +2,7 @@ using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.Dialogs.Wpf;
 using Nickelony.Toolkit.Modal;
 using Nickelony.Toolkit.Modal.Wpf;
+using Nickelony.Toolkit.Windowing;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -183,7 +184,7 @@ public sealed class DialogHost
         if (ownerWindow is not null)
             return (new OwnerWindow(ownerWindow), options);
 
-        return (null, options with { OwnerHandle = owner is IWindowOwner nativeOwner ? nativeOwner.Handle : DialogOwner.Handle });
+        return (null, options with { NativeOwner = new NativeWindow(owner is IWindowOwner nativeOwner ? nativeOwner.Handle : DialogOwner.Handle, NativeWindowKind.Win32) });
     }
 
     private static Window? FindOwnerWindow(object? owner)

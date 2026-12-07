@@ -368,7 +368,9 @@ public class ExplorerOperationsTests
 		StringAssert.Contains(badges.GetDecoration(more)?.Tooltip, "1 errors, 1 warnings");
 		Assert.AreEqual("1", badges.GetDecoration(extra)?.Badge, "Else the number of warnings; a message counts for nothing.");
 		Assert.IsNull(badges.GetDecoration(Path.Combine(studio.ScriptFolder, "Script.txt")));
-		CollectionAssert.AreEquivalent(new[] { more, extra }, badges.GetPropagatingKeys().ToArray(), "The badge propagates to the folders above.");
+		Assert.AreEqual("1", badges.GetDecoration(Path.Combine(studio.ScriptFolder, "Inc"))?.Badge, "A folder shows the errors of the files below it.");
+		Assert.AreEqual("1", badges.GetDecoration(studio.ScriptFolder)?.Badge, "The folder above shows the sum of the files below it, whatever the depth.");
+		StringAssert.Contains(badges.GetDecoration(studio.ScriptFolder)?.Tooltip, "1 errors, 2 warnings");
 
 		problems.SetProblems("Build", []);
 

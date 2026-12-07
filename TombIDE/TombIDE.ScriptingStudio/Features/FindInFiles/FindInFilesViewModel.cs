@@ -451,7 +451,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 				continue;
 
 			// Only the places of the list: the edit of a match that the user removed from it is left out.
-			FileSearchEdit[] edits = [.. PlanEdits(text, query, ReplaceText, preserveCase).Where(edit => wanted[path].Contains((edit.Line, edit.Character)))];
+			FileSearchEdit[] edits = [.. FileSearchOperations.PlanReplacement(text, query, ReplaceText, preserveCase).Where(edit => wanted[path].Contains((edit.Line, edit.Character)))];
 
 			if (edits.Length > 0)
 			{
@@ -484,26 +484,6 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		Status = report;
 
 		return applied.Succeeded ? replacements : 0;
-	}
-
-	// The edits that replace the matches of a text. The case shape of a match is the matching of the find widget of the editors, so a replacement that keeps it plans with that matcher.
-	private static IReadOnlyList<FileSearchEdit> PlanEdits(string text, FileSearchQuery query, string replacement, bool preserveCase)
-	{
-		if (!preserveCase)
-			return FileSearchOperations.PlanReplacement(text, query, replacement);
-
-		var controller = new FindController { Text = text, Query = new FindQuery(query.Text, query.MatchCase, query.MatchWholeWord, query.UseRegex) };
-		var lines = TextLineMap.Build(text);
-
-		return
-		[
-			.. controller.GetReplaceAllEdits(replacement, preserveCase: true).Select(edit =>
-			{
-				TextPositionRange range = lines.GetPositionRange(edit.Range);
-
-				return new FileSearchEdit(range.Start.Line, range.Start.Character, range.End.Line, range.End.Character, edit.NewText);
-			}),
-		];
 	}
 
 	/// <summary>

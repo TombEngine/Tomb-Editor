@@ -40,11 +40,18 @@ internal sealed class WindowsRecycleBin : IRecycleBin
 {
 	/// <inheritdoc/>
 	public bool CanRecycle(string path)
-		=> !string.IsNullOrWhiteSpace(path) && ShellRecycleBin.CanRecycle(path);
+		=> ShellRecycleBin.CanRecycle(path);
 
 	/// <inheritdoc/>
 	public void Move(string path)
-		=> ShellRecycleBin.Recycle(path);
+	{
+		RecycleResult result = ShellRecycleBin.Recycle(path);
+
+		// A refusal or a failure leaves the item where it was, and the callers read it as an IOException. An item that left its place without a readable place in the bin
+		// (LocationUnknown) is most likely in the bin, so it counts as moved.
+		if (result.Outcome is not (RecycleOutcome.Recycled or RecycleOutcome.LocationUnknown))
+			throw result.Failure ?? new IOException("The item " + path + " could not be sent to the recycle bin (" + result.Outcome + ").");
+	}
 }
 
 /// <summary>

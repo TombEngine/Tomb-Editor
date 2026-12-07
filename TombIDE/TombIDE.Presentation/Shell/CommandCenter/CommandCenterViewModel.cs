@@ -124,7 +124,7 @@ public sealed class CommandCenterViewModel : ObservableObject
 			HelpModeEmptyText = _text["TombIDE.Shell.CommandCenter.Modes.Empty"]
 		};
 
-		var controller = new QuickPickController(modes, _recentItems, options, timeProvider: null, ReportFault);
+		var controller = new QuickPickController(modes, _recentItems, options, dispatcher: null, timeProvider: null, ReportFault);
 
 		controller.Changed += (_, _) => OnPropertyChanged(nameof(IsOpen));
 

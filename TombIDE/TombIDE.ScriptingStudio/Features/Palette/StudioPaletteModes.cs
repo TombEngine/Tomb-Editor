@@ -5,6 +5,7 @@ using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.WorkspaceSymbols;
 using Nickelony.CodeKit.LanguageFeatures.WorkspaceSymbols;
+using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.QuickPick;
@@ -57,7 +58,7 @@ internal sealed class StudioPaletteModes(
 	private readonly List<IDisposable> _handles = [];
 	private readonly List<OutlineWorkspaceSymbolProvider> _outlineProviders = [];
 
-	private LazyFileQuickPickProvider? _files;
+	private FileQuickPickProvider? _files;
 
 	/// <summary>
 	/// Gets the provider of the files mode, or <see langword="null"/> before the studio starts.
@@ -70,8 +71,8 @@ internal sealed class StudioPaletteModes(
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
-		// The provider walks the script folder and watches it, which a project that never opens the palette should not pay for: it is made on the first use.
-		_files = new LazyFileQuickPickProvider(() => new FileQuickPickProvider(
+		// The provider walks the script folder and watches it only when the mode is first queried, so a project that never opens the palette pays nothing for it.
+		_files = new FileQuickPickProvider(
 			[explorer.RootPath],
 			LocalPathComparisonPolicy.CaseInsensitive,
 			OpenFileAsync,
@@ -84,7 +85,7 @@ internal sealed class StudioPaletteModes(
 				EmptyText = localization["~TombIDE.Palette.Files.Empty"]
 			},
 			logger,
-			ReportFault));
+			ReportFault);
 
 		Add(PaletteModes.Files, _files);
 		Add(PaletteModes.DocumentSymbols, new DocumentSymbolQuickPickProvider(GetSymbolDocument, strings.Fill(new DocumentSymbolQuickPickOptions { GroupByKind = false }), ReportFault));
@@ -163,12 +164,32 @@ internal sealed class StudioPaletteModes(
 
 	internal Task OpenFileAsync(FileOpenRequest request, CancellationToken cancellationToken)
 	{
-		// A line and a column typed after the name are one-based; the target is zero-based.
-		NavigationTarget target = request.LineNumber is { } line
-			? NavigationTarget.ForPosition(request.FilePath, Math.Max(0, line - 1), Math.Max(0, (request.ColumnNumber ?? 1) - 1))
+		// A line and a column typed after the name are one-based; the target is zero-based. A negative line counts from the end of the file.
+		NavigationTarget target = request.Position is { } position
+			? NavigationTarget.ForPosition(request.FilePath, ResolveLine(request.FilePath, position) - 1, Math.Max(0, (position.ColumnNumber ?? 1) - 1))
 			: NavigationTarget.ForFile(request.FilePath);
 
 		return navigation.GoToAsync(target, cancellationToken: cancellationToken);
+	}
+
+	// The one-based line of a typed position. Only a line from the end needs the length of the file: the text of an open document, else the file on disk.
+	private int ResolveLine(string path, LineColumnQuery position)
+	{
+		if (position.LineNumber >= 0)
+			return position.ResolveLine(int.MaxValue);
+
+		if (documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out DocumentSnapshot? snapshot))
+			return position.ResolveLine(snapshot.Text.LineCount);
+
+		try
+		{
+			return position.ResolveLine(File.ReadLines(path).Count());
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The file cannot be read, so the navigation that follows reports it; the first line stands in.
+			return 1;
+		}
 	}
 
 	private Task OpenSymbolAsync(WorkspaceSymbol symbol, CancellationToken cancellationToken)

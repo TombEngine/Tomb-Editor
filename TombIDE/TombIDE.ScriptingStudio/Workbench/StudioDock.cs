@@ -70,7 +70,7 @@ internal sealed class StudioDock : IDisposable
 			GetContextMenu = tabMenu
 		};
 
-		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, logger);
+		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, logger: logger);
 
 		// The look of Tomb Editor's docking: the DarkUI theme and its splitter styles, which follow the palette.
 		Manager.Theme = new DarkUIDockTheme();

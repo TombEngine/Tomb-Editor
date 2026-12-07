@@ -4,7 +4,6 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -119,7 +118,7 @@ public sealed class ProjectNoticeStore : IProjectNoticeStore
 				cancellationToken).ConfigureAwait(false);
 
 			// A file that does not decode is left as it is by an update; it holds nothing that can be kept, so the answer replaces it.
-			if (result.Outcome == WorkspaceStateWriteOutcome.Failed && result.Exception is JsonException)
+			if (result.Outcome == WorkspaceStateWriteOutcome.Undecodable)
 			{
 				var replacement = new ProjectNoticeFile { Hidden = { [notice] = key } };
 

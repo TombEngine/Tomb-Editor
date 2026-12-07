@@ -220,8 +220,6 @@ public sealed partial class WorkbenchKeyBindings
 
         WorkbenchKeyBinding[] bindings = [.. declarations];
 
-        ThrowForSharedChords(bindings);
-
         HashSet<string> globalCommands = [.. bindings.Where(static binding => binding.Scope is KeyScope.Global).Select(static binding => binding.CommandId)];
         var catalog = new KeyBindingCatalog([.. bindings.Select(static binding => binding.ToDescriptor())]);
 
@@ -261,7 +259,7 @@ public sealed partial class WorkbenchKeyBindings
         {
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (jsonStore is not null && exception is InvalidDataException or NotSupportedException or InvalidOperationException or ArgumentException)
+        catch (Exception exception) when (jsonStore is not null && exception is InvalidDataException or IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or ArgumentException)
         {
             if (logger is not null)
                 LogOverridesRejected(logger, exception);
@@ -269,22 +267,6 @@ public sealed partial class WorkbenchKeyBindings
             jsonStore.Reject(exception.Message);
 
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    // The library rejects a chord that two commands claim too, but its message names no command, and with a dozen slices that is the
-    // first thing to ask. The check here covers the same spelling; a claim that only the layout pairing finds is left to the library.
-    private static void ThrowForSharedChords(WorkbenchKeyBinding[] bindings)
-    {
-        var owners = new Dictionary<KeyChord, string>();
-
-        foreach (WorkbenchKeyBinding binding in bindings)
-        {
-            foreach (KeyChord chord in binding.DefaultBindings)
-            {
-                if (!owners.TryAdd(chord, binding.CommandId) && owners[chord] != binding.CommandId)
-                    throw new ArgumentException($"The commands '{owners[chord]}' and '{binding.CommandId}' both claim the chord {chord}. One chord belongs to one command.", nameof(bindings));
-            }
         }
     }
 
