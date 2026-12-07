@@ -157,10 +157,9 @@ internal static class WpfTestHost
         {
             s_themesFolder = Path.Combine(Path.GetTempPath(), "tomb-workbench-tests-themes-" + Guid.NewGuid().ToString("N"));
 
-            ServiceCollection services = WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions(userFolder: s_themesFolder));
+            ServiceCollection services = WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions(userFolder: s_themesFolder), registerThemeContributors: NickelonyThemeBridge.EnsureRegistered);
 
             s_themes = (AppThemeService)services.Single(static descriptor => descriptor.ServiceType == typeof(AppThemeService)).ImplementationInstance!;
-            NickelonyThemeBridge.EnsureRegistered(s_themes);
             dispatcher = Dispatcher.CurrentDispatcher;
             ready.Set();
             Dispatcher.Run();

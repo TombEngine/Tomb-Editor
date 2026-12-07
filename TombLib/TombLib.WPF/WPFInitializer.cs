@@ -29,8 +29,13 @@ public static class WPFInitializer
     /// choice and starts on the built-in Dark theme, with the user themes folder beside the program.
     /// </param>
     /// <param name="registerDialogs">Registers the dialogs of the application in the catalog that already holds the shared dialogs.</param>
+    /// <param name="registerThemeContributors">
+    /// Adds the contributors of the application to the theme service, after the application and the DarkUI templates exist and before the stored theme is applied, so the first apply
+    /// already carries them and the startup is one swap of the palette. A contributor that is added later makes the theme apply again.
+    /// </param>
     /// <returns>A <see cref="ServiceCollection" /> with core services already registered.</returns>
-    public static ServiceCollection InitializeWPF(AppThemeOptions? theming = null, Action<DialogCatalog>? registerDialogs = null)
+    public static ServiceCollection InitializeWPF(
+        AppThemeOptions? theming = null, Action<DialogCatalog>? registerDialogs = null, Action<AppThemeService>? registerThemeContributors = null)
     {
         Localizer.Instance.LoadLanguage("en");
 
@@ -55,6 +60,7 @@ public static class WPFInitializer
         var themes = new AppThemeService(theming ?? CreateDefaultThemeOptions(), new NLogLoggerFactory().CreateLogger<AppThemeService>());
 
         _ = themes.AddContributor(new DialogsThemeBridge());
+        registerThemeContributors?.Invoke(themes);
         themes.ApplyStored();
 
         CMessageBox.WindowStyleOverride = (Style)wpfApp.Resources["CustomWindowStyle"];

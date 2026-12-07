@@ -1,3 +1,5 @@
+using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Runtime.ExceptionServices;
@@ -8,8 +10,6 @@ using System.Windows.Threading;
 using TestSupport;
 using TombIDE.Wpf.Hosting;
 using TombLib.Theming.Wpf;
-using TombLib.Workbench.Wpf.Theming;
-using TombLib.WPF;
 
 namespace TombIDE.Wpf.Tests.Infrastructure;
 
@@ -21,8 +21,34 @@ internal static class WpfTestHost
 {
 	private static readonly Lazy<Dispatcher> s_dispatcher = new(Start);
 
+	private static int s_startupThemeApplies;
+
+	private static AppThemeService? s_themes;
+
 	/// <summary>Gets the folder that the renders of a run are written to, for a person to look at.</summary>
 	public static string RenderFolder { get; } = Path.Combine(Path.GetTempPath(), "tombide-wpf-renders");
+
+	/// <summary>Gets the number of times a theme was applied from the start of the host to the moment it is ready, which is the startup of the shell before its first window: one swap of the palette.</summary>
+	public static int StartupThemeApplies
+	{
+		get
+		{
+			_ = s_dispatcher.Value;
+
+			return s_startupThemeApplies;
+		}
+	}
+
+	/// <summary>Gets the theme service of the host, as the shell has it.</summary>
+	public static AppThemeService Themes
+	{
+		get
+		{
+			_ = s_dispatcher.Value;
+
+			return s_themes!;
+		}
+	}
 
 	public static Dispatcher Dispatcher => s_dispatcher.Value;
 
@@ -154,14 +180,21 @@ internal static class WpfTestHost
 
 		var thread = new Thread(() =>
 		{
-			ServiceCollection services = WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions());
+			void CountApply(ThemeDefinition definition)
+				=> s_startupThemeApplies++;
+
+			ThemeManager.ThemeDefinitionChanged += CountApply;
+
+			ServiceCollection services = ShellApplication.Initialize(ThemingTestHost.CreateOptions(), registerDialogs: null);
+
+			s_themes = (AppThemeService)services.Single(static descriptor => descriptor.ServiceType == typeof(AppThemeService)).ImplementationInstance!;
 
 			// The views read their texts through the Localize extension of the Toolkit, which reads this localizer.
 			ShellLocalization.Install(ShellLocalization.Create());
 
 			Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE.Wpf;component/Views/ShellTemplates.xaml") });
-			// The shell registers the bridge of the Workbench with its theme service before the first window; the host does the same.
-			NickelonyThemeBridge.EnsureRegistered((AppThemeService)services.Single(static descriptor => descriptor.ServiceType == typeof(AppThemeService)).ImplementationInstance!);
+			// The shell adds its resources and its first window after this point; the count ends here.
+			ThemeManager.ThemeDefinitionChanged -= CountApply;
 
 			dispatcher = Dispatcher.CurrentDispatcher;
 			ready.Set();
