@@ -142,6 +142,8 @@ public sealed class NickelonyThemeBridge : IThemeContributor
         merged.Add(bridge);
 
         MapFindBarStyles(application, bridge);
+        MapDockMenuButtonStyle(application, bridge);
+        MapCornerRadii(application, bridge);
 
         // The colour keys and the window style of Modal and Dialogs are defined once, by the dialogs bridge of TombLib.WPF. They are merged here as well, after the files of the packages
         // (the message box defines the same keys, and the one merged last wins), as a fresh copy on each apply.
@@ -168,11 +170,39 @@ public sealed class NickelonyThemeBridge : IThemeContributor
         Map(application, target, EditorResourceKeys.FindBarComboBoxStyle, typeof(ComboBox), typeof(ComboBox));
     }
 
+    /// <summary>
+    /// Gives the button that lists the tabs of a docking pane the toggle button style of the DarkUI tool bar, which is what the pane template used before the style key existed. A host style
+    /// under the key reaches the open panes, so the button follows the DarkUI style on every apply.
+    /// </summary>
+    /// <param name="application">The application whose resources hold the styles of DarkUI.</param>
+    /// <param name="target">The dictionary that receives the style; it is a fresh copy for each apply.</param>
+    private static void MapDockMenuButtonStyle(Application application, ResourceDictionary target)
+        => Map(application, target, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonStyle, typeof(ToggleButton), ToolBar.ToggleButtonStyleKey);
+
+    /// <summary>
+    /// Gives the corners of the Nickelony controls the radii of the DarkUI metrics: the thumb of the scroll bar of the editor takes the radius of the DarkUI scroll thumbs, and the buttons of the
+    /// change review panel take the radius of the DarkUI controls. A radius is not a brush, so the mapping reads the metric of the application on each apply and writes its value.
+    /// </summary>
+    /// <param name="application">The application whose resources hold the metrics of DarkUI.</param>
+    /// <param name="target">The dictionary that receives the radii; it is a fresh copy for each apply.</param>
+    private static void MapCornerRadii(Application application, ResourceDictionary target)
+    {
+        MapRadius(application, target, EditorResourceKeys.EditorSurfaceScrollBarThumbCornerRadius, "Metric_CornerRadius_ScrollThumb");
+        MapRadius(application, target, DocumentViewsResourceKeys.ChangeReviewPanelButtonCornerRadius, "Metric_CornerRadius_Control");
+    }
+
     // A style of DarkUI that the application does not hold leaves the key to the default style of the package.
     private static void Map(Application application, ResourceDictionary target, object key, Type targetType, object darkUiKey)
     {
         if (application.TryFindResource(darkUiKey) is Style darkUi)
             target[key] = new Style(targetType, darkUi);
+    }
+
+    // A metric that the application does not hold leaves the key to the default of the package.
+    private static void MapRadius(Application application, ResourceDictionary target, object key, string metric)
+    {
+        if (application.TryFindResource(metric) is CornerRadius radius)
+            target[key] = radius;
     }
 
     private static bool HasSource(IEnumerable<ResourceDictionary> dictionaries, Uri uri)
