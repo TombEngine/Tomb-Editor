@@ -13,6 +13,10 @@ public sealed partial class ShortcutRow : ObservableObject
 	[ObservableProperty]
 	private bool _isChanged;
 
+	/// <summary>The tip of a shortcut that differs from the default, or <see langword="null"/>.</summary>
+	[ObservableProperty]
+	private string? _changeNote;
+
 	internal ShortcutRow(ShortcutCommand command, IShortcutSource source, string where)
 	{
 		Command = command;

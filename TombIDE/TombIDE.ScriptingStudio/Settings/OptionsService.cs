@@ -88,7 +88,7 @@ internal sealed class OptionsService(
 			new OptionsViewModelOptions
 			{
 				Labels = CreateLabels(),
-				ConfirmReset = title => messages.ConfirmAsync(localization.Format("~TombIDE.Options.ResetPageConfirm", title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
+				ConfirmReset = title => messages.ConfirmAsync(DescribeReset(title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
 				PageOrder = PageOrderOf,
 				IsPageAvailable = static page => !string.Equals(page, FindWidgetSettings.PageId, StringComparison.Ordinal),
 				CustomPages = [themePage, new KeyboardOptionsPage(sources, localization, KeyboardClassicPreset.Keys, keyboardLogger)],
@@ -133,6 +133,15 @@ internal sealed class OptionsService(
 			IsOpen = false;
 			model.Dispose();
 		}
+	}
+
+	// The keyboard page of a studio in TombIDE holds the keys of the shell too, and its reset puts those back as well.
+	private string DescribeReset(string title)
+	{
+		if (hostShortcuts is not null && string.Equals(title, localization["~TombIDE.Settings.Page.Keyboard"], StringComparison.Ordinal))
+			return localization["~TombIDE.Options.ResetKeysConfirm"];
+
+		return localization.Format("~TombIDE.Options.ResetPageConfirm", title);
 	}
 
 	private static int PageOrderOf(string page)

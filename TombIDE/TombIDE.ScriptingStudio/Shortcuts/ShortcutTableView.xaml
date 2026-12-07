@@ -68,6 +68,12 @@
 				<Button
 					Margin="0,0,6,0"
 					Padding="10,2"
+					Command="{Binding AddRecordedCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Add}"
+					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.AddTip}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
 					Command="{Binding TakeOverCommand}"
 					Content="{tombLib:Localize ~TombIDE.Settings.Keys.TakeOver}" />
 				<Button
@@ -127,28 +133,32 @@
 			</DataGrid.GroupStyle>
 			<DataGrid.Columns>
 				<DataGridTextColumn
-					Width="290"
+					Width="*"
+					MinWidth="200"
 					Binding="{Binding Title}"
 					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Command}" />
+				<!--  A shortcut that differs from the default is drawn in semibold, with a tip that says so.  -->
 				<DataGridTextColumn
-					Width="170"
+					Width="Auto"
+					MinWidth="120"
 					Binding="{Binding Shortcut}"
-					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Shortcut}" />
+					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Shortcut}">
+					<DataGridTextColumn.CellStyle>
+						<Style BasedOn="{StaticResource {x:Type DataGridCell}}" TargetType="DataGridCell">
+							<Setter Property="ToolTip" Value="{Binding ChangeNote}" />
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding IsChanged}" Value="True">
+									<Setter Property="FontWeight" Value="SemiBold" />
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</DataGridTextColumn.CellStyle>
+				</DataGridTextColumn>
 				<DataGridTextColumn
-					Width="140"
+					Width="Auto"
+					MinWidth="110"
 					Binding="{Binding Where}"
 					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Where}" />
-				<DataGridTemplateColumn Width="30" Header="*">
-					<DataGridTemplateColumn.CellTemplate>
-						<DataTemplate>
-							<Ellipse
-								Width="6"
-								Height="6"
-								Fill="{DynamicResource Brush_Text_Info}"
-								Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibility}}" />
-						</DataTemplate>
-					</DataGridTemplateColumn.CellTemplate>
-				</DataGridTemplateColumn>
 			</DataGrid.Columns>
 		</DataGrid>
 	</DockPanel>

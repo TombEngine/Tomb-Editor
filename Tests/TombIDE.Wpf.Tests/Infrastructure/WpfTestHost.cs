@@ -98,6 +98,12 @@ internal static class WpfTestHost
 		element.Arrange(new Rect(0, 0, width, height));
 		element.UpdateLayout();
 
+		// A control that sizes its parts in later passes (the star columns of a data grid) finishes on the dispatcher: the frame is pumped and the layout done again before the picture.
+		Flush();
+		element.Measure(new Size(width, height));
+		element.Arrange(new Rect(0, 0, width, height));
+		element.UpdateLayout();
+
 		var bitmap = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
 
 		// The window behind the view is the Background of DarkUI, so that the pale ink of the view can be seen in the picture.

@@ -700,8 +700,9 @@ public class OptionsTests
 		OptionsViewModel model = await studio.Services.GetRequiredService<OptionsService>().CreateModelAsync(keys, CancellationToken.None);
 		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
-		Assert.AreEqual("shell.launchGame", page.AllRows[0].CommandId, "The one table lists the keys of the host (F47), its groups first.");
-		Assert.AreEqual("Everywhere", page.AllRows[0].Where);
+		Assert.AreEqual("shell.openProjectFolder", page.AllRows[0].CommandId, "The one table lists the keys of the host (F47), its groups first.");
+		Assert.AreEqual("Outside the Studio", page.AllRows[0].Where);
+		Assert.AreEqual("Everywhere", page.AllRows.Single(static row => row.CommandId == "shell.launchGame").Where);
 		Assert.IsTrue(page.AllRows.Any(static row => row.CommandId == "file.save"), "And the keys of the studio.");
 
 		model.SelectedPage = model.Pages.Single(static page => page.Id == KeyboardOptionsPage.PageId);
@@ -798,19 +799,27 @@ public class OptionsTests
 		{
 			WorkbenchKeyBinding[] declarations =
 			[
-				WorkbenchKeyBinding.Create("shell.launchGame", KeyScope.Global, new KeyStroke(KeyCode.F4, KeyModifiers.None)),
+				WorkbenchKeyBinding.Create("shell.openProjectFolder", KeyScope.Global, new KeyStroke(KeyCode.F3, KeyModifiers.None)),
 				WorkbenchKeyBinding.Create("shell.switchProject", KeyScope.Global, new KeyStroke(KeyCode.P, KeyModifiers.Control | KeyModifiers.Alt)),
-				WorkbenchKeyBinding.Create("shell.openProjectFolder", KeyScope.Global, new KeyStroke(KeyCode.F3, KeyModifiers.None))
+				new WorkbenchKeyBinding(
+					"shell.showAllCommands",
+					KeyScope.Global,
+					[new KeyChord(new KeyStroke(KeyCode.P, KeyModifiers.Control | KeyModifiers.Shift)), new KeyChord(new KeyStroke(KeyCode.F1, KeyModifiers.None))]),
+				WorkbenchKeyBinding.Create("shell.navigateBack", KeyScope.Global, new KeyStroke(KeyCode.Left, KeyModifiers.Alt)),
+				WorkbenchKeyBinding.Create("shell.launchGame", KeyScope.Global, new KeyStroke(KeyCode.F4, KeyModifiers.None))
 			];
 
 			WorkbenchKeyBindings keys = await WorkbenchKeyBindings.CreateAsync(new CommandHost(), declarations, file, new NoEditor(), cancellationToken: cancellationToken);
 
+			// The categories of the shell in their order (ShellCommandCategories): Project, Navigation, Game.
 			WorkbenchShortcutSource shell = new(
 				keys,
 				[
-					new ShortcutCommand("shell.launchGame", "Launch Game", "Game", 0, ShortcutPlace.Everywhere),
-					new ShortcutCommand("shell.switchProject", "Switch Project", "Project", 1, ShortcutPlace.Everywhere),
-					new ShortcutCommand("shell.openProjectFolder", "Open Project Folder", "Project", 1, ShortcutPlace.Shell)
+					new ShortcutCommand("shell.openProjectFolder", "Open Project Folder", "Project", 0, ShortcutPlace.Shell),
+					new ShortcutCommand("shell.switchProject", "Switch Project", "Project", 0, ShortcutPlace.Everywhere),
+					new ShortcutCommand("shell.showAllCommands", "Show All Commands", "Navigation", 1, ShortcutPlace.Shell),
+					new ShortcutCommand("shell.navigateBack", "Go Back", "Navigation", 1, ShortcutPlace.Everywhere),
+					new ShortcutCommand("shell.launchGame", "Launch Game", "Game", 2, ShortcutPlace.Everywhere)
 				]);
 
 			return Studio is { } studio ? [shell, studio] : [shell];
