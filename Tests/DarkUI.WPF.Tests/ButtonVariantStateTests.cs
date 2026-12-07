@@ -38,6 +38,26 @@ public class ButtonVariantStateTests
     }
 
     [DataTestMethod]
+    [DataRow(Theme.Dark)]
+    [DataRow(Theme.Light)]
+    [DataRow(Theme.Black)]
+    [DataRow(Theme.WinRoomEdit)]
+    public void TheLinkButton_ShowsItsTextInTheLinkColour_ThatDiffersFromTheTextColour(Theme theme)
+    {
+        DarkUiTestHost.WithTheme(theme, () =>
+        {
+            var button = new Button { Style = ElementKit.FindStyle("ButtonLink"), Content = "Open themes folder" };
+
+            Show(button);
+
+            var text = ElementKit.FindRequired<TextBlock>(button);
+
+            AssertColor(Brush("Brush_Text_Link"), text.Foreground, "the text of the link");
+            Assert.AreNotEqual(((SolidColorBrush)Brush("Brush_Text")).Color, ((SolidColorBrush)Brush("Brush_Text_Link")).Color, "a link has a cue besides the underline");
+        });
+    }
+
+    [DataTestMethod]
     [DataRow("ButtonFlatIconOnly")]
     [DataRow("ButtonFlatIconAndText")]
     public void TheFlatButton_HasNoFillAtRest_AndTakesTheToolBarOverlays(string styleKey)

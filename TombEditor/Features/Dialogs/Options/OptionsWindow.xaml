@@ -167,17 +167,17 @@
             </DockPanel>
         </DataTemplate>
 
-        <!--  The theme picker of the window: a label and the shared picker, which owns its own state (the window view model holds it)  -->
+        <!--  The theme picker of the window: a label, and the shared picker indented past it so that its list of problems uses the whole row; the picker owns its own state (the window view model holds it)  -->
         <DataTemplate x:Key="ThemePickerTemplate">
-            <DockPanel Margin="0,3">
+            <Grid Margin="0,3">
                 <TextBlock
                     Width="260"
                     Margin="0,4,0,0"
+                    HorizontalAlignment="Left"
                     VerticalAlignment="Top"
-                    DockPanel.Dock="Left"
                     Text="{Binding Label}" />
-                <theming:ThemePickerView DataContext="{Binding DataContext.ThemePicker, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
-            </DockPanel>
+                <theming:ThemePickerView ControlIndent="260" DataContext="{Binding DataContext.ThemePicker, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
+            </Grid>
         </DataTemplate>
 
         <local:OptionTemplateSelector

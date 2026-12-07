@@ -257,7 +257,7 @@ namespace WadTool.Features.Dialogs.Options
 
         private void BuildSchema()
         {
-            _brightnessItem = Num(_localizationService["Opt_UI_FormColor_Brightness"], "UI_FormColor_Brightness", 50, 100, 5, 0, "%", _localizationService["Hint_BrightnessDarkOnly"]);
+            _brightnessItem = Num(_localizationService["Opt_UI_FormColor_Brightness"], "UI_FormColor_Brightness", 50, 100, 5, 0, "%");
 
             // General
             Tabs.Add(Tab(_localizationService["Tab_General"],
@@ -331,8 +331,8 @@ namespace WadTool.Features.Dialogs.Options
         private static OptionItem Bool(string label, string cfg)
             => new() { Kind = OptionKind.Bool, Label = label, ConfigName = cfg };
 
-        private static OptionItem Num(string label, string cfg, double min = 0, double max = 1_000_000, double inc = 1, int dec = 0, string? suffix = null, string? hint = null)
-            => new() { Kind = OptionKind.Number, Label = label, ConfigName = cfg, Minimum = min, Maximum = max, Increment = inc, DecimalPlaces = dec, Suffix = suffix, Hint = hint };
+        private static OptionItem Num(string label, string cfg, double min = 0, double max = 1_000_000, double inc = 1, int dec = 0, string? suffix = null)
+            => new() { Kind = OptionKind.Number, Label = label, ConfigName = cfg, Minimum = min, Maximum = max, Increment = inc, DecimalPlaces = dec, Suffix = suffix };
 
         private static OptionItem ThemePickerRow(string label, ThemePickerViewModel picker)
             => new() { Kind = OptionKind.ThemePicker, Label = label, ConfigName = nameof(Configuration.UI_ColorTheme), Picker = picker };

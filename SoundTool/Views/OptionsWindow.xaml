@@ -25,12 +25,11 @@
         <!--  General page  -->
         <StackPanel Grid.Row="0" Grid.Column="1">
             <CheckBox Content="{tomb:Localize AllowMultipleInstances}" IsChecked="{Binding AllowMultipleInstances}" Margin="0,0,0,12" />
-            <DockPanel IsEnabled="{Binding ThemePicker.IsBrightnessApplicable}">
+            <DockPanel Margin="0,0,0,12" IsEnabled="{Binding ThemePicker.IsBrightnessApplicable}">
                 <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="8,0,0,0" />
                 <controls:NumericUpDown DockPanel.Dock="Right" Value="{Binding Brightness}" Minimum="50" Maximum="100" Width="80" />
                 <TextBlock Text="{tomb:Localize Brightness}" VerticalAlignment="Center" />
             </DockPanel>
-            <TextBlock Text="{tomb:Localize BrightnessHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,12" />
 
             <!--  The color theme: choosing one previews it, Apply and OK store it, Cancel shows the stored one again.  -->
             <TextBlock Text="{tomb:Localize ColorTheme}" Margin="0,0,0,4" />

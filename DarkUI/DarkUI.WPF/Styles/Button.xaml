@@ -322,6 +322,7 @@
 						<Border Padding="{TemplateBinding Padding}">
 							<ContentPresenter
 								x:Name="contentPresenter"
+								local:TextBlockForeground.Inherit="True"
 								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
 								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 								Content="{TemplateBinding Content}"
