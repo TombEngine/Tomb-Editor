@@ -87,7 +87,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 		services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), AccountSettingsFile: Path.Combine(user, "account.json")));
 		services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
 		services.AddSingleton(new StudioDockOptions(static _ => { }));
-		services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50)));
+		services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50)) { WatchRootRetry = TimeSpan.FromMilliseconds(200) });
 		services.AddScriptingStudio();
 		configure?.Invoke(services);
 

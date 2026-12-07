@@ -1,4 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.Toolkit.EditorGroups;
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TreeList;
 using System.IO;
 using System.Windows;
@@ -7,6 +10,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Outline;
 using TombIDE.ScriptingStudio.Features.Results;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
@@ -160,6 +164,26 @@ public class OutlineTests
 	});
 
 	[TestMethod]
+	public void ANullAnswerForAnotherDocument_ClearsTheRowsOfTheOneBefore() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		OutlineViewModel outline = await OpenAsync(studio);
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		Assert.IsTrue(outline.Tree.Roots.Count > 0);
+
+		// Another document whose provider has no answer (the Lua provider while its server is silent): the tree is shared by every document, so the rows of the script would
+		// send the user to another file. The view model clears them itself; with the library of 83.1 the first snapshot of a session is empty, so this holds there as well.
+		EditorTab other = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "extra.txt")))!;
+
+		DocumentSession.GetView(other)!.Attach(other.DocumentUri, new LanguageFeatures { DocumentSymbols = new SilentSymbols() });
+		await outline.RefreshAsync();
+
+		Assert.AreEqual(0, outline.Tree.Roots.Count, "The rows of the previous document are gone.");
+	});
+
+	[TestMethod]
 	public void WithNoDocument_TheOutlineIsEmpty_AndSaysSo() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
@@ -221,5 +245,12 @@ public class OutlineTests
 			foreach (ResultNode child in Flatten(node.Children))
 				yield return child;
 		}
+	}
+
+	// A provider that never has an answer, as the Lua provider is while its server does not answer.
+	private sealed class SilentSymbols : IDocumentSymbolProvider
+	{
+		public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+			=> Task.FromResult<IReadOnlyList<DocumentSymbol>?>(null);
 	}
 }

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Editor;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
@@ -176,12 +177,19 @@ internal sealed class StudioPaletteModes(
 		// document shows: a negative line counts from the end of that text, and no second reading of the file on the thread of the palette is needed.
 		EditorTab? tab = await documents.OpenAsync(request.FilePath, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
 
-		int? line = DocumentSession.GetView(tab) is { } view
-			? position.ResolveLine(view.Editor.Document.LineCount)
-			: position.LineNumber >= 0 ? position.ResolveLine(int.MaxValue) : null;
+		// A file that could not be opened was logged by the open, and the navigation would only try it again.
+		if (tab is null)
+			return;
 
-		// A line and a column typed after the name are one-based; the target is zero-based, and the navigation clamps both to the text. An editor with no text (the
-		// string table) has no line count to count from the end of, so the file opens as it is.
+		// The line count of the text on show; an editor with no text view (the string table) counts the text of the document in the store, which counts lines the same way.
+		int lineCount = DocumentSession.GetView(tab) is { } view
+			? view.Editor.Document.LineCount
+			: documents.Store.TryGetSnapshot(tab.DocumentUri, out DocumentSnapshot? snapshot) ? snapshot.Text.LineCount : 0;
+
+		// A line and a column typed after the name are one-based; the target is zero-based, and the navigation clamps both to the text. Without any line count a negative line
+		// has nothing to count from the end of, so the file opens as it is.
+		int? line = lineCount > 0 ? position.ResolveLine(lineCount) : position.LineNumber >= 0 ? position.ResolveLine(int.MaxValue) : null;
+
 		NavigationTarget target = line is { } resolved
 			? NavigationTarget.ForPosition(request.FilePath, resolved - 1, Math.Max(0, (position.ColumnNumber ?? 1) - 1))
 			: NavigationTarget.ForFile(request.FilePath);

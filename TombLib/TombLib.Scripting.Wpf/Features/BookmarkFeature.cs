@@ -8,6 +8,7 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace TombLib.Scripting.Wpf.Features;
@@ -130,11 +131,19 @@ internal sealed class BookmarkFeature : IDisposable
 		if (_store is null || _documentUri is not { } documentUri || _isDisposed)
 			return;
 
+		var observed = new LoadObserver(_store);
+
 		try
 		{
 			// The tracker waits for the save that is pending, and drops the numbers when the document was swapped or the user toggled or cleared a bookmark meanwhile.
-			if (!await _tracker.RestoreFromAsync(_store, documentUri).ConfigureAwait(true) && !_isDisposed)
-				_logger?.LogInformation("The bookmarks of {Document} were not restored: the load failed (the store says why), or the text or the bookmarks changed while it ran.", documentUri);
+			// It answers false for both that and a failed load, so the observer tells the failure, which is a warning as a failed save is.
+			if (!await _tracker.RestoreFromAsync(observed, documentUri).ConfigureAwait(true) && !_isDisposed)
+			{
+				if (observed.LoadFailed)
+					_logger?.LogWarning("The bookmarks of {Document} could not be loaded.", documentUri);
+				else
+					_logger?.LogDebug("The bookmarks of {Document} were not restored: the text or the bookmarks changed while the load ran.", documentUri);
+			}
 		}
 		catch (Exception exception)
 		{
@@ -237,6 +246,30 @@ internal sealed class BookmarkFeature : IDisposable
 		{
 			// A save runs on its own after the toggle of the user; a store that fails must not fail the editor.
 			_logger?.LogWarning(exception, "The bookmarks of {Document} could not be saved.", documentUri);
+		}
+	}
+
+	// Passes every call to the store and remembers whether the load failed, which the tracker's own answer does not tell from a restore that was overtaken.
+	private sealed class LoadObserver(IBookmarkStore inner) : IBookmarkStore
+	{
+		public bool LoadFailed { get; private set; }
+
+		public bool TrySave(DocumentUri documentUri, IReadOnlyList<int> bookmarkLineNumbers)
+			=> inner.TrySave(documentUri, bookmarkLineNumbers);
+
+		public bool TryLoad(DocumentUri documentUri, out IReadOnlyList<int> bookmarkLineNumbers)
+			=> inner.TryLoad(documentUri, out bookmarkLineNumbers);
+
+		public bool TryRename(DocumentUri oldDocumentUri, DocumentUri newDocumentUri)
+			=> inner.TryRename(oldDocumentUri, newDocumentUri);
+
+		public async Task<BookmarkLoadResult> LoadAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
+		{
+			BookmarkLoadResult result = await inner.LoadAsync(documentUri, cancellationToken).ConfigureAwait(false);
+
+			LoadFailed = !result.Succeeded;
+
+			return result;
 		}
 	}
 }

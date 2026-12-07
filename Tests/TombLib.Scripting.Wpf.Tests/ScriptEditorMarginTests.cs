@@ -404,7 +404,7 @@ public class ScriptEditorMarginTests
 	});
 
 	[TestMethod]
-	public void Attach_WhenTheStoreCannotLoad_SaysSo_AndTheEditorStaysWithoutBookmarks() => WpfTest.Run(async () =>
+	public void Attach_WhenTheStoreCannotLoad_LogsAWarning_AndTheEditorStaysWithoutBookmarks() => WpfTest.Run(async () =>
 	{
 		using ScriptEditorFixture fixture = new();
 		FakeBookmarkStore store = new() { LoadFails = true };
@@ -412,16 +412,16 @@ public class ScriptEditorMarginTests
 
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { IdentityPolicy = new(), BookmarkStore = store, Logger = logger });
 
-		await WpfTest.WaitUntilAsync(() => logger.Reports > 0, because: "the failed load is reported like a failed save");
+		await WpfTest.WaitUntilAsync(() => logger.Warnings > 0, because: "the failed load is a warning like a failed save");
 
 		Assert.AreEqual(0, view.BookmarkedLines.Count);
 	});
 
 	private sealed class WarningCounter : Microsoft.Extensions.Logging.ILogger
 	{
-		private int _reports;
+		private int _warnings;
 
-		public int Reports => Volatile.Read(ref _reports);
+		public int Warnings => Volatile.Read(ref _warnings);
 
 		public IDisposable? BeginScope<TState>(TState state)
 			where TState : notnull
@@ -431,8 +431,8 @@ public class ScriptEditorMarginTests
 
 		public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
 		{
-			if (logLevel >= Microsoft.Extensions.Logging.LogLevel.Information)
-				_ = Interlocked.Increment(ref _reports);
+			if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning)
+				_ = Interlocked.Increment(ref _warnings);
 		}
 	}
 

@@ -125,9 +125,22 @@ internal sealed partial class OutlineViewModel : ObservableObject, IDisposable
 			// The session of the editor asks the provider once for everyone (the breadcrumbs, the sticky scroll and this tree), and the answer is that of the text on show.
 			DocumentSymbolSnapshot? snapshot = await view.RefreshSymbolsAsync().ConfigureAwait(true);
 
-			// No answer, or an edit that overtook it, leaves the tree as it is.
-			if (snapshot is null || !_gate.CanPublish(request) || _isDisposed)
+			if (!_gate.CanPublish(request) || _isDisposed)
 				return;
+
+			// No answer, or an edit that overtook it, leaves the tree as it is, when the tree shows this document. The tree is shared by every document, so the rows of the one
+			// that was shown before are no answer for this one: they would send the user to another file.
+			if (snapshot is null)
+			{
+				if (!Equals(_filledFor, uri))
+				{
+					Fill([], uri: null, text: string.Empty, language: null);
+
+					_filledFor = null;
+				}
+
+				return;
+			}
 
 			ScriptLanguageId? language = _documents.BindingOf(view)?.Language.Id;
 

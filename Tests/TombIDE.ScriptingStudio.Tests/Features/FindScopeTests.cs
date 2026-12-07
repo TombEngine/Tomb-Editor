@@ -243,6 +243,62 @@ public class FindScopeTests
 	});
 
 	[TestMethod]
+	public void FindAll_InTheOpenDocuments_MarksTheListTruncatedOnlyWhenOneDocumentReachesTheLimit() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
+		string half = string.Concat(Enumerable.Repeat("x\rn", 15_000));
+
+		await File.WriteAllTextAsync(Path_(studio, "First.txt"), half);
+		await File.WriteAllTextAsync(Path_(studio, "Second.txt"), half);
+		await File.WriteAllTextAsync(Path_(studio, "Full.txt"), string.Concat(Enumerable.Repeat("x\rn", 20_000)));
+
+		ScriptEditorView first = await OpenAsync(studio, Path_(studio, "First.txt"));
+
+		_ = await OpenAsync(studio, Path_(studio, "Second.txt"));
+
+		first.FindBar.Open(showReplace: false);
+		first.FindBar.Query = new FindQuery("x");
+		first.FindBar.Scope = FindScopeKind.OpenDocuments;
+
+		await first.FindBar.FindAllAsync();
+
+		Assert.IsTrue(search.Results.MatchCount >= 30_000, "Two documents together hold more than the limit of one list (the open script adds its own).");
+		Assert.IsFalse(search.Status.Contains("limit", StringComparison.Ordinal), "The scope did not cut its list, so it is complete: " + search.Status);
+
+		_ = await OpenAsync(studio, Path_(studio, "Full.txt"));
+
+		await first.FindBar.FindAllAsync();
+
+		StringAssert.Contains(search.Status, "limit", "A document whose list reaches the limit may have been cut.");
+	});
+
+	[TestMethod]
+	public void FindAll_InTheOpenDocuments_SaysHowManyFilesTookTooLongToSearch() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
+
+		// A pattern that backtracks without end on a line of letters that ends in another one: the match attempt runs into its time limit.
+		await File.WriteAllTextAsync(Path_(studio, "Slow.txt"), new string('a', 60) + "X");
+
+		ScriptEditorView script = await OpenAsync(studio, Path_(studio, "Script.txt"));
+
+		_ = await OpenAsync(studio, Path_(studio, "Slow.txt"));
+
+		script.FindBar.Open(showReplace: false);
+		script.FindBar.Query = new FindQuery("needle|(a+)+$", UseRegex: true);
+		script.FindBar.Scope = FindScopeKind.OpenDocuments;
+
+		await script.FindBar.FindAllAsync();
+
+		Assert.IsTrue(search.Results.MatchCount >= 2, "The files that were searched are listed.");
+		StringAssert.Contains(search.Status, "took too long");
+	});
+
+	[TestMethod]
 	public void ReplaceAll_InTheOpenDocuments_AsksWithTheCounts_EditsTheBuffers_AndIsUndoable() => WpfTestHost.RunAsync(async () =>
 	{
 		var messages = new ScriptedMessageBox(MessageBoxOutcome.No, MessageBoxOutcome.Yes);

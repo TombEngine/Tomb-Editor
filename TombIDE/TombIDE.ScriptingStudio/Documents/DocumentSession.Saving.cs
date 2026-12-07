@@ -72,12 +72,7 @@ internal sealed partial class DocumentSession
 	{
 		RaiseSaving(documentUri, origin);
 
-		// A save that the user asked for settles a standing conflict of the typing first (the question may have been put off), because a view holds its typing back until then.
-		if (origin == DocumentSaveOrigin.User)
-		{
-			foreach (DocumentTextViewBase view in _coordinator.GetAttachedViews(documentUri).OfType<DocumentTextViewBase>().Where(static view => view.HasConflict).ToList())
-				await ResolveViewConflictAsync(view, cancellationToken).ConfigureAwait(true);
-		}
+		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
 
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
@@ -137,6 +132,8 @@ internal sealed partial class DocumentSession
 		// The .editorconfig that applies is the one of the new place of the file.
 		RaiseSaving(documentUri, origin, destinationPath);
 
+		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
+
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
@@ -181,6 +178,8 @@ internal sealed partial class DocumentSession
 	public async Task<DocumentSessionSaveResult> SaveWithFormatAsync(DocumentUri documentUri, TextFileFormat format, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
 		RaiseSaving(documentUri, origin);
+
+		await SettleViewConflictsAsync(documentUri, origin, cancellationToken).ConfigureAwait(true);
 
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
@@ -349,6 +348,17 @@ internal sealed partial class DocumentSession
 
 	private void RaiseSaved(DocumentUri documentUri, DocumentSaveOrigin origin)
 		=> Saved?.Invoke(this, new DocumentSavedEventArgs(documentUri, origin));
+
+	// A save that the user asked for (Save, Save As, Save with Encoding) settles a standing conflict of the typing first, because the question may have been put off and a view holds
+	// its typing back until then; a save that nobody asked for (autosave) asks nothing.
+	private async Task SettleViewConflictsAsync(DocumentUri documentUri, DocumentSaveOrigin origin, CancellationToken cancellationToken)
+	{
+		if (origin != DocumentSaveOrigin.User)
+			return;
+
+		foreach (DocumentTextViewBase view in _coordinator.GetAttachedViews(documentUri).OfType<DocumentTextViewBase>().Where(static view => view.HasConflict).ToList())
+			await ResolveViewConflictAsync(view, cancellationToken).ConfigureAwait(true);
+	}
 
 	// A publication without a snapshot says why: the store does not track the document (it closed meanwhile), the caller canceled, or a view holds text back.
 	private static DocumentSessionSaveResult NotPublished(DocumentViewCoordinatorPublicationResult published, CancellationToken cancellationToken)
