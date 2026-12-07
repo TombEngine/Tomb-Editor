@@ -35,7 +35,7 @@ public class ScriptEditorAdornmentsTests
 		=> await WpfTest.IdleAsync();
 
 	[TestMethod]
-	public void TheDefaults_DrawTheGuidesTheBracketColoursAndTheBoxes() => WpfTest.Run(() =>
+	public void TheDefaults_DrawTheGuidesTheBracketColorsAndTheBoxes() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures(), "text");
@@ -90,7 +90,7 @@ public class ScriptEditorAdornmentsTests
 	});
 
 	[TestMethod]
-	public void TheBracketColours_FollowTheirSettings_AndTheBracketsOfTheLanguage() => WpfTest.Run(() =>
+	public void TheBracketColors_FollowTheirSettings_AndTheBracketsOfTheLanguage() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures(), "[a]");
@@ -202,7 +202,7 @@ public class ScriptEditorAdornmentsTests
 	});
 
 	[TestMethod]
-	public void TheWordsOfAVeryLongText_AreNotScanned_AsTheBracketColoursStopThere() => WpfTest.Run(async () =>
+	public void TheWordsOfAVeryLongText_AreNotScanned_AsTheBracketColorsStopThere() => WpfTest.Run(async () =>
 	{
 		BoundedWordHighlightProvider provider = new(wordPattern: null, ignoreCase: false);
 		DocumentUri uri = DocumentUri.FromLocalPath(@"C:\Scripts\script.txt");
@@ -357,7 +357,7 @@ public class ScriptEditorAdornmentsTests
 		Assert.IsTrue(difference.Right >= EditorRendering.GetSpan(view.Editor, 12, 5).Right - 3.0, $"The third spelling is marked too: {difference}");
 	});
 	[TestMethod]
-	public void ALanguageWhoseBracketsDoNotNest_IsNotColouredByDepth_ButStillHighlightsThePair() => WpfTest.Run(() =>
+	public void ALanguageWhoseBracketsDoNotNest_IsNotColoredByDepth_ButStillHighlightsThePair() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		ScriptEditorFixture.FakeLanguage sections = fixture.CreateLanguage("sections", ScriptEditorFixture.DefaultConfiguration, hasNestedBrackets: false);

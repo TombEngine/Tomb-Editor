@@ -412,7 +412,7 @@ public class NickelonyThemeBridgeTests
     }
 
     [TestMethod]
-    public void BridgeSource_FixesNoColour()
+    public void BridgeSource_FixesNoColor()
     {
         string path = Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.Workbench.Wpf", "Theming", "NickelonyThemeBridge.xaml");
         string xaml = File.ReadAllText(path);
@@ -421,12 +421,12 @@ public class NickelonyThemeBridgeTests
         // defaults of the error and warning colors of the editor theme (a theme writes those keys itself and wins): a brush that follows the palette cannot be frozen, and
         // the theme applier restores the previous value of a key from whatever thread disposes it.
         string withoutThemeDefaults = Regex.Replace(xaml, "<SolidColorBrush x:Key=\"\\{x:Static editor:EditorResourceKeys\\.DiagnosticsRenderer(Error|Warning)Brush\\}\"[^>]*/>", string.Empty);
-        MatchCollection fixedColours = Regex.Matches(withoutThemeDefaults, "Color=\"(?!\\{DynamicResource|Transparent)[^\"]*\"");
+        MatchCollection fixedColors = Regex.Matches(withoutThemeDefaults, "Color=\"(?!\\{DynamicResource|Transparent)[^\"]*\"");
 
         // The translucency of the selection of the rename box is a number (TreeListViewEditSelectionOpacity), a constant of a text selection and not a palette value; no brush fixes an opacity.
         MatchCollection fixedOpacities = Regex.Matches(xaml, "Opacity=\"(?!\\{DynamicResource)[^\"]*\"");
 
-        Assert.AreEqual(0, fixedColours.Count, "Fixed colours: " + string.Join(", ", fixedColours.Select(static match => match.Value)));
+        Assert.AreEqual(0, fixedColors.Count, "Fixed colours: " + string.Join(", ", fixedColors.Select(static match => match.Value)));
         Assert.AreEqual(0, fixedOpacities.Count, "Fixed opacities: " + string.Join(", ", fixedOpacities.Select(static match => match.Value)));
     }
 

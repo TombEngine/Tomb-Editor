@@ -19,7 +19,7 @@ public class PopupShadowTests
     private static readonly Color s_shadow = Color.FromArgb(0x80, 0x20, 0x10, 0x00);
 
     [TestMethod]
-    public void TheContextMenuAndTheToolTip_DrawTheirShadowInTheColourOfTheShadowToken()
+    public void TheContextMenuAndTheToolTip_DrawTheirShadowInTheColorOfTheShadowToken()
     {
         var definition = ThemeResolver.Resolve(
             "Shadow",

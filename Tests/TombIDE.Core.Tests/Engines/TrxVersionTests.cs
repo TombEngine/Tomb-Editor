@@ -70,7 +70,7 @@ public class TrxVersionTests
 	}
 
 	[TestMethod]
-	public void ATrngVersionHasItsSpacesAndCommasNormalised()
+	public void ATrngVersionHasItsSpacesAndCommasNormalized()
 	{
 		using var workspace = new FixtureWorkspace();
 		FixtureProject fixture = workspace.CreateProject(EngineIds.Trng);

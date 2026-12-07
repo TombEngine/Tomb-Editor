@@ -15,7 +15,7 @@ namespace DarkUI.WPF.Tests;
 public class BadgeTests
 {
     [TestMethod]
-    public void TheCountBadge_IsAPillInTheBadgeColours_WithTheCaptionFont()
+    public void TheCountBadge_IsAPillInTheBadgeColors_WithTheCaptionFont()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {
@@ -115,7 +115,7 @@ public class BadgeTests
     }
 
     [TestMethod]
-    public void TheBadgeAndTheChip_SitAtTheLeftAndCentreOfTheirSlot_SoTheyDoNotStretch()
+    public void TheBadgeAndTheChip_SitAtTheLeftAndCenterOfTheirSlot_SoTheyDoNotStretch()
     {
         DarkUiTestHost.Run(() =>
         {

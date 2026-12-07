@@ -11,7 +11,7 @@ namespace DarkUI.WPF.Tests;
 public class ColorPickerButtonTests
 {
     [TestMethod]
-    public void ANewButton_PaintsTheDefaultColour()
+    public void ANewButton_PaintsTheDefaultColor()
     {
         DarkUiTestHost.Run(() =>
         {
@@ -22,7 +22,7 @@ public class ColorPickerButtonTests
     }
 
     [TestMethod]
-    public void ChangingTheColour_RepaintsTheSwatch()
+    public void ChangingTheColor_RepaintsTheSwatch()
     {
         DarkUiTestHost.Run(() =>
         {

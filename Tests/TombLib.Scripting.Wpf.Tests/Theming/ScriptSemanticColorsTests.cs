@@ -18,7 +18,7 @@ namespace TombLib.Scripting.Wpf.Tests;
 /// The semantic tokens of a language in the editor: the theme of the view styles them, with no resolver set by the application.
 /// </summary>
 [TestClass]
-public class ScriptSemanticColoursTests
+public class ScriptSemanticColorsTests
 {
 	private const string Text = "[Level]\nName= Caves\nCustomize= CUST_KEEP_LARA_HP";
 
@@ -26,7 +26,7 @@ public class ScriptSemanticColoursTests
 	private static readonly DocumentUri s_uri = DocumentUri.FromLocalPath(@"C:\Scripts\script.txt");
 
 	[TestMethod]
-	public void ATheme_ColoursTheSemanticTokensOfTheLanguage_AndTheNextThemeRecoloursThem() => WpfTest.Run(async () =>
+	public void ATheme_ColorsTheSemanticTokensOfTheLanguage_AndTheNextThemeRecolorsThem() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new();
 

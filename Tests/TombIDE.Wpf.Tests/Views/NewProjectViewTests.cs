@@ -97,7 +97,7 @@ public class NewProjectViewTests
 	}
 
 	[TestMethod]
-	public void TheColumnOfThePageIsCentredAndAtMost872PixelsWide()
+	public void TheColumnOfThePageIsCenteredAndAtMost872PixelsWide()
 	{
 		using var parts = new ShellParts();
 

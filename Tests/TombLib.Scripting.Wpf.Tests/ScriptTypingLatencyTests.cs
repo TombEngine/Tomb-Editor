@@ -43,7 +43,7 @@ public class ScriptTypingLatencyTests
 		"Customize= CUST_KEEP_LARA_HP, 4, 248, 2195\nAddEffect= 12, ADD_SMOKE, FADD_NONE, 7, -59, 235\n; a comment about the effect\n";
 
 	[TestMethod]
-	public void Typing_InTheMiddleOfA5kLineScript_NeverTakesAWholeSecondToTheFinalColours_Smoke()
+	public void Typing_InTheMiddleOfA5kLineScript_NeverTakesAWholeSecondToTheFinalColors_Smoke()
 	{
 		Series? series = null;
 		Exception? failure = null;
@@ -65,13 +65,13 @@ public class ScriptTypingLatencyTests
 		if (failure is not null)
 			throw failure;
 
-		double worst = series.Required().FinalColours.Max();
+		double worst = series.Required().FinalColors.Max();
 
 		Assert.IsTrue(worst <= SmokeLimitMilliseconds, $"A keystroke took {worst:F1} ms to the final colours (smoke limit {SmokeLimitMilliseconds} ms); the figures of the plan are an order of magnitude lower, so the editor re-tokenizes more than the edited line.");
 	}
 
 	[TestMethod]
-	public void Typing_InTheMiddleOfA5kLineScript_NeverTakesMoreThan250MillisecondsToTheFinalColours()
+	public void Typing_InTheMiddleOfA5kLineScript_NeverTakesMoreThan250MillisecondsToTheFinalColors()
 	{
 		if (Environment.GetEnvironmentVariable("TOMBLIB_SCRIPTING_PERF") != "1")
 			Assert.Inconclusive("Set TOMBLIB_SCRIPTING_PERF=1 to run the typing latency measurement.");
@@ -111,7 +111,7 @@ public class ScriptTypingLatencyTests
 		if (Environment.GetEnvironmentVariable("TOMBLIB_SCRIPTING_PERF_OUT") is { Length: > 0 } outputPath)
 			File.WriteAllText(outputPath, report);
 
-		double worst = runs.Max(static series => series.FinalColours.Max());
+		double worst = runs.Max(static series => series.FinalColors.Max());
 
 		Assert.IsTrue(worst <= LimitMilliseconds, $"A keystroke took {worst:F1} ms to the final colours (limit {LimitMilliseconds} ms).{Environment.NewLine}{report}");
 	}
@@ -305,7 +305,7 @@ public class ScriptTypingLatencyTests
 			("Keystroke to first frame", static series => series.Frame),
 			("Keystroke to grammar tokens of the line", static series => series.Grammar),
 			("Keystroke to semantic tokens published", static series => series.Semantic),
-			("Keystroke to final colours painted", static series => series.FinalColours)
+			("Keystroke to final colours painted", static series => series.FinalColors)
 		})
 		{
 			for (int run = 0; run < runs.Count; run++)
@@ -327,7 +327,7 @@ public class ScriptTypingLatencyTests
 	private static double Percentile(double[] sorted, double fraction)
 		=> sorted[Math.Min(sorted.Length - 1, (int)Math.Ceiling(fraction * sorted.Length) - 1)];
 
-	private sealed record Series(List<double> Layout, List<double> Frame, List<double> Grammar, List<double> Semantic, List<double> FinalColours);
+	private sealed record Series(List<double> Layout, List<double> Frame, List<double> Grammar, List<double> Semantic, List<double> FinalColors);
 
 	/// <summary>
 	/// Gives the one frame after a time: <c>CompositionTarget.Rendering</c> fires for every frame, after layout.

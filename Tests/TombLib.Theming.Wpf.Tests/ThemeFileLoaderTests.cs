@@ -88,7 +88,7 @@ public class ThemeFileLoaderTests
     }
 
     [TestMethod]
-    public void Bundled_FolderShipsTheLicenceOfEveryUpstreamTheme_AndNoReadme()
+    public void Bundled_FolderShipsTheLicenseOfEveryUpstreamTheme_AndNoReadme()
     {
         foreach (string folder in new[] { "VSCode", "OneDarkPro", "TokyoNight", "Ayu" })
             Assert.IsTrue(File.Exists(Path.Combine(BundledFolder, folder, "LICENSE.txt")), $"The licence of {folder} ships with its themes.");

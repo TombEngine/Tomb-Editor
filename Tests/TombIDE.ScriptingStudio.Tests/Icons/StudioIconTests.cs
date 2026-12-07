@@ -16,7 +16,7 @@ namespace TombIDE.ScriptingStudio.Tests.Icons;
 public class StudioIconTests
 {
 	[TestMethod]
-	public void EveryIcon_IsAFrozenSquareImage_ThatAsksTheLookupForItsColours()
+	public void EveryIcon_IsAFrozenSquareImage_ThatAsksTheLookupForItsColors()
 	{
 		foreach (StudioIcon icon in Enum.GetValues<StudioIcon>().Except([StudioIcon.Error, StudioIcon.Warning, StudioIcon.Information]))
 		{
@@ -37,7 +37,7 @@ public class StudioIconTests
 	}
 
 	[TestMethod]
-	public void TheSeverityIcons_TakeTheColoursOfThePalette_AndFollowASwapOfIt() => WpfTestHost.RunAsync(async () =>
+	public void TheSeverityIcons_TakeTheColorsOfThePalette_AndFollowASwapOfIt() => WpfTestHost.RunAsync(async () =>
 	{
 		await Task.CompletedTask;
 

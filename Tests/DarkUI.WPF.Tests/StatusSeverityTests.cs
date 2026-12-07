@@ -286,7 +286,7 @@ public class StatusSeverityTests
     }
 
     [TestMethod]
-    public void TheInfoBarGlyph_TakesTheTextColourOfItsSeverity_AndNoneIsInformation()
+    public void TheInfoBarGlyph_TakesTheTextColorOfItsSeverity_AndNoneIsInformation()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {
@@ -306,10 +306,10 @@ public class StatusSeverityTests
                     var bar = (InfoBar)Realize(new InfoBar { Severity = severity, Message = "m" }, 300, 80);
                     var mark = ElementKit.FindRequiredPart<System.Windows.Shapes.Path>(bar, "GlyphMark");
                     var ring = ElementKit.FindRequiredPart<System.Windows.Shapes.Ellipse>(bar, "GlyphRing");
-                    Color colour = ElementKit.ColorOf((Brush)Application.Current.FindResource(key));
+                    Color color = ElementKit.ColorOf((Brush)Application.Current.FindResource(key));
 
-                    Assert.AreEqual(colour, ElementKit.ColorOf(mark.Stroke), $"{theme} {severity} mark");
-                    Assert.AreEqual(colour, ElementKit.ColorOf(ring.Stroke), $"{theme} {severity} ring");
+                    Assert.AreEqual(color, ElementKit.ColorOf(mark.Stroke), $"{theme} {severity} mark");
+                    Assert.AreEqual(color, ElementKit.ColorOf(ring.Stroke), $"{theme} {severity} ring");
                 }
             });
         }
@@ -375,7 +375,7 @@ public class StatusSeverityTests
     }
 
     [TestMethod]
-    public void TheTextColour_OnEveryStatusFace_ReachesFourPointFiveToOne_OnEveryTheme()
+    public void TheTextColor_OnEveryStatusFace_ReachesFourPointFiveToOne_OnEveryTheme()
     {
         var low = new List<string>();
 

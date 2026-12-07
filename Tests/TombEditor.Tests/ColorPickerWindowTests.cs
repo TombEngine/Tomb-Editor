@@ -34,7 +34,7 @@ public class ColorPickerWindowTests
     private const double ExpectedViewHeight = 381.92;
 
     [TestMethod]
-    public void TheColourPickerWindowKeepsItsSize_OnDarkAndLight()
+    public void TheColorPickerWindowKeepsItsSize_OnDarkAndLight()
     {
         StaUiThread.Run(() =>
         {
@@ -62,7 +62,7 @@ public class ColorPickerWindowTests
     }
 
     [TestMethod]
-    public void TheColourPickerWindow_HostsAnExpandedPickerWithoutAlpha_ThatFollowsTheViewModelLive()
+    public void TheColorPickerWindow_HostsAnExpandedPickerWithoutAlpha_ThatFollowsTheViewModelLive()
     {
         StaUiThread.Run(() =>
         {

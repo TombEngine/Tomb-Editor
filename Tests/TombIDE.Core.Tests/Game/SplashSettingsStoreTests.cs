@@ -168,7 +168,7 @@ public class SplashSettingsStoreTests
 	}
 
 	[TestMethod]
-	public void AChangeInAFileThatIsThereKeepsEverythingElseAndTheSpellingOfAColourThatDidNotChange()
+	public void AChangeInAFileThatIsThereKeepsEverythingElseAndTheSpellingOfAColorThatDidNotChange()
 	{
 		const string text = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<Configuration>\r\n\t<!-- Mine. -->\r\n\t<WindowAccent>DISABLED</WindowAccent>\r\n\t<FontColor>White</FontColor>\r\n\t<Extra>kept</Extra>\r\n</Configuration>\r\n";
 
@@ -359,7 +359,7 @@ public class SplashSettingsStoreTests
 	[DataRow("White", 255, 255, 255)]
 	[DataRow("black", 0, 0, 0)]
 	[DataRow("  #010203  ", 1, 2, 3)]
-	public void AColourIsReadInTheFormsOfAnHtmlColour(string text, int red, int green, int blue)
+	public void AColorIsReadInTheFormsOfAnHtmlColor(string text, int red, int green, int blue)
 	{
 		Assert.IsTrue(SplashColor.TryParse(text, out SplashColor color));
 		Assert.AreEqual(new SplashColor((byte)red, (byte)green, (byte)blue), color);
@@ -373,7 +373,7 @@ public class SplashSettingsStoreTests
 	[DataRow("nothing like a colour")]
 	[DataRow("ControlText")]
 	[DataRow("Transparent")]
-	public void WhatIsNotAColourIsRefused(string text)
+	public void WhatIsNotAColorIsRefused(string text)
 		=> Assert.IsFalse(SplashColor.TryParse(text, out _));
 
 	[TestMethod]
@@ -387,7 +387,7 @@ public class SplashSettingsStoreTests
 	[DataRow("Green", 0, 128, 0)]
 	[DataRow("Navy", 0, 0, 128)]
 	[DataRow("YellowGreen", 0x9A, 0xCD, 0x32)]
-	public void ANamedColourIsReadWithoutRegardToCase(string name, int red, int green, int blue)
+	public void ANamedColorIsReadWithoutRegardToCase(string name, int red, int green, int blue)
 	{
 		bool known = SplashColor.TryParse(name, out SplashColor color);
 
@@ -414,6 +414,6 @@ public class SplashSettingsStoreTests
 	}
 
 	[TestMethod]
-	public void AColourIsWrittenAsSixHexDigits()
+	public void AColorIsWrittenAsSixHexDigits()
 		=> Assert.AreEqual("#0A0B0C", new SplashColor(10, 11, 12).ToHtml());
 }

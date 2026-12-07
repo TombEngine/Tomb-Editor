@@ -174,7 +174,7 @@ public class ThemeBridgeCoverageTests
             || new ResourceDictionary { Source = DialogsThemeBridge.DictionaryUri }.Contains(key);
 
     [TestMethod]
-    public void EveryColourKeyIsMappedOrLeftToItsOwnerOnPurpose()
+    public void EveryColorKeyIsMappedOrLeftToItsOwnerOnPurpose()
     {
         WpfTestHost.Run(() =>
         {

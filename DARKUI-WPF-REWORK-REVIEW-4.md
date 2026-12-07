@@ -57,7 +57,7 @@ Should-fixes S1 to S4 are library-only and can land in parallel, but each should
     keeps the focus in the box (`:191`, the button is not focusable). Typed text does not reach it either until focus leaves. A filter pane therefore
     keeps filtering by the old text after the user cleared it.
   - A one-way binding (`Mode=OneWay`) is replaced by the local value on the first clear, and the box stops following the view model.
-  - `SearchBoxTests.TheBox_KeepsTheTextBoxBehaviour_BindingsAndSelection` (`:244`) tests no binding at all.
+  - `SearchBoxTests.TheBox_KeepsTheTextBoxBehavior_BindingsAndSelection` (`:244`) tests no binding at all.
 - Why before the lanes: about 20 call sites in four lanes (C3 table) will each either add `UpdateSourceTrigger=PropertyChanged` or not. The default
   belongs in the control, and changing it after the lanes leaves dead or inconsistent markup at every site.
 - Fix: in the static constructor, `TextProperty.OverrideMetadata(typeof(SearchBox), new FrameworkPropertyMetadata(string.Empty,

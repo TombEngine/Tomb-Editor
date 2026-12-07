@@ -232,7 +232,7 @@ public class ScriptEditorOverviewTests
 	});
 
 	[TestMethod]
-	public void TheTracks_TakeTheirColoursFromTheThemeKeys() => WpfTest.Run(async () =>
+	public void TheTracks_TakeTheirColorsFromTheThemeKeys() => WpfTest.Run(async () =>
 	{
 		Color selectionColor = Color.FromRgb(0x12, 0xAB, 0x34);
 		Color bookmarkColor = Color.FromRgb(0xAB, 0x12, 0x34);
@@ -404,7 +404,7 @@ public class ScriptEditorOverviewTests
 	});
 
 	[TestMethod]
-	public void TheMinimap_IsColouredFromTheTokensOfTheGrammar_AndFollowsAGrammarThatChanges() => WpfTest.Run(async () =>
+	public void TheMinimap_IsColoredFromTheTokensOfTheGrammar_AndFollowsAGrammarThatChanges() => WpfTest.Run(async () =>
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateShownView(fixture, settings: ScriptEditorFixture.Settings with { Minimap = true });

@@ -96,7 +96,7 @@ public class VsCodeColorResolverTests
     }
 
     [TestMethod]
-    public void UnknownReferenceHasNoColour()
+    public void UnknownReferenceHasNoColor()
     {
         // The registered defaults hold no cycle (EmptyThemeResolvesWithoutCycles), so the cycle guard cannot be reached from outside.
         Assert.IsNull(Eval("@no.such.key"));
@@ -186,7 +186,7 @@ public class VsCodeColorResolverTests
     }
 
     [TestMethod]
-    public void LessProminentWithoutABackgroundFadesTheColour()
+    public void LessProminentWithoutABackgroundFadesTheColor()
     {
         // No background: from.transparent(factor * transparency) = 1 * (0.5 * 0.6) = 0.3 -> 0.3 * 255 = 76.5 -> 77 (JavaScript rounds half up).
         Assert.AreEqual(Color.FromArgb(77, 0x20, 0x40, 0x80), Eval("lessProminent(#204080, @missing, 0.5, 0.6)"));

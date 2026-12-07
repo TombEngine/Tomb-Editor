@@ -131,7 +131,7 @@ public class SectionFamilyTests
     }
 
     [TestMethod]
-    public void MutedText_InsideASectionHeaderAndAGroupHeader_KeepsTheMutedColour()
+    public void MutedText_InsideASectionHeaderAndAGroupHeader_KeepsTheMutedColor()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {
@@ -151,7 +151,7 @@ public class SectionFamilyTests
     }
 
     [TestMethod]
-    public void TheHeaderText_OfASectionAtRest_IsTheTextColour()
+    public void TheHeaderText_OfASectionAtRest_IsTheTextColor()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
@@ -237,7 +237,7 @@ public class SectionFamilyTests
         }
     }
     [TestMethod]
-    public void TheGroupHeaderToggle_TakesTheListHoverAndTheFocusColourAsItsKeyboardFocusOutline()
+    public void TheGroupHeaderToggle_TakesTheListHoverAndTheFocusColorAsItsKeyboardFocusOutline()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {

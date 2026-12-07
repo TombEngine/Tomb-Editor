@@ -45,7 +45,7 @@ public class InfoBarTests
 		where T : DependencyObject
 		=> (T)(bar.Template.FindName(name, bar) ?? throw new AssertFailedException("The template has no part " + name + "."));
 
-	private static double Centre(Rect rect)
+	private static double Center(Rect rect)
 		=> rect.Top + (rect.Height / 2);
 
 	[TestMethod]
@@ -102,7 +102,7 @@ public class InfoBarTests
 	}
 
 	[TestMethod]
-	public void TheRingAndTheMarksOfTheGlyphsAreCentredOnTheMiddleOfTheSquare()
+	public void TheRingAndTheMarksOfTheGlyphsAreCenteredOnTheMiddleOfTheSquare()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -128,7 +128,7 @@ public class InfoBarTests
 		});
 	}
 	[TestMethod]
-	public void TheGlyphTheFirstLineAndTheActionShareOneBandSoAOneLineNoticeIsCentredOnItsGlyph()
+	public void TheGlyphTheFirstLineAndTheActionShareOneBandSoAOneLineNoticeIsCenteredOnItsGlyph()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -145,15 +145,15 @@ public class InfoBarTests
 			Rect actionBounds = BoundsOf(action, bar);
 
 			Assert.AreEqual(16, glyphBounds.Width, 0.5);
-			Assert.AreEqual(Centre(glyphBounds), Centre(new Rect(messageBounds.X, messageBounds.Y, 1, 16)) + 0, 1.0, "The glyph is centred on the first line.");
-			Assert.AreEqual(Centre(glyphBounds), Centre(actionBounds), 1.0, "So is the action.");
+			Assert.AreEqual(Center(glyphBounds), Center(new Rect(messageBounds.X, messageBounds.Y, 1, 16)) + 0, 1.0, "The glyph is centred on the first line.");
+			Assert.AreEqual(Center(glyphBounds), Center(actionBounds), 1.0, "So is the action.");
 			Assert.AreEqual(8, messageBounds.Left - glyphBounds.Right, 1.0, "The text is 8 px from the glyph.");
 			Assert.IsTrue(actionBounds.Left - messageBounds.Left > 0 && actionBounds.Right <= bar.ActualWidth - 8, "The action is at the right edge of the band.");
 		});
 	}
 
 	[TestMethod]
-	public void ALongTextCentresItsGlyphAndItsActionOnTheBlockOfTheText()
+	public void ALongTextCentersItsGlyphAndItsActionOnTheBlockOfTheText()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -169,14 +169,14 @@ public class InfoBarTests
 
 			Assert.AreEqual(Visibility.Visible, title.Visibility);
 			Assert.IsTrue(message.ActualHeight > 32, "The message wraps.");
-			Assert.AreEqual(Centre(block), Centre(BoundsOf(glyph, bar)), 1.0, "The glyph is centred on the block of the text, not on its first line.");
-			Assert.AreEqual(Centre(block), Centre(BoundsOf(action, bar)), 1.0, "So is the action.");
+			Assert.AreEqual(Center(block), Center(BoundsOf(glyph, bar)), 1.0, "The glyph is centred on the block of the text, not on its first line.");
+			Assert.AreEqual(Center(block), Center(BoundsOf(action, bar)), 1.0, "So is the action.");
 			Assert.IsTrue(BoundsOf(action, bar).Bottom < BoundsOf(message, bar).Bottom, "It does not go under the text.");
 		});
 	}
 
 	[TestMethod]
-	public void TwoOrThreeLinesAreCentredAndOneLineStaysOnItsLine()
+	public void TwoOrThreeLinesAreCenteredAndOneLineStaysOnItsLine()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -189,16 +189,16 @@ public class InfoBarTests
 			var oneMessage = Part<TextBlock>(one, "MessageText");
 			var threeMessage = Part<TextBlock>(three, "MessageText");
 
-			Assert.AreEqual(Centre(BoundsOf(oneMessage, one)), Centre(BoundsOf(Part<FrameworkElement>(one, "Glyph"), one)), 1.0, "One line: the glyph is on the line.");
-			Assert.AreEqual(Centre(BoundsOf(oneMessage, one)), Centre(BoundsOf((Button)one.Actions!, one)), 1.0, "One line: the action is on the line.");
+			Assert.AreEqual(Center(BoundsOf(oneMessage, one)), Center(BoundsOf(Part<FrameworkElement>(one, "Glyph"), one)), 1.0, "One line: the glyph is on the line.");
+			Assert.AreEqual(Center(BoundsOf(oneMessage, one)), Center(BoundsOf((Button)one.Actions!, one)), 1.0, "One line: the action is on the line.");
 			Assert.IsTrue(threeMessage.ActualHeight >= 48, "Three lines: " + threeMessage.ActualHeight);
-			Assert.AreEqual(Centre(BoundsOf(threeMessage, three)), Centre(BoundsOf(Part<FrameworkElement>(three, "Glyph"), three)), 1.0, "Three lines side by side: the glyph is in the middle.");
-			Assert.AreEqual(Centre(BoundsOf(threeMessage, three)), Centre(BoundsOf((Button)three.Actions!, three)), 1.0, "Three lines side by side: so is the action.");
+			Assert.AreEqual(Center(BoundsOf(threeMessage, three)), Center(BoundsOf(Part<FrameworkElement>(three, "Glyph"), three)), 1.0, "Three lines side by side: the glyph is in the middle.");
+			Assert.AreEqual(Center(BoundsOf(threeMessage, three)), Center(BoundsOf((Button)three.Actions!, three)), 1.0, "Three lines side by side: so is the action.");
 		});
 	}
 
 	[TestMethod]
-	public void WhenTheActionsAreUnderTheTextTheGlyphIsCentredOnTheTextAndTheActionsStayBelow()
+	public void WhenTheActionsAreUnderTheTextTheGlyphIsCenteredOnTheTextAndTheActionsStayBelow()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -210,13 +210,13 @@ public class InfoBarTests
 			var action = (Button)bar.Actions!;
 
 			Assert.IsTrue(BoundsOf(action, bar).Top >= BoundsOf(message, bar).Bottom - 1, "The actions are under the text.");
-			Assert.AreEqual(Centre(BoundsOf(message, bar)), Centre(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "The glyph is centred on the text, not on the text and the actions.");
+			Assert.AreEqual(Center(BoundsOf(message, bar)), Center(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "The glyph is centred on the text, not on the text and the actions.");
 			Assert.AreEqual(bar.ActualWidth - 8 - 1, BoundsOf(action, bar).Right, 1.0, "They are right-aligned.");
 		});
 	}
 
 	[TestMethod]
-	public void ATallActionCentresTheTextAndTheGlyphOnItself()
+	public void ATallActionCentersTheTextAndTheGlyphOnItself()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -229,8 +229,8 @@ public class InfoBarTests
 			var message = Part<TextBlock>(bar, "MessageText");
 			Rect action = BoundsOf((Button)bar.Actions!, bar);
 
-			Assert.AreEqual(Centre(action), Centre(BoundsOf(message, bar)), 1.0, "The text is centred on the tall action.");
-			Assert.AreEqual(Centre(action), Centre(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "So is the glyph.");
+			Assert.AreEqual(Center(action), Center(BoundsOf(message, bar)), 1.0, "The text is centred on the tall action.");
+			Assert.AreEqual(Center(action), Center(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "So is the glyph.");
 		});
 	}
 

@@ -82,7 +82,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void IrisScript_EveryCategoryKeepsTheColoursOfTheOldScheme(string id)
+	public void IrisScript_EveryCategoryKeepsTheColorsOfTheOldScheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "irisscript");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -128,7 +128,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void GameFlow_EveryCategoryKeepsTheColoursOfTheOldScheme(string id)
+	public void GameFlow_EveryCategoryKeepsTheColorsOfTheOldScheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "gameflow");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -156,7 +156,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void Trx_EveryCategoryKeepsTheColoursOfTheOldScheme(string id)
+	public void Trx_EveryCategoryKeepsTheColorsOfTheOldScheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "trx");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -183,7 +183,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_EveryRuleOfTheOldThemeKeepsItsColour(string id)
+	public void Lua_EveryRuleOfTheOldThemeKeepsItsColor(string id)
 	{
 		JsonElement golden = Golden.Get(id, "lua");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -251,7 +251,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_EverySemanticCategoryKeepsTheColourOfTheOldTheme(string id)
+	public void Lua_EverySemanticCategoryKeepsTheColorOfTheOldTheme(string id)
 	{
 		JsonElement semantic = Golden.Get(id, "lua").GetProperty("semantic");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -294,7 +294,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_TheEditorColoursAreTheOnesOfTheOldTheme(string id)
+	public void Lua_TheEditorColorsAreTheOnesOfTheOldTheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "lua");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);

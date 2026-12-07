@@ -34,7 +34,7 @@ public class ScriptEditorLuaTests
 	private static readonly DocumentUri s_uri = DocumentUri.FromLocalPath(@"C:\Project\Scripts\Levels\test.lua");
 
 	[TestMethod]
-	public void SemanticTokens_AreColouredByTheThemeAndFollowTheNextTheme() => WpfTest.Run(async () =>
+	public void SemanticTokens_AreColoredByTheThemeAndFollowTheNextTheme() => WpfTest.Run(async () =>
 	{
 		using FakeLuaServer server = new(Tokens());
 		using Harness harness = await Harness.CreateAsync(server, Text);
@@ -59,7 +59,7 @@ public class ScriptEditorLuaTests
 	});
 
 	[TestMethod]
-	public void SemanticTokens_OfATheme_ThatHasNoSemanticRules_LeaveTheColoursOfTheGrammar() => WpfTest.Run(async () =>
+	public void SemanticTokens_OfATheme_ThatHasNoSemanticRules_LeaveTheColorsOfTheGrammar() => WpfTest.Run(async () =>
 	{
 		using FakeLuaServer server = new(Tokens());
 		using Harness harness = await Harness.CreateAsync(server, Text);
@@ -77,7 +77,7 @@ public class ScriptEditorLuaTests
 	});
 
 	[TestMethod]
-	public void TheBracketColours_StayOnTopOfTheSemanticTokens_WhenAThemeBuildsThemAgain() => WpfTest.Run(async () =>
+	public void TheBracketColors_StayOnTopOfTheSemanticTokens_WhenAThemeBuildsThemAgain() => WpfTest.Run(async () =>
 	{
 		using FakeLuaServer server = new(Tokens());
 		using Harness harness = await Harness.CreateAsync(server, Text);

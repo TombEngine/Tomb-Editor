@@ -11,11 +11,11 @@ namespace TombIDE.ScriptingStudio.Tests.Settings;
 public class IdeConfigurationThemeTests
 {
 	[TestMethod]
-	public void TheColourTheme_IsEmptyByDefault_SoTheStudioStartsOnDark()
+	public void TheColorTheme_IsEmptyByDefault_SoTheStudioStartsOnDark()
 		=> Assert.AreEqual(string.Empty, new IDEConfiguration().ColorTheme);
 
 	[TestMethod]
-	public void TheColourTheme_SurvivesASaveAndALoad()
+	public void TheColorTheme_SurvivesASaveAndALoad()
 	{
 		using var stream = new MemoryStream();
 

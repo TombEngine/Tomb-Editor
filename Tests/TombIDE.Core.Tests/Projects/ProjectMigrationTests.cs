@@ -153,7 +153,7 @@ public class ProjectMigrationTests
 	}
 
 	[TestMethod]
-	public void AV1FileIsRecognisedByItsFirstCharacterThatIsNotBlank()
+	public void AV1FileIsRecognizedByItsFirstCharacterThatIsNotBlank()
 	{
 		using var workspace = new FixtureWorkspace();
 		string xml = "<Project><Name>X</Name><GameVersion>TR4</GameVersion></Project>";

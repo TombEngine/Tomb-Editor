@@ -19,7 +19,7 @@ public class OperationDialogThemeTests
         => StaUiThread.Run(() => ThemeManager.Apply(Theme.Dark));
 
     [TestMethod]
-    public void TheViewModelReportsSeveritiesAndTheViewMapsThemToStatusColours()
+    public void TheViewModelReportsSeveritiesAndTheViewMapsThemToStatusColors()
     {
         StaUiThread.Run(() =>
         {

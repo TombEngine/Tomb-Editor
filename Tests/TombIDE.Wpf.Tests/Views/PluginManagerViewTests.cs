@@ -314,7 +314,7 @@ public class PluginManagerViewTests
 	}
 
 	[TestMethod]
-	public void ABannerWiderThanThePaneIsScaledDownToItInItsAspectRatioAndCentred()
+	public void ABannerWiderThanThePaneIsScaledDownToItInItsAspectRatioAndCentered()
 	{
 		using var parts = new ShellParts(static self => self.StandardPages());
 

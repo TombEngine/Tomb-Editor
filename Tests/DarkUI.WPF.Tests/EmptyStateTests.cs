@@ -16,7 +16,7 @@ namespace DarkUI.WPF.Tests;
 public class EmptyStateTests
 {
     [TestMethod]
-    public void TheMessage_IsMutedWrappedAndCentred()
+    public void TheMessage_IsMutedWrappedAndCentered()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
@@ -95,23 +95,23 @@ public class EmptyStateTests
     }
 
     [TestMethod]
-    public void TheEmptyState_IsCentredUntilTheCallerAlignsItAtTheTop()
+    public void TheEmptyState_IsCenteredUntilTheCallerAlignsItAtTheTop()
     {
         DarkUiTestHost.Run(() =>
         {
-            var centred = new EmptyState { Message = "Nothing here" };
+            var centered = new EmptyState { Message = "Nothing here" };
             var top = new EmptyState { Message = "Nothing here", VerticalAlignment = VerticalAlignment.Top };
 
-            foreach (EmptyState state in new[] { centred, top })
+            foreach (EmptyState state in new[] { centered, top })
                 Arrange(state, 300, 200);
 
-            Assert.AreEqual(HorizontalAlignment.Center, centred.HorizontalAlignment);
-            Assert.AreEqual(VerticalAlignment.Center, centred.VerticalAlignment);
+            Assert.AreEqual(HorizontalAlignment.Center, centered.HorizontalAlignment);
+            Assert.AreEqual(VerticalAlignment.Center, centered.VerticalAlignment);
 
-            Assert.IsTrue(centred.TranslatePoint(default, (UIElement)centred.Parent).Y > 20, "centred: room above");
+            Assert.IsTrue(centered.TranslatePoint(default, (UIElement)centered.Parent).Y > 20, "centred: room above");
             Assert.AreEqual(0.0, top.TranslatePoint(default, (UIElement)top.Parent).Y, "top: no room above");
-            Assert.AreEqual((300 - centred.ActualWidth) / 2, centred.TranslatePoint(default, (UIElement)centred.Parent).X, 1.0, "centred across");
-            Assert.IsFalse(centred.Focusable);
+            Assert.AreEqual((300 - centered.ActualWidth) / 2, centered.TranslatePoint(default, (UIElement)centered.Parent).X, 1.0, "centred across");
+            Assert.IsFalse(centered.Focusable);
         });
     }
 
@@ -128,7 +128,7 @@ public class EmptyStateTests
     }
 
     [TestMethod]
-    public void MutedText_TakesTheMutedTextColour_OnEveryTheme()
+    public void MutedText_TakesTheMutedTextColor_OnEveryTheme()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {

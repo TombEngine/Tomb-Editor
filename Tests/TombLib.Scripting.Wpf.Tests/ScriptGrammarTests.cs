@@ -66,14 +66,14 @@ public class ScriptGrammarTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(Languages))]
-	public void Grammar_OfEveryLanguage_NamesNoColour(IScriptLanguage language)
+	public void Grammar_OfEveryLanguage_NamesNoColor(IScriptLanguage language)
 	{
 		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(GrammarTokens.GetPath(language)));
-		List<string> colourKeys = [];
+		List<string> colorKeys = [];
 
-		FindKeys(document.RootElement, static key => key is "foreground" or "background" or "fontStyle" or "settings" or "color", colourKeys);
+		FindKeys(document.RootElement, static key => key is "foreground" or "background" or "fontStyle" or "settings" or "color", colorKeys);
 
-		Assert.AreEqual(0, colourKeys.Count, "A grammar tags text with scopes only; the theme gives the colours: " + string.Join(", ", colourKeys));
+		Assert.AreEqual(0, colorKeys.Count, "A grammar tags text with scopes only; the theme gives the colours: " + string.Join(", ", colorKeys));
 	}
 
 	[DataTestMethod]
@@ -129,7 +129,7 @@ public class ScriptGrammarTests
 	}
 
 	[TestMethod]
-	public void IrisScript_ColoursAnyUpperSnakeNameAsAMnemonic_SoANewConstantNeedsNoGrammarChange()
+	public void IrisScript_ColorsAnyUpperSnakeNameAsAMnemonic_SoANewConstantNeedsNoGrammarChange()
 	{
 		IGrammar grammar = GrammarTokens.Read(new IrisScriptLanguage());
 		var lines = GrammarTokens.Tokenize(grammar, "AddEffect= 12, ADD_BRAND_NEW_FLAG, plain");
@@ -192,7 +192,7 @@ public class ScriptGrammarTests
 	}
 
 	[TestMethod]
-	public void Trx_AKeywordAsAValueIsAString_AndAKeyWithoutQuotesOrWithSingleQuotesStillColours()
+	public void Trx_AKeywordAsAValueIsAString_AndAKeyWithoutQuotesOrWithSingleQuotesStillColors()
 	{
 		IGrammar grammar = GrammarTokens.Read(new TrxLanguage());
 		var lines = GrammarTokens.Tokenize(grammar, "{\"name\": \"levels\", 'title': 1, music_track: 2}");
@@ -230,7 +230,7 @@ public class ScriptGrammarTests
 	}
 
 	[TestMethod]
-	public void Trx_AnUnfinishedString_EndsAtTheEndOfItsLine_SoTheNextLinesKeepTheirColours()
+	public void Trx_AnUnfinishedString_EndsAtTheEndOfItsLine_SoTheNextLinesKeepTheirColors()
 	{
 		IGrammar grammar = GrammarTokens.Read(new TrxLanguage());
 		var lines = GrammarTokens.Tokenize(grammar, "\"title\": \"Caves,\n\"music_track\": 16");

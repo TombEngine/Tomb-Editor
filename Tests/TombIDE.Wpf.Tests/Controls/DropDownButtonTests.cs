@@ -16,7 +16,7 @@ namespace TombIDE.Wpf.Tests.Controls;
 [TestClass]
 public class DropDownButtonTests
 {
-	private static double CentreOfText(DropDownButton button)
+	private static double CenterOfText(DropDownButton button)
 	{
 		TextBlock text = FindAll<TextBlock>(button).First(static block => block.Text.Length > 0);
 
@@ -34,7 +34,7 @@ public class DropDownButtonTests
 
 			Assert.AreEqual(20, chip.ActualHeight, 0.5);
 			Assert.AreEqual(20, FindAll<ToggleButton>(chip).First().ActualHeight, 0.5, "The toggle button inside is as high as the chip, not 24 px (its text hung below the middle), and the chip has no vertical padding: 20 px less the frame and 3 px of padding on each side left 12 px for a 15 px line.");
-			Assert.AreEqual(10, CentreOfText(chip), 1.0, "The text is centred on the chip.");
+			Assert.AreEqual(10, CenterOfText(chip), 1.0, "The text is centred on the chip.");
 		});
 	}
 
@@ -98,7 +98,7 @@ public class DropDownButtonTests
 	}
 
 	[TestMethod]
-	public void ADropDownButtonWithNoHeightIsStill24PixelsHighAndCentred()
+	public void ADropDownButtonWithNoHeightIsStill24PixelsHighAndCentered()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -107,7 +107,7 @@ public class DropDownButtonTests
 			_ = WpfTestHost.Render(button, 160, 40, "dropdown-default");
 
 			Assert.AreEqual(24, button.ActualHeight, 0.5);
-			Assert.AreEqual(12, CentreOfText(button), 1.0);
+			Assert.AreEqual(12, CenterOfText(button), 1.0);
 		});
 	}
 

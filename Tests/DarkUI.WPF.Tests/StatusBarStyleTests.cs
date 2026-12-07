@@ -26,7 +26,7 @@ public class StatusBarStyleTests
     }
 
     [TestMethod]
-    public void ATextBlock_AButton_AndALink_TakeTheTextColourOfTheBar_WhateverItIs()
+    public void ATextBlock_AButton_AndALink_TakeTheTextColorOfTheBar_WhateverItIs()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {

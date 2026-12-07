@@ -48,7 +48,7 @@ public class OutputViewTests
 	}
 
 	[TestMethod]
-	public void TheErrorAndWarningColours_AreTheEditorThemeBrushes_AndFollowAChangeOfTheTheme() => WpfTestHost.RunAsync(async () =>
+	public void TheErrorAndWarningColors_AreTheEditorThemeBrushes_AndFollowAChangeOfTheTheme() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 

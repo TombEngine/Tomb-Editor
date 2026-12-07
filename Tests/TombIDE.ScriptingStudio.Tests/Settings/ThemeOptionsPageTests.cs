@@ -228,7 +228,7 @@ public class ThemeOptionsPageTests
 	});
 
 	[TestMethod]
-	public void TheCodeColours_OfTheTheme_ReachTheOpenEditorsWhenTheThemeIsApplied() => WpfTestHost.RunAsync(async () =>
+	public void TheCodeColors_OfTheTheme_ReachTheOpenEditorsWhenTheThemeIsApplied() => WpfTestHost.RunAsync(async () =>
 	{
 		AppThemeService themes = WpfTestHost.Themes;
 

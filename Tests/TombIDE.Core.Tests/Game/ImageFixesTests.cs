@@ -12,7 +12,7 @@ namespace TombIDE.Core.Tests.Game;
 public class ImageFixesTests
 {
 	[TestMethod]
-	public void AFitScalesALargePictureDownAndCentresItOnTheCanvas()
+	public void AFitScalesALargePictureDownAndCentersItOnTheCanvas()
 	{
 		RasterImage picture = TestImages.Solid(1000, 250, 200, 0, 0);
 
@@ -116,7 +116,7 @@ public class ImageFixesTests
 	}
 
 	[TestMethod]
-	public void BlackBecomesTransparentAndTheOtherColoursStay()
+	public void BlackBecomesTransparentAndTheOtherColorsStay()
 	{
 		RasterImage picture = TestImages.With(TestImages.Solid(2, 1, 0, 0, 0), 1, 0, 1, 0, 0, 255);
 

@@ -61,7 +61,7 @@ public class DesignTimeDictionaryTests
     }
 
     [TestMethod]
-    public void TheFile_HoldsEveryColourBrushAndAliasKey()
+    public void TheFile_HoldsEveryColorBrushAndAliasKey()
     {
         string text = File.ReadAllText(FilePath);
         var table = TokenTable.Instance;

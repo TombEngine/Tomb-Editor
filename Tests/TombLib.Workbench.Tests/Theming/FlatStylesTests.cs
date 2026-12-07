@@ -19,7 +19,7 @@ namespace TombLib.Workbench.Tests.Theming;
 public class FlatStylesTests
 {
     [TestMethod]
-    public void TheFlatButtonAndToggle_AreSquare_AndHonourTheBorderThicknessAndTheBackground() => OnEveryTheme(_ =>
+    public void TheFlatButtonAndToggle_AreSquare_AndHonorTheBorderThicknessAndTheBackground() => OnEveryTheme(_ =>
     {
         foreach (ButtonBase button in new ButtonBase[] { new Button(), new ToggleButton() })
         {

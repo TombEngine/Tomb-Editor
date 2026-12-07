@@ -106,7 +106,7 @@ public class TextRenderingTests
     }
 
     [TestMethod]
-    public void ClassicText_HasOnlyTheTextColourAndTheBackgroundColour_AndDarkTextHasGreyFringes()
+    public void ClassicText_HasOnlyTheTextColorAndTheBackgroundColor_AndDarkTextHasGrayFringes()
     {
         DarkUiTestHost.Run(() =>
         {
@@ -114,11 +114,11 @@ public class TextRenderingTests
             {
                 ThemeManager.Apply(Theme.WinRoomEdit);
 
-                int classic = CountColours();
+                int classic = CountColors();
 
                 ThemeManager.Apply(Theme.Dark);
 
-                int dark = CountColours();
+                int dark = CountColors();
 
                 Assert.AreEqual(2, classic, "Aliased text has pixels that are fully on or fully off.");
                 Assert.IsTrue(dark > 2, $"Dark text is anti-aliased ({dark} colours).");
@@ -235,7 +235,7 @@ public class TextRenderingTests
     }
 
     // Draws a line of black text on a white face inside a window of the applied theme and counts the colors inside the face.
-    private static int CountColours()
+    private static int CountColors()
     {
         var text = new TextBlock { Text = "Classic text 1234 gjpqy", Foreground = Brushes.Black, Margin = new Thickness(4) };
         var face = new Border { Background = Brushes.White, Child = text, SnapsToDevicePixels = true, UseLayoutRounding = true };
@@ -268,15 +268,15 @@ public class TextRenderingTests
             var origin = face.TranslatePoint(new Point(0, 0), window);
             int left = (int)Math.Round(origin.X);
             int top = (int)Math.Round(origin.Y);
-            var colours = new HashSet<int>();
+            var colors = new HashSet<int>();
 
             for (int y = top; y < top + (int)face.ActualHeight; y++)
             {
                 for (int x = left; x < left + (int)face.ActualWidth; x++)
-                    colours.Add(BitConverter.ToInt32(pixels, ((y * width) + x) * 4));
+                    colors.Add(BitConverter.ToInt32(pixels, ((y * width) + x) * 4));
             }
 
-            return colours.Count;
+            return colors.Count;
         }
         finally
         {

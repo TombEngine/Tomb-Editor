@@ -183,7 +183,7 @@ public class ResultPanesPaletteTests
 	});
 
 	[TestMethod]
-	public void TheColoursOfASelectedRowAndOfAMatch_AreMeasuredOnEveryPalette() => WpfTestHost.RunAsync(async () =>
+	public void TheColorsOfASelectedRowAndOfAMatch_AreMeasuredOnEveryPalette() => WpfTestHost.RunAsync(async () =>
 	{
 		try
 		{

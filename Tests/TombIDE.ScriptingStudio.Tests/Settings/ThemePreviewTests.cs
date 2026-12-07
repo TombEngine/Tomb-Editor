@@ -38,7 +38,7 @@ public class ThemePreviewTests
 	}
 
 	[TestMethod]
-	public void ChoosingATheme_ChangesTheBackgroundOfThePreviews_NotOnlyTheColoursOfTheText() => WpfTestHost.RunAsync(async () =>
+	public void ChoosingATheme_ChangesTheBackgroundOfThePreviews_NotOnlyTheColorsOfTheText() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 

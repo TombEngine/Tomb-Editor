@@ -93,14 +93,14 @@ public class PlaceholderAlignmentTests
             double from = box is SearchBox ? bounds.Left + 22 : bounds.Left + 2;
             double to = bounds.Left + 110;
 
-            (double placeholderLeft, double placeholderCentre) = Measure(placeholder, blank, from, to, bounds);
-            (double typedLeft, double typedCentre) = Measure(typed, blank, from, to, bounds);
+            (double placeholderLeft, double placeholderCenter) = Measure(placeholder, blank, from, to, bounds);
+            (double typedLeft, double typedCenter) = Measure(typed, blank, from, to, bounds);
 
-            string report = $"{name}: placeholder first column {placeholderLeft}, centre {placeholderCentre:0.00}; typed first column {typedLeft}, centre {typedCentre:0.00}.";
+            string report = $"{name}: placeholder first column {placeholderLeft}, centre {placeholderCenter:0.00}; typed first column {typedLeft}, centre {typedCenter:0.00}.";
 
             Console.WriteLine(report);
             Assert.AreEqual(typedLeft, placeholderLeft, Tolerance, report);
-            Assert.AreEqual(typedCentre, placeholderCentre, Tolerance, report);
+            Assert.AreEqual(typedCenter, placeholderCenter, Tolerance, report);
         }
         finally
         {
@@ -125,7 +125,7 @@ public class PlaceholderAlignmentTests
     }
 
     // The first column that differs from the blank box, and the center of the difference, in the columns between from and to and the rows inside the frame.
-    private static (double FirstColumn, double Centre) Measure(BitmapSource picture, BitmapSource blank, double from, double to, Rect bounds)
+    private static (double FirstColumn, double Center) Measure(BitmapSource picture, BitmapSource blank, double from, double to, Rect bounds)
     {
         byte[] drawn = ImageFiles.ReadPixels(picture);
         byte[] background = ImageFiles.ReadPixels(blank);

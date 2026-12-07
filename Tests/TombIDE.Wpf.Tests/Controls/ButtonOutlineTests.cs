@@ -69,7 +69,7 @@ public class ButtonOutlineTests
 		=> ((SolidColorBrush)Application.Current.FindResource(key)).Color;
 
 	[TestMethod]
-	public void AtRestItHasTheControlBorderAndNoFillSoItTakesTheColourOfItsSurface()
+	public void AtRestItHasTheControlBorderAndNoFillSoItTakesTheColorOfItsSurface()
 	{
 		WpfTestHost.Run(() =>
 		{

@@ -95,7 +95,7 @@ public class PopupHighlightingTests
 	}
 
 	[TestMethod]
-	public void AFenceThatNamesTheLanguageOfTheEditor_IsColouredWithTheThemeOfTheEditor() => WpfTest.Run(async () =>
+	public void AFenceThatNamesTheLanguageOfTheEditor_IsColoredWithTheThemeOfTheEditor() => WpfTest.Run(async () =>
 	{
 		using ScriptEditorView view = CreateView();
 		(Window window, TextEditor block) = ShowCodeBlock(view, "```irisScript\n[Level]\nName= Caves\n```");
@@ -129,7 +129,7 @@ public class PopupHighlightingTests
 	});
 
 	[TestMethod]
-	public void AFenceThatNamesAnotherLanguageOfTheApplication_IsColouredByThatGrammar() => WpfTest.Run(async () =>
+	public void AFenceThatNamesAnotherLanguageOfTheApplication_IsColoredByThatGrammar() => WpfTest.Run(async () =>
 	{
 		string? asked = null;
 

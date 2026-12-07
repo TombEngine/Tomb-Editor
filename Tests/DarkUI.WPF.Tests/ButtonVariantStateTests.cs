@@ -42,7 +42,7 @@ public class ButtonVariantStateTests
     [DataRow(Theme.Light)]
     [DataRow(Theme.Black)]
     [DataRow(Theme.WinRoomEdit)]
-    public void TheLinkButton_ShowsItsTextInTheLinkColour_ThatDiffersFromTheTextColour(Theme theme)
+    public void TheLinkButton_ShowsItsTextInTheLinkColor_ThatDiffersFromTheTextColor(Theme theme)
     {
         DarkUiTestHost.WithTheme(theme, () =>
         {

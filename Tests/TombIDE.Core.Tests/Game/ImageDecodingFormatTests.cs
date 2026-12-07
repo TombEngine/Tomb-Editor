@@ -108,7 +108,7 @@ public class ImageDecodingFormatTests
 	}
 
 	[TestMethod]
-	public void AColourMappedTgaIsReadThroughItsMapOrRefusedCleanly()
+	public void AColorMappedTgaIsReadThroughItsMapOrRefusedCleanly()
 	{
 		(byte, byte, byte)[] map = [(255, 0, 0), (0, 255, 0), (0, 0, 255)];
 

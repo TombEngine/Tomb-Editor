@@ -85,7 +85,7 @@ public class TimelineThemeTests
     }
 
     [TestMethod]
-    public void TheControlDrawsItsTrackAndRulerInTheColoursOfTheTheme()
+    public void TheControlDrawsItsTrackAndRulerInTheColorsOfTheTheme()
     {
         StaUiThread.Run(() =>
         {

@@ -16,7 +16,7 @@ namespace DarkUI.WPF.Tests;
 public class ThemeTokensTests
 {
     [TestMethod]
-    public void AColourAndABrushTokenGiveTheSameColour_OnEveryTheme()
+    public void AColorAndABrushTokenGiveTheSameColor_OnEveryTheme()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {

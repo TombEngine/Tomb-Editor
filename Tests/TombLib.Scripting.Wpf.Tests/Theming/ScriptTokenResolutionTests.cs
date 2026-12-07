@@ -36,7 +36,7 @@ public class ScriptTokenResolutionTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(BundledThemes))]
-	public void IrisScript_EveryBundledTheme_GivesTheCategoriesAtLeastFourDistinctColours(string id)
+	public void IrisScript_EveryBundledTheme_GivesTheCategoriesAtLeastFourDistinctColors(string id)
 	{
 		if (id == MonochromeThemeId)
 			return;
@@ -92,7 +92,7 @@ public class ScriptTokenResolutionTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(TombIdeThemes))]
-	public void GameFlowAndTrx_EveryTombIdeTheme_ColoursEveryCategoryAndTellsMostApart(string id)
+	public void GameFlowAndTrx_EveryTombIdeTheme_ColorsEveryCategoryAndTellsMostApart(string id)
 	{
 		ColorTheme theme = ThemeProbe.GetTheme(id);
 		var gameFlow = GrammarTokens.Tokenize(GrammarTokens.Read(new GameFlowLanguage()), "LEVEL: Caves\n\tGAME: data/c.tr2\n\tSTARTINV: KEY1 // keys\nGameStrings: x");
@@ -182,7 +182,7 @@ public class ScriptTokenResolutionTests
 	}
 
 	[TestMethod]
-	public void Resolver_ATokenTheGrammarColours_GetsNoStyle()
+	public void Resolver_ATokenTheGrammarColors_GetsNoStyle()
 	{
 		ScriptSemanticTokenStyleResolver resolver = new("irisScript", "source.irisscript", IrisScriptSemanticTokenScopeMap.Instance)
 		{
@@ -250,7 +250,7 @@ public class ScriptTokenResolutionTests
 	}
 
 	[TestMethod]
-	public void Resolver_AThemeWithABlankScopeRule_KeepsTheGrammarColourOfATokenItDoesNotStyle()
+	public void Resolver_AThemeWithABlankScopeRule_KeepsTheGrammarColorOfATokenItDoesNotStyle()
 	{
 		// Most themes of VS Code begin with a rule that has no scope and sets the default foreground; the TextMate resolver starts
 		// every scope from it, so a scope that no rule styles must not come out in that color and paint over the grammar.
@@ -314,7 +314,7 @@ public class ScriptTokenResolutionTests
 	}
 
 	[TestMethod]
-	public void IrisScript_EveryTokenTypeOfTheLegendWithAScope_TakesTheColourOfAThemeThatOnlyHasTokenRules()
+	public void IrisScript_EveryTokenTypeOfTheLegendWithAScope_TakesTheColorOfAThemeThatOnlyHasTokenRules()
 	{
 		// A VS Code theme knows nothing of the token types of IrisScript; the scope table is what makes its colors reach them.
 		ColorTheme theme = ThemeProbe.GetTheme("vscode.dark-modern");

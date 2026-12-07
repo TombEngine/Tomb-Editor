@@ -31,7 +31,7 @@ public class PaletteValueSnapshotTests
     }
 
     [TestMethod]
-    public void EveryBrush_ReadsAColourThatTheSamePaletteDefines()
+    public void EveryBrush_ReadsAColorThatTheSamePaletteDefines()
     {
         var failures = new List<string>();
 
@@ -48,10 +48,10 @@ public class PaletteValueSnapshotTests
 
                     string source = line["brush <- ".Length..].Split(' ')[0];
 
-                    if (!palette.TryGetValue(source, out string? colour) || !colour.StartsWith("color ", StringComparison.Ordinal))
+                    if (!palette.TryGetValue(source, out string? color) || !color.StartsWith("color ", StringComparison.Ordinal))
                         failures.Add($"{theme}: {key} reads {source}, which the palette does not define as a colour.");
-                    else if (!string.Equals(colour["color ".Length..], line["brush <- ".Length..].Split(' ')[1], StringComparison.Ordinal))
-                        failures.Add($"{theme}: {key} is {line}, but {source} is {colour}.");
+                    else if (!string.Equals(color["color ".Length..], line["brush <- ".Length..].Split(' ')[1], StringComparison.Ordinal))
+                        failures.Add($"{theme}: {key} is {line}, but {source} is {color}.");
                 }
             });
         }

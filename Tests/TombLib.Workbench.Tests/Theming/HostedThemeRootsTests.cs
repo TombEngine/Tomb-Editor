@@ -79,7 +79,7 @@ public class HostedThemeRootsTests
     }
 
     [TestMethod]
-    public void RefreshAllReachesAColourThatIsWrittenIntoTheApplicationResources()
+    public void RefreshAllReachesAColorThatIsWrittenIntoTheApplicationResources()
     {
         WpfTestHost.Run(() =>
         {
@@ -110,7 +110,7 @@ public class HostedThemeRootsTests
     }
 
     [TestMethod]
-    public void TheRootGetsTheTextColourOfThePaletteAsItsInheritedForeground()
+    public void TheRootGetsTheTextColorOfThePaletteAsItsInheritedForeground()
     {
         WpfTestHost.Run(() =>
         {

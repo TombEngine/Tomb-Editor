@@ -30,7 +30,7 @@ public class PaneEdgeTests
     }
 
     [TestMethod]
-    public void ATheme_ThatSetsNoBorderKey_GetsTheTextColourMixedIntoTheSunkenTone()
+    public void ATheme_ThatSetsNoBorderKey_GetsTheTextColorMixedIntoTheSunkenTone()
     {
         var definition = Resolve(VsCodeThemeKind.Dark, new Dictionary<string, Color>
         {
@@ -70,7 +70,7 @@ public class PaneEdgeTests
     }
 
     [TestMethod]
-    public void ABorderThatIsSeenAlready_KeepsItsColour()
+    public void ABorderThatIsSeenAlready_KeepsItsColor()
     {
         var definition = Resolve(VsCodeThemeKind.Dark, new Dictionary<string, Color>
         {

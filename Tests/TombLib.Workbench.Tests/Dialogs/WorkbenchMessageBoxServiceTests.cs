@@ -163,7 +163,7 @@ public class WorkbenchMessageBoxServiceTests
     }
 
     [TestMethod]
-    public void ACallFromAnotherThreadIsMarshalledToTheUiThread()
+    public void ACallFromAnotherThreadIsMarshaledToTheUiThread()
     {
         WpfTestHost.Run(() =>
         {

@@ -39,7 +39,7 @@ public class IconLoadingTests
     }
 
     [TestMethod]
-    public void TheInversionForLightPalettes_TurnsGreyColorsOnly_AndLeavesAColorWithAHueAlone()
+    public void TheInversionForLightPalettes_TurnsGrayColorsOnly_AndLeavesAColorWithAHueAlone()
     {
         var whiteOnDark = ColorsOf(IconSources.Load("Misc/file").Drawing);
         var blueOnDark = ColorsOf(IconSources.Load("General/NodeAction").Drawing);

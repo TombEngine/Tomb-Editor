@@ -32,7 +32,7 @@ public class ScriptHighlightingTests
 	private static readonly string[] s_themeColors = [SectionColor, CommandColor, ValueColor, CommentColor, MnemonicColor];
 
 	[TestMethod]
-	public void Load_RightAfterTheViewWasCreated_ColoursTheFirstLine() => WpfTest.Run(async () =>
+	public void Load_RightAfterTheViewWasCreated_ColorsTheFirstLine() => WpfTest.Run(async () =>
 	{
 		// A session that started on the empty document and saw its text replaced at once kept the first line as it was tokenized empty
 		// (CodeKit preview.58). The host starts the session as soon as it has the grammar, on the empty document, as the library now
@@ -45,10 +45,10 @@ public class ScriptHighlightingTests
 
 			DateTime end = DateTime.UtcNow.AddSeconds(3);
 
-			while (!harness.AllNonBlankLinesColoured() && DateTime.UtcNow < end)
+			while (!harness.AllNonBlankLinesColored() && DateTime.UtcNow < end)
 				await Task.Delay(10);
 
-			if (!harness.AllNonBlankLinesColoured())
+			if (!harness.AllNonBlankLinesColored())
 				failures.Add($"load {i}: the line colours are {harness.ColorAt("[Level]")}, {harness.ColorAt("Name")}, {harness.ColorAt("CUST_KEEP_LARA_HP")}");
 		}
 
@@ -56,11 +56,11 @@ public class ScriptHighlightingTests
 	});
 
 	[TestMethod]
-	public void Theme_ColoursTheTextOfTheGrammarOfTheLanguage() => WpfTest.Run(async () =>
+	public void Theme_ColorsTheTextOfTheGrammarOfTheLanguage() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new("[Level]\nName= Caves ; note\nCustomize= CUST_KEEP_LARA_HP");
 
-		await harness.WaitForColoursAsync();
+		await harness.WaitForColorsAsync();
 
 		Assert.IsTrue(harness.View.Highlighting.IsHighlighting);
 		Assert.AreEqual(SectionColor, harness.ColorAt("[Level]"));
@@ -71,11 +71,11 @@ public class ScriptHighlightingTests
 	});
 
 	[TestMethod]
-	public void Theme_ANewOne_RecoloursTheTextWithoutTokenizingItAgain() => WpfTest.Run(async () =>
+	public void Theme_ANewOne_RecolorsTheTextWithoutTokenizingItAgain() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new("[Level]\nName= Caves");
 
-		await harness.WaitForColoursAsync();
+		await harness.WaitForColorsAsync();
 
 		Assert.AreEqual(SectionColor, harness.ColorAt("[Level]"));
 
@@ -85,11 +85,11 @@ public class ScriptHighlightingTests
 	});
 
 	[TestMethod]
-	public void TheColoursOfAHint_UseOneResolverForATheme_AndANewThemeGetsANewOne() => WpfTest.Run(async () =>
+	public void TheColorsOfAHint_UseOneResolverForATheme_AndANewThemeGetsANewOne() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new("[Level]\nName= Caves");
 
-		await harness.WaitForColoursAsync();
+		await harness.WaitForColorsAsync();
 
 		Highlighting.SyntaxHighlightingFeature highlighting = harness.View.Highlighting;
 
@@ -109,11 +109,11 @@ public class ScriptHighlightingTests
 	});
 
 	[TestMethod]
-	public void Theme_Null_LeavesTheTextInTheColourOfTheEditor() => WpfTest.Run(async () =>
+	public void Theme_Null_LeavesTheTextInTheColorOfTheEditor() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new("[Level]\nName= Caves");
 
-		await harness.WaitForColoursAsync();
+		await harness.WaitForColorsAsync();
 
 		harness.View.Theme = null;
 
@@ -139,7 +139,7 @@ public class ScriptHighlightingTests
 
 		Assert.AreEqual(0, harness.UnhighlightedFrames, "a frame showed text that was not coloured yet: " + string.Join(" / ", harness.Diagnostics));
 		Assert.IsTrue(harness.FramesAfterReveal > 0, "the editor drew frames after the reveal");
-		Assert.IsTrue(harness.AllNonBlankLinesColoured(), "every line on show is coloured");
+		Assert.IsTrue(harness.AllNonBlankLinesColored(), "every line on show is coloured");
 		Assert.AreEqual(1.0, harness.View.Editor.Opacity);
 	});
 
@@ -161,7 +161,7 @@ public class ScriptHighlightingTests
 		await harness.IdleAsync();
 
 		Assert.AreEqual(0, harness.UnhighlightedFrames, "a frame showed text that was not coloured yet: " + string.Join(" / ", harness.Diagnostics));
-		Assert.IsTrue(harness.AllNonBlankLinesColoured(), "every line on show is coloured");
+		Assert.IsTrue(harness.AllNonBlankLinesColored(), "every line on show is coloured");
 		Assert.IsTrue(harness.View.Editor.TextArea.TextView.VisualLines[0].FirstDocumentLine.LineNumber > 3000, "the view shows the end of the script");
 	});
 
@@ -196,7 +196,7 @@ public class ScriptHighlightingTests
 	});
 
 	[TestMethod]
-	public void Typing_ColoursTheTypedLettersInTheFirstFrame() => WpfTest.Run(async () =>
+	public void Typing_ColorsTheTypedLettersInTheFirstFrame() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new(BuildScript(5000));
 
@@ -208,8 +208,8 @@ public class ScriptHighlightingTests
 		// The tokenizer finishes the line in under a millisecond, long before the next frame; a loaded machine may lose a frame now
 		// and then, so the check allows a few letters, and the whole text must be colored once the tokenizer has caught up.
 		Assert.IsTrue(result.Letters > 60, "the test typed letters");
-		Assert.IsTrue(result.ColouredInFirstFrame >= result.Letters * 0.9, $"{result.ColouredInFirstFrame} of {result.Letters} typed letters were coloured in the first frame");
-		Assert.IsTrue(result.AllColouredAtTheEnd, "every typed letter is coloured once the tokenizer has caught up");
+		Assert.IsTrue(result.ColoredInFirstFrame >= result.Letters * 0.9, $"{result.ColoredInFirstFrame} of {result.Letters} typed letters were coloured in the first frame");
+		Assert.IsTrue(result.AllColoredAtTheEnd, "every typed letter is coloured once the tokenizer has caught up");
 	});
 
 	[TestMethod]
@@ -275,7 +275,7 @@ public class ScriptHighlightingTests
 	{
 		using Harness harness = new("[Level]\nName= Caves");
 
-		await harness.WaitForColoursAsync();
+		await harness.WaitForColorsAsync();
 
 		Lua.LuaLanguage lua = new();
 
@@ -286,11 +286,11 @@ public class ScriptHighlightingTests
 	});
 
 	[TestMethod]
-	public void Dispose_RemovesTheColoursAndStopsTheTokenizer() => WpfTest.Run(async () =>
+	public void Dispose_RemovesTheColorsAndStopsTheTokenizer() => WpfTest.Run(async () =>
 	{
 		Harness harness = new("[Level]");
 
-		await harness.WaitForColoursAsync();
+		await harness.WaitForColorsAsync();
 
 		ScriptEditorView view = harness.View;
 		Assert.AreEqual(1, view.Editor.TextArea.TextView.LineTransformers.Count(static transformer => transformer.GetType().Name == "TextMateColorizer"));
@@ -461,8 +461,8 @@ public class ScriptHighlightingTests
 		public Task WaitUntilRevealedAsync()
 			=> WpfTest.WaitUntilAsync(() => !View.Highlighting.IsHidden, TimeSpan.FromSeconds(20), "the editor to be shown");
 
-		public Task WaitForColoursAsync()
-			=> WpfTest.WaitUntilAsync(AllNonBlankLinesColoured, TimeSpan.FromSeconds(20), "the lines on show to be coloured");
+		public Task WaitForColorsAsync()
+			=> WpfTest.WaitUntilAsync(AllNonBlankLinesColored, TimeSpan.FromSeconds(20), "the lines on show to be coloured");
 
 		/// <summary>Gets the color, as #RRGGBB, of the character where a piece of text starts, or <c>none</c> when it is not on show.</summary>
 		public string ColorAt(string piece)
@@ -491,8 +491,8 @@ public class ScriptHighlightingTests
 			return "none";
 		}
 
-		public bool AllNonBlankLinesColoured()
-			=> Inspect() is { Valid: true, Uncoloured: 0, NonBlank: > 0 };
+		public bool AllNonBlankLinesColored()
+			=> Inspect() is { Valid: true, Uncolored: 0, NonBlank: > 0 };
 
 		/// <summary>
 		/// Types a text one character at a time and counts the letters that are colored in the first frame after their keystroke.
@@ -506,13 +506,13 @@ public class ScriptHighlightingTests
 			await IdleAsync();
 
 			int letters = 0;
-			int colouredInFirstFrame = 0;
+			int coloredInFirstFrame = 0;
 
 			foreach (char character in text)
 			{
 				int offset = View.Editor.CaretOffset;
 				bool frameChecked = false;
-				bool coloured = false;
+				bool colored = false;
 
 				void OnFrame(object? sender, EventArgs e)
 				{
@@ -520,7 +520,7 @@ public class ScriptHighlightingTests
 						return;
 
 					frameChecked = true;
-					coloured = s_themeColors.Contains(ColorAtOffset(offset));
+					colored = s_themeColors.Contains(ColorAtOffset(offset));
 				}
 
 				CompositionTarget.Rendering += OnFrame;
@@ -535,16 +535,16 @@ public class ScriptHighlightingTests
 				{
 					letters++;
 
-					if (coloured)
-						colouredInFirstFrame++;
+					if (colored)
+						coloredInFirstFrame++;
 				}
 
 				await Task.Delay(25);
 			}
 
-			await WpfTest.WaitUntilAsync(AllNonBlankLinesColoured, TimeSpan.FromSeconds(5), "the typed lines to be coloured");
+			await WpfTest.WaitUntilAsync(AllNonBlankLinesColored, TimeSpan.FromSeconds(5), "the typed lines to be coloured");
 
-			return new TypingResult(letters, colouredInFirstFrame, AllNonBlankLinesColoured());
+			return new TypingResult(letters, coloredInFirstFrame, AllNonBlankLinesColored());
 		}
 
 		public void Dispose()
@@ -573,10 +573,10 @@ public class ScriptHighlightingTests
 			if (!state.Valid || state.NonBlank == 0)
 				return;
 
-			if (state.Uncoloured > 0)
+			if (state.Uncolored > 0)
 			{
 				UnhighlightedFrames++;
-				Diagnostics.Add($"frame: opacity={View.Editor.Opacity} hidden={View.Highlighting.IsHidden} top={View.Editor.TextArea.TextView.VisualLines[0].FirstDocumentLine.LineNumber} nonblank={state.NonBlank} uncoloured={state.Uncoloured}");
+				Diagnostics.Add($"frame: opacity={View.Editor.Opacity} hidden={View.Highlighting.IsHidden} top={View.Editor.TextArea.TextView.VisualLines[0].FirstDocumentLine.LineNumber} nonblank={state.NonBlank} uncoloured={state.Uncolored}");
 			}
 			else if (!View.Highlighting.IsHidden)
 				_revealedFrames++;
@@ -590,7 +590,7 @@ public class ScriptHighlightingTests
 				return default;
 
 			int nonBlank = 0;
-			int uncoloured = 0;
+			int uncolored = 0;
 
 			foreach (VisualLine visualLine in textView.VisualLines)
 			{
@@ -600,14 +600,14 @@ public class ScriptHighlightingTests
 				nonBlank++;
 
 				if (!visualLine.Elements.Any(static element => element.TextRunProperties?.ForegroundBrush is SolidColorBrush brush && s_themeColors.Contains($"#{brush.Color.R:X2}{brush.Color.G:X2}{brush.Color.B:X2}")))
-					uncoloured++;
+					uncolored++;
 			}
 
-			return new ViewportState(true, nonBlank, uncoloured);
+			return new ViewportState(true, nonBlank, uncolored);
 		}
 
-		private readonly record struct ViewportState(bool Valid, int NonBlank, int Uncoloured);
+		private readonly record struct ViewportState(bool Valid, int NonBlank, int Uncolored);
 	}
 
-	private readonly record struct TypingResult(int Letters, int ColouredInFirstFrame, bool AllColouredAtTheEnd);
+	private readonly record struct TypingResult(int Letters, int ColoredInFirstFrame, bool AllColoredAtTheEnd);
 }

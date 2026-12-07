@@ -14,7 +14,7 @@ namespace DarkUI.WPF.Tests.Theming;
 public class BuiltInThemeValuesTests
 {
     [TestMethod]
-    public void TheLightAndBlackValues_AreTheResolvedColoursOfTheThemeFiles()
+    public void TheLightAndBlackValues_AreTheResolvedColorsOfTheThemeFiles()
     {
         string path = BuiltInThemeSources.TokensPath;
         string current = File.ReadAllText(path);

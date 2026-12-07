@@ -10,7 +10,7 @@ namespace TombLib.Workbench.Tests.Theming;
 public class ColorContrastTests
 {
     [TestMethod]
-    public void BlackOnWhite_IsTwentyOneToOne_AndTheSameColourIsOneToOne()
+    public void BlackOnWhite_IsTwentyOneToOne_AndTheSameColorIsOneToOne()
     {
         Assert.AreEqual(21.0, ColorContrast.GetRatio(Colors.Black, Colors.White), 0.001);
         Assert.AreEqual(21.0, ColorContrast.GetRatio(Colors.White, Colors.Black), 0.001, "The order makes no difference.");

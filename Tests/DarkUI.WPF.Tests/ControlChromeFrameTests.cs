@@ -18,7 +18,7 @@ public class ControlChromeFrameTests
     private static readonly SolidColorBrush s_overlay = new(Color.FromArgb(0x80, 0xFF, 0x00, 0x00));
 
     [TestMethod]
-    public void AnEllipse_LeavesTheCornersOfTheBoundsEmpty_AndFillsTheCentre()
+    public void AnEllipse_LeavesTheCornersOfTheBoundsEmpty_AndFillsTheCenter()
     {
         DarkUiTestHost.Run(() =>
         {
