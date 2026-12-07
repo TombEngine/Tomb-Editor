@@ -32,7 +32,7 @@ public sealed record CommandHostOptions
 
     /// <summary>
     /// Gets the table of the menus, or <see langword="null"/> for none: with it the host gives each command the menu and the group of its row when the command is registered, and lists the catalog to
-    /// its runner (and so to the menu surface) in the order of the rows. A command that no row names has no menu.
+    /// its runner (and so to the menu surface) in the order of the rows. A command that no row names has no menu, and one that declares a menu of its own is refused.
     /// </summary>
     public CommandMenuLayout? MenuLayout { get; init; }
 }

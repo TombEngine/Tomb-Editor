@@ -26,7 +26,6 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// </remarks>
 internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession documents, EditorAvailability availability) : IStudioStartupStep, IDisposable
 {
-
 	private IDisposable? _registration;
 	private bool _isDisposed;
 

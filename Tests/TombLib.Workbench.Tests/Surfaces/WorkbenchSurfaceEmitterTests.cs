@@ -284,16 +284,29 @@ public class WorkbenchSurfaceEmitterTests
         {
             ToolBar late = emitter.CreateToolbar("Late");
 
-            Assert.AreEqual(Visibility.Collapsed, late.Visibility, "An empty group draws no grip.");
+            // A toolbar follows a rebuilt surface while it is loaded, so it stands in a window.
+            var window = new Window { Content = late, Width = 200, Height = 60, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
 
-            IDisposable module = kit.Host.Register("late", [SurfaceTestKit.Cmd("late.one", "One", null, "Late", "Late")]);
+            try
+            {
+                window.Show();
 
-            Assert.AreEqual(1, late.Items.Count);
-            Assert.AreEqual(Visibility.Visible, late.Visibility);
+                Assert.AreEqual(Visibility.Collapsed, late.Visibility, "An empty group draws no grip.");
 
-            module.Dispose();
+                IDisposable module = kit.Host.Register("late", [SurfaceTestKit.Cmd("late.one", "One", null, "Late", "Late")]);
 
-            Assert.AreEqual(Visibility.Collapsed, late.Visibility);
+                Assert.AreEqual(1, late.Items.Count);
+                Assert.AreEqual(Visibility.Visible, late.Visibility);
+
+                module.Dispose();
+
+                Assert.AreEqual(Visibility.Collapsed, late.Visibility);
+            }
+            finally
+            {
+                window.Content = null;
+                window.Close();
+            }
         }));
     }
 

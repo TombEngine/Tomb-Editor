@@ -90,7 +90,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contributor);
 
-        return Catalog.Register(WithMenuPlacement(WithAccessKeys(commands)), contributor);
+        return Catalog.Register(PlaceInMenus(WithAccessKeys(commands)), contributor);
     }
 
     /// <summary>
@@ -192,11 +192,11 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     [LoggerMessage(Level = LogLevel.Warning, Message = "The command {Request} failed.")]
     private static partial void LogCommandFailed(ILogger logger, Exception? exception, string request);
 
-    // A command that declares no access key gets the one that the table of the host gives its id.
-    // A command takes the menu and the group of its row of the table; the commands that the table does not name have no menu.
-    private CommandDescriptor[] WithMenuPlacement(CommandDescriptor[] commands)
+    // A command takes the menu and the group of its row of the table; a command that the table does not name has no menu, and one that declares a menu of its own is refused.
+    private CommandDescriptor[] PlaceInMenus(CommandDescriptor[] commands)
         => _options.MenuLayout is { } layout ? [.. commands.Select(layout.Place)] : commands;
 
+    // A command that declares no access key gets the one that the table of the host gives its id.
     private CommandDescriptor[] WithAccessKeys(IEnumerable<CommandDescriptor> commands)
     {
         Func<string, char?>? getAccessKey = _options.GetAccessKey;

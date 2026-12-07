@@ -161,12 +161,12 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditExpandSelection, CommandKind.Action, (_, _) => RunAsync(static view => view.ExpandSelectionAsync()))
-			.WithSupport(() => Supports(static features => features.SelectionRanges is not null))
+			.WithSupport(() => documents.Supports(static features => features.SelectionRanges is not null))
 			.WithAvailability(() => FeatureReason(static features => features.SelectionRanges is not null));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditShrinkSelection, CommandKind.Action, (_, _) => Run(static view => _ = view.ShrinkSelection()))
-			.WithSupport(() => Supports(static features => features.SelectionRanges is not null))
+			.WithSupport(() => documents.Supports(static features => features.SelectionRanges is not null))
 			.WithAvailability(() => FeatureReason(static features => features.SelectionRanges is not null));
 
 		// F12: the definition when the language has one at the caret, else what a fallback of a slice offers (the Script Catalog entry of an IrisScript command).
@@ -177,25 +177,25 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditGoToTypeDefinition, CommandKind.Action, (_, _) => RunAsync(static view => view.GoToTypeDefinitionAsync()))
-			.WithSupport(() => Supports(static features => features.TypeDefinitions is not null))
+			.WithSupport(() => documents.Supports(static features => features.TypeDefinitions is not null))
 			.WithAvailability(() => FeatureReason(static features => features.TypeDefinitions is not null));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditGoToImplementation, CommandKind.Action, (_, _) => RunAsync(GoToImplementationAsync))
-			.WithSupport(() => Supports(static features => features.Implementations is not null))
+			.WithSupport(() => documents.Supports(static features => features.Implementations is not null))
 			.WithAvailability(() => FeatureReason(static features => features.Implementations is not null));
 
 		// The include of an IrisScript line, the require of a Lua line: whatever the document link provider of the language answers (F5 in WinForms).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditOpenLink, CommandKind.Action, (_, _) => RunAsync(static view => view.OpenLinkAtCaretAsync()))
-			.WithSupport(() => Supports(static features => features.DocumentLinks is not null))
+			.WithSupport(() => documents.Supports(static features => features.DocumentLinks is not null))
 			.WithAvailability(() => FeatureReason(static features => features.DocumentLinks is not null));
 
 		// Reindent is the formatting provider of the language, so a language that has none (plain text) has no such command (T47e). It changes the text, so a read-only editor and the
 		// find box refuse it (EditorAvailability).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentReindent, CommandKind.Action, (_, _) => RunAsync(static view => view.FormatDocumentAsync()))
-			.WithSupport(() => Supports(static features => features.Formatting is not null))
+			.WithSupport(() => documents.Supports(static features => features.Formatting is not null))
 			.WithAvailability(() => availability.Edit() ?? FeatureReason(static features => features.Formatting is not null));
 
 		// The whitespace at the end of the lines goes in every language, as WinForms did (T47e); the editor makes it one undo step. A read-only editor keeps its text.
@@ -342,10 +342,7 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 	private string? NoDocumentReason()
 		=> documents.ActiveEditor is not { } editor ? localization["~TombIDE.Edit.NoEditor"] : editor.IsTextInputActive ? localization["~TombIDE.Edit.CellEditing"] : null;
 
-	// What the language of the active document can never do is hidden from the menus; with no script editor open (none, or a string table) nothing is hidden, and the commands are dimmed with their reason.
-	private bool Supports(Func<TombLib.Scripting.Languages.LanguageFeatures, bool> has)
-		=> documents.ActiveView is not { } view || (view.Features is { } features && has(features));
-
+	// What the language of the active document can never do is hidden from the menus (DocumentSessionSupport).
 	private bool SupportsGoToDefinition()
 		=> documents.ActiveView is not { } view || view.Features?.Definitions is not null || fallbacks.Any(fallback => fallback.CanServe(view));
 

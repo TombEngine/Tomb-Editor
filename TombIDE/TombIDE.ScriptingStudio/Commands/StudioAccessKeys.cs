@@ -47,7 +47,7 @@ internal static class StudioAccessKeys
 		["search.replaceInFiles"] = 'l',
 		["document.commentLines"] = 'm',
 		["document.uncommentLines"] = 'o',
-		["document.reindent"] = 'D',
+		["document.reindent"] = 'a',
 		["document.trimTrailingWhitespace"] = 'W',
 
 		// Selection
@@ -71,7 +71,7 @@ internal static class StudioAccessKeys
 		["edit.removeDuplicateLines"] = 'm',
 
 		// View
-		["palette.commands"] = 'C',
+		["palette.commands"] = 'n',
 		["view.pane.explorer"] = 'E',
 		["view.pane.outline"] = 'O',
 		["view.pane.scriptCatalog"] = 'S',
@@ -110,9 +110,9 @@ internal static class StudioAccessKeys
 		["palette.workspaceSymbols"] = 'W',
 		["palette.line"] = 'n',
 		["edit.goToDefinition"] = 'D',
-		["edit.goToTypeDefinition"] = 'T',
+		["edit.goToTypeDefinition"] = 'y',
 		["edit.goToImplementation"] = 'I',
-		["edit.findReferences"] = 'A',
+		["edit.findReferences"] = 's',
 		["edit.goToBracket"] = 'r',
 		["edit.openLink"] = 'p',
 		["search.nextResult"] = 'x',
@@ -120,7 +120,7 @@ internal static class StudioAccessKeys
 		["edit.lookUpInCatalog"] = 'u',
 
 		// Go > Bookmarks
-		["edit.toggleBookmark"] = 'T',
+		["edit.toggleBookmark"] = 'g',
 		["edit.nextBookmark"] = 'N',
 		["edit.previousBookmark"] = 'P',
 		["edit.clearBookmarks"] = 'l',
@@ -135,7 +135,6 @@ internal static class StudioAccessKeys
 		["help.luaBasics"] = 'L',
 		["help.about"] = 'A'
 	};
-
 
 	/// <summary>
 	/// Gets every command id that has a key, with the key.

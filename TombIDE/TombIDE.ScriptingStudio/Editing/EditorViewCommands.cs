@@ -41,7 +41,6 @@ internal sealed class EditorViewCommands(
 	ILocalizationService localization,
 	ILogger<EditorViewCommands> logger) : IStudioStartupStep, IDisposable
 {
-
 	private readonly List<IDisposable> _subscriptions = [];
 
 	private IDisposable? _registration;

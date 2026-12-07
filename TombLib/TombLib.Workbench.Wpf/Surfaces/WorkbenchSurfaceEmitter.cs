@@ -134,11 +134,9 @@ public sealed class WorkbenchSurfaceEmitter
         void HandleRebuilt(object? sender, EventArgs e)
             => Apply();
 
-        surface.Rebuilt += HandleRebuilt;
-
+        // The toolbar follows a rebuilt surface only while it is loaded, so a toolbar that is gone is not kept alive by the surface.
         toolbar.Loaded += (_, _) =>
         {
-            surface.Rebuilt -= HandleRebuilt;
             surface.Rebuilt += HandleRebuilt;
             Apply();
         };

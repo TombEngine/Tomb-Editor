@@ -22,7 +22,6 @@ namespace TombIDE.ScriptingStudio.Languages.Lua;
 /// </remarks>
 internal sealed class LuaCommands(IReadOnlyList<ActiveBinding> bindings, DocumentSession documents, ILocalizationService localization, ILogger<LuaCommands> logger)
 {
-
 	/// <summary>
 	/// Creates the command descriptors.
 	/// </summary>

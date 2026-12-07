@@ -29,7 +29,6 @@ internal sealed class IndentationCommands(
 	EditorAvailability availability,
 	ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
-
 	private IDisposable? _registration;
 	private IDisposable? _tabSizeMode;
 	private bool _isDisposed;

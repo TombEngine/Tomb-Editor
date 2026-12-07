@@ -42,6 +42,24 @@ public class CommandMenuLayoutTests
     }
 
     [TestMethod]
+    public void ACommandThatTheTableDoesNotName_ButThatDeclaresAMenu_IsRefused_BecauseThePlacementCannotBeTakenOff()
+    {
+        var layout = new CommandMenuLayout(s_rows);
+        CommandDescriptor own = Command("tools.other").WithMenuPlacement("Tools");
+
+        InvalidOperationException error = Assert.ThrowsException<InvalidOperationException>(() => layout.Place(own));
+
+        StringAssert.Contains(error.Message, "tools.other");
+
+        using var host = new CommandHost(new CommandHostOptions { MenuLayout = layout });
+
+        _ = Assert.ThrowsException<InvalidOperationException>(() => host.Register("tools", [own]));
+
+        Assert.AreEqual(0, host.Catalog.Descriptors.Count, "The catalog did not change.");
+        Assert.AreEqual("Edit", layout.Place(Command("edit.undo").WithMenuPlacement("Elsewhere")).MenuPlacement?.Container, "A command that the table names takes the menu of its row, whatever it asked.");
+    }
+
+    [TestMethod]
     public void ACommandThatTheTableNamesTwice_IsRefused()
         => Assert.ThrowsException<ArgumentException>(() => _ = new CommandMenuLayout([new MenuEntry("file.new", "File"), new MenuEntry("file.new", "Edit")]));
 

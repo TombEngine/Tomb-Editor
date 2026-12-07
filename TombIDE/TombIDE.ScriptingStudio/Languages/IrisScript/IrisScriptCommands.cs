@@ -41,7 +41,6 @@ internal sealed class IrisScriptCommands(
 	ILocalizationService localization,
 	ILogger<IrisScriptCommands> logger)
 {
-
 	// The answer of FindStringTableDocument for the last text that was asked about (the availability is queried on every state change, and the check copies the document).
 	private (ScriptEditorView View, string Path, ITextSourceVersion Version, bool IsTable)? _stringTableAnswer;
 

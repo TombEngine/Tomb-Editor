@@ -24,7 +24,6 @@ namespace TombIDE.ScriptingStudio.Languages.GameFlow;
 /// </remarks>
 internal sealed class GameFlowCommands(IFileShell shell, IScriptResourceLocator resources, IMessageBoxService messages, ILocalizationService localization, ILogger<GameFlowCommands> logger)
 {
-
 	/// <summary>
 	/// Creates the command descriptors.
 	/// </summary>

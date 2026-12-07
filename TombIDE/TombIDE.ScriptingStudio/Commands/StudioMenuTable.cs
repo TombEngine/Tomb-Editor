@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Languages.GameFlow;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
+using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Palette;
@@ -153,7 +156,56 @@ internal static class StudioMenuTable
 	];
 
 	/// <summary>
+	/// Gets the ids of the commands that are in no menu on purpose, so a command that is in neither this list nor <see cref="Entries"/> is a mistake that a test finds. An id that ends with
+	/// <c>*</c> is the start of a family of ids.
+	/// </summary>
+	public static IReadOnlyList<string> Unplaced { get; } =
+	[
+		// Visual Studio Code has these in no menu (the keys and the palette reach them), or another surface offers them (the status bar, the context menu of the editor).
+		StudioCommandIds.ViewFocusNextPart,
+		StudioCommandIds.ViewFocusPreviousPart,
+		StudioCommandIds.EditFindAll,
+		StudioCommandIds.EditRename,
+		EditorCommandIds.DocumentIndentUsingSpaces,
+		EditorCommandIds.DocumentIndentUsingTabs,
+		EditorCommandIds.DocumentChangeTabSize,
+		EditorCommandIds.DocumentDetectIndentation,
+		EditorCommandIds.DocumentConvertIndentationToSpaces,
+		EditorCommandIds.DocumentConvertIndentationToTabs,
+		LuaCommandIds.RestartServer,
+		IrisScriptCommandIds.TypeFirstAvailableId,
+		IrisScriptCommandIds.NewInclude,
+
+		// The context menus of the tabs, the explorer, the outline and the lists of problems offer these.
+		"tab.*",
+		"explorer.*",
+		"outline.*",
+		"problems.*",
+
+		// The other modes of the palette are reached from the palette and by their keys.
+		PaletteModes.DocumentSymbolsByKind.CommandId,
+		PaletteModes.OpenEditors.CommandId,
+		PaletteModes.ScriptCatalog.CommandId,
+		PaletteModes.TabSize.CommandId,
+		PaletteModes.Modes.CommandId,
+
+		// The commands of the agent bridge (editor.*, build.start, search.query, agent.*) are for agents and scripts, not for a person's menu.
+		"editor.*",
+		"build.start",
+		"search.query",
+		"agent.*"
+	];
+
+	/// <summary>
 	/// Gets the table, in the order of the menus and of the items, for the command host.
 	/// </summary>
 	public static CommandMenuLayout Layout { get; } = new(Entries);
+
+	/// <summary>
+	/// Tells whether a command is one that no menu lists on purpose.
+	/// </summary>
+	/// <param name="commandId">The id of the command.</param>
+	/// <returns><see langword="true"/> when <see cref="Unplaced"/> names the id or a family that holds it.</returns>
+	public static bool IsUnplaced(string commandId)
+		=> Unplaced.Any(entry => entry.EndsWith('*') ? commandId.StartsWith(entry[..^1], StringComparison.Ordinal) : string.Equals(entry, commandId, StringComparison.Ordinal));
 }

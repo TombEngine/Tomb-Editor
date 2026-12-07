@@ -5,6 +5,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Workbench.Commands;
@@ -94,6 +96,50 @@ public class MenuAccessKeyTests
 		}
 
 		Assert.IsTrue(marked > 100, "The common items have keys: " + marked);
+	});
+
+	[TestMethod]
+	public void EveryCommandOfTheCatalog_IsInTheMenuTableOrInTheListOfTheOnesThatAreInNoMenuOnPurpose_AndNeverInBoth() => WpfTestHost.RunAsync(async () =>
+	{
+		var problems = new List<string>();
+
+		foreach (var engine in s_engines)
+		{
+			await using StudioHarness studio = await StartAsync(engine);
+
+			foreach (CommandDescriptor descriptor in studio.Provider.GetRequiredService<CommandHost>().Catalog.Descriptors)
+			{
+				bool placed = StudioMenuTable.Layout.Find(descriptor.Id) is not null;
+				bool unplaced = StudioMenuTable.IsUnplaced(descriptor.Id);
+
+				if (placed == unplaced)
+					problems.Add($"{engine.Name}: {descriptor.Id} is {(placed ? "in the table and in Unplaced" : "in neither the table nor Unplaced")}");
+			}
+		}
+
+		Assert.AreEqual(0, problems.Distinct().Count(), string.Join(Environment.NewLine, problems.Distinct()));
+	});
+
+	[TestMethod]
+	public void TheEntriesOfTheEditorContextMenu_HaveDistinctAccessKeys_OnEveryEngine() => WpfTestHost.RunAsync(async () =>
+	{
+		foreach (var engine in s_engines)
+		{
+			await using StudioHarness studio = await StartAsync(engine);
+
+			var documents = studio.Services.GetRequiredService<DocumentSession>();
+			var menus = studio.Services.GetRequiredService<EditorContextMenus>();
+			var host = studio.Provider.GetRequiredService<CommandHost>();
+			var view = DocumentSession.GetView(documents.Layout.ActiveTab)!;
+
+			// What the menu shows is what the language supports; the entries that are hidden take no letter.
+			string[] ids = [.. menus.CommandIdsOf(view).OfType<string>().Where(host.Runner.IsSupported)];
+			(string Id, char Key)[] keys = [.. ids.Select(id => (Id: id, Key: host.Catalog.Descriptors.Single(descriptor => descriptor.Id == id).AccessKey)).Where(static item => item.Key is not null).Select(static item => (item.Id, item.Key!.Value))];
+			string clash = string.Join(", ", keys.GroupBy(static item => char.ToUpperInvariant(item.Key)).Where(static group => group.Count() > 1).Select(static group => $"{group.Key}: {string.Join(" and ", group.Select(static item => item.Id))}"));
+
+			Assert.IsTrue(keys.Length >= 5, engine.Name + ": the entries have keys.");
+			Assert.AreEqual(string.Empty, clash, $"{engine.Name}: two entries of the context menu share an access key.");
+		}
 	});
 
 	[TestMethod]

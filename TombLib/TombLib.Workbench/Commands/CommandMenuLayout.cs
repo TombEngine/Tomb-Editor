@@ -12,7 +12,7 @@ namespace TombLib.Workbench.Commands;
 /// <para>
 /// The table gives a command its menu placement when the host registers it (<see cref="Place"/>), so the places that declare a command say nothing about the menus. The order of the
 /// items is the order of the rows: a menu follows the order of the catalog, so <see cref="CommandHost"/> lists the catalog to its runner (and so to the menu surface) in the order of
-/// the table (<see cref="Order"/>). A command that no row names has no menu placement, whatever it asks.
+/// the table (<see cref="Order"/>). A command that no row names has no menu, and one that declares a menu of its own is refused.
 /// </para>
 /// <para>
 /// A group is a run of rows with the same group number in one menu path; the first row of a group after another begins a group, which the surface draws as a divider. A divider
@@ -77,9 +77,20 @@ public sealed class CommandMenuLayout
     /// Gives a command the menu placement of its row.
     /// </summary>
     /// <param name="descriptor">The command.</param>
-    /// <returns>The command with its menu and its group, or the command itself when the table has no row for it.</returns>
+    /// <returns>The command with its menu and its group, or the command itself when the table has no row for it and it declares no menu.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// The table has no row for the command, and the command declares a menu of its own. The table is the one source of the menus, and a placement cannot be taken off a command, so
+    /// the command is refused instead of showing in a menu that the table does not know.
+    /// </exception>
     public CommandDescriptor Place(CommandDescriptor descriptor)
-        => IndexOf(descriptor.Id) is { } index ? descriptor.WithMenuPlacement(_entries[index].Path, _beginsGroup[index]) : descriptor;
+    {
+        if (IndexOf(descriptor.Id) is { } index)
+            return descriptor.WithMenuPlacement(_entries[index].Path, _beginsGroup[index]);
+
+        return descriptor.MenuPlacement is { } own
+            ? throw new InvalidOperationException($"The command {descriptor.Id} declares the menu {own.Container}, and the menu table has no row for it: add a row to the table instead.")
+            : descriptor;
+    }
 
     /// <summary>
     /// Lists the commands in the order that the menus follow: the commands that have a row take the positions that they hold, in the order of the rows, and the others stay where they are.
