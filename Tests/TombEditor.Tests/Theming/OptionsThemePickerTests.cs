@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
 using DarkUI.WPF;
-using DarkUI.WPF.CustomControls;
 using Moq;
 using System.IO;
 using System.Windows;
@@ -18,36 +17,69 @@ using TombLib.WPF.Theming;
 namespace TombEditor.Tests.Theming;
 
 /// <summary>
-/// The theme picker in the options window (R9 plan, sections 5 and 8.4): the "User interface" tab opens with it, selecting a theme previews it and stores
-/// nothing, Apply and OK store the id in the configuration, Cancel and closing show the stored theme again, and the brightness row is for the Dark theme only.
+/// The theme picker in the options window (R9 plan, sections 5 and 8.4; F43): the "User interface" tab opens with it, selecting a theme previews it and stores
+/// nothing, Apply and OK store the id in the configuration, Cancel and closing show the stored theme again. The view color scheme has a tab of its own, and the
+/// brightness and button highlight rows are gone.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class OptionsThemePickerTests
 {
-    private const string BrightnessProperty = "UI_FormColor_Brightness";
+    // The view colors in the order of the tab: the 26 colors of the scheme after the preset.
+    private static readonly string[] s_viewColors =
+    [
+        "ColorSelection", "Color3DBackground", "Color2DBackground", "ColorFlipRoom", "ColorPortal", "ColorPortalEffect", "ColorPortalFace", "ColorFloor",
+        "ColorBorderWall", "ColorWall", "ColorWallLower", "ColorWallUpper", "ColorTrigger", "ColorMonkey", "ColorClimb", "ColorBox", "ColorDeath",
+        "ColorNotWalkable", "ColorBeetle", "ColorTriggerTriggerer", "ColorForceSolidFloor", "ColorIllegalSlope", "ColorSlideDirection", "Color2DRoomsAbove",
+        "Color2DRoomsBelow", "Color2DRoomsMoved"
+    ];
 
     [TestCleanup]
     public void RestoreDark()
-        => StaUiThread.Run(() =>
-        {
-            ThemeManager.DarkBrightness = 1.0;
-            ThemeManager.Apply(Theme.Dark);
-        });
+        => StaUiThread.Run(() => ThemeManager.Apply(Theme.Dark));
 
     [TestMethod]
-    public void TheUserInterfaceTabOpensWithThePickerAsItsFirstGroup()
+    public void TheUserInterfaceTabHoldsTheThemeAndGeneralGroupsOnly_WithThePickerFirst()
     {
         Run((_, _, window) =>
         {
-            OptionTab tab = window.Tabs.Single(candidate => candidate.AllItems.Any(item => item.ConfigName == BrightnessProperty));
+            OptionTab tab = window.Tabs.Single(candidate => candidate.AllItems.Any(item => item.Kind == OptionKind.ThemePicker));
             OptionItem first = tab.Groups[0].Items.Single();
 
+            Assert.AreEqual("User interface", tab.Header);
             Assert.AreEqual(OptionKind.ThemePicker, first.Kind);
-            Assert.AreEqual("Theme", tab.Groups[0].Header);
-            Assert.AreEqual("Color theme:", first.Label);
+            CollectionAssert.AreEqual(new[] { "Theme", "General" }, tab.Groups.Select(static group => group.Header).ToArray());
+            Assert.AreEqual("Theme:", first.Label);
             Assert.AreEqual(1, window.Tabs.SelectMany(candidate => candidate.AllItems).Count(item => item.Kind == OptionKind.ThemePicker), "one picker in the window");
-            Assert.AreEqual("Color scheme", tab.Groups.Single(group => group.Items.Any(item => item.ConfigName == BrightnessProperty)).Header, "the Color scheme group stays");
+        });
+    }
+
+    [TestMethod]
+    public void TheViewColorsTabFollowsTheUserInterfaceTab_WithThePresetAndTheSchemeColorsInOrder()
+    {
+        Run((_, _, window) =>
+        {
+            int userInterface = window.Tabs.IndexOf(window.Tabs.Single(candidate => candidate.AllItems.Any(item => item.Kind == OptionKind.ThemePicker)));
+            OptionTab tab = window.Tabs[userInterface + 1];
+            OptionGroup group = tab.Groups.Single();
+
+            Assert.AreEqual("View colors", tab.Header);
+            Assert.AreEqual("Color scheme", group.Header);
+            Assert.AreEqual(OptionKind.ColorSchemePreset, group.Items[0].Kind);
+            CollectionAssert.AreEqual(s_viewColors, group.Items.Skip(1).Select(static item => item.ConfigName).ToArray());
+            Assert.IsTrue(group.Items.Skip(1).All(static item => item.Kind == OptionKind.Color));
+        });
+    }
+
+    [TestMethod]
+    public void NoTabHasTheBrightnessOrTheButtonHighlight()
+    {
+        Run((_, _, window) =>
+        {
+            var names = window.Tabs.SelectMany(static tab => tab.AllItems).Select(static item => item.ConfigName).ToList();
+
+            CollectionAssert.DoesNotContain(names, "UI_FormColor_Brightness");
+            CollectionAssert.DoesNotContain(names, "UI_FormColor_ButtonHighlight");
         });
     }
 
@@ -57,7 +89,7 @@ public class OptionsThemePickerTests
         Run(
             (_, _, window) =>
             {
-                window.SelectedTab = window.Tabs.Single(candidate => candidate.AllItems.Any(item => item.ConfigName == BrightnessProperty));
+                window.SelectedTab = window.Tabs.Single(candidate => candidate.AllItems.Any(item => item.Kind == OptionKind.ThemePicker));
 
                 var view = new OptionsWindow { DataContext = window };
                 var host = Host(view);
@@ -69,11 +101,6 @@ public class OptionsThemePickerTests
 
                     Assert.AreSame(window.ThemePicker, picker.DataContext);
                     Assert.AreEqual("darkui.light", ((ThemePickerItem)combo.SelectedItem).Id);
-
-                    // The brightness row is greyed out, as Light is the selected theme.
-                    NumericUpDown brightness = Descendants<NumericUpDown>(view).Single(box => box.DataContext is OptionItem { ConfigName: BrightnessProperty });
-
-                    Assert.IsFalse(brightness.IsEnabled);
                 }
                 finally
                 {
@@ -184,28 +211,32 @@ public class OptionsThemePickerTests
     }
 
     [TestMethod]
-    public void TheBrightnessRowIsEnabledOnDarkOnlyAndApplyChangesTheDarkBrightnessLive()
+    public void TheDefaultsOfTheViewColorsTab_ResetTheSchemeAndLeaveTheThemeAlone()
     {
-        Run((configuration, _, window) =>
-        {
-            OptionItem brightness = window.Tabs.SelectMany(tab => tab.AllItems).Single(item => item.ConfigName == BrightnessProperty);
+        Run(
+            (_, _, window) =>
+            {
+                int userInterface = window.Tabs.IndexOf(window.Tabs.Single(candidate => candidate.AllItems.Any(item => item.Kind == OptionKind.ThemePicker)));
+                OptionItem selection = window.Tabs[userInterface + 1].AllItems.Single(item => item.ConfigName == "ColorSelection");
 
-            Assert.IsTrue(brightness.IsEnabled, "Dark is shown");
+                window.ThemePicker.SelectedItem = window.ThemePicker.Items.Single(item => item.Id == "darkui.black");
+                selection.Value = Color.FromRgb(1, 2, 3);
+                window.SelectedTab = window.Tabs[userInterface + 1];
 
-            window.ThemePicker.SelectedItem = window.ThemePicker.Items.Single(item => item.Id == "darkui.light");
+                window.PageDefaultsCommand.Execute(null);
 
-            Assert.IsFalse(brightness.IsEnabled, "Light is selected");
+                Assert.AreEqual("darkui.black", window.ThemePicker.SelectedItem?.Id, "the theme is not on this tab");
+                Assert.AreNotEqual(Color.FromRgb(1, 2, 3), selection.Value, "the scheme is");
 
-            window.ThemePicker.SelectedItem = window.ThemePicker.Items.Single(item => item.Id == "darkui.dark");
+                // The defaults of the User interface tab select Dark and leave the view colors alone.
+                selection.Value = Color.FromRgb(1, 2, 3);
+                window.SelectedTab = window.Tabs[userInterface];
+                window.PageDefaultsCommand.Execute(null);
 
-            Assert.IsTrue(brightness.IsEnabled, "Dark is selected again");
-
-            brightness.Value = 70.0;
-            Execute(window.ApplyCommand);
-
-            Assert.AreEqual(70.0f, configuration.UI_FormColor_Brightness);
-            Assert.AreEqual(0.7, ThemeManager.DarkBrightness, 0.0001);
-        });
+                Assert.AreEqual("darkui.dark", window.ThemePicker.SelectedItem?.Id);
+                Assert.AreEqual(Color.FromRgb(1, 2, 3), selection.Value);
+            },
+            storedId: "darkui.light");
     }
 
     [TestMethod]

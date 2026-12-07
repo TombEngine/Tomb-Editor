@@ -2,6 +2,7 @@
 
 using System.IO;
 using System.Text;
+using TombLib.Rendering;
 
 namespace TombEditor.Tests;
 
@@ -83,6 +84,51 @@ public class ColorThemeMigrationTests
 
         Assert.IsFalse(saved.Contains("UI_WpfTheme", StringComparison.Ordinal));
         Assert.IsFalse(saved.Contains("UI_ColorTheme", StringComparison.Ordinal), "No choice was made, so the default (Dark) is not stored.");
+    }
+
+    [DataTestMethod]
+    [DataRow("<UI_FormColor_Brightness>60</UI_FormColor_Brightness>", "darkui.black")]
+    [DataRow("<UI_FormColor_Brightness>75</UI_FormColor_Brightness>", "darkui.black")]
+    [DataRow("<UI_FormColor_Brightness>90</UI_FormColor_Brightness>", null)]
+    [DataRow("<UI_FormColor_Brightness>100</UI_FormColor_Brightness>", null)]
+    [DataRow("<UI_ColorTheme>darkui.dark</UI_ColorTheme><UI_FormColor_Brightness>50</UI_FormColor_Brightness>", "darkui.black")]
+    [DataRow("<UI_ColorTheme>darkui.dark</UI_ColorTheme><UI_FormColor_Brightness>80</UI_FormColor_Brightness>", "darkui.dark")]
+    [DataRow("<UI_WpfTheme>Light</UI_WpfTheme><UI_FormColor_Brightness>60</UI_FormColor_Brightness>", "darkui.light")]
+    [DataRow("<UI_WpfTheme>Dark</UI_WpfTheme><UI_FormColor_Brightness>60</UI_FormColor_Brightness>", "darkui.black")]
+    [DataRow("<UI_ColorTheme>vscode.monokai</UI_ColorTheme><UI_FormColor_Brightness>50</UI_FormColor_Brightness>", "vscode.monokai")]
+    public void TheLegacyBrightness_DimmedDarkStartsBlack_AndAnythingElseKeepsItsTheme(string elements, string? expectedId)
+    {
+        var configuration = Load(elements);
+
+        // The order of Program.cs: the legacy palette name first, so a legacy Light is kept.
+        configuration.MigrateLegacyColorTheme();
+        configuration.MigrateLegacyBrightness();
+
+        Assert.AreEqual(expectedId, configuration.UI_ColorTheme);
+        Assert.IsNull(configuration.UI_FormColor_Brightness, "read once");
+    }
+
+    [TestMethod]
+    public void SavingTheMigratedConfiguration_DropsTheBrightnessAndTheButtonHighlight_AndKeepsTheViewColors()
+    {
+        // An old file: a view color scheme plus the two elements that the options no longer have.
+        string old = Save(new Configuration { UI_ColorScheme = ColorScheme.Gray }).Replace(
+            "</Configuration>",
+            "<UI_FormColor_Brightness>60</UI_FormColor_Brightness><UI_FormColor_ButtonHighlight>#FF0000</UI_FormColor_ButtonHighlight></Configuration>",
+            StringComparison.Ordinal);
+
+        var configuration = Load(old);
+
+        configuration.MigrateLegacyColorTheme();
+        configuration.MigrateLegacyBrightness();
+
+        string saved = Save(configuration);
+
+        Assert.IsFalse(saved.Contains("UI_FormColor_Brightness", StringComparison.Ordinal), "the brightness is not written back");
+        Assert.IsFalse(saved.Contains("UI_FormColor_ButtonHighlight", StringComparison.Ordinal), "the button highlight is not written back");
+        StringAssert.Contains(saved, "<UI_ColorTheme>darkui.black</UI_ColorTheme>");
+        Assert.AreEqual(ColorScheme.Gray.ColorSelection, Load(saved).UI_ColorScheme.ColorSelection, "the view colors round-trip");
+        Assert.AreEqual(ColorScheme.Gray.Color2DRoomsMoved, Load(saved).UI_ColorScheme.Color2DRoomsMoved);
     }
 
     // The configuration with one more element: the other elements keep their defaults.
