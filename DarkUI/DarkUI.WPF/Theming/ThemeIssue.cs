@@ -22,7 +22,10 @@ public enum ThemeIssueKind
     RuleCycle,
 
     /// <summary>The <c>textRendering</c> value of the <c>darkui</c> object is not auto, grayscale, cleartype or aliased; the theme renders text as auto.</summary>
-    InvalidTextRendering
+    InvalidTextRendering,
+
+    /// <summary>The <c>base</c> value of the <c>darkui</c> object is not the id of a built-in theme; the keys that the file leaves out take VS Code's defaults.</summary>
+    UnknownBase
 }
 
 /// <summary>A problem that was found while reading or resolving a theme. It never stops the theme from loading.</summary>

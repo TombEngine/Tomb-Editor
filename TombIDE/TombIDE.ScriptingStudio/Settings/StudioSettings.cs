@@ -53,18 +53,7 @@ public static class StudioSettings
 		new LocalizedText("~TombIDE.Settings.build.showOutput.Description", "Shows the Compiler Output pane after every build. A build that failed always shows it."));
 
 	/// <summary>
-	/// Gets the colour theme of the editors: the id of a theme, or an empty text for the default of the palette (a dark theme on the dark palettes, a light one on the light ones).
-	/// The Options window sets it on its own page of themes, not as a text box.
-	/// </summary>
-	public static SettingDescriptor<string> EditorTheme { get; } = new(
-		"editor.theme",
-		"Editor/Theme",
-		defaultValue: string.Empty,
-		new LocalizedText("~TombIDE.Settings.editor.theme.Title", "Color theme"),
-		new LocalizedText("~TombIDE.Settings.editor.theme.Description", "The colors of the text of the script editors. Empty takes the theme that goes with the palette of the window."));
-
-	/// <summary>
 	/// Gets every setting of the studio core, in the order of the Options window.
 	/// </summary>
-	public static IReadOnlyList<SettingDescriptor> All { get; } = [DocumentsAutoSave, WorkbenchToolbarVisible, WorkbenchStatusBarVisible, BuildShowOutput, EditorTheme];
+	public static IReadOnlyList<SettingDescriptor> All { get; } = [DocumentsAutoSave, WorkbenchToolbarVisible, WorkbenchStatusBarVisible, BuildShowOutput];
 }

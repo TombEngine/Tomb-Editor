@@ -2,11 +2,9 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using DarkUI.WPF;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -32,8 +30,6 @@ namespace WadTool.Features.Dialogs.Options
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
-        private OptionItem? _brightnessItem;
-
         public ObservableCollection<OptionTab> Tabs { get; } = new();
 
         /// <summary>The theme picker that the General tab shows; Apply and OK store its selection, and closing the dialog shows the stored theme again.</summary>
@@ -55,11 +51,9 @@ namespace WadTool.Features.Dialogs.Options
 
             // WithKeysFor scopes the service it is called on, so the picker gets a service of its own.
             ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
-            ThemePicker.PropertyChanged += HandleThemePickerPropertyChanged;
 
             BuildSchema();
             ReadConfigIntoItems(_config);
-            UpdateBrightnessEnabled();
             SelectedTab = Tabs.FirstOrDefault();
         }
 
@@ -69,7 +63,6 @@ namespace WadTool.Features.Dialogs.Options
         /// </summary>
         public override void OnClosed()
         {
-            ThemePicker.PropertyChanged -= HandleThemePickerPropertyChanged;
             ThemePicker.Revert();
             ThemePicker.Dispose();
 
@@ -114,25 +107,8 @@ namespace WadTool.Features.Dialogs.Options
                 ThemePicker.SelectDefault();
         }
 
-        // The brightness changes the built-in Dark theme only, so its row follows the theme that the picker shows.
-        private void HandleThemePickerPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName is nameof(ThemePickerViewModel.IsBrightnessApplicable) or nameof(ThemePickerViewModel.SelectedItem))
-                UpdateBrightnessEnabled();
-        }
-
-        private void UpdateBrightnessEnabled()
-        {
-            if (_brightnessItem is not null)
-                _brightnessItem.IsEnabled = ThemePicker.IsBrightnessApplicable;
-        }
-
-        // Brightness is applied first, so a switch from another theme to Dark shows the new brightness in its one swap.
         private async Task WriteAsync()
         {
-            if (_brightnessItem is { Value: double brightness })
-                ThemeManager.DarkBrightness = brightness / 100.0;
-
             await ThemePicker.CommitAsync();
 
             WriteConfigFromItems();
@@ -257,8 +233,6 @@ namespace WadTool.Features.Dialogs.Options
 
         private void BuildSchema()
         {
-            _brightnessItem = Num(_localizationService["Opt_UI_FormColor_Brightness"], "UI_FormColor_Brightness", 50, 100, 5, 0, "%");
-
             // General
             Tabs.Add(Tab(_localizationService["Tab_General"],
                 Group(_localizationService["Group_Editing"],
@@ -272,7 +246,6 @@ namespace WadTool.Features.Dialogs.Options
                     Bool(_localizationService["Opt_RenderingItem_ShowDebugInfo"], "RenderingItem_ShowDebugInfo"),
                     Bool(_localizationService["Opt_RenderingItem_Animate"], "RenderingItem_Animate"),
                     ThemePickerRow(_localizationService["Opt_UI_ColorTheme"], ThemePicker),
-                    _brightnessItem,
                     Color(_localizationService["Opt_RenderingItem_BackgroundColor"], "RenderingItem_BackgroundColor"),
                     Num(_localizationService["Opt_RenderingItem_FieldOfView"], "RenderingItem_FieldOfView", 10, 179),
                     Num(_localizationService["Opt_RenderingItem_NavigationSpeedMouseWheelZoom"], "RenderingItem_NavigationSpeedMouseWheelZoom", 0, 10000),

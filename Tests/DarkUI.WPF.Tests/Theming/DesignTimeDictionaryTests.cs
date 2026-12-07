@@ -44,7 +44,7 @@ public class DesignTimeDictionaryTests
         {
             var loaded = new ResourceDictionary { Source = new Uri("pack://application:,,,/DarkUI.WPF;component/Dictionaries/DesignTime.xaml", UriKind.Absolute) };
 
-            var expected = ReferencePalette.Describe(ThemeDictionaryBuilder.Build(Theme.Dark, TokenTable.Instance, false));
+            var expected = ReferencePalette.Describe(ThemeDictionaryBuilder.Build(Theme.Dark, TokenTable.Instance));
             var actual = ReferencePalette.Describe(loaded);
 
             Assert.IsTrue(expected.Count > 300, $"Only {expected.Count} keys were built.");

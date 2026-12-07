@@ -19,16 +19,16 @@ using WadTool.Features.Dialogs.Options;
 namespace WadTool.Tests;
 
 /// <summary>
-/// The theme picker of the options window (slice W1, R9 plan sections 5 and 8.4): the row sits in the General tab above the brightness, selecting previews
-/// and stores nothing, Apply and OK store the id in the configuration, Cancel and closing show the stored theme again, and the brightness row follows
-/// the shown theme.
+/// The theme picker of the options window (slice W1, R9 plan sections 5 and 8.4; F43): the row sits in the General tab, selecting previews and stores
+/// nothing, Apply and OK store the id in the configuration, and Cancel and closing show the stored theme again. The brightness row is gone; a stored
+/// brightness of 75 percent or less on Dark becomes Black once.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class OptionsThemePickerTests
 {
     [TestMethod]
-    public void TheGeneralTabShowsThePickerRowAboveTheBrightness_AndTheLabelsAreLocalized()
+    public void TheGeneralTabShowsThePickerRow_WithoutABrightnessRow_AndTheLabelIsLocalized()
     {
         StaUiThread.Run(() =>
         {
@@ -37,15 +37,12 @@ public class OptionsThemePickerTests
 
             var general = viewModel.Tabs.Single(tab => tab.Header == "General");
             var userInterface = general.Groups.Single(group => group.Header == "User interface");
-            var kinds = userInterface.Items.Select(item => item.Kind).ToList();
             var picker = userInterface.Items.Single(item => item.Kind == OptionKind.ThemePicker);
 
             Assert.AreSame(viewModel.ThemePicker, picker.Picker);
-            Assert.AreEqual("Color theme:", picker.Label);
-            Assert.AreEqual(kinds.IndexOf(OptionKind.ThemePicker) + 1, userInterface.Items.FindIndex(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness)),
-                "the brightness row follows the picker row");
-            Assert.AreEqual("UI brightness (Dark theme only):", userInterface.Items.Single(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness)).Label);
+            Assert.AreEqual("Theme:", picker.Label);
             Assert.AreEqual(1, general.AllItems.Count(item => item.Kind == OptionKind.ThemePicker));
+            Assert.IsFalse(viewModel.Tabs.SelectMany(tab => tab.AllItems).Any(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness)), "no brightness row");
 
             viewModel.OnClosed();
         });
@@ -163,68 +160,32 @@ public class OptionsThemePickerTests
     }
 
     [TestMethod]
-    public void TheBrightnessRow_IsEnabledOnDarkOnly_AndTheLabelSaysWhy()
+    [DataRow(null, "60", "darkui.black")]
+    [DataRow(null, "75", "darkui.black")]
+    [DataRow(null, "90", null)]
+    [DataRow("darkui.dark", "50", "darkui.black")]
+    [DataRow("darkui.light", "50", "darkui.light")]
+    public void TheLegacyBrightness_DimmedDarkStartsBlack_AndIsNotWrittenBack(string? storedId, string brightness, string? expectedId)
     {
-        StaUiThread.Run(() =>
-        {
-            using var harness = new Harness();
-            var viewModel = harness.CreateViewModel();
-            var brightness = viewModel.Tabs.SelectMany(tab => tab.AllItems).Single(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness));
+        var theme = storedId is null ? string.Empty : $"<UI_ColorTheme>{storedId}</UI_ColorTheme>";
+        string xml = $"<?xml version=\"1.0\" encoding=\"utf-8\"?><Configuration>{theme}<UI_FormColor_Brightness>{brightness}</UI_FormColor_Brightness></Configuration>";
 
-            Assert.IsTrue(brightness.IsEnabled);
-            StringAssert.Contains(brightness.Label, "Dark theme only");
+        using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml));
+        var configuration = new Configuration().Load<Configuration>(input);
 
-            Select(viewModel, "darkui.light");
+        configuration.MigrateLegacyBrightness();
 
-            Assert.IsFalse(brightness.IsEnabled, "Light has no brightness");
+        Assert.AreEqual(expectedId, configuration.UI_ColorTheme);
 
-            Select(viewModel, "darkui.classic");
+        using var output = new MemoryStream();
 
-            Assert.IsFalse(brightness.IsEnabled, "Classic has no brightness");
+        configuration.Save(output);
 
-            Select(viewModel, "darkui.dark");
-
-            Assert.IsTrue(brightness.IsEnabled);
-
-            viewModel.OnClosed();
-        });
+        Assert.IsFalse(System.Text.Encoding.UTF8.GetString(output.ToArray()).Contains("UI_FormColor_Brightness", StringComparison.Ordinal));
     }
 
     [TestMethod]
-    public void TheBrightnessRow_StartsDisabledWhenTheStoredThemeIsNotDark()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var harness = new Harness("darkui.light");
-            var viewModel = harness.CreateViewModel();
-
-            Assert.IsFalse(viewModel.Tabs.SelectMany(tab => tab.AllItems).Single(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness)).IsEnabled);
-
-            viewModel.OnClosed();
-        });
-    }
-
-    [TestMethod]
-    public void Apply_AppliesTheBrightnessToDarkAtOnce_WithoutARestart()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var harness = new Harness();
-            var viewModel = harness.CreateViewModel();
-            var brightness = viewModel.Tabs.SelectMany(tab => tab.AllItems).Single(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness));
-
-            brightness.Value = 70.0;
-            viewModel.ApplyCommand.ExecuteAsync(null).GetAwaiter().GetResult();
-
-            Assert.AreEqual(0.7, ThemeManager.DarkBrightness, 1e-6);
-            Assert.AreEqual(70.0f, harness.Configuration.UI_FormColor_Brightness);
-
-            viewModel.OnClosed();
-        });
-    }
-
-    [TestMethod]
-    public void PageDefaults_SelectsDark_AndTheDefaultBrightness()
+    public void PageDefaults_SelectsDark()
     {
         StaUiThread.Run(() =>
         {
@@ -370,7 +331,6 @@ public class OptionsThemePickerTests
             _tool.Dispose();
 
             ThemeManager.SetContributor(null);
-            ThemeManager.DarkBrightness = 1.0;
             ThemeManager.Apply(Theme.Dark);
 
             // Apply and OK write the configuration beside the test assembly, as they do beside the program.

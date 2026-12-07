@@ -782,10 +782,6 @@
 				"Description": "The columns of one indentation level (1 to 8): the spaces of one indent, or the width of a tab. A file whose .editorconfig or text shows a size takes that one.",
 				"Title": "Tab size"
 			},
-			"theme": {
-				"Description": "The colors of the text of the script editors. Empty takes the theme that goes with the palette of the window.",
-				"Title": "Color theme"
-			},
 			"trimTrailingWhitespaceOnSave": {
 				"Description": "Removes the spaces and tabs at the end of the lines when you save a file (the line the caret is on keeps its own). An .editorconfig file that sets trim_trailing_whitespace decides for its files.",
 				"Title": "Trim trailing whitespace on save"
@@ -887,20 +883,13 @@
 			"GameFlow": "GameFlow",
 			"Keyboard": "Keyboard shortcuts",
 			"Lua": "Lua",
-			"Theme": "Color theme",
+			"Theme": "Theme",
 			"TRX": "TRX",
 			"Workbench": "Window"
 		},
 		"Theme": {
-			"Automatic": "Same as the window theme",
-			"AutomaticGroup": "Follows the window",
-			"CodeColours": "Code colors",
-			"Description": "The colors of the text of the script editors. Choose a theme to use its code colors with any window theme.",
 			"Keywords": "colour color theme scheme syntax highlighting dark light window code",
-			"Missing": "{0} (not available)",
-			"WindowTheme": "Window theme",
-			"WindowThemeDescription": "The colors of the windows and of the editors. Drop a VS Code color theme file in the themes folder to add one.",
-			"YourThemes": "Your themes"
+			"WindowThemeDescription": "The colors of the whole window: the panels, the editors and the code. Drop a VS Code color theme file in the themes folder to add one."
 		},
 		"trx": {
 			"autoAddCommas": {

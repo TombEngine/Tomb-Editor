@@ -29,7 +29,8 @@ namespace TombLib.Theming.Wpf;
 /// <para>
 /// A built-in theme is applied from the token table: no file is read and CodeKit is not used unless a contributor asks for
 /// <see cref="ThemeContribution.CodeTheme"/>. Any other theme is resolved once for each stamp of its file, from the text that the
-/// catalog read, so applying it reads no file. Nothing is persisted except by <see cref="SelectAsync"/>.
+/// catalog read, so applying it reads no file. Nothing is persisted except by <see cref="SelectAsync(string, bool, CancellationToken)"/>, and by
+/// the first <see cref="ApplyStored"/> of an application with a suite theme, which writes into the shared file whether the application uses it.
 /// </para>
 /// <para>
 /// Use the service on the UI thread: it applies resources and raises <see cref="CurrentChanged"/> on the thread that calls it. After
@@ -45,6 +46,8 @@ public sealed class AppThemeService : IDisposable
     private readonly AppThemeOptions _options;
     private readonly ILogger _logger;
     private readonly ThemeCatalogWatcher _watcher;
+    private readonly SuiteThemeLink? _suite;
+    private readonly SuiteThemeWatcher? _suiteWatcher;
     private readonly IReadOnlyList<ThemeCatalogEntry> _builtInEntries;
     private readonly object _contributorGate = new();
     private readonly List<ContributorRegistration> _contributors = [];
@@ -56,6 +59,7 @@ public sealed class AppThemeService : IDisposable
     private bool _isStoredMissing;
     private bool _isFallbackShown;
     private bool _hasApplied;
+    private bool _isPreviewing;
     private bool _isDisposed;
 
     // The last theme that this service applied from a definition that is not a built-in palette, so a reapply knows its entry.
@@ -90,6 +94,12 @@ public sealed class AppThemeService : IDisposable
         _watcher = new ThemeCatalogWatcher(options, _logger, _builtInEntries, loader);
         _watcher.CatalogChanged += HandleCatalogChanged;
 
+        if (options.Suite is { } suite)
+        {
+            _suite = new SuiteThemeLink(suite, _logger);
+            _suiteWatcher = new SuiteThemeWatcher(suite.FilePath, options.Debounce, _logger, HandleSuiteChanged);
+        }
+
         lock (s_ownerGate)
         {
             if (s_owner is { _isDisposed: false })
@@ -114,6 +124,12 @@ public sealed class AppThemeService : IDisposable
     public event EventHandler? CurrentChanged;
 
     /// <summary>
+    /// Occurs when another application of the suite stored a new shared theme and <see cref="StoredId"/> is that theme now; it occurs on the UI thread,
+    /// after the theme is applied (or, during a <see cref="Preview(string)"/>, without applying it).
+    /// </summary>
+    public event EventHandler? StoredChanged;
+
+    /// <summary>
     /// Gets the themes that the user can pick. The first use reads the bundled themes and the user's folder.
     /// </summary>
     public ThemeCatalog Catalog
@@ -135,10 +151,30 @@ public sealed class AppThemeService : IDisposable
         => _storedId;
 
     /// <summary>
-    /// Gets a value that tells whether the stored id has no theme in the catalog, so Dark is shown in its place.
+    /// Gets a value that tells whether the stored id has no theme in the catalog, so <see cref="FallbackEntry"/> is shown in its place.
     /// </summary>
     public bool IsStoredMissing
         => _isStoredMissing;
+
+    /// <summary>
+    /// Gets the theme that is shown while the stored theme is missing: the DarkUI base of the shared theme when the application uses the suite theme,
+    /// else Dark.
+    /// </summary>
+    public ThemeCatalogEntry FallbackEntry
+        => _suite is { UsesSuiteTheme: true, Base: { } suiteBase } ? GetBuiltInEntry(suiteBase) : _builtInEntries[0];
+
+    /// <summary>
+    /// Gets a value that tells whether the application can share its theme with the other tools (see <see cref="AppThemeOptions.Suite"/>).
+    /// </summary>
+    public bool HasSuite
+        => _suite is not null;
+
+    /// <summary>
+    /// Gets a value that tells whether the application uses the suite theme, so <see cref="StoredId"/> is the shared theme and a pick changes the
+    /// theme of every tool that uses it; <see langword="false"/> without a suite.
+    /// </summary>
+    public bool UsesSuiteTheme
+        => _suite?.UsesSuiteTheme == true;
 
     /// <summary>
     /// Gets the folder where the user drops theme files.
@@ -158,35 +194,20 @@ public sealed class AppThemeService : IDisposable
     internal int BuiltInParseCount { get; private set; }
 
     /// <summary>
-    /// Applies the stored theme: the startup swap, and the way back after a <see cref="Preview(string)"/> that was not kept. An empty
-    /// store applies Dark. A stored id that is not in the catalog applies Dark, keeps <see cref="StoredId"/>, sets
-    /// <see cref="IsStoredMissing"/> and logs a warning; the theme is applied when a later read of the catalog finds it. A stored
-    /// built-in id reads no catalog.
+    /// Applies the stored theme: the startup swap, and the way back after a <see cref="Preview(string)"/> that was not kept. The stored theme is the
+    /// shared one when the application uses the suite theme (the first call decides that, see <see cref="AppThemeOptions.Suite"/>), else the one of
+    /// its own store. An empty store applies Dark. A stored id that is not in the catalog applies <see cref="FallbackEntry"/>, keeps
+    /// <see cref="StoredId"/>, sets <see cref="IsStoredMissing"/> and logs a warning; the theme is applied when a later read of the catalog finds it.
+    /// A stored built-in id reads no catalog.
     /// </summary>
     public void ApplyStored()
     {
-        string stored = _options.Store.Load() ?? string.Empty;
-        string id = string.IsNullOrWhiteSpace(stored) ? BuiltInThemes.Dark.Id : stored;
-        ThemeCatalogEntry? entry = FindEntry(id);
+        string own = _options.Store.Load() ?? string.Empty;
 
-        _storedId = stored;
+        _storedId = _suite is { } suite ? suite.Resolve(own, FindBase) : own;
+        _isPreviewing = false;
 
-        if (entry is null)
-        {
-            _logger.LogWarning("The stored colour theme '{Id}' was not found; Dark is shown until it is.", id);
-
-            _isStoredMissing = true;
-            _isFallbackShown = true;
-
-            Apply(_builtInEntries[0]);
-
-            return;
-        }
-
-        _isStoredMissing = false;
-        _isFallbackShown = false;
-
-        Apply(entry);
+        ShowStored();
     }
 
     /// <summary>
@@ -200,26 +221,43 @@ public sealed class AppThemeService : IDisposable
         ThemeCatalogEntry entry = GetEntry(id);
 
         _isFallbackShown = false;
+        _isPreviewing = true;
 
         Apply(entry);
     }
 
     /// <summary>
-    /// Applies a theme and stores its id, once.
+    /// Applies a theme and stores its id, once; an application that uses the suite theme stores it as the shared theme too.
     /// </summary>
     /// <param name="id">The id of a theme of <see cref="Catalog"/>.</param>
     /// <param name="cancellationToken">A token that cancels the write of the store.</param>
     /// <returns>A task that completes when the id is stored.</returns>
     /// <exception cref="ArgumentException">The catalog has no theme with the id.</exception>
-    public async Task SelectAsync(string id, CancellationToken cancellationToken = default)
+    public Task SelectAsync(string id, CancellationToken cancellationToken = default)
+        => SelectAsync(id, UsesSuiteTheme, cancellationToken);
+
+    /// <summary>
+    /// Applies a theme and stores its id in the store of the application, and says whether the application uses the suite theme: when it does, the
+    /// theme becomes the shared theme, and the other tools that use it follow. Without a suite <paramref name="useSuiteTheme"/> is ignored. A shared
+    /// file that cannot be written is logged and does not fail the call.
+    /// </summary>
+    /// <param name="id">The id of a theme of <see cref="Catalog"/>.</param>
+    /// <param name="useSuiteTheme">Whether the application uses the suite theme ("Use this theme in all apps").</param>
+    /// <param name="cancellationToken">A token that cancels the write of the store.</param>
+    /// <returns>A task that completes when the id is stored.</returns>
+    /// <exception cref="ArgumentException">The catalog has no theme with the id.</exception>
+    public async Task SelectAsync(string id, bool useSuiteTheme, CancellationToken cancellationToken = default)
     {
         ThemeCatalogEntry entry = GetEntry(id);
 
         _isFallbackShown = false;
+        _isPreviewing = false;
 
         Apply(entry);
 
         await _options.Store.SaveAsync(entry.Id, cancellationToken).ConfigureAwait(true);
+
+        _suite?.Store(useSuiteTheme, entry.Id, SuiteThemeLink.GetBase(entry));
 
         _storedId = entry.Id;
         _isStoredMissing = false;
@@ -290,7 +328,10 @@ public sealed class AppThemeService : IDisposable
     /// Starts to watch the folder of the user, creating it when it does not exist. Call it on the UI thread after the main window shows.
     /// </summary>
     public void StartWatching()
-        => _watcher.StartWatching();
+    {
+        _watcher.StartWatching();
+        _suiteWatcher?.Start();
+    }
 
     /// <summary>
     /// Reads the folder of the user again now; <see cref="CatalogChanged"/> follows.
@@ -310,6 +351,7 @@ public sealed class AppThemeService : IDisposable
 
         _watcher.CatalogChanged -= HandleCatalogChanged;
         _watcher.Dispose();
+        _suiteWatcher?.Dispose();
 
         lock (s_ownerGate)
         {
@@ -322,7 +364,60 @@ public sealed class AppThemeService : IDisposable
     }
 
     private ThemeCatalogEntry? FindEntry(string id)
-        => BuiltInThemes.Find(id) is { } builtIn ? _builtInEntries.First(entry => entry.BuiltIn == builtIn) : _watcher.Catalog.Find(id);
+        => BuiltInThemes.Find(id) is { } builtIn ? GetBuiltInEntry(builtIn) : _watcher.Catalog.Find(id);
+
+    private ThemeCatalogEntry GetBuiltInEntry(BuiltInTheme theme)
+        => _builtInEntries.First(entry => entry.BuiltIn == theme);
+
+    // The base of a stored theme when an application joins the suite; a built-in id reads no catalog.
+    private BuiltInTheme? FindBase(string id)
+        => FindEntry(id) is { } entry ? SuiteThemeLink.GetBase(entry) : null;
+
+    // Shows the stored id: its theme, or the fallback while the catalog does not have it.
+    private void ShowStored()
+    {
+        string id = string.IsNullOrWhiteSpace(_storedId) ? BuiltInThemes.Dark.Id : _storedId;
+        ThemeCatalogEntry? entry = FindEntry(id);
+
+        if (entry is null)
+        {
+            ThemeCatalogEntry fallback = FallbackEntry;
+
+            _logger.LogWarning("The stored colour theme '{Id}' was not found; {Fallback} is shown until it is.", id, fallback.Label);
+
+            _isStoredMissing = true;
+            _isFallbackShown = true;
+
+            Apply(fallback);
+
+            return;
+        }
+
+        _isStoredMissing = false;
+        _isFallbackShown = false;
+
+        Apply(entry);
+    }
+
+    // Another application of the suite wrote the shared file. A new shared theme is applied at once, unless the user previews a theme here: then the
+    // picker shows it when the preview ends.
+    private void HandleSuiteChanged()
+    {
+        if (_isDisposed || _suite is not { } suite || !suite.Refresh())
+            return;
+
+        if (!suite.UsesSuiteTheme || suite.ThemeId is not { } shared || string.Equals(shared, _storedId, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _storedId = shared;
+
+        if (_isPreviewing)
+            _isStoredMissing = FindEntry(shared) is null;
+        else
+            ShowStored();
+
+        StoredChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     private ThemeCatalogEntry GetEntry(string id)
     {

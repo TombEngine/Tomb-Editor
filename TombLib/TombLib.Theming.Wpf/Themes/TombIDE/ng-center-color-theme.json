@@ -2,6 +2,7 @@
 	"$schema": "vscode://schemas/color-theme",
 	"name": "NG Center",
 	"type": "light",
+	"darkui": { "base": "darkui.light" },
 	"colors": {
 		"editor.background": "#FFFFFF",
 		"editor.foreground": "#000000",

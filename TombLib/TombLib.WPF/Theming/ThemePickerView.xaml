@@ -19,12 +19,38 @@
                 <PropertyGroupDescription PropertyName="Group" />
             </CollectionViewSource.GroupDescriptions>
         </CollectionViewSource>
+
+        <!--  The heading of a group, the same in the combo box and in the list.  -->
+        <DataTemplate x:Key="GroupHeaderTemplate">
+            <TextBlock
+                Margin="4,6,0,2"
+                FontWeight="SemiBold"
+                Style="{StaticResource MutedText}"
+                Text="{Binding Name}" />
+        </DataTemplate>
     </UserControl.Resources>
 
-    <controls:SpacedStack Spacing="{StaticResource Metric_SmallThicknessWidth}">
-        <!--  The combo box and the buttons are the controls of the picker; the host may indent them past its own label column, while the problems below use the whole width.  -->
-        <controls:SpacedStack x:Name="ControlsStack" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition x:Name="ControlsRow" Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  The themes (a combo box, or a list in the List layout) and the buttons are the controls of the picker; the host may indent them past its own label column, while the problems below use the whole width.  -->
+        <Grid x:Name="ControlsPanel">
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="ThemesRow" Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ThemesColumn" Width="*" />
+                <ColumnDefinition x:Name="SideColumn" Width="Auto" />
+            </Grid.ColumnDefinitions>
+
             <ComboBox
+                x:Name="ThemesCombo"
                 AutomationProperties.Name="{tomb:Localize Theme}"
                 DisplayMemberPath="Label"
                 ItemsSource="{Binding Source={StaticResource ThemesView}}"
@@ -35,28 +61,63 @@
                     </Style>
                 </ComboBox.ItemContainerStyle>
                 <ComboBox.GroupStyle>
-                    <GroupStyle>
-                        <GroupStyle.HeaderTemplate>
-                            <DataTemplate>
-                                <TextBlock
-                                    Margin="4,6,0,2"
-                                    FontWeight="SemiBold"
-                                    Style="{StaticResource MutedText}"
-                                    Text="{Binding Name}" />
-                            </DataTemplate>
-                        </GroupStyle.HeaderTemplate>
-                    </GroupStyle>
+                    <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
                 </ComboBox.GroupStyle>
             </ComboBox>
 
-            <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+            <!--  The List layout: the same lines and groups, every theme in view at once; the arrow keys move the selection, which previews like the combo box.  -->
+            <ListBox
+                x:Name="ThemesList"
+                MinHeight="120"
+                AutomationProperties.Name="{tomb:Localize Theme}"
+                DisplayMemberPath="Label"
+                ItemsSource="{Binding Source={StaticResource ThemesView}}"
+                SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                Visibility="Collapsed">
+                <ListBox.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.GroupStyle>
+                    <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+                </ListBox.GroupStyle>
+            </ListBox>
+
+            <!--  What the host shows beside the list, such as previews of the selected theme; the List layout only.  -->
+            <ContentPresenter
+                x:Name="SidePresenter"
+                Grid.Column="1"
+                Margin="12,0,0,0"
+                Visibility="Collapsed" />
+
+            <controls:SpacedStack
+                Grid.Row="1"
+                Grid.ColumnSpan="2"
+                Margin="0,4,0,0"
+                Orientation="Horizontal"
+                Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Button Command="{Binding OpenFolderCommand}" Content="{tomb:Localize OpenFolder}" />
                 <Button Command="{Binding ReloadCommand}" Content="{tomb:Localize Reload}" />
             </controls:SpacedStack>
-        </controls:SpacedStack>
+
+            <!--  The suite theme: the selected theme becomes the theme of every tool that has this box checked; collapsed in an application without a suite.  -->
+            <CheckBox
+                x:Name="UseInAllAppsBox"
+                Grid.Row="2"
+                Grid.ColumnSpan="2"
+                Margin="0,6,0,0"
+                HorizontalAlignment="Left"
+                Content="{tomb:Localize UseInAllApps}"
+                IsChecked="{Binding UseInAllApps, Mode=TwoWay}"
+                ToolTip="{tomb:Localize UseInAllAppsHint}"
+                Visibility="{Binding HasSuite, Converter={StaticResource BoolToVisConverter}}" />
+        </Grid>
 
         <!--  The files of the themes folder that could not be used, and the theme that is missing; collapsed when there is nothing to say.  -->
         <controls:InfoBar
+            Grid.Row="1"
+            Margin="0,4,0,0"
             Message="{tomb:Localize IssuesTitle}"
             Severity="Warning"
             Visibility="{Binding HasIssues, Converter={StaticResource BoolToVisConverter}}">
@@ -70,9 +131,11 @@
         </controls:InfoBar>
 
         <TextBlock
+            Grid.Row="2"
+            Margin="0,4,0,0"
             Style="{StaticResource CaptionText}"
             Text="{Binding ScopeNote}"
             TextWrapping="Wrap"
             Visibility="{Binding HasScopeNote, Converter={StaticResource BoolToVisConverter}}" />
-    </controls:SpacedStack>
+    </Grid>
 </UserControl>

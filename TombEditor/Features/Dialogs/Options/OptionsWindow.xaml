@@ -167,12 +167,9 @@
             </DockPanel>
         </DataTemplate>
 
-        <!--  The picker needs the width of the page (a combo box, two links and a list of problems), so its label sits above it; the picker owns its own state (the window view model holds it).  -->
+        <!--  The picker needs the width of the page (a combo box, two links and a list of problems); the "Theme" group above it names it, so it has no label of its own. The picker owns its own state (the window view model holds it).  -->
         <DataTemplate x:Key="ThemePickerTemplate">
-            <controls:SpacedStack Margin="0,3" Spacing="{StaticResource Metric_SmallThicknessWidth}">
-                <TextBlock Text="{Binding Label}" />
-                <theming:ThemePickerView DataContext="{Binding DataContext.ThemePicker, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
-            </controls:SpacedStack>
+            <theming:ThemePickerView Margin="0,3" DataContext="{Binding DataContext.ThemePicker, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
         </DataTemplate>
 
         <local:OptionTemplateSelector

@@ -89,15 +89,3 @@ public readonly record struct CompatValue(Color Color, double Number, bool Flag,
 /// <param name="Kind">The kind of resource.</param>
 /// <param name="Values">The values on the themes that the entry applies to.</param>
 public sealed record CompatEntry(string Key, CompatKind Kind, IReadOnlyDictionary<Theme, CompatValue> Values);
-
-/// <summary>The tokens that follow one colour of the DarkUI brightness option (<c>Config.Colors</c>) on the Dark theme.</summary>
-/// <param name="Source">The name of the <c>Config.Colors</c> colour, such as <c>LightText</c>.</param>
-/// <param name="Tokens">The tokens and legacy tokens whose colour is replaced; their alpha is kept.</param>
-public sealed record BrightnessRule(string Source, IReadOnlyList<string> Tokens);
-
-/// <summary>A token that follows the brightness option by composition: a veil colour at an alpha over a brightness colour.</summary>
-/// <param name="Token">The token that is recomposed.</param>
-/// <param name="Over">The name of the <c>Config.Colors</c> colour below the veil.</param>
-/// <param name="Veil">The token or legacy token that holds the veil colour.</param>
-/// <param name="Alpha">The opacity of the veil.</param>
-public sealed record BrightnessComposition(string Token, string Over, string Veil, double Alpha);

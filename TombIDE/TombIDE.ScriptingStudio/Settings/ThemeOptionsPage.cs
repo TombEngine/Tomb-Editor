@@ -4,9 +4,9 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Theming.Wpf;
-using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Options;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -15,37 +15,32 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The page "Color theme" of the Options window (plan T31, R9 slice I3b): the window theme on top (the shared theme picker: live preview, stored on Apply, shown again on
-/// Cancel) and below it the code colours of the editors (the themes grouped by where they come from, "same as the window theme" first), with a live preview of the effective
-/// colours in a short script of each language of the workspace.
+/// The page "Theme" of the Options window (F43): one theme for the whole window, the editors and the code. The themes are a list (the shared theme picker in its list
+/// layout: live preview, stored on Apply, shown again on Cancel) with a preview of the code colors of the selected theme in a short script of each language of the workspace
+/// beside it.
 /// </summary>
 /// <remarks>
-/// The page owns the window theme and <see cref="StudioSettings.EditorTheme"/>: it has changes when either differs, Apply writes both (the window theme first), Cancel puts both
-/// back and the reset takes both to their defaults.
+/// The page owns no Studio setting: the theme is the one of the shell, which TombIDE's shell and the Studio share. Its changes, Apply, Cancel and reset are the picker's.
 /// </remarks>
 internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 {
 	private readonly AppThemeService _appThemes;
-	private readonly ISettings _settings;
 	private readonly ILocalizationService _localization;
 	private readonly EditorPreviewFactory _previews;
 	private readonly Func<ScriptEditorSettings> _editorSettings;
 
 	private ThemePageViewModel? _model;
-	private ThemePickerViewModel? _picker;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ThemeOptionsPage"/> class.
 	/// </summary>
-	/// <param name="appThemes">The themes of the application: the catalog and the window theme.</param>
-	/// <param name="settings">The settings.</param>
+	/// <param name="appThemes">The themes of the application: the catalog and the theme of the shell.</param>
 	/// <param name="localization">The texts.</param>
 	/// <param name="previews">Makes the preview editors.</param>
 	/// <param name="editorSettings">Gives the settings of the editor as the window holds them, so the preview shows the font that is being chosen.</param>
-	public ThemeOptionsPage(AppThemeService appThemes, ISettings settings, ILocalizationService localization, EditorPreviewFactory previews, Func<ScriptEditorSettings> editorSettings)
+	public ThemeOptionsPage(AppThemeService appThemes, ILocalizationService localization, EditorPreviewFactory previews, Func<ScriptEditorSettings> editorSettings)
 	{
 		_appThemes = appThemes;
-		_settings = settings;
 		_localization = localization;
 		_previews = previews;
 		_editorSettings = editorSettings;
@@ -58,13 +53,13 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 	public string Title => _localization["~TombIDE.Settings.Page.Theme"];
 
 	/// <inheritdoc/>
-	public IReadOnlyList<string> Keywords => [_localization["~TombIDE.Settings.Theme.Keywords"], StudioSettings.EditorTheme.Id];
+	public IReadOnlyList<string> Keywords => [_localization["~TombIDE.Settings.Theme.Keywords"]];
 
 	/// <inheritdoc/>
 	public int Order => 15;
 
 	/// <inheritdoc/>
-	public IReadOnlyCollection<string> OwnedSettingIds => [StudioSettings.EditorTheme.Id];
+	public IReadOnlyCollection<string> OwnedSettingIds => [];
 
 	/// <inheritdoc/>
 	public bool HasChanges => _model?.HasChanges == true;
@@ -81,7 +76,7 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 		ScriptEditorSettings settings = _editorSettings();
 		var views = new List<(string Title, ScriptEditorView View)>();
 
-		foreach (TombLib.Scripting.Languages.IScriptLanguage language in _previews.Languages)
+		foreach (IScriptLanguage language in _previews.Languages)
 			views.Add((language.DisplayName, _previews.Create(language, settings, model.PreviewTheme)));
 
 		return new ThemeOptionsView(model, views);
@@ -97,67 +92,36 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 		if (_model is not { HasChanges: true } model)
 			return null;
 
-		// The window theme first: it is applied already (the picker previews it), and the store may refuse.
-		if (await CommitWindowThemeAsync(model, cancellationToken).ConfigureAwait(true) is { } windowReason)
-			return windowReason;
-
-		if (!model.HasCodeColourChanges)
-			return null;
-
-		SettingsWriteResult result = model.SelectedId.Length == 0
-			? await _settings.ResetAsync(StudioSettings.EditorTheme, SettingScopes.User, cancellationToken).ConfigureAwait(true)
-			: await _settings.SetAsync(StudioSettings.EditorTheme, model.SelectedId, SettingScopes.User, cancellationToken).ConfigureAwait(true);
-
-		if (!result.Succeeded)
-			return result.Reason ?? result.Outcome.ToString();
-
-		model.Rebase(model.SelectedId);
-
-		return null;
+		return await CommitAsync(model, cancellationToken).ConfigureAwait(true);
 	}
 
 	/// <inheritdoc/>
 	public async Task<string?> ResetToDefaultsAsync(CancellationToken cancellationToken)
 	{
-		SettingsWriteResult result = await _settings.ResetAsync(StudioSettings.EditorTheme, SettingScopes.User, cancellationToken).ConfigureAwait(true);
-
-		if (!result.Succeeded)
-			return result.Reason ?? result.Outcome.ToString();
-
 		ThemePageViewModel model = Model;
 
-		model.WindowTheme.SelectDefault();
+		model.Picker.SelectDefault();
 
-		if (await CommitWindowThemeAsync(model, cancellationToken).ConfigureAwait(true) is { } windowReason)
-			return windowReason;
-
-		Cancel();
-
-		return null;
+		return await CommitAsync(model, cancellationToken).ConfigureAwait(true);
 	}
 
 	/// <inheritdoc/>
 	public void Cancel()
-	{
-		_picker?.Revert();
-		_model?.Rebase(_settings.Get(StudioSettings.EditorTheme));
-	}
+		=> _model?.Picker.Revert();
 
 	/// <inheritdoc/>
 	public void Dispose()
 	{
-		_appThemes.CatalogChanged -= HandleThemesChanged;
-
 		_model?.Dispose();
-		_picker?.Dispose();
+		_model?.Picker.Dispose();
 	}
 
-	// The store of the window theme refuses with an exception (a file that cannot be written); the page says why and keeps the choice on screen.
-	private static async Task<string?> CommitWindowThemeAsync(ThemePageViewModel model, CancellationToken cancellationToken)
+	// The store of the theme refuses with an exception (a file that cannot be written); the page says why and keeps the choice on screen.
+	private static async Task<string?> CommitAsync(ThemePageViewModel model, CancellationToken cancellationToken)
 	{
 		try
 		{
-			await model.WindowTheme.CommitAsync(cancellationToken).ConfigureAwait(true);
+			await model.Picker.CommitAsync(cancellationToken).ConfigureAwait(true);
 
 			return null;
 		}
@@ -167,19 +131,7 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 		}
 	}
 
-	// A theme file that is dropped in the folder, or removed, while the window is open shows in the list at once (the service raises this on the UI thread).
-	private void HandleThemesChanged(object? sender, EventArgs e)
-		=> _model?.Reload();
-
+	// The picker keys the localization it is given to its own texts, so it gets an instance of its own.
 	private ThemePageViewModel CreateModel()
-	{
-		// The picker keys the localization it is given to its own texts, so it gets an instance of its own.
-		_picker = new ThemePickerViewModel(_appThemes, new LocalizationService());
-
-		var model = new ThemePageViewModel(_appThemes, _picker, _settings.Get(StudioSettings.EditorTheme), _localization);
-
-		_appThemes.CatalogChanged += HandleThemesChanged;
-
-		return model;
-	}
+		=> new(_appThemes, new ThemePickerViewModel(_appThemes, new LocalizationService()), _localization);
 }

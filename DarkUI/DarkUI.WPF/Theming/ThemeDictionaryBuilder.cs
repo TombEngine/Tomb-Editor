@@ -32,26 +32,18 @@ public static class ThemeDictionaryBuilder
     /// <summary>The key of the <see cref="FontFamily"/> that the root styles set as <c>FontFamily</c>: Tahoma on Classic, the system message font on the other themes.</summary>
     public const string TextFontFamilyKey = "Text_FontFamily";
 
-    /// <summary>
-    /// Builds the palette of a theme from the embedded token table. On Dark the DarkUI brightness option is applied, as the code-behind of
-    /// <c>DarkColors.xaml</c> applied it.
-    /// </summary>
+    /// <summary>Builds the palette of a theme from the embedded token table.</summary>
     public static ResourceDictionary Build(Theme theme)
-        => Build(theme, TokenTable.Instance, theme == Theme.Dark && DarkBrightness.IsActive);
+        => Build(theme, TokenTable.Instance);
 
     /// <summary>Builds the palette of a theme from a token table.</summary>
     /// <param name="theme">The theme.</param>
     /// <param name="table">The tokens, aliases and compat entries.</param>
-    /// <param name="applyBrightness">Whether the DarkUI brightness option moves the Dark colours; ignored on the other themes.</param>
-    public static ResourceDictionary Build(Theme theme, TokenTable table, bool applyBrightness)
+    public static ResourceDictionary Build(Theme theme, TokenTable table)
     {
         var values = new Dictionary<string, Color>(ThemeDefinition.FromBuiltIn(theme, table).Colors, StringComparer.Ordinal);
-        bool brightness = applyBrightness && theme == Theme.Dark;
 
-        if (brightness)
-            DarkBrightness.Apply(values, table);
-
-        return BuildDictionary(theme, values, table, brightness, ThemeDefinition.GetBuiltInTextRendering(theme));
+        return BuildDictionary(theme, values, table, ThemeDefinition.GetBuiltInTextRendering(theme));
     }
 
     /// <summary>Builds the palette of a theme definition from the embedded token table.</summary>
@@ -77,10 +69,10 @@ public static class ThemeDictionaryBuilder
         foreach (var token in table.LegacyTokens)
             values[token.Name] = definition.Colors.TryGetValue(token.Name, out var color) ? color : token.Values[definition.BaseTheme];
 
-        return BuildDictionary(definition.BaseTheme, values, table, false, definition.TextRendering);
+        return BuildDictionary(definition.BaseTheme, values, table, definition.TextRendering);
     }
 
-    private static ResourceDictionary BuildDictionary(Theme theme, Dictionary<string, Color> values, TokenTable table, bool brightness, ThemeTextRendering textRendering)
+    private static ResourceDictionary BuildDictionary(Theme theme, Dictionary<string, Color> values, TokenTable table, ThemeTextRendering textRendering)
     {
         var dictionary = new ResourceDictionary();
         var brushes = new Dictionary<string, SolidColorBrush>(StringComparer.Ordinal);
@@ -129,9 +121,6 @@ public static class ThemeDictionaryBuilder
         Define(dictionary, TextRenderingModeKey, textRendering.ToRenderingMode());
         Define(dictionary, TextFormattingModeKey, textRendering.ToFormattingMode());
         Define(dictionary, TextFontFamilyKey, theme == Theme.WinRoomEdit ? new FontFamily(ClassicFontFamilyName) : SystemFonts.MessageFontFamily);
-
-        if (brightness)
-            Define(dictionary, "Opacity_Icon", DarkBrightness.IconOpacity, true);
 
         return dictionary;
     }

@@ -10,7 +10,7 @@ namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
 /// The view model of the theme picker (slice P1, R9 plan sections 5 and 8.4): the lines and their groups, the line of a stored theme that is missing,
-/// the preview after the delay, the commit, the revert, the problems that are listed, and the brightness flag. The tests run on the one UI thread of the
+/// the preview after the delay, the commit, the revert, and the problems that are listed. The tests run on the one UI thread of the
 /// test project, and a theme service of their own owns the contributor slot while a test runs.
 /// </summary>
 [TestClass]
@@ -61,7 +61,6 @@ public class ThemePickerViewModelTests
             Assert.AreEqual("darkui.light", picker.SelectedItem?.Id);
             Assert.IsFalse(picker.HasChanges);
             Assert.IsFalse(picker.HasIssues);
-            Assert.IsFalse(picker.IsBrightnessApplicable);
             Assert.AreEqual(0, harness.Saved.Count);
         });
     }
@@ -76,7 +75,6 @@ public class ThemePickerViewModelTests
 
             Assert.AreEqual(BuiltInThemes.Dark.Id, picker.SelectedItem?.Id);
             Assert.IsFalse(picker.HasChanges);
-            Assert.IsTrue(picker.IsBrightnessApplicable);
         });
     }
 
@@ -344,34 +342,6 @@ public class ThemePickerViewModelTests
             picker.SelectedItem = picker.Items.Single(static item => item.Id == "darkui.dark");
 
             Assert.AreEqual(before, picker.Issues.Count);
-        });
-    }
-
-    [TestMethod]
-    public void TheBrightnessFlag_IsOnForTheBuiltInDarkThemeOnly()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var harness = new Harness(seed: folder => folder.Write("mine.json", Mine));
-            using var picker = harness.CreatePicker();
-            var changed = new List<string?>();
-
-            picker.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-
-            Assert.IsTrue(picker.IsBrightnessApplicable);
-
-            foreach (string id in new[] { "darkui.light", "darkui.black", "darkui.dark-original", "user.mine", "sample.night" })
-            {
-                picker.SelectedItem = picker.Items.Single(item => item.Id == id);
-
-                Assert.IsFalse(picker.IsBrightnessApplicable, id);
-            }
-
-            Assert.IsTrue(changed.Contains(nameof(ThemePickerViewModel.IsBrightnessApplicable)));
-
-            picker.SelectedItem = picker.Items.Single(static item => item.Id == "darkui.dark");
-
-            Assert.IsTrue(picker.IsBrightnessApplicable);
         });
     }
 

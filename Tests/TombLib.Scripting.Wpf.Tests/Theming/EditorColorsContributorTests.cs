@@ -129,7 +129,7 @@ public class EditorColorsContributorTests
 		using AppThemeService themes = CreateThemes();
 
 		ThemeCatalogEntry light = themes.Catalog.Find(BuiltInThemes.Light.Id)!;
-		var contributor = new EditorColorsContributor(themes, static () => null);
+		var contributor = new EditorColorsContributor();
 		var resources = new ResourceDictionary();
 
 		contributor.Contribute(CreateContribution(themes, light, resources));
@@ -143,30 +143,29 @@ public class EditorColorsContributorTests
 	}
 
 	[TestMethod]
-	public void TheContributor_TakesTheCodeColoursThatTheUserChose_InsteadOfThoseOfTheWindowTheme()
+	public void ACodeTheme_WithADarkUiBase_GivesTheEditorsItsOwnCodeColours()
 	{
+		// One theme for everything (F43): Monokai brings its code colors and its editor background, and its window is Dark's.
 		using AppThemeService themes = CreateThemes();
 
-		ThemeCatalogEntry window = themes.Catalog.Find(BuiltInThemes.Dark.Id)!;
-		ThemeCatalogEntry chosen = themes.Catalog.Find("tombide.monokai")!;
-		var contributor = new EditorColorsContributor(themes, () => chosen);
+		ThemeCatalogEntry monokai = themes.Catalog.Find("tombide.monokai")!;
+		var contributor = new EditorColorsContributor();
 		var resources = new ResourceDictionary();
 
-		contributor.Contribute(CreateContribution(themes, window, resources));
+		contributor.Contribute(CreateContribution(themes, monokai, resources));
 
-		ArgbColor expected = themes.GetEditorColors(chosen)!["EditorSurfaceBackground"];
+		ArgbColor expected = themes.GetEditorColors(monokai)!["EditorSurfaceBackground"];
 
 		Assert.AreEqual(
 			Color.FromArgb(expected.A, expected.R, expected.G, expected.B),
 			((SolidColorBrush)resources[Nickelony.CodeKit.Editor.Wpf.EditorResourceKeys.EditorSurfaceBackground]).Color);
-		Assert.AreSame(themes.GetCodeTheme(chosen), contributor.CodeTheme);
-		Assert.AreNotSame(themes.GetCodeTheme(window), contributor.CodeTheme);
+		Assert.AreSame(themes.GetCodeTheme(monokai), contributor.CodeTheme);
 	}
 
 	[TestMethod]
 	public void TheContributor_SitsAfterTheBridges_SoItsColoursWin()
 	{
-		var contributor = new EditorColorsContributor(CreateThemes(), static () => null);
+		var contributor = new EditorColorsContributor();
 
 		Assert.AreEqual(300, contributor.Order);
 		Assert.IsTrue(contributor.Order > 200, "The bridge of the Workbench is 200 and the bridge of the dialogs is 100.");

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.Toolkit.ColorSpaces;
 using System.Collections.Specialized;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using TombIDE.ScriptingStudio.Documents;
@@ -14,8 +15,8 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The editor colours as part of the window theme (R9 slice I3a): the code colours of the window theme when <c>editor.theme</c> is empty and the chosen theme's otherwise,
-/// written in the one swap of the theme and never to the resources of the application.
+/// The editor colors as part of the theme (R9 slice I3a; F43): the code colors of the one theme of the application, written in the one swap of the theme and never to the
+/// resources of the application. An <c>editor.theme</c> that an older preview stored is never read, and the settings file keeps it.
 /// </summary>
 [TestClass]
 public class EditorThemeServiceTests
@@ -73,41 +74,32 @@ public class EditorThemeServiceTests
 	});
 
 	[TestMethod]
-	public void TheChosenCodeColours_OutrankThoseOfTheWindowTheme_AndAMissingChoiceFallsBackToThem() => WpfTestHost.RunAsync(async () =>
+	public void AnEditorThemeOfAnOlderPreview_IsNeverRead_AndAWriteOfAnotherSettingKeepsItInTheFile() => WpfTestHost.RunAsync(async () =>
 	{
 		AppThemeService themes = WpfTestHost.Themes;
 
-		await using StudioHarness studio = await StudioHarness.StartAsync();
+		themes.ApplyStored();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
+		{
+			_ = Directory.CreateDirectory(studio.UserFolder);
+			File.WriteAllText(Path.Combine(studio.UserFolder, "settings.json"), """{ "editor.theme": "tombide.monokai" }""");
+		});
 
 		var editors = studio.Services.GetRequiredService<EditorThemeService>();
 
-		try
-		{
-			themes.Preview(BuiltInThemes.Light.Id);
+		// The theme of the window wins: its code colors are on, not Monokai's.
+		Assert.AreNotEqual("tombide.monokai", themes.Current.Id);
+		Assert.AreSame(themes.GetCodeTheme(themes.Current), editors.CodeTheme);
+		Assert.AreEqual(SurfaceOf(themes, themes.Current.Id), AppliedSurface());
+		Assert.AreNotEqual(SurfaceOf(themes, "tombide.monokai"), AppliedSurface());
 
-			await studio.ChooseCodeColoursAsync("tombide.monokai");
+		_ = await studio.Services.GetRequiredService<ISettings>().SetValueAsync(EditorSettings.FontSize, 22.0);
 
-			Assert.AreEqual(SurfaceOf(themes, "tombide.monokai"), AppliedSurface(), "Monokai code colours on a light window.");
-			Assert.AreNotEqual(SurfaceOf(themes, BuiltInThemes.Light.Id), AppliedSurface());
+		string text = File.ReadAllText(Path.Combine(studio.UserFolder, "settings.json"));
 
-			// The window theme changes and the choice stays.
-			themes.Preview(BuiltInThemes.Dark.Id);
-
-			Assert.AreEqual(SurfaceOf(themes, "tombide.monokai"), AppliedSurface());
-			Assert.AreSame(themes.GetCodeTheme(themes.Catalog.Find("tombide.monokai")!), editors.CodeTheme);
-
-			// A choice that no theme has any more is not an error: the editors take the colours of the window theme.
-			_ = await studio.Services.GetRequiredService<ISettings>().SetAsync(StudioSettings.EditorTheme, "user.gone");
-
-			Assert.AreEqual(SurfaceOf(themes, BuiltInThemes.Dark.Id), AppliedSurface());
-			Assert.AreSame(themes.GetCodeTheme(themes.Catalog.Find(BuiltInThemes.Dark.Id)!), editors.CodeTheme);
-
-			await studio.ChooseCodeColoursAsync(string.Empty);
-		}
-		finally
-		{
-			themes.ApplyStored();
-		}
+		StringAssert.Contains(text, "editor.theme", "The store keeps a value that nothing declares.");
+		StringAssert.Contains(text, "tombide.monokai");
 	});
 
 	[TestMethod]

@@ -152,6 +152,47 @@ public class TombLibWpfViewTests
     }
 
     [TestMethod]
+    public void TheThemePickerListLayout_ShowsTheGroupsInAList_AndPreviewsTheSelectionAfterTheDelay()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var themes = ThemingTestHost.Create(storedId: "user.gone");
+            using var picker = new ThemePickerViewModel(themes, new LocalizationService()) { PreviewDelay = TimeSpan.FromMilliseconds(30) };
+
+            var view = new ThemePickerView { DataContext = picker, Layout = ThemePickerLayout.List };
+            var window = Host(view);
+
+            try
+            {
+                ListBox list = Descendants<ListBox>(view).Single(box => box.Name == "ThemesList");
+
+                Assert.AreEqual(Visibility.Visible, list.Visibility, "the list is shown");
+                Assert.AreEqual(Visibility.Collapsed, Descendants<ComboBox>(view).Single().Visibility, "the combo box is not");
+                Assert.AreEqual("Theme", AutomationProperties.GetName(list));
+                Assert.IsTrue(list.Items.Groups?.Count >= 2, "the DarkUI group and the group of the missing line");
+                Assert.IsTrue(picker.Items.Any(item => item.IsMissing && list.Items.Contains(item)), "the missing line is in the list");
+                Assert.AreEqual(Visibility.Visible, Descendants<InfoBar>(view).Single().Visibility, "the missing theme is a problem to show");
+
+                foreach (BuiltInTheme theme in BuiltInThemes.All)
+                {
+                    list.SelectedItem = picker.Items.Single(item => item.Id == theme.Id);
+
+                    Assert.AreEqual(theme.Id, picker.SelectedItem?.Id, theme.Name + ": the list selects through the view model");
+
+                    PumpUntil(() => ThemeManager.Current.Name == theme.Name);
+
+                    Assert.AreEqual(theme.Name, ThemeManager.Current.Name, theme.Name + ": previewed after the delay");
+                }
+            }
+            finally
+            {
+                window.Close();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
     public void TheEmptyPropertyGrid_ShowsItsMessageInTheMutedTextColour_AndFollowsTheTheme()
     {
         StaUiThread.Run(() =>
@@ -363,6 +404,21 @@ public class TombLibWpfViewTests
 
         Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
         Dispatcher.PushFrame(frame);
+    }
+
+    // Runs the dispatcher until the condition holds (the preview timer of the theme picker ticks on it), for at most two seconds.
+    private static void PumpUntil(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(2.0);
+
+        while (!condition() && DateTime.UtcNow < deadline)
+        {
+            var frame = new DispatcherFrame();
+
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+            Dispatcher.PushFrame(frame);
+            Thread.Sleep(5);
+        }
     }
 
     private static Color TokenColor(string key)

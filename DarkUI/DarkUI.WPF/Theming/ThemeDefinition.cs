@@ -52,7 +52,7 @@ public sealed record ThemeDefinition(
 
     /// <summary>
     /// <see langword="true"/> when every colour of the theme is a value of the built-in token table (the definition came from <see cref="FromBuiltIn(Theme)"/>), so
-    /// <see cref="BaseTheme"/> applied from the table gives the same theme and the Dark brightness option can act on it. A resolved theme file is not built in, even
+    /// <see cref="BaseTheme"/> applied from the table gives the same theme. A resolved theme file is not built in, even
     /// when it resolves to the same colours.
     /// </summary>
     public bool IsBuiltIn

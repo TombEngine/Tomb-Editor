@@ -115,10 +115,6 @@
       "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colours on purpose."
     },
     {
-      "file": "TombEditor/Configuration.cs",
-      "reason": "The stored default of the legacy form highlight colour (a System.Drawing value written to the configuration), data and not a WPF read."
-    },
-    {
       "file": "TombEditor/Features/Dialogs/BumpMaps/BumpMapsTextureMapView.cs",
       "reason": "Texture map: the tile cover, the tile border and the bump level colours are drawn over texture pixels, so no theme decides them."
     },

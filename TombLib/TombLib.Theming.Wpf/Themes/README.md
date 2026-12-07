@@ -9,18 +9,29 @@ Code. The same theme colours the windows and the script editors.
 | Tool | Where the picker is |
 | --- | --- |
 | Tomb Editor | Tools > Editor options, tab "User interface", group "Theme" |
-| Wad Tool | Tools > Options, tab "General", group "User interface", "Color theme" |
-| Sound Tool | Tools > Options, "Color theme" |
-| TombIDE | Scripting Studio: Options > Text Editor Settings, page "Colour theme" ("Window theme") |
+| Wad Tool | Tools > Options, tab "General", group "User interface", "Theme" |
+| Sound Tool | Tools > Options, "Theme" |
+| TombIDE | Scripting Studio: Options, page "Theme" (a list, with the code of each language shown in the selected theme beside it) |
 
 - Selecting a theme in the list shows it at once, in every window of the tool. **Cancel** (or closing the window) puts the stored theme back; **Apply**
-  or **OK** stores the choice, and the tool starts on it the next time. A tool keeps its own choice: Tomb Editor can be on Light while Sound Tool is on Dark.
+  or **OK** stores the choice, and the tool starts on it the next time. With **Use this theme in all apps** checked, the other tools follow (see below); unchecked, a tool keeps its own choice.
 - The list has the DarkUI themes (Dark, Light, Black, Classic, Dark (Original)), the bundled themes (TombIDE, VS Code, One Dark Pro, Tokyo Night,
   Ayu) and, under "Your themes", the files that you dropped in your themes folder.
 - **Open themes folder** opens the folder in Explorer. **Reload** reads it again (the tools watch the folder too, so a file that you drop there
   or edit shows up by itself, except on some network drives).
-- In TombIDE the Colour theme page also has the **Code colours** list: it gives the script editors the colours of another theme, whatever the window
-  theme is. "Same as the window theme" is the default.
+- One theme colors everything: the panels, the controls, the script editors and the code. There is no separate setting for the code colors.
+
+## One theme for all the tools
+
+**Use this theme in all apps**, under each picker, gives Tomb Editor, Wad Tool, Sound Tool and TombIDE one theme. Apply a theme with the box checked
+and every tool that has the box checked shows it, the ones that are running too (within a second). Uncheck it in a tool to give that tool a theme of
+its own; the others keep the shared theme. The colors of the 3D and 2D views of Tomb Editor (tab "View colors") stay with Tomb Editor.
+
+The box is checked by default. The first time each tool starts after the update, it checks the box only when its theme is the shared theme (or when it
+is the first tool to start, whose theme becomes the shared one), so an update changes no theme. The shared theme is kept in
+`Configs\SuiteTheme.json` beside the programs (the new TombIDE, `TombIDE.Wpf.exe`, uses the same file unless it is started with its own
+configuration folder). A tool that does not have the shared theme (a theme file that only one tool has in its themes folder) shows the DarkUI theme
+that the theme is based on: its `darkui.base`, or Dark, Light or Black by its kind.
 
 ## Your themes folder
 
@@ -70,13 +81,30 @@ VS Code ignores a top-level `darkui` object, so you can use it for what VS Code 
 `textRendering` is not a colour. It chooses how text is drawn in the windows of the tool: `auto` (the default), `grayscale`, `cleartype`, or `aliased` (plain
 pixelated text, as Windows XP drew it). Only the file itself is read for `darkui`, not an included file.
 
+`base` is not a color either. It names a DarkUI theme (`darkui.dark`, `darkui.light`, `darkui.black`, `darkui.classic` or `darkui.dark-original`) whose
+colors fill everything your file leaves out, instead of VS Code's defaults. A theme that only sets the code colors and the editor background then gets the
+panels, the status bar and the controls of that DarkUI theme:
+
+```json
+{
+  "name": "My Code Colors",
+  "type": "dark",
+  "darkui": { "base": "darkui.dark" },
+  "colors": { "editor.background": "#2c2c2a", "editor.foreground": "#dcdcdc" },
+  "tokenColors": [ { "scope": "comment", "settings": { "foreground": "#75715e" } } ]
+}
+```
+
+Every key and every `darkui` color of your file still wins over the base. The TombIDE themes of the list (VS15, Monokai, Obsidian, NG Center, SharpLua
+Classic, Tomorrow and Tomorrow Night) are made this way. A `base` that is not one of the five ids is an issue, and the file then takes VS Code's defaults.
+
 ## Issues
 
 When a file cannot be used completely, the picker shows a box under the list: "Some themes could not be used." with one line for each problem, as
 `file name (line:column): what is wrong`. A problem never stops the tool or the other themes.
 
 - A file that is not valid JSON, or a `.vsix` that cannot be opened, is **not listed**: fix the file and the list updates by itself.
-- A wrong `type`, a name in `darkui` that is not a DarkUI token, a value that is not a colour, or a bad `textRendering` is an issue of a theme that **is
+- A wrong `type`, a name in `darkui` that is not a DarkUI token, a value that is not a colour, a bad `textRendering` or an unknown `base` is an issue of a theme that **is
   listed**: the theme works, and the setting that is wrong is ignored (a bad `textRendering` draws as `auto`).
 - Two files with the same id: the first one wins and the other is reported.
 - The line `<id> (missing)` means that the theme you chose is not in the folder (you deleted or renamed the file, or the folder is on a drive that is
@@ -87,16 +115,16 @@ Editing the theme that is applied recolours the tool as soon as you save the fil
 
 ## Brightness
 
-The "UI brightness" setting of Tomb Editor, Wad Tool and Sound Tool changes the built-in **Dark** theme only (it is a ramp of Dark's greys). It is
-greyed out on every other theme, because a user theme sets its own colours.
+The "UI brightness" setting of the Dark theme is gone. A tool that had Dark with a brightness of 75 percent or less starts on **Black** once
+after the update; a brighter setting stays on Dark. The old value is then ignored.
 
 ## What does not follow the theme
 
 The windows that are drawn with WPF follow the theme: the Scripting Studio, the options windows and most dialogs of the tools. The windows that
 are still Windows Forms do not: the frame of the WinForms TombIDE (its start window and shell), the Windows Forms dialogs of the tools that are
 built with the TombLib.Forms controls, and the Windows Forms panels inside the Tomb Editor window. They keep the DarkUI colours of Windows Forms,
-which come from the brightness setting and are always dark. That is on purpose: the Windows Forms colours are derived from one base colour and
-their images are drawn for a dark background, so a light theme would not look right there. The Colour theme page of the WinForms TombIDE says
+which are always dark. That is on purpose: the Windows Forms colours are derived from one base colour and
+their images are drawn for a dark background, so a light theme would not look right there. The Theme page of the WinForms TombIDE says
 so under its picker. The windows that are being moved to WPF join the theme as they move.
 
 ## For maintainers

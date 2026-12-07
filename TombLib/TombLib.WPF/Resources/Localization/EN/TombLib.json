@@ -175,13 +175,15 @@
         "ColumnEdge3": "Edge 3"
     },
     "ThemePicker": {
-        "Theme": "Color theme",
+        "Theme": "Theme",
         "OpenFolder": "Open themes folder",
         "Reload": "Reload",
+        "UseInAllApps": "Use this theme in all apps",
+        "UseInAllAppsHint": "Tomb Editor, Wad Tool, Sound Tool and TombIDE show the same theme, and follow a change at once; resetting this page to its defaults while the box is checked gives all of them Dark. The colors of the 3D and 2D views stay with each app.",
         "IssuesTitle": "Some themes could not be used.",
         "Group_User": "Your themes",
         "MissingLabel": "{0} (missing)",
-        "MissingTheme": "The theme \"{0}\" was not found in the themes folder. Dark is shown until it returns.",
+        "MissingTheme": "The theme \"{0}\" was not found in the themes folder. {1} is shown until it returns.",
         "Vanished": "The theme \"{0}\" is no longer in the themes folder.",
         "ScopeNote": "The window frame of this application keeps its dark colors; the rest follows the theme.",
         "BuiltIn_darkui_dark": "Dark",

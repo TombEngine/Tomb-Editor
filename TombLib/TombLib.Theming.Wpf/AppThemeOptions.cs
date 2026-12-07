@@ -41,4 +41,10 @@ public sealed record AppThemeOptions(IThemeSelectionStore Store, string UserFold
     /// WinForms shell of TombIDE, whose frame stays dark; the picker shows a note then.
     /// </summary>
     public bool ShellFollowsTheme { get; init; } = true;
+
+    /// <summary>
+    /// Gets the suite theme that the application can share with the other tools, or <see langword="null"/> for an application that keeps its theme to
+    /// itself (the default, and what the tests use).
+    /// </summary>
+    public SuiteThemeOptions? Suite { get; init; }
 }

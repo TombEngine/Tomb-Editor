@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using DarkUI.WPF;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -33,7 +32,6 @@ namespace TombEditor.Features.Dialogs.Options
     public partial class OptionsWindowViewModel : DialogViewModel, IDisposable
     {
         private const string ColorSchemeProperty = "UI_ColorScheme";
-        private const string BrightnessProperty = "UI_FormColor_Brightness";
 
         private bool _isApplyingPreset;
 
@@ -65,10 +63,6 @@ namespace TombEditor.Features.Dialogs.Options
             ReadConfigIntoItems(_config);
             SelectedTab = Tabs.FirstOrDefault();
 
-            // The brightness changes the built-in Dark theme only, so its row follows the theme that the picker shows.
-            ThemePicker.PropertyChanged += OnThemePickerPropertyChanged;
-            UpdateBrightnessAvailability();
-
             _editor.EditorEventRaised += OnEditorEventRaised;
         }
 
@@ -76,22 +70,9 @@ namespace TombEditor.Features.Dialogs.Options
         public void Dispose()
         {
             _editor.EditorEventRaised -= OnEditorEventRaised;
-            ThemePicker.PropertyChanged -= OnThemePickerPropertyChanged;
 
             ThemePicker.Revert();
             ThemePicker.Dispose();
-        }
-
-        private void OnThemePickerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(ThemePickerViewModel.IsBrightnessApplicable))
-                UpdateBrightnessAvailability();
-        }
-
-        private void UpdateBrightnessAvailability()
-        {
-            foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.ConfigName == BrightnessProperty))
-                item.IsEnabled = ThemePicker.IsBrightnessApplicable;
         }
 
         // Keeps the displayed values in sync when the configuration changes from outside (Apply, other windows).
@@ -127,7 +108,6 @@ namespace TombEditor.Features.Dialogs.Options
             await ThemePicker.CommitAsync();
 
             WriteConfigFromItems();
-            ThemeManager.DarkBrightness = _editor.Configuration.UI_FormColor_Brightness / 100.0;
             _editor.ConfigurationChange();
         }
 
@@ -391,11 +371,12 @@ namespace TombEditor.Features.Dialogs.Options
                     Bool("Opt_UI_AutoFillTriggerTypesForSwitchAndKey", "UI_AutoFillTriggerTypesForSwitchAndKey"),
                     Bool("Opt_UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture", "UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture"),
                     Bool("Opt_UI_GenerateRoomDescriptions", "UI_GenerateRoomDescriptions"),
-                    Bool("Opt_Palette_PickColorFromSelectedObject", "Palette_PickColorFromSelectedObject")),
+                    Bool("Opt_Palette_PickColorFromSelectedObject", "Palette_PickColorFromSelectedObject"))));
+
+            // View colors: the color scheme of the 3D view, the 2D map and the sector grid, which no theme changes. A tab of its own, so its page defaults leave the theme alone.
+            Tabs.Add(Tab(Loc("Tab_ViewColors"),
                 Group(Loc("Group_ColorScheme"),
-                    Num("Opt_UI_FormColor_Brightness", "UI_FormColor_Brightness", 50, 100, 1, 0, "%"),
                     Preset("Opt_ColorSchemePreset", presetNames),
-                    Color("Opt_UI_FormColor_ButtonHighlight", "UI_FormColor_ButtonHighlight"),
                     Color("Opt_ColorSelection", "ColorSelection"),
                     Color("Opt_Color3DBackground", "Color3DBackground"),
                     Color("Opt_Color2DBackground", "Color2DBackground"),

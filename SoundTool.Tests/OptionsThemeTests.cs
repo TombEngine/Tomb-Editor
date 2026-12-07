@@ -13,6 +13,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.Theming.Wpf;
@@ -22,8 +23,9 @@ using TombLib.WPF.Theming;
 namespace SoundTool.Tests;
 
 /// <summary>
-/// The color theme of the Options window (R9 plan, slice S1 and section 8.4): the setting in the configuration, the picker that previews, Apply and OK
-/// that store the choice, Cancel and closing that show the stored theme again, and the brightness row that only the Dark theme uses.
+/// The theme of the Options window (R9 plan, slice S1 and section 8.4; F43): the setting in the configuration, the picker that previews, Apply and OK
+/// that store the choice, and Cancel and closing that show the stored theme again. The brightness row is gone; a stored brightness of 75 percent or less on
+/// Dark becomes Black once.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -162,37 +164,7 @@ public class OptionsThemeTests
     }
 
     [TestMethod]
-    public void TheBrightnessRowIsEnabledOnlyWhileTheDarkThemeIsSelected()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var harness = new Harness();
-            var options = harness.CreateOptions();
-            var view = new OptionsWindow { DataContext = options };
-            var brightness = FindBrightness(view);
-
-            view.Measure(new Size(524.0, 400.0));
-            view.Arrange(new Rect(0.0, 0.0, 524.0, 400.0));
-            Flush();
-
-            Assert.IsTrue(brightness.IsEnabled, "Dark is selected.");
-
-            options.ThemePicker.SelectedItem = options.ThemePicker.Items.Single(item => item.Id == "darkui.light");
-            Flush();
-
-            Assert.IsFalse(brightness.IsEnabled);
-
-            options.ThemePicker.SelectedItem = options.ThemePicker.Items.Single(item => item.Id == "darkui.dark");
-            Flush();
-
-            Assert.IsTrue(brightness.IsEnabled);
-
-            options.OnClosed();
-        });
-    }
-
-    [TestMethod]
-    public void TheViewShowsThePickerBelowTheBrightnessRow()
+    public void TheViewShowsThePickerFirst_ThenAllowMultipleInstances_AndNoBrightness()
     {
         StaUiThread.Run(() =>
         {
@@ -205,34 +177,54 @@ public class OptionsThemeTests
             Flush();
 
             var picker = FindDescendants<ThemePickerView>(view).Single();
-            var brightness = FindBrightness(view);
+            var multipleInstances = FindDescendants<CheckBox>(view).Except(FindDescendants<CheckBox>(picker)).Single();
 
             Assert.AreSame(options.ThemePicker, picker.DataContext);
-            Assert.IsTrue(picker.TranslatePoint(default, view).Y > brightness.TranslatePoint(default, view).Y);
+            Assert.IsTrue(multipleInstances.TranslatePoint(default, view).Y > picker.TranslatePoint(default, view).Y, "the picker comes first");
+            Assert.AreEqual(0, FindDescendants<NumericUpDown>(view).Count(), "no brightness box");
 
             options.OnClosed();
         });
     }
 
     [TestMethod]
-    public void SetPageToDefaultSelectsDarkAndTheDefaultBrightness()
+    public void SetPageToDefaultSelectsDark()
     {
         StaUiThread.Run(() =>
         {
             using var harness = new Harness("darkui.light");
             var options = harness.CreateOptions();
 
-            options.Brightness = 60.0f;
+            options.AllowMultipleInstances = true;
             options.ResetPageCommand.Execute(null);
 
             Assert.AreEqual("darkui.dark", options.ThemePicker.SelectedItem?.Id);
-            Assert.AreEqual(100.0f, options.Brightness);
+            Assert.IsFalse(options.AllowMultipleInstances);
             Assert.AreEqual(0, harness.Saves, "Resetting previews; Apply stores.");
 
             options.OnClosed();
 
             Assert.AreEqual("Light", ThemeManager.Current.Name);
         });
+    }
+
+    [TestMethod]
+    [DataRow(null, "60", "darkui.black")]
+    [DataRow(null, "90", null)]
+    [DataRow("darkui.dark", "75", "darkui.black")]
+    [DataRow("darkui.classic", "50", "darkui.classic")]
+    public void TheLegacyBrightness_DimmedDarkStartsBlack_AndApplyWritesNoBrightness(string? storedId, string brightness, string? expectedId)
+    {
+        var theme = storedId is null ? string.Empty : $"<UI_ColorTheme>{storedId}</UI_ColorTheme>";
+        string xml = $"<?xml version=\"1.0\" encoding=\"utf-8\"?><Configuration>{theme}<UI_FormColor_Brightness>{brightness}</UI_FormColor_Brightness></Configuration>";
+
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        var configuration = new Configuration().Load<Configuration>(stream);
+
+        configuration.MigrateLegacyBrightness();
+
+        Assert.AreEqual(expectedId, configuration.UI_ColorTheme);
+        StringAssert.DoesNotMatch(Save(configuration), new Regex("UI_FormColor_Brightness"));
     }
 
     private static string Save(Configuration configuration)
@@ -243,9 +235,6 @@ public class OptionsThemeTests
 
         return Encoding.UTF8.GetString(stream.ToArray());
     }
-
-    private static NumericUpDown FindBrightness(DependencyObject view)
-        => FindDescendants<NumericUpDown>(view).Single();
 
     private static void Flush()
         => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);

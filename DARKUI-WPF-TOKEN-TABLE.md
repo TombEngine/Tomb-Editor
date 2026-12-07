@@ -20,7 +20,7 @@ reader changes, run `TokenConsumersTests` with `DARKUI_REGENERATE=1` and commit 
 
 - Built-in values are today's resolved values per palette: `Tests/DarkUI.WPF.Tests/Goldens/palette-values.json`
   for Dark, Light and Black, and `ClassicRoomEdit/ClassicColors.xaml` plus the Classic templates for Classic. The
-  Dark values are the defaults, with the brightness option unchanged (see "Brightness option" below).
+  Dark values are the defaults (the brightness option of Dark was removed by F43, see "Brightness option" below).
 - A component token takes the value that its template draws today on each palette, which is not always the value
   of the old key it replaces. Examples: the Classic check mark is Black (its own template), while the modern template
   draws `Color_Border_High`. The Classic button press is `Brush_Background_Low` at 1.0, not Black.
@@ -617,28 +617,14 @@ Notes:
 - **vs2013MenuBrushes** (13): Pulled into Classic only by its merge of AvalonDock.Themes.VS2013 Themes/Menu/DarkBrushs.xaml; DarkUI's menu styles read none of them. `[ResourceKeys.CheckMarkBackgroundBrushKey]`, `[ResourceKeys.CheckMarkBorderBrushKey]`, `[ResourceKeys.CheckMarkForegroundBrushKey]`, `[ResourceKeys.DisabledSubMenuItemBackgroundBrushKey]`, `[ResourceKeys.DisabledSubMenuItemBorderBrushKey]`, `[ResourceKeys.ItemBackgroundHoverKey]`, `[ResourceKeys.ItemBackgroundSelectedKey]`, `[ResourceKeys.ItemTextDisabledKey]`, `[ResourceKeys.MenuItemHighlightedBackgroundKey]`, `[ResourceKeys.MenuSeparatorBorderBrushKey]`, `[ResourceKeys.SubmenuItemBackgroundHighlightedKey]`, `[ResourceKeys.SubmenuItemBackgroundKey]`, `[ResourceKeys.TextBrushKey]`
 - **dockLiterals** (2): Literal Transparent in Theme.xaml (caption grips); not a palette colour. They stay literals in the dock map. `[ResourceKeys.ToolWindowCaptionActiveGrip]`, `[ResourceKeys.ToolWindowCaptionInactiveGrip]`
 
-Non-colour per-theme values, kept as they are: `Opacity_DisabledContent`, per-theme number, unchanged: the content opacity of a disabled control; `Opacity_Icon`, per-theme number, unchanged: the brightness option writes it on Dark; `Flag_MenuHeaderTextFollowsForeground`, per-theme flag, unchanged: true on Classic; `DropShadow_Depth`, per-theme number with no XAML reader left (Metric_DropShadow_Depth); kept until R10.
+Non-colour per-theme values, kept as they are: `Opacity_DisabledContent`, per-theme number, unchanged: the content opacity of a disabled control; `Opacity_Icon`, per-theme number, unchanged; `Flag_MenuHeaderTextFollowsForeground`, per-theme flag, unchanged: true on Classic; `DropShadow_Depth`, per-theme number with no XAML reader left (Metric_DropShadow_Depth); kept until R10.
 
 ## Brightness option (Dark)
 
-`Dictionaries/DarkColors.xaml.cs` overwrites 17 Dark colours when the shared brightness option has changed. R4
-moves this into the resolver, which must then write every token whose Dark value comes from that colour:
-
-| Brightness colour (old keys) | Tokens and Legacy tokens that follow it |
-|---|---|
-| LightText (`Color_Text`) | `Color_Text`, `Color_Button_Text`, `Color_Button_Default_Text`, `Color_Input_Text`, `Color_Tab_Text_Active`, `Color_StatusBar_Text` |
-| GreyBackground (`Color_Background`) | `Color_Surface`, `Color_Popup_Background`, `Color_Tab_Background_Active`, `Color_StatusBar_Background` |
-| HeaderBackground (`Color_Background_Alternative`) | `Color_Surface_Header`, `Color_List_Background_Alternate`, `Color_Tab_Overlay_Hover` |
-| LightBackground (`Color_Background_Control`, `_TextControl`) | `Color_Control_Background`, `Color_Button_Background`, `Color_Input_Background`, `Legacy_Color_Background_Control` |
-| DarkBlueBackground (`Color_Background_Defaulted`) | `Color_Button_Default_Background` |
-| DarkGreySelection (`Color_Background_Disabled`) | `Color_Control_Background_Disabled` |
-| LighterBackground (`Color_Background_High`) | `Color_Surface_Raised`, `Color_ProgressBar_Fill`, `Color_Toolbar_Overlay_Hover` |
-| MediumBackground (`Color_Background_Low`, `_ColumnHeader`, `Color_Border_Low`) | `Color_Surface_Sunken`, `Color_ToolTip_Background`, `Color_Tab_Background_Inactive`, `Color_ScrollBar_Track`, `Color_Window_Frame`, `Color_Toolbar_Overlay_Pressed`, `Color_List_Header_Background`, `Color_Border_Subtle`, `Color_List_GridLine`, `Legacy_Color_Border_Low`, `Color_Dock_Overlay_Compass`, `Color_Dock_Tab_Background_Inactive` (recomposed) |
-| GreySelection (`Color_Border`, `Color_Selection_LostFocus`) | `Color_Border`, `Color_Popup_Border`, `Color_Input_Border`, `Color_Dropdown_Border`, `Color_Button_Border`, `Color_Menu_Separator`, `Color_ScrollBar_Thumb`, `Color_Toolbar_Border_Overlay_Hover`, `Color_Selection_Inactive` |
-| LightestBackground (`Color_Border_High`) | `Color_Border_Strong`, `Color_Glyph`, `Color_ToolTip_Border`, `Color_CheckBox_Border`, `Color_CheckBox_Foreground`, `Color_Tab_Text_Inactive`, `Color_ScrollBar_Thumb_Overlay_Hover`, `Color_ScrollBar_Thumb_Overlay_Pressed` |
-| BlueHighlight (`Color_Highlight`) | `Color_Focus`, `Color_Text_Link` |
-| BlueSelection (`Color_Selection`) | `Color_Selection`, `Color_Button_Border_Checked`, `Color_Dock_Button_Overlay_Checked`, and with their alpha kept: `Color_Overlay_Checked`, `Color_Overlay_CheckedHover`, `Color_Button_Overlay_Checked`, `Color_Button_Overlay_CheckedHover`, `Color_Overlay_Drop` |
-| BlueBackground (`Color_WindowBorder`) | `Color_Surface_Accent` |
+Removed by F43 (owner feedback round 3, decision 34): the Black theme replaces it. `ThemeManager.DarkBrightness`,
+`Config/Colors.cs`, the `brightness` section of `darkui-tokens.json` and the brightness path of `ThemeDictionaryBuilder`
+are gone, and `Dictionaries/DarkColors.xaml.cs` only loads its XAML. A stored brightness of 75 percent or less on Dark
+becomes Black once, when the application reads its configuration (`LegacyThemeMigration` in TombLib.Theming.Wpf).
 
 ## Checks run
 

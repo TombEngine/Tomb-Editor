@@ -3,13 +3,12 @@ using System.Windows.Media;
 using DarkUI.WPF.Tests.Infrastructure;
 using DarkUI.WPF.Theming;
 using DarkUI.WPF.Theming.VsCode;
-using DarkUiColors = DarkUI.WPF.Config.Colors;
 
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// <see cref="ThemeManager.Reapply"/> decides from the current definition (<see cref="ThemeDefinition.IsBuiltIn"/>), not from the overload that ran last
-/// (review 4 nit, R9 slice A1), and <see cref="ThemeManager.DarkBrightness"/> reapplies only the built-in Dark theme.
+/// (review 4 nit, R9 slice A1). The brightness option of Dark is gone (F43): no member of DarkUI.WPF names it any more.
 /// </summary>
 [TestClass]
 public class ThemeManagerReapplyTests
@@ -29,55 +28,42 @@ public class ThemeManagerReapplyTests
     }
 
     [TestMethod]
-    public void ABuiltInDefinition_AppliedAsADefinition_KeepsTheBrightnessOnReapply()
+    public void ABuiltInDefinition_AppliedAsADefinition_IsTheTokenTableTheme_AndStaysItOnReapply()
     {
         DarkUiTestHost.Run(() =>
         {
-            float before = DarkUiColors.Brightness;
-
             try
             {
-                var plain = ThemeDictionaryBuilder.Build(Theme.Dark, TokenTable.Instance, false);
-
-                DarkUiColors.Brightness = 0.7f;
-
-                var brightened = ThemeDictionaryBuilder.Build(Theme.Dark);
-                string key = plain.Keys.OfType<string>().First(name => name.StartsWith("Color_", StringComparison.Ordinal) && plain[name] is Color color && brightened[name] is Color other && color != other);
-                var expected = (Color)brightened[key];
+                var plain = ThemeDictionaryBuilder.Build(Theme.Dark, TokenTable.Instance);
+                string key = plain.Keys.OfType<string>().First(name => name.StartsWith("Color_", StringComparison.Ordinal) && plain[name] is Color);
 
                 ThemeManager.Apply(ThemeDefinition.FromBuiltIn(Theme.Dark));
 
-                Assert.AreEqual(expected, FindColor(key), "Apply(ThemeDefinition) of a built-in definition ignored the brightness.");
+                Assert.AreEqual((Color)plain[key], FindColor(key));
 
-                DarkUiColors.Brightness = 0.6f;
                 ThemeManager.Reapply();
 
-                Assert.AreNotEqual(expected, FindColor(key), "Reapply did not take the new brightness.");
+                Assert.AreEqual((Color)plain[key], FindColor(key));
                 Assert.AreEqual(Theme.Dark, ThemeManager.Current.BaseTheme);
                 Assert.IsTrue(ThemeManager.Current.IsBuiltIn);
             }
             finally
             {
-                DarkUiColors.Brightness = before;
                 ThemeManager.Apply(Theme.Dark);
             }
         });
     }
 
     [TestMethod]
-    public void AUserDefinition_StaysItselfOnReapply_AndIgnoresTheBrightness()
+    public void AUserDefinition_StaysItselfOnReapply()
     {
         DarkUiTestHost.Run(() =>
         {
-            float before = DarkUiColors.Brightness;
-
             try
             {
                 var user = ThemeResolver.Resolve("User", VsCodeThemeKind.Dark, new Dictionary<string, Color>(), new Dictionary<string, Color>());
 
                 ThemeManager.Apply(user);
-
-                DarkUiColors.Brightness = 0.6f;
                 ThemeManager.Reapply();
 
                 Assert.AreSame(user, ThemeManager.Current);
@@ -85,73 +71,20 @@ public class ThemeManagerReapplyTests
             }
             finally
             {
-                DarkUiColors.Brightness = before;
                 ThemeManager.Apply(Theme.Dark);
             }
         });
     }
 
     [TestMethod]
-    public void DarkBrightness_ReappliesOnlyWhenTheCurrentThemeIsTheBuiltInDark()
+    public void NoPublicMemberOfDarkUiWpf_NamesTheBrightnessOption()
     {
-        DarkUiTestHost.Run(() =>
-        {
-            float before = DarkUiColors.Brightness;
-            int changes = 0;
+        var names = typeof(ThemeManager).Assembly.GetExportedTypes()
+            .SelectMany(static type => type.GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly).Select(member => type.FullName + "." + member.Name).Append(type.FullName ?? type.Name))
+            .Where(static name => name.Contains("Brightness", StringComparison.Ordinal))
+            .ToList();
 
-            void OnChanged(ThemeDefinition definition)
-                => changes++;
-
-            try
-            {
-                ThemeManager.ThemeDefinitionChanged += OnChanged;
-                ThemeManager.DarkBrightness = 1.0;
-                ThemeManager.Apply(Theme.Dark);
-                changes = 0;
-
-                ThemeManager.DarkBrightness = 0.8;
-
-                Assert.AreEqual(1, changes, "Built-in Dark reapplies.");
-                Assert.AreEqual(0.8, ThemeManager.DarkBrightness, 0.001);
-
-                ThemeManager.DarkBrightness = ThemeManager.DarkBrightness;
-
-                Assert.AreEqual(1, changes, "An unchanged value does not reapply.");
-
-                ThemeManager.DarkBrightness = 0.1;
-
-                Assert.AreEqual(2, changes);
-                Assert.AreEqual(DarkUiColors.MinBrightness, ThemeManager.DarkBrightness, 0.001, "The value is clamped.");
-
-                foreach (var other in new[] { BuiltInThemes.Light, BuiltInThemes.Black, BuiltInThemes.Classic, BuiltInThemes.DarkOriginal })
-                {
-                    ThemeManager.Apply(other);
-                    changes = 0;
-
-                    ThemeManager.DarkBrightness = 0.9;
-                    ThemeManager.DarkBrightness = 0.7;
-
-                    Assert.AreEqual(0, changes, other.Id);
-                    Assert.AreEqual(other.Name, ThemeManager.Current.Name, other.Id);
-                }
-
-                ThemeManager.Apply(ThemeResolver.Resolve("User", VsCodeThemeKind.Dark, new Dictionary<string, Color>(), new Dictionary<string, Color>()));
-                changes = 0;
-                ThemeManager.DarkBrightness = 0.6;
-
-                Assert.AreEqual(0, changes, "A user theme of the dark kind is not built-in Dark.");
-
-                ThemeManager.Apply(BuiltInThemes.Dark);
-
-                Assert.AreEqual(0.6, ThemeManager.DarkBrightness, 0.001, "The value waits for the next apply of Dark.");
-            }
-            finally
-            {
-                ThemeManager.ThemeDefinitionChanged -= OnChanged;
-                ThemeManager.DarkBrightness = before;
-                ThemeManager.Apply(Theme.Dark);
-            }
-        });
+        Assert.AreEqual(0, names.Count, string.Join(Environment.NewLine, names));
     }
 
     private static Color FindColor(string key)

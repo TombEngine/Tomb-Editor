@@ -11,7 +11,7 @@ namespace DarkUI.WPF.Tests.Theming;
 /// The code-built theme dictionary (rework step R3c) holds every key of the committed palette snapshot with the value that the palette
 /// XAML gives it, on Classic. Light and Black are sourced from the theme files in <c>Themes</c> since R7, and Dark is sourced from the token
 /// table since the refined A adoption (R7), so their palette XAML no longer matches by design: the built dictionary of Light and Black is
-/// compared with the resolved theme files instead, and the Dark differences from <c>DarkColors.xaml</c> are pinned in <c>DarkBrightnessTests</c>.
+/// compared with the resolved theme files instead.
 /// </summary>
 [TestClass]
 public class ThemeDictionaryParityTests
@@ -33,7 +33,7 @@ public class ThemeDictionaryParityTests
             foreach (Theme theme in s_xamlThemes)
             {
                 var reference = ReferencePalette.Describe(ReferencePalette.Load(theme));
-                var built = ReferencePalette.Describe(ThemeDictionaryBuilder.Build(theme, TokenTable.Instance, false));
+                var built = ReferencePalette.Describe(ThemeDictionaryBuilder.Build(theme, TokenTable.Instance));
 
                 foreach (string key in ReadSnapshotKeys(theme))
                 {
@@ -62,7 +62,7 @@ public class ThemeDictionaryParityTests
         {
             foreach ((Theme theme, var definition) in definitions)
             {
-                var dictionary = ThemeDictionaryBuilder.Build(theme, TokenTable.Instance, false);
+                var dictionary = ThemeDictionaryBuilder.Build(theme, TokenTable.Instance);
 
                 foreach ((string name, var color) in definition.Colors)
                 {
@@ -82,7 +82,7 @@ public class ThemeDictionaryParityTests
         {
             foreach (Theme theme in DarkUiTestHost.Themes)
             {
-                var dictionary = ThemeDictionaryBuilder.Build(theme, table, false);
+                var dictionary = ThemeDictionaryBuilder.Build(theme, table);
 
                 foreach (string name in table.Tokens.Select(static token => token.Name).Concat(table.LegacyTokens.Select(static token => token.Name)))
                 {
@@ -112,7 +112,7 @@ public class ThemeDictionaryParityTests
         {
             foreach (Theme theme in DarkUiTestHost.Themes)
             {
-                var dictionary = ThemeDictionaryBuilder.Build(theme, table, false);
+                var dictionary = ThemeDictionaryBuilder.Build(theme, table);
                 var described = ReferencePalette.Describe(dictionary);
 
                 foreach (var alias in table.Aliases)

@@ -9,13 +9,14 @@ namespace DarkUI.WPF.Theming;
 
 /// <summary>
 /// Reads the DarkUI part of a VS Code colour theme file. VS Code ignores a top-level <c>darkui</c> object, so a theme file stays a valid VS Code
-/// theme. Colours are written as in the rest of the file, <c>#RRGGBB</c> or <c>#RRGGBBAA</c> (also the short forms). The member <c>textRendering</c>
-/// (<c>auto</c>, <c>grayscale</c>, <c>cleartype</c> or <c>aliased</c>; <c>auto</c> when absent) is not a token and is read beside them. Problems are reported as
-/// issues, never thrown.
+/// theme. Colours are written as in the rest of the file, <c>#RRGGBB</c> or <c>#RRGGBBAA</c> (also the short forms). The members <c>textRendering</c>
+/// (<c>auto</c>, <c>grayscale</c>, <c>cleartype</c> or <c>aliased</c>; <c>auto</c> when absent) and <c>base</c> (the id of a built-in theme, such as
+/// <c>darkui.dark</c>, whose colours fill what the file leaves out) are not tokens and are read beside them. Problems are reported as issues, never thrown.
 /// </summary>
 public static class DarkUiSectionReader
 {
     private const string SectionName = "darkui";
+    private const string BaseName = "base";
     private const string TypeName = "type";
     private const string WorkbenchColorsName = "colors";
 
@@ -64,11 +65,12 @@ public static class DarkUiSectionReader
 
             var kind = ReadKind(document.RootElement, issues);
             var textRendering = ThemeTextRendering.Auto;
+            BuiltInTheme? baseTheme = null;
 
             if (document.RootElement.TryGetProperty(SectionName, out var section))
-                textRendering = ReadOverrides(section, table, overrides, issues);
+                (textRendering, baseTheme) = ReadOverrides(section, table, overrides, issues);
 
-            return new DarkUiSection(kind, overrides, issues, textRendering);
+            return new DarkUiSection(kind, overrides, issues, textRendering, baseTheme);
         }
     }
 
@@ -151,17 +153,20 @@ public static class DarkUiSectionReader
         return kind;
     }
 
-    // Reads the colour overrides and the textRendering member; returns the text rendering (Auto when it is absent or invalid).
-    private static ThemeTextRendering ReadOverrides(JsonElement section, TokenTable table, Dictionary<string, Color> overrides, List<ThemeIssue> issues)
+    // Reads the colour overrides and the textRendering and base members; returns the text rendering (Auto when it is absent or invalid) and the base
+    // (null when it is absent or unknown).
+    private static (ThemeTextRendering TextRendering, BuiltInTheme? Base) ReadOverrides(
+        JsonElement section, TokenTable table, Dictionary<string, Color> overrides, List<ThemeIssue> issues)
     {
         if (section.ValueKind != JsonValueKind.Object)
         {
             issues.Add(new ThemeIssue(ThemeIssueKind.InvalidSection, SectionName, "The darkui member is not an object."));
 
-            return ThemeTextRendering.Auto;
+            return (ThemeTextRendering.Auto, null);
         }
 
         var textRendering = ThemeTextRendering.Auto;
+        BuiltInTheme? baseTheme = null;
         var names = table.Tokens.Select(static token => token.Name)
             .Concat(table.LegacyTokens.Select(static token => token.Name))
             .ToHashSet(StringComparer.Ordinal);
@@ -171,6 +176,13 @@ public static class DarkUiSectionReader
             if (member.Name == ThemeTextRenderingExtensions.MemberName)
             {
                 textRendering = ReadTextRendering(member.Value, issues);
+
+                continue;
+            }
+
+            if (member.Name == BaseName)
+            {
+                baseTheme = ReadBase(member.Value, issues);
 
                 continue;
             }
@@ -190,7 +202,24 @@ public static class DarkUiSectionReader
                 issues.Add(new ThemeIssue(ThemeIssueKind.InvalidColor, member.Name, $"'{text ?? member.Value.ToString()}' is not a colour of the form #RRGGBB or #RRGGBBAA."));
         }
 
-        return textRendering;
+        return (textRendering, baseTheme);
+    }
+
+    private static BuiltInTheme? ReadBase(JsonElement value, List<ThemeIssue> issues)
+    {
+        string? text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+        if (BuiltInThemes.Find(text) is { } baseTheme)
+            return baseTheme;
+
+        string ids = string.Join(", ", BuiltInThemes.All.Select(static theme => theme.Id));
+
+        issues.Add(new ThemeIssue(
+            ThemeIssueKind.UnknownBase,
+            BaseName,
+            $"'{text ?? value.ToString()}' is not a built-in theme ({ids}); the colours that the file leaves out take VS Code's defaults."));
+
+        return null;
     }
 
     private static ThemeTextRendering ReadTextRendering(JsonElement value, List<ThemeIssue> issues)

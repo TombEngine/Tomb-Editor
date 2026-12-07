@@ -55,7 +55,7 @@ public static class Program
         var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
         configuration.EnsureDefaults();
         configuration.MigrateLegacyColorTheme();
-        ThemeManager.DarkBrightness = configuration.UI_FormColor_Brightness / 100.0;
+        configuration.MigrateLegacyBrightness();
 
         // Tomb Editor keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
@@ -71,7 +71,7 @@ public static class Program
                 return ValueTask.CompletedTask;
             });
 
-        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, AppThemeOptions.ProgramUserFolder), EditorDialogs.Register);
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, AppThemeOptions.ProgramUserFolder) { Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.TombEditor) }, EditorDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
         ServiceLocator.Configure(services.BuildServiceProvider());

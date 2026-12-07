@@ -1,3 +1,4 @@
+using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using System;
 using System.Collections.Generic;
@@ -7,12 +8,15 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The page of colour themes of the Options window: the list of the themes, and a live preview of the chosen one in every language of the workspace.
+/// The page "Theme" of the Options window: the list of the themes, and a live preview of the code colors of the selected one in every language of the workspace.
 /// </summary>
 internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 {
 	private readonly ThemePageViewModel _model;
 	private readonly List<ScriptEditorView> _previews = [];
+
+	// One tab for each language of the workspace, beside the list of the picker.
+	private readonly TabControl _previewTabs = new();
 
 	private IDisposable? _colors;
 
@@ -31,13 +35,20 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 		foreach ((string title, ScriptEditorView view) in previews)
 		{
 			_previews.Add(view);
-			Previews.Items.Add(new TabItem { Header = title, Content = view });
+			_previewTabs.Items.Add(new TabItem { Header = title, Content = view });
 		}
+
+		Picker.SideContent = _previewTabs;
 
 		ApplyColors();
 
 		model.SelectionChanged += HandleSelectionChanged;
 	}
+
+	/// <summary>
+	/// Gets the tabs of the previews, one for each language of the workspace.
+	/// </summary>
+	internal TabControl PreviewTabs => _previewTabs;
 
 	/// <inheritdoc/>
 	public void Dispose()
@@ -57,8 +68,10 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 	{
 		ApplyColors();
 
+		ColorTheme? theme = _model.PreviewTheme;
+
 		foreach (ScriptEditorView view in _previews)
-			view.Theme = _model.PreviewTheme;
+			view.Theme = theme;
 	}
 
 	// The view of a theme sets the colours of the text (Theme), and the colours of the editor itself (background, selection, margins) come from the resources: the application's
@@ -66,6 +79,6 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 	private void ApplyColors()
 	{
 		_colors?.Dispose();
-		_colors = _model.PreviewColors is { } colors ? EditorThemeColorApplier.Apply(Previews.Resources, colors) : null;
+		_colors = _model.PreviewColors is { } colors ? EditorThemeColorApplier.Apply(_previewTabs.Resources, colors) : null;
 	}
 }

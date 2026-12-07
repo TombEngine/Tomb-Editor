@@ -62,7 +62,7 @@ internal sealed class OptionsService(
 		ScriptEditorSettings Draft()
 			=> model is null ? ScriptEditorSettings.Default : EditorSettings.Create(model.GetEffectiveValue);
 
-		var themePage = new ThemeOptionsPage(appThemes, settings, localization, previews, Draft);
+		var themePage = new ThemeOptionsPage(appThemes, localization, previews, Draft);
 
 		model = new OptionsViewModel(
 			registry,
@@ -130,9 +130,6 @@ internal sealed class OptionsService(
 	// A language page is shown for a language that the workspace binds (a module registers its settings only then); the rules below are the ones of the temporary compiler switch.
 	private OptionAvailability GetAvailability(SettingDescriptor descriptor, Func<SettingDescriptor, object?> read)
 	{
-		if (string.Equals(descriptor.Id, StudioSettings.EditorTheme.Id, StringComparison.Ordinal))
-			return new OptionAvailability { IsApplicable = false };
-
 		if (string.Equals(descriptor.Id, IrisScriptSettings.UseNgCenter.Id, StringComparison.Ordinal))
 			return new OptionAvailability { IsApplicable = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) };
 

@@ -54,6 +54,31 @@ public class DarkUiSectionReaderTests
         Assert.IsNull(section.Kind);
         Assert.AreEqual(0, section.Overrides.Count);
         Assert.AreEqual(0, section.Issues.Count);
+        Assert.IsNull(section.Base);
+    }
+
+    [TestMethod]
+    [DataRow("darkui.dark")]
+    [DataRow("DarkUI.Light")]
+    [DataRow("darkui.black")]
+    public void Read_TakesTheBase_ByTheIdOfABuiltInTheme_NotAsAToken(string id)
+    {
+        var section = DarkUiSectionReader.Read($$"""{ "type": "dark", "darkui": { "base": "{{id}}", "Color_Focus": "#FF0000" } }""");
+
+        Assert.AreEqual(BuiltInThemes.Find(id), section.Base);
+        Assert.AreEqual(1, section.Overrides.Count, "base is not a token");
+        Assert.AreEqual(0, section.Issues.Count);
+    }
+
+    [TestMethod]
+    [DataRow("\"darkui.sepia\"")]
+    [DataRow("42")]
+    public void Read_ReportsABaseThatIsNoBuiltInTheme_AndHasNoBase(string value)
+    {
+        var section = DarkUiSectionReader.Read($$"""{ "darkui": { "base": {{value}} } }""");
+
+        Assert.IsNull(section.Base);
+        Assert.AreEqual(ThemeIssueKind.UnknownBase, section.Issues.Single().Kind);
     }
 
     [TestMethod]

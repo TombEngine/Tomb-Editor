@@ -2,6 +2,7 @@
 	"$schema": "vscode://schemas/color-theme",
 	"name": "SharpLua Classic",
 	"type": "dark",
+	"darkui": { "base": "darkui.dark" },
 	"colors": {
 		"editor.background": "#2D2D2D",
 		"editor.foreground": "#CCCCCC",
