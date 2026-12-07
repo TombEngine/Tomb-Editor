@@ -322,6 +322,18 @@ public class EncodingTests
 	});
 
 	[TestMethod]
+	public void TheStatusBarListsSevenFormats_UnicodeWindows1252AndTheTwoEastAsianPages()
+	{
+		TextFileFormat[] listed = [.. DocumentFormats.Listed];
+
+		CollectionAssert.AreEqual(
+			new[] { TextEncoding.Utf8, TextEncoding.Utf8, TextEncoding.Utf16LittleEndian, TextEncoding.Utf16BigEndian, TextEncoding.Windows1252, TextEncoding.FromCodePage(932), TextEncoding.FromCodePage(936) },
+			listed.Select(static format => format.Encoding).ToArray());
+		CollectionAssert.AreEqual(new[] { false, true, true, true, false, false, false }, listed.Select(static format => format.HasBom).ToArray(), "UTF-8 with and without a mark, UTF-16 with its mark.");
+		CollectionAssert.DoesNotContain(listed.Select(static format => format.Encoding).ToArray(), TextEncoding.FromCodePage(1251), "The Central European, Cyrillic, Greek, Turkish and Baltic pages are not listed.");
+	}
+
+	[TestMethod]
 	public void SaveWithEncoding_ConvertsTheFile() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

@@ -44,7 +44,8 @@ internal static class DocumentFormats
 	/// </summary>
 	/// <remarks>
 	/// A byte-order mark decides the encoding of a file that has one, so the reopen list ignores the mark. UTF-16 is saved with its mark, as the editors of
-	/// Windows save it. The code pages are the ones the community of the games writes in.
+	/// Windows save it. The code pages are Windows-1252 and the two East Asian ones the community of the games writes in; the detection of an opened file
+	/// (<c>Candidates</c>) knows more, and a file in one of those still opens.
 	/// </remarks>
 	public static IReadOnlyList<TextFileFormat> Listed
 		=> s_listed ??= [
@@ -53,11 +54,6 @@ internal static class DocumentFormats
 			Of(TextEncoding.Utf16LittleEndian, hasBom: true),
 			Of(TextEncoding.Utf16BigEndian, hasBom: true),
 			Of(TextEncoding.Windows1252, hasBom: false),
-			Of(TextEncoding.FromCodePage(1250), hasBom: false),
-			Of(TextEncoding.FromCodePage(1251), hasBom: false),
-			Of(TextEncoding.FromCodePage(1253), hasBom: false),
-			Of(TextEncoding.FromCodePage(1254), hasBom: false),
-			Of(TextEncoding.FromCodePage(1257), hasBom: false),
 			Of(TextEncoding.FromCodePage(932), hasBom: false),
 			Of(TextEncoding.FromCodePage(936), hasBom: false)
 		];
