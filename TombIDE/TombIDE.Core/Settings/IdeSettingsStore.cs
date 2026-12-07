@@ -144,7 +144,7 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 			case JsonSettingsSaveOutcome.Canceled:
 				throw new OperationCanceledException(cancellationToken);
 			case JsonSettingsSaveOutcome.PublishStateUnknown:
-				throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + "): whether the change took effect is not known.", result.Exception);
+				throw new IOException("The settings file " + _file + " was written with an error of unknown effect (" + result.Outcome + "): whether it holds the change is not known.", result.Exception);
 			default:
 				throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + ").", result.Exception);
 		}
