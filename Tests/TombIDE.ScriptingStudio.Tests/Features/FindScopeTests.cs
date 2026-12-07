@@ -248,11 +248,11 @@ public class FindScopeTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
-		string half = string.Concat(Enumerable.Repeat("x\rn", 15_000));
+		string half = string.Concat(Enumerable.Repeat("x\r\n", 15_000));
 
 		await File.WriteAllTextAsync(Path_(studio, "First.txt"), half);
 		await File.WriteAllTextAsync(Path_(studio, "Second.txt"), half);
-		await File.WriteAllTextAsync(Path_(studio, "Full.txt"), string.Concat(Enumerable.Repeat("x\rn", 20_000)));
+		await File.WriteAllTextAsync(Path_(studio, "Full.txt"), string.Concat(Enumerable.Repeat("x\r\n", 20_000)));
 
 		ScriptEditorView first = await OpenAsync(studio, Path_(studio, "First.txt"));
 

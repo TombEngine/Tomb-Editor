@@ -249,7 +249,8 @@ internal sealed class BookmarkFeature : IDisposable
 		}
 	}
 
-	// Passes every call to the store and remembers whether the load failed, which the tracker's own answer does not tell from a restore that was overtaken.
+	// Passes every call to the store and remembers whether the load failed, which the tracker's own answer does not tell from a restore that was overtaken. It serves RestoreFromAsync only: the
+	// other default members of the interface would run over the forwarded members, not over the overrides of the inner store, so the saves of the feature go to the store itself.
 	private sealed class LoadObserver(IBookmarkStore inner) : IBookmarkStore
 	{
 		public bool LoadFailed { get; private set; }
