@@ -15,11 +15,11 @@ public class NoticeViewModelTests
 	[TestMethod]
 	public void EverySeverityHasItsIconAndTheStatusLinesUseTheSameMapping()
 	{
-		Assert.AreEqual("Misc/DarkUI/info", NoticeSeverities.GetIconKey(NoticeSeverity.Information));
-		Assert.AreEqual("Misc/DarkUI/warning", NoticeSeverities.GetIconKey(NoticeSeverity.Warning));
-		Assert.AreEqual("Misc/DarkUI/error", NoticeSeverities.GetIconKey(NoticeSeverity.Error));
-		Assert.AreEqual("Misc/DarkUI/warning", new NoticeViewModel(NoticeSeverity.Warning, "Text").IconKey);
-		Assert.AreEqual("Misc/DarkUI/error", new NoticeProblem("Size", "Too big", NoticeSeverity.Error).IconKey);
+		Assert.AreEqual("General/severity-info", NoticeSeverities.GetIconKey(NoticeSeverity.Information));
+		Assert.AreEqual("General/severity-warning", NoticeSeverities.GetIconKey(NoticeSeverity.Warning));
+		Assert.AreEqual("General/severity-error", NoticeSeverities.GetIconKey(NoticeSeverity.Error));
+		Assert.AreEqual("General/severity-warning", new NoticeViewModel(NoticeSeverity.Warning, "Text").IconKey);
+		Assert.AreEqual("General/severity-error", new NoticeProblem("Size", "Too big", NoticeSeverity.Error).IconKey);
 	}
 
 	[TestMethod]

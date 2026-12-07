@@ -117,7 +117,7 @@ public sealed class SessionEngineStatus : ObservableObject
 	};
 
 	/// <summary>Gets the key of the icon of the state.</summary>
-	public string ItemIconKey => ItemTone == EngineItemTone.Good ? "Misc/tick" : ItemTone == EngineItemTone.Warning ? "Misc/DarkUI/warning" : string.Empty;
+	public string ItemIconKey => ItemTone == EngineItemTone.Good ? "Misc/tick" : ItemTone == EngineItemTone.Warning ? "General/severity-warning" : string.Empty;
 
 	/// <summary>Gets the tooltip of the engine item.</summary>
 	public string ItemTooltip => CanOpenUpdatePage ? _text["TombIDE.Shell.EngineUpdate.Item.Tooltip"] : _text["TombIDE.Shell.EngineUpdate.Item.TooltipNone"];

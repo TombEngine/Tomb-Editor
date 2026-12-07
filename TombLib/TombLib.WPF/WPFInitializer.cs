@@ -64,13 +64,13 @@ public static class WPFInitializer
         themes.ApplyStored();
 
         CMessageBox.WindowStyleOverride = (Style)wpfApp.Resources["CustomWindowStyle"];
-        // The legacy DarkUI message box bitmaps, drawn exactly as WinForms shows them.
+        // The severity icons of TombLib.Icons, which take their colors from the palette.
         CMessageBox.UsePathIconsByDefault = false;
         MessageBoxEscapeHandler.Install();
-        CMessageBox.ErrorIconOverride = IconSources.Load("Misc/DarkUI/error");
-        CMessageBox.InformationIconOverride = IconSources.Load("Misc/DarkUI/info");
-        CMessageBox.QuestionIconOverride = IconSources.Load("Misc/DarkUI/question");
-        CMessageBox.WarningIconOverride = IconSources.Load("Misc/DarkUI/warning");
+        CMessageBox.ErrorIconOverride = IconSources.Load("General/severity-error");
+        CMessageBox.InformationIconOverride = IconSources.Load("General/severity-info");
+        CMessageBox.QuestionIconOverride = IconSources.Load("General/severity-question");
+        CMessageBox.WarningIconOverride = IconSources.Load("General/severity-warning");
 
         if (wpfApp.TryFindResource("Brush_Surface_Header") is SolidColorBrush brush)
             CMessageBox.DefaultButtonsPanelBackground = brush;

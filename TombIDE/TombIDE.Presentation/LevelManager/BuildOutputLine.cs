@@ -75,8 +75,8 @@ public sealed class BuildOutputLine : ObservableObject
 	{
 		BuildLineKind.Progress => "Actions/compile",
 		BuildLineKind.Success => "Misc/tick",
-		BuildLineKind.Warning => "Misc/DarkUI/warning",
-		BuildLineKind.Error => "Misc/DarkUI/error",
+		BuildLineKind.Warning => "General/severity-warning",
+		BuildLineKind.Error => "General/severity-error",
 		_ => string.Empty
 	};
 

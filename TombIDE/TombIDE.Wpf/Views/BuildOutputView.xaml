@@ -82,10 +82,10 @@
 					Text="{Binding Text}">
 					<controls:ProblemRow.Style>
 						<Style TargetType="{x:Type controls:ProblemRow}" BasedOn="{StaticResource {x:Type controls:ProblemRow}}">
-							<Setter Property="Icon" Value="{Binding Source=Misc/DarkUI/error, Converter={StaticResource IconImage}}" />
+							<Setter Property="Icon" Value="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}" />
 							<Style.Triggers>
 								<DataTrigger Binding="{Binding IsWarning}" Value="True">
-									<Setter Property="Icon" Value="{Binding Source=Misc/DarkUI/warning, Converter={StaticResource IconImage}}" />
+									<Setter Property="Icon" Value="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
 								</DataTrigger>
 							</Style.Triggers>
 						</Style>

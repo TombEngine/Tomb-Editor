@@ -125,7 +125,7 @@
 					<Image
 						Width="12"
 						Height="12"
-						Source="{Binding Source=Misc/DarkUI/error, Converter={StaticResource IconImage}}" />
+						Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}" />
 					<TextBlock
 						Margin="4,0,0,0"
 						AutomationProperties.AutomationId="StatusProblem"
@@ -143,7 +143,7 @@
 						<Image
 							Width="12"
 							Height="12"
-							Source="{Binding Source=Misc/DarkUI/warning, Converter={StaticResource IconImage}}" />
+							Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
 						<TextBlock
 							Margin="4,0,0,0"
 							Text="{Binding PageProblemText}" />

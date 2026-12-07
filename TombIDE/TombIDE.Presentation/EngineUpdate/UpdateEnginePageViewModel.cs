@@ -611,5 +611,5 @@ public sealed class UpdateCheckRow(string text, bool isPassed)
 	public bool IsPassed { get; } = isPassed;
 
 	/// <summary>Gets the key of the icon: the tick, or the error icon.</summary>
-	public string IconKey => IsPassed ? "Misc/tick" : "Misc/DarkUI/error";
+	public string IconKey => IsPassed ? "Misc/tick" : "General/severity-error";
 }

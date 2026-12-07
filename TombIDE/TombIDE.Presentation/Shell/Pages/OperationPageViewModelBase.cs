@@ -159,7 +159,7 @@ public abstract class OperationPageViewModelBase : ShellPageViewModel
 	protected void ShowSummary(string text, string iconKey, bool isError = false)
 	{
 		SummaryText = text;
-		SummaryIconKey = isError ? "Misc/DarkUI/error" : iconKey;
+		SummaryIconKey = isError ? "General/severity-error" : iconKey;
 		SummaryIsError = isError;
 	}
 

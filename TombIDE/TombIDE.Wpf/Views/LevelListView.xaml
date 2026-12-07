@@ -83,7 +83,7 @@
 							Height="14"
 							Margin="0,0,8,0"
 							AutomationProperties.AutomationId="LevelProblem"
-							Source="{Binding Source=Misc/DarkUI/warning, Converter={StaticResource IconImage}}"
+							Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}"
 							ToolTip="{Binding ProblemText}"
 							Visibility="{Binding HasProblem, Converter={StaticResource VisibleIfTrue}}" />
 
@@ -111,7 +111,7 @@
 								Width="14"
 								Height="14"
 								Margin="0,0,4,0"
-								Source="{Binding Source=Misc/DarkUI/error, Converter={StaticResource IconImage}}">
+								Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}">
 								<Image.Style>
 									<Style TargetType="{x:Type Image}">
 										<Setter Property="Visibility" Value="Collapsed" />
@@ -224,7 +224,7 @@
 							Width="14"
 							Height="14"
 							Margin="0,0,6,0"
-							Source="{Binding Source=Misc/DarkUI/info, Converter={StaticResource IconImage}}"
+							Source="{Binding Source=General/severity-info, Converter={StaticResource IconImage}}"
 							Visibility="{Binding IsFiltered, Converter={StaticResource VisibleIfTrue}}" />
 						<TextBlock
 							AutomationProperties.AutomationId="LevelListHint"

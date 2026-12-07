@@ -596,7 +596,7 @@ public class NewProjectTests
 
 		Assert.IsTrue(page.SummaryIsError);
 		Assert.AreEqual("TombIDE.Shell.Setup.Error.InstallFailed(disk full)", page.SummaryText);
-		Assert.AreEqual("Misc/DarkUI/error", page.SummaryIconKey);
+		Assert.AreEqual("General/severity-error", page.SummaryIconKey);
 		Assert.IsTrue(page.IsStep2);
 		Assert.IsFalse(page.IsBusy);
 		Assert.IsTrue(page.CreateCommand.CanExecute(null), "The user can fix what is wrong and try again.");

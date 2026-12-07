@@ -199,7 +199,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 		{
 			s_logger.Warn(exception, "The files of the archive of {0} could not be listed.", _session.Name);
 
-			ShowSummary(_services.Text.Format("TombIDE.Shell.Publish.Error.List", exception.Message), "Misc/DarkUI/error", isError: true);
+			ShowSummary(_services.Text.Format("TombIDE.Shell.Publish.Error.List", exception.Message), "General/severity-error", isError: true);
 		}
 
 		_isPlanLoaded = true;
@@ -207,7 +207,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 		RefreshLines();
 
 		if (_plan is { FileCount: 0 })
-			ShowSummary(_services.Text["TombIDE.Shell.Publish.Error.NothingToPublish"], "Misc/DarkUI/error", isError: true);
+			ShowSummary(_services.Text["TombIDE.Shell.Publish.Error.NothingToPublish"], "General/severity-error", isError: true);
 
 		NotifyCommands();
 	}
@@ -349,7 +349,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 
 			_services.Status.Report(_services.Text["TombIDE.Shell.Publish.Status.Failed"]);
 
-			ShowSummary(Describe(exception), "Misc/DarkUI/error", isError: true);
+			ShowSummary(Describe(exception), "General/severity-error", isError: true);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -357,7 +357,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 
 			_services.Status.Report(_services.Text["TombIDE.Shell.Publish.Status.Failed"]);
 
-			ShowSummary(_services.Text.Format("TombIDE.Shell.Publish.Error.Write", Path.GetFileName(output), exception.Message), "Misc/DarkUI/error", isError: true);
+			ShowSummary(_services.Text.Format("TombIDE.Shell.Publish.Error.Write", Path.GetFileName(output), exception.Message), "General/severity-error", isError: true);
 		}
 		finally
 		{

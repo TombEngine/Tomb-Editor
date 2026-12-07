@@ -245,7 +245,7 @@
 						Margin="0,0,8,0"
 						VerticalAlignment="Center"
 						RenderOptions.BitmapScalingMode="HighQuality"
-						Source="{Binding Source=Misc/DarkUI/error, Converter={StaticResource IconImage}}"
+						Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}"
 						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
 					<TextBlock
 						AutomationProperties.AutomationId="UpdateHeadline"

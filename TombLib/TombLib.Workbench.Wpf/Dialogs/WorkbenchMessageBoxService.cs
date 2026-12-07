@@ -46,10 +46,10 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
     public const string WindowStyleResourceKey = "CustomWindowStyle";
 
     // The icons of Tomb Editor (TombLib.Icons) replace the system icons of the boxes: the old Windows question mark does not belong on a dark dialog.
-    private const string QuestionIcon = "Misc/DarkUI/question";
-    private const string ErrorIcon = "Misc/DarkUI/error";
-    private const string WarningIcon = "Misc/DarkUI/warning";
-    private const string InformationIcon = "Misc/DarkUI/info";
+    private const string QuestionIcon = "General/severity-question";
+    private const string ErrorIcon = "General/severity-error";
+    private const string WarningIcon = "General/severity-warning";
+    private const string InformationIcon = "General/severity-info";
 
     private readonly WorkbenchMessageBoxServiceOptions _options;
 

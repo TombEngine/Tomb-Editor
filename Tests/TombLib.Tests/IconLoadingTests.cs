@@ -19,6 +19,23 @@ public class IconLoadingTests
         Assert.AreSame(image, IconSources.Load("Misc/minus_math"));
     }
     [TestMethod]
+    public void ThemedIconsAreNeverInvertedAndKeepTheDefaultColorWithoutAnApplication()
+    {
+        IconSources.InvertColors = true;
+
+        try
+        {
+            var image = IconSources.Load("General/severity-error");
+
+            Assert.AreEqual(System.Windows.Media.Color.FromRgb(0xFF, 0x6B, 0x6B), FindFill(image.Drawing));
+        }
+        finally
+        {
+            IconSources.InvertColors = false;
+        }
+    }
+
+    [TestMethod]
     public void EveryEmbeddedVectorLoadsWithMatchingBitmapBuckets()
     {
         const string prefix = "TombLib.Icons.Svg.";
@@ -50,6 +67,21 @@ public class IconLoadingTests
         }
 
         Assert.IsTrue(count > 0);
+    }
+
+    private static System.Windows.Media.Color? FindFill(System.Windows.Media.Drawing drawing)
+    {
+        switch (drawing)
+        {
+            case System.Windows.Media.GeometryDrawing { Brush: System.Windows.Media.SolidColorBrush { Color.A: > 0 } brush }:
+                return brush.Color;
+
+            case System.Windows.Media.DrawingGroup group:
+                return group.Children.Select(FindFill).FirstOrDefault(static color => color is not null);
+
+            default:
+                return null;
+        }
     }
 
     [DataTestMethod]

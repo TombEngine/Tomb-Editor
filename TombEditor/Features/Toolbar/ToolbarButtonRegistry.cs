@@ -65,7 +65,7 @@ internal static class ToolbarButtonRegistry
         new("BilinearFilter", "BilinearFilter", "General/blur", ToolbarButtonKind.Toggle, ConfigFlag: "Rendering3D_BilinearFilter"),
         new("DrawWhiteLighting", "DrawWhiteTextureLightingOnly", "Actions/DrawUntexturedLights", ToolbarButtonKind.Toggle, ConfigFlag: "Rendering3D_ShowLightingWhiteTextureOnly"),
         new("DrawStaticTint", "ShowRealTintForObjects", "Actions/StaticTint", ToolbarButtonKind.Toggle, ConfigFlag: "Rendering3D_ShowRealTintForObjects"),
-        new("DrawIllegalSlopes", "DrawIllegalSlopes", "General/Warning", ToolbarButtonKind.Toggle, ConfigFlag: "Rendering3D_ShowIllegalSlopes"),
+        new("DrawIllegalSlopes", "DrawIllegalSlopes", "General/severity-warning", ToolbarButtonKind.Toggle, ConfigFlag: "Rendering3D_ShowIllegalSlopes"),
         new("DrawSlideDirections", "DrawSlideDirections", "Actions/Slide", ToolbarButtonKind.Toggle, ConfigFlag: "Rendering3D_ShowSlideDirections"),
         new("DisableGeometryPicking", "DisableGeometryPicking", "Actions/HideCustomGeometry_1", ToolbarButtonKind.Toggle, ConfigFlag: "Rendering3D_DisablePickingForImportedGeometry"),
         new("DisableHiddenRoomPicking", "DisableHiddenRoomPicking", "Actions/HideHiddenRooms", ToolbarButtonKind.Toggle, ConfigFlag: "Rendering3D_DisablePickingForHiddenRooms"),

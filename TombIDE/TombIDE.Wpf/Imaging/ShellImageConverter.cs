@@ -44,9 +44,9 @@ public sealed class ShellImageConverter : IValueConverter
 	public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
 		=> throw new NotSupportedException();
 
-	// An icon of TombLib.Icons has its colors inverted on a light palette, so a picture of the other palette is not reused.
+	// An icon of TombLib.Icons takes its colors from the palette (inverted on a light one), so a picture of the palette before is not reused.
 	private static string CacheKey(ShellImageKind kind, string key)
-		=> kind + ":" + key + (IconSources.InvertColors ? ":inverted" : string.Empty);
+		=> kind + ":" + key + ":" + IconSources.Version;
 
 	private static ImageSource? Create(ShellImageKind kind, string key)
 	{
