@@ -90,6 +90,7 @@
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
         "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml.cs",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/WorkbenchView.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
@@ -235,6 +236,7 @@
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml.cs",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml"
@@ -1728,6 +1730,7 @@
         "input.border"
       ],
       "rule": "@Color_Border",
+      "minContrast": 1.5,
       "values": {
         "Dark": "#4F5355",
         "Light": "#CECECE",
@@ -1741,7 +1744,7 @@
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml"
       ],
-      "notes": "input.border has no dark or light default, so sparse themes take the rule."
+      "notes": "input.border has no dark or light default, so sparse themes take the rule. minContrast 1.5: the frame of an input is seen on a flat theme (Tokyo Night draws it at 1.06:1)."
     },
     {
       "name": "Color_Dropdown_Border",
@@ -1787,6 +1790,7 @@
         "checkbox.border"
       ],
       "rule": "@Color_Border_Strong",
+      "minContrast": 3.0,
       "values": {
         "Dark": "#B2B2B2",
         "Light": "#6A6A6A",
@@ -1797,7 +1801,7 @@
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml"
       ],
-      "notes": "Box border of the check box and the radio button (the ring), on every theme. Classic draws the check box as a sunken bevel (Color_Edge_Shadow and Color_Edge_Highlight) and the radio ring in this colour, Black. The Light and Black files override checkbox.border with Color_Border_Strong, the colour the box has always had there."
+      "notes": "Box border of the check box and the radio button (the ring), on every theme. Classic draws the check box as a sunken bevel (Color_Edge_Shadow and Color_Edge_Highlight) and the radio ring in this colour, Black. The Light and Black files override checkbox.border with Color_Border_Strong, the colour the box has always had there. minContrast 3.0: the ring of a check box and a radio button is a part of the control that must be seen (WCAG non-text contrast)."
     },
     {
       "name": "Color_CheckBox_Foreground",
@@ -2247,7 +2251,8 @@
         "Classic": "#989898"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml"
+        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml.cs"
       ],
       "notes": "VS Code's default is blue (#007ACC); see the open questions."
     },

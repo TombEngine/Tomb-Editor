@@ -105,6 +105,7 @@
     "Color_Overlay_Hover": "#FFFFFF1A",
     "Color_Overlay_Checked": "#4B6EAF40",
     "Color_Status_Success_Background": "#356B35",
+    "Color_Input_Border": "#4F5355",
     "Color_Toolbar_Border_Overlay_Hover": "#4F5355",
     "Color_Dock_Tab_Background_Inactive": "#2B2D2F"
   },

@@ -215,6 +215,7 @@
 							<DataGrid.Columns>
 								<DataGridTemplateColumn
 									Width="*"
+									MinWidth="120"
 									Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.FileColumn}">
 									<DataGridTemplateColumn.CellTemplate>
 										<DataTemplate>

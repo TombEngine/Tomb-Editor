@@ -111,10 +111,10 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 104 |
+| `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 105 |
 | `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F2F2F2 | #121212 | #989898 | 15 |
 | `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #E7E7E7 | #0D0D0D | #7C7C7C | 32 |
-| `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 8 |
+| `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 9 |
 | `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #EAF2F7 | #121A25 | #FFFFFF | 3 |
 | `Color_Popup_Background` | surface | root | `menu.background`, `editorWidget.background`, `quickInput.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #141414 | #989898 | 7 |
 | `Color_ToolTip_Background` | surface | root | `editorHoverWidget.background` | `@Color_Popup_Background` | #313335 | #F8F8F8 | #141414 | #7C7C7C | 1 |
@@ -262,7 +262,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_ScrollBar_Thumb_Overlay_Hover` | overlay | - | `scrollbarSlider.hoverBackground` | `@Color_Border_Strong` | #FFB2B2B2 | #B3646464 | #2EFFFFFF | #FFFFFFFF | 1 |
 | `Color_ScrollBar_Thumb_Overlay_Pressed` | overlay | - | `scrollbarSlider.activeBackground` | `@Color_Border_Strong` | #FFB2B2B2 | #99000000 | #40FFFFFF | #FFFFFFFF | 1 |
 | `Color_ProgressBar_Fill` | surface | `Color_Surface_Sunken` | `progressBar.background` | `@Color_Focus` | #5F6566 | #005FB8 | #0E70C0 | #FFFFFF | 0 |
-| `Color_StatusBar_Background` | surface | `Color_Surface` | `statusBar.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #080808 | #989898 | 1 |
+| `Color_StatusBar_Background` | surface | `Color_Surface` | `statusBar.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #080808 | #989898 | 2 |
 | `Color_StatusBar_Text` | text | - | `statusBar.foreground` | `@Color_Text` | #DCDCDC | #3B3B3B | #FFFFFF | #000000 | 1 |
 | `Color_StatusBar_Border` | border | - | `statusBar.border` | `@Color_StatusBar_Background` | #4F5355 | #D4D4D4 | #262626 | #000000 | 1 |
 | `Color_StatusBar_Item_Overlay_Hover` | overlay | - | `statusBarItem.hoverBackground` | `transparent(@Color_StatusBar_Text, 0.15)` | #1FFFFFFF | #111F1F1F | #1FFFFFFF | #4DFFFFFF | 1 |

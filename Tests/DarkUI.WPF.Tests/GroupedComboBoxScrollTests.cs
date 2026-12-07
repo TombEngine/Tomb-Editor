@@ -50,16 +50,25 @@ public class GroupedComboBoxScrollTests
                 grouped.IsDropDownOpen = true;
                 ElementKit.Settle();
 
-                Assert.IsTrue(CollectionViewSource.GetDefaultView(items).Groups is not null, "view groups");
-                Assert.IsTrue(grouped.Items.Groups is not null, "items groups " + grouped.Items.GetType() + " " + grouped.GroupStyle.Count);
                 Assert.IsTrue(grouped.IsGrouping, "the groups are in");
                 Assert.IsTrue(ScrollViewer.GetCanContentScroll(plain), "plain");
                 Assert.IsFalse(ScrollViewer.GetCanContentScroll(grouped), "grouped");
+
+                // The scroll viewer inside the drop-down list is the one that scrolls: it takes the setting of the combo box.
+                Assert.IsTrue(PopupViewer(plain).CanContentScroll, "the list of a plain combo box scrolls by item");
+                Assert.IsFalse(PopupViewer(grouped).CanContentScroll, "the list of a grouped combo box scrolls by pixel");
             }
             finally
             {
                 window.Close();
             }
         });
+    }
+
+    private static ScrollViewer PopupViewer(ComboBox box)
+    {
+        var popup = ElementKit.FindRequired<System.Windows.Controls.Primitives.Popup>(box);
+
+        return ElementKit.FindRequired<ScrollViewer>(popup.Child);
     }
 }

@@ -30,6 +30,11 @@ public class DisabledListStripeTests
             ElementKit.Settle();
 
             Assert.AreNotEqual(stripe, StripeOrDefault(ChromeOf(list, 1).Background), "disabled");
+
+            list.IsEnabled = true;
+            ElementKit.Settle();
+
+            Assert.AreEqual(stripe, ElementKit.ColorOf(ChromeOf(list, 1).Background), "enabled again");
         });
     }
 
@@ -53,6 +58,10 @@ public class DisabledListStripeTests
             ElementKit.Settle();
 
             Assert.AreNotEqual(stripe, StripeOrDefault(second.Background), "disabled");
+            tree.IsEnabled = true;
+            ElementKit.Settle();
+
+            Assert.AreEqual(stripe, ElementKit.ColorOf(second.Background), "enabled again");
         });
     }
 
@@ -80,6 +89,12 @@ public class DisabledListStripeTests
 
             Assert.AreNotEqual(stripe, StripeOrDefault(second.Background), "disabled");
             Assert.IsTrue(content.Opacity < 1.0, "a disabled row dims its content");
+
+            grid.IsEnabled = true;
+            ElementKit.Settle();
+
+            Assert.AreEqual(stripe, ElementKit.ColorOf(second.Background), "enabled again");
+            Assert.AreEqual(1.0, content.Opacity, "and the row is not dimmed");
         });
     }
 

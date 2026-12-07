@@ -36,7 +36,7 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 	private readonly DispatcherDebouncer _debouncer;
 	private readonly IDisposable _themeSubscription;
 
-	private Pen _pen;
+	private Pen? _pen;
 
 	private CancellationTokenSource? _request;
 	private HashSet<int> _headerLines = [];
@@ -160,6 +160,9 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 	/// <inheritdoc/>
 	public void Draw(TextView textView, DrawingContext drawingContext)
 	{
+		if (_pen is null)
+			return;
+
 		foreach (double top in GetSeparatorPositions(textView))
 		{
 			// A half pixel line sits between two pixel rows; the extra half step keeps it crisp.
@@ -202,11 +205,16 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 		}
 	}
 
-	// The line is the border colour of the theme, thin; where no theme is merged (a view that is not in the application) it is the grey that it always was.
-	private static Pen CreatePen(ScriptEditorView view)
+	// The line is the border colour of the theme, thin.
+	private static Pen? CreatePen(ScriptEditorView view)
 	{
 		Color color = ThemeTokens.Color("Color_Border", view);
-		var brush = new SolidColorBrush(color.A == 0 ? Color.FromArgb(0x90, 0x80, 0x80, 0x80) : color);
+
+		// A theme whose border has no colour draws no line.
+		if (color.A == 0)
+			return null;
+
+		var brush = new SolidColorBrush(color);
 
 		brush.Freeze();
 
