@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Commands.Surface;
 using Nickelony.Toolkit.TreeList;
@@ -31,7 +32,7 @@ namespace TombIDE.ScriptingStudio.Features.Explorer;
 /// A project-scoped slice: a startup step that registers its commands and disposes the handle with the scope.
 /// </para>
 /// </remarks>
-internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explorer, StudioLayoutService layouts, ILocalizationService localization) : IStudioStartupStep, IDisposable
+internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explorer, StudioLayoutService layouts, ILocalizationService localization, IUiDispatcher dispatcher) : IStudioStartupStep, IDisposable
 {
 	/// <summary>
 	/// The name of the toolbar of the pane.
@@ -71,6 +72,8 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 	/// </summary>
 	public static IReadOnlyList<string> CommandIds { get; } = [.. s_menu.OfType<string>()];
 
+	private readonly UndoHistory _history = explorer.Operations.Service.History;
+
 	private IDisposable? _registration;
 	private bool _isDisposed;
 
@@ -85,6 +88,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		explorer.Controller.StateChanged += HandleStateChanged;
 		explorer.PropertyChanged += HandleExplorerChanged;
 		explorer.ShowRequested += HandleShowRequested;
+		_history.Changed += HandleHistoryChanged;
 
 		return Task.CompletedTask;
 	}
@@ -100,6 +104,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		explorer.Controller.StateChanged -= HandleStateChanged;
 		explorer.PropertyChanged -= HandleExplorerChanged;
 		explorer.ShowRequested -= HandleShowRequested;
+		_history.Changed -= HandleHistoryChanged;
 
 		_registration?.Dispose();
 	}
@@ -109,6 +114,17 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 
 	private void HandleExplorerChanged(object? sender, PropertyChangedEventArgs e)
 		=> host.RaiseCommandStateChanged(StudioCommandIds.ExplorerShowAllFiles);
+
+	// A file operation records its undo entry on a pool thread, so the availability is refreshed on the UI thread.
+	private void HandleHistoryChanged(object? sender, EventArgs e)
+		=> dispatcher.Post(() =>
+		{
+			if (_isDisposed)
+				return;
+
+			host.RaiseCommandStateChanged(StudioCommandIds.ExplorerUndo);
+			host.RaiseCommandStateChanged(StudioCommandIds.ExplorerRedo);
+		});
 
 	private void HandleShowRequested(object? sender, EventArgs e)
 	{
@@ -153,8 +169,12 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		yield return Create(StudioCommandIds.ExplorerCut, () => explorer.RunClipboardAsync(TreeListClipboardKind.Cut)).WithAvailability(NeedsSelection);
 		yield return Create(StudioCommandIds.ExplorerCopy, () => explorer.RunClipboardAsync(TreeListClipboardKind.Copy)).WithAvailability(NeedsSelection);
 		yield return Create(StudioCommandIds.ExplorerPaste, () => explorer.RunClipboardAsync(TreeListClipboardKind.Paste), CommandKind.Interactive);
-		yield return Create(StudioCommandIds.ExplorerUndo, () => UndoAsync(redo: false), CommandKind.Interactive);
-		yield return Create(StudioCommandIds.ExplorerRedo, () => UndoAsync(redo: true), CommandKind.Interactive);
+
+		yield return Create(StudioCommandIds.ExplorerUndo, () => UndoAsync(redo: false), CommandKind.Interactive)
+			.WithAvailability(() => _history.CanUndo ? null : localization["~TombIDE.Explorer.NothingToUndo"]);
+
+		yield return Create(StudioCommandIds.ExplorerRedo, () => UndoAsync(redo: true), CommandKind.Interactive)
+			.WithAvailability(() => _history.CanRedo ? null : localization["~TombIDE.Explorer.NothingToRedo"]);
 	}
 
 	private static CommandDescriptor Toolbar(CommandDescriptor descriptor, string icon, bool beginsGroup)

@@ -978,6 +978,8 @@
 		"NoActiveFile": "No file is open.",
 		"NoMatch": "No file matches the filter.",
 		"NothingSelected": "Nothing is selected.",
+		"NothingToRedo": "There is no file operation to redo.",
+		"NothingToUndo": "There is no file operation to undo.",
 		"Refresh": "Refresh",
 		"RenameRequiredPrompt": "The engine needs {0}. The script cannot be built until it has this name again.\n\nRename it anyway?",
 		"Replace": "Replace",
