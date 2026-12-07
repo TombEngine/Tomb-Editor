@@ -43,7 +43,7 @@ public static class IconSources
 
     // A color that is nearly gray is a glyph color (white, light and dark grays of the line icons) and is inverted for a light palette; a color with a hue (a red, a yellow, a blue) keeps
     // the meaning that it was drawn with and its hue. The grays of the catalog differ by at most 2 per channel and the first colors with a hue by 45.
-    private const int GreyTolerance = 16;
+    private const int GrayTolerance = 16;
 
     private const double LightColorThreshold = 0.6;
 
@@ -336,7 +336,7 @@ public static class IconSources
         int green = (value >> 8) & 0xFF;
         int blue = value & 0xFF;
 
-        if (Math.Max(red, Math.Max(green, blue)) - Math.Min(red, Math.Min(green, blue)) > GreyTolerance)
+        if (Math.Max(red, Math.Max(green, blue)) - Math.Min(red, Math.Min(green, blue)) > GrayTolerance)
             return $"{match.Groups[1].Value}#{DarkenLightColor(red, green, blue):X6}";
 
         var inverted = value ^ 0xFFFFFF;
