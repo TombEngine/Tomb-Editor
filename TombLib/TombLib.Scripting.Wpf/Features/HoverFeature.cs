@@ -36,9 +36,10 @@ internal sealed class HoverFeature : IDisposable
 	private readonly Func<int, Diagnostic?> _findDiagnostic;
 	private readonly HoverPresenter _presenter;
 
-	private HoverController _controller;
+	private readonly HoverController _controller;
 	private TimeSpan? _restDelay;
 	private CancellationTokenSource? _caretRequest;
+	private bool? _lastShowHadContent;
 
 	public HoverFeature(
 		TextEditor editor,
@@ -81,13 +82,12 @@ internal sealed class HoverFeature : IDisposable
 	internal TimeSpan? RestDelay => _restDelay;
 
 	/// <summary>
-	/// Gets the controller that watches the pointer; a new rest delay replaces it.
+	/// Gets the controller that watches the pointer; a new rest delay is assigned to it and keeps it.
 	/// </summary>
 	internal HoverController PointerController => _controller;
 
 	/// <summary>
-	/// Applies the settings that the hover follows: how long the pointer rests before the popup shows. A new delay replaces the
-	/// controller of the pointer, because the library takes the delay when it creates the controller.
+	/// Applies the settings that the hover follows: how long the pointer rests before the popup shows, which the controller takes while it lives.
 	/// </summary>
 	/// <param name="settings">The settings to apply.</param>
 	public void Apply(ScriptEditorSettings settings)
@@ -96,9 +96,7 @@ internal sealed class HoverFeature : IDisposable
 			return;
 
 		_restDelay = settings.HoverDelay;
-
-		_controller.Dispose();
-		_controller = CreateController(_restDelay);
+		_controller.RestDelay = _restDelay ?? HoverPointerOptions.Default.RestDelay;
 	}
 
 	/// <summary>
@@ -115,40 +113,38 @@ internal sealed class HoverFeature : IDisposable
 
 		_caretRequest = request;
 
-		int offset = _editor.CaretOffset;
-		Diagnostic? diagnostic = _findDiagnostic(offset);
-		HoverInformation? information = null;
+		_lastShowHadContent = null;
 
-		if (_provider is not null)
+		try
 		{
-			try
-			{
-				information = await _provider.GetHoverAsync(new HoverRequest(_documentUri, _editor.Text, offset), request.Token).ConfigureAwait(true);
-			}
-			catch (OperationCanceledException)
-			{
-				return false;
-			}
-			catch (Exception exception)
-			{
-				_logger?.LogWarning(exception, "The hover request of {Document} failed.", _documentUri);
-			}
+			// The controller runs the decision, the request and the fallback of the pointer for the offset of the caret, and drops an answer that a newer request,
+			// a change of the text or a disposal made stale.
+			await _controller.RequestAsync(_editor.CaretOffset, request.Token).ConfigureAwait(true);
+		}
+		catch (OperationCanceledException)
+		{
+			return false;
 		}
 
-		// A newer request, a disposal or a caret that moved on while the provider answered makes this answer stale.
-		if (request.IsCancellationRequested || offset != _editor.CaretOffset)
+		if (request.IsCancellationRequested || _lastShowHadContent is null)
 			return false;
 
-		if (information is null && diagnostic is null)
+		// The popup of the pointer closes after a grace period, but a command of the user that found nothing closes what was open at once.
+		if (_lastShowHadContent == false)
 		{
 			_presenter.Hide();
 
 			return false;
 		}
 
-		_presenter.Show(information, diagnostic, offset);
-
 		return _presenter.IsOpen;
+	}
+
+	private void ShowHover(HoverInformation? information, Diagnostic? diagnostic, int? offset)
+	{
+		_lastShowHadContent = information is not null || diagnostic is not null;
+
+		_presenter.Show(information, diagnostic, offset);
 	}
 
 	/// <inheritdoc/>
@@ -193,7 +189,7 @@ internal sealed class HoverFeature : IDisposable
 				// The diagnostic travels with the decision, so the controller can show it when the provider has no hover for the offset.
 				BuildDecision = offset => HoverDecision.ForOffset(offset, _findDiagnostic(offset)),
 				BuildRequest = _provider is null ? null : offset => new HoverRequest(_documentUri, _editor.Text, offset),
-				ShowHover = _presenter.Show
+				ShowHover = ShowHover
 			},
 
 			pointer,
@@ -262,8 +258,17 @@ internal sealed class HoverFeature : IDisposable
 			});
 	}
 
-	private static bool OpenInBrowser(Uri link)
+	/// <summary>
+	/// Opens a web link in the browser. A link of any other scheme (a custom scheme of the host that no handler above took) is left alone, because the shell would start
+	/// whatever application is registered for it or ask the user to pick one.
+	/// </summary>
+	/// <param name="link">The link.</param>
+	/// <returns><see langword="true"/> when the link was handed to the browser.</returns>
+	internal static bool OpenInBrowser(Uri link)
 	{
+		if (link.Scheme != Uri.UriSchemeHttp && link.Scheme != Uri.UriSchemeHttps)
+			return false;
+
 		_ = Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true });
 
 		return true;

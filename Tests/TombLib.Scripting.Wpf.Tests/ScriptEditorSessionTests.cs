@@ -78,6 +78,46 @@ public class ScriptEditorSessionTests
 		Folding = Mock.Of<IFoldingRangeProvider>()
 	};
 
+	[TestMethod]
+	public void AFaultOfTheOnTypeFormatter_IsLoggedAsAWarning_NotLost() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		FaultLogger logger = new();
+		Mock<IOnTypeFormattingProvider> provider = new();
+
+		provider.As<IOnTypeFormattingTriggerCharacters>().SetupGet(static characters => characters.TriggerCharacters).Returns([';']);
+		provider.Setup(static formatter => formatter.GetOnTypeFormattingEditsAsync(It.IsAny<OnTypeFormattingRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("The formatter failed."));
+
+		using ScriptEditorView view = fixture.CreateView(
+			new LanguageFeatures { OnTypeFormatting = provider.Object },
+			"text",
+			new ScriptEditorServices { IdentityPolicy = new(), Logger = logger });
+
+		view.Editor.Focus();
+		view.Editor.TextArea.PerformTextInput(";");
+
+		await WpfTest.WaitUntilAsync(() => logger.Warnings > 0, because: "the fault of the formatter reaches the log");
+	});
+
+	private sealed class FaultLogger : Microsoft.Extensions.Logging.ILogger
+	{
+		private int _warnings;
+
+		public int Warnings => Volatile.Read(ref _warnings);
+
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull
+			=> null;
+
+		public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+		public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+		{
+			if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning)
+				_ = Interlocked.Increment(ref _warnings);
+		}
+	}
+
 	// The creation matrix.
 
 	[TestMethod]
