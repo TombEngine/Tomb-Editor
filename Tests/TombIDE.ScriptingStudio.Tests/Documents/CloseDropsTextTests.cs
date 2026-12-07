@@ -74,6 +74,28 @@ public class CloseDropsTextTests
 	});
 
 	[TestMethod]
+	public void TheClearBookmarksQuestion_IsTitledWithTheCommand() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		var view = documents.ActiveView;
+
+		Assert.IsNotNull(view);
+
+		view.ToggleBookmark();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.EditClearBookmarks));
+		Assert.AreEqual(1, messages.Questions.Count);
+		Assert.AreEqual("Clear Bookmarks", messages.Questions[0].Caption, "Every box of the studio is titled; this one with the title of its command, from the string table.");
+		StringAssert.Contains(messages.Questions[0].Message, "clear all bookmarks");
+		Assert.AreEqual(1, view.BookmarkedLines.Count, "No keeps the bookmark.");
+	});
+
+	[TestMethod]
 	public void ClosingATabRightAfterTheTyping_WithNo_LeavesNothingForTheExitToAsk() => WpfTestHost.RunAsync(async () =>
 	{
 		var messages = new ScriptedMessageBox(MessageBoxOutcome.No);

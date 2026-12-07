@@ -486,6 +486,7 @@
         "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Surfaces/WorkbenchSurfaceEmitter.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Controls/BezierCurveEditor.cs",
         "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",

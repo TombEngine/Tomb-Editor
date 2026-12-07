@@ -10,8 +10,8 @@ namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
 /// <summary>
 /// The Script Catalog pane. The view model owns the categories, the rows, the search and the copy; the view builds the columns of the grid for the selected category
-/// (they differ for each catalog), tells the view model which column is the current one, builds the copy items of the row menu, and turns the keys and the wheel over
-/// the closed drop-down into category changes.
+/// (they differ for each catalog), tells the view model which column is the current one, builds the copy items of the row menu, and turns the keys of the
+/// closed drop-down into category changes (the wheel is the DarkUI combo box wheel, which needs the focus unless the app says otherwise).
 /// </summary>
 internal sealed partial class ScriptCatalogView : UserControl
 {
@@ -162,16 +162,6 @@ internal sealed partial class ScriptCatalogView : UserControl
 		if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.PageUp or Key.PageDown)
 		{
 			_viewModel.MoveCategory(e.Key == Key.PageDown ? 1 : -1);
-			e.Handled = true;
-		}
-	}
-
-	private void HandleComboWheel(object sender, MouseWheelEventArgs e)
-	{
-		// The wheel over the closed box changes the category (the open list scrolls by itself).
-		if (!Categories.IsDropDownOpen)
-		{
-			_viewModel.MoveCategory(e.Delta < 0 ? 1 : -1);
 			e.Handled = true;
 		}
 	}

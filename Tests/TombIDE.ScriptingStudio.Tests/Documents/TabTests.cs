@@ -151,6 +151,39 @@ public class TabTests
 	});
 
 	[TestMethod]
+	public void CloseOfThePinnedTab_IsUnavailableForTheKeyboardAndTheFileMenu_ButTheTabMenuStillClosesIt() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, DocumentSession documents, EditorTab[] tabs) = await StartWithFourFilesAsync();
+
+		await using (studio)
+		{
+			var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+			documents.Layout.Activate(tabs[3]);
+
+			Assert.IsTrue(commands.CanRun(StudioCommandIds.FileClose), "An unpinned tab closes with Ctrl+W.");
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabPin));
+			Assert.IsFalse(commands.CanRun(StudioCommandIds.FileClose), "Ctrl+W and File > Close leave a pinned tab.");
+			Assert.IsTrue(commands.CanRun(StudioCommandIds.TabClose), "The tab menu still closes it.");
+
+			_ = await RunAsync(studio, StudioCommandIds.FileClose);
+
+			CollectionAssert.Contains(Titles(documents), "C.txt", "The pinned tab is still there.");
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabClose));
+			CollectionAssert.DoesNotContain(Titles(documents), "C.txt", "The tab menu closed the pinned tab.");
+		}
+	});
+
+	[TestMethod]
+	public void TheTabMenu_OffersClose_NotTheKeyboardCommand()
+	{
+		CollectionAssert.Contains(TabCommands.ContextMenuCommandIds.ToArray(), StudioCommandIds.TabClose);
+		CollectionAssert.DoesNotContain(TabCommands.ContextMenuCommandIds.ToArray(), StudioCommandIds.FileClose);
+	}
+
+	[TestMethod]
 	public void CtrlTab_VisitsTheTabsInTheOrderTheyWereUsed() => WpfTestHost.RunAsync(async () =>
 	{
 		(StudioHarness studio, DocumentSession documents, EditorTab[] tabs) = await StartWithFourFilesAsync();
@@ -196,7 +229,7 @@ public class TabTests
 		IReadOnlyList<string> ids = TabCommands.ContextMenuCommandIds;
 
 		// WinForms: Save, Close, Open Containing Folder (parity inventory 1d); the rules and the pin are new.
-		CollectionAssert.IsSubsetOf(new[] { StudioCommandIds.FileSave, StudioCommandIds.FileClose, StudioCommandIds.TabOpenContainingFolder }, ids.ToArray());
+		CollectionAssert.IsSubsetOf(new[] { StudioCommandIds.FileSave, StudioCommandIds.TabClose, StudioCommandIds.TabOpenContainingFolder }, ids.ToArray());
 
 		foreach (string id in ids)
 		{

@@ -322,6 +322,102 @@ public class EncodingTests
 	});
 
 	[TestMethod]
+	public void TheStatusBarListsNineFormats_UnicodeTheCommunityCodePagesAndTheTwoEastAsianPages()
+	{
+		TextFileFormat[] listed = [.. DocumentFormats.Listed];
+
+		CollectionAssert.AreEqual(
+			new[]
+			{
+				TextEncoding.Utf8, TextEncoding.Utf8, TextEncoding.Utf16LittleEndian, TextEncoding.Utf16BigEndian, TextEncoding.Windows1252,
+				TextEncoding.FromCodePage(1250), TextEncoding.FromCodePage(1251), TextEncoding.FromCodePage(932), TextEncoding.FromCodePage(936)
+			},
+			listed.Select(static format => format.Encoding).ToArray());
+		CollectionAssert.AreEqual(new[] { false, true, true, true, false, false, false, false, false }, listed.Select(static format => format.HasBom).ToArray(), "UTF-8 with and without a mark, UTF-16 with its mark.");
+
+		foreach (int codePage in new[] { 1253, 1254, 1257 })
+			CollectionAssert.DoesNotContain(listed.Select(static format => format.Encoding).ToArray(), TextEncoding.FromCodePage(codePage), "The Greek, Turkish and Baltic pages are not listed.");
+	}
+
+	[TestMethod]
+	public void AWindows1250File_WithTheBytes0x8DAnd0x9D_OpensInItsCodePage_AndIsSavedBackByteIdentical() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		// 0x8D and 0x9D are letters in Windows-1250 (T with a caron) and undefined in Windows-1252, so only the last candidate reads the file; 0xB3 is the Polish l with a stroke.
+		byte[] polish = [0x70, 0x6F, 0x8D, 0x9D, 0xB3, 0x0D, 0x0A];
+		string path = PathIn(studio, "Polish.txt");
+
+		await File.WriteAllBytesAsync(path, polish);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab? tab = await documents.OpenAsync(path);
+
+		Assert.IsNotNull(tab, "The file opens although Windows-1252 refuses it.");
+
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat format));
+		Assert.AreEqual(TextEncoding.FromCodePage(1250), format.Encoding);
+
+		var view = DocumentSession.GetView(tab);
+
+		Assert.IsNotNull(view);
+		Assert.AreEqual("po\u0164\u0165\u0142\r\n", view.Editor.Text);
+
+		// A plain Save keeps the encoding of the file, with the edit and without it.
+		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
+		CollectionAssert.AreEqual(polish, File.ReadAllBytes(path));
+
+		InsertAtStart(tab, "x");
+
+		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
+		CollectionAssert.AreEqual(Prefixed([0x78], polish), File.ReadAllBytes(path));
+
+		view.Editor.Document.Remove(0, 1);
+
+		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
+		CollectionAssert.AreEqual(polish, File.ReadAllBytes(path), "Saved back byte-identical.");
+	});
+
+	[TestMethod]
+	public void AWindows1250File_ReopenedInItsCodePage_IsSavedBackByteIdentical_AndSaveWithEncodingOffersThePage() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		// 0xB3 is the Polish l with a stroke in Windows-1250 and the superscript three in Windows-1252, which opens the file first.
+		byte[] polish = [0x70, 0x6F, 0xB3, 0x0D, 0x0A];
+		string path = PathIn(studio, "Polish.txt");
+
+		await File.WriteAllBytesAsync(path, polish);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = await OpenAsync(studio, path);
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat opened));
+		Assert.AreEqual(TextEncoding.Windows1252, opened.Encoding, "Windows-1252 takes the file first.");
+
+		Assert.IsTrue(await encodings.ReopenAsync(tab.DocumentUri, TextEncoding.FromCodePage(1250)));
+
+		var view = DocumentSession.GetView(tab);
+
+		Assert.IsNotNull(view);
+		Assert.AreEqual("po\u0142\r\n", view.Editor.Text);
+
+		InsertAtStart(tab, "x");
+
+		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
+		CollectionAssert.AreEqual(Prefixed([0x78], polish), File.ReadAllBytes(path), "The edit is saved in Windows-1250.");
+
+		// Save with Encoding offers the page that Reopen offers, and does not refuse it.
+		TextFileFormat page = DocumentFormats.Listed.Single(static format => format.Encoding == TextEncoding.FromCodePage(1250));
+
+		Assert.IsTrue(await encodings.SaveWithEncodingAsync(tab.DocumentUri, page));
+		CollectionAssert.AreEqual(Prefixed([0x78], polish), File.ReadAllBytes(path));
+	});
+
+	[TestMethod]
 	public void SaveWithEncoding_ConvertsTheFile() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

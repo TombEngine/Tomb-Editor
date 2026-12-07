@@ -19,4 +19,9 @@ public sealed record ScriptEditorLabels
 	/// Gets the question that asks whether to clear every bookmark of the document.
 	/// </summary>
 	public string ClearBookmarksPrompt { get; init; } = "Are you sure you want to clear all bookmarks from the current document?";
+
+	/// <summary>
+	/// Gets the title of the box that asks whether to clear every bookmark of the document.
+	/// </summary>
+	public string ClearBookmarksCaption { get; init; } = "Clear Bookmarks";
 }

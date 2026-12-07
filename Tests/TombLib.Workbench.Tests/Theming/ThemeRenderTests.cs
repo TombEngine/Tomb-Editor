@@ -300,6 +300,12 @@ public class ThemeRenderTests
                 double contrast = ThemeTestKit.InkContrast(bitmap, new Int32Rect(4, 4, (int)Math.Max(8, file.ActualWidth - 8), 18));
 
                 ContrastReport.Record("ThemeRender", "emitted menu open File header text", theme.ToString(), "ink contrast of the render", contrast, ContrastReport.Secondary);
+
+                file.IsSubmenuOpen = false;
+                WpfTestHost.Flush();
+
+                // The divider between the two toolbars is drawn for a person to look at.
+                _ = ThemeTestKit.Render(panel, 360, 90, "emitted-toolbars", theme);
             }
             finally
             {

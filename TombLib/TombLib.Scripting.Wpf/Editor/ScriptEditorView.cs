@@ -175,7 +175,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		Indentation = new ScriptIndentation(Editor, () => _highlighting.Session?.GetLineNumbersInsideStrings());
 
 		// The margins belong to the editor for its whole life, so the folding margin that a session installs lands after them.
-		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _logger);
+		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _services.Labels.ClearBookmarksCaption, _logger);
 		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
 
 		// The code scroll map: a strip in a column beside the editor. The minimap takes the colours of the tokens of the grammar.
@@ -699,7 +699,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 	/// <remarks>
 	/// The question is asked through <see cref="ScriptEditorServices.ConfirmAsync"/>, with the text of
-	/// <see cref="ScriptEditorLabels.ClearBookmarksPrompt"/>.
+	/// <see cref="ScriptEditorLabels.ClearBookmarksPrompt"/> and the caption <see cref="ScriptEditorLabels.ClearBookmarksCaption"/>.
 	/// </remarks>
 	/// <inheritdoc/>
 	public Task<bool> ClearBookmarksAsync()

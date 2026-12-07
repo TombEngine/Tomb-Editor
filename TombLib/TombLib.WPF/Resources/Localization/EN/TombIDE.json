@@ -181,6 +181,7 @@
 			"replaceInFiles": "Replace in Files"
 		},
 		"tab": {
+			"close": "Close",
 			"closeOthers": "Close Others",
 			"closeSaved": "Close Saved",
 			"closeToTheRight": "Close to the Right",
@@ -431,6 +432,7 @@
 	},
 	"Documents": {
 		"CancelSave": "Cancel",
+		"ClearBookmarksPrompt": "Are you sure you want to clear all bookmarks from the current document?",
 		"ConfirmEditCaption": "Confirm changes",
 		"ConfirmEditPrompt": "A language service asks you to confirm these changes before they are applied:\n\n{0}\n\nApply them?",
 		"DecideLater": "Decide later",
@@ -440,6 +442,7 @@
 		"ExternalChangePrompt": "The file {0} was changed by another program, and it has unsaved changes here.\n\nReload from disk drops your unsaved changes. Keep my version overwrites the file with your text.",
 		"KeepMine": "Keep my version",
 		"OverwriteFile": "Overwrite file",
+		"QuickFix": "Quick Fix...",
 		"ReloadFromDisk": "Reload from disk",
 		"ReopenCaption": "Reopen with encoding",
 		"ReopenFailedPrompt": "{0} could not be read with {1}.",
@@ -926,7 +929,8 @@
 		"NoOtherTab": "There is no other tab in this group.",
 		"NoTab": "No tab is open.",
 		"NotPinned": "The tab is not pinned.",
-		"NothingToTheRight": "There is no tab to the right."
+		"NothingToTheRight": "There is no tab to the right.",
+		"PinnedClose": "Unpin the tab to close it."
 	},
 	"StatusBar": {
 		"ChangeTabSize": "Change Tab Size",

@@ -123,8 +123,6 @@
 	<Thickness x:Key="Metric_Thickness_ShadowMargin">0,0,6,6</Thickness>
 
 	<GridLength x:Key="Metric_TreeView_Indentation">19</GridLength>
-	<Thickness x:Key="Metric_TreeView_ExpanderIconNormalMargin">1.5,1.5,1.5,1.5</Thickness>
-	<Thickness x:Key="Metric_TreeView_ExpanderIconCheckedMargin">2.75,2.75,2.75,2.75</Thickness>
 
 	<sys:Double x:Key="Metric_ScrollBar_Width">17</sys:Double>
 	<sys:Double x:Key="Metric_ScrollBar_Height">17</sys:Double>

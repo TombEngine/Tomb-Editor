@@ -29,8 +29,7 @@
 			SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
 			DisplayMemberPath="Display"
 			IsEditable="False"
-			PreviewKeyDown="HandleComboKeyDown"
-			PreviewMouseWheel="HandleComboWheel" />
+			PreviewKeyDown="HandleComboKeyDown" />
 
 		<Grid Grid.Row="1" Margin="4,2,4,4">
 			<Grid.ColumnDefinitions>

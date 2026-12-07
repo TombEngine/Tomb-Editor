@@ -211,7 +211,7 @@ public sealed record ScriptEditorSettings
 	public bool OverviewRuler { get; init; } = true;
 
 	/// <summary>
-	/// Gets a value indicating whether the code minimap is drawn in front of the overview ruler. It needs <see cref="OverviewRuler"/>.
+	/// Gets a value indicating whether the code minimap is drawn in front of the overview ruler. It needs <see cref="OverviewRuler"/>. The default is <see langword="true"/>.
 	/// </summary>
-	public bool Minimap { get; init; }
+	public bool Minimap { get; init; } = true;
 }

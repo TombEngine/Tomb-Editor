@@ -75,7 +75,7 @@ public sealed class WorkbenchSurfaceEmitter
         return toolbar;
     }
 
-    /// <summary>Writes a tray with one toolbar per name, in order, as the editors lay out their toolbars.</summary>
+    /// <summary>Writes a tray with one toolbar per name, in order, as the editors lay out their toolbars. A divider stands before every toolbar after the first, as in the WinForms toolbars.</summary>
     /// <param name="names">The names of the toolbars.</param>
     /// <returns>The tray.</returns>
     public ToolBarTray CreateToolbarTray(params string[] names)
@@ -83,7 +83,14 @@ public sealed class WorkbenchSurfaceEmitter
         var tray = new ToolBarTray { Orientation = Orientation.Horizontal };
 
         foreach (string name in names)
-            tray.ToolBars.Add(CreateToolbar(name));
+        {
+            ToolBar toolbar = CreateToolbar(name);
+
+            if (tray.ToolBars.Count > 0)
+                AddDivider(toolbar);
+
+            tray.ToolBars.Add(toolbar);
+        }
 
         return tray;
     }
@@ -93,6 +100,15 @@ public sealed class WorkbenchSurfaceEmitter
     /// <returns>The context menu, which a host assigns to the <c>ContextMenu</c> of a control.</returns>
     public ContextMenu CreateContextMenu(Func<IReadOnlyList<ContextMenuEntry>> getEntries)
         => CommandSurfaceEmitter.CreateContextMenu(_surface.Surface, getEntries, _icons.Create);
+
+    // The divider is the left edge of the toolbar, in the color of the separators inside a toolbar.
+    private static void AddDivider(ToolBar toolbar)
+    {
+        toolbar.SetResourceReference(Control.BorderBrushProperty, "Brush_Border");
+        toolbar.BorderThickness = new Thickness(1.0, 0.0, 0.0, 0.0);
+        toolbar.Margin = new Thickness(2.0, 0.0, 0.0, 0.0);
+        toolbar.Padding = new Thickness(3.0, 1.0, 1.0, 1.0);
+    }
 
     // A command with a label shows its icon and the text side by side, as the build button of the WinForms toolbar does; the others show the icon only.
     private object? CreateToolbarContent(SurfaceCommand command)

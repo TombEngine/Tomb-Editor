@@ -1,3 +1,4 @@
+using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using Moq;
 using Nickelony.CodeKit.Editor.LineStatus;
@@ -103,7 +104,49 @@ public class ScriptEditorOverviewTests
 		Assert.AreEqual(1, Grid.GetColumn(view.Overview));
 		Assert.AreEqual(0, Grid.GetColumn(view.Editor));
 		Assert.IsTrue(view.Overview.ActualWidth > 0.0, "The strip has a width of its own, so the text keeps the rest.");
-		Assert.IsFalse(view.Overview.IsMinimapShown, "The minimap is off by default.");
+		Assert.IsTrue(view.Overview.IsMinimapShown, "The minimap is on by default.");
+	});
+
+	[TestMethod]
+	public void WhileTheStripIsShown_ItIsTheOnlyVerticalBar_AndTheHorizontalBarIsUntouched() => WpfTest.Run(() =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = CreateShownView(fixture);
+
+		ScrollBarVisibility horizontal = view.Editor.HorizontalScrollBarVisibility;
+
+		Assert.AreEqual(ScrollBarVisibility.Hidden, view.Editor.VerticalScrollBarVisibility, "The strip is the vertical bar, with or without the minimap.");
+
+		view.ApplySettings(ScriptEditorFixture.Settings with { Minimap = false });
+
+		Assert.AreEqual(ScrollBarVisibility.Hidden, view.Editor.VerticalScrollBarVisibility, "without the minimap");
+
+		view.ApplySettings(ScriptEditorFixture.Settings with { OverviewRuler = false });
+
+		Assert.AreEqual(TextEditor.VerticalScrollBarVisibilityProperty.GetMetadata(view.Editor).DefaultValue, view.Editor.VerticalScrollBarVisibility, "Without the strip the editor has its own bar, at its default.");
+
+		view.ApplySettings(ScriptEditorFixture.Settings);
+
+		Assert.AreEqual(ScrollBarVisibility.Hidden, view.Editor.VerticalScrollBarVisibility);
+		Assert.AreEqual(horizontal, view.Editor.HorizontalScrollBarVisibility, "The horizontal bar is not touched.");
+	});
+
+	[TestMethod]
+	public void TheWheel_StillScrollsTheEditor_WhileItsOwnBarIsHidden() => WpfTest.Run(() =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = CreateShownView(fixture);
+
+		view.Editor.Text = string.Join("\n", Enumerable.Range(0, 400).Select(static i => "line " + i));
+		view.UpdateLayout();
+
+		Assert.AreEqual(ScrollBarVisibility.Hidden, view.Editor.VerticalScrollBarVisibility);
+		Assert.IsTrue(view.Editor.ExtentHeight > view.Editor.ViewportHeight, "The document is longer than the view.");
+
+		view.Editor.ScrollToVerticalOffset(300.0);
+		view.UpdateLayout();
+
+		Assert.AreEqual(300.0, view.Editor.VerticalOffset, 1.0, "Scrolling by code, as the wheel and the strip do, works with the bar hidden.");
 	});
 
 	[TestMethod]
@@ -112,9 +155,9 @@ public class ScriptEditorOverviewTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateShownView(fixture);
 
-		view.ApplySettings(ScriptEditorFixture.Settings with { Minimap = true });
+		view.ApplySettings(ScriptEditorFixture.Settings with { Minimap = false });
 
-		Assert.IsTrue(view.Overview.IsMinimapShown);
+		Assert.IsFalse(view.Overview.IsMinimapShown);
 
 		view.ApplySettings(ScriptEditorFixture.Settings with { OverviewRuler = false, Minimap = true });
 
@@ -124,7 +167,7 @@ public class ScriptEditorOverviewTests
 		view.ApplySettings(ScriptEditorFixture.Settings);
 
 		Assert.AreEqual(Visibility.Visible, view.Overview.Visibility);
-		Assert.IsFalse(view.Overview.IsMinimapShown);
+		Assert.IsTrue(view.Overview.IsMinimapShown, "The default is on.");
 	});
 
 	[TestMethod]

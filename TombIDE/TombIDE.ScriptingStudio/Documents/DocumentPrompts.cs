@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
@@ -266,9 +267,23 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 	/// Asks a yes or no question for an editor command (clear all bookmarks).
 	/// </summary>
 	/// <param name="text">The question.</param>
+	/// <param name="caption">The title of the box.</param>
 	/// <returns><see langword="true"/> when the user answered Yes.</returns>
-	public Task<bool> ConfirmAsync(string text)
-		=> messages.ConfirmAsync(text);
+	public Task<bool> ConfirmAsync(string text, string caption)
+		=> messages.ConfirmAsync(text, caption);
+
+	/// <summary>
+	/// Creates the labels of the editors from the string table: the quick fix row of a diagnostic popup, and the box that asks whether to clear the bookmarks, which is titled with the
+	/// title of its command.
+	/// </summary>
+	/// <returns>The labels.</returns>
+	public ScriptEditorLabels CreateEditorLabels()
+		=> new()
+		{
+			QuickFix = localization["~TombIDE.Documents.QuickFix"],
+			ClearBookmarksPrompt = localization["~TombIDE.Documents.ClearBookmarksPrompt"],
+			ClearBookmarksCaption = localization["~TombIDE.Commands.edit.clearBookmarks"]
+		};
 
 	/// <summary>
 	/// Asks whether to apply an edit whose annotations ask for confirmation (a rename of a language service that wants the user to look).

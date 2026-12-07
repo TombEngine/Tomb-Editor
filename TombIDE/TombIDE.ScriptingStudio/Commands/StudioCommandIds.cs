@@ -139,8 +139,11 @@ public static class StudioCommandIds
 	/// <summary>Saves the document of the active tab.</summary>
 	public const string FileSave = "file.save";
 
-	/// <summary>Closes the active tab.</summary>
+	/// <summary>Closes the active tab unless it is pinned (Ctrl+W and the File menu).</summary>
 	public const string FileClose = "file.close";
+
+	/// <summary>Closes the active tab, pinned or not (the Close of the tab menu).</summary>
+	public const string TabClose = "tab.close";
 
 	/// <summary>Closes every tab that is not pinned.</summary>
 	public const string FileCloseAll = "file.closeAll";

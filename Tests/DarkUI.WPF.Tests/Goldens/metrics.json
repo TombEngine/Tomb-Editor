@@ -1,5 +1,5 @@
 {
-  "count": 87,
+  "count": 85,
   "members": {
     "BorderThickness": "static readonly Thickness 1,1,1,1",
     "BorderThicknessWidth": "const Double 1",
@@ -84,8 +84,6 @@
     "ToolBar_GripperSize": "static readonly Double 6",
     "ToolBar_MaxOverflowPopupWidth": "static readonly Double 200",
     "ToolBar_OverflowButtonSize": "static readonly Double 14",
-    "TreeView_ExpanderIconCheckedMargin": "static readonly Thickness 2.75,2.75,2.75,2.75",
-    "TreeView_ExpanderIconNormalMargin": "static readonly Thickness 1.5,1.5,1.5,1.5",
     "TreeView_Indentation": "static readonly GridLength 19",
     "UseLayoutRounding": "const Boolean true"
   }

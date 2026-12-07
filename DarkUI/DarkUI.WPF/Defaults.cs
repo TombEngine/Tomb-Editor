@@ -147,8 +147,6 @@ public static class Defaults
 	public static readonly Thickness Thickness_ShadowMargin = new(0, 0, ShadowMarginThicknessWidth, ShadowMarginThicknessWidth);
 
 	public static readonly GridLength TreeView_Indentation = new(19);
-	public static readonly Thickness TreeView_ExpanderIconNormalMargin = new(1.5);
-	public static readonly Thickness TreeView_ExpanderIconCheckedMargin = new(2.75);
 
 	public static readonly double ScrollBar_Width = 17;
 	public static readonly double ScrollBar_Height = 17;

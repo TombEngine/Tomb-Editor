@@ -89,10 +89,10 @@ public sealed record ScriptEditorServices
 	public IBookmarkStore? BookmarkStore { get; init; }
 
 	/// <summary>
-	/// Gets the callback that asks the user a yes or no question with the given text and returns the answer. The commands that
-	/// ask first (clear all bookmarks) never open a dialog themselves; without this callback they do nothing.
+	/// Gets the callback that asks the user a yes or no question with the given text and caption (the title of the box) and returns
+	/// the answer. The commands that ask first (clear all bookmarks) never open a dialog themselves; without this callback they do nothing.
 	/// </summary>
-	public Func<string, Task<bool>>? ConfirmAsync { get; init; }
+	public Func<string, string, Task<bool>>? ConfirmAsync { get; init; }
 
 	/// <summary>
 	/// Gets the navigation history of the workbench (one for all the editors of a window), or <see langword="null"/> for none. With
