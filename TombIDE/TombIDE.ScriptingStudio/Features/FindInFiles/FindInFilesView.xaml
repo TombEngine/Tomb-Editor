@@ -16,9 +16,31 @@
 	-->
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+
+		<!-- The glyphs of the toggles and of the buttons: one stroke, round caps and joins, so that the dot of the regex glyph shows. -->
+		<Style x:Key="FindGlyph" TargetType="Path">
+			<Setter Property="Width" Value="16" />
+			<Setter Property="Height" Value="16" />
+			<Setter Property="Stroke" Value="{DynamicResource Brush_Text}" />
+			<Setter Property="StrokeThickness" Value="1.2" />
+			<Setter Property="StrokeStartLineCap" Value="Round" />
+			<Setter Property="StrokeEndLineCap" Value="Round" />
+			<Setter Property="StrokeLineJoin" Value="Round" />
+			<Setter Property="SnapsToDevicePixels" Value="True" />
+		</Style>
+
+		<!-- The trailing button of the find row and of the replace row: one size and margin, so that the boxes of every row end at the same x. -->
+		<Style x:Key="TrailingToggle" TargetType="ToggleButton" BasedOn="{StaticResource ToggleButtonFlat}">
+			<Setter Property="Margin" Value="8,0,0,0" />
+			<Setter Property="Padding" Value="4" />
+		</Style>
+		<Style x:Key="TrailingButton" TargetType="Button" BasedOn="{StaticResource ButtonFlat}">
+			<Setter Property="Margin" Value="8,0,0,0" />
+			<Setter Property="Padding" Value="4" />
+		</Style>
 	</UserControl.Resources>
 
-	<Grid>
+	<Grid Grid.IsSharedSizeScope="True">
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="Auto" />
@@ -30,7 +52,7 @@
 		<Grid Grid.Row="0" Margin="4,4,4,2">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
+				<ColumnDefinition Width="Auto" SharedSizeGroup="TrailingButton" />
 			</Grid.ColumnDefinitions>
 
 			<!-- The three toggles of the find bar sit inside the find box, as in the Search view of VS Code; the switch for the details is outside it. -->
@@ -54,7 +76,7 @@
 							IsChecked="{Binding MatchCase}"
 							ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.MatchCase}"
 							AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.MatchCase}">
-							<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchCaseIconGeometry}}" />
+							<Path Style="{StaticResource FindGlyph}" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchCaseIconGeometry}}" />
 						</ToggleButton>
 						<ToggleButton
 							Style="{DynamicResource ToggleButtonFlat}"
@@ -63,7 +85,7 @@
 							IsChecked="{Binding MatchWholeWord}"
 							ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.MatchWholeWord}"
 							AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.MatchWholeWord}">
-							<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchWholeWordIconGeometry}}" />
+							<Path Style="{StaticResource FindGlyph}" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarMatchWholeWordIconGeometry}}" />
 						</ToggleButton>
 						<ToggleButton
 							Style="{DynamicResource ToggleButtonFlat}"
@@ -72,16 +94,14 @@
 							IsChecked="{Binding UseRegex}"
 							ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.UseRegex}"
 							AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.UseRegex}">
-							<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarUseRegexIconGeometry}}" />
+							<Path Style="{StaticResource FindGlyph}" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarUseRegexIconGeometry}}" />
 						</ToggleButton>
 					</StackPanel>
 				</darkUI:SearchBox.InlineContent>
 			</darkUI:SearchBox>
 			<ToggleButton
 				Grid.Column="1"
-				Style="{DynamicResource ToggleButtonFlat}"
-				Margin="8,0,0,0"
-				Padding="4"
+				Style="{StaticResource TrailingToggle}"
 				IsChecked="{Binding ShowFilters}"
 				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.ToggleDetails}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.ToggleDetails}">
@@ -103,7 +123,7 @@
 		<Grid Grid.Row="1" Margin="4,2" Visibility="{Binding ShowReplace, Converter={StaticResource VisibleIfTrue}}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
+				<ColumnDefinition Width="Auto" SharedSizeGroup="TrailingButton" />
 			</Grid.ColumnDefinitions>
 
 			<TextBox
@@ -114,13 +134,11 @@
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.ReplacePlaceholder}" />
 			<Button
 				Grid.Column="1"
-				Style="{DynamicResource ButtonFlat}"
-				Margin="4,0,0,0"
-				Padding="4"
+				Style="{StaticResource TrailingButton}"
 				Command="{Binding ReplaceAllCommand}"
 				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.ReplaceAll}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.ReplaceAll}">
-				<Path Stroke="{DynamicResource Brush_Text}" StrokeThickness="1" Width="16" Height="16" SnapsToDevicePixels="True" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarReplaceAllIconGeometry}}" />
+				<Path Style="{StaticResource FindGlyph}" Data="{DynamicResource {x:Static editor:EditorResourceKeys.FindBarReplaceAllIconGeometry}}" />
 			</Button>
 		</Grid>
 
@@ -128,6 +146,7 @@
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="*" />
+				<ColumnDefinition Width="Auto" SharedSizeGroup="TrailingButton" />
 			</Grid.ColumnDefinitions>
 
 			<TextBox
