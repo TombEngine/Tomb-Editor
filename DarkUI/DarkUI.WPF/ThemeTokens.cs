@@ -14,20 +14,20 @@ namespace DarkUI.WPF;
 /// <para>
 /// A caller keeps what it resolves and resolves again when the theme changes (<see cref="WhenChanged"/>). Every brush and pen is frozen. A token that
 /// is not merged resolves to <see cref="Colors.Transparent"/> and leaves a line in the debug output, so a missing token draws nothing instead of a literal
-/// colour that no theme can change.
+/// color that no theme can change.
 /// </para>
 /// <para>
-/// A key may be a colour token (<c>Color_Surface</c>) or a brush token (<c>Brush_Surface</c>); both give the colour of the token. Pass the element that
+/// A key may be a color token (<c>Color_Surface</c>) or a brush token (<c>Brush_Surface</c>); both give the color of the token. Pass the element that
 /// draws as <c>scope</c> to read the resources of its tree (a hosted element can have a dictionary of its own); without it the application resources
 /// are read.
 /// </para>
 /// </remarks>
 public static class ThemeTokens
 {
-    /// <summary>Gets the colour of a token.</summary>
+    /// <summary>Gets the color of a token.</summary>
     /// <param name="key">The token key, a <c>Color_</c> or a <c>Brush_</c> key.</param>
     /// <param name="scope">The element whose resources are read, or <see langword="null"/> for the application resources.</param>
-    /// <returns>The colour, or <see cref="Colors.Transparent"/> when no such token is merged.</returns>
+    /// <returns>The color, or <see cref="Colors.Transparent"/> when no such token is merged.</returns>
     public static Color Color(string key, FrameworkElement? scope = null)
     {
         object? resource = scope is not null ? scope.TryFindResource(key) : Application.Current?.TryFindResource(key);
@@ -45,9 +45,9 @@ public static class ThemeTokens
         }
     }
 
-    /// <summary>Gets a frozen solid brush with the colour of a token, optionally more transparent.</summary>
+    /// <summary>Gets a frozen solid brush with the color of a token, optionally more transparent.</summary>
     /// <param name="key">The token key, a <c>Color_</c> or a <c>Brush_</c> key.</param>
-    /// <param name="opacity">A factor from 0 to 1 for the alpha of the token colour.</param>
+    /// <param name="opacity">A factor from 0 to 1 for the alpha of the token color.</param>
     /// <param name="scope">The element whose resources are read, or <see langword="null"/> for the application resources.</param>
     /// <returns>The brush; transparent when no such token is merged.</returns>
     public static SolidColorBrush Brush(string key, double opacity = 1.0, FrameworkElement? scope = null)
@@ -64,10 +64,10 @@ public static class ThemeTokens
         return brush;
     }
 
-    /// <summary>Gets a frozen pen with the colour of a token, optionally more transparent.</summary>
+    /// <summary>Gets a frozen pen with the color of a token, optionally more transparent.</summary>
     /// <param name="key">The token key, a <c>Color_</c> or a <c>Brush_</c> key.</param>
     /// <param name="thickness">The thickness of the pen.</param>
-    /// <param name="opacity">A factor from 0 to 1 for the alpha of the token colour.</param>
+    /// <param name="opacity">A factor from 0 to 1 for the alpha of the token color.</param>
     /// <param name="scope">The element whose resources are read, or <see langword="null"/> for the application resources.</param>
     /// <returns>The pen; transparent when no such token is merged.</returns>
     public static Pen Pen(string key, double thickness, double opacity = 1.0, FrameworkElement? scope = null)

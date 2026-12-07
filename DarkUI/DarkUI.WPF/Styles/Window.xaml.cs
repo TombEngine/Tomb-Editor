@@ -104,7 +104,7 @@ namespace DarkUI.WPF.Styles
 
 			HookOwnerFocusRestore(window);
 
-			// Windows 11 draws a system accent border on the active window; use the title bar colour.
+			// Windows 11 draws a system accent border on the active window; use the title bar color.
 			if (window.BorderBrush is SolidColorBrush frameBrush)
 				window.SetFrameBorderColor(frameBrush.Color);
 

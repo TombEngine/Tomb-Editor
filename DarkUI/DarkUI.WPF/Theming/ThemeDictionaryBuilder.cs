@@ -8,9 +8,9 @@ using AvalonDock.Themes.VS2013.Themes;
 namespace DarkUI.WPF.Theming;
 
 /// <summary>
-/// Builds the palette of a theme as one detached <see cref="ResourceDictionary"/>: a <c>Color_*</c> colour and a frozen <c>Brush_*</c> brush
+/// Builds the palette of a theme as one detached <see cref="ResourceDictionary"/>: a <c>Color_*</c> color and a frozen <c>Brush_*</c> brush
 /// for every token, every old key as a second key on the same instance as its token, and the resources that no token reproduces. The
-/// dictionary is swapped in with one replace of a merged dictionary, so a brush never has to follow a colour at run time (review 1, B1).
+/// dictionary is swapped in with one replace of a merged dictionary, so a brush never has to follow a color at run time (review 1, B1).
 /// </summary>
 public static class ThemeDictionaryBuilder
 {
@@ -51,7 +51,7 @@ public static class ThemeDictionaryBuilder
         => Build(definition, TokenTable.Instance);
 
     /// <summary>
-    /// Builds the palette of a theme definition: the colours of the definition, and the old keys, numbers and flags of its base built-in theme.
+    /// Builds the palette of a theme definition: the colors of the definition, and the old keys, numbers and flags of its base built-in theme.
     /// A token that the definition lacks takes the value of the base theme.
     /// </summary>
     /// <param name="definition">The definition.</param>

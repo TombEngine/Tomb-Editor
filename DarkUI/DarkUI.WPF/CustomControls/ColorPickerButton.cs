@@ -23,7 +23,7 @@ public class ColorPickerButton : Button
 			new FrameworkPropertyMetadata(Colors.White, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
 	}
 
-	// The swatch is painted on change only, so paint the default colour once; a Background set in XAML still wins.
+	// The swatch is painted on change only, so paint the default color once; a Background set in XAML still wins.
 	public ColorPickerButton()
 		=> Background = new SolidColorBrush(SelectedColor);
 

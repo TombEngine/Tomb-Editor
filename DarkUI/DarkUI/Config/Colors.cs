@@ -36,7 +36,7 @@ namespace DarkUI.Config
         public static Color HighlightBase { get; set; } = Color.FromArgb(104, 151, 187);
         public static Color HighlightFill => HighlightBase.Multiply(0.66f, 0.45f, 0.56f);
 
-        // DarkBase is base colour on which all other colours are recalculated if brightness
+        // DarkBase is base color on which all other colors are recalculated if brightness
         // is changed.
 
         private static Color DarkBase { get; } = Color.FromArgb(60, 63, 65);
@@ -57,7 +57,7 @@ namespace DarkUI.Config
         // Fonts should use different brightness formula to provide enough contrast.
         public static float FontBrightness => Brightness + (MaxBrightness - Brightness) * 0.35f;
 
-        // Every time brightness is changed, all UI colours are automatically recalculated against DarkBase.
+        // Every time brightness is changed, all UI colors are automatically recalculated against DarkBase.
 
         public static float Brightness
         {

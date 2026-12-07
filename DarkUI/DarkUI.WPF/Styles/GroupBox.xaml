@@ -157,7 +157,7 @@
 	</Style>
 
 	<!--
-		The section without a frame: the header band of SectionGroupBox over the content, and nothing around it. The band is the header colour with a hairline under it, a padding of 4 by 2,
+		The section without a frame: the header band of SectionGroupBox over the content, and nothing around it. The band is the header color with a hairline under it, a padding of 4 by 2,
 		and the checked overlay while the keyboard focus is inside the section (the same look as the SectionHeader while it is active).
 	-->
 	<Style x:Key="SectionGroupBoxFlat" TargetType="{x:Type GroupBox}">

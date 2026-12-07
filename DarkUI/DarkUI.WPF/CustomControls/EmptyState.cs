@@ -7,8 +7,8 @@ using System.Windows.Controls;
 namespace DarkUI.WPF.CustomControls;
 
 /// <summary>
-/// What a list, a pane or a page shows where it has nothing to show: an optional icon, a message in the muted text colour, and an optional action under the message (a link button).
-/// The control is centred in its parent; a caller sets <see cref="FrameworkElement.VerticalAlignment"/> to <see cref="VerticalAlignment.Top"/> for a list that grows. It never decides
+/// What a list, a pane or a page shows where it has nothing to show: an optional icon, a message in the muted text color, and an optional action under the message (a link button).
+/// The control is centered in its parent; a caller sets <see cref="FrameworkElement.VerticalAlignment"/> to <see cref="VerticalAlignment.Top"/> for a list that grows. It never decides
 /// when it is shown: the caller binds <see cref="UIElement.Visibility"/>.
 /// </summary>
 /// <remarks>
@@ -27,7 +27,7 @@ public class EmptyState : ContentControl
     static EmptyState()
         => DefaultStyleKeyProperty.OverrideMetadata(typeof(EmptyState), new FrameworkPropertyMetadata(typeof(EmptyState)));
 
-    /// <summary>Gets or sets the message, wrapped and centred in the muted text colour. It is <see langword="null"/> for no message.</summary>
+    /// <summary>Gets or sets the message, wrapped and centered in the muted text color. It is <see langword="null"/> for no message.</summary>
     public string? Message
     {
         get => (string?)GetValue(MessageProperty);
@@ -35,7 +35,7 @@ public class EmptyState : ContentControl
     }
 
     /// <summary>
-    /// Gets or sets the icon above the message, 24 px: an <see cref="System.Windows.Media.ImageSource"/>, a <see cref="System.Windows.Media.Geometry"/> drawn in the glyph colour, or
+    /// Gets or sets the icon above the message, 24 px: an <see cref="System.Windows.Media.ImageSource"/>, a <see cref="System.Windows.Media.Geometry"/> drawn in the glyph color, or
     /// any element. It is <see langword="null"/> for no icon.
     /// </summary>
     public object? Icon

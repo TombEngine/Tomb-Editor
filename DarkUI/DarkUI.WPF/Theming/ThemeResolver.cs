@@ -9,7 +9,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Theming;
 
 /// <summary>
-/// Turns the colours of a VS Code colour theme and its <c>darkui</c> overrides into a complete <see cref="ThemeDefinition"/>. It works in VS Code's key
+/// Turns the colors of a VS Code color theme and its <c>darkui</c> overrides into a complete <see cref="ThemeDefinition"/>. It works in VS Code's key
 /// space first, so a sparse theme looks as it does in VS Code (review 1, S3):
 /// <list type="number">
 /// <item>The override of a token that maps to VS Code keys is written back as its primary key, so the keys that depend on it follow it.</item>
@@ -49,7 +49,7 @@ public static class ThemeResolver
     /// <param name="workbenchColors">The <c>colors</c> of the theme, with includes resolved.</param>
     /// <param name="section">
     /// The section; its issues are added to the issues of the result. When it names a <see cref="DarkUiSection.Base"/>, the <c>colors</c> and the <c>darkui</c> overrides of that
-    /// built-in theme lie under the theme's own, so what the file leaves out takes the built-in theme's colours instead of VS Code's defaults; an override of the base
+    /// built-in theme lie under the theme's own, so what the file leaves out takes the built-in theme's colors instead of VS Code's defaults; an override of the base
     /// gives way to a key of the file that its token maps to.
     /// </param>
     public static ThemeDefinition Resolve(string name, VsCodeThemeKind kind, IReadOnlyDictionary<string, Color> workbenchColors, DarkUiSection section)
@@ -90,7 +90,7 @@ public static class ThemeResolver
         return new Run(name, kind, workbenchColors, overrides, issues, table, textRendering).Resolve();
     }
 
-    // The colours of a built-in theme file, read once: a base is the same for every theme that names it.
+    // The colors of a built-in theme file, read once: a base is the same for every theme that names it.
     private static BaseColors GetBaseColors(BuiltInTheme baseTheme)
         => s_baseColors.GetOrAdd(baseTheme.Id, static (_, theme) =>
         {
@@ -224,8 +224,8 @@ public static class ThemeResolver
         private bool IsHighContrast
             => _kind is VsCodeThemeKind.HighContrastDark or VsCodeThemeKind.HighContrastLight;
 
-        // A separator that a theme draws at about the colour of the surface under it is not seen (Tokyo Night draws its pane borders at 1.06:1, which VS Code can do because the
-        // panes sit on the editor). It is mixed toward the text colour until it reaches the least ratio over the surface; a fully transparent border stays, as the theme meant it.
+        // A separator that a theme draws at about the color of the surface under it is not seen (Tokyo Night draws its pane borders at 1.06:1, which VS Code can do because the
+        // panes sit on the editor). It is mixed toward the text color until it reaches the least ratio over the surface; a fully transparent border stays, as the theme meant it.
         private Color KeepMinimumContrast(Color color, double minimum)
         {
             if (color.A == 0 || Get("Color_Surface") is not { } surface || Get("Color_Text") is not { } text)
@@ -236,7 +236,7 @@ public static class ThemeResolver
             if (Contrast(seen, surface) >= minimum)
                 return color;
 
-            // The text colour is the farthest reach; when even that is not enough the colour is left as it is.
+            // The text color is the farthest reach; when even that is not enough the color is left as it is.
             var target = Over(text, surface);
 
             if (Contrast(target, surface) < minimum)
@@ -255,7 +255,7 @@ public static class ThemeResolver
                     low = middle;
             }
 
-            // The result is opaque: a translucent border becomes the colour that it was seen as, moved toward the text.
+            // The result is opaque: a translucent border becomes the color that it was seen as, moved toward the text.
             return Lerp(seen, target, high);
         }
 

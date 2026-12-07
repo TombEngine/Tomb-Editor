@@ -97,7 +97,7 @@ public sealed record HiddenColumnValue(string Header, string Value, DataGridColu
 /// <see cref="PreferredWidthProperty"/>) on each column. The column with priority <c>0</c> is the identity of the row and is never hidden. The grid measures its
 /// shown columns against its width whenever it is resized or its columns change; the hidden columns are listed by <see cref="GetHiddenColumns"/>, and the grid gets a row
 /// details template (when it has none) that lists their values for the selected row. The widths are the preferred widths that the columns declare, not measured text;
-/// turning the behaviour off shows the hidden columns again.
+/// turning the behavior off shows the hidden columns again.
 /// </para>
 /// </remarks>
 public static class DataGridColumnPriority
@@ -105,7 +105,7 @@ public static class DataGridColumnPriority
 	private const double DefaultWidth = 100.0;
 
 	/// <summary>
-	/// Identifies the attached property that turns the behaviour on for a grid.
+	/// Identifies the attached property that turns the behavior on for a grid.
 	/// </summary>
 	public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(
 		"IsEnabled",
@@ -133,7 +133,7 @@ public static class DataGridColumnPriority
 
 	/// <summary>
 	/// Identifies the attached property that holds the short label of a column, which the details of a row use for the column when it is hidden (<c>Hex</c> for a
-	/// hexadecimal value); a column without one is labelled with its header.
+	/// hexadecimal value); a column without one is labeled with its header.
 	/// </summary>
 	public static readonly DependencyProperty ShortHeaderProperty = DependencyProperty.RegisterAttached(
 		"ShortHeader",
@@ -153,7 +153,7 @@ public static class DataGridColumnPriority
 	public static readonly DependencyProperty HiddenColumnsProperty = HiddenColumnsPropertyKey.DependencyProperty;
 
 	/// <summary>
-	/// Gets whether the behaviour is on for a grid.
+	/// Gets whether the behavior is on for a grid.
 	/// </summary>
 	/// <param name="grid">The grid.</param>
 	/// <returns><see langword="true"/> when it is on.</returns>
@@ -161,7 +161,7 @@ public static class DataGridColumnPriority
 		=> (bool)grid.GetValue(IsEnabledProperty);
 
 	/// <summary>
-	/// Turns the behaviour on or off for a grid.
+	/// Turns the behavior on or off for a grid.
 	/// </summary>
 	/// <param name="grid">The grid.</param>
 	/// <param name="value">Whether it is on.</param>
@@ -204,7 +204,7 @@ public static class DataGridColumnPriority
 	/// Gets the short label of a column.
 	/// </summary>
 	/// <param name="column">The column.</param>
-	/// <returns>The label, or <see langword="null"/> when the column is labelled with its header.</returns>
+	/// <returns>The label, or <see langword="null"/> when the column is labeled with its header.</returns>
 	public static string? GetShortHeader(DataGridColumn column)
 		=> (string?)column.GetValue(ShortHeaderProperty);
 
@@ -239,7 +239,7 @@ public static class DataGridColumnPriority
 		=> [.. GetHiddenColumns(grid).Select(column => new HiddenColumnValue(column.Header?.ToString() ?? string.Empty, column.OnCopyingCellClipboardContent(item)?.ToString() ?? string.Empty, column))];
 
 	/// <summary>
-	/// Measures the columns of a grid against its width now (the behaviour calls this itself when the grid is resized).
+	/// Measures the columns of a grid against its width now (the behavior calls this itself when the grid is resized).
 	/// </summary>
 	/// <param name="grid">The grid.</param>
 	public static void Update(DataGrid grid)
@@ -275,7 +275,7 @@ public static class DataGridColumnPriority
 		grid.RowDetailsVisibilityMode = hidden.Count > 0 ? DataGridRowDetailsVisibilityMode.VisibleWhenSelected : DataGridRowDetailsVisibilityMode.Collapsed;
 	}
 
-	// The handler that follows the columns of a grid, kept so that turning the behaviour off can remove it.
+	// The handler that follows the columns of a grid, kept so that turning the behavior off can remove it.
 	private static readonly ConditionalWeakTable<DataGrid, NotifyCollectionChangedEventHandler> s_columnHandlers = new();
 
 	private static void HandleIsEnabledChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
@@ -283,7 +283,7 @@ public static class DataGridColumnPriority
 		if (sender is not DataGrid grid)
 			return;
 
-		// Every path starts from "no handler of ours", so switching the behaviour on twice never subscribes twice.
+		// Every path starts from "no handler of ours", so switching the behavior on twice never subscribes twice.
 		grid.SizeChanged -= HandleGridSizeChanged;
 		grid.Loaded -= HandleGridLoaded;
 
@@ -306,7 +306,7 @@ public static class DataGridColumnPriority
 		}
 		else
 		{
-			// What the behaviour hid is shown again: the grid is the application's once more.
+			// What the behavior hid is shown again: the grid is the application's once more.
 			foreach (DataGridColumn column in GetHiddenColumns(grid))
 				column.Visibility = Visibility.Visible;
 

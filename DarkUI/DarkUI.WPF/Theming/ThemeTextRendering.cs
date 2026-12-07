@@ -5,13 +5,13 @@ namespace DarkUI.WPF.Theming;
 /// <summary>How a theme asks WPF to render text: the <c>textRendering</c> member of the top-level <c>darkui</c> object of a theme file.</summary>
 public enum ThemeTextRendering
 {
-    /// <summary>The WPF default: ClearType where the surface allows it, else grayscale. Today's behaviour of every theme but Classic.</summary>
+    /// <summary>The WPF default: ClearType where the surface allows it, else grayscale. Today's behavior of every theme but Classic.</summary>
     Auto,
 
-    /// <summary>Anti-aliased with grey levels only.</summary>
+    /// <summary>Anti-aliased with gray levels only.</summary>
     Grayscale,
 
-    /// <summary>Anti-aliased with the sub-pixel colour fringes of ClearType.</summary>
+    /// <summary>Anti-aliased with the sub-pixel color fringes of ClearType.</summary>
     ClearType,
 
     /// <summary>Not anti-aliased: every pixel of a glyph is fully on or fully off, as in Windows XP. It goes with <see cref="TextFormattingMode.Display"/>.</summary>

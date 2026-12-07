@@ -7,7 +7,7 @@
 	</ResourceDictionary.MergedDictionaries>
 
 	<!--
-		The rubber band of a selection that is dragged over items (the content browser, the node editor): a veil of the focus colour with a frame in the focus colour. It takes no mouse input,
+		The rubber band of a selection that is dragged over items (the content browser, the node editor): a veil of the focus color with a frame in the focus color. It takes no mouse input,
 		so the drag goes on under it.
 	-->
 	<Style x:Key="SelectionMarquee" TargetType="{x:Type Border}">

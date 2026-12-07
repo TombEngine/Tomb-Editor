@@ -5,7 +5,7 @@ namespace DarkUI.WPF.Theming.VsCode;
 
 /// <summary>
 /// A port of the Color, RGBA and HSLA classes of VS Code (src/vs/base/common/color.ts), including its truncation and rounding rules, so
-/// that the derived colours are the same ones VS Code computes.
+/// that the derived colors are the same ones VS Code computes.
 /// </summary>
 internal sealed class VsCodeColor
 {
@@ -103,7 +103,7 @@ internal sealed class VsCodeColor
             A + (other.A - A) * normalize);
     }
 
-    // Color.makeOpaque: only a non-opaque colour over an opaque background changes.
+    // Color.makeOpaque: only a non-opaque color over an opaque background changes.
     public VsCodeColor MakeOpaque(VsCodeColor opaqueBackground)
     {
         if (A == 1.0 || opaqueBackground.A != 1.0)

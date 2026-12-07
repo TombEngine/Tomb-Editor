@@ -52,8 +52,8 @@
 	</Style>
 
 	<!--
-		The text of a button or a link on a status bar is the text colour of the bar it sits on (a bar can have its own colour, as the theme's statusBar.background; a bar that takes the panel surface has the
-		normal text), and the hover is the hover fill of the status bar item. A button of the common styles keeps its own colours, which are made for a window and are not seen on a bar of another colour.
+		The text of a button or a link on a status bar is the text color of the bar it sits on (a bar can have its own color, as the theme's statusBar.background; a bar that takes the panel surface has the
+		normal text), and the hover is the hover fill of the status bar item. A button of the common styles keeps its own colors, which are made for a window and are not seen on a bar of another color.
 		The pointer fill is one layer over whatever the bar is.
 	-->
 	<ControlTemplate x:Key="StatusBarButtonTemplate" TargetType="{x:Type ButtonBase}">

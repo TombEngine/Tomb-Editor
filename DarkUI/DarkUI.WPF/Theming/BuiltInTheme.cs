@@ -8,8 +8,8 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Theming;
 
 /// <summary>
-/// One of the built-in themes of DarkUI.WPF, as a VS Code colour theme file that is embedded in the assembly. A theme that has a <see cref="Palette"/>
-/// is applied from the embedded token table, which holds the same colours as its file; a theme without one is resolved from its file.
+/// One of the built-in themes of DarkUI.WPF, as a VS Code color theme file that is embedded in the assembly. A theme that has a <see cref="Palette"/>
+/// is applied from the embedded token table, which holds the same colors as its file; a theme without one is resolved from its file.
 /// </summary>
 /// <param name="Id">The stable id of the theme, which a host stores as the choice of the user (for example <c>darkui.dark</c>).</param>
 /// <param name="Name">The name of the theme as a user reads it.</param>

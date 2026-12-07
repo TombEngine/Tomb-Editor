@@ -37,7 +37,7 @@
 				<ControlTemplate TargetType="{x:Type TabItem}">
 					<!--
 						One element draws the tab background, its rule and, above the content, the outline. The item has no focus visual, so the outline is its keyboard focus signal. It has no hover fill: the tab spans
-						the rule row of the strip, and the opaque tab hover overlay would cut the rule under a hovered tab; the hover stays the text colour.
+						the rule row of the strip, and the opaque tab hover overlay would cut the rule under a hovered tab; the hover stays the text color.
 					-->
 					<controls:ControlChrome
 						x:Name="Chrome"

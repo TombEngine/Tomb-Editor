@@ -11,7 +11,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Theming;
 
 /// <summary>
-/// The colour tokens of the built-in themes, read once from the embedded <c>darkui-tokens.json</c>: the tokens with their value on each
+/// The color tokens of the built-in themes, read once from the embedded <c>darkui-tokens.json</c>: the tokens with their value on each
 /// theme, the aliases from old keys to tokens, the legacy tokens, and the resources that no token reproduces.
 /// </summary>
 public sealed class TokenTable
@@ -41,7 +41,7 @@ public sealed class TokenTable
     /// <summary>The embedded table. It is parsed on first use; a malformed file throws <see cref="InvalidDataException"/>.</summary>
     public static TokenTable Instance => s_instance.Value;
 
-    /// <summary>The colour tokens, in the order of the file.</summary>
+    /// <summary>The color tokens, in the order of the file.</summary>
     public IReadOnlyList<ColorToken> Tokens { get; }
 
     /// <summary>The legacy tokens, in the order of the file.</summary>
@@ -80,7 +80,7 @@ public sealed class TokenTable
         return new TokenTable(tokens, legacy, aliases, compat);
     }
 
-    /// <summary>Parses a colour of the form <c>#RRGGBB</c> or <c>#AARRGGBB</c>.</summary>
+    /// <summary>Parses a color of the form <c>#RRGGBB</c> or <c>#AARRGGBB</c>.</summary>
     public static Color ParseColor(string text)
     {
         if (text.Length is not (7 or 9) || text[0] != '#' || !uint.TryParse(text.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint value))

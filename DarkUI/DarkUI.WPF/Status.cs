@@ -7,7 +7,7 @@ namespace DarkUI.WPF;
 /// resets something. The templates of <c>TextBox</c>, <c>NumericUpDown</c>, <c>ComboBox</c>, <c>SearchableComboBox</c>, <c>AutoCompleteBox</c>,
 /// <c>Button</c>, <c>DataGridRow</c> and <c>ListBoxItem</c> read it and draw the <c>Brush_Status_*</c> brushes of the severity: inputs and buttons
 /// change their background and their frame (the frame wins over the keyboard focus border), rows change their background (a selected row keeps
-/// its selection colour).
+/// its selection color).
 /// </summary>
 /// <remarks>
 /// A failed validation of the text, the selected item or the value of an input sets the severity to <see cref="StatusSeverity.Error"/> with a style

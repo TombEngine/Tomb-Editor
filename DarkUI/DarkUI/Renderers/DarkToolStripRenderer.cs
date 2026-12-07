@@ -9,7 +9,7 @@ namespace DarkUI.Renderers
 {
     public class DarkToolStripRenderer : DarkMenuRenderer
     {
-        #region Initialisation Region
+        #region Initialization Region
 
         protected override void InitializeItem(ToolStripItem item)
         {
