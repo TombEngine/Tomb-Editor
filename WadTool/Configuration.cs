@@ -3,6 +3,7 @@
 using System.Drawing;
 using System.Numerics;
 using TombLib;
+using TombLib.Theming.Wpf;
 
 namespace WadTool
 {
@@ -18,7 +19,8 @@ namespace WadTool
         public bool Tool_AutoConsolidateTexturesOnCopy { get; set; } = false;
         public string Tool_ReferenceProject { get; set; } = string.Empty;
 
-        public float UI_FormColor_Brightness { get; set; } = 100.0f;
+        /// <summary>The UI brightness of the earlier versions in percent, read once by <see cref="MigrateLegacyBrightness"/> and never written back.</summary>
+        public string? UI_FormColor_Brightness { get; set; }
 
         /// <summary>The id of the colour theme (<c>darkui.dark</c>, a bundled theme or a file of the user themes folder); <see langword="null"/> until a theme is chosen, which means Dark.</summary>
         public string? UI_ColorTheme { get; set; }
@@ -109,5 +111,14 @@ namespace WadTool
         public Point Window_FormMaterialEditor_Position { get; set; } = new Point(-1);
         public Size Window_FormMaterialEditor_Size { get; set; } = new Size(537, 560);
         public bool Window_FormMaterialEditor_Maximized { get; set; } = false;
+
+        /// <summary>
+        /// Turns the legacy <see cref="UI_FormColor_Brightness"/> into a theme (75 percent or less on Dark becomes Black) and clears it, so the next save drops the element.
+        /// </summary>
+        public void MigrateLegacyBrightness()
+        {
+            UI_ColorTheme = LegacyThemeMigration.FromDarkBrightness(UI_ColorTheme, UI_FormColor_Brightness);
+            UI_FormColor_Brightness = null;
+        }
     }
 }
