@@ -11,7 +11,7 @@ namespace TombLib.Scripting.Languages;
 /// there is no separate comment syntax type.
 /// </para>
 /// <para>
-/// Both files are optional. A language without a grammar shows its text in the colour of the editor, and a language without
+/// Both files are optional. A language without a grammar shows its text in the color of the editor, and a language without
 /// a configuration has no comments, pairs or indentation rules; neither is a fault and neither logs a warning
 /// (<see cref="None"/>, the assets of plain text). A file that a language names and that is missing is a fault.
 /// </para>

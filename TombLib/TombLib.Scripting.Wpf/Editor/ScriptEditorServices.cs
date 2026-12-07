@@ -40,7 +40,7 @@ public sealed record ScriptEditorServices
 
 	/// <summary>
 	/// Gets what finds the TextMate grammar file of a language of the application by the name that a fenced code block of a popup gives it (<c>lua</c>), or <see langword="null"/> when no
-	/// language has that name. The editor colours the code of its own language by itself, so the callback answers for the other languages of the workspace; without it, a fence that names
+	/// language has that name. The editor colors the code of its own language by itself, so the callback answers for the other languages of the workspace; without it, a fence that names
 	/// another language is left to the renderer.
 	/// </summary>
 	public Func<string, string?>? ResolveGrammar { get; init; }

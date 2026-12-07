@@ -130,7 +130,7 @@ public sealed class TrxScriptWriter
 	}
 
 	// The entry goes after the last level object: after its comma and the rest of its line when it has a comma (the new entry then ends with a comma, the style of the
-	// file), else right after the object with the comma that the previous entry needs in the same insert. The neighbour teaches the form only: the indentation, the
+	// file), else right after the object with the comma that the previous entry needs in the same insert. The neighbor teaches the form only: the indentation, the
 	// spelling of the path key, the folder and the extension of the path, and the outfit. What the entry holds is the entry of the engine template for a regular level.
 	private static (int Offset, string Insert)? PlanNext(string text, TrxLevelsInfo info, LevelRegistration level, string newLine, out string? failure)
 	{

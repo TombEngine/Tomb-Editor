@@ -32,7 +32,7 @@
     </Content>
   </ItemGroup>
 
-  <!-- The language configuration (comments, brackets, auto-closing pairs) and the generic TextMate grammar (the exact colour of a command
+  <!-- The language configuration (comments, brackets, auto-closing pairs) and the generic TextMate grammar (the exact color of a command
        or a mnemonic comes from the semantic tokens on top, D2) are the files of the language service, the source of truth of the
        IrisScript language (T48): they are copied to where IrisScriptLanguage.Assets names them, never duplicated here. -->
   <ItemGroup>

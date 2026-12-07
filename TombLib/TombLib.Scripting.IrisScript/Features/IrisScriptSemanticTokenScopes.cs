@@ -5,12 +5,12 @@ namespace TombLib.Scripting.IrisScript.Features;
 
 /// <summary>
 /// Maps the semantic token types of the IrisScript language service to the TextMate scopes of the token scope table of the editor
-/// themes (<c>Themes/README.md</c>), so any VS Code colour theme colours a token.
+/// themes (<c>Themes/README.md</c>), so any VS Code color theme colors a token.
 /// </summary>
 /// <remarks>
 /// A scope ends with the language suffix <c>.irisscript</c>, as the converted themes expect; a token the language does not know
-/// (an unknown command, section or name) or that its dialect lacks takes a scope under <c>invalid</c>, which a theme colours as an
-/// error. The number and text tokens have no scope: the grammar colours them already, and a semantic token would only repaint them.
+/// (an unknown command, section or name) or that its dialect lacks takes a scope under <c>invalid</c>, which a theme colors as an
+/// error. The number and text tokens have no scope: the grammar colors them already, and a semantic token would only repaint them.
 /// </remarks>
 public static class IrisScriptSemanticTokenScopes
 {
@@ -47,7 +47,7 @@ public static class IrisScriptSemanticTokenScopes
 	/// </summary>
 	/// <param name="tokenType">The type of the token, one of the <c>TokenTypes</c> of the language service legend.</param>
 	/// <param name="modifiers">The modifiers of the token.</param>
-	/// <returns>The scope, or <see langword="null"/> for a token that the grammar colours (numbers and text).</returns>
+	/// <returns>The scope, or <see langword="null"/> for a token that the grammar colors (numbers and text).</returns>
 	public static string? GetScope(string tokenType, IReadOnlyList<string> modifiers)
 	{
 		if (!s_scopes.TryGetValue(tokenType, out string? scope))

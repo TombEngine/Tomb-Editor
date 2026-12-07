@@ -11,18 +11,18 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Features;
 
 /// <summary>
-/// What an editor draws over the text for the reader of code: the guides at each level of the indentation, the brackets coloured by nesting depth with the pair at the
+/// What an editor draws over the text for the reader of code: the guides at each level of the indentation, the brackets colored by nesting depth with the pair at the
 /// caret highlighted, and the boxes that name an invisible character, a no-break space or a bidirectional control.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The colours are the keys of the editor theme (<c>IndentationGuideRenderer*</c>, <c>BracketPairColorizer*</c>, <c>CharacterMarkRenderer*</c>), which the text view resolves, so
+/// The colors are the keys of the editor theme (<c>IndentationGuideRenderer*</c>, <c>BracketPairColorizer*</c>, <c>CharacterMarkRenderer*</c>), which the text view resolves, so
 /// a switch of the theme repaints them. The bracket pairs and the strings and comments that hold brackets of their own come from the language configuration of the
 /// language, which <see cref="ApplyConfiguration"/> replaces when a file is renamed to another language.
 /// </para>
 /// <para>
 /// The guides and the marks exist only while their setting is on (the renderers are added to and removed from the text view); the bracket colorizer stays and is switched.
-/// It runs after the other line transformers of the text view, so its colours win over theirs: <see cref="MoveBracketsToEnd"/> puts it last again after a feature added
+/// It runs after the other line transformers of the text view, so its colors win over theirs: <see cref="MoveBracketsToEnd"/> puts it last again after a feature added
 /// a transformer.
 /// </para>
 /// </remarks>
@@ -44,7 +44,7 @@ internal sealed class AdornmentsFeature : IDisposable
 	/// <param name="editor">The editor to draw over.</param>
 	/// <param name="configuration">The language configuration whose brackets and comments the adornments follow.</param>
 	/// <param name="settings">The settings that say which adornments are drawn.</param>
-	/// <param name="hasNestedBrackets">Whether the brackets of the language nest in its code, so colouring them by depth helps (<see cref="TombLib.Scripting.Languages.IScriptLanguage.HasNestedBrackets"/>).</param>
+	/// <param name="hasNestedBrackets">Whether the brackets of the language nest in its code, so coloring them by depth helps (<see cref="TombLib.Scripting.Languages.IScriptLanguage.HasNestedBrackets"/>).</param>
 	public AdornmentsFeature(TextEditor editor, LanguageConfiguration configuration, ScriptEditorSettings settings, bool hasNestedBrackets)
 	{
 		_editor = editor;
@@ -115,7 +115,7 @@ internal sealed class AdornmentsFeature : IDisposable
 	}
 
 	/// <summary>
-	/// Runs the bracket colorizer after the other transformers of the text view, so its colours win over theirs.
+	/// Runs the bracket colorizer after the other transformers of the text view, so its colors win over theirs.
 	/// </summary>
 	public void MoveBracketsToEnd()
 		=> _brackets.MoveToEnd();
