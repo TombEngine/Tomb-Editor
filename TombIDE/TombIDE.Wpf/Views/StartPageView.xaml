@@ -417,15 +417,27 @@
 																Command="{Binding RenameCommand}"
 																Header="{loc:Localize ~TombIDE.Shell.StartPage.Menu.Rename}"
 																InputGestureText="F2"
-																Visibility="{Binding HasRenameButton, Converter={StaticResource VisibleIfTrue}}" />
+																Visibility="{Binding HasRenameButton, Converter={StaticResource VisibleIfTrue}}">
+																<MenuItem.Icon>
+																	<Image Source="{Binding Source=General/edit, Converter={StaticResource IconImage}}" />
+																</MenuItem.Icon>
+															</MenuItem>
 															<MenuItem
 																Command="{Binding OpenFolderCommand}"
-																Header="{loc:Localize ~TombIDE.Shell.StartPage.Menu.OpenFolder}" />
+																Header="{loc:Localize ~TombIDE.Shell.StartPage.Menu.OpenFolder}">
+																<MenuItem.Icon>
+																	<Image Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+																</MenuItem.Icon>
+															</MenuItem>
 															<Separator />
 															<MenuItem
 																Command="{Binding RemoveCommand}"
 																Header="{Binding RemoveMenuText}"
-																InputGestureText="Del" />
+																InputGestureText="Del">
+																<MenuItem.Icon>
+																	<Image Source="{Binding Source=General/close, Converter={StaticResource IconImage}}" />
+																</MenuItem.Icon>
+															</MenuItem>
 														</ContextMenu>
 													</Setter.Value>
 												</Setter>

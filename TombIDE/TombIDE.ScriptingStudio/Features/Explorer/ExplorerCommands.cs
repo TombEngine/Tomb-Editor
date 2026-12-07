@@ -163,19 +163,21 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		yield return Toolbar(
 			Create(StudioCommandIds.ExplorerOpenContainingFolder, () => Run(() => explorer.OpenContainingFolder()))
 				.WithAvailability(() => explorer.SelectedPath is null && explorer.ActiveFilePath is null ? localization["~TombIDE.Explorer.NothingSelected"] : null),
-			"General/Open",
+			"General/folder",
 			beginsGroup: false);
 
-		yield return Create(StudioCommandIds.ExplorerRename, () => Run(() => explorer.BeginRename())).WithAvailability(NeedsSelection);
-		yield return Create(StudioCommandIds.ExplorerDelete, () => explorer.DeleteSelectedAsync(), CommandKind.Interactive).WithAvailability(NeedsSelection);
-		yield return Create(StudioCommandIds.ExplorerCut, () => explorer.RunClipboardAsync(TreeListClipboardKind.Cut)).WithAvailability(NeedsSelection);
-		yield return Create(StudioCommandIds.ExplorerCopy, () => explorer.RunClipboardAsync(TreeListClipboardKind.Copy)).WithAvailability(NeedsSelection);
-		yield return Create(StudioCommandIds.ExplorerPaste, () => explorer.RunClipboardAsync(TreeListClipboardKind.Paste), CommandKind.Interactive);
+		yield return Create(StudioCommandIds.ExplorerRename, () => Run(() => explorer.BeginRename())).WithIcon("General/edit").WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerDelete, () => explorer.DeleteSelectedAsync(), CommandKind.Interactive).WithIcon("General/trash").WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerCut, () => explorer.RunClipboardAsync(TreeListClipboardKind.Cut)).WithIcon("Actions/cut").WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerCopy, () => explorer.RunClipboardAsync(TreeListClipboardKind.Copy)).WithIcon("General/copy").WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerPaste, () => explorer.RunClipboardAsync(TreeListClipboardKind.Paste), CommandKind.Interactive).WithIcon("General/paste");
 
 		yield return Create(StudioCommandIds.ExplorerUndo, () => UndoAsync(redo: false), CommandKind.Interactive)
+			.WithIcon("General/undo")
 			.WithAvailability(() => _history.CanUndo ? null : localization["~TombIDE.Explorer.NothingToUndo"]);
 
 		yield return Create(StudioCommandIds.ExplorerRedo, () => UndoAsync(redo: true), CommandKind.Interactive)
+			.WithIcon("General/redo")
 			.WithAvailability(() => _history.CanRedo ? null : localization["~TombIDE.Explorer.NothingToRedo"]);
 	}
 

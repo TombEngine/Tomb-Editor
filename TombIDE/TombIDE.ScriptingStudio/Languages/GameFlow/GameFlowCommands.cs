@@ -34,11 +34,13 @@ internal sealed class GameFlowCommands(IFileShell shell, IScriptResourceLocator 
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(GameFlowCommandIds.OpenManual, CommandKind.Action, (_, _) => OpenManualAsync("TRGameflow.pdf"))
-			.WithMenuPlacement(HelpMenu);
+			.WithMenuPlacement(HelpMenu)
+			.WithIcon("General/help");
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(GameFlowCommandIds.OpenExtraCommandsManual, CommandKind.Action, (_, _) => OpenManualAsync("TRGameflow extra commands.pdf"))
-			.WithMenuPlacement(HelpMenu);
+			.WithMenuPlacement(HelpMenu)
+			.WithIcon("General/help");
 	}
 
 	private Task OpenManualAsync(string fileName)

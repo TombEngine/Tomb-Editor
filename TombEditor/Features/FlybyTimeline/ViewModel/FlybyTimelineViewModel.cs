@@ -154,7 +154,7 @@ public partial class FlybyTimelineViewModel : ObservableObject
     /// Gets the icon resource used for the play or stop button.
     /// </summary>
     private static readonly System.Windows.Media.ImageSource StopIconSource = TombLib.Icons.IconSources.Load("Actions/Transport/Stop");
-    private static readonly System.Windows.Media.ImageSource PlayIconSource = TombLib.Icons.IconSources.Load("Actions/Transport/Play24");
+    private static readonly System.Windows.Media.ImageSource PlayIconSource = TombLib.Icons.IconSources.Load("Actions/play");
 
     public System.Windows.Media.ImageSource PlayStopIcon => IsPlaying ? StopIconSource : PlayIconSource;
 

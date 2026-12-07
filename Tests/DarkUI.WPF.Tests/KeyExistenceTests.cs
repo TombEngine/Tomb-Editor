@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.RegularExpressions;
 using DarkUI.WPF.Tests.Infrastructure;
 
@@ -45,6 +46,34 @@ public class KeyExistenceTests
     /// An entry may only be added with a cause that names what fixes it.
     /// </summary>
     private static readonly Dictionary<string, (int Count, string Cause)> AllowedPhantoms = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The icons of <c>TombLib.Icons</c> that take a palette color name its token in a <c>data-token</c> attribute of the SVG. A renamed token would leave the icon in the
+    /// color of its file on every theme, so each token that an SVG names exists on every theme.
+    /// </summary>
+    [TestMethod]
+    public void EveryDataTokenOfTheIconFiles_ExistsOnEveryTheme()
+    {
+        HashSet<string> everywhere = ReadKeysDefinedOnEveryTheme();
+        var token = new Regex(@"data-token\s*=\s*""(?<key>[^""]+)""", RegexOptions.Compiled);
+        string folder = Path.Combine(RepoPaths.Root, "TombLib", "TombLib.Icons", "Svg");
+        var missing = new SortedSet<string>(StringComparer.Ordinal);
+        int tokens = 0;
+
+        foreach (string file in Directory.EnumerateFiles(folder, "*.svg", SearchOption.AllDirectories))
+        {
+            foreach (Match match in token.Matches(File.ReadAllText(file)))
+            {
+                tokens++;
+
+                if (!everywhere.Contains(match.Groups["key"].Value))
+                    missing.Add($"{RepoPaths.Relative(file)}: {match.Groups["key"].Value}");
+            }
+        }
+
+        Assert.IsTrue(tokens > 0, "The severity icons name palette tokens.");
+        Assert.AreEqual(0, missing.Count, "A token that a theme does not define:" + Environment.NewLine + string.Join(Environment.NewLine, missing));
+    }
 
     [TestMethod]
     public void EveryReferencedKey_ExistsOnEveryTheme_ExceptTheAllowList()

@@ -56,6 +56,7 @@ internal sealed class ReferencesCommands(CommandHost host, ReferencesViewModel r
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditRename, CommandKind.Interactive, (_, _) => documents.ActiveView is { } view ? references.RenameAsync(view) : Task.CompletedTask)
 			.WithMenuPlacement("Edit")
+			.WithIcon("General/edit")
 			.WithAvailability(() => Reason(static features => features.Rename is not null));
 	}
 

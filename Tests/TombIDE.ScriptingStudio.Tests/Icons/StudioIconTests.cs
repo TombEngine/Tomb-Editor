@@ -10,7 +10,7 @@ namespace TombIDE.ScriptingStudio.Tests.Icons;
 
 /// <summary>
 /// The icons that the studio draws itself (visual pass 5): every one is a frozen 16 pixel image in the colours that the palette gives, never a fixed
-/// colour, and every severity and kind of a completion item or a symbol has one.
+/// colour, and every severity and kind of a completion item or a symbol has one. The three severities are the shared icons of <c>TombLib.Icons</c>.
 /// </summary>
 [TestClass]
 public class StudioIconTests
@@ -18,7 +18,7 @@ public class StudioIconTests
 	[TestMethod]
 	public void EveryIcon_IsAFrozenSquareImage_ThatAsksTheLookupForItsColours()
 	{
-		foreach (StudioIcon icon in Enum.GetValues<StudioIcon>())
+		foreach (StudioIcon icon in Enum.GetValues<StudioIcon>().Except([StudioIcon.Error, StudioIcon.Warning, StudioIcon.Information]))
 		{
 			var asked = new List<string>();
 
@@ -57,6 +57,29 @@ public class StudioIconTests
 	});
 
 	[TestMethod]
+	public void TheMessageBoxIcons_AreAssignedAgainAfterAThemeSwitch() => WpfTestHost.RunAsync(async () =>
+	{
+		await Task.CompletedTask;
+
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+		WpfTestHost.Flush();
+
+		ImageSource dark = CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!;
+
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Light);
+		WpfTestHost.Flush();
+
+		ImageSource light = CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!;
+
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+		WpfTestHost.Flush();
+
+		Assert.AreNotSame(dark, light, "The override is assigned again when the theme changes.");
+		Assert.AreEqual(Fill(light), Color.FromRgb(0xC0, 0x2A, 0x0C), "The error icon of a box opened on the Light palette has the error color of that palette.");
+		Assert.AreEqual(Fill(CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!), Fill(dark), "and the Dark colors come back with the Dark palette.");
+	});
+
+	[TestMethod]
 	public void TheKindsOfCompletionItemsAndSymbolsHaveTheirIcons()
 	{
 		Assert.AreEqual(StudioIcon.Callable, SymbolIcons.For(CompletionItemKind.Function));
@@ -88,9 +111,20 @@ public class StudioIconTests
 	}
 
 	private static Color Fill(ImageSource image)
-	{
-		var group = (DrawingGroup)((DrawingImage)image).Drawing;
+		=> FindFill(((DrawingImage)image).Drawing) ?? throw new AssertFailedException("The image has no filled shape.");
 
-		return ((SolidColorBrush)group.Children.OfType<GeometryDrawing>().First(static drawing => drawing.Brush is SolidColorBrush { Color.A: > 0 }).Brush).Color;
+	private static Color? FindFill(Drawing drawing)
+	{
+		switch (drawing)
+		{
+			case GeometryDrawing { Brush: SolidColorBrush { Color.A: > 0 } brush }:
+				return brush.Color;
+
+			case DrawingGroup group:
+				return group.Children.Select(FindFill).FirstOrDefault(static color => color is not null);
+
+			default:
+				return null;
+		}
 	}
 }

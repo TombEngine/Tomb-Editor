@@ -12,5 +12,6 @@
 	<PathGeometry x:Key="SearchGlyph" Figures="M 6.5,2 A 4.5,4.5 0 1 1 6.49,2 Z M 10,10 L 14.5,14.5" />
 	<PathGeometry x:Key="ChevronRight" Figures="M 2,1 L 6,4 L 2,7" />
 	<PathGeometry x:Key="CloseMark" Figures="M 0 0 L 8 8 M 8 0 L 0 8" />
+	<PathGeometry x:Key="DropDownArrow" Figures="M 0 0 L 8 0 L 4 4 Z" />
 	<PathGeometry x:Key="GripperPattern" Figures="M 0 0 0 1 1 1 1 0 Z M 2 2 2 3 3 3 3 2 Z" />
 </ResourceDictionary>

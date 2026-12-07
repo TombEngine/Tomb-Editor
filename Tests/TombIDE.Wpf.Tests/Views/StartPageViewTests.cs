@@ -1,3 +1,4 @@
+using DarkUI.WPF;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -9,6 +10,7 @@ using System.Windows.Media;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.StartPage;
+using TombIDE.Wpf.Controls;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using TombLib.WPF;
@@ -119,6 +121,52 @@ public class StartPageViewTests
 
 			// The first tile is level with the top of the list pane: the search box is 24 px and 8 px, so the tiles start 32 px under the heading.
 			Assert.AreEqual(search.TranslatePoint(new Point(0, 0), view).Y + 32, first.TranslatePoint(new Point(0, 0), view).Y, 1.0, "The tiles line up with the top of the list pane.");
+		});
+	}
+
+	[TestMethod]
+	public void TheTilesShowVectorIconsThatFollowAThemeSwitch()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			Theme before = ThemeManager.Current.BaseTheme;
+			var window = new Window { Width = 1200, Height = 700, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			try
+			{
+				ThemeManager.Apply(Theme.Dark);
+				WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+				var view = new StartPageView { DataContext = parts.StartPage };
+
+				window.Content = view;
+				window.Show();
+				WpfTestHost.Flush();
+
+				_ = WpfTestHost.Render(view, 1200, 700, "start-page-tiles-dark");
+
+				ShellIconImage[] pictures = [.. FindAll<ShellIconImage>(view).Where(static picture => picture.IsVisible)];
+
+				CollectionAssert.AreEqual(new[] { "General/plus_math", "General/folder", "General/Import" }, pictures.Select(static picture => picture.IconKey).ToArray());
+				Assert.IsTrue(pictures.All(static picture => picture.Source is DrawingImage && picture.Width == 32 && picture.Height == 32), "A tile draws a vector icon at 32 px.");
+
+				ImageSource[] dark = [.. pictures.Select(static picture => picture.Source)];
+
+				ThemeManager.Apply(Theme.Light);
+				WpfTestHost.Flush();
+
+				_ = WpfTestHost.Render(view, 1200, 700, "start-page-tiles-light");
+
+				for (int index = 0; index < pictures.Length; index++)
+					Assert.AreNotSame(dark[index], pictures[index].Source, "The icon is loaded again for the light palette: " + pictures[index].IconKey);
+			}
+			finally
+			{
+				window.Close();
+				ThemeManager.Apply(before);
+			}
 		});
 	}
 

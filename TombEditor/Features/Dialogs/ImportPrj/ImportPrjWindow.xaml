@@ -48,7 +48,7 @@
                         Command="{Binding BrowseSoundsCatalogCommand}"
                         DockPanel.Dock="Right">
                         <StackPanel Orientation="Horizontal">
-                            <Image Width="16" Height="16" Margin="0,0,4,0" Source="{tomb:Icon General/Open}" />
+                            <Image Width="16" Height="16" Margin="0,0,4,0" Source="{tomb:Icon General/folder}" />
                             <TextBlock Text="{tombLib:Localize ~Generic.Browse}" />
                         </StackPanel>
                     </Button>

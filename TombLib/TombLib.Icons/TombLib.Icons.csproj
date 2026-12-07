@@ -35,6 +35,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="Tools\**\*.cs" />
   </ItemGroup>
 

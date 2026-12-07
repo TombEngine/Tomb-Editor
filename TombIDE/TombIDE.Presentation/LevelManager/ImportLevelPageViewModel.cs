@@ -139,7 +139,7 @@ public sealed class ImportLevelPageViewModel : LevelFormViewModelBase
 
 		if (_mode == LevelImportMode.KeepInPlace)
 		{
-			ShowSummary(Text.Format("TombIDE.Shell.LevelManager.Import.Summary.Keep", name, Path.GetDirectoryName(_sourceFile) ?? string.Empty), "Misc/DarkUI/info");
+			ShowSummary(Text.Format("TombIDE.Shell.LevelManager.Import.Summary.Keep", name, Path.GetDirectoryName(_sourceFile) ?? string.Empty), "General/severity-info");
 
 			return;
 		}
@@ -147,7 +147,7 @@ public sealed class ImportLevelPageViewModel : LevelFormViewModelBase
 		int count = _mode == LevelImportMode.CopySpecifiedFile ? 1 : _files.Count(static file => file.IsSelected);
 		string folder = Path.GetRelativePath(project.Root, Path.Combine(project.LevelsDirectory, name)) + Path.DirectorySeparatorChar;
 
-		ShowSummary(Text.Format(count == 1 ? "TombIDE.Shell.LevelManager.Import.Summary.CopyOne" : "TombIDE.Shell.LevelManager.Import.Summary.Copy", count, folder, name), "Misc/DarkUI/info");
+		ShowSummary(Text.Format(count == 1 ? "TombIDE.Shell.LevelManager.Import.Summary.CopyOne" : "TombIDE.Shell.LevelManager.Import.Summary.Copy", count, folder, name), "General/severity-info");
 	}
 
 	/// <inheritdoc/>

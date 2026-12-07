@@ -1,7 +1,9 @@
 using System.Drawing.Imaging;
 using System.Globalization;
+using System.Windows.Media;
 using System.Xml.Linq;
 using TombLib.Icons;
+using Color = System.Windows.Media.Color;
 
 namespace TombLib.Test;
 
@@ -18,6 +20,24 @@ public class IconLoadingTests
         Assert.IsTrue(image.IsFrozen);
         Assert.AreSame(image, IconSources.Load("Misc/minus_math"));
     }
+
+    [TestMethod]
+    public void ThemedIconsAreNeverInvertedAndKeepTheDefaultColorWithoutAnApplication()
+    {
+        IconSources.InvertColors = true;
+
+        try
+        {
+            var image = IconSources.Load("General/severity-error");
+
+            Assert.AreEqual(Color.FromRgb(0xFF, 0x6B, 0x6B), FindFill(image.Drawing));
+        }
+        finally
+        {
+            IconSources.InvertColors = false;
+        }
+    }
+
     [TestMethod]
     public void EveryEmbeddedVectorLoadsWithMatchingBitmapBuckets()
     {
@@ -50,6 +70,21 @@ public class IconLoadingTests
         }
 
         Assert.IsTrue(count > 0);
+    }
+
+    private static Color? FindFill(Drawing drawing)
+    {
+        switch (drawing)
+        {
+            case GeometryDrawing { Brush: SolidColorBrush { Color.A: > 0 } brush }:
+                return brush.Color;
+
+            case DrawingGroup group:
+                return group.Children.Select(FindFill).FirstOrDefault(static color => color is not null);
+
+            default:
+                return null;
+        }
     }
 
     [DataTestMethod]
@@ -103,7 +138,7 @@ public class IconLoadingTests
     [TestMethod]
     public void BitmapRemainsReadableAndSaveableAfterResourceStreamCloses()
     {
-        var bitmap = IconBitmaps.Load("Misc/action_stop");
+        var bitmap = IconBitmaps.Load("General/folder");
         var pixel = bitmap.GetPixel(0, 0);
         using var output = new MemoryStream();
         bitmap.Save(output, ImageFormat.Png);
@@ -112,8 +147,8 @@ public class IconLoadingTests
 
         Assert.AreEqual(bitmap.Size, copy.Size);
         Assert.AreEqual(pixel, copy.GetPixel(0, 0));
-        Assert.AreEqual(IconId.Parse("Misc/action_stop"), bitmap.Tag);
-        Assert.AreSame(bitmap, IconBitmaps.Load(@"Misc\action_stop"));
+        Assert.AreEqual(IconId.Parse("General/folder"), bitmap.Tag);
+        Assert.AreSame(bitmap, IconBitmaps.Load(@"General\folder"));
     }
 
     [DataTestMethod]
@@ -123,7 +158,7 @@ public class IconLoadingTests
     [DataRow(4, 64)]
     public void BitmapBucketsKeepTheirExpectedDimensions(int bucket, int size)
     {
-        var bitmap = IconBitmaps.LoadBucket(IconId.Parse("Misc/action_stop"), bucket);
+        var bitmap = IconBitmaps.LoadBucket(IconId.Parse("General/folder"), bucket);
 
         Assert.AreEqual(size, bitmap.Width);
         Assert.AreEqual(size, bitmap.Height);
@@ -134,6 +169,6 @@ public class IconLoadingTests
     [DataRow(5)]
     public void BitmapRejectsInvalidBuckets(int bucket)
     {
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => IconBitmaps.LoadBucket(IconId.Parse("Misc/action_stop"), bucket));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => IconBitmaps.LoadBucket(IconId.Parse("General/folder"), bucket));
     }
 }

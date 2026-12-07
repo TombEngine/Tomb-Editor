@@ -217,7 +217,7 @@
 </avalonDock:LayoutAnchorablePaneGroup>
 </avalonDock:LayoutPanel>
 <avalonDock:LayoutAnchorablePane DockHeight="84" DockMinHeight="84">
-<avalonDock:LayoutAnchorable ContentId="timeline" CanClose="False" IconSource="{tomb:Icon Actions/Transport/Play24}" Title="Timeline">
+<avalonDock:LayoutAnchorable ContentId="timeline" CanClose="False" IconSource="{tomb:Icon Actions/play}" Title="Timeline">
         <dock:TimelinePanel x:Name="timelinePanel" />
 </avalonDock:LayoutAnchorable>
 </avalonDock:LayoutAnchorablePane>

@@ -2,6 +2,7 @@ using DarkUI.WPF;
 using System;
 using System.Collections.Generic;
 using System.Windows.Media;
+using TombLib.Icons;
 
 namespace TombIDE.ScriptingStudio.Icons;
 
@@ -10,7 +11,8 @@ namespace TombIDE.ScriptingStudio.Icons;
 /// </summary>
 /// <remarks>
 /// An image is built once for a palette: the cache is dropped when <see cref="ThemeManager"/> changes the palette, and the controls that
-/// show an icon (<see cref="StudioIconImage"/>) ask again. Call every member on the UI thread.
+/// show an icon (<see cref="StudioIconImage"/>) ask again. Call every member on the UI thread. The three severities are the icons of <c>TombLib.Icons</c> that
+/// the whole program shares (<c>General/severity-error</c>), which read their colors from the palette too.
 /// </remarks>
 internal static class StudioIcons
 {
@@ -28,7 +30,7 @@ internal static class StudioIcons
 		Subscribe();
 
 		if (!s_cache.TryGetValue(icon, out ImageSource? image))
-			s_cache[icon] = image = StudioIconDrawings.Create(icon, static key => ThemeTokens.Color(key));
+			s_cache[icon] = image = GetSharedId(icon) is { } id ? IconSources.Load(id) : StudioIconDrawings.Create(icon, static key => ThemeTokens.Color(key));
 
 		return image;
 	}
@@ -48,6 +50,15 @@ internal static class StudioIcons
 	/// <returns>The key.</returns>
 	public static string GetKey(StudioIcon icon)
 		=> icon.ToString();
+
+	private static string? GetSharedId(StudioIcon icon)
+		=> icon switch
+		{
+			StudioIcon.Error => "General/severity-error",
+			StudioIcon.Warning => "General/severity-warning",
+			StudioIcon.Information => "General/severity-info",
+			_ => null
+		};
 
 	private static void Subscribe()
 	{

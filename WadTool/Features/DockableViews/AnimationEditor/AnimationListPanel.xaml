@@ -21,7 +21,7 @@
                         Margin="2,0,0,0"
                         Command="{Binding ResetFilterCommand}"
                         ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ResetFiltering}">
-                        <Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/delete}" />
+                        <Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/close}" />
                     </Button>
                     <Button
                         DockPanel.Dock="Right"

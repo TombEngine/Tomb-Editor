@@ -40,7 +40,7 @@
                         <Image>
                             <Image.Style>
                                 <Style BasedOn="{StaticResource TransportImg}" TargetType="Image">
-                                    <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Play24}" />
+                                    <Setter Property="Source" Value="{tomb:Icon Actions/play}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsPlaying}" Value="True">
                                             <Setter Property="Source" Value="{tomb:Icon Actions/Transport/Stop}" />

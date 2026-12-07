@@ -32,10 +32,10 @@ public sealed class ShellCommandCatalog
 		Add(ShellCommandIds.SwitchProject, "SwitchProject", ShellCommandCategories.Project, "ide.logo", shell.TitleBar.Switcher.OpenCommand);
 		Add(ShellCommandIds.ShowStartPage, "ShowStartPage", ShellCommandCategories.Navigation, "ide.logo", shell.ShowStartPageCommand);
 		Add(ShellCommandIds.NewProject, "NewProject", ShellCommandCategories.Project, "General/plus_math", shell.NewProjectCommand);
-		Add(ShellCommandIds.OpenProjectFile, "OpenProjectFile", ShellCommandCategories.Project, "General/Open", shell.OpenProjectFileCommand);
+		Add(ShellCommandIds.OpenProjectFile, "OpenProjectFile", ShellCommandCategories.Project, "General/folder", shell.OpenProjectFileCommand);
 		Add(ShellCommandIds.ImportProject, "ImportProject", ShellCommandCategories.Project, "General/Import", shell.ImportProjectCommand);
 		Add(ShellCommandIds.RenameProject, "RenameProject", ShellCommandCategories.Project, "General/edit", shell.RenameProjectCommand);
-		Add(ShellCommandIds.CloseProject, "CloseProject", ShellCommandCategories.Project, "Misc/Close_16xLG", shell.CloseActiveSessionCommand);
+		Add(ShellCommandIds.CloseProject, "CloseProject", ShellCommandCategories.Project, "General/close", shell.CloseActiveSessionCommand);
 		Add(ShellCommandIds.Exit, "Exit", ShellCommandCategories.Project, "Misc/exit", shell.ExitCommand);
 		Add(ShellCommandIds.NavigateBack, "NavigateBack", ShellCommandCategories.Navigation, "Actions/back", shell.NavigateBackCommand);
 		Add(ShellCommandIds.NavigateForward, "NavigateForward", ShellCommandCategories.Navigation, "Actions/back", shell.NavigateForwardCommand);
@@ -61,7 +61,7 @@ public sealed class ShellCommandCatalog
 
 		// The commands of the Plugin Manager, when it is the page in front.
 		Add(ShellCommandIds.PluginInstallArchive, "PluginInstallArchive", ShellCommandCategories.Plugins, "General/Import", shell.GetPageCommand(ShellCommandIds.PluginInstallArchive));
-		Add(ShellCommandIds.PluginInstallFolder, "PluginInstallFolder", ShellCommandCategories.Plugins, "General/Open", shell.GetPageCommand(ShellCommandIds.PluginInstallFolder));
+		Add(ShellCommandIds.PluginInstallFolder, "PluginInstallFolder", ShellCommandCategories.Plugins, "General/folder", shell.GetPageCommand(ShellCommandIds.PluginInstallFolder));
 		Add(ShellCommandIds.PluginRefresh, "PluginRefresh", ShellCommandCategories.Plugins, "Actions/refresh", shell.GetPageCommand(ShellCommandIds.PluginRefresh));
 		Add(ShellCommandIds.PluginOpenFolder, "PluginOpenFolder", ShellCommandCategories.Plugins, "General/folder", shell.GetPageCommand(ShellCommandIds.PluginOpenFolder));
 		Add(ShellCommandIds.PluginRemove, "PluginRemove", ShellCommandCategories.Plugins, "General/trash", shell.GetPageCommand(ShellCommandIds.PluginRemove));
@@ -69,9 +69,9 @@ public sealed class ShellCommandCatalog
 
 		// The commands of the Game page. They run from anywhere: each brings the page and its section into view first. One command changes the picture of each slot that an engine has.
 		AddGame(GameCommandIds.RenameLauncher, "GameRenameLauncher", "General/edit");
-		AddGame(GameCommandIds.ChangeIcon, "GameChangeIcon", "General/Open");
+		AddGame(GameCommandIds.ChangeIcon, "GameChangeIcon", "General/folder");
 		AddGame(GameCommandIds.ResetIcon, "GameResetIcon", "General/undo");
-		AddGame(GameCommandIds.ChangeSplash, "GameChangeSplash", "General/Open");
+		AddGame(GameCommandIds.ChangeSplash, "GameChangeSplash", "General/folder");
 		AddGame(GameCommandIds.EditSplashBars, "GameEditSplashBars", "General/edit");
 		AddGame(GameCommandIds.SplashLivePreview, "GameSplashLivePreview", "Actions/play");
 		AddGame(GameCommandIds.ChangeScriptFolder, "GameChangeScriptFolder", "General/folder");
@@ -84,7 +84,7 @@ public sealed class ShellCommandCatalog
 		AddGame(GameCommandIds.PreviousProblem, "GamePreviousProblem", "General/ArrowUp");
 
 		foreach ((string commandId, string titleKey) in GameCommandIds.GetSlotCommands())
-			AddGame(commandId, titleKey["TombIDE.Shell.Commands.".Length..], "General/Open");
+			AddGame(commandId, titleKey["TombIDE.Shell.Commands.".Length..], "General/folder");
 
 		// Delete in a list of a page: the page in front answers it with Delete Level or Remove Plugin from Project.
 		Add(ShellCommandIds.DeleteSelected, "DeleteSelected", ShellCommandCategories.Project, "General/trash", shell.GetPageCommand(ShellCommandIds.DeleteSelected));

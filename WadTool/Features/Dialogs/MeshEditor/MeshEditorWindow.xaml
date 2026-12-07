@@ -145,7 +145,7 @@
                 <Button Style="{StaticResource TbBtn}" Command="{Binding RotateTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RotateCurrentTexture}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Rotate}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding MirrorTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.MirrorCurrentTextureShift}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Mirror}" /></Button>
                 <Separator Style="{StaticResource TbSep}" />
-                <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.HideMeshIfSkinnedMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Misc/hide_mesh}" /></ToggleButton>
+                <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.HideMeshIfSkinnedMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Invisible}" /></ToggleButton>
             </controls:SpacedStack>
         </Border>
 
@@ -340,7 +340,7 @@
                                         <MenuItem Command="{Binding AddExternalTextureCommand}" Header="{tombLib:Localize ~WadTool.MeshEditor.AddExternalTexture}" />
                                     </ContextMenu>
                                 </Button.ContextMenu>
-                                <StackPanel Orientation="Horizontal"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /><Path Margin="3,0,0,0" VerticalAlignment="Center" Data="M0,0 L4,4 L8,0 Z" Fill="{DynamicResource Brush_Text}" /></StackPanel>
+                                <StackPanel Orientation="Horizontal"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /><Path Margin="3,0,0,0" VerticalAlignment="Center" Data="{DynamicResource DropDownArrow}" Fill="{DynamicResource Brush_Text}" /></StackPanel>
                             </Button>
                             <Button Style="{StaticResource TbBtn}" Width="38" Click="OpenButtonMenu" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ReplaceTexture}">
                                 <Button.ContextMenu>
@@ -349,7 +349,7 @@
                                         <MenuItem Command="{Binding ReplaceExternalTextureCommand}" Header="{tombLib:Localize ~WadTool.MeshEditor.ReplaceWithExternalTexture}" />
                                     </ContextMenu>
                                 </Button.ContextMenu>
-                                <StackPanel Orientation="Horizontal"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/refresh}" /><Path Margin="3,0,0,0" VerticalAlignment="Center" Data="M0,0 L4,4 L8,0 Z" Fill="{DynamicResource Brush_Text}" /></StackPanel>
+                                <StackPanel Orientation="Horizontal"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/refresh}" /><Path Margin="3,0,0,0" VerticalAlignment="Center" Data="{DynamicResource DropDownArrow}" Fill="{DynamicResource Brush_Text}" /></StackPanel>
                             </Button>
                             <Button Style="{StaticResource TbBtn}" Command="{Binding ExportTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ExportCurrentTextureToFile}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Export}" /></Button>
                             <Button Style="{StaticResource TbBtn}" Command="{Binding DeleteTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.DeleteTexture}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>

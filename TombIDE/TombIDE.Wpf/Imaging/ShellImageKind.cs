@@ -12,8 +12,5 @@ public enum ShellImageKind
 	Badge,
 
 	/// <summary>The picture of a mode of the sidebar (<c>ide-master-30</c>).</summary>
-	Mode,
-
-	/// <summary>The 48 px picture of a tile of the start page (<c>add-48</c>), which the tile shows at 32 px.</summary>
-	Tile
+	Mode
 }

@@ -102,7 +102,7 @@
 					Command="{Binding RotateCommand}"
 					Style="{DynamicResource ButtonWithIconOnly}"
 					ToolTip="Rotate texture">
-					<Image Source="{tomb:Icon Texture/Rotate}" />
+					<Image Source="{tomb:Icon General/Rotate}" />
 				</Button>
 
 				<Button
@@ -110,7 +110,7 @@
 					Command="{Binding MirrorCommand}"
 					Style="{DynamicResource ButtonWithIconOnly}"
 					ToolTip="Mirror texture">
-					<Image Source="{tomb:Icon Texture/Mirror}" />
+					<Image Source="{tomb:Icon General/Mirror}" />
 				</Button>
 
 				<ComboBox

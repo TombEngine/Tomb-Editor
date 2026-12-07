@@ -124,6 +124,7 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabOpenContainingFolder, CommandKind.Action, (_, _) => Run(OpenContainingFolder))
+			.WithIcon("General/folder")
 			.WithAvailability(() => ActiveTabOrReason() is { Tab: { } tab } && tab.DocumentUri.LocalPath is null ? localization["~TombIDE.Tabs.NoFile"] : ActiveTabOrReason().Reason);
 	}
 

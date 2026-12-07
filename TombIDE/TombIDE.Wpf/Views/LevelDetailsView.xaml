@@ -52,7 +52,11 @@
 										<MenuItem
 											Command="{Binding PlacementTarget.Tag.OpenContainingFolderCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
 											CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
-											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Resources.OpenFolder}" />
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Resources.OpenFolder}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
 										<Separator />
 										<MenuItem
 											Command="{Binding PlacementTarget.Tag.OpenWithCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"

@@ -96,7 +96,7 @@
 									Width="14"
 									Height="14"
 									VerticalAlignment="Top"
-									Source="{Binding Source=Misc/DarkUI/warning, Converter={StaticResource IconImage}}" />
+									Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
 								<TextBlock
 									MaxWidth="780"
 									Margin="6,0,0,0"

@@ -275,12 +275,12 @@ public sealed class SwitcherViewModel : ObservableObject
 
 		entries.Add(new SwitcherSeparatorEntry());
 		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.NewProject"], "General/plus_math", Shell.NewProjectCommand));
-		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.OpenProjectFile"], "General/Open", Shell.OpenProjectFileCommand, _shortcuts.Get(ShellCommandIds.OpenProjectFile)));
+		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.OpenProjectFile"], "General/folder", Shell.OpenProjectFileCommand, _shortcuts.Get(ShellCommandIds.OpenProjectFile)));
 		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.ImportProject"], "General/Import", Shell.ImportProjectCommand));
 		entries.Add(new SwitcherSeparatorEntry());
 
 		if (ActiveSession is { } active)
-			entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.CloseProject"], "Misc/Close_16xLG", Shell.CloseActiveSessionCommand, detail: active.Name));
+			entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.CloseProject"], "General/close", Shell.CloseActiveSessionCommand, detail: active.Name));
 
 		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.Exit"], "Misc/exit", Shell.ExitCommand, _text["TombIDE.Shell.Switcher.ExitShortcut"]));
 		entries.Add(new SwitcherSeparatorEntry());

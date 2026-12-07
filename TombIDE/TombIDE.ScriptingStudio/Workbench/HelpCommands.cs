@@ -57,7 +57,8 @@ internal sealed class HelpCommands(CommandHost host, IAboutDialog about, IFileSh
 
 					return Task.CompletedTask;
 				})
-				.WithMenuPlacement("Help");
+				.WithMenuPlacement("Help")
+				.WithIcon("General/help");
 		}
 
 		yield return CommandDescriptor
@@ -67,6 +68,7 @@ internal sealed class HelpCommands(CommandHost host, IAboutDialog about, IFileSh
 
 				return Task.CompletedTask;
 			})
-			.WithMenuPlacement("Help", beginsGroup: true);
+			.WithMenuPlacement("Help", beginsGroup: true)
+			.WithIcon("General/AboutIcon");
 	}
 }

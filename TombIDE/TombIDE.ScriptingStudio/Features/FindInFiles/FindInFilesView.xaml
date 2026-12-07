@@ -170,7 +170,7 @@
 					Visibility="{Binding IsSearching, Converter={StaticResource VisibleIfTrue}}"
 					ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.Cancel}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.Cancel}">
-					<icons:SvgIconImage Icon="Misc/action_stop" />
+					<icons:SvgIconImage Icon="Actions/Transport/Stop" />
 				</Button>
 				<Button
 					Style="{DynamicResource ButtonFlat}"

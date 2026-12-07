@@ -54,7 +54,7 @@
 											Width="12"
 											Height="12"
 											RenderOptions.BitmapScalingMode="HighQuality"
-											Source="{Binding Source=Misc/DarkUI/warning, Converter={StaticResource IconImage}}" />
+											Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
 										<TextBlock
 											Margin="4,0,0,0"
 											VerticalAlignment="Center"

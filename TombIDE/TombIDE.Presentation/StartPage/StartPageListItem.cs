@@ -34,7 +34,7 @@ public sealed class StartPageProjectRow : StartPageListItem
 	public const string RemoveFromListIconKey = "General/list-remove";
 
 	/// <summary>The name of the picture of Close Project.</summary>
-	public const string CloseProjectIconKey = "Misc/Close_16xLG";
+	public const string CloseProjectIconKey = "General/close";
 
 	/// <summary>
 	/// Creates the row.

@@ -38,9 +38,6 @@ internal static class StudioIconDrawings
 	private static Drawing[] Draw(StudioIcon icon, Func<string, Color> color)
 		=> icon switch
 		{
-			StudioIcon.Error => [Filled(color("Color_Text_Error"), Cutout(new EllipseGeometry(new Point(8.0, 8.0), 6.5, 6.5), Widen("M5.5,5.5 L10.5,10.5 M10.5,5.5 L5.5,10.5", 1.6)))],
-			StudioIcon.Warning => [Filled(color("Color_Text_Warning"), Cutout(Geometry.Parse("M8,1.8 L15,14 L1,14 Z"), Exclamation()))],
-			StudioIcon.Information => [Filled(color("Color_Text_Info"), Cutout(new EllipseGeometry(new Point(8.0, 8.0), 6.5, 6.5), Info()))],
 			StudioIcon.Hint => [Outlined(color("Color_Text_Muted"), "M8,2.5 A5.5,5.5 0 1 1 7.99,2.5 Z"), Filled(color("Color_Text_Muted"), new EllipseGeometry(new Point(8.0, 8.0), 1.4, 1.4))],
 			StudioIcon.Callable => [Outlined(color("Color_Text_Info"), "M8,1.5 L13.5,4.5 L13.5,11.5 L8,14.5 L2.5,11.5 L2.5,4.5 Z M2.5,4.5 L8,7.5 L13.5,4.5 M8,7.5 L8,14.5")],
 			StudioIcon.Variable => [Outlined(color("Color_Text"), "M5,2.5 H3 V13.5 H5 M11,2.5 H13 V13.5 H11"), Filled(color("Color_Text"), new EllipseGeometry(new Point(8.0, 8.0), 1.4, 1.4))],
@@ -78,32 +75,5 @@ internal static class StudioIconDrawings
 		geometry.Freeze();
 
 		return new GeometryDrawing(Brushes.Transparent, pen, geometry);
-	}
-
-	// The glyph is cut out of the shape, so the background shows through and no second colour is needed.
-	private static Geometry Cutout(Geometry shape, Geometry glyph)
-		=> Geometry.Combine(shape, glyph, GeometryCombineMode.Exclude, null);
-
-	private static Geometry Widen(string path, double thickness)
-		=> Geometry.Parse(path).GetWidenedPathGeometry(new Pen(Brushes.Black, thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
-
-	private static Geometry Exclamation()
-	{
-		var glyph = new GeometryGroup();
-
-		glyph.Children.Add(new RectangleGeometry(new Rect(7.2, 5.8, 1.6, 4.4), 0.8, 0.8));
-		glyph.Children.Add(new EllipseGeometry(new Point(8.0, 12.0), 1.0, 1.0));
-
-		return glyph;
-	}
-
-	private static Geometry Info()
-	{
-		var glyph = new GeometryGroup();
-
-		glyph.Children.Add(new EllipseGeometry(new Point(8.0, 5.0), 1.0, 1.0));
-		glyph.Children.Add(new RectangleGeometry(new Rect(7.2, 7.0, 1.6, 4.8), 0.8, 0.8));
-
-		return glyph;
 	}
 }

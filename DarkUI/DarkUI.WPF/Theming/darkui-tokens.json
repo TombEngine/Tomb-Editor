@@ -805,7 +805,6 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
-        "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",

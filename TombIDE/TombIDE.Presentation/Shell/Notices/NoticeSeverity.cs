@@ -27,8 +27,8 @@ public static class NoticeSeverities
 	/// <returns>The key of the icon, a key of <c>TombLib.Icons</c>.</returns>
 	public static string GetIconKey(NoticeSeverity severity) => severity switch
 	{
-		NoticeSeverity.Warning => "Misc/DarkUI/warning",
-		NoticeSeverity.Error => "Misc/DarkUI/error",
-		_ => "Misc/DarkUI/info"
+		NoticeSeverity.Warning => "General/severity-warning",
+		NoticeSeverity.Error => "General/severity-error",
+		_ => "General/severity-info"
 	};
 }

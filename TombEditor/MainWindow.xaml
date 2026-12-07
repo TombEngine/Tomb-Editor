@@ -65,7 +65,7 @@
         <Menu x:Name="mainMenu">
             <MenuItem Header="File" SubmenuOpened="FileMenu_SubmenuOpened">
                 <MenuItem editor:EditorMenu.Command="NewLevel" editor:EditorMenu.Icon="General/create_new" />
-                <MenuItem editor:EditorMenu.Command="OpenLevel" editor:EditorMenu.Icon="General/Open" />
+                <MenuItem editor:EditorMenu.Command="OpenLevel" editor:EditorMenu.Icon="General/folder" />
                 <MenuItem x:Name="openRecentMenu" Header="Open recent" SubmenuOpened="OpenRecentMenu_SubmenuOpened">
                     <MenuItem /><!-- placeholder so SubmenuOpened fires -->
                 </MenuItem>
@@ -466,7 +466,7 @@
                                 <avalonDock:LayoutAnchorable
                                     ContentId="contentBrowser"
                                     CanClose="False"
-                                    IconSource="{tomb:Icon General/Open}"
+                                    IconSource="{tomb:Icon General/folder}"
                                     Title="Content Browser">
                                     <contentBrowser:ContentBrowserView x:Name="contentBrowserView" />
                                 </avalonDock:LayoutAnchorable>

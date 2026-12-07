@@ -85,7 +85,7 @@
 							Height="14"
 							VerticalAlignment="Top"
 							RenderOptions.BitmapScalingMode="HighQuality"
-							Source="{Binding Source=Misc/DarkUI/warning, Converter={StaticResource IconImage}}" />
+							Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
 						<TextBlock
 							MaxWidth="440"
 							Margin="4,0,0,0"
@@ -183,7 +183,7 @@
 					Height="14"
 					VerticalAlignment="Top"
 					RenderOptions.BitmapScalingMode="HighQuality"
-					Source="{Binding Source=Misc/DarkUI/error, Converter={StaticResource IconImage}}" />
+					Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}" />
 				<TextBlock
 					MaxWidth="460"
 					Margin="4,0,0,0"

@@ -110,7 +110,11 @@
 										<ContextMenu>
 											<MenuItem
 												Command="{Binding RemoveCommand}"
-												Header="{loc:Localize ~TombIDE.Shell.Sidebar.RemoveShortcut}" />
+												Header="{loc:Localize ~TombIDE.Shell.Sidebar.RemoveShortcut}">
+												<MenuItem.Icon>
+													<Image Source="{Binding Source=General/close, Converter={StaticResource IconImage}}" />
+												</MenuItem.Icon>
+											</MenuItem>
 										</ContextMenu>
 									</Button.ContextMenu>
 									<Image

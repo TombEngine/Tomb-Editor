@@ -138,22 +138,26 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFind, CommandKind.Action, (_, _) => Run(static view => view.OpenFindBar(showReplace: false)))
 			.WithMenuPlacement(EditMenu, beginsGroup: true)
+			.WithIcon("General/search")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditReplace, CommandKind.Action, (_, _) => Run(static view => view.OpenFindBar(showReplace: true)))
 			.WithMenuPlacement(EditMenu)
+			.WithIcon("General/Find-and-replace")
 			.WithAvailability(NoEditorReason);
 
 		// F3 with the bar closed opens it (there is no search to repeat yet).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFindNext, CommandKind.Action, (_, _) => RunAsync(static view => FindStepAsync(view, forward: true)))
 			.WithMenuPlacement(EditMenu)
+			.WithIcon("General/ArrowDown")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFindPrevious, CommandKind.Action, (_, _) => RunAsync(static view => FindStepAsync(view, forward: false)))
 			.WithMenuPlacement(EditMenu)
+			.WithIcon("General/ArrowUp")
 			.WithAvailability(NoEditorReason);
 
 		// Lists the matches of the scope of the find widget in the Find in Files pane (Alt+Enter; the widget opens when it is closed, seeded as Ctrl+F seeds it).
