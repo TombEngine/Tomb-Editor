@@ -1421,6 +1421,7 @@
 			"OpenFolder": "Open Project Folder",
 			"OpenFolderMissingTooltip": "Open Folder (the nearest folder that exists)",
 			"RemoveTooltip": "Remove from List (Del)",
+			"CloseTooltip": "Close Project (Del)",
 			"BrowseTooltip": "Browse... (find the moved project folder)",
 			"Menu": {
 				"Open": "Open",
@@ -1428,7 +1429,8 @@
 				"Browse": "Browse...",
 				"Rename": "Rename Project...",
 				"OpenFolder": "Open Project Folder",
-				"Remove": "Remove from List"
+				"Remove": "Remove from List",
+				"Close": "Close Project"
 			},
 			"OpenSelected": "Open Selected Project",
 			"SwitchSelected": "Switch to Selected Project",

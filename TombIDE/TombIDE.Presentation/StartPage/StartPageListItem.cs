@@ -30,6 +30,12 @@ public sealed class StartPageGroupHeading(string Title) : StartPageListItem
 /// </summary>
 public sealed class StartPageProjectRow : StartPageListItem
 {
+	/// <summary>The name of the picture of Remove from List.</summary>
+	public const string RemoveFromListIconKey = "General/list-remove";
+
+	/// <summary>The name of the picture of Close Project.</summary>
+	public const string CloseProjectIconKey = "Misc/Close_16xLG";
+
 	/// <summary>
 	/// Creates the row.
 	/// </summary>
@@ -99,8 +105,14 @@ public sealed class StartPageProjectRow : StartPageListItem
 	/// <summary>Gets the tooltip of the Open Folder button.</summary>
 	public string OpenFolderTooltip { get; init; } = string.Empty;
 
-	/// <summary>Gets the tooltip of the Remove from List button.</summary>
+	/// <summary>Gets the tooltip of the remove button: Remove from List, or Close Project for the project that is open.</summary>
 	public string RemoveTooltip { get; init; } = string.Empty;
+
+	/// <summary>Gets the text of the remove item of the context menu: Remove from List, or Close Project for the project that is open.</summary>
+	public string RemoveMenuText { get; init; } = string.Empty;
+
+	/// <summary>Gets the name of the picture of the remove button.</summary>
+	public string RemoveIconKey { get; init; } = RemoveFromListIconKey;
 
 	/// <summary>Gets the tooltip of the Browse button of a missing project.</summary>
 	public string BrowseTooltip { get; init; } = string.Empty;
@@ -117,7 +129,7 @@ public sealed class StartPageProjectRow : StartPageListItem
 	/// <summary>Gets the command that shows the folder of the project (the nearest folder that exists for a missing project).</summary>
 	public ICommand OpenFolderCommand { get; init; } = NoCommand.Instance;
 
-	/// <summary>Gets the command that removes the entry from the list; the files of the project are not touched.</summary>
+	/// <summary>Gets the command that removes the entry from the list, or closes the project when it is open; the files of the project are not touched.</summary>
 	public ICommand RemoveCommand { get; init; } = NoCommand.Instance;
 
 	/// <summary>Gets the command that asks for the folder that a missing project moved to.</summary>

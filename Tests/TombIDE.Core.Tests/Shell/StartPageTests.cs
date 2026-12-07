@@ -369,6 +369,79 @@ public class StartPageTests
 		Assert.IsFalse(_parts.StatusBar.HasAction, "Undo can be used once.");
 	}
 
+	[TestMethod]
+	public async Task TheRowOfAnOpenProjectOffersCloseProjectAndTheOtherRowsRemoveFromList()
+	{
+		_ = await AddRecentAsync("Copper Mines", new DateTime(2026, 11, 27, 8, 0, 0, DateTimeKind.Utc));
+		_ = await _parts.OpenAsync("Sunken Archive");
+
+		await Page.RefreshAsync();
+
+		StartPageProjectRow open = Page.Items.OfType<StartPageProjectRow>().Single(static row => row.IsOpen);
+		StartPageProjectRow recent = Page.Items.OfType<StartPageProjectRow>().Single(static row => !row.IsOpen);
+
+		Assert.AreEqual("TombIDE.Shell.StartPage.Menu.Close", open.RemoveMenuText);
+		Assert.AreEqual("TombIDE.Shell.StartPage.CloseTooltip", open.RemoveTooltip);
+		Assert.AreEqual(StartPageProjectRow.CloseProjectIconKey, open.RemoveIconKey);
+		Assert.AreEqual("TombIDE.Shell.StartPage.Menu.Remove", recent.RemoveMenuText);
+		Assert.AreEqual("TombIDE.Shell.StartPage.RemoveTooltip", recent.RemoveTooltip);
+		Assert.AreEqual(StartPageProjectRow.RemoveFromListIconKey, recent.RemoveIconKey);
+	}
+
+	[TestMethod]
+	public async Task TheRemoveButtonOfAnOpenProjectClosesItAndKeepsItOnTheRecentList()
+	{
+		string file = _parts.CreateProject("Sunken Archive");
+
+		_ = await _parts.Shell.OpenProjectAsync(file);
+
+		await Page.RefreshAsync();
+
+		StartPageProjectRow row = Page.Items.OfType<StartPageProjectRow>().Single();
+
+		Assert.IsTrue(row.IsOpen);
+
+		await RunAsync(row.RemoveCommand);
+		await Page.RefreshAsync();
+
+		Assert.AreEqual(0, _parts.Shell.Sessions.Count, "The project is closed.");
+		Assert.IsFalse(_parts.StatusBar.HasAction, "Nothing was removed from the list, so there is nothing to undo.");
+		IReadOnlyList<RecentProject> recents = await _parts.Recents.LoadAsync();
+
+		Assert.AreEqual(1, recents.Count, "The project stays on the recent list.");
+		Assert.AreEqual(Path.GetFullPath(row.ProjectFile), Path.GetFullPath(recents[0].ProjectFile), ignoreCase: true);
+
+		StartPageProjectRow closed = Page.Items.OfType<StartPageProjectRow>().Single();
+
+		Assert.IsFalse(closed.IsOpen, "The row is now an ordinary recent project.");
+		Assert.AreEqual("TombIDE.Shell.StartPage.Menu.Remove", closed.RemoveMenuText);
+	}
+
+	[TestMethod]
+	public async Task TheDeleteKeyClosesTheSelectedOpenProjectAndRemovesTheSelectedRecentOne()
+	{
+		string recentFile = await AddRecentAsync("Copper Mines", new DateTime(2026, 11, 27, 8, 0, 0, DateTimeKind.Utc));
+		string openFile = _parts.CreateProject("Sunken Archive");
+
+		_ = await _parts.Shell.OpenProjectAsync(openFile);
+
+		await Page.RefreshAsync();
+
+		Page.SelectedProject = Page.Items.OfType<StartPageProjectRow>().Single(static row => row.IsOpen);
+
+		await RunAsync(Page.RemoveSelectedCommand);
+
+		Assert.AreEqual(0, _parts.Shell.Sessions.Count, "Delete closes the open project.");
+
+		await Page.RefreshAsync();
+
+		Page.SelectedProject = Page.Items.OfType<StartPageProjectRow>().Single(row => row.ProjectFile == recentFile);
+
+		await RunAsync(Page.RemoveSelectedCommand);
+
+		Assert.IsFalse((await _parts.Recents.LoadAsync()).Any(entry => entry.ProjectFile == recentFile), "Delete removes a closed project from the list.");
+	}
+
 	private async Task<IReadOnlyList<RecentProject>> WaitForListAsync(int count)
 	{
 		for (int attempt = 0; attempt < 100; attempt++)
