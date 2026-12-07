@@ -1891,7 +1891,7 @@ namespace TombLib.LevelData
 
                         // HACK: Find a vertex with same coordinates and merge with it.
                         // This is needed to overcome disjointed vertices bug buried deep in geometry importer AND assimp's own
-                        // strange behaviour which splits imported geometry based on materials.
+                        // strange behavior which splits imported geometry based on materials.
                         // We still preserve sharp edges if explicitly specified by flag though.
 
                         int existingIndex;

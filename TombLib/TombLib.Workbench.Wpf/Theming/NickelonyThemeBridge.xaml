@@ -14,8 +14,8 @@
 	xmlns:tl="clr-namespace:Nickelony.Toolkit.TreeList.Wpf;assembly=Nickelony.Toolkit.TreeList.Wpf"
 >
 	<!--
-		Theme bridge: the colour keys of the Nickelony controls onto the DarkUI palette tokens (Color_*, Opacity_*). Every brush reads a
-		DynamicResource token and no colour is fixed here, so a ThemeManager.Apply swap re-skins the controls once NickelonyThemeBridge
+		Theme bridge: the color keys of the Nickelony controls onto the DarkUI palette tokens (Color_*, Opacity_*). Every brush reads a
+		DynamicResource token and no color is fixed here, so a ThemeManager.Apply swap re-skins the controls once NickelonyThemeBridge
 		has merged a fresh copy of this dictionary (a brush merged once is not re-evaluated when the palette dictionaries are swapped).
 		The editor-surface keys (text, gutter, caret, squiggles, diff and merge tints, the overview ruler, breadcrumb and sticky scroll
 		strips) belong to the VS Code theme (T31) and are not mapped; ThemeBridgeCoverageTests lists what is left out and why.
@@ -69,12 +69,12 @@
 	<SolidColorBrush x:Key="{x:Static mb:MessageBoxResourceKeys.MessageBoxContentBorderBrush}" Color="Transparent" />
 
 	<!--
-		Modal (the host of the message box and of the dialogs) and Dialogs (the frame of a dialog window): the colour keys are mapped once, in DialogsThemeBridge.xaml of TombLib.WPF, which
+		Modal (the host of the message box and of the dialogs) and Dialogs (the frame of a dialog window): the color keys are mapped once, in DialogsThemeBridge.xaml of TombLib.WPF, which
 		NickelonyThemeBridge merges after this dictionary; the window style key is mapped by DialogsThemeBridge.MapModalWindowStyle.
 	-->
 
 	<!-- FindBar (Editor package): the inputs follow the DarkUI TextBox (Color_Background_TextControl). -->
-	<!-- The colours of an error and a warning where no theme sets them: a theme of the editor writes these keys into the application resources and wins. They are literal
+	<!-- The colors of an error and a warning where no theme sets them: a theme of the editor writes these keys into the application resources and wins. They are literal
 	     on purpose: a brush that follows the palette cannot be frozen, and the theme applier restores the previous value of a key when it is disposed, which a brush owned by
 	     one thread would refuse from another. -->
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.DiagnosticsRendererErrorBrush}" Color="#FFE5534B" />
@@ -165,9 +165,9 @@
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBorderBrushSelected}" Color="Transparent" />
 
 	<!--
-		The document tab of the owner (choice D of the visual pass): the selected tab takes the surface of the editor it shows (the studio writes the two Selected colours of the tab from the
+		The document tab of the owner (choice D of the visual pass): the selected tab takes the surface of the editor it shows (the studio writes the two Selected colors of the tab from the
 		editor theme; the values above are the fallback while no theme is chosen), with a 2 pixel accent stripe on top that dims while the document is not the active one. The accent is
-		the information colour of the palette, because it has the 3:1 contrast on every strip (the highlight colour of Black does not).
+		the information color of the palette, because it has the 3:1 contrast on every strip (the highlight color of Black does not).
 	-->
 	<sys:Double x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentThickness}">2</sys:Double>
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrush}" Color="{DynamicResource Color_Text_Info}" />

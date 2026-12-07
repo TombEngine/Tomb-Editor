@@ -313,10 +313,10 @@ public sealed class AppThemeService : IDisposable
     }
 
     /// <summary>
-    /// Gets the editor colours of an entry by CodeKit key, as CodeKit completes them for the kind of the theme.
+    /// Gets the editor colors of an entry by CodeKit key, as CodeKit completes them for the kind of the theme.
     /// </summary>
     /// <param name="entry">The entry.</param>
-    /// <returns>The colours, or <see langword="null"/> when the entry has no CodeKit theme.</returns>
+    /// <returns>The colors, or <see langword="null"/> when the entry has no CodeKit theme.</returns>
     public IReadOnlyDictionary<string, ArgbColor>? GetEditorColors(ThemeCatalogEntry entry)
     {
         ColorTheme? theme = GetCodeTheme(entry);

@@ -4,24 +4,24 @@ using System.Windows.Media;
 namespace TombLib.WPF.Theming;
 
 /// <summary>
-/// The WCAG contrast of two colours: the one definition that the code and the tests of the themes share.
+/// The WCAG contrast of two colors: the one definition that the code and the tests of the themes share.
 /// </summary>
 public static class ColorContrast
 {
     /// <summary>
-    /// Gets the relative luminance of a colour, as WCAG 2 defines it (sRGB channels linearized, then weighted).
+    /// Gets the relative luminance of a color, as WCAG 2 defines it (sRGB channels linearized, then weighted).
     /// </summary>
-    /// <param name="color">The colour; its alpha is ignored.</param>
+    /// <param name="color">The color; its alpha is ignored.</param>
     /// <returns>The luminance, from 0 (black) to 1 (white).</returns>
     public static double GetLuminance(Color color)
         => (0.2126 * Linearize(color.R)) + (0.7152 * Linearize(color.G)) + (0.0722 * Linearize(color.B));
 
     /// <summary>
-    /// Gets the WCAG contrast ratio of two colours.
+    /// Gets the WCAG contrast ratio of two colors.
     /// </summary>
-    /// <param name="first">One colour.</param>
-    /// <param name="second">The other colour; the order makes no difference.</param>
-    /// <returns>The ratio, from 1 (the same colour) to 21 (black on white).</returns>
+    /// <param name="first">One color.</param>
+    /// <param name="second">The other color; the order makes no difference.</param>
+    /// <returns>The ratio, from 1 (the same color) to 21 (black on white).</returns>
     public static double GetRatio(Color first, Color second)
     {
         double a = GetLuminance(first);

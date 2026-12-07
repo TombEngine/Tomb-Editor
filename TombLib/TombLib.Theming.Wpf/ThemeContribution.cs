@@ -23,7 +23,7 @@ public sealed class ThemeContribution
     /// <param name="resources">The detached dictionary that is swapped into the application next.</param>
     /// <param name="entry">The catalog entry of the theme, or <see langword="null"/> when someone applied a theme past the service.</param>
     /// <param name="getCodeTheme">Reads the CodeKit theme of the entry when a contributor asks for it, or <see langword="null"/> for none.</param>
-    /// <param name="getEditorColors">Reads the editor colours of the entry when a contributor asks for them, or <see langword="null"/> for none.</param>
+    /// <param name="getEditorColors">Reads the editor colors of the entry when a contributor asks for them, or <see langword="null"/> for none.</param>
     public ThemeContribution(
         ThemeDefinition definition,
         ResourceDictionary resources,
@@ -65,7 +65,7 @@ public sealed class ThemeContribution
         => _codeTheme.Value;
 
     /// <summary>
-    /// Gets the editor colours of <see cref="Entry"/> by CodeKit key, or <see langword="null"/> when there are none.
+    /// Gets the editor colors of <see cref="Entry"/> by CodeKit key, or <see langword="null"/> when there are none.
     /// </summary>
     public IReadOnlyDictionary<string, ArgbColor>? EditorColors
         => _editorColors.Value;

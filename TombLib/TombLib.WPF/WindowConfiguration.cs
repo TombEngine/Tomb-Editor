@@ -15,7 +15,7 @@ namespace TombLib.WPF;
 /// Persists a <see cref="Window"/>'s size, position and maximized flag into
 /// <see cref="ConfigurationBase"/> properties named <c>Window_&lt;key&gt;_Size / _Position / _Maximized</c>.
 /// A position of (-1,-1) (the config default) means "never moved": the window keeps the placement
-/// from its <see cref="Window.WindowStartupLocation"/>, mirroring the previous behaviour.
+/// from its <see cref="Window.WindowStartupLocation"/>, mirroring the previous behavior.
 /// </summary>
 public static class WindowConfiguration
 {

@@ -9,8 +9,8 @@ using TombLib.Theming.Wpf;
 namespace TombLib.WPF.Theming;
 
 /// <summary>
-/// Gives the window and the frame of the dialogs (Modal and Dialogs of the Nickelony toolkit), and the colour picker of the Toolkit that the colour dialog
-/// hosts, the DarkUI look: the window style of DarkUI, and the colours of the palette.
+/// Gives the window and the frame of the dialogs (Modal and Dialogs of the Nickelony toolkit), and the color picker of the Toolkit that the color dialog
+/// hosts, the DarkUI look: the window style of DarkUI, and the colors of the palette.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,20 +23,20 @@ namespace TombLib.WPF.Theming;
 /// </remarks>
 public sealed class DialogsThemeBridge : IThemeContributor
 {
-    /// <summary>The order of the bridge among the contributors: it comes first, so the bridge of the Workbench (200) and the editor colours (300) outrank it.</summary>
+    /// <summary>The order of the bridge among the contributors: it comes first, so the bridge of the Workbench (200) and the editor colors (300) outrank it.</summary>
     public const int ContributorOrder = 100;
 
     // The key of the DarkUI window style (DarkUI.WPF Window.xaml).
     private const string WindowStyleKey = "CustomWindowStyle";
 
     /// <summary>
-    /// Gets the location of the dictionary that maps the colour keys of Modal and Dialogs onto the palette. It is the one definition of the mapping: the bridge of the Workbench merges the
+    /// Gets the location of the dictionary that maps the color keys of Modal and Dialogs onto the palette. It is the one definition of the mapping: the bridge of the Workbench merges the
     /// same file after the theme files of the other packages, because some of them (the message box) define the same keys and the one merged last wins.
     /// </summary>
     public static Uri DictionaryUri { get; } = new("pack://application:,,,/TombLib.WPF;component/Theming/DialogsThemeBridge.xaml", UriKind.Absolute);
 
     /// <summary>
-    /// Gets the location of the dictionary that maps the colour keys of the colour picker of the Toolkit onto the palette
+    /// Gets the location of the dictionary that maps the color keys of the color picker of the Toolkit onto the palette
     /// (<c>ToolkitColorPickerStyle.xaml</c>). The keys that it leaves to the package are read from the Dark or Light file of the package, which the bridge merges first.
     /// </summary>
     public static Uri ColorPickerDictionaryUri { get; } = new("pack://application:,,,/TombLib.WPF;component/Theming/ToolkitColorPickerStyle.xaml", UriKind.Absolute);

@@ -2,8 +2,8 @@
 
   <!-- One theme catalog, one selection and one apply for every WPF app (R9 plan, section 2). It sits on DarkUI.WPF, reads Visual Studio Code
        theme files through the engine-neutral CodeKit.ColorThemes package and references no editor, no AvalonEdit and no scripting project
-       (a guard test keeps it that way), so WadTool and SoundTool can use it. The Themes folder is content: the bundled colour themes with
-       their licence files, copied to Resources\Themes. Explicit usings (repository standard). -->
+       (a guard test keeps it that way), so WadTool and SoundTool can use it. The Themes folder is content: the bundled color themes with
+       their license files, copied to Resources\Themes. Explicit usings (repository standard). -->
   <PropertyGroup>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -26,7 +26,7 @@
     <InternalsVisibleTo Include="TombLib.Theming.Wpf.Tests" />
   </ItemGroup>
 
-  <!-- The bundled colour themes with their licence files (the README stays in the repository). The catalog reads
+  <!-- The bundled color themes with their license files (the README stays in the repository). The catalog reads
        Resources/Themes/themes.json at run time. -->
   <ItemGroup>
     <Content Include="Themes\**\*" Exclude="Themes\README.md">

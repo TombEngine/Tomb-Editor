@@ -35,7 +35,7 @@ namespace TombLib.GeometryIO.Exporters
                 var uvs = new List<Vector2>();
                 var uvIndices = new Dictionary<int, int>();
 
-                // Pack positions and colours
+                // Pack positions and colors
                 int meshCount = 0;
                 foreach (var mesh in model.Meshes)
                 {
@@ -137,7 +137,7 @@ namespace TombLib.GeometryIO.Exporters
                 }
                 else
                 {
-                    // Include vertex colour, it may be parsed correctly by some software, e.g. MeshMixer and MeshLab.
+                    // Include vertex color, it may be parsed correctly by some software, e.g. MeshMixer and MeshLab.
                     foreach (var pc in poscol)
                     {
                         writer.WriteLine("v " + pc[0].X.ToString(CultureInfo.InvariantCulture) + " " +

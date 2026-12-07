@@ -46,7 +46,7 @@ public sealed class WorkbenchSurfaceEmitter
     /// <param name="surface">The surface whose entries the controls list.</param>
     /// <param name="icons">Creates the icon of each command.</param>
     /// <param name="toolbarLabels">
-    /// The text that a toolbar button shows beside its icon, as the localization key of the text, by the id of the command, for a command that deserves a labelled button; may be
+    /// The text that a toolbar button shows beside its icon, as the localization key of the text, by the id of the command, for a command that deserves a labeled button; may be
     /// <see langword="null"/>. The text follows a change of language. A menu item of the same command shows the icon only.
     /// </param>
     public WorkbenchSurfaceEmitter(WorkbenchSurface surface, WorkbenchIconFactory icons, IReadOnlyDictionary<string, string>? toolbarLabels = null)

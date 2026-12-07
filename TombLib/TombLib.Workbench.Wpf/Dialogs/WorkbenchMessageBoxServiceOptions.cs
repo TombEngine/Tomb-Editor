@@ -13,7 +13,7 @@ public sealed record WorkbenchMessageBoxServiceOptions
 {
     /// <summary>
     /// Gets the dispatcher of the UI thread that shows the boxes, or <see langword="null"/> for the dispatcher of the application.
-    /// A call from another thread is marshalled to it.
+    /// A call from another thread is marshaled to it.
     /// </summary>
     public Dispatcher? Dispatcher { get; init; }
 

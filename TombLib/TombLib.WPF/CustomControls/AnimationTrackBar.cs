@@ -524,7 +524,7 @@ public class AnimationTrackBar : FrameworkElement
                 if (passes == 0)
                 {
                     dc.DrawRectangle(palette.SelectionBrush, null, rect);
-                    // A 1 px pen is centred on its coordinate, so offset by half a pixel to stay crisp like GDI+.
+                    // A 1 px pen is centered on its coordinate, so offset by half a pixel to stay crisp like GDI+.
                     dc.DrawRectangle(null, palette.SelectionPen, new Rect(rect.X + 0.5, rect.Y + 0.5, rect.Width, rect.Height));
                 }
                 else

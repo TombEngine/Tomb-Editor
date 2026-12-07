@@ -8,7 +8,7 @@ namespace TombLib.Theming.Wpf;
 
 /// <summary>
 /// A theme file as it was read: the CodeKit theme, the text that CodeKit parsed (read once, so the <c>darkui</c> section and the
-/// workbench colours come from the same text) and the stamp of the file, which tells a later read whether the file changed.
+/// workbench colors come from the same text) and the stamp of the file, which tells a later read whether the file changed.
 /// </summary>
 internal sealed class LoadedTheme
 {
@@ -60,7 +60,7 @@ internal sealed class LoadedTheme
         => _section.Value;
 
     /// <summary>
-    /// Gets the workbench colours of the theme, which the chrome resolves its tokens from (see <see cref="CodeKitThemeSeam"/>).
+    /// Gets the workbench colors of the theme, which the chrome resolves its tokens from (see <see cref="CodeKitThemeSeam"/>).
     /// </summary>
     public IReadOnlyDictionary<string, Color> WorkbenchColors
         => _workbenchColors.Value;

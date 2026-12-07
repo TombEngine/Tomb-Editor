@@ -130,7 +130,7 @@ namespace TombLib.LevelData.Compilers
                         Sector sector = room.Sectors[x, z];
 
                         // If a sector is a wall and this room is a water room,
-                        // It must be checked before if on the neighbour sector if there's a ceiling portal
+                        // It must be checked before if on the neighbor sector if there's a ceiling portal
                         // because eventually a vertical portal will be added.
 
                         Room isWallWithCeilingPortal = null;

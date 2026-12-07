@@ -14,7 +14,7 @@ using System.Text.RegularExpressions;
 namespace TombLib.Theming.Wpf;
 
 /// <summary>
-/// Reads the themes of the bundled folder (listed in its <c>themes.json</c>) and of the user's folder (any Visual Studio Code colour
+/// Reads the themes of the bundled folder (listed in its <c>themes.json</c>) and of the user's folder (any Visual Studio Code color
 /// theme file, or the theme files of a <c>.vsix</c> extension) into catalog entries. A file that cannot be read becomes an issue
 /// with its place of fault and is skipped; nothing here throws for a bad file.
 /// </summary>
@@ -106,7 +106,7 @@ internal sealed partial class ThemeFileLoader
     }
 
     /// <summary>
-    /// Reads the themes of the user's folder: every <c>.json</c> colour theme file and every <c>.vsix</c> extension in it (the folder
+    /// Reads the themes of the user's folder: every <c>.json</c> color theme file and every <c>.vsix</c> extension in it (the folder
     /// itself, not its subfolders). A <c>themes.json</c> there, and every file that it lists, is skipped without an issue: it is an old copy of the
     /// bundled folder, not a theme of the user.
     /// </summary>
