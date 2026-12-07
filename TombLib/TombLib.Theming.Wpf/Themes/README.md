@@ -9,9 +9,9 @@ Code. The same theme colours the windows and the script editors.
 | Tool | Where the picker is |
 | --- | --- |
 | Tomb Editor | Tools > Editor options, tab "User interface", group "Theme" |
-| Wad Tool | Tools > Options, tab "General", group "User interface", "Color theme" |
-| Sound Tool | Tools > Options, "Color theme" |
-| TombIDE | Scripting Studio: Options > Text Editor Settings, page "Colour theme" ("Window theme") |
+| Wad Tool | Tools > Options, tab "General", group "User interface", "Theme" |
+| Sound Tool | Tools > Options, "Theme" |
+| TombIDE | Scripting Studio: Options, page "Theme" (a list, with the code of each language shown in the selected theme beside it) |
 
 - Selecting a theme in the list shows it at once, in every window of the tool. **Cancel** (or closing the window) puts the stored theme back; **Apply**
   or **OK** stores the choice, and the tool starts on it the next time. A tool keeps its own choice: Tomb Editor can be on Light while Sound Tool is on Dark.
@@ -19,8 +19,7 @@ Code. The same theme colours the windows and the script editors.
   Ayu) and, under "Your themes", the files that you dropped in your themes folder.
 - **Open themes folder** opens the folder in Explorer. **Reload** reads it again (the tools watch the folder too, so a file that you drop there
   or edit shows up by itself, except on some network drives).
-- In TombIDE the Colour theme page also has the **Code colours** list: it gives the script editors the colours of another theme, whatever the window
-  theme is. "Same as the window theme" is the default.
+- One theme colors everything: the panels, the controls, the script editors and the code. There is no separate setting for the code colors.
 
 ## Your themes folder
 
@@ -104,16 +103,16 @@ Editing the theme that is applied recolours the tool as soon as you save the fil
 
 ## Brightness
 
-The "UI brightness" setting of Tomb Editor, Wad Tool and Sound Tool changes the built-in **Dark** theme only (it is a ramp of Dark's greys). It is
-greyed out on every other theme, because a user theme sets its own colours.
+The "UI brightness" setting of the Dark theme is gone. A tool that had Dark with a brightness of 75 percent or less starts on **Black** once
+after the update; a brighter setting stays on Dark. The old value is then ignored.
 
 ## What does not follow the theme
 
 The windows that are drawn with WPF follow the theme: the Scripting Studio, the options windows and most dialogs of the tools. The windows that
 are still Windows Forms do not: the frame of the WinForms TombIDE (its start window and shell), the Windows Forms dialogs of the tools that are
 built with the TombLib.Forms controls, and the Windows Forms panels inside the Tomb Editor window. They keep the DarkUI colours of Windows Forms,
-which come from the brightness setting and are always dark. That is on purpose: the Windows Forms colours are derived from one base colour and
-their images are drawn for a dark background, so a light theme would not look right there. The Colour theme page of the WinForms TombIDE says
+which are always dark. That is on purpose: the Windows Forms colours are derived from one base colour and
+their images are drawn for a dark background, so a light theme would not look right there. The Theme page of the WinForms TombIDE says
 so under its picker. The windows that are being moved to WPF join the theme as they move.
 
 ## For maintainers
