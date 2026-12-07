@@ -81,9 +81,110 @@ public class IconThemeFollowTests
 	});
 
 	[TestMethod]
+	public void TheMarkupExtension_InADataTemplate_ShowsTheGlyphOfTheThemeAfterASwitch() => WpfTestHost.Run(() =>
+	{
+		ThemeManager.Apply(Theme.Dark);
+		WpfTestHost.Flush();
+
+		const string xaml = """
+			<DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons">
+				<Image Source="{tomb:Icon General/undo}" />
+			</DataTemplate>
+			""";
+
+		var template = (DataTemplate)XamlReader.Parse(xaml);
+		var presenter = new ContentPresenter { Content = "x", ContentTemplate = template };
+		var window = new Window { Content = presenter, Width = 100, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		try
+		{
+			window.Show();
+			WpfTestHost.Flush();
+
+			var image = (Image)VisualTreeHelper.GetChild(presenter, 0);
+
+			Assert.AreEqual(s_white, GlyphColor(image.Source), "Dark");
+
+			ThemeManager.Apply(Theme.Light);
+			WpfTestHost.Flush();
+
+			Assert.AreEqual(s_black, GlyphColor(image.Source), "Light");
+		}
+		finally
+		{
+			window.Close();
+			ThemeManager.Apply(Theme.Dark);
+			WpfTestHost.Flush();
+		}
+	});
+
+	[TestMethod]
+	public void AFrozenLiveImage_IsNotKept_SoTheNextLoadGetsOneThatFollows() => WpfTestHost.Run(() =>
+	{
+		ThemeManager.Apply(Theme.Dark);
+		WpfTestHost.Flush();
+
+		DrawingImage frozen = IconSources.LoadLive("General/redo");
+
+		frozen.Freeze();
+
+		ThemeManager.Apply(Theme.Light);
+		WpfTestHost.Flush();
+
+		DrawingImage next = IconSources.LoadLive("General/redo");
+
+		Assert.AreNotSame(frozen, next);
+		Assert.IsFalse(next.IsFrozen);
+		Assert.AreEqual(s_white, GlyphColor(frozen), "the frozen one keeps the drawing it had");
+		Assert.AreEqual(s_black, GlyphColor(next), "the new one is drawn for Light");
+
+		ThemeManager.Apply(Theme.Dark);
+		WpfTestHost.Flush();
+	});
+
+	[TestMethod]
+	public void ALiveIcon_ShownInAWindow_DoesNotKeepTheWindowAlive() => WpfTestHost.Run(() =>
+	{
+		ThemeManager.Apply(Theme.Dark);
+		WpfTestHost.Flush();
+
+		WeakReference reference = ShowAndClose();
+
+		for (int attempt = 0; attempt < 5 && reference.IsAlive; attempt++)
+		{
+			WpfTestHost.Flush();
+			GC.Collect();
+			GC.WaitForPendingFinalizers();
+			GC.Collect();
+		}
+
+		Assert.IsFalse(reference.IsAlive, "the window is collected although the shared image is live");
+
+		static WeakReference ShowAndClose()
+		{
+			var image = new Image { Source = IconSources.LoadLive("General/undo") };
+			var viaConverter = new Image { Source = (ImageSource?)new ShellImageConverter { Kind = ShellImageKind.Icon }.Convert("General/undo", typeof(ImageSource), null!, System.Globalization.CultureInfo.InvariantCulture) };
+			var panel = new StackPanel();
+
+			var viaMarkup = (Image)XamlReader.Parse("""<Image xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons" Source="{tomb:Icon General/undo}" />""");
+
+			panel.Children.Add(image);
+			panel.Children.Add(viaConverter);
+			panel.Children.Add(viaMarkup);
+
+			var window = new Window { Content = panel, Width = 100, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			window.Show();
+			window.Close();
+
+			return new WeakReference(window);
+		}
+	});
+
+	[TestMethod]
 	public void ThePicturesOfTheSidebarModes_AreIconsOfTheLibrary_ThatExist()
 	{
-		foreach (string key in new[] { "Misc/ide-levels", "Misc/ide-script", "Misc/ide-vscode", "Misc/ide-plugins", "Misc/ide-project", "Misc/ide-game" })
+		foreach (string key in new[] { "Misc/ide-levels", "Misc/ide-script", "Misc/ide-vscode", "Misc/ide-plugins", "Misc/ide-game" })
 			Assert.IsNotNull(WpfTestHost.Run(() => ShellImageConverter.Load(ShellImageKind.Mode, key)), key);
 	}
 

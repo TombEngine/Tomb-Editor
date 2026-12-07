@@ -71,7 +71,7 @@ public class StudioIconTests
 		WpfTestHost.Flush();
 
 		// The override is an image that follows the theme, so it is the same image with another drawing.
-		Assert.AreEqual(Fill(CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!), Color.FromRgb(0xC0, 0x2A, 0x0C), "The error icon of a box opened on the Light palette has the error color of that palette.");
+		Assert.AreEqual(Color.FromRgb(0xC0, 0x2A, 0x0C), Fill(CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!), "The error icon of a box opened on the Light palette has the error color of that palette.");
 		Assert.AreNotEqual(dark, Fill(icon), "The override changed with the theme.");
 
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);

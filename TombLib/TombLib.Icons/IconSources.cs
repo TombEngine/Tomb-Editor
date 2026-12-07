@@ -4,6 +4,7 @@ using DarkUI.WPF;
 using DarkUI.WPF.Theming;
 using SharpVectors.Converters;
 using SharpVectors.Renderers.Wpf;
+using NLog;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -34,6 +35,7 @@ public static class IconSources
     private static readonly object s_themeLock = new();
     private static readonly Dictionary<(IconId Id, Dispatcher Dispatcher), DrawingImage> s_liveImages = [];
     private static readonly object s_liveLock = new();
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
     private static int s_generation;
     private static int s_version;
     private static ThemeDefinition? s_theme;
@@ -81,11 +83,29 @@ public static class IconSources
     /// Loads a cached vector image for the specified icon.
     /// </summary>
     public static DrawingImage Load(IconId id)
+        => Load(id, InvertColors);
+
+    /// <summary>
+    /// Loads a cached vector image of the icon with the colors of its file, whatever the palette: a glyph that sits on a fill that the caller chooses (the tiles of the sector types, which
+    /// pick the white or the black glyph by the brightness of the tile) must not be inverted for a light palette.
+    /// </summary>
+    /// <param name="id">The icon.</param>
+    /// <returns>The frozen image.</returns>
+    public static DrawingImage LoadUninverted(IconId id)
+        => Load(id, false);
+
+    /// <summary>
+    /// Loads a cached vector image of the icon with the colors of its file from a relative category/name path. See <see cref="LoadUninverted(IconId)"/>.
+    /// </summary>
+    /// <param name="path">The relative path.</param>
+    /// <returns>The frozen image.</returns>
+    public static DrawingImage LoadUninverted(string path) => LoadUninverted(IconId.Parse(path));
+
+    private static DrawingImage Load(IconId id, bool inverted)
     {
         DropCacheOnThemeChange();
 
         var normalizedId = IconId.Parse(id.Path);
-        var inverted = InvertColors;
         var cacheKey = (normalizedId, inverted);
 
         if (Cache.TryGetValue(cacheKey, out var cached) || ThemedCache.TryGetValue(cacheKey, out cached))
@@ -150,7 +170,7 @@ public static class IconSources
             dispatchers = [.. s_liveImages.Keys.Select(static key => key.Dispatcher).Distinct()];
 
         foreach (var dispatcher in dispatchers)
-            _ = dispatcher.BeginInvoke(DispatcherPriority.Normal, () => RefreshLive(dispatcher));
+            _ = dispatcher.BeginInvoke(DispatcherPriority.Background, () => RefreshLive(dispatcher));
     }
 
     private static void RefreshLive(Dispatcher dispatcher)
@@ -162,17 +182,21 @@ public static class IconSources
 
         foreach (var pair in images)
         {
-            try
+            if (pair.Value.IsFrozen)
             {
-                var drawing = Load(pair.Key.Id).Drawing;
+                // A style or a template froze this image, so it cannot take another drawing: the next load gets a new one, and this one keeps the drawing it has.
+                s_logger.Warn("The live icon {0} was frozen by a style or a template and does not follow the theme.", pair.Key.Id);
 
-                if (!ReferenceEquals(pair.Value.Drawing, drawing))
-                    pair.Value.Drawing = drawing;
+                lock (s_liveLock)
+                    _ = s_liveImages.Remove(pair.Key);
+
+                continue;
             }
-            catch (InvalidOperationException)
-            {
-                // An image that a style or a template froze cannot take another drawing; it keeps the one it has.
-            }
+
+            var drawing = Load(pair.Key.Id).Drawing;
+
+            if (!ReferenceEquals(pair.Value.Drawing, drawing))
+                pair.Value.Drawing = drawing;
         }
     }
 
@@ -344,7 +368,7 @@ public static class IconSources
         double x = chroma * (1.0 - Math.Abs((hue % 2.0) - 1.0));
         double offset = darkened - (chroma / 2.0);
 
-        (double R, double G, double B) = (int)hue switch
+        (double redPart, double greenPart, double bluePart) = (int)hue switch
         {
             0 => (chroma, x, 0.0),
             1 => (x, chroma, 0.0),
@@ -357,7 +381,7 @@ public static class IconSources
         static int Channel(double value)
             => (int)Math.Round(Math.Clamp(value, 0.0, 1.0) * 255.0, MidpointRounding.AwayFromZero);
 
-        return (Channel(R + offset) << 16) | (Channel(G + offset) << 8) | Channel(B + offset);
+        return (Channel(redPart + offset) << 16) | (Channel(greenPart + offset) << 8) | Channel(bluePart + offset);
     }
 
     /// <summary>

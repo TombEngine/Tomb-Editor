@@ -69,9 +69,6 @@ public static class WPFInitializer
         MessageBoxEscapeHandler.Install();
         ApplyMessageBoxIcons();
 
-        // The icons take the colors of the palette, so a box opened after a theme switch gets them again. The handler is deferred, so IconSources has seen the change.
-        ThemeManager.ThemeDefinitionChanged += _ => wpfApp.Dispatcher.BeginInvoke(ApplyMessageBoxIcons);
-
         if (wpfApp.TryFindResource("Brush_Surface_Header") is SolidColorBrush brush)
             CMessageBox.DefaultButtonsPanelBackground = brush;
 
