@@ -256,7 +256,7 @@ internal sealed partial class ThemeFileLoader
             if (manifest.ValueKind != JsonValueKind.Object || !manifest.TryGetProperty("contributes", out JsonElement contributes)
                 || contributes.ValueKind != JsonValueKind.Object || !contributes.TryGetProperty("themes", out JsonElement entries) || entries.ValueKind != JsonValueKind.Array)
             {
-                AddIssue(issues, new ThemeFileIssue(file, "The extension contributes no colour theme (package.json has no contributes.themes)."));
+                AddIssue(issues, new ThemeFileIssue(file, "The extension contributes no color theme (package.json has no contributes.themes)."));
 
                 return;
             }

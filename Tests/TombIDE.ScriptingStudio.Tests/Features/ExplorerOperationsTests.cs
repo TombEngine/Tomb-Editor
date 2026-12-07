@@ -274,6 +274,44 @@ public class ExplorerOperationsTests
 	});
 
 	[TestMethod]
+	public void UndoAndRedoFileOperation_AreUnavailableUntilTheHistoryHasAnEntry_AndTheSurfacesAreToldWhenItChanges() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		ExplorerViewModel explorer = await ReadyAsync(studio);
+		var host = studio.Services.GetRequiredService<CommandHost>();
+		var changed = new List<string?>();
+
+		host.Runner.CommandStateChanged += (_, e) => changed.Add(e.CommandId);
+
+		Assert.IsFalse(host.CanRun(StudioCommandIds.ExplorerUndo), "There is no file operation to undo yet.");
+		Assert.IsFalse(host.CanRun(StudioCommandIds.ExplorerRedo));
+		Assert.IsNotNull(host.Runner.GetUnavailableReason(StudioCommandIds.ExplorerUndo), "The command says why.");
+
+		_ = await explorer.Operations.Service.CreateAsync(studio.ScriptFolder, "Made.txt", isFolder: false, CancellationToken.None);
+
+		await WpfTestHost.WaitUntilAsync(() => host.CanRun(StudioCommandIds.ExplorerUndo), "Undo becomes available after an operation");
+
+		Assert.IsFalse(host.CanRun(StudioCommandIds.ExplorerRedo), "A redo waits for an undo.");
+		Assert.IsTrue(changed.Contains(StudioCommandIds.ExplorerUndo), "The surfaces were told that Undo changed.");
+
+		changed.Clear();
+
+		_ = await explorer.UndoAsync();
+
+		await WpfTestHost.WaitUntilAsync(() => host.CanRun(StudioCommandIds.ExplorerRedo), "Redo becomes available after an undo");
+
+		Assert.IsFalse(host.CanRun(StudioCommandIds.ExplorerUndo), "The one operation was undone.");
+		Assert.IsTrue(changed.Contains(StudioCommandIds.ExplorerRedo), "The surfaces were told that Redo changed.");
+
+		_ = await explorer.RedoAsync();
+
+		await WpfTestHost.WaitUntilAsync(() => host.CanRun(StudioCommandIds.ExplorerUndo), "Undo is available again after the redo");
+
+		Assert.IsFalse(host.CanRun(StudioCommandIds.ExplorerRedo));
+	});
+
+	[TestMethod]
 	public void ACreatedFile_OpensInATab_AndACreatedFolderDoesNot() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();

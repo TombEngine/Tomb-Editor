@@ -228,7 +228,7 @@
 								<Image
 									Width="16"
 									Height="16"
-									Source="{Binding Source=General/list-remove, Converter={StaticResource IconImage}}" />
+									Source="{Binding RemoveIconKey, Converter={StaticResource IconImage}}" />
 							</Button>
 						</StackPanel>
 					</StackPanel>
@@ -424,7 +424,7 @@
 															<Separator />
 															<MenuItem
 																Command="{Binding RemoveCommand}"
-																Header="{loc:Localize ~TombIDE.Shell.StartPage.Menu.Remove}"
+																Header="{Binding RemoveMenuText}"
 																InputGestureText="Del" />
 														</ContextMenu>
 													</Setter.Value>

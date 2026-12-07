@@ -71,7 +71,7 @@ namespace DarkUI.Controls
             }
         }
 
-        [Category("Behaviour")]
+        [Category("Behavior")]
         [Description("Determines whether multiple list view items can be selected at once.")]
         [DefaultValue(false)]
         public bool MultiSelect { get; set; }

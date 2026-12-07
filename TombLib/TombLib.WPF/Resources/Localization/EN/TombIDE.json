@@ -700,8 +700,8 @@
 				"Title": "Completion"
 			},
 			"bracketPairColorization": {
-				"Description": "Gives each level of nested brackets its own colour, and an unmatched bracket the colour of an error. A file of more than 200,000 characters gets no colours.",
-				"Title": "Colour the brackets by depth"
+				"Description": "Gives each level of nested brackets its own color, and an unmatched bracket the color of an error. A file of more than 200,000 characters gets no colors.",
+				"Title": "Color the brackets by depth"
 			},
 			"bracketPairHighlight": {
 				"Description": "Marks the bracket next to the caret and its partner. A file of more than 200,000 characters gets no marks.",
@@ -756,7 +756,7 @@
 				"Title": "Line numbers"
 			},
 			"minimap": {
-				"Description": "Draws a small picture of the code, in the colours of the syntax, in front of the scroll map. It needs the scroll map.",
+				"Description": "Draws a small picture of the code, in the colors of the syntax, in front of the scroll map. It needs the scroll map.",
 				"Title": "Minimap"
 			},
 			"liveErrors": {
@@ -780,8 +780,8 @@
 				"Title": "Tab size"
 			},
 			"theme": {
-				"Description": "The colours of the text of the script editors. Empty takes the theme that goes with the palette of the window.",
-				"Title": "Colour theme"
+				"Description": "The colors of the text of the script editors. Empty takes the theme that goes with the palette of the window.",
+				"Title": "Color theme"
 			},
 			"trimTrailingWhitespaceOnSave": {
 				"Description": "Removes the spaces and tabs at the end of the lines when you save a file (the line the caret is on keeps its own). An .editorconfig file that sets trim_trailing_whitespace decides for its files.",
@@ -884,19 +884,19 @@
 			"GameFlow": "GameFlow",
 			"Keyboard": "Keyboard shortcuts",
 			"Lua": "Lua",
-			"Theme": "Colour theme",
+			"Theme": "Color theme",
 			"TRX": "TRX",
 			"Workbench": "Window"
 		},
 		"Theme": {
 			"Automatic": "Same as the window theme",
 			"AutomaticGroup": "Follows the window",
-			"CodeColours": "Code colours",
-			"Description": "The colours of the text of the script editors. Choose a theme to use its code colours with any window theme.",
+			"CodeColours": "Code colors",
+			"Description": "The colors of the text of the script editors. Choose a theme to use its code colors with any window theme.",
 			"Keywords": "colour color theme scheme syntax highlighting dark light window code",
 			"Missing": "{0} (not available)",
 			"WindowTheme": "Window theme",
-			"WindowThemeDescription": "The colours of the windows and of the editors. Drop a VS Code colour theme file in the themes folder to add one.",
+			"WindowThemeDescription": "The colors of the windows and of the editors. Drop a VS Code color theme file in the themes folder to add one.",
 			"YourThemes": "Your themes"
 		},
 		"trx": {
@@ -978,6 +978,8 @@
 		"NoActiveFile": "No file is open.",
 		"NoMatch": "No file matches the filter.",
 		"NothingSelected": "Nothing is selected.",
+		"NothingToRedo": "There is no file operation to redo.",
+		"NothingToUndo": "There is no file operation to undo.",
 		"Refresh": "Refresh",
 		"RenameRequiredPrompt": "The engine needs {0}. The script cannot be built until it has this name again.\n\nRename it anyway?",
 		"Replace": "Replace",
@@ -1421,6 +1423,7 @@
 			"OpenFolder": "Open Project Folder",
 			"OpenFolderMissingTooltip": "Open Folder (the nearest folder that exists)",
 			"RemoveTooltip": "Remove from List (Del)",
+			"CloseTooltip": "Close Project (Del)",
 			"BrowseTooltip": "Browse... (find the moved project folder)",
 			"Menu": {
 				"Open": "Open",
@@ -1428,7 +1431,8 @@
 				"Browse": "Browse...",
 				"Rename": "Rename Project...",
 				"OpenFolder": "Open Project Folder",
-				"Remove": "Remove from List"
+				"Remove": "Remove from List",
+				"Close": "Close Project"
 			},
 			"OpenSelected": "Open Selected Project",
 			"SwitchSelected": "Switch to Selected Project",
@@ -1750,7 +1754,7 @@
 				"Help": "Characters a file name cannot hold are left out.",
 				"Section": "File",
 				"Line": "{0} \u2192 {1}",
-				"Note": "The launcher stays recognisable under any name: Launch Game, Live Preview, the launcher update and Publish keep finding it.",
+				"Note": "The launcher stays recognizable under any name: Launch Game, Live Preview, the launcher update and Publish keep finding it.",
 				"ErrorEmpty": "Enter a name for the launcher.",
 				"ErrorTaken": "A file or folder named {0} is already in the project folder.",
 				"ErrorEngine": "{0} is the program of the engine, which the launcher starts.",
@@ -2360,7 +2364,7 @@
 		"Publish": {
 			"Title": "Publish",
 			"ReadmeLabel": "README.txt text:",
-			"ReadmeNote": "Optional. Font and colours follow your Scripting Studio editor settings.",
+			"ReadmeNote": "Optional. Font and colors follow your Scripting Studio editor settings.",
 			"ArchiveLabel": "Archive file:",
 			"Browse": "Browse...",
 			"ContainTitle": "The archive will contain",
@@ -2569,21 +2573,21 @@
 					"Flow": "Flow",
 					"Start": "Start",
 					"End": "End",
-					"StartColor": "Start colour",
-					"EndColor": "End colour",
+					"StartColor": "Start color",
+					"EndColor": "End color",
 					"StartAlpha": "Start opacity",
 					"EndAlpha": "End opacity",
 					"Window": "Window",
 					"Text": "Text",
-					"TextColor": "Text colour",
+					"TextColor": "Text color",
 					"Accent": "Accent",
 					"Time": "Time",
 					"Seconds": "seconds",
 					"RestoreDefaults": "Restore Defaults"
 				},
 				"Color": {
-					"Recent": "Recent colours",
-					"Standard": "Standard colours",
+					"Recent": "Recent colors",
+					"Standard": "Standard colors",
 					"Hex": "Hex",
 					"Red": "R",
 					"Green": "G",
@@ -2593,7 +2597,7 @@
 					"BlueName": "Blue",
 					"HueName": "Hue",
 					"SquareName": "Saturation and value",
-					"SwatchGridName": "Colour swatches",
+					"SwatchGridName": "Color swatches",
 					"EmptySwatchName": "Empty slot",
 					"Details": "Details",
 					"Accept": "OK",
@@ -2615,7 +2619,7 @@
 			"Project": {
 				"Title": "Project",
 				"Guide": "The name of the project, its launcher and where its folders are.",
-				"Details": "Rename Project... renames the project and, if you choose, its folder. Rename Launcher... renames the launcher file. The launcher stays recognisable under any name, so Launch Game, Live Preview, the launcher update and Publish keep finding it. The engine folder never changes."
+				"Details": "Rename Project... renames the project and, if you choose, its folder. Rename Launcher... renames the launcher file. The launcher stays recognizable under any name, so Launch Game, Live Preview, the launcher update and Publish keep finding it. The engine folder never changes."
 			},
 			"Icon": {
 				"Title": "Launcher icon",
@@ -2632,7 +2636,7 @@
 				"Tile": "Scaled to {1} px",
 				"TileTooltip": "How the Large icons view of Explorer shows the icon: the {0} px image scaled down to {1} px.",
 				"TileFallback": "Windows uses {0} px",
-				"TileFallbackTooltip": "The icon has no 256 px image, so the Large icons view of Explorer shows the {0} px image as it is, centred in its cell.",
+				"TileFallbackTooltip": "The icon has no 256 px image, so the Large icons view of Explorer shows the {0} px image as it is, centered in its cell.",
 				"NoIcon": "This launcher has no icon. Windows shows its default program icon.",
 				"SlotName": "{0} px",
 				"SlotEmptyName": "{0} px, empty",
@@ -2676,7 +2680,7 @@
 			"Splash": {
 				"Title": "Splash screen",
 				"Guide": "The picture and the settings of the splash screen that the launcher shows while the game starts. The settings are saved as you change them.",
-				"Details": "The picture is a bitmap of 512 x 256, 768 x 384 or 1024 x 512 pixels. A PNG or a JPG is converted. A picture that is not 2 to 1 is fitted with black bars or filled by cropping. The opacity of a colour runs from 0 to 255, and the splash screen is shown for 1.0 to 5.0 seconds.",
+				"Details": "The picture is a bitmap of 512 x 256, 768 x 384 or 1024 x 512 pixels. A PNG or a JPG is converted. A picture that is not 2 to 1 is fitted with black bars or filled by cropping. The opacity of a color runs from 0 to 255, and the splash screen is shown for 1.0 to 5.0 seconds.",
 				"Settings": "Splash settings",
 				"TopBar": "Top bar",
 				"BottomBar": "Bottom bar",

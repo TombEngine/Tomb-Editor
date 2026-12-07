@@ -43,7 +43,7 @@ public partial class ColorField : UserControl
 		Picker.DataContext = this;
 
 		Picker.Labels = CreateLabels(Localizer.Current);
-		Picker.Palettes = [new ColorPalette(Localize(Localizer.Current, "Standard", "Standard colours"), Standard.Select(ToArgb).Cast<ArgbColor?>())];
+		Picker.Palettes = [new ColorPalette(Localize(Localizer.Current, "Standard", "Standard colors"), Standard.Select(ToArgb).Cast<ArgbColor?>())];
 
 		DependencyPropertyDescriptor.FromProperty(DropDownButton.IsOpenProperty, typeof(DropDownButton)).AddValueChanged(DropButton, OnIsOpenChanged);
 	}

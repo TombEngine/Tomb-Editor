@@ -60,8 +60,8 @@ public static class StudioSettings
 		"editor.theme",
 		"Editor/Theme",
 		defaultValue: string.Empty,
-		new LocalizedText("~TombIDE.Settings.editor.theme.Title", "Colour theme"),
-		new LocalizedText("~TombIDE.Settings.editor.theme.Description", "The colours of the text of the script editors. Empty takes the theme that goes with the palette of the window."));
+		new LocalizedText("~TombIDE.Settings.editor.theme.Title", "Color theme"),
+		new LocalizedText("~TombIDE.Settings.editor.theme.Description", "The colors of the text of the script editors. Empty takes the theme that goes with the palette of the window."));
 
 	/// <summary>
 	/// Gets every setting of the studio core, in the order of the Options window.

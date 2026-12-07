@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Tests.Shell;
@@ -259,9 +260,14 @@ public class StartPageViewTests
 
 			string[] headers = [.. row.ContextMenu.Items.OfType<MenuItem>().Select(static item => item.Header?.ToString() ?? string.Empty)];
 
-			// The first item gets its text from the row, which the menu reads when it opens; the others are fixed texts.
+			// The first and the last item get their text from the row, which the menu reads when it opens; the others are fixed texts.
 			Assert.AreEqual(4, headers.Length);
-			CollectionAssert.AreEqual(new[] { "Rename Project...", "Open Project Folder", "Remove from List" }, headers.Skip(1).ToArray());
+			CollectionAssert.AreEqual(new[] { "Rename Project...", "Open Project Folder" }, headers.Skip(1).Take(2).ToArray());
+
+			MenuItem remove = row.ContextMenu.Items.OfType<MenuItem>().Last();
+
+			Assert.AreEqual(nameof(StartPageProjectRow.RemoveMenuText), BindingOperations.GetBinding(remove, HeaderedItemsControl.HeaderProperty)?.Path.Path, "The last item follows the row: Remove from List, or Close Project.");
+			Assert.AreEqual("TombIDE.Shell.StartPage.Menu.Remove", ((StartPageProjectRow)row.DataContext).RemoveMenuText);
 			Assert.AreEqual(FontWeights.SemiBold, row.ContextMenu.Items.OfType<MenuItem>().First().FontWeight, "The default command is bold.");
 			Assert.AreEqual(2, row.ContextMenu.Items.OfType<Separator>().Count(), "Two separators: after Open, and before Remove from List.");
 		});

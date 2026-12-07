@@ -38,7 +38,9 @@
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditBorderBrush}" Color="{DynamicResource Color_Focus}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditBorderBrushWarning}" Color="{DynamicResource Color_Text_Warning}" />
-	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditSelectionBrush}" Color="{DynamicResource Color_Selection}" />
+	<!-- The rename and filter boxes draw their selection over the text, so the brush is translucent (0.4, as the package's own themes make it) and tinted with Color_Focus: Color_Selection is
+	     opaque and nearly invisible at 0.4 on the Light and Black palettes. The package asks for a SelectionTextBrush key later. -->
+	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditSelectionBrush}" Color="{DynamicResource Color_Focus}" Opacity="0.4" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditMessageForegroundWarning}" Color="{DynamicResource Color_Text_Warning}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementMutedForeground}" Color="{DynamicResource Color_Text_Muted}" />

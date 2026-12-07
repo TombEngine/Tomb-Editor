@@ -332,6 +332,7 @@ public sealed class StartPageViewModel : ObservableObject
 			RenameTooltip = _text["TombIDE.Shell.StartPage.RenameTooltip"],
 			OpenFolderTooltip = missing ? _text["TombIDE.Shell.StartPage.OpenFolderMissingTooltip"] : _text["TombIDE.Shell.StartPage.OpenFolder"],
 			RemoveTooltip = _text["TombIDE.Shell.StartPage.RemoveTooltip"],
+			RemoveMenuText = _text["TombIDE.Shell.StartPage.Menu.Remove"],
 			BrowseTooltip = _text["TombIDE.Shell.StartPage.BrowseTooltip"]
 		};
 	}
@@ -355,10 +356,12 @@ public sealed class StartPageViewModel : ObservableObject
 			OpenCommand = new RelayCommand(() => Shell.SwitchTo(session)),
 			RenameCommand = new AsyncRelayCommand(() => RenameFromRowAsync(file)),
 			OpenFolderCommand = new RelayCommand(() => OpenFolder(session.Root)),
-			RemoveCommand = new AsyncRelayCommand(() => RemoveFromRowAsync(file)),
+			RemoveCommand = new AsyncRelayCommand(() => CloseFromRowAsync(file)),
 			RenameTooltip = _text["TombIDE.Shell.StartPage.RenameTooltip"],
 			OpenFolderTooltip = _text["TombIDE.Shell.StartPage.OpenFolder"],
-			RemoveTooltip = _text["TombIDE.Shell.StartPage.RemoveTooltip"]
+			RemoveTooltip = _text["TombIDE.Shell.StartPage.CloseTooltip"],
+			RemoveMenuText = _text["TombIDE.Shell.StartPage.Menu.Close"],
+			RemoveIconKey = StartPageProjectRow.CloseProjectIconKey
 		};
 	}
 
@@ -391,8 +394,17 @@ public sealed class StartPageViewModel : ObservableObject
 	private Task RenameFromRowAsync(string projectFile)
 		=> Shell.RenameProjectAsync(projectFile);
 
+	// The project that is open is not on the list to remove: its row closes it, like Close Project of the shell.
 	private Task RemoveAsync(StartPageProjectRow row)
-		=> RemoveFromRowAsync(row.ProjectFile);
+		=> row.IsOpen ? CloseFromRowAsync(row.ProjectFile) : RemoveFromRowAsync(row.ProjectFile);
+
+	private async Task CloseFromRowAsync(string projectFile)
+	{
+		ProjectSessionViewModel? session = Shell.Sessions.FirstOrDefault(candidate => string.Equals(candidate.ProjectFile, projectFile, StringComparison.OrdinalIgnoreCase));
+
+		if (session is not null)
+			_ = await Shell.CloseSessionAsync(session);
+	}
 
 	// Remove from List asks nothing: the status bar offers Undo instead of an "Are you sure?" box (design V01, "Remove from list without a prompt").
 	private async Task RemoveFromRowAsync(string projectFile)

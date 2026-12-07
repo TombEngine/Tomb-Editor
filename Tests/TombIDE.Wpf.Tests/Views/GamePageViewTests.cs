@@ -414,7 +414,7 @@ public class GamePageViewTests
 
 			Assert.AreEqual(ArgbColor.FromRgb(0x40, 0x40, 0x40), picker.Color, "The picker opens on the colour of the field (it showed white in the real exe).");
 			Assert.IsTrue(picker.IsExpanded && !picker.IsAlphaEnabled && picker.UpdateColorLive, "The popup shows the whole editor, with no alpha, and the field follows every step.");
-			Assert.AreEqual("Standard colours", picker.Palettes?.Single().Name, "The standard colours are a palette of the picker.");
+			Assert.AreEqual("Standard colors", picker.Palettes?.Single().Name, "The standard colors are a palette of the picker.");
 
 			picker.Color = ArgbColor.FromRgb(0x10, 0x20, 0x30);
 
