@@ -84,6 +84,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 		var services = new ServiceCollection();
 
 		services.AddSingleton<ILocalizationService, LocalizationService>();
+		services.AddSingleton(WpfTestHost.Themes);
 		services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), AccountSettingsFile: Path.Combine(user, "account.json")));
 		services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
 		services.AddSingleton(new StudioDockOptions(static _ => { }));

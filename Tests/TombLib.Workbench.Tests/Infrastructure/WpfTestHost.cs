@@ -1,6 +1,10 @@
+using Microsoft.Extensions.DependencyInjection;
+using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.Theming.Wpf;
+using TombLib.Workbench.Wpf.Theming;
 using TombLib.WPF;
 
 namespace TombLib.Workbench.Tests.Infrastructure;
@@ -17,7 +21,41 @@ internal static class WpfTestHost
 {
     private static readonly Lazy<Dispatcher> s_dispatcher = new(Start);
 
+    private static AppThemeService? s_themes;
+    private static string? s_themesFolder;
+
     public static Dispatcher Dispatcher => s_dispatcher.Value;
+
+    /// <summary>Gets the theme service that <see cref="WPFInitializer"/> made, with the bridge of the Workbench registered as the products do. Use it on the dispatcher thread.</summary>
+    public static AppThemeService Themes
+    {
+        get
+        {
+            _ = Dispatcher;
+
+            return s_themes!;
+        }
+    }
+
+    /// <summary>Writes a theme file into the folder of the user themes of the host and reads the catalog again, so the theme can be picked by its id (<c>user.</c> and the file name).</summary>
+    /// <param name="fileName">The name of the file, with its extension.</param>
+    /// <param name="content">The text of the file.</param>
+    public static void WriteUserTheme(string fileName, string content)
+    {
+        _ = Dispatcher;
+
+        Directory.CreateDirectory(s_themesFolder!);
+        File.WriteAllText(Path.Combine(s_themesFolder!, fileName), content);
+        Themes.Reload();
+    }
+
+    /// <summary>Deletes a theme file that <see cref="WriteUserTheme"/> wrote and reads the catalog again.</summary>
+    /// <param name="fileName">The name of the file.</param>
+    public static void DeleteUserTheme(string fileName)
+    {
+        File.Delete(Path.Combine(s_themesFolder!, fileName));
+        Themes.Reload();
+    }
 
     public static void Run(Action action)
     {
@@ -117,7 +155,12 @@ internal static class WpfTestHost
 
         var thread = new Thread(() =>
         {
-            WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions());
+            s_themesFolder = Path.Combine(Path.GetTempPath(), "tomb-workbench-tests-themes-" + Guid.NewGuid().ToString("N"));
+
+            ServiceCollection services = WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions(userFolder: s_themesFolder));
+
+            s_themes = (AppThemeService)services.Single(static descriptor => descriptor.ServiceType == typeof(AppThemeService)).ImplementationInstance!;
+            NickelonyThemeBridge.EnsureRegistered(s_themes);
             dispatcher = Dispatcher.CurrentDispatcher;
             ready.Set();
             Dispatcher.Run();

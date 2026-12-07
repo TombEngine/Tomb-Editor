@@ -16,39 +16,30 @@ public class QuickPickBoxLookTests
     {
         WpfTestHost.Run(() =>
         {
-            NickelonyThemeBridge.Install();
+            var box = new QuickPickBox { Width = 560, Placeholder = "Type" };
+
+            box.Rows =
+            [
+                new QuickPickRowModel(QuickPickRow.ForItem(new QuickPickItem("a", "Save") { Description = "File" })),
+                new QuickPickRowModel(QuickPickRow.ForItem(new QuickPickItem("b", "Cut") { Description = "Edit" }))
+            ];
+
+            var window = new Window { Content = new Border { Child = box }, Width = 640, Height = 260, Left = -10000, Top = -10000, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false };
+
+            window.Show();
 
             try
             {
-                var box = new QuickPickBox { Width = 560, Placeholder = "Type" };
+                window.UpdateLayout();
 
-                box.Rows =
-                [
-                    new QuickPickRowModel(QuickPickRow.ForItem(new QuickPickItem("a", "Save") { Description = "File" })),
-                    new QuickPickRowModel(QuickPickRow.ForItem(new QuickPickItem("b", "Cut") { Description = "Edit" }))
-                ];
+                var input = (TextBox)box.Template.FindName("PART_Input", box);
+                ListBoxItem row = Descendants(box).OfType<ListBoxItem>().First();
 
-                var window = new Window { Content = new Border { Child = box }, Width = 640, Height = 260, Left = -10000, Top = -10000, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false };
-
-                window.Show();
-
-                try
-                {
-                    window.UpdateLayout();
-
-                    var input = (TextBox)box.Template.FindName("PART_Input", box);
-                    ListBoxItem row = Descendants(box).OfType<ListBoxItem>().First();
-
-                    Assert.AreEqual(input.ActualWidth, row.ActualWidth, 0.01, "The row list of the Toolkit has a style of its own, so the DarkUI list box style leaves no padding around the rows.");
-                }
-                finally
-                {
-                    window.Close();
-                }
+                Assert.AreEqual(input.ActualWidth, row.ActualWidth, 0.01, "The row list of the Toolkit has a style of its own, so the DarkUI list box style leaves no padding around the rows.");
             }
             finally
             {
-                NickelonyThemeBridge.Uninstall();
+                window.Close();
             }
         });
     }

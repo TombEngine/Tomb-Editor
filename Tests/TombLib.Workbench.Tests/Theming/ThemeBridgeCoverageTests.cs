@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Wpf;
@@ -137,44 +138,35 @@ public class ThemeBridgeCoverageTests
         (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonForeground, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground, null, "Dock tab list button")
     ];
 
-    // The colour keys of Modal and Dialogs are in the dictionary of the dialogs bridge of TombLib.WPF, which the bridge of the Workbench merges as well.
+    // The colour keys of Modal and Dialogs are in the dictionary of the dialogs bridge of TombLib.WPF, which the bridge of the Workbench merges as well. Both are loaded fresh, as an apply merges them.
     private static bool IsMapped(object key)
-        => NickelonyThemeBridge.Current!.Contains(key)
-            || Application.Current.Resources.MergedDictionaries.Any(dictionary => dictionary.Source == DialogsThemeBridge.DictionaryUri && dictionary.Contains(key));
+        => new ResourceDictionary { Source = NickelonyThemeBridge.DictionaryUri }.Contains(key)
+            || new ResourceDictionary { Source = DialogsThemeBridge.DictionaryUri }.Contains(key);
 
     [TestMethod]
     public void EveryColourKeyIsMappedOrLeftToItsOwnerOnPurpose()
     {
         WpfTestHost.Run(() =>
         {
-            NickelonyThemeBridge.Install();
+            var unaccounted = new List<string>();
 
-            try
+            foreach (Type holder in s_keyHolders)
             {
-                var unaccounted = new List<string>();
-
-                foreach (Type holder in s_keyHolders)
+                foreach (PropertyInfo property in holder.GetProperties(BindingFlags.Public | BindingFlags.Static).Where(static property => property.PropertyType == typeof(ComponentResourceKey)))
                 {
-                    foreach (PropertyInfo property in holder.GetProperties(BindingFlags.Public | BindingFlags.Static).Where(static property => property.PropertyType == typeof(ComponentResourceKey)))
-                    {
-                        object key = property.GetValue(null)!;
+                    object key = property.GetValue(null)!;
 
-                        if (IsMapped(key) || Application.Current.TryFindResource(key) is not Brush)
-                            continue;
+                    if (IsMapped(key) || Application.Current.TryFindResource(key) is not Brush)
+                        continue;
 
-                        if (s_leftToTheEditorTheme.Concat(s_libraryDefaultIsRight).Any(prefix => property.Name.StartsWith(prefix, StringComparison.Ordinal)))
-                            continue;
+                    if (s_leftToTheEditorTheme.Concat(s_libraryDefaultIsRight).Any(prefix => property.Name.StartsWith(prefix, StringComparison.Ordinal)))
+                        continue;
 
-                        unaccounted.Add($"{holder.Name}.{property.Name}");
-                    }
+                    unaccounted.Add($"{holder.Name}.{property.Name}");
                 }
+            }
 
-                Assert.AreEqual(0, unaccounted.Count, "Colour keys that the bridge neither maps nor leaves out on purpose (a new library key?): " + string.Join(", ", unaccounted));
-            }
-            finally
-            {
-                NickelonyThemeBridge.Uninstall();
-            }
+            Assert.AreEqual(0, unaccounted.Count, "Colour keys that the bridge neither maps nor leaves out on purpose (a new library key?): " + string.Join(", ", unaccounted));
         });
     }
 
@@ -199,8 +191,6 @@ public class ThemeBridgeCoverageTests
         // A key that nothing maps resolves from the Light file that Generic.xaml of its package merges. On a dark palette that is black text on a dark popup.
         WpfTestHost.Run(() =>
         {
-            NickelonyThemeBridge.Install();
-
             try
             {
                 var wrong = new List<string>();
@@ -211,7 +201,7 @@ public class ThemeBridgeCoverageTests
 
                     var variant = new Dictionary<object, Color>();
 
-                    foreach (Uri uri in NickelonyThemeBridge.GetPackageThemeUris(theme))
+                    foreach (Uri uri in NickelonyThemeBridge.GetPackageThemeUris(ThemeDefinition.FromBuiltIn(theme)))
                     {
                         foreach (DictionaryEntry entry in new ResourceDictionary { Source = uri })
                         {
@@ -239,7 +229,6 @@ public class ThemeBridgeCoverageTests
             }
             finally
             {
-                NickelonyThemeBridge.Uninstall();
                 ThemeManager.Apply(Theme.Dark);
             }
         });
@@ -250,25 +239,24 @@ public class ThemeBridgeCoverageTests
     {
         WpfTestHost.Run(() =>
         {
-            NickelonyThemeBridge.Install();
-
             try
             {
-                int expected = NickelonyThemeBridge.GetPackageThemeUris(Theme.Dark).Count;
+                int expected = NickelonyThemeBridge.GetPackageThemeUris(ThemeDefinition.FromBuiltIn(Theme.Dark)).Count;
 
                 foreach (Theme theme in ThemeTestKit.Themes.Concat(ThemeTestKit.Themes))
                 {
                     ThemeManager.Apply(theme);
 
-                    var files = NickelonyThemeBridge.GetPackageThemeUris(theme).ToHashSet();
-                    int merged = Application.Current.Resources.MergedDictionaries.Count(dictionary => dictionary.Source is not null && files.Contains(dictionary.Source));
+                    var files = NickelonyThemeBridge.GetPackageThemeUris(ThemeDefinition.FromBuiltIn(theme)).ToHashSet();
+                    // The contribution level: the palette dictionary holds each file once. (The message box file merges the file of Modal inside itself, which is the package's own nesting.)
+                    var contributed = Application.Current.Resources.MergedDictionaries.Where(static dictionary => dictionary.Source is null).SelectMany(static dictionary => dictionary.MergedDictionaries).ToList();
+                    int merged = contributed.Count(dictionary => dictionary.Source is not null && files.Contains(dictionary.Source));
 
                     Assert.AreEqual(expected, merged, $"{theme}: the files of the packages are merged {merged} times.");
                 }
             }
             finally
             {
-                NickelonyThemeBridge.Uninstall();
                 ThemeManager.Apply(Theme.Dark);
             }
         });
@@ -280,8 +268,6 @@ public class ThemeBridgeCoverageTests
         // The 44 pairs go to the contrast report (decision O3); what stays hard is that every pair resolves to brushes.
         WpfTestHost.Run(() =>
         {
-            NickelonyThemeBridge.Install();
-
             try
             {
                 int measured = 0;
@@ -306,7 +292,6 @@ public class ThemeBridgeCoverageTests
             }
             finally
             {
-                NickelonyThemeBridge.Uninstall();
                 ThemeManager.Apply(Theme.Dark);
             }
         });
@@ -319,8 +304,6 @@ public class ThemeBridgeCoverageTests
     {
         WpfTestHost.Run(() =>
         {
-            NickelonyThemeBridge.Install();
-
             try
             {
                 var failures = new List<string>();
@@ -359,7 +342,6 @@ public class ThemeBridgeCoverageTests
             }
             finally
             {
-                NickelonyThemeBridge.Uninstall();
                 ThemeManager.Apply(Theme.Dark);
             }
         });

@@ -79,7 +79,7 @@ public class HoverFillTests
 
 		var failures = new List<string>();
 
-		NickelonyThemeBridge.Install();
+		NickelonyThemeBridge.EnsureRegistered(WpfTestHost.Themes);
 
 		try
 		{
@@ -114,7 +114,6 @@ public class HoverFillTests
 		}
 		finally
 		{
-			NickelonyThemeBridge.Uninstall();
 			ThemeManager.Apply(Theme.Dark);
 		}
 

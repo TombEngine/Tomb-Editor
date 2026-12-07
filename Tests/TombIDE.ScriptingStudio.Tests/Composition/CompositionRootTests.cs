@@ -9,6 +9,7 @@ using System.IO;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Hosting;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Languages;
@@ -136,6 +137,7 @@ public class CompositionRootTests
 	{
 		var services = new ServiceCollection();
 		services.AddSingleton<ILocalizationService, StubLocalization>();
+		services.AddSingleton(WpfTestHost.Themes);
 		compose(services);
 		services.TryAddSingleton<IUiDispatcher>(new UiDispatcherStub());
 		services.AddLogging();

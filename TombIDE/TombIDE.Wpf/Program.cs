@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.SingleInstance;
 using NLog;
@@ -10,9 +11,11 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using TombIDE.Core.Hosting;
+using TombIDE.Core.Settings;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Views;
+using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -138,13 +141,21 @@ internal static class Program
 
 		Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
+		// The settings of the IDE are read once before the application exists (no synchronization context yet, one small file): the theme that the user chose is applied by the first apply, and the
+		// same store serves the services of Core afterwards, so there is one reader and writer of the file in this process.
+		var settings = new IdeSettingsStore(environment.ConfigDirectory);
+		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, IdeSettingsThemeStore.ReadStoredId(settings)), Path.Combine(environment.ConfigDirectory, "Themes"));
+
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
-		ServiceCollection services = WPFInitializer.InitializeWPF(registerDialogs: ShellDialogs.Register);
+		ServiceCollection services = WPFInitializer.InitializeWPF(themeOptions, ShellDialogs.Register);
 
 		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there.
 		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment);
 
+		_ = services.Replace(ServiceDescriptor.Singleton<IIdeSettingsStore>(settings));
+
 		ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+		AppThemeService themes = provider.GetRequiredService<AppThemeService>();
 
 		try
 		{
@@ -155,6 +166,9 @@ internal static class Program
 			// The sessions close with their container: every lock is released and every studio is stopped before the process ends. The session manager is asynchronous only, and so are the named
 			// layouts that the studios share, which reach the disk here: the message loop is over, so the disposal waits without the context of the UI thread.
 			_ = provider.DisposeAtExit();
+
+			// The studios have stopped, so nothing reads the theme service any more.
+			themes.Dispose();
 		}
 	}
 
@@ -188,8 +202,8 @@ internal static class Program
 			e.SetObserved();
 		};
 
-		// The controls of the Toolkit (the quick pick of the Command Center) read the keys that this bridge maps onto the DarkUI palette, so it is installed before the first one is created.
-		NickelonyThemeBridge.Install();
+		// The controls of the Toolkit (the quick pick of the Command Center) read the keys that this bridge maps onto the DarkUI palette, so it is registered before the first one is created.
+		NickelonyThemeBridge.EnsureRegistered(provider.GetRequiredService<AppThemeService>());
 
 		var window = provider.GetRequiredService<ShellWindow>();
 		var handler = provider.GetRequiredService<ShellCommandHandler>();
@@ -217,6 +231,9 @@ internal static class Program
 		commands.Open(forwarded => application.Dispatcher.InvokeAsync(() => RunCommandAsync(application, handler.HandleAsync(forwarded), exitOnFalse: false)));
 
 		provider.GetRequiredService<JumpListService>().Follow(application);
+
+		// The folder of the user's themes is watched from now on (not while the window starts), so a theme file that is dropped there shows in the list.
+		provider.GetRequiredService<AppThemeService>().StartWatching();
 
 		string[] files = [.. options.Files];
 

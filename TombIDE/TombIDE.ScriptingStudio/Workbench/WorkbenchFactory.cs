@@ -12,6 +12,7 @@ using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.Theming.Wpf;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Palette;
@@ -52,6 +53,7 @@ internal sealed class WorkbenchFactory(
 	ISettings settings,
 	IUiDispatcher dispatcher,
 	ILoggerFactory loggers,
+	AppThemeService themes,
 	StudioDockOptions? dockOptions = null)
 {
 	/// <summary>
@@ -68,8 +70,8 @@ internal sealed class WorkbenchFactory(
 	{
 		WorkbenchKeyBindings keys = await keysFactory.GetAsync(cancellationToken).ConfigureAwait(true);
 
-		// The Nickelony controls read the keys that the bridge maps onto the DarkUI palette, so it is installed before the first one is created.
-		NickelonyThemeBridge.Install();
+		// The Nickelony controls read the keys that the bridge maps onto the DarkUI palette, so it is registered (once for the theme service of the application) before the first one is created.
+		NickelonyThemeBridge.EnsureRegistered(themes);
 
 		var router = new WorkbenchKeyRouter(keys);
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);

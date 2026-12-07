@@ -253,6 +253,7 @@ public class TwoRunningStudiosTests
 			var containers = new StudioContainers(services =>
 			{
 				services.AddSingleton<ILocalizationService, LocalizationService>();
+				services.AddSingleton(WpfTestHost.Themes);
 				services.AddSingleton(UiDispatcher.FromCurrent());
 				services.AddSingleton<IMessageBoxService>(messages);
 				services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), AccountSettingsFile: Path.Combine(user, "account.json")));

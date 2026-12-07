@@ -9,6 +9,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.Wpf.Studio;
+using TombLib.Theming.Wpf;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.Wpf.Hosting;
@@ -58,6 +59,8 @@ public static class StudioServiceCollectionExtensions
 			studio.AddSingleton(documents);
 			studio.AddSingleton(dock);
 			studio.AddSingleton(provider.GetRequiredService<ILocalizationService>());
+			// The studios of all projects share the one theme service of the application: the bridge of the Workbench registers itself with it.
+			studio.AddSingleton(provider.GetRequiredService<AppThemeService>());
 			studio.AddSingleton(provider.GetRequiredService<IUiDispatcher>());
 			_ = studio.AddStudioLogging();
 		}));
