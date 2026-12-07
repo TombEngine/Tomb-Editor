@@ -181,7 +181,8 @@ public sealed class NickelonyThemeBridge : IThemeContributor
 
     /// <summary>
     /// Gives the corners of the Nickelony controls the radii of the DarkUI metrics: the thumb of the scroll bar of the editor takes the radius of the DarkUI scroll thumbs, and the buttons of the
-    /// change review panel take the radius of the DarkUI controls. A radius is not a brush, so the mapping reads the metric of the application on each apply and writes its value.
+    /// change review panel take the radius of the DarkUI controls. A radius is not a brush, so the mapping reads the metric of the application on each apply and writes its value. The selection
+    /// of the editor is drawn square (a radius of 0.0, which is a number and not a corner radius), as the selections of the DarkUI lists are.
     /// </summary>
     /// <param name="application">The application whose resources hold the metrics of DarkUI.</param>
     /// <param name="target">The dictionary that receives the radii; it is a fresh copy for each apply.</param>
@@ -189,6 +190,8 @@ public sealed class NickelonyThemeBridge : IThemeContributor
     {
         MapRadius(application, target, EditorResourceKeys.EditorSurfaceScrollBarThumbCornerRadius, "Metric_CornerRadius_ScrollThumb");
         MapRadius(application, target, DocumentViewsResourceKeys.ChangeReviewPanelButtonCornerRadius, "Metric_CornerRadius_Control");
+
+        target[EditorResourceKeys.EditorSurfaceSelectionRadius] = 0.0;
     }
 
     // A style of DarkUI that the application does not hold leaves the key to the default style of the package.

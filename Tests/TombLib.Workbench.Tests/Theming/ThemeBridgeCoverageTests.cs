@@ -328,6 +328,27 @@ public class ThemeBridgeCoverageTests
     }
 
     [TestMethod]
+    public void TheSelectionOfTheEditor_IsDrawnSquare_AsADoubleOnEveryTheme()
+    {
+        WpfTestHost.Run(() =>
+        {
+            try
+            {
+                foreach (Theme theme in ThemeTestKit.Themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    Assert.AreEqual(0.0, Application.Current.FindResource(EditorResourceKeys.EditorSurfaceSelectionRadius), $"{theme}: the key is a double, and the package reads a double (3.0 by default).");
+                }
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
     public void EveryNewKeyOfToolkit10_IsMappedToATokenOnEveryTheme_OrLeftToThePackageWithAReason()
     {
         WpfTestHost.Run(() =>
