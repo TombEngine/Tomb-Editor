@@ -33,8 +33,9 @@ public enum TokenKind
 /// <param name="Values">The built-in colour on each of the four themes.</param>
 /// <param name="VsCodeKeys">The VS Code colour keys that the token maps to, the primary key first. Empty for a DarkUI-only token.</param>
 /// <param name="Rule">The rule that derives the token from other tokens and VS Code keys, or <see langword="null"/> when it has none.</param>
+/// <param name="MinContrast">The least contrast ratio that a separator keeps over <c>Color_Surface</c> in a theme that is resolved from a file (not an override, not a high contrast theme), or <see langword="null"/> for none.</param>
 public sealed record ColorToken(
-    string Name, TokenKind Kind, string? Parent, IReadOnlyDictionary<Theme, Color> Values, IReadOnlyList<string> VsCodeKeys, TokenRule? Rule);
+    string Name, TokenKind Kind, string? Parent, IReadOnlyDictionary<Theme, Color> Values, IReadOnlyList<string> VsCodeKeys, TokenRule? Rule, double? MinContrast = null);
 
 /// <summary>A token that only exists so that an old key keeps its value: it differs from its base token on some themes.</summary>
 /// <param name="Name">The token name, such as <c>Legacy_Color_Border_Low</c>.</param>

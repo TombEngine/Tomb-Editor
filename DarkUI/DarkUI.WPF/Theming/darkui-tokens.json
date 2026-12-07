@@ -423,6 +423,7 @@
         "editorGroup.border"
       ],
       "rule": "mix(@Color_Surface, @Color_Text, 0.25)",
+      "minContrast": 1.2,
       "values": {
         "Dark": "#4F5355",
         "Light": "#D4D4D4",
@@ -498,7 +499,7 @@
         "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",
         "WadTool/MainWindow.xaml"
       ],
-      "notes": "Default border. Keeps its old name. panel.border is translucent in VS Code's defaults; borders keep user alpha (S2)."
+      "notes": "Default border. Keeps its old name. panel.border is translucent in VS Code's defaults; borders keep user alpha (S2). minContrast: a theme file that draws it closer than 1.2:1 to Color_Surface gets it mixed toward the text colour (not high contrast themes, not a darkui override)."
     },
     {
       "name": "Color_Border_Strong",
@@ -528,7 +529,13 @@
       "name": "Color_Border_Subtle",
       "kind": "border",
       "vscode": [],
-      "rule": "@Color_Surface_Sunken",
+      "rule": {
+        "dark": "ifDefinedThenElse(@sideBar.border, @sideBar.border, ifDefinedThenElse(@editorGroup.border, @editorGroup.border, ifDefinedThenElse(@panel.border, @panel.border, mix(@Color_Surface_Sunken, @Color_Text, 0.12))))",
+        "light": "ifDefinedThenElse(@sideBar.border, @sideBar.border, ifDefinedThenElse(@editorGroup.border, @editorGroup.border, ifDefinedThenElse(@panel.border, @panel.border, mix(@Color_Surface_Sunken, @Color_Text, 0.12))))",
+        "hcDark": "@Color_Border",
+        "hcLight": "@Color_Border"
+      },
+      "minContrast": 1.2,
       "values": {
         "Dark": "#313335",
         "Light": "#E7E7E7",
@@ -558,7 +565,7 @@
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
         "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml"
       ],
-      "notes": "Low-contrast separator. DarkUI-only. From Brush_Border_Low, which reads Color_Background_Low on Light (#DEDEDE), not Color_Border_Low (#B2B2B2); the colour key keeps the Light quirk through Legacy_Color_Border_Low."
+      "notes": "Low-contrast separator. DarkUI-only. From Brush_Border_Low, which reads Color_Background_Low on Light (#DEDEDE), not Color_Border_Low (#B2B2B2); the colour key keeps the Light quirk through Legacy_Color_Border_Low. A theme file takes the pane edge from sideBar.border, editorGroup.border or panel.border when it sets one, else 12 percent of the text colour mixed into the sunken tone (the sunken tone itself drew no edge on a flat theme), a high contrast theme the default border; minContrast keeps it visible over Color_Surface (see ThemeResolver)."
     },
     {
       "name": "Color_Focus",

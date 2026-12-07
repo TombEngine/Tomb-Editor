@@ -129,7 +129,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #D4D4D4 | #262626 | #000000 | 67 |
 | `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 9 |
-| `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #888888 | 21 |
+| `Color_Border_Subtle` | border | - | - | dark: `ifDefinedThenElse(@sideBar.border, @sideBar.border, ifDefinedThenElse(@editorGroup.border, @editorGroup.border, ifDefinedThenElse(@panel.border, @panel.border, mix(@Color_Surface_Sunken, @Color_Text, 0.12))))`; light: `ifDefinedThenElse(@sideBar.border, @sideBar.border, ifDefinedThenElse(@editorGroup.border, @editorGroup.border, ifDefinedThenElse(@panel.border, @panel.border, mix(@Color_Surface_Sunken, @Color_Text, 0.12))))`; hcDark: `@Color_Border`; hcLight: `@Color_Border` | #313335 | #E7E7E7 | #0D0D0D | #888888 | 21 |
 | `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 26 |
 | `Color_Accent` | border | - | `tab.activeBorderTop`, `activityBarBadge.background` | `@Color_Focus` | #72AFEB | #005FB8 | #007ACC | #000080 | 0 |
 

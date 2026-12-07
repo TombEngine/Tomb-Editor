@@ -27,6 +27,8 @@ The status colours (the faces and frames of an input, a row or a button that rep
 defaults of VS Code (inputValidation.* and testing.iconPassed), Black sets them in "colors", so a user who edits them in a copy of the file sees the change
 in VS Code and in DarkUI. The "darkui" section holds only what VS Code has no key for, such as Color_Status_Success_Background and Color_Overlay_Marquee.
 
+Both files pin Color_Border_Subtle to the pane edge that they had before the theme resolver gave that token a rule (a theme file takes it from sideBar.border, editorGroup.border or panel.border, else mixes the text colour into the sunken tone, and keeps 1.2:1 over the surface); the built-in Light and Black keep the edge they were drawn with, and the imported VS Code themes get the rule.
+
 darkui-black-color-theme.json is a soft true-black dark theme designed for DarkUI. Every key it does not set comes from VS Code's
 dark defaults through the theme resolver.
 
