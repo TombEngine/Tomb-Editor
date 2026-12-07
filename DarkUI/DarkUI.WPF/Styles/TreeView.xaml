@@ -102,25 +102,38 @@
 						Background="Transparent"
 						SnapsToDevicePixels="False"
 						UseLayoutRounding="False">
+						<!--  The chevron of the section headers: it points right, and turns down when the node is open  -->
 						<Path
 							x:Name="expandPath"
-							Margin="{StaticResource Metric_TreeView_ExpanderIconNormalMargin}"
-							Data="{DynamicResource TreeArrow}"
-							Stretch="Uniform"
-							Stroke="{DynamicResource Brush_Text}" />
+							Width="8"
+							Height="8"
+							Data="{DynamicResource ChevronRight}"
+							Opacity="0.7"
+							RenderTransformOrigin="0.5,0.5"
+							SnapsToDevicePixels="False"
+							Stroke="{DynamicResource Brush_Text}"
+							StrokeEndLineCap="Round"
+							StrokeLineJoin="Round"
+							StrokeStartLineCap="Round"
+							StrokeThickness="1.4"
+							UseLayoutRounding="False">
+							<Path.RenderTransform>
+								<RotateTransform Angle="0" />
+							</Path.RenderTransform>
+						</Path>
 					</Border>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsChecked" Value="True">
-							<Setter TargetName="expandPath" Property="Data" Value="{DynamicResource TreeArrowChecked}" />
-							<Setter TargetName="expandPath" Property="Margin" Value="{StaticResource Metric_TreeView_ExpanderIconCheckedMargin}" />
-							<Setter TargetName="expandPath" Property="Fill" Value="{DynamicResource Brush_Text}" />
-							<Setter TargetName="expandPath" Property="Stroke" Value="{DynamicResource Brush_Text}" />
+							<Setter TargetName="expandPath" Property="RenderTransform">
+								<Setter.Value>
+									<RotateTransform Angle="90" />
+								</Setter.Value>
+							</Setter>
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="expandPath" Property="Fill" Value="{DynamicResource Brush_Text}" />
-							<Setter TargetName="expandPath" Property="Stroke" Value="{DynamicResource Brush_Text}" />
+							<Setter TargetName="expandPath" Property="Opacity" Value="1" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
