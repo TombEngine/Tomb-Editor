@@ -8,14 +8,16 @@
 	</ResourceDictionary.MergedDictionaries>
 
 	<!--
-		The notice of a page (DarkUI.WPF InfoBar): a 1 px highlight frame, 12 px padding, a 16 px glyph, 8 px to the text. The glyph, the first line of the text and the actions share one 24 px band
-		(the text has a fixed 16 px line height and 4 px above it), so the glyph is centred on the first line. Under the band: the content (rows of problems, 8 px), then the footer over a hairline (12 px).
+		The notice of a page (DarkUI.WPF InfoBar): a 1 px highlight frame, a 16 px glyph, 8 px to the text. The glyph, the first line of the text and the actions share one 24 px band
+		(the text has a fixed 16 px line height and 4 px above and below it), so the glyph is centred on the first line, and the 8 4 8 4 padding leaves 8 px between the frame and the glyph above, below and
+		at the left. Under the band: the content (rows of problems, 6 px under the text) and the footer over a hairline (12 px), both in the text column (24 px in: the glyph and its gap), with 8 px under them.
+		The glyph is drawn on the pixel grid: a ring of 14 px, centred on the middle of the 16 px square (the stroke covers whole pixels), and a mark of 2 px strokes around the same middle.
 	-->
 	<Style TargetType="{x:Type controls:InfoBar}">
 		<!--  Layout  -->
 		<Setter Property="Focusable" Value="False" />
 		<Setter Property="IsTabStop" Value="False" />
-		<Setter Property="Padding" Value="12" />
+		<Setter Property="Padding" Value="8,4,8,4" />
 		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
 		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
@@ -41,7 +43,10 @@
 								<ColumnDefinition Width="Auto" />
 							</Grid.ColumnDefinitions>
 
-							<StackPanel Grid.Column="0">
+							<StackPanel
+								x:Name="Column"
+								Grid.Column="0"
+								Margin="0,0,0,4">
 								<controls:InfoBarBandPanel
 									x:Name="PART_Band"
 									MinimumTextWidth="{TemplateBinding MinimumTextWidth}">
@@ -59,22 +64,21 @@
 											x:Name="Glyph"
 											Width="16"
 											Height="16"
+											SnapsToDevicePixels="False"
 											Visibility="Collapsed">
 											<Ellipse
 												x:Name="GlyphRing"
-												Canvas.Left="1.5"
-												Canvas.Top="1.5"
-												Width="13"
-												Height="13"
+												Canvas.Left="1"
+												Canvas.Top="1"
+												Width="14"
+												Height="14"
 												Stroke="{DynamicResource Brush_Text_Info}"
 												StrokeThickness="1" />
 											<Path
 												x:Name="GlyphMark"
-												Data="M8,7 L8,11.5 M8,4.5 L8,5.5"
+												Data="M8,4 L8,6 M8,7 L8,12"
 												Stroke="{DynamicResource Brush_Text_Info}"
-												StrokeEndLineCap="Round"
-												StrokeStartLineCap="Round"
-												StrokeThickness="1.4" />
+												StrokeThickness="2" />
 										</Canvas>
 									</Grid>
 
@@ -104,12 +108,12 @@
 
 								<ContentPresenter
 									x:Name="PART_Content"
-									Margin="0,8,0,0"
+									Margin="24,2,0,0"
 									Focusable="False" />
 
 								<Border
 									x:Name="FooterBorder"
-									Margin="0,12,0,0"
+									Margin="24,12,0,0"
 									Padding="0,12,0,0"
 									BorderBrush="{DynamicResource Brush_Border_Subtle}"
 									BorderThickness="0,1,0,0">
@@ -125,7 +129,7 @@
 								Grid.Column="1"
 								Width="24"
 								Height="24"
-								Margin="8,0,0,0"
+								Margin="8,0,-4,0"
 								VerticalAlignment="Top"
 								AutomationProperties.Name="{TemplateBinding CloseButtonName}"
 								Command="{TemplateBinding CloseCommand}"
@@ -142,6 +146,14 @@
 					</Border>
 
 					<ControlTemplate.Triggers>
+						<!--  A notice of one band has the 4 px of the padding under it only; content or a footer gets 4 px more, so that 8 px stay under the last row  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="Content" Value="{x:Null}" />
+								<Condition Property="Footer" Value="{x:Null}" />
+							</MultiTrigger.Conditions>
+							<Setter TargetName="Column" Property="Margin" Value="0" />
+						</MultiTrigger>
 						<Trigger Property="Content" Value="{x:Null}">
 							<Setter TargetName="PART_Content" Property="Visibility" Value="Collapsed" />
 						</Trigger>
@@ -160,17 +172,24 @@
 						</Trigger>
 						<!--  The glyph takes the text colour of its severity  -->
 						<Trigger Property="Severity" Value="Success">
-							<Setter TargetName="GlyphMark" Property="Data" Value="M4.8,8.4 L7,10.6 L11.4,5.6" />
+							<Setter TargetName="GlyphMark" Property="Data" Value="M5,8 L7,10 L11,6" />
+							<Setter TargetName="GlyphMark" Property="StrokeEndLineCap" Value="Round" />
+							<Setter TargetName="GlyphMark" Property="StrokeLineJoin" Value="Round" />
+							<Setter TargetName="GlyphMark" Property="StrokeStartLineCap" Value="Round" />
+							<Setter TargetName="GlyphMark" Property="StrokeThickness" Value="1.5" />
 							<Setter TargetName="GlyphMark" Property="Stroke" Value="{DynamicResource Brush_Status_Success_Border}" />
 							<Setter TargetName="GlyphRing" Property="Stroke" Value="{DynamicResource Brush_Status_Success_Border}" />
 						</Trigger>
 						<Trigger Property="Severity" Value="Warning">
-							<Setter TargetName="GlyphMark" Property="Data" Value="M8,4.5 L8,9 M8,10.8 L8,11.6" />
+							<Setter TargetName="GlyphMark" Property="Data" Value="M8,4 L8,9 M8,10 L8,12" />
 							<Setter TargetName="GlyphMark" Property="Stroke" Value="{DynamicResource Brush_Text_Warning}" />
 							<Setter TargetName="GlyphRing" Property="Stroke" Value="{DynamicResource Brush_Text_Warning}" />
 						</Trigger>
 						<Trigger Property="Severity" Value="Error">
-							<Setter TargetName="GlyphMark" Property="Data" Value="M5.8,5.8 L10.2,10.2 M10.2,5.8 L5.8,10.2" />
+							<Setter TargetName="GlyphMark" Property="Data" Value="M5,5 L11,11 M11,5 L5,11" />
+							<Setter TargetName="GlyphMark" Property="StrokeEndLineCap" Value="Round" />
+							<Setter TargetName="GlyphMark" Property="StrokeStartLineCap" Value="Round" />
+							<Setter TargetName="GlyphMark" Property="StrokeThickness" Value="1.5" />
 							<Setter TargetName="GlyphMark" Property="Stroke" Value="{DynamicResource Brush_Text_Error}" />
 							<Setter TargetName="GlyphRing" Property="Stroke" Value="{DynamicResource Brush_Text_Error}" />
 						</Trigger>
