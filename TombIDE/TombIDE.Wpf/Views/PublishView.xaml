@@ -121,6 +121,8 @@
 						<Style
 							BasedOn="{StaticResource {x:Type Button}}"
 							TargetType="{x:Type Button}">
+							<!--  An own style hides the button from the footer's implicit style, so it repeats the minimum width of a dialog button.  -->
+							<Setter Property="MinWidth" Value="{StaticResource Metric_DialogButton_Width}" />
 							<Setter Property="Visibility" Value="Collapsed" />
 							<Style.Triggers>
 								<MultiDataTrigger>

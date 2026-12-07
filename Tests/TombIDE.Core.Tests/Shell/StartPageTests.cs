@@ -406,6 +406,7 @@ public class StartPageTests
 
 		Assert.AreEqual(0, _parts.Shell.Sessions.Count, "The project is closed.");
 		Assert.IsFalse(_parts.StatusBar.HasAction, "Nothing was removed from the list, so there is nothing to undo.");
+
 		IReadOnlyList<RecentProject> recents = await _parts.Recents.LoadAsync();
 
 		Assert.AreEqual(1, recents.Count, "The project stays on the recent list.");

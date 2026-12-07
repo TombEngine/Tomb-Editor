@@ -356,7 +356,7 @@ public sealed class StartPageViewModel : ObservableObject
 			OpenCommand = new RelayCommand(() => Shell.SwitchTo(session)),
 			RenameCommand = new AsyncRelayCommand(() => RenameFromRowAsync(file)),
 			OpenFolderCommand = new RelayCommand(() => OpenFolder(session.Root)),
-			RemoveCommand = new AsyncRelayCommand(() => CloseFromRowAsync(file)),
+			RemoveCommand = new AsyncRelayCommand(() => Shell.CloseSessionAsync(session)),
 			RenameTooltip = _text["TombIDE.Shell.StartPage.RenameTooltip"],
 			OpenFolderTooltip = _text["TombIDE.Shell.StartPage.OpenFolder"],
 			RemoveTooltip = _text["TombIDE.Shell.StartPage.CloseTooltip"],

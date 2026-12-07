@@ -51,7 +51,7 @@ public class AnchorTabTests
         });
 
     [TestMethod]
-    public void ALongTitle_StillTrims_InsideTheRoomOfTheTab()
+    public void ALongTitle_GrowsTheTab_AndKeepsItsRoom()
         => DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
             var manager = new DockingManager { Theme = new DarkUIDockTheme(), Layout = CreateLayout(AnchorSide.Top, new string('W', 60)) };
@@ -65,8 +65,12 @@ public class AnchorTabTests
                 LayoutAnchorControl tab = ElementKit.Descendants(manager).OfType<LayoutAnchorControl>().Single();
                 TextBlock title = ElementKit.FindRequired<TextBlock>(tab);
 
-                Assert.AreEqual(TextTrimming.CharacterEllipsis, title.TextTrimming);
-                Assert.IsTrue(title.ActualWidth + (2 * TextPadding) <= tab.ActualWidth + 0.5, "The title and its room fit in the tab.");
+                var untrimmed = new TextBlock { Text = title.Text, FontFamily = title.FontFamily, FontSize = title.FontSize, FontWeight = title.FontWeight };
+                untrimmed.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+
+                // AvalonDock stacks the tabs of a side in a panel without a width limit, so a tab is as long as its title and never trims it.
+                Assert.AreEqual(untrimmed.DesiredSize.Width, title.ActualWidth, 1.0, "The tab shows the whole title.");
+                Assert.IsTrue(title.ActualWidth + (2 * TextPadding) <= tab.ActualWidth + 0.5, "The title keeps its room on both sides.");
             }
             finally
             {

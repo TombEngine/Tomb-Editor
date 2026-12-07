@@ -125,7 +125,7 @@ namespace TombLib.Utils
         public static ImageC Magenta { get; } = new ImageC(1, 1, new byte[] { 0xFF, 0, 0xFF, 0xFF });
         public static ImageC Red { get; } = new ImageC(1, 1, new byte[] { 0, 0, 0xFF, 0xFF });
         public static ImageC Transparent { get; } = new ImageC(1, 1, new byte[] { 0, 0, 0, 0 });
-        public static ImageC Black { get; } = new ImageC(1, 1, new byte[] { 0, 0, 0, 0xFF }) { FileName = "Black color" };
+        public static ImageC Black { get; } = new ImageC(1, 1, new byte[] { 0, 0, 0, 0xFF }) { FileName = "Black colour" };
         public static uint AlphaBits = ColorToUint(new ColorC(0, 0, 0, 255));
         public const int PixelSize = 4;
 

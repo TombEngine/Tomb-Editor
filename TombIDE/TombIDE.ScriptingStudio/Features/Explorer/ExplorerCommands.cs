@@ -117,7 +117,8 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 
 	// A file operation records its undo entry on a pool thread, so the availability is refreshed on the UI thread.
 	private void HandleHistoryChanged(object? sender, EventArgs e)
-		=> dispatcher.Post(() =>
+	{
+		dispatcher.Post(() =>
 		{
 			if (_isDisposed)
 				return;
@@ -125,6 +126,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 			host.RaiseCommandStateChanged(StudioCommandIds.ExplorerUndo);
 			host.RaiseCommandStateChanged(StudioCommandIds.ExplorerRedo);
 		});
+	}
 
 	private void HandleShowRequested(object? sender, EventArgs e)
 	{
