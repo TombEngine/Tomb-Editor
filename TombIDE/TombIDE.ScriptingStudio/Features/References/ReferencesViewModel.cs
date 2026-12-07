@@ -111,34 +111,8 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	/// </summary>
 	/// <param name="view">The editor.</param>
 	/// <returns>A task that completes when the list shows the answer.</returns>
-	public async Task FindAsync(ScriptEditorView view)
-	{
-		ArgumentNullException.ThrowIfNull(view);
-
-		string word = WordAt(view);
-
-		try
-		{
-			IReadOnlyList<ReferenceLocation> references = await view.FindReferencesAsync().ConfigureAwait(true);
-
-			Symbol = word;
-			Tree.SetRoots(await BuildAsync(references).ConfigureAwait(true));
-
-			IsEmpty = references.Count == 0;
-			Status = references.Count == 0 ? _localization.Format("~TombIDE.References.None", word) : Summarize();
-
-			if (!IsEmpty)
-				_navigator.Use(Tree);
-		}
-		catch (Exception exception) when (exception is not OutOfMemoryException)
-		{
-			_logger.LogWarning(exception, "The references of {Word} could not be read.", word);
-
-			Status = _localization.Format("~TombIDE.References.Failed", exception.Message);
-		}
-
-		ShowRequested?.Invoke(this, EventArgs.Empty);
-	}
+	public Task FindAsync(ScriptEditorView view)
+		=> ListAsync(WordAt(view), view.FindReferencesAsync, _ => Summarize(), "The references of {Word} could not be read.");
 
 	/// <summary>
 	/// Lists the implementations that a Go to Implementation found but did not go to (several, or one that could not be reached), in the list of the pane.
@@ -146,35 +120,44 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	/// <param name="view">The editor whose caret asked.</param>
 	/// <param name="implementations">The implementations, with the document of each (none for the document of the editor).</param>
 	/// <returns>A task that completes when the list shows them.</returns>
-	public async Task ShowImplementationsAsync(ScriptEditorView view, IReadOnlyList<DefinitionLocation> implementations)
+	public Task ShowImplementationsAsync(ScriptEditorView view, IReadOnlyList<DefinitionLocation> implementations)
 	{
-		ArgumentNullException.ThrowIfNull(view);
-		ArgumentNullException.ThrowIfNull(implementations);
+		List<ReferenceLocation> places = [];
+
+		foreach (DefinitionLocation implementation in implementations)
+		{
+			if ((implementation.DocumentUri ?? view.DocumentUri) is { } uri)
+				places.Add(new ReferenceLocation(uri, implementation.SelectionRange ?? implementation.TargetRange));
+		}
 
 		string word = WordAt(view);
 
+		return ListAsync(
+			word,
+			() => Task.FromResult<IReadOnlyList<ReferenceLocation>>(places),
+			count => count == 1 ? _localization.Format("~TombIDE.References.ImplementationsOne", word) : _localization.Format("~TombIDE.References.Implementations", count, word),
+			"The implementations of {Word} could not be listed.");
+	}
+
+	// Shows a list of places in the tree, with the line that says what it holds, and asks for the pane.
+	private async Task ListAsync(string word, Func<Task<IReadOnlyList<ReferenceLocation>>> readAsync, Func<int, string> describe, string failureMessage)
+	{
 		try
 		{
-			IReadOnlyList<ReferenceLocation> places =
-			[
-				.. implementations
-					.Select(implementation => new { Uri = implementation.DocumentUri ?? view.DocumentUri, Range = implementation.SelectionRange ?? implementation.TargetRange })
-					.Where(static place => place.Uri is not null)
-					.Select(static place => new ReferenceLocation(place.Uri!, place.Range))
-			];
+			IReadOnlyList<ReferenceLocation> places = await readAsync().ConfigureAwait(true);
 
 			Symbol = word;
 			Tree.SetRoots(await BuildAsync(places).ConfigureAwait(true));
 
 			IsEmpty = places.Count == 0;
-			Status = _localization.Format("~TombIDE.References.Implementations", places.Count, word);
+			Status = places.Count == 0 ? _localization.Format("~TombIDE.References.None", word) : describe(places.Count);
 
 			if (!IsEmpty)
 				_navigator.Use(Tree);
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
-			_logger.LogWarning(exception, "The implementations of {Word} could not be listed.", word);
+			_logger.LogWarning(exception, failureMessage, word);
 
 			Status = _localization.Format("~TombIDE.References.Failed", exception.Message);
 		}
