@@ -179,7 +179,7 @@
         "OpenFolder": "Open themes folder",
         "Reload": "Reload",
         "UseInAllApps": "Use this theme in all apps",
-        "UseInAllAppsHint": "Tomb Editor, Wad Tool, Sound Tool and TombIDE show the same theme, and follow a change at once. The colors of the 3D and 2D views stay with each app.",
+        "UseInAllAppsHint": "Tomb Editor, Wad Tool, Sound Tool and TombIDE show the same theme, and follow a change at once; resetting this page to its defaults while the box is checked gives all of them Dark. The colors of the 3D and 2D views stay with each app.",
         "IssuesTitle": "Some themes could not be used.",
         "Group_User": "Your themes",
         "MissingLabel": "{0} (missing)",

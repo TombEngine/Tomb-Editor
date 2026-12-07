@@ -190,14 +190,11 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Selects the built-in Dark theme, the theme of an application whose choice was never made, and checks <see cref="UseInAllApps"/> where there is a suite (its
-    /// default); the theme is previewed like any other selection.
+    /// Selects the built-in Dark theme, the theme of an application whose choice was never made; it is previewed like any other selection.
+    /// <see cref="UseInAllApps"/> stays as it is: an application that left the suite stays out of it, and one that shares the theme shares Dark when it is applied.
     /// </summary>
     public void SelectDefault()
-    {
-        UseInAllApps = HasSuite;
-        SelectedItem = Items.FirstOrDefault(static item => string.Equals(item.Id, BuiltInThemes.Dark.Id, StringComparison.OrdinalIgnoreCase)) ?? SelectedItem;
-    }
+        => SelectedItem = Items.FirstOrDefault(static item => string.Equals(item.Id, BuiltInThemes.Dark.Id, StringComparison.OrdinalIgnoreCase)) ?? SelectedItem;
 
     /// <summary>
     /// Stops following the service. A theme that is previewed stays shown: call <see cref="Revert"/> first to show the stored one.

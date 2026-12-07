@@ -2,6 +2,9 @@ using DarkUI.WPF;
 using DarkUI.WPF.Theming;
 using DarkUI.WPF.Theming.VsCode;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using TestSupport;
 using TombLib.WPF.Services;
@@ -264,9 +267,278 @@ public class SuiteThemeTests
 
             picker.SelectDefault();
 
-            Assert.IsTrue(picker.UseInAllApps, "the default is on");
+            Assert.IsFalse(picker.UseInAllApps, "a reset keeps an app that left the suite out of it");
             Assert.AreEqual(BuiltInThemes.Dark.Id, picker.SelectedItem?.Id);
         });
+    }
+
+    [TestMethod]
+    public void AResetOutsideTheSuite_StoresDarkForThisAppOnly()
+    {
+        DispatcherTest.Run(async () =>
+        {
+            using var harness = new Harness("darkui.light", """{ "theme": "darkui.black", "base": "darkui.black", "apps": { "WadTool": false } }""");
+
+            harness.Service.ApplyStored();
+
+            using ThemePickerViewModel picker = harness.CreatePicker();
+
+            picker.SelectDefault();
+            await picker.CommitAsync();
+
+            SuiteThemeState state = harness.ReadFile();
+
+            Assert.AreEqual("darkui.black", state.ThemeId, "the other apps keep the shared theme");
+            Assert.IsFalse(state.Apps[App]);
+            Assert.AreEqual("darkui.dark", harness.Service.Current.Id);
+            CollectionAssert.AreEqual(new[] { "darkui.dark" }, harness.Saved);
+        });
+    }
+
+    [TestMethod]
+    public void AResetInTheSuite_SharesDarkWithTheOtherApps()
+    {
+        DispatcherTest.Run(async () =>
+        {
+            using var harness = new Harness("darkui.light", """{ "theme": "darkui.black", "base": "darkui.black", "apps": { "WadTool": true } }""");
+
+            harness.Service.ApplyStored();
+
+            using ThemePickerViewModel picker = harness.CreatePicker();
+
+            picker.SelectDefault();
+
+            Assert.IsTrue(picker.UseInAllApps);
+
+            await picker.CommitAsync();
+
+            SuiteThemeState state = harness.ReadFile();
+
+            Assert.AreEqual("darkui.dark", state.ThemeId);
+            Assert.AreEqual("darkui.dark", state.BaseId);
+            Assert.IsTrue(state.Apps[App]);
+        });
+    }
+
+    [TestMethod]
+    [DataRow("""{ "theme": "darkui.black", "theme": "darkui.classic", "apps": { "WadTool": true } }""", DisplayName = "a member named twice")]
+    [DataRow("""{ "theme": "darkui.black", "apps": { "WadTool": true, "WadTool": false } }""", DisplayName = "an app named twice")]
+    [DataRow("""{ "theme": "darkui.bl""", DisplayName = "a partial file")]
+    [DataRow("""[ "darkui.black" ]""", DisplayName = "not an object")]
+    public void ASharedFileThatCannotBeUsed_KeepsTheAppsOwnTheme_AndIsWrittenAnewOnTheNextPick(string content)
+    {
+        DispatcherTest.Run(async () =>
+        {
+            using var harness = new Harness("darkui.light", content);
+
+            harness.Service.ApplyStored();
+
+            Assert.AreEqual("darkui.light", harness.Service.Current.Id);
+            Assert.IsFalse(harness.Service.UsesSuiteTheme);
+            Assert.IsTrue(ReadFails(harness.SuiteFile), "the file reads as invalid");
+
+            using ThemePickerViewModel picker = harness.CreatePicker();
+
+            picker.UseInAllApps = true;
+            await picker.CommitAsync();
+
+            Assert.IsFalse(picker.HasIssues, "nothing vanished");
+
+            SuiteThemeState state = harness.ReadFile();
+
+            Assert.AreEqual("darkui.light", state.ThemeId);
+            Assert.IsTrue(state.Apps[App]);
+        });
+    }
+
+    [TestMethod]
+    public void TheAppName_IsWrittenInItsOwnCase_AndReplacesAKeyThatDiffersOnlyInCase()
+    {
+        using var folder = new TempFolder();
+        string path = Path.Combine(folder.Path, SuiteThemeOptions.FileName);
+
+        File.WriteAllText(path, """{ "theme": "darkui.light", "apps": { "wadtool": false, "TombEditor": true } }""");
+
+        SuiteThemeFile.Write(path, App, usesSuiteTheme: true, themeId: null, baseId: null);
+
+        JsonObject? apps = JsonNode.Parse(File.ReadAllText(path))?["apps"] as JsonObject;
+
+        Assert.IsNotNull(apps);
+        CollectionAssert.AreEquivalent(new[] { "TombEditor", App }, apps.Select(static app => app.Key).ToArray());
+        Assert.IsTrue(apps[App]?.GetValue<bool>());
+    }
+
+    [TestMethod]
+    public void WritersThatRunTogether_LoseNoChange()
+    {
+        using var folder = new TempFolder();
+        string path = Path.Combine(folder.Path, SuiteThemeOptions.FileName);
+        string[] apps = [.. Enumerable.Range(0, 8).Select(static index => "App" + index)];
+        using var start = new Barrier(apps.Length);
+
+        Parallel.ForEach(apps, new ParallelOptions { MaxDegreeOfParallelism = apps.Length }, app =>
+        {
+            start.SignalAndWait();
+            SuiteThemeFile.Write(path, app, usesSuiteTheme: true, themeId: null, baseId: null);
+        });
+
+        CollectionAssert.AreEquivalent(apps, SuiteThemeFile.Read(path).Apps.Keys.ToArray());
+        Assert.AreEqual(0, Directory.GetFiles(folder.Path, "*.tmp").Length);
+        Assert.IsFalse(File.Exists(path + ".lock"), "the lock goes with its last holder");
+    }
+
+    [TestMethod]
+    public void AppsThatStartTogether_OnlyTheFirstSharesItsTheme()
+    {
+        using var folder = new TempFolder();
+        string path = Path.Combine(folder.Path, SuiteThemeOptions.FileName);
+        (string App, string Own)[] apps = [(SuiteThemeOptions.TombEditor, "darkui.light"), (SuiteThemeOptions.WadTool, "darkui.black")];
+        var links = apps.Select(app => new SuiteThemeLink(new SuiteThemeOptions(path, app.App), NullLogger.Instance)).ToArray();
+        using var start = new Barrier(apps.Length);
+
+        Parallel.For(0, apps.Length, new ParallelOptions { MaxDegreeOfParallelism = apps.Length }, index =>
+        {
+            start.SignalAndWait();
+            links[index].Resolve(apps[index].Own, BuiltInThemes.Find);
+        });
+
+        SuiteThemeState state = SuiteThemeFile.Read(path);
+        int first = Array.FindIndex(apps, app => app.Own == state.ThemeId);
+
+        Assert.IsTrue(first >= 0, "the shared theme is the theme of one of them");
+        Assert.IsTrue(links[first].UsesSuiteTheme);
+        Assert.IsFalse(links[1 - first].UsesSuiteTheme, "the other one keeps its own theme on screen");
+        Assert.IsTrue(state.Apps[apps[first].App]);
+        Assert.IsFalse(state.Apps[apps[1 - first].App]);
+    }
+
+    [TestMethod]
+    public void AReadOnlyFolder_KeepsTheAppsOwnTheme_AndAPickStillStoresItsOwnChoice()
+    {
+        DispatcherTest.Run(async () =>
+        {
+            using var harness = new Harness("darkui.light");
+            string folder = Path.GetDirectoryName(harness.SuiteFile) ?? throw new AssertFailedException("the file has a folder");
+
+            using (DenyWrites(folder))
+            {
+                harness.Service.ApplyStored();
+
+                Assert.AreEqual("darkui.light", harness.Service.Current.Id);
+
+                await harness.Service.SelectAsync("darkui.black", useSuiteTheme: true);
+
+                Assert.AreEqual("darkui.black", harness.Service.Current.Id);
+                CollectionAssert.AreEqual(new[] { "darkui.black" }, harness.Saved, "the app's own store is written");
+                Assert.IsFalse(File.Exists(harness.SuiteFile));
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheWatcher_IgnoresTheAppsOwnWrite()
+    {
+        DispatcherTest.Run(async () =>
+        {
+            using var harness = new Harness("darkui.dark");
+
+            harness.Service.ApplyStored();
+            harness.Service.StartWatching();
+
+            await harness.Service.SelectAsync("darkui.light", useSuiteTheme: true);
+
+            int applied = 0;
+            int stored = 0;
+
+            void CountApply(ThemeDefinition theme)
+                => applied++;
+
+            ThemeManager.ThemeDefinitionChanged += CountApply;
+            harness.Service.StoredChanged += (_, _) => stored++;
+
+            try
+            {
+                // The debounce is 50 ms: well past it, the own write was read and changed nothing.
+                await Task.Delay(600);
+            }
+            finally
+            {
+                ThemeManager.ThemeDefinitionChanged -= CountApply;
+            }
+
+            Assert.AreEqual(0, applied, "no theme is applied again");
+            Assert.AreEqual(0, stored);
+            Assert.AreEqual("darkui.light", harness.Service.Current.Id);
+        });
+    }
+
+    [TestMethod]
+    public void ARemoteChangeDuringAPreview_WaitsForThePreviewToEnd()
+    {
+        DispatcherTest.Run(async () =>
+        {
+            using var harness = new Harness("darkui.dark");
+
+            harness.Service.ApplyStored();
+            harness.Service.StartWatching();
+            harness.Service.Preview("darkui.classic");
+
+            int stored = 0;
+
+            harness.Service.StoredChanged += (_, _) => stored++;
+
+            SuiteThemeFile.Write(harness.SuiteFile, SuiteThemeOptions.TombEditor, usesSuiteTheme: true, themeId: "darkui.black", baseId: "darkui.black");
+
+            await DispatcherTest.WaitUntilAsync(() => harness.Service.StoredId == "darkui.black", TimeSpan.FromSeconds(10), "the new shared theme to be read");
+
+            Assert.AreEqual(1, stored);
+            Assert.AreEqual("darkui.classic", harness.Service.Current.Id, "the preview stays on screen");
+
+            harness.Service.ApplyStored();
+
+            Assert.AreEqual("darkui.black", harness.Service.Current.Id, "the end of the preview shows the new shared theme");
+        });
+    }
+
+    // A derived exception (the reader's own) counts as the JSON exception that the readers of the file catch.
+    private static bool ReadFails(string path)
+    {
+        try
+        {
+            SuiteThemeFile.Read(path);
+
+            return false;
+        }
+        catch (JsonException)
+        {
+            return true;
+        }
+    }
+
+    // Denies the current user the right to add files to a folder until the result is disposed.
+    private static IDisposable DenyWrites(string folder)
+    {
+        var info = new DirectoryInfo(folder);
+        DirectorySecurity security = info.GetAccessControl();
+        SecurityIdentifier user = WindowsIdentity.GetCurrent().User ?? throw new AssertFailedException("the test runs as a user");
+        var rule = new FileSystemAccessRule(user, FileSystemRights.CreateFiles | FileSystemRights.CreateDirectories, AccessControlType.Deny);
+
+        security.AddAccessRule(rule);
+        info.SetAccessControl(security);
+
+        return new Restore(() =>
+        {
+            DirectorySecurity current = info.GetAccessControl();
+
+            current.RemoveAccessRule(rule);
+            info.SetAccessControl(current);
+        });
+    }
+
+    private sealed class Restore(Action restore) : IDisposable
+    {
+        public void Dispose()
+            => restore();
     }
 
     [TestMethod]

@@ -179,7 +179,7 @@ internal static class Program
 	// The suite theme (owner decision 58) is the file of the program folder, which Tomb Editor, Wad Tool, Sound Tool and the WinForms TombIDE beside this executable read
 	// too. A configuration folder that was named (the switch or the environment variable: a test or a second instance) keeps its own file, so it never changes the theme
 	// of the installed tools.
-	private static SuiteThemeOptions CreateSuiteTheme(AppEnvironment environment)
+	internal static SuiteThemeOptions CreateSuiteTheme(AppEnvironment environment)
 	{
 		string file = FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder())
 			? Path.Combine(environment.ProgramDirectory, ConfigFolder.LegacyFolderName, SuiteThemeOptions.FileName)

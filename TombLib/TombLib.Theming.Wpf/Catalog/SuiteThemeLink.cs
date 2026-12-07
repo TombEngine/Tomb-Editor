@@ -137,29 +137,41 @@ internal sealed class SuiteThemeLink
         Base = BuiltInThemes.Find(state.BaseId);
     }
 
-    // The first start after the update: nothing that is on screen changes.
-    private void Join(SuiteThemeState state, string ownId, Func<string, BuiltInTheme?> getBase)
+    // The first start after the update: nothing that is on screen changes. The decision is made under the lock of the file, so two applications that start
+    // together (TombIDE starts Tomb Editor and Wad Tool) see each other's decision: only the first one shares its theme.
+    private void Join(SuiteThemeState read, string ownId, Func<string, BuiltInTheme?> getBase)
     {
         string own = string.IsNullOrWhiteSpace(ownId) ? BuiltInThemes.Dark.Id : ownId;
+        string? ownBase = getBase(own)?.Id;
 
-        if (state.ThemeId is null)
+        SuiteThemeChange? Decide(SuiteThemeState state)
         {
-            BuiltInTheme? ownBase = getBase(own);
+            if (state.Apps.ContainsKey(_options.AppName))
+                return null;
 
-            UsesSuiteTheme = true;
-            ThemeId = own;
-            Base = ownBase;
-
-            Write(true, own, ownBase?.Id);
-
-            return;
+            return state.ThemeId is null
+                ? new SuiteThemeChange(true, own, ownBase)
+                : new SuiteThemeChange(string.Equals(state.ThemeId, own, StringComparison.OrdinalIgnoreCase));
         }
 
-        Take(state, string.Equals(state.ThemeId, own, StringComparison.OrdinalIgnoreCase));
+        try
+        {
+            SuiteThemeState written = SuiteThemeFile.Update(_options.FilePath, _options.AppName, Decide);
 
-        _logger.LogInformation("{App} {Decision} the suite theme '{Theme}' (its own theme is '{Own}').", _options.AppName, UsesSuiteTheme ? "joins" : "stays out of", state.ThemeId, own);
+            Take(written, written.Apps.TryGetValue(_options.AppName, out bool uses) && uses);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(exception, "The suite theme file '{File}' cannot be written; the decision is made again at the next start.", _options.FilePath);
 
-        Write(UsesSuiteTheme, null, null);
+            // The decision holds for this run, from what the file held when it was read.
+            SuiteThemeChange change = Decide(read) ?? new SuiteThemeChange(false);
+            SuiteThemeState decided = change.ThemeId is null ? read : read with { ThemeId = change.ThemeId, BaseId = change.BaseId };
+
+            Take(decided, change.UsesSuiteTheme);
+        }
+
+        _logger.LogInformation("{App} {Decision} the suite theme '{Theme}' (its own theme is '{Own}').", _options.AppName, UsesSuiteTheme ? "uses" : "stays out of", ThemeId, own);
     }
 
     private SuiteThemeState? TryRead()
@@ -168,7 +180,7 @@ internal sealed class SuiteThemeLink
         {
             return SuiteThemeFile.Read(_options.FilePath);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
             _logger.LogWarning(exception, "The suite theme file '{File}' cannot be read; this application keeps its own theme.", _options.FilePath);
 
