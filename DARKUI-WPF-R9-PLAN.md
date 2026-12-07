@@ -327,28 +327,25 @@ author sees the edit without reopening the picker.
 
 ## 3. The 10.9 seam
 
-All the code that differs between preview 82.1 and the 10.9 preview is in one internal file, `TTW/CodeKit/CodeKitThemeSeam.cs`:
+All the code that reads what the CodeKit package version offers about the colours of a theme is in one internal file, `TTW/CodeKit/CodeKitThemeSeam.cs`
+(the build is on Toolkit 1.0.0-preview.83.3 since the merge of `Nickelony/TombIDE-Rewrite`; slice X1 is done, so this section is history for the
+82.1 limit that it had):
 
 ```csharp
 internal static class CodeKitThemeSeam
 {
-    // 82.1: theme.Colors. After the merge of Nickelony/TombIDE-Rewrite (CV-N4): theme.EditorColors.
+    // theme.EditorColors (CV-N4; it was theme.Colors on 82.1).
     public static IReadOnlyDictionary<string, ArgbColor> EditorColors(ColorTheme theme);
 
-    // 82.1: DarkUiSectionReader.ReadWorkbenchColors(topFileText) (the top file only, no includes).
-    // 10.9 (I554): theme.WorkbenchColors, each ArgbColor converted to a System.Windows.Media.Color.
-    public static IReadOnlyDictionary<string, Color> WorkbenchColors(ColorTheme theme, string topFileText);
+    // theme.WorkbenchColors (I554), each ArgbColor converted to a System.Windows.Media.Color; CodeKit resolves the includes.
+    public static IReadOnlyDictionary<string, Color> WorkbenchColors(ColorTheme theme);
 }
 ```
 
-Every other R9 file reads editor colours through `ThemeContribution.EditorColors` or `AppThemeService.GetEditorColors`, never `ColorTheme.Colors`,
-so CV-N4 touches only this file. On 82.1 everything builds and runs:
-- the built-in files have no `include`;
-- a user file that keeps its `colors` in the top file resolves completely;
-- a theme whose `colors` sit in an included file (bundled Dark+ and Dark Modern, many `.vsix` themes) resolves its chrome from VS Code's
-  defaults of its kind until 10.9. The resolver needs no change for that, and it is correct, only less faithful.
-
-Tests that need includes carry `[Ignore("Waits for CodeKit ColorTheme.WorkbenchColors (I554), slice X1")]`.
+Every other R9 file reads editor colours through `ThemeContribution.EditorColors` or `AppThemeService.GetEditorColors`, never `ColorTheme.EditorColors`,
+so a change of the CodeKit shape touches only this file. A theme whose `colors` sit in an included file (bundled Dark+ and Dark Modern, many `.vsix`
+themes) now resolves its chrome from the included colours. `DarkUiSectionReader.ReadWorkbenchColors` stays for the built-in embedded files
+(`BuiltInTheme`), which have no `include`.
 
 **When the preview lands** (the coordinator merges `Nickelony/TombIDE-Rewrite`, which carries the package bump and the CV-N4 rename of every
 host file, into `Nickelony/DarkUI-rework` first):
