@@ -98,28 +98,11 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 	}
 
 	// A place that cannot be shown belongs to a file that is gone, so the places of that file go and the step tries the next place.
-	private async Task GoAsync(Func<NavigationLocation, NavigationStep?> begin, CancellationToken cancellationToken)
-	{
-		while (true)
-		{
-			NavigationLocation here = documents.ActiveView?.NavigationObserver?.CaptureLocation() ?? new NavigationLocation(null, 0, default, null);
+	private Task GoAsync(Func<NavigationLocation, NavigationStep?> begin, CancellationToken cancellationToken)
+		=> documents.History.NavigateAsync(begin, CaptureHere, ShowPlaceAsync, cancellationToken);
 
-			using NavigationStep? step = begin(here);
-
-			if (step?.Target is not { } place)
-				return;
-
-			if (await ShowPlaceAsync(place, cancellationToken).ConfigureAwait(true))
-			{
-				step.Complete();
-
-				return;
-			}
-
-			if (place.DocumentUri is { } gone)
-				documents.History.HandleDocumentDeleted(gone);
-		}
-	}
+	private NavigationLocation CaptureHere()
+		=> documents.ActiveView?.NavigationObserver?.CaptureLocation() ?? new NavigationLocation(null, 0, default, null);
 
 	private async Task<bool> ShowPlaceAsync(NavigationLocation place, CancellationToken cancellationToken)
 	{
