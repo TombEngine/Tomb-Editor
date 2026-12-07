@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -29,9 +30,18 @@ public partial class StartPageView : UserControl
 
 	private void OnListDoubleClick(object sender, MouseButtonEventArgs e)
 	{
-		// Only a double click on a row opens it: the scroll bar and the empty part of the list do nothing.
-		if (e.OriginalSource is DependencyObject source && FindAncestor<ListBoxItem>(source) is not null && Model?.OpenSelectedCommand.CanExecute(null) == true)
-			Model.OpenSelectedCommand.Execute(null);
+		// Only a double click on a row opens it: the scroll bar, the empty part of the list and the buttons of a row do nothing.
+		if (e.OriginalSource is not DependencyObject source || FindAncestor<ButtonBase>(source) is not null)
+			return;
+
+		// The row under the pointer opens, not the one that was selected before: a click on a button of another row does not select its row.
+		if (FindAncestor<ListBoxItem>(source) is not { DataContext: StartPageProjectRow row } || Model is not { } model)
+			return;
+
+		model.SelectedProject = row;
+
+		if (model.OpenSelectedCommand.CanExecute(null))
+			model.OpenSelectedCommand.Execute(null);
 	}
 
 	private void OnDragOver(object sender, DragEventArgs e)
