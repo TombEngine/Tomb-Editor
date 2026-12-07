@@ -250,8 +250,9 @@ internal sealed class DocumentDraftService(
 	// Several drafts that one file has under several spellings are restored into one document, and the flush that follows the restore writes it under the spelling of the workspace. Drafts with the
 	// same text are one text and the extra ones go (see the restore loop). When the texts differ, only one draft is restored: a draft of the document itself (a spelling that the identity policy takes
 	// for the one of the workspace: its file is the one that the write replaces, and the store keeps one draft for the document, so the text of the others goes with it), the newest of those, or
-	// else the newest of the spellings that the policy keeps apart (its file is a new one, so nothing is overwritten). A draft of another spelling is left alone, and never made obsolete, so its
-	// text stays on disk. Returns the indexes of the drafts to leave alone.
+	// else the newest of the spellings that the policy keeps apart (its file is a new one, so nothing is overwritten). A draft that the identity policy keeps apart from the chosen one is left alone,
+	// and never made obsolete, so it stays on disk; one that the policy takes for the chosen draft's own document goes when the draft of that document is written or deleted (the store removes
+	// its earlier-named files then), and it is older than the chosen one. Returns the indexes of the drafts to leave alone.
 	private HashSet<int> FindLeftAlone(IReadOnlyList<DocumentDraft> drafts, IReadOnlyList<DocumentUri?> targets)
 	{
 		Dictionary<DocumentUri, List<int>> groups = new(documents.IdentityPolicy.Comparer);
@@ -282,7 +283,7 @@ internal sealed class DocumentDraftService(
 				_ = leftAlone.Add(index);
 
 				logger.LogWarning(
-					"The drafts {Restored} and {Draft} of {Path} hold different text; the first is restored, and the second is left where it is (or goes with the write when both are drafts of one document).",
+					"The drafts {Restored} and {Draft} of {Path} hold different text; the first is restored, and the second is left where it is or, when both are drafts of one document, goes with the draft of that document.",
 					drafts[chosen].DocumentUri,
 					drafts[index].DocumentUri,
 					target.LocalPath);
