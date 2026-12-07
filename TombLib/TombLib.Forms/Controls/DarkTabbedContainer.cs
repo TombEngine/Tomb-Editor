@@ -127,14 +127,14 @@ namespace TombLib.Controls
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            using (var b = new SolidBrush(Colors.GreyBackground))
+            using (var b = new SolidBrush(Colors.GrayBackground))
                 e.Graphics.FillRectangle(b, ClientRectangle);
         }
 
         protected override void OnParentBackColorChanged(EventArgs e)
         {
             foreach (var tab in TabPages)
-                ((TabPage)tab).BackColor = Colors.GreyBackground;
+                ((TabPage)tab).BackColor = Colors.GrayBackground;
 
             base.OnParentBackColorChanged(e);
         }

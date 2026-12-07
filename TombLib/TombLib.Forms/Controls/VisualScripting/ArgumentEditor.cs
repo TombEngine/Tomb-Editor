@@ -341,7 +341,7 @@ namespace TombLib.Controls.VisualScripting
             using (var b = new SolidBrush(Colors.LightBackground))
                 e.Graphics.FillRectangle(b, ClientRectangle);
 
-            using (var p = new Pen(Colors.GreySelection, 1))
+            using (var p = new Pen(Colors.GraySelection, 1))
                 e.Graphics.DrawRectangle(p, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
         }
 

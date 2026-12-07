@@ -635,14 +635,14 @@ WinForms color:
 
 | WPF token | Value | WinForms color |
 |---|---|---|
-| `Color_Background` | `#3C3F41` | `GreyBackground` |
+| `Color_Background` | `#3C3F41` | `GrayBackground` |
 | `Color_Background_Alternative` | `#393C3E` | `HeaderBackground` |
 | `Color_Background_Control`, `_TextControl` | `#45494A` | `LightBackground` |
 | `Color_Background_Defaulted` | `#343942` | `DarkBlueBackground` |
-| `Color_Background_Disabled` | `#525252` | `DarkGreySelection` |
+| `Color_Background_Disabled` | `#525252` | `DarkGraySelection` |
 | `Color_Background_High` | `#5F6566` | `LighterBackground` |
 | `Color_Background_Low`, `_ColumnHeader`, `Color_Border_Low` | `#313335` | `MediumBackground` |
-| `Color_Border`, `Color_Selection_LostFocus` | `#5C5C5C` | `GreySelection` (the WinForms control border, e.g. `WF/Controls/DarkButton.cs:366`) |
+| `Color_Border`, `Color_Selection_LostFocus` | `#5C5C5C` | `GraySelection` (the WinForms control border, e.g. `WF/Controls/DarkButton.cs:366`) |
 | `Color_Border_High` | `#B2B2B2` | `LightestBackground` |
 | `Color_Highlight` | `#6897BB` | `BlueHighlight` |
 | `Color_Selection` | `#4B6EAF` | `BlueSelection` |
@@ -656,7 +656,7 @@ values are computed over the usual surface.
 |---|---|---|---|
 | Button hover | `LighterBackground` `#5F6566` (`DarkButton.cs:368`) | White at 0.15 over `#45494A`, about `#616465` | No (2 units) |
 | Button press | `DarkBackground` `#2B2B2B` (`DarkButton.cs:401`) | Black at 0.5 over `#45494A`, about `#222425` | Barely |
-| Menu item hover | `GreyHighlight` `#7A8084` (`WF/Renderers/DarkMenuRenderer.cs:123`) | White at 0.15 over `#3C3F41`, about `#595C5E` | Yes: WPF is darker |
+| Menu item hover | `GrayHighlight` `#7A8084` (`WF/Renderers/DarkMenuRenderer.cs:123`) | White at 0.15 over `#3C3F41`, about `#595C5E` | Yes: WPF is darker |
 | Checked button or toggle | `HighlightFill` `#444368` with a `#6897BB` border (`DarkButton.cs:374,383`) | `Color_Selection` at 0.25 over `#45494A`, about `#465263` | Yes: blue-gray against violet-gray |
 | Scroll thumb hover and drag | `#7A8084` and `ActiveControl` `#9FB2C4` (`WF/Controls/DarkScrollBar.cs:539-542`) | `#B2B2B2` for both (`DUI/Styles/ScrollViewer.xaml:109,113`) | Yes |
 | Disabled text | `DisabledText` `#999999` | `#DCDCDC` at 0.5, about `#8C8E8E` on `#3C3F41` | Slightly |

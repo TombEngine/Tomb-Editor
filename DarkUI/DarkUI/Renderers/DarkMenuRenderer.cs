@@ -15,7 +15,7 @@ namespace DarkUI.Renderers
         {
             base.Initialize(toolStrip);
 
-            toolStrip.BackColor = Colors.GreyBackground;
+            toolStrip.BackColor = Colors.GrayBackground;
             toolStrip.ForeColor = Colors.LightText;
         }
 
@@ -23,7 +23,7 @@ namespace DarkUI.Renderers
         {
             base.InitializeItem(item);
 
-            item.BackColor = Colors.GreyBackground;
+            item.BackColor = Colors.GrayBackground;
             item.ForeColor = Colors.LightText;
 
             if (item.GetType() == typeof(ToolStripSeparator))
@@ -39,7 +39,7 @@ namespace DarkUI.Renderers
         protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
         {
             var g = e.Graphics;
-            using (var b = new SolidBrush(Colors.GreyBackground))
+            using (var b = new SolidBrush(Colors.GrayBackground))
             {
                 g.FillRectangle(b, e.AffectedBounds);
             }
@@ -120,7 +120,7 @@ namespace DarkUI.Renderers
             if (!e.Item.Enabled)
                 return;
 
-            var bgColor = e.Item.Selected ? Colors.GreyHighlight : Colors.GreyBackground;
+            var bgColor = e.Item.Selected ? Colors.GrayHighlight : Colors.GrayBackground;
 
             // Normal item
             var rect = new Rectangle(2, 0, e.Item.Width - 3, e.Item.Height);
@@ -138,7 +138,7 @@ namespace DarkUI.Renderers
             if (!menuItem.DropDown.Visible || menuItem.IsOnDropDown)
                 return;
             
-            using (var b = new SolidBrush(Colors.GreySelection))
+            using (var b = new SolidBrush(Colors.GraySelection))
             {
                 g.FillRectangle(b, rect);
             }

@@ -8,7 +8,7 @@ namespace DarkUI.Config
     {
         // Default color values. Will be always used if brightness is unmodified.
 
-        public static Color GreyBackground { get; private set; } = Color.FromArgb(60, 63, 65);
+        public static Color GrayBackground { get; private set; } = Color.FromArgb(60, 63, 65);
         public static Color HeaderBackground { get; private set; } = Color.FromArgb(57, 60, 62);
         public static Color BlueBackground { get; private set; } = Color.FromArgb(66, 77, 95);
         public static Color DarkBlueBackground { get; private set; } = Color.FromArgb(52, 57, 66);
@@ -23,9 +23,9 @@ namespace DarkUI.Config
         public static Color DisabledText { get; private set; } = Color.FromArgb(153, 153, 153);
         public static Color BlueHighlight { get; private set; } = Color.FromArgb(104, 151, 187);
         public static Color BlueSelection { get; private set; } = Color.FromArgb(75, 110, 175);
-        public static Color GreyHighlight { get; private set; } = Color.FromArgb(122, 128, 132);
-        public static Color GreySelection { get; private set; } = Color.FromArgb(92, 92, 92);
-        public static Color DarkGreySelection { get; private set; } = Color.FromArgb(82, 82, 82);
+        public static Color GrayHighlight { get; private set; } = Color.FromArgb(122, 128, 132);
+        public static Color GraySelection { get; private set; } = Color.FromArgb(92, 92, 92);
+        public static Color DarkGraySelection { get; private set; } = Color.FromArgb(82, 82, 82);
         public static Color DarkBlueBorder { get; private set; } = Color.FromArgb(51, 61, 78);
         public static Color LightBlueBorder { get; private set; } = Color.FromArgb(86, 97, 114);
         public static Color ActiveControl { get; private set; } = Color.FromArgb(159, 178, 196);
@@ -67,7 +67,7 @@ namespace DarkUI.Config
                 _brightness = Math.Min(Math.Max(value, MinBrightness), MaxBrightness);
                 HasBrightnessChanged = _brightness != 1.0f;
 
-                GreyBackground  	= DarkBase.Multiply(_brightness * 1.000f, _brightness * 1.000f, _brightness * 1.000f);
+                GrayBackground  	= DarkBase.Multiply(_brightness * 1.000f, _brightness * 1.000f, _brightness * 1.000f);
 				HeaderBackground  	= DarkBase.Multiply(_brightness * 0.950f, _brightness * 0.952f, _brightness * 0.954f);
 				BlueBackground  	= DarkBase.Multiply(_brightness * 1.100f, _brightness * 1.222f, _brightness * 1.462f);
 				DarkBlueBackground 	= DarkBase.Multiply(_brightness * 0.867f, _brightness * 0.905f, _brightness * 1.015f);
@@ -80,9 +80,9 @@ namespace DarkUI.Config
 				DarkBorder  		= DarkBase.Multiply(_brightness * 0.850f, _brightness * 0.810f, _brightness * 0.785f);
 				BlueHighlight  	 	= DarkBase.Multiply(_brightness * 1.733f, _brightness * 2.397f, _brightness * 2.877f);
 				BlueSelection  	 	= DarkBase.Multiply(_brightness * 1.250f, _brightness * 1.746f, _brightness * 2.692f);
-				GreyHighlight  	 	= DarkBase.Multiply(_brightness * 2.033f, _brightness * 2.032f, _brightness * 2.031f);
-				GreySelection  	 	= DarkBase.Multiply(_brightness * 1.533f, _brightness * 1.460f, _brightness * 1.415f);
-				DarkGreySelection   = DarkBase.Multiply(_brightness * 1.367f, _brightness * 1.302f, _brightness * 1.262f);
+				GrayHighlight  	 	= DarkBase.Multiply(_brightness * 2.033f, _brightness * 2.032f, _brightness * 2.031f);
+				GraySelection  	 	= DarkBase.Multiply(_brightness * 1.533f, _brightness * 1.460f, _brightness * 1.415f);
+				DarkGraySelection   = DarkBase.Multiply(_brightness * 1.367f, _brightness * 1.302f, _brightness * 1.262f);
 				DarkBlueBorder  	= DarkBase.Multiply(_brightness * 0.850f, _brightness * 0.968f, _brightness * 1.200f);
 				LightBlueBorder  	= DarkBase.Multiply(_brightness * 1.433f, _brightness * 1.540f, _brightness * 1.754f);
 				ActiveControl  	 	= DarkBase.Multiply(_brightness * 2.650f, _brightness * 2.825f, _brightness * 3.015f);

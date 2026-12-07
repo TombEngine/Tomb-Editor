@@ -512,10 +512,10 @@ namespace DarkUI.Controls
 
                     // Background
                     var odd = i % 2 != 0;
-                    var bgColor = !odd ? Colors.HeaderBackground : Colors.GreyBackground;
+                    var bgColor = !odd ? Colors.HeaderBackground : Colors.GrayBackground;
 
                     if (SelectedIndices.Count > 0 && SelectedIndices.Contains(i))
-                        bgColor = Focused ? Colors.BlueSelection : Colors.GreySelection;
+                        bgColor = Focused ? Colors.BlueSelection : Colors.GraySelection;
 
                     using (var b = new SolidBrush(bgColor))
                     {

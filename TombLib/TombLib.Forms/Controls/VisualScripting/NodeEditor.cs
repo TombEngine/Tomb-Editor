@@ -274,13 +274,13 @@ namespace TombLib.Controls.VisualScripting
                 result = new TriggerNodeCondition()
                 {
                     Name = LuaSyntax.If.Capitalize() + " " + (LinearizedNodes().OfType<TriggerNodeCondition>().Count() + 1),
-                    Color = Colors.GreyBackground.ToFloat3Color() * _defaultConditionNodeTint
+                    Color = Colors.GrayBackground.ToFloat3Color() * _defaultConditionNodeTint
                 };
             else
                 result = new TriggerNodeAction()
                 {
                     Name = "Action " + (LinearizedNodes().OfType<TriggerNodeAction>().Count() + 1),
-                    Color = Colors.GreyBackground.ToFloat3Color() * _defaultActionNodeTint
+                    Color = Colors.GrayBackground.ToFloat3Color() * _defaultActionNodeTint
                 };
 
             result.Size = DefaultNodeWidth;

@@ -536,7 +536,7 @@ namespace DarkUI.Controls
             if (!Enabled)
                 return;
 
-            var scrollColor = _thumbHot ? Colors.GreyHighlight : Colors.GreySelection;
+            var scrollColor = _thumbHot ? Colors.GrayHighlight : Colors.GraySelection;
 
             if (_isScrolling)
                 scrollColor = Colors.ActiveControl;
