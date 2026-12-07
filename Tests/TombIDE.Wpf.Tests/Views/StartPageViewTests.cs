@@ -152,7 +152,8 @@ public class StartPageViewTests
 				CollectionAssert.AreEqual(new[] { "General/plus_math", "General/folder", "General/Import" }, pictures.Select(static picture => picture.IconKey).ToArray());
 				Assert.IsTrue(pictures.All(static picture => picture.Source is DrawingImage && picture.Width == 32 && picture.Height == 32), "A tile draws a vector icon at 32 px.");
 
-				ImageSource[] dark = [.. pictures.Select(static picture => picture.Source)];
+				// The image follows the theme by taking another drawing, so the drawings are what is compared.
+				Drawing[] dark = [.. pictures.Select(static picture => ((DrawingImage)picture.Source).Drawing)];
 
 				ThemeManager.Apply(Theme.Light);
 				WpfTestHost.Flush();
@@ -160,7 +161,7 @@ public class StartPageViewTests
 				_ = WpfTestHost.Render(view, 1200, 700, "start-page-tiles-light");
 
 				for (int index = 0; index < pictures.Length; index++)
-					Assert.AreNotSame(dark[index], pictures[index].Source, "The icon is loaded again for the light palette: " + pictures[index].IconKey);
+					Assert.AreNotSame(dark[index], ((DrawingImage)pictures[index].Source).Drawing, "The icon is drawn again for the light palette: " + pictures[index].IconKey);
 			}
 			finally
 			{
