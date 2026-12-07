@@ -1,6 +1,6 @@
 #nullable enable
 
-using DarkUI.WPF.Config;
+using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
@@ -8,10 +8,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using TombLib.Services;
 using TombLib.Services.Abstract;
+using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -30,9 +32,20 @@ internal static class Program
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var initialEvents = new List<LogEventInfo>();
         var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
-        Colors.Brightness = configuration.UI_FormColor_Brightness / 100.0f;
+        ThemeManager.DarkBrightness = configuration.UI_FormColor_Brightness / 100.0;
 
-        var services = WPFInitializer.InitializeWPF(registerDialogs: WadToolDialogs.Register);
+        // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
+        var themeStore = ThemeSelectionStore.FromDelegates(
+            () => configuration.UI_ColorTheme,
+            (id, _) =>
+            {
+                configuration.UI_ColorTheme = id;
+                configuration.SaveTry();
+
+                return ValueTask.CompletedTask;
+            });
+
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, AppThemeOptions.ProgramUserFolder), WadToolDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService, ColorPickerService>();
         using var provider = services.BuildServiceProvider();
@@ -45,14 +58,14 @@ internal static class Program
         TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
         var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(application.Dispatcher));
-        Run(application, configuration, args, log, provider.GetRequiredService<IMessageService>());
+        Run(application, configuration, args, log, provider.GetRequiredService<IMessageService>(), provider.GetRequiredService<AppThemeService>());
         application.Shutdown();
 
         // The shared rendering device owns a foreground thread after the application shuts down.
         Environment.Exit(0);
     }
 
-    private static void Run(Application application, Configuration configuration, string[] args, Logging log, IMessageService messages)
+    private static void Run(Application application, Configuration configuration, string[] args, Logging log, IMessageService messages, AppThemeService themes)
     {
         void ReportException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
@@ -68,6 +81,9 @@ internal static class Program
             var startup = ParseArguments(args);
             var mainWindow = new MainWindow(tool);
             mainWindow.ContentRendered += (_, _) => {
+                // The themes folder is read and watched once the window is up.
+                themes.StartWatching();
+
                 if (startup.ReferenceLevel is not null)
                     WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);
                 if (startup.Wad is not null)

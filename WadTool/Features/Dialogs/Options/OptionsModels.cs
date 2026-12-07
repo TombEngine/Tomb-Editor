@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.WPF.Theming;
 
 namespace WadTool.Features.Dialogs.Options
 {
@@ -16,7 +17,10 @@ namespace WadTool.Features.Dialogs.Options
         Number,
         Text,
         Combo,
-        Color
+        Color,
+
+        /// <summary>The shared color theme picker; it is not read from or written to a <see cref="Configuration"/> property by reflection.</summary>
+        ThemePicker
     }
 
     /// <summary>
@@ -31,6 +35,12 @@ namespace WadTool.Features.Dialogs.Options
         public string Label { get; init; } = string.Empty;
         public string? Suffix { get; init; }
 
+        /// <summary>A note shown as the tooltip of the row, for an option that is sometimes disabled.</summary>
+        public string? Hint { get; init; }
+
+        /// <summary>The picker that a <see cref="OptionKind.ThemePicker"/> row shows.</summary>
+        public ThemePickerViewModel? Picker { get; init; }
+
         // Numeric metadata.
         public double Minimum { get; init; }
         public double Maximum { get; init; } = 1_000_000;
@@ -44,6 +54,9 @@ namespace WadTool.Features.Dialogs.Options
         [ObservableProperty] private object? _value;
 
         [ObservableProperty] private bool _isVisible = true;
+
+        /// <summary>Whether the editor of the row can be changed; the brightness row is disabled while the shown theme is not Dark.</summary>
+        [ObservableProperty] private bool _isEnabled = true;
     }
 
     public partial class OptionGroup : ObservableObject

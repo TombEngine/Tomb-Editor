@@ -8,7 +8,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.Options"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-
+    xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:OptionsWindowViewModel}"
     Background="{DynamicResource Brush_Surface}"
@@ -26,7 +26,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="NumberTemplate">
-            <DockPanel Margin="0,3">
+            <DockPanel Margin="0,3" ToolTip="{Binding Hint}">
                 <TextBlock
                     Width="260"
                     VerticalAlignment="Center"
@@ -37,6 +37,7 @@
                     DockPanel.Dock="Left"
                     DecimalPlaces="{Binding DecimalPlaces}"
                     Increment="{Binding Increment}"
+                    IsEnabled="{Binding IsEnabled}"
                     Maximum="{Binding Maximum}"
                     Minimum="{Binding Minimum}"
                     Value="{Binding Value, Mode=TwoWay}" />
@@ -86,13 +87,22 @@
             </DockPanel>
         </DataTemplate>
 
+        <!--  The picker needs the width of the page (a combo box, two links and a list of problems), so its label sits above it.  -->
+        <DataTemplate x:Key="ThemePickerTemplate">
+            <controls:SpacedStack Margin="0,3" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                <TextBlock Text="{Binding Label}" />
+                <theming:ThemePickerView DataContext="{Binding Picker}" />
+            </controls:SpacedStack>
+        </DataTemplate>
+
         <local:OptionTemplateSelector
             x:Key="OptionSelector"
             BoolTemplate="{StaticResource BoolTemplate}"
             ColorTemplate="{StaticResource ColorTemplate}"
             ComboTemplate="{StaticResource ComboTemplate}"
             NumberTemplate="{StaticResource NumberTemplate}"
-            TextTemplate="{StaticResource TextTemplate}" />
+            TextTemplate="{StaticResource TextTemplate}"
+            ThemePickerTemplate="{StaticResource ThemePickerTemplate}" />
 
         <!--  Hide options / groups filtered out by the search box  -->
         <Style x:Key="OptionContainerStyle" TargetType="ContentPresenter">
