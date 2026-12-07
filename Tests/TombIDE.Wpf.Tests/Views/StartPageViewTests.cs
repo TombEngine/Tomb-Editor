@@ -300,10 +300,18 @@ public class StartPageViewTests
 
 			_ = WpfTestHost.Render(view, 1200, 700, "start-page-double-click-button");
 
-			ListBoxItem selected = FindAll<ListBoxItem>(view).First(static item => item.DataContext is StartPageProjectRow && item.IsSelected);
-			Button button = FindAll<Button>(selected).First(static candidate => AutomationId(candidate) == "RowOpenFolder");
+			ListBoxItem[] rows = [.. FindAll<ListBoxItem>(view).Where(static item => item.DataContext is StartPageProjectRow)];
+			StartPageProjectRow? selectedBefore = parts.StartPage.SelectedProject;
 
-			DoubleClick(view, button);
+			// The button of the selected row, then the button of a row that is not selected: neither opens a project, and neither changes the selection.
+			foreach (ListBoxItem row in rows)
+			{
+				DoubleClick(view, FindAll<Button>(row).First(static candidate => AutomationId(candidate) == "RowOpenFolder"));
+
+				Assert.IsFalse(parts.StartPage.OpenSelectedCommand.IsRunning, "The double click on a button of a row does not start opening a project.");
+				Assert.AreSame(selectedBefore, parts.StartPage.SelectedProject, "The double click on a button of a row does not change the selection.");
+			}
+
 			WpfTestHost.Flush();
 
 			Assert.AreEqual(0, parts.Shell.Sessions.Count, "The double click on a button of a row does not open the project.");
@@ -335,7 +343,7 @@ public class StartPageViewTests
 
 			DoubleClick(view, probe);
 
-			Assert.AreEqual(other.Name, parts.StartPage.SelectedProject?.Name, "The row under the pointer is selected first. " + "Sessions: " + parts.Shell.Sessions.Count);
+			Assert.AreEqual(other.Name, parts.StartPage.SelectedProject?.Name, "The row under the pointer is selected first.");
 
 			WpfTestHost.WaitUntil(() => parts.Shell.Sessions.Count == 1, "the project of the double clicked row opens");
 

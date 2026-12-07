@@ -1379,6 +1379,7 @@
 			"OpenFolderTooltip": "Open Project Folder: {0} ({1})",
 			"HelpTooltip": "Help and About",
 			"CheckForUpdates": "Check for TombIDE Updates...",
+			"CheckForUpdatesNoBrowser": "TombIDE could not open a web browser. The releases are at:\n{0}",
 			"About": "About TombIDE",
 			"Back": "Back ({0})",
 			"BackTo": "Back to {0} ({1})",

@@ -165,12 +165,12 @@
 						Orientation="Horizontal"
 						Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}">
 						<Button
+							Margin="0,0,8,0"
 							AutomationProperties.AutomationId="UpdateCheckAgain"
 							Command="{Binding CheckAgainCommand}"
 							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Footer.CheckAgain}"
 							Visibility="{Binding IsBlocked, Converter={StaticResource VisibleIfTrue}}" />
 						<Button
-							Margin="8,0,0,0"
 							AutomationProperties.AutomationId="UpdateEngine"
 							Command="{Binding UpdateCommand}"
 							Content="{Binding UpdateText}"
@@ -212,7 +212,8 @@
 							Margin="16,0,0,0"
 							AutomationProperties.AutomationId="UpdateClose"
 							Command="{Binding DoneCommand}"
-							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.Close}" />
+							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.Close}"
+							IsCancel="True" />
 					</StackPanel>
 
 					<!--  Nothing to update.  -->

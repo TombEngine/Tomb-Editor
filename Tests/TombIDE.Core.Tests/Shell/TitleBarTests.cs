@@ -65,5 +65,7 @@ public class TitleBarTests
 		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
 
 		Assert.AreEqual(0, _parts.Starter.Addresses.Count);
+		Assert.AreEqual(1, _parts.Prompts.Information.Count, "The user is told the address instead.");
+		StringAssert.Contains(_parts.Prompts.Information[0], "CheckForUpdatesNoBrowser");
 	}
 }
