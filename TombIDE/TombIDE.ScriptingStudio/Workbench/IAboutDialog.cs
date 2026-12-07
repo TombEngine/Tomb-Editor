@@ -18,9 +18,10 @@ internal interface IAboutDialog
 }
 
 /// <summary>
-/// The shared About window of the editors (<see cref="AboutWindow"/>) with the banner of TombIDE, owned by the host form like every dialog of the studio.
+/// The shared About window of the editors (<see cref="AboutWindow"/>) with the banner of TombIDE, owned by the host form like every dialog of the studio. The Help menu of the studio and the
+/// title bar of the shell show this one window.
 /// </summary>
-internal sealed class AboutDialog : IAboutDialog
+public sealed class AboutDialog : IAboutDialog
 {
 	private const string BannerUri = "pack://application:,,,/TombIDE.ScriptingStudio;component/Resources/AboutScreen_800.png";
 

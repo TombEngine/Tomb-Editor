@@ -34,4 +34,9 @@ public interface IShellPrompts
 	/// <param name="cancelText">The text of the button that does not.</param>
 	/// <returns><see langword="true"/> when the user confirmed; closing the box is <see langword="false"/>.</returns>
 	Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText);
+
+	/// <summary>
+	/// Shows the About window that the editors share, with the banner of TombIDE, and waits until the user closes it.
+	/// </summary>
+	void ShowAbout();
 }

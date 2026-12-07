@@ -46,7 +46,7 @@ public sealed class TitleBarViewModel : ObservableObject
 		_shortcuts = shortcuts;
 
 		CheckForUpdatesCommand = new RelayCommand(CheckForUpdates);
-		AboutCommand = new AsyncRelayCommand(ShowAboutAsync);
+		AboutCommand = new RelayCommand(_prompts.ShowAbout);
 
 		shortcuts.Changed += (_, _) => RefreshShortcuts();
 	}
@@ -160,13 +160,6 @@ public sealed class TitleBarViewModel : ObservableObject
 		{
 			// There is no browser to open the page in; the About box names the address too.
 		}
-	}
-
-	private async Task ShowAboutAsync()
-	{
-		Version? version = typeof(TitleBarViewModel).Assembly.GetName().Version;
-
-		await _prompts.ShowInformationAsync(_text["TombIDE.Shell.About.Title"], _text.Format("TombIDE.Shell.About.Text", version?.ToString(2) ?? string.Empty, ShellLinks.Releases));
 	}
 
 	private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)

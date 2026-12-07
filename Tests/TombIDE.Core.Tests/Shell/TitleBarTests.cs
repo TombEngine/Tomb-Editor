@@ -45,7 +45,7 @@ public class TitleBarTests
 	}
 
 	[TestMethod]
-	public void TheHelpMenuOpensTheReleasesAndShowsTheAboutBox()
+	public void TheHelpMenuOpensTheReleasesAndShowsOnlyTheSharedAboutWindow()
 	{
 		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
 
@@ -53,8 +53,8 @@ public class TitleBarTests
 
 		_parts.TitleBar.AboutCommand.Execute(null);
 
-		Assert.AreEqual(1, _parts.Prompts.Information.Count);
-		StringAssert.Contains(_parts.Prompts.Information[0], ShellLinks.Releases);
+		Assert.AreEqual(1, _parts.Prompts.AboutShown, "The shared About window is shown once.");
+		Assert.AreEqual(0, _parts.Prompts.Information.Count, "The title bar has no About message box of its own.");
 	}
 
 	[TestMethod]

@@ -129,6 +129,12 @@ internal sealed class RecordingPrompts : IShellPrompts
 	/// <summary>What the user answers to a question.</summary>
 	public bool ConfirmAnswer { get; set; } = true;
 
+	/// <summary>How many times the About window was shown.</summary>
+	public int AboutShown { get; private set; }
+
+	public void ShowAbout()
+		=> AboutShown++;
+
 	public Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText)
 	{
 		Confirmations.Add(message);
