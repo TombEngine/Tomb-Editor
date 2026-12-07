@@ -30,7 +30,26 @@
     "ColorPicker": {
         "Title": "Select color",
         "CustomColors": "Custom colors",
-        "SaveCustom": "Save color to selected slot"
+        "SaveCustom": "Save color to selected slot",
+
+        "Hex": "Hex",
+        "Red": "R",
+        "Green": "G",
+        "Blue": "B",
+        "Alpha": "A",
+        "RedName": "Red",
+        "GreenName": "Green",
+        "BlueName": "Blue",
+        "AlphaName": "Alpha",
+        "HueName": "Hue",
+        "Intensity": "Intensity",
+        "SquareName": "Saturation and value",
+        "RecentColors": "Recent colors",
+        "SwatchGridName": "Color swatches",
+        "EmptySwatchName": "Empty slot",
+        "Details": "Details",
+        "Accept": "OK",
+        "Cancel": "Cancel"
     },
     "GeometryIOSettings": {
         "Title": "Geometry I/O Settings",

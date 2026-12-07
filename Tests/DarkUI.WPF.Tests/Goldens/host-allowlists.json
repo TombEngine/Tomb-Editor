@@ -215,10 +215,6 @@
       "reason": "Texture map: the frame outlines and the labels are drawn over texture pixels, so no theme decides them."
     },
     {
-      "file": "TombLib/TombLib.WPF/Services/ColorPickerService.cs",
-      "reason": "The custom colours of the colour picker start white: the colours the user picks from, data and not chrome."
-    },
-    {
       "file": "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs",
       "reason": "The vertex colour being painted starts white: a data value of the mesh editor, not a UI colour."
     }

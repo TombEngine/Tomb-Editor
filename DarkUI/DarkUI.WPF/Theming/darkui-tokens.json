@@ -106,6 +106,7 @@
         "TombLib/TombLib.WPF/Features/Pickers/ComboPickerDialog.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml",
         "TombLib/TombLib.WPF/Views/InputBoxWindow.xaml",
         "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
@@ -208,6 +209,7 @@
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/MainWindow.xaml"
@@ -482,6 +484,7 @@
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Controls/BezierCurveEditor.cs",
@@ -515,6 +518,7 @@
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombEditor/Features/Map2D/DepthBar.cs",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "WadTool/Controls/BezierCurveEditor.cs"
       ],
       "notes": "High-contrast border (radio ring, dock compass ring). DarkUI-only. From Color_Border_High; the Classic reads are its bevel highlight today and move to Color_Edge_Highlight in R6."
@@ -552,7 +556,6 @@
         "TombIDE/TombIDE.Wpf/Views/PublishView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
-        "TombLib/TombLib.WPF/Features/ColorPicker/ColorPickerWindow.xaml",
         "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml"
       ],
       "notes": "Low-contrast separator. DarkUI-only. From Brush_Border_Low, which reads Color_Background_Low on Light (#DEDEDE), not Color_Border_Low (#B2B2B2); the colour key keeps the Light quirk through Legacy_Color_Border_Low."
@@ -595,6 +598,7 @@
         "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Keyboard focus and the hover border of check boxes and radio buttons. From Color_Highlight (Brush_FocusHighlight)."
@@ -707,6 +711,7 @@
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
         "TombLib/TombLib.WPF/Theming/HostedThemeRoots.cs",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.WPF/Views/LuaPropertyGridControl.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Controls/AnimCommandEditor.xaml",
@@ -780,6 +785,7 @@
         "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml",
         "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Controls/BezierCurveEditor.cs"
       ],
@@ -814,6 +820,7 @@
         "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
@@ -1680,6 +1687,7 @@
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Text box face. From Color_Background_TextControl."
@@ -1699,7 +1707,8 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
-        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
+        "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml"
       ],
       "notes": ""
     },
@@ -1720,7 +1729,8 @@
         "DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml",
         "DarkUI/DarkUI.WPF/Styles/NumericUpDown.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml"
+        "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
+        "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml"
       ],
       "notes": "input.border has no dark or light default, so sparse themes take the rule."
     },

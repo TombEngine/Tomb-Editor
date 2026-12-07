@@ -1,0 +1,50 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:picker="clr-namespace:Nickelony.Toolkit.ColorPicker.Wpf;assembly=Nickelony.Toolkit.ColorPicker.Wpf">
+    <!--
+        The colour keys of the Toolkit colour picker onto the DarkUI palette tokens. Every brush reads a DynamicResource token, so DialogsThemeBridge
+        merges a fresh copy of this dictionary on each palette swap, as it does for the dialogs.
+
+        Six keys are left to the package on purpose, and the bridge merges the Dark or the Light file of the package under this dictionary so that they
+        read on the palette (ToolkitColorPickerStyleTests lists them with their reasons):
+        - The thumb of the square and of the sliders (four keys) sits on the gradient of the channel, not on a surface of the palette. A white ring in a
+          black ring, and a light thumb with a dark outline, read on every colour of every palette.
+        - The checkerboard (two keys, and its cell size) shows the transparency behind a colour with alpha. The picker of the editors has no alpha, and the
+          neutral greys of the package already come in a dark and a light variant.
+    -->
+
+    <!-- ColorSquare -->
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSquareBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSquareBorderBrushFocused}" Color="{DynamicResource Color_Focus}" />
+
+    <!-- ColorSlider -->
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSliderBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSliderBorderBrushFocused}" Color="{DynamicResource Color_Focus}" />
+
+    <!-- ColorSwatchGrid: the current swatch is ringed in the text colour, which reads on the border of every palette. -->
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchBorderBrushSelected}" Color="{DynamicResource Color_Focus}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchBorderBrushCurrent}" Color="{DynamicResource Color_Text}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchEmptyBackground}" Color="{DynamicResource Color_Surface_Sunken}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchEmptyBorderBrush}" Color="{DynamicResource Color_Border}" />
+
+    <!-- ColorPicker: the picker sits on the surface of the dialog, and its fields are the input boxes of DarkUI. -->
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerBackground}" Color="{DynamicResource Color_Surface}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerForeground}" Color="{DynamicResource Color_Text}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerBorderBrush}" Color="{DynamicResource Color_Border}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerCaptionForeground}" Color="{DynamicResource Color_Text_Muted}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerPreviewBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerFieldBackground}" Color="{DynamicResource Color_Input_Background}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerFieldForeground}" Color="{DynamicResource Color_Input_Text}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerFieldBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerFieldBorderBrushError}" Color="{DynamicResource Color_Text_Error}" />
+
+    <!-- ColorPickerButton: the swatch button of the package, with the look of a DarkUI input box. -->
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerButtonBackground}" Color="{DynamicResource Color_Input_Background}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerButtonBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerButtonBorderBrushHover}" Color="{DynamicResource Color_Border_Strong}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerButtonBorderBrushPressed}" Color="{DynamicResource Color_Focus}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerButtonBorderBrushFocused}" Color="{DynamicResource Color_Focus}" />
+    <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorPickerButtonBorderBrushDisabled}" Color="{DynamicResource Color_Border}" />
+</ResourceDictionary>
