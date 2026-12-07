@@ -61,7 +61,6 @@ public class ImageDecodingFormatTests
 		fourPlanes[65] = 4;
 
 		Assert.ThrowsException<InvalidDataException>(() => s_decoder.Decode(fourPlanes));
-
 	}
 
 	[TestMethod]

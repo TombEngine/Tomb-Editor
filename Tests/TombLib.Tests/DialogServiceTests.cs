@@ -20,13 +20,21 @@ public class DialogServiceTests
     {
         StaTest.Run(() =>
         {
+            IntPtr previous = DialogOwner.Handle;
             DialogOwner.Register(IntPtr.Zero);
 
-            var host = new DialogHost(new DialogCatalog(), CreateService(_ => { }));
+            try
+            {
+                var host = new DialogHost(new DialogCatalog(), CreateService(_ => { }));
 
-            (_, DialogOptions options) = host.Prepare(new TestDialog(), owner: null, placement: null);
+                (_, DialogOptions options) = host.Prepare(new TestDialog(), owner: null, placement: null);
 
-            Assert.IsNull(options.NativeOwner, "A zero handle names no window: a native owner of it would win over the owner that the service finds, and the dialog would open unowned.");
+                Assert.IsNull(options.NativeOwner, "A zero handle names no window: a native owner of it would win over the owner that the service finds, and the dialog would open unowned.");
+            }
+            finally
+            {
+                DialogOwner.Register(previous);
+            }
         });
     }
 
