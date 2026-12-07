@@ -15,10 +15,12 @@ namespace TombEditor.Tests;
 /// to its content, so the golden is the height that the view takes in a window of that width.
 /// </summary>
 /// <remarks>
-/// The golden was recorded with the picker of DarkUI.WPF (507 px) before the dialog hosted the picker of the Toolkit. The switch makes the dialog 71 px
-/// shorter on purpose: the picker has its own OK and Cancel buttons and its custom colors are a palette in the picker, so the dialog loses the group
-/// box, the swatch list and its own button row, and the square is 140 px high where the old surface was 190. The width is unchanged. The value below
-/// is the one of the Toolkit picker.
+/// The golden was recorded with the picker of DarkUI.WPF (507 px) before the dialog hosted the picker of the Toolkit. The switch makes the dialog shorter
+/// on purpose: the picker has its own OK and Cancel buttons and its custom colors are a palette in the picker, so the dialog loses the group box, the swatch
+/// list and its own button row, and the square is 140 px high where the old surface was 190. The dialog draws the picker without its box (no border, a
+/// transparent background, a padding of 16 px that is the distance to the window edge), and the Save button shares the row of OK and Cancel instead of having
+/// a row below the picker. The first Toolkit version of the dialog was 435.92 px (a bordered picker in a 16 px margin, the Save button on a row of its own);
+/// this one is 381.92 px (54 px less than that, 125 px less than the old picker). The width is unchanged.
 /// </remarks>
 [TestClass]
 [DoNotParallelize]
@@ -28,8 +30,8 @@ public class ColorPickerWindowTests
     // content (SizeToContent.Height). The view is laid out at that width without a window, so the frame of the system does not matter.
     private const double ContentWidth = 376.0;
 
-    // The height that the view takes at that width, in Dark and in Light (the same): 507 with the DarkUI.WPF picker, 435.92 with the Toolkit picker.
-    private const double ExpectedViewHeight = 435.92;
+    // The height that the view takes at that width, in Dark and in Light (the same): 507 with the DarkUI.WPF picker, 435.92 with the first Toolkit version, 381.92 now.
+    private const double ExpectedViewHeight = 381.92;
 
     [TestMethod]
     public void TheColourPickerWindowKeepsItsSize_OnDarkAndLight()
@@ -119,6 +121,35 @@ public class ColorPickerWindowTests
     }
 
     [TestMethod]
+    public void TheSaveButton_SharesTheRowOfOkAndCancel_WithTheirHeightAndWithoutOverlap()
+    {
+        StaUiThread.Run(() =>
+        {
+            var view = new ColorPickerWindow { DataContext = CreateViewModel() };
+
+            view.Measure(new Size(ContentWidth, double.PositiveInfinity));
+            view.Arrange(new Rect(0.0, 0.0, ContentWidth, view.DesiredSize.Height));
+            view.UpdateLayout();
+
+            var picker = (ColorPicker)view.FindName("Picker");
+            var accept = (Button)picker.Template.FindName("PART_Accept", picker);
+            var cancel = (Button)picker.Template.FindName("PART_Cancel", picker);
+            var save = Descendants<Button>(view).Single(button => button.Command is not null);
+
+            Rect Bounds(FrameworkElement element)
+                => new(element.TranslatePoint(new Point(0.0, 0.0), view), new Size(element.ActualWidth, element.ActualHeight));
+
+            Rect saveBounds = Bounds(save);
+
+            Assert.AreEqual(Bounds(accept).Bottom, saveBounds.Bottom, 0.5, "on the bottom line of OK");
+            Assert.AreEqual(accept.ActualHeight, save.ActualHeight, 0.5, "with their height");
+            Assert.AreEqual(picker.Padding.Left, saveBounds.Left, 0.5, "on the left edge of the content of the picker");
+            Assert.IsTrue(saveBounds.Right < Bounds(accept).Left, "and clear of OK");
+            Assert.IsTrue(Bounds(cancel).Right <= view.ActualWidth, "inside the dialog");
+        });
+    }
+
+    [TestMethod]
     public void SixHexDigitsWithoutAHash_AreTakenByTheHexFieldOfThePicker()
     {
         // P5 of the R8 plan. ArgbColor.TryParse alone wants the # (it is not changed upstream); the hex field of the picker adds it to what a user types or pastes.
@@ -148,4 +179,22 @@ public class ColorPickerWindowTests
 
     private static ColorPickerViewModel CreateViewModel()
         => new(ArgbColor.FromRgb(255, 0, 0), Enumerable.Repeat<ArgbColor?>(null, 16));
+
+    private static List<T> Descendants<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        var found = new List<T>();
+
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+
+            if (child is T match)
+                found.Add(match);
+
+            found.AddRange(Descendants<T>(child));
+        }
+
+        return found;
+    }
 }

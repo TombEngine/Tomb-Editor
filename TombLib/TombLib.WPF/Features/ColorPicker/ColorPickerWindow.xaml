@@ -12,11 +12,20 @@
         <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
     </dialogs:DialogView.InputBindings>
 
-    <StackPanel Margin="16">
-        <!-- The picker ends the dialog with its own OK and Cancel buttons, and with Enter and Escape in its parts. It follows the view model at every step of a drag. -->
+    <dialogs:DialogView.Resources>
+        <!-- The one distance from the window edge to the content (the dialog's usual 16 px). The picker draws no frame here, so its Padding is the distance. -->
+        <Thickness x:Key="PickerPadding">16</Thickness>
+    </dialogs:DialogView.Resources>
+
+    <Grid>
+        <!-- The picker ends the dialog with its own OK and Cancel buttons, and with Enter and Escape in its parts. It follows the view model at every step of a drag.
+             The template binds Background and BorderThickness, so the picker draws no box of its own inside the dialog. -->
         <picker:ColorPicker
             x:Name="Picker"
             Width="NaN"
+            Padding="{StaticResource PickerPadding}"
+            Background="Transparent"
+            BorderThickness="0"
             Color="{Binding SelectedColor, Mode=TwoWay}"
             ColorCanceled="HandlePickerCanceled"
             ColorCommitted="HandlePickerCommitted"
@@ -25,6 +34,15 @@
             Labels="{Binding Labels}"
             Palettes="{Binding Palettes}"
             UpdateColorLive="True" />
-        <Button Margin="0,8,0,0" HorizontalAlignment="Left" Command="{Binding SaveCustomCommand}" Content="{tomb:Localize SaveCustom}" />
-    </StackPanel>
+
+        <!-- The accept row of the picker is a right-aligned stack, so its left side is free. The button shares the cell, sits on the same bottom line as OK and Cancel (the
+             padding of the picker plus its border, which is none) and has their padding, so it has their height. -->
+        <Button
+            Margin="{StaticResource PickerPadding}"
+            Padding="8,3"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Command="{Binding SaveCustomCommand}"
+            Content="{tomb:Localize SaveCustom}" />
+    </Grid>
 </dialogs:DialogView>
