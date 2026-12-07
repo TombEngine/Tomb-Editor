@@ -14,70 +14,66 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The documentation text that a popup shows (the hover, and the Markdown of a completion tooltip) is measured against 4.5:1 on its own surface (the report, decision O3), for every bundled editor theme
-/// on every palette, as the studio applies them. The completion tooltip draws Markdown whose text key belongs to the hover, so a theme that colours one surface and not
+/// The documentation text that a popup shows (the hover, and the Markdown of a completion tooltip) is measured against 4.5:1 on its own surface (the report, decision O3), for every theme of the
+/// catalog, as the studio applies them. The completion tooltip draws Markdown whose text key belongs to the hover, so a theme that colours one surface and not
 /// the other would leave dark text on a dark tooltip (finding M1 of preview.69, fixed by the library in preview.70, which aliases the Markdown keys of the completion tooltip to its own).
 /// </summary>
 [TestClass]
 public class TextContrastTests
 {
 	[TestMethod]
-	public void ThePopupDocumentation_IsMeasuredAgainstFourPointFiveToOne_ForEveryBundledEditorThemeOnEveryPalette() => WpfTestHost.RunAsync(async () =>
+	public void ThePopupDocumentation_IsMeasuredAgainstFourPointFiveToOne_ForEveryTheme() => WpfTestHost.RunAsync(async () =>
 	{
 		var failures = new List<string>();
 		int measured = 0;
+		AppThemeService themes = WpfTestHost.Themes;
 
 		try
 		{
-			foreach (Theme palette in ThemeTestKit.Themes)
+			await using StudioHarness studio = await StudioHarness.StartAsync();
+
+			var resources = Application.Current.Resources;
+
+			// One theme colors the window, the editors and the code (F43): each theme of the catalog is measured as the whole theme.
+			foreach (ThemeCatalogEntry theme in themes.Catalog.Entries)
 			{
-				ThemeManager.Apply(palette);
+				await studio.ShowThemeAsync(theme.Id);
 
-				await using StudioHarness studio = await StudioHarness.StartAsync();
+				(string Pair, object Text, object Surface, double Needed)[] pairs =
+				[
+					("hover text", MarkdownResourceKeys.MarkdownRendererForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, ContrastReport.BodyText),
+					("hover link", MarkdownResourceKeys.MarkdownRendererLinkForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, ContrastReport.Secondary),
+					("hover muted text", MarkdownResourceKeys.MarkdownRendererMutedForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, ContrastReport.Secondary),
+					("hover inline code", MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.MarkdownRendererCodeBackground, ContrastReport.BodyText),
+					("completion text", LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, ContrastReport.BodyText),
+					("completion link", LanguageFeaturesResourceKeys.CompletionPresenterTooltipLinkForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, ContrastReport.Secondary),
+					("completion muted text", LanguageFeaturesResourceKeys.CompletionPresenterTooltipMutedForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, ContrastReport.Secondary),
+					("completion inline code", LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipCodeBackground, ContrastReport.BodyText)
+				];
 
-				var themes = studio.Services.GetRequiredService<EditorThemeService>();
-				var resources = Application.Current.Resources;
-
-				foreach (ThemeCatalogEntry theme in themes.ChoosableThemes)
+				foreach ((string pair, object text, object surface, double needed) in pairs)
 				{
-					await studio.ChooseCodeColoursAsync(theme.Id);
+					Color back = ((SolidColorBrush)resources[surface]).Color;
+					Color front = ((SolidColorBrush)resources[text]).Color;
+					double ratio = ThemeTestKit.ContrastRatio(front, back);
 
-					(string Pair, object Text, object Surface, double Needed)[] pairs =
-					[
-						("hover text", MarkdownResourceKeys.MarkdownRendererForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, ContrastReport.BodyText),
-						("hover link", MarkdownResourceKeys.MarkdownRendererLinkForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, ContrastReport.Secondary),
-						("hover muted text", MarkdownResourceKeys.MarkdownRendererMutedForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, ContrastReport.Secondary),
-						("hover inline code", MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.MarkdownRendererCodeBackground, ContrastReport.BodyText),
-						("completion text", LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, ContrastReport.BodyText),
-						("completion link", LanguageFeaturesResourceKeys.CompletionPresenterTooltipLinkForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, ContrastReport.Secondary),
-						("completion muted text", LanguageFeaturesResourceKeys.CompletionPresenterTooltipMutedForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, ContrastReport.Secondary),
-						("completion inline code", LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipCodeBackground, ContrastReport.BodyText)
-					];
+					measured++;
 
-					foreach ((string pair, object text, object surface, double needed) in pairs)
-					{
-						Color back = ((SolidColorBrush)resources[surface]).Color;
-						Color front = ((SolidColorBrush)resources[text]).Color;
-						double ratio = ThemeTestKit.ContrastRatio(front, back);
+					// How well it reads is guidance and goes to the report, with the colours of the bundled upstream themes as their authors made them. A text that has the
+					// colour of its own surface is a key that is not mapped (finding M1), and that stays a failure: it is a defect, whatever the colours are.
+					ContrastReport.Record("PopupDocumentation", $"{theme.Id}: {pair}", theme.Kind.ToString(), $"{front} on {back}", ratio, needed);
 
-						measured++;
-
-						// How well it reads is guidance and goes to the report, with the colours of the bundled upstream themes as their authors made them. A text that has the
-						// colour of its own surface is a key that is not mapped (finding M1), and that stays a failure: it is a defect, whatever the colours are.
-						ContrastReport.Record("PopupDocumentation", $"{theme.Id}: {pair}", palette.ToString(), $"{front} on {back}", ratio, needed);
-
-						if (front == back)
-							failures.Add($"{palette} + {theme.Id}: the {pair} has the colour of its surface ({front}): a key that is not mapped.");
-					}
+					if (front == back)
+						failures.Add($"{theme.Id}: the {pair} has the colour of its surface ({front}): a key that is not mapped.");
 				}
 			}
 		}
 		finally
 		{
-			ThemeManager.Apply(Theme.Dark);
+			themes.ApplyStored();
 		}
 
-		Assert.IsTrue(measured >= 8 * 4 * 7, "Every bundled theme on every palette was measured.");
+		Assert.AreEqual(8 * themes.Catalog.Entries.Count, measured, "Every theme of the catalog was measured.");
 		Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
 	});
 }

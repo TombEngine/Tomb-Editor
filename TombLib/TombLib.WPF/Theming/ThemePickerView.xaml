@@ -43,6 +43,10 @@
                 <RowDefinition x:Name="ThemesRow" Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ThemesColumn" Width="*" />
+                <ColumnDefinition x:Name="SideColumn" Width="Auto" />
+            </Grid.ColumnDefinitions>
 
             <ComboBox
                 x:Name="ThemesCombo"
@@ -79,8 +83,16 @@
                 </ListBox.GroupStyle>
             </ListBox>
 
+            <!--  What the host shows beside the list, such as previews of the selected theme; the List layout only.  -->
+            <ContentPresenter
+                x:Name="SidePresenter"
+                Grid.Column="1"
+                Margin="12,0,0,0"
+                Visibility="Collapsed" />
+
             <controls:SpacedStack
                 Grid.Row="1"
+                Grid.ColumnSpan="2"
                 Margin="0,4,0,0"
                 Orientation="Horizontal"
                 Spacing="{StaticResource Metric_MediumThicknessWidth}">

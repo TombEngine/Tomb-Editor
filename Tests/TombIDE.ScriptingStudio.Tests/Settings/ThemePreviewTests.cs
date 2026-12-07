@@ -15,7 +15,7 @@ using TombLib.Workbench.Wpf.Options;
 namespace TombIDE.ScriptingStudio.Tests.Settings;
 
 /// <summary>
-/// The previews of the page of colour themes show the colours of the chosen theme, the background of the editor included, before the theme is applied.
+/// The previews of the page "Theme" show the colors of the selected theme, the background of the editor included, before the theme is applied.
 /// </summary>
 [TestClass]
 public class ThemePreviewTests
@@ -32,7 +32,7 @@ public class ThemePreviewTests
 
 	private static Color PreviewColorOf(ThemeOptionsView view, object key)
 	{
-		var preview = (ScriptEditorView)((TabItem)view.Previews.Items[0]!).Content;
+		var preview = (ScriptEditorView)((TabItem)view.PreviewTabs.Items[0]!).Content;
 
 		return ((SolidColorBrush)preview.Editor.FindResource(key)).Color;
 	}
@@ -59,7 +59,7 @@ public class ThemePreviewTests
 		{
 			foreach (ThemeCatalogEntry theme in new[] { dark, light, dark })
 			{
-				page.Model.SelectedEntry = page.Model.Entries.Single(entry => string.Equals(entry.Id, theme.Id, StringComparison.OrdinalIgnoreCase));
+				page.Model.Picker.SelectedItem = page.Model.Picker.Items.Single(item => string.Equals(item.Id, theme.Id, StringComparison.OrdinalIgnoreCase));
 
 				Assert.AreEqual(ColorOf(themes, theme, key), PreviewColorOf(view, key), "The preview shows the background of " + theme.Id + ".");
 			}
@@ -69,7 +69,10 @@ public class ThemePreviewTests
 		}
 		finally
 		{
+			model.Cancel();
 			view.Dispose();
+			model.Dispose();
+			themes.ApplyStored();
 		}
 	});
 

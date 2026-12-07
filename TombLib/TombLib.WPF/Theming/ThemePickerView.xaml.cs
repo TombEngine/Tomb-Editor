@@ -28,10 +28,31 @@ public partial class ThemePickerView : UserControl
         new PropertyMetadata(ThemePickerLayout.Compact, OnLayoutChanged));
 
     /// <summary>
+    /// Identifies the <see cref="SideContent"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty SideContentProperty = DependencyProperty.Register(
+        nameof(SideContent),
+        typeof(object),
+        typeof(ThemePickerView),
+        new PropertyMetadata(null, OnSideContentChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="ListWidth"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty ListWidthProperty = DependencyProperty.Register(
+        nameof(ListWidth),
+        typeof(double),
+        typeof(ThemePickerView),
+        new PropertyMetadata(240.0, OnSideContentChanged));
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="ThemePickerView"/> class.
     /// </summary>
     public ThemePickerView()
-        => InitializeComponent();
+    {
+        InitializeComponent();
+        ApplyLayout(Layout);
+    }
 
     /// <summary>
     /// Gets or sets the space to the left of the themes and the buttons. A host that puts its own label in the column to the left of the picker sets the width of that column here,
@@ -53,16 +74,44 @@ public partial class ThemePickerView : UserControl
         set => SetValue(LayoutProperty, value);
     }
 
+    /// <summary>
+    /// Gets or sets what the <see cref="ThemePickerLayout.List"/> layout shows to the right of the list, as tall as the list, such as previews of the selected theme;
+    /// <see langword="null"/> (the default) lets the list use the whole width. The compact layout does not show it.
+    /// </summary>
+    public object? SideContent
+    {
+        get => GetValue(SideContentProperty);
+        set => SetValue(SideContentProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the width of the list when <see cref="SideContent"/> is beside it. The default is 240.
+    /// </summary>
+    public double ListWidth
+    {
+        get => (double)GetValue(ListWidthProperty);
+        set => SetValue(ListWidthProperty, value);
+    }
+
+    private static void OnSideContentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var view = (ThemePickerView)d;
+
+        view.ApplyLayout(view.Layout);
+    }
+
     private static void OnControlIndentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         => ((ThemePickerView)d).ControlsPanel.Margin = new Thickness((double)e.NewValue, 0.0, 0.0, 0.0);
 
     private static void OnLayoutChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         => ((ThemePickerView)d).ApplyLayout((ThemePickerLayout)e.NewValue);
 
-    // The list takes the height that is left above the buttons and the problems; the combo box keeps its own height.
+    // The list takes the height that is left above the buttons and the problems; the combo box keeps its own height. The side content, when there is one, takes the
+    // width that the list leaves.
     private void ApplyLayout(ThemePickerLayout layout)
     {
         bool isList = layout == ThemePickerLayout.List;
+        bool hasSide = isList && SideContent is not null;
         GridLength height = isList ? new GridLength(1.0, GridUnitType.Star) : GridLength.Auto;
 
         ThemesCombo.Visibility = isList ? Visibility.Collapsed : Visibility.Visible;
@@ -70,5 +119,10 @@ public partial class ThemePickerView : UserControl
 
         ControlsRow.Height = height;
         ThemesRow.Height = height;
+
+        SidePresenter.Content = hasSide ? SideContent : null;
+        SidePresenter.Visibility = hasSide ? Visibility.Visible : Visibility.Collapsed;
+        ThemesColumn.Width = hasSide ? new GridLength(ListWidth) : new GridLength(1.0, GridUnitType.Star);
+        SideColumn.Width = hasSide ? new GridLength(1.0, GridUnitType.Star) : GridLength.Auto;
     }
 }

@@ -8,9 +8,9 @@ using TombLib.Theming.Wpf;
 namespace TombLib.Scripting.Wpf.Theming;
 
 /// <summary>
-/// Gives the script editors their colours as part of the window theme: it writes the editor colours of the theme that is being applied (or of a code colour
-/// theme that the user chose instead) into the dictionary that the theme service swaps in, so the editors recolour in the same swap as the window and nothing
-/// writes the application resources afterwards.
+/// Gives the script editors their colors as part of the window theme: it writes the editor colors of the theme that is being applied into the dictionary that the
+/// theme service swaps in, so the editors recolor in the same swap as the window and nothing writes the application resources afterwards. One theme colors the
+/// window, the editors and the code (F43); there is no editor-only theme.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -30,26 +30,6 @@ public sealed class EditorColorsContributor : IThemeContributor
 	/// </summary>
 	public const int ContributorOrder = 300;
 
-	private readonly AppThemeService _themes;
-	private readonly Func<ThemeCatalogEntry?> _getOverride;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="EditorColorsContributor"/> class.
-	/// </summary>
-	/// <param name="themes">The theme service, which reads the code theme and the editor colours of a catalog entry.</param>
-	/// <param name="getOverride">
-	/// Gives the entry of the code colours that the user chose instead of those of the window theme, or <see langword="null"/> when the editors take the code
-	/// colours of the window theme. It is called at every apply, on the UI thread.
-	/// </param>
-	public EditorColorsContributor(AppThemeService themes, Func<ThemeCatalogEntry?> getOverride)
-	{
-		ArgumentNullException.ThrowIfNull(themes);
-		ArgumentNullException.ThrowIfNull(getOverride);
-
-		_themes = themes;
-		_getOverride = getOverride;
-	}
-
 	/// <inheritdoc/>
 	public int Order => ContributorOrder;
 
@@ -63,12 +43,9 @@ public sealed class EditorColorsContributor : IThemeContributor
 	{
 		ArgumentNullException.ThrowIfNull(contribution);
 
-		ThemeCatalogEntry? chosen = _getOverride();
+		IReadOnlyDictionary<string, ArgbColor>? colors = contribution.EditorColors;
 
-		ColorTheme? theme = chosen is null ? contribution.CodeTheme : _themes.GetCodeTheme(chosen);
-		IReadOnlyDictionary<string, ArgbColor>? colors = chosen is null ? contribution.EditorColors : _themes.GetEditorColors(chosen);
-
-		CodeTheme = theme;
+		CodeTheme = contribution.CodeTheme;
 
 		// The handle puts back what the write replaced; the dictionary is detached and discarded by the next apply, so nobody restores it.
 		if (colors is not null)

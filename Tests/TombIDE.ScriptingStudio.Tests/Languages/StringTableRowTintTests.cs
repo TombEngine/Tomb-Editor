@@ -18,7 +18,7 @@ namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
 /// The rows of the string table grid are painted by the editor theme, not by the app theme (review 5, B1): the row stays off the DarkUI row (whose faces and hover fill are opaque app
-/// colours) and shows translucent tints for its diagnostics, so the text of the editor theme reads on them under any pairing of a dark or light editor theme with a dark or light app theme.
+/// colours) and shows translucent tints for its diagnostics, so the text of the editor theme reads on them under every dark and light theme.
 /// </summary>
 [TestClass]
 public class StringTableRowTintTests
@@ -90,53 +90,49 @@ public class StringTableRowTintTests
 	});
 
 	[TestMethod]
-	public void TheTintedRows_ReadUnderTheTextOfAnyEditorTheme_OnADarkAndOnALightAppTheme() => WpfTestHost.RunAsync(async () =>
+	public void TheTintedRows_ReadUnderTheTextOfEveryDarkAndLightTheme() => WpfTestHost.RunAsync(async () =>
 	{
+		// One theme colors the window, the editors and the code (F43), so every dark and light theme of the catalog is measured as the whole theme.
 		var failures = new List<string>();
 		int measured = 0;
+		AppThemeService themes = WpfTestHost.Themes;
 
 		try
 		{
-			foreach (Theme app in new[] { Theme.Dark, Theme.Light })
+			await using StudioHarness studio = await StartAsync();
+
+			StringTableEditorView view = await OpenViewAsync(studio);
+			var resources = Application.Current.Resources;
+			var candidates = themes.Catalog.Entries.Where(static theme => theme.Kind is VsCodeThemeKind.Dark or VsCodeThemeKind.Light).ToList();
+
+			Assert.IsTrue(candidates.Any(static theme => theme.Kind == VsCodeThemeKind.Dark) && candidates.Any(static theme => theme.Kind == VsCodeThemeKind.Light));
+
+			foreach (ThemeCatalogEntry theme in candidates)
 			{
-				ThemeManager.Apply(app);
+				await studio.ShowThemeAsync(theme.Id);
+				WpfTestHost.Flush();
 
-				await using StudioHarness studio = await StartAsync();
+				Color surface = ((SolidColorBrush)resources[EditorResourceKeys.EditorSurfaceBackground]).Color;
+				Color text = ((SolidColorBrush)resources[EditorResourceKeys.EditorSurfaceForeground]).Color;
 
-				StringTableEditorView view = await OpenViewAsync(studio);
-				var themes = studio.Services.GetRequiredService<EditorThemeService>();
-				var resources = Application.Current.Resources;
-
-				// Both pairings are covered: a dark editor theme on a light app and a light editor theme on a dark app, and the matching ones.
-				Assert.IsTrue(themes.ChoosableThemes.Any(static theme => theme.Kind == VsCodeThemeKind.Dark) && themes.ChoosableThemes.Any(static theme => theme.Kind == VsCodeThemeKind.Light));
-
-				foreach (ThemeCatalogEntry theme in themes.ChoosableThemes.Where(static theme => theme.Kind is VsCodeThemeKind.Dark or VsCodeThemeKind.Light))
+				foreach (string key in new[] { "ErrorTint", "WarningTint" })
 				{
-					await studio.ChooseCodeColoursAsync(theme.Id);
-					WpfTestHost.Flush();
+					var tint = (SolidColorBrush)view.FindResource(key);
+					Color face = Over(tint.Color, tint.Opacity, surface);
+					double ratio = ThemeTestKit.ContrastRatio(text, face);
 
-					Color surface = ((SolidColorBrush)resources[EditorResourceKeys.EditorSurfaceBackground]).Color;
-					Color text = ((SolidColorBrush)resources[EditorResourceKeys.EditorSurfaceForeground]).Color;
+					measured++;
 
-					foreach (string key in new[] { "ErrorTint", "WarningTint" })
-					{
-						var tint = (SolidColorBrush)view.FindResource(key);
-						Color face = Over(tint.Color, tint.Opacity, surface);
-						double ratio = ThemeTestKit.ContrastRatio(text, face);
+					ContrastReport.Record("StringTableRows", $"{theme.Id}: text on {key}", theme.Kind.ToString(), $"{text} on {face}", ratio, ContrastReport.BodyText);
 
-						measured++;
-
-						ContrastReport.Record("StringTableRows", $"{theme.Id}: text on {key}", app.ToString(), $"{text} on {face}", ratio, ContrastReport.BodyText);
-
-						if (ratio < ContrastReport.BodyText)
-							failures.Add($"{app} app + {theme.Id} editor: the text {text} on the {key} face {face} is {ratio:0.0}:1.");
-					}
+					if (ratio < ContrastReport.BodyText)
+						failures.Add($"{theme.Id}: the text {text} on the {key} face {face} is {ratio:0.0}:1.");
 				}
 			}
 		}
 		finally
 		{
-			ThemeManager.Apply(Theme.Dark);
+			themes.ApplyStored();
 		}
 
 		Assert.IsTrue(measured > 0, "Rows were measured.");

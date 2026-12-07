@@ -5,65 +5,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF">
 
-    <UserControl.Resources>
-        <CollectionViewSource x:Key="ThemesView" Source="{Binding Entries}">
-            <CollectionViewSource.GroupDescriptions>
-                <PropertyGroupDescription PropertyName="Origin" />
-            </CollectionViewSource.GroupDescriptions>
-        </CollectionViewSource>
-    </UserControl.Resources>
+    <DockPanel Margin="0,0,8,0">
+        <TextBlock
+            Margin="0,0,0,8"
+            DockPanel.Dock="Top"
+            Style="{StaticResource MutedText}"
+            Text="{Binding Description}"
+            TextWrapping="Wrap" />
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,8,0">
-            <!--  The window theme: the shared picker, whose problems list spans the whole width of the page.  -->
-            <TextBlock FontWeight="SemiBold" Text="{Binding WindowThemeTitle}" />
-            <TextBlock
-                Margin="0,2,0,6"
-                Style="{StaticResource MutedText}"
-                Text="{Binding WindowThemeDescription}"
-                TextWrapping="Wrap" />
-            <theming:ThemePickerView x:Name="WindowThemePicker" DataContext="{Binding WindowTheme}" />
-
-            <!--  The code colours of the editors: a list and the previews.  -->
-            <TextBlock
-                Margin="0,18,0,0"
-                FontWeight="SemiBold"
-                Text="{Binding CodeColoursTitle}" />
-            <TextBlock
-                Margin="0,2,0,6"
-                Style="{StaticResource MutedText}"
-                Text="{Binding Description}"
-                TextWrapping="Wrap" />
-
-            <Grid Height="300">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="230" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <ListBox ItemsSource="{Binding Source={StaticResource ThemesView}}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}">
-                    <ListBox.GroupStyle>
-                        <GroupStyle>
-                            <GroupStyle.HeaderTemplate>
-                                <DataTemplate>
-                                    <TextBlock
-                                        Margin="0,6,0,2"
-                                        FontWeight="SemiBold"
-                                        Text="{Binding Name}" />
-                                </DataTemplate>
-                            </GroupStyle.HeaderTemplate>
-                        </GroupStyle>
-                    </ListBox.GroupStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Margin="8,1,0,1" Text="{Binding Label}" />
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-
-                <TabControl x:Name="Previews" Grid.Column="2" />
-            </Grid>
-        </StackPanel>
-    </ScrollViewer>
+        <!--  One theme for everything: the list on the left, the code colors of the selected theme in a preview of each language beside it (the code-behind puts the previews
+              there), the buttons and the problems below.  -->
+        <theming:ThemePickerView
+            x:Name="Picker"
+            DataContext="{Binding Picker}"
+            Layout="List"
+            ListWidth="240" />
+    </DockPanel>
 </UserControl>
