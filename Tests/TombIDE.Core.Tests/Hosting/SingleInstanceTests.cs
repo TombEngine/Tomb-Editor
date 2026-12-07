@@ -46,6 +46,28 @@ public class SingleInstanceTests
 	}
 
 	[TestMethod]
+	public void TheFilesBeyondTheBoundsOfOneHandOverStayBehindAndTheGateAcceptsWhatIsLeft()
+	{
+		string folder = Path.GetTempPath();
+		string[] files = [.. Enumerable.Range(0, SingleInstanceGate.MaxArguments + 40).Select(index => Path.Combine(folder, "level-" + index + ".trproj"))];
+		string tooLong = Path.Combine(folder, new string('x', SingleInstanceGate.MaxArgumentBytes) + ".trproj");
+
+		IReadOnlyList<string> arguments = IdeInstance.HandOverArguments([tooLong, .. files]);
+
+		Assert.AreEqual(SingleInstanceGate.MaxArguments, arguments.Count, "The first files that fit are handed over.");
+		Assert.AreEqual(files[0], arguments[0], "A path that is over the bound of one argument is left out, the others keep their order.");
+		Assert.AreEqual(files[SingleInstanceGate.MaxArguments - 1], arguments[^1]);
+
+		// The gate refuses a hand-over beyond its bounds with an ArgumentException, so what the IDE hands over must be accepted.
+		string name = NewName();
+
+		using SingleInstanceGate? owner = Own(name, new StartupCommandGate());
+
+		Assert.IsNotNull(owner);
+		Assert.AreEqual(SingleInstanceSendOutcome.Delivered, SingleInstanceGate.SendAsync(name, arguments).GetAwaiter().GetResult());
+	}
+
+	[TestMethod]
 	public void ACommandLineWithNoFileOnlyWantsTheWindowInFront()
 		=> Assert.AreEqual(0, IdeInstance.HandOverArguments(["--config-dir", @"C:\x"]).Count);
 

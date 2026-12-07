@@ -330,8 +330,9 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             {
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.InvalidName, exception.Message);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            catch (IOException exception)
             {
+                // Start refuses a name that another process serves, or whose pipe belongs to another user, as an IOException.
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.NameInUse, exception.Message);
             }
             catch (Exception exception)
