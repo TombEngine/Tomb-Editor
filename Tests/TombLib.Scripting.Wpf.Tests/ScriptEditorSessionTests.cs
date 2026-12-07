@@ -279,7 +279,7 @@ public class ScriptEditorSessionTests
 			.ReturnsAsync((IReadOnlyList<CodeLens>?)[]);
 
 		using ScriptEditorFixture fixture = new();
-		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { CodeLenses = provider.Object }, "local x = 1");
+		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { CodeLenses = provider.Object }, "local x = 1", settings: new() { CodeLenses = false });
 		fixture.Show(view);
 
 		await WpfTest.SettleAsync();
