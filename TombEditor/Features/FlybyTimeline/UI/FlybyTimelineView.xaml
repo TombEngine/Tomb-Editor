@@ -63,7 +63,7 @@
                     IsEnabled="{Binding HasSequenceSelected}"
                     Style="{StaticResource ButtonWithIconOnly}"
                     ToolTip="{tombLib:Localize RemoveSequenceTooltip}">
-                    <Image Source="{tomb:Icon Actions/delete}" />
+                    <Image Source="{tomb:Icon General/close}" />
                 </Button>
             </controls:SpacedStack>
         </controls:SpacedGrid>

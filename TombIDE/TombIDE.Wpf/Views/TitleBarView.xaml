@@ -178,7 +178,7 @@
 						<Image
 							Width="{StaticResource Metric_Image_MaxIconWidth}"
 							Height="{StaticResource Metric_Image_MaxIconHeight}"
-							Source="{Binding Source=Actions/delete, Converter={StaticResource IconImage}}"
+							Source="{Binding Source=General/close, Converter={StaticResource IconImage}}"
 							Style="{StaticResource ShellBarIcon}" />
 					</Button>
 				</Grid>
@@ -299,7 +299,7 @@
 					Width="8"
 					Height="4"
 					VerticalAlignment="Center"
-					Data="M0,0 L8,0 L4,4 Z"
+					Data="{DynamicResource DropDownArrow}"
 					Fill="{DynamicResource Brush_Text}">
 					<Path.Margin>
 						<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" Right="12" />

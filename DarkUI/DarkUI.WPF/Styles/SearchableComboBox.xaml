@@ -98,7 +98,7 @@
 										<Path
 											Width="16"
 											Height="16"
-											Data="M 6.5,2 A 4.5,4.5 0 1 1 6.49,2 Z M 10,10 L 14.5,14.5"
+											Data="{DynamicResource SearchGlyph}"
 											SnapsToDevicePixels="False"
 											Stroke="{DynamicResource Brush_Text}"
 											StrokeEndLineCap="Round"

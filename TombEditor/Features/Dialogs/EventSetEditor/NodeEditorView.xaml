@@ -311,7 +311,7 @@
             <Button
                 Command="{Binding ClearNodesCommand}"
                 ToolTip="{tombLib:Localize ClearTooltip}">
-                <Image Width="16" Height="16" Source="{tomb:Icon Actions/delete}" />
+                <Image Width="16" Height="16" Source="{tomb:Icon General/close}" />
             </Button>
             <Button
                 Command="{Binding ExportCommand}"

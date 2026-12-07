@@ -63,7 +63,7 @@
                     Command="{Binding Commands[CloseReferenceLevelMenu_Click]}"
                     Header="{tombLib:Localize ~WadTool.Main.CloseReferenceTombEditorProject}">
                     <MenuItem.Icon>
-                        <Image Source="{tomb:Icon Actions/delete}" />
+                        <Image Source="{tomb:Icon General/close}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
@@ -266,7 +266,7 @@
                     Command="{Binding Commands[CloseReferenceLevelMenu_Click]}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.CloseReferenceProject}">
-                    <Image Source="{tomb:Icon Actions/delete}" />
+                    <Image Source="{tomb:Icon General/close}" />
                 </Button>
             </StackPanel>
         </Border>

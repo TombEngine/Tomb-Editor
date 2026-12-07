@@ -141,7 +141,7 @@
 							<Image
 								Width="12"
 								Height="12"
-								Source="{Binding Source=Misc/Close_16xLG, Converter={StaticResource IconImage}}" />
+								Source="{Binding Source=General/close, Converter={StaticResource IconImage}}" />
 						</Button>
 					</StackPanel>
 					<StackPanel

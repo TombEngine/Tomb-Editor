@@ -64,11 +64,12 @@
 							<ColumnDefinition Width="*" />
 						</Grid.ColumnDefinitions>
 						<Path
-							Width="10"
-							Height="8"
+							Width="8"
+							Height="7"
+							Margin="1,0,0,0"
 							HorizontalAlignment="Left"
 							VerticalAlignment="Center"
-							Data="M1,4 L4,7 L9,1"
+							Data="{DynamicResource CheckMark}"
 							Stroke="{DynamicResource Brush_Text}"
 							StrokeThickness="1.5"
 							Visibility="{Binding IsChosen, Converter={StaticResource VisibleIfTrue}}" />

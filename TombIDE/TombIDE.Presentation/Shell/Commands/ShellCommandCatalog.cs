@@ -35,7 +35,7 @@ public sealed class ShellCommandCatalog
 		Add(ShellCommandIds.OpenProjectFile, "OpenProjectFile", ShellCommandCategories.Project, "General/folder", shell.OpenProjectFileCommand);
 		Add(ShellCommandIds.ImportProject, "ImportProject", ShellCommandCategories.Project, "General/Import", shell.ImportProjectCommand);
 		Add(ShellCommandIds.RenameProject, "RenameProject", ShellCommandCategories.Project, "General/edit", shell.RenameProjectCommand);
-		Add(ShellCommandIds.CloseProject, "CloseProject", ShellCommandCategories.Project, "Misc/Close_16xLG", shell.CloseActiveSessionCommand);
+		Add(ShellCommandIds.CloseProject, "CloseProject", ShellCommandCategories.Project, "General/close", shell.CloseActiveSessionCommand);
 		Add(ShellCommandIds.Exit, "Exit", ShellCommandCategories.Project, "Misc/exit", shell.ExitCommand);
 		Add(ShellCommandIds.NavigateBack, "NavigateBack", ShellCommandCategories.Navigation, "Actions/back", shell.NavigateBackCommand);
 		Add(ShellCommandIds.NavigateForward, "NavigateForward", ShellCommandCategories.Navigation, "Actions/back", shell.NavigateForwardCommand);
