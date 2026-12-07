@@ -12,7 +12,6 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.CodeKit.Editor.Wpf.Zoom;
-using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
