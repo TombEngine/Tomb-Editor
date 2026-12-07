@@ -89,8 +89,8 @@ public sealed class LevelListViewModel : ObservableObject
 
 		Tiles =
 		[
-			new ShellTileViewModel(_text["TombIDE.Shell.LevelManager.Tile.New.Title"], _text["TombIDE.Shell.LevelManager.Tile.New.Text"], "add-48", CreateCommand, "TileCreateLevel", IsOnLowPane: true),
-			new ShellTileViewModel(_text["TombIDE.Shell.LevelManager.Tile.Import.Title"], _text["TombIDE.Shell.LevelManager.Tile.Import.Text"], "import-48", ImportCommand, "TileImportLevel", IsOnLowPane: true)
+			new ShellTileViewModel(_text["TombIDE.Shell.LevelManager.Tile.New.Title"], _text["TombIDE.Shell.LevelManager.Tile.New.Text"], "General/plus_math", CreateCommand, "TileCreateLevel", IsOnLowPane: true),
+			new ShellTileViewModel(_text["TombIDE.Shell.LevelManager.Tile.Import.Title"], _text["TombIDE.Shell.LevelManager.Tile.Import.Text"], "General/Import", ImportCommand, "TileImportLevel", IsOnLowPane: true)
 		];
 
 		session.Session.Changed += OnSessionChanged;

@@ -82,8 +82,8 @@ public sealed class PluginListViewModel : ObservableObject
 
 		Tiles =
 		[
-			new ShellTileViewModel(_text["TombIDE.Shell.PluginManager.Tile.Archive.Title"], _text["TombIDE.Shell.PluginManager.Tile.Archive.Text"], "import-48", InstallArchiveCommand, "TileInstallPluginArchive", IsOnLowPane: true),
-			new ShellTileViewModel(_text["TombIDE.Shell.PluginManager.Tile.Folder.Title"], _text["TombIDE.Shell.PluginManager.Tile.Folder.Text"], "open-48", InstallFolderCommand, "TileInstallPluginFolder", IsOnLowPane: true)
+			new ShellTileViewModel(_text["TombIDE.Shell.PluginManager.Tile.Archive.Title"], _text["TombIDE.Shell.PluginManager.Tile.Archive.Text"], "General/Import", InstallArchiveCommand, "TileInstallPluginArchive", IsOnLowPane: true),
+			new ShellTileViewModel(_text["TombIDE.Shell.PluginManager.Tile.Folder.Title"], _text["TombIDE.Shell.PluginManager.Tile.Folder.Text"], "General/folder", InstallFolderCommand, "TileInstallPluginFolder", IsOnLowPane: true)
 		];
 
 		session.Session.Changed += OnSessionChanged;

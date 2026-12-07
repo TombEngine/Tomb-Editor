@@ -16,7 +16,6 @@
 	<converters:SeverityToInfoBarConverter x:Key="SeverityToInfoBar" />
 	<imaging:ShellImageConverter x:Key="BadgeImage" Kind="Badge" />
 	<imaging:ShellImageConverter x:Key="ModeImage" Kind="Mode" />
-	<imaging:ShellImageConverter x:Key="TileImage" Kind="Tile" />
 	<imaging:ExecutableIconConverter x:Key="ExeIcon" />
 
 	<!--  A toolbar button with an icon and a text (Launch Game): the 24 px bar height of DarkUI, 6 px at each side.  -->
@@ -411,12 +410,11 @@
 					<ColumnDefinition Width="Auto" />
 					<ColumnDefinition Width="*" />
 				</Grid.ColumnDefinitions>
-				<Image
+				<controls:ShellIconImage
 					Width="32"
 					Height="32"
 					VerticalAlignment="Center"
-					RenderOptions.BitmapScalingMode="HighQuality"
-					Source="{Binding IconKey, Converter={StaticResource TileImage}}" />
+					IconKey="{Binding IconKey}" />
 				<StackPanel
 					Grid.Column="1"
 					Margin="12,0,0,0"

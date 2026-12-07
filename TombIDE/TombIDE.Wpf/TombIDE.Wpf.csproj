@@ -63,10 +63,6 @@
     <Resource Include="..\TombIDE\Resources\ide-vscode-30.png" Link="Resources\Modes\ide-vscode-30.png" />
     <Resource Include="..\TombIDE\Resources\ide-plugin-30.png" Link="Resources\Modes\ide-plugin-30.png" />
     <Resource Include="..\TombIDE\Resources\ide_projectmanager.png" Link="Resources\Modes\ide-projectmanager.png" />
-    <!-- The tiles of the start page and of the empty lists (design: add-48, open-48, import-48). -->
-    <Resource Include="..\TombIDE\Resources\add-48.png" Link="Resources\Tiles\add-48.png" />
-    <Resource Include="..\TombIDE\Resources\open-48.png" Link="Resources\Tiles\open-48.png" />
-    <Resource Include="..\TombIDE\Resources\import-48.png" Link="Resources\Tiles\import-48.png" />
   </ItemGroup>
 
 </Project>

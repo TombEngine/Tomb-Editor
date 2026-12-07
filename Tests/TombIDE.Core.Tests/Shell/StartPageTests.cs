@@ -198,7 +198,7 @@ public class StartPageTests
 		CollectionAssert.AreEqual(
 			new[] { "TombIDE.Shell.StartPage.Tile.New.Title", "TombIDE.Shell.StartPage.Tile.Open.Title", "TombIDE.Shell.StartPage.Tile.Import.Title" },
 			Page.Tiles.Select(static tile => tile.Title).ToArray());
-		CollectionAssert.AreEqual(new[] { "add-48", "open-48", "import-48" }, Page.Tiles.Select(static tile => tile.IconKey).ToArray());
+		CollectionAssert.AreEqual(new[] { "General/plus_math", "General/folder", "General/Import" }, Page.Tiles.Select(static tile => tile.IconKey).ToArray());
 
 		Page.Tiles[0].Command.Execute(null);
 

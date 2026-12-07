@@ -34,7 +34,7 @@ public sealed class ShellImageConverter : IValueConverter
 	/// <param name="key">The key.</param>
 	/// <returns>The frozen image, or <see langword="null"/> when the key names none.</returns>
 	public static ImageSource? Load(ShellImageKind kind, string key)
-		=> s_cache.GetOrAdd(kind + ":" + key, _ => Create(kind, key));
+		=> s_cache.GetOrAdd(CacheKey(kind, key), _ => Create(kind, key));
 
 	/// <inheritdoc/>
 	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -43,6 +43,10 @@ public sealed class ShellImageConverter : IValueConverter
 	/// <inheritdoc/>
 	public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
 		=> throw new NotSupportedException();
+
+	// An icon of TombLib.Icons has its colors inverted on a light palette, so a picture of the other palette is not reused.
+	private static string CacheKey(ShellImageKind kind, string key)
+		=> kind + ":" + key + (IconSources.InvertColors ? ":inverted" : string.Empty);
 
 	private static ImageSource? Create(ShellImageKind kind, string key)
 	{
@@ -56,9 +60,6 @@ public sealed class ShellImageConverter : IValueConverter
 				case ShellImageKind.Mode:
 					// A mode picture is a PNG of the application, or an icon of TombLib.Icons (the key names its category: the Game page has one).
 					return key.Contains('/', StringComparison.Ordinal) ? IconSources.Load(IconId.Parse(key)) : LoadPng("Resources/Modes/" + key + ".png");
-
-				case ShellImageKind.Tile:
-					return LoadPng("Resources/Tiles/" + key + ".png");
 
 				default:
 					return key == LogoKey ? LoadPng("TIDE.ico") : IconSources.Load(IconId.Parse(key));

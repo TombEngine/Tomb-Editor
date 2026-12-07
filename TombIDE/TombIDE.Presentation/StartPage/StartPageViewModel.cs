@@ -185,9 +185,9 @@ public sealed class StartPageViewModel : ObservableObject
 		_shell = shell;
 		_tiles =
 		[
-			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.New.Title"], _text["TombIDE.Shell.StartPage.Tile.New.Text"], "add-48", shell.NewProjectCommand, "TileNewProject"),
-			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.Open.Title"], _text["TombIDE.Shell.StartPage.Tile.Open.Text"], "open-48", shell.OpenProjectFileCommand, "TileOpenProject"),
-			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.Import.Title"], _text["TombIDE.Shell.StartPage.Tile.Import.Text"], "import-48", shell.ImportProjectCommand, "TileImportProject")
+			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.New.Title"], _text["TombIDE.Shell.StartPage.Tile.New.Text"], "General/plus_math", shell.NewProjectCommand, "TileNewProject"),
+			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.Open.Title"], _text["TombIDE.Shell.StartPage.Tile.Open.Text"], "General/folder", shell.OpenProjectFileCommand, "TileOpenProject"),
+			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.Import.Title"], _text["TombIDE.Shell.StartPage.Tile.Import.Text"], "General/Import", shell.ImportProjectCommand, "TileImportProject")
 		];
 
 		((INotifyCollectionChanged)shell.Sessions).CollectionChanged += (_, _) => _ = RefreshAsync();
