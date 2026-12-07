@@ -9,7 +9,6 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.Overview;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
-using Nickelony.Toolkit.Theming.Wpf;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -25,13 +24,13 @@ namespace TombLib.Scripting.Wpf.Features;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The colours are the keys of the editor theme: the ruler resolves its own (<c>OverviewRuler*</c>), and the three tracks of this feature take the colour of the
-/// change marker, the bookmark flag and the selection, so a switch of the theme repaints them (the tracks are added again with the new brushes). Nothing here writes a colour.
+/// The colours are the keys of the editor theme: the ruler resolves its own (<c>OverviewRuler*</c>), and the three tracks of this feature name the key of the change marker,
+/// the bookmark flag and the selection, which the ruler resolves through itself and repaints on a switch of the theme. Nothing here writes a colour.
 /// </para>
 /// <para>
-/// The ruler maps every track again whenever one of them changes, so the changes that come in bursts are coalesced: the three brushes of one switch of the theme rebuild the
-/// tracks once, and the selection, which changes with every mouse move of a drag, tells the ruler once while the dispatcher is idle and only when the lines of the selection
-/// differ from those the ruler holds. The lines of the selection are a range that is read as the ruler maps it, not a list of every line.
+/// The ruler maps every track again whenever one of them changes, so the selection, which changes with every mouse move of a drag, tells the ruler once while the dispatcher
+/// is idle and only when the lines of the selection differ from those the ruler holds. The lines of the selection are a range that is read as the ruler maps it, not a list
+/// of every line.
 /// </para>
 /// <para>
 /// The diagnostics come from the controller of the session, which a rebuilt session replaces, so the view calls <see cref="FollowDiagnostics"/> after each build. The
@@ -44,54 +43,32 @@ internal sealed class OverviewFeature : IDisposable
 	private static readonly Brush s_fallback = Brushes.Transparent;
 
 	private readonly SelectionLineSource _selection;
-	private readonly ILineStatusSource _changes;
-	private readonly ILineStatusSource _bookmarks;
-	private readonly ThemeResourceSource<Brush> _changeBrush;
-	private readonly ThemeResourceSource<Brush> _bookmarkBrush;
-	private readonly ThemeResourceSource<Brush> _selectionBrush;
-
-	private readonly DeferredAction _rebuildTracks;
-
 	private DiagnosticsController? _diagnostics;
 	private bool _isDisposed;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OverviewFeature"/> class.
 	/// </summary>
-	/// <param name="owner">The element whose resources give the colours of the tracks.</param>
 	/// <param name="editor">The editor the ruler shows and scrolls.</param>
 	/// <param name="findMatches">The controller whose matches the ruler marks.</param>
 	/// <param name="changes">The source of the changed lines.</param>
 	/// <param name="bookmarks">The source of the bookmarked lines.</param>
-	public OverviewFeature(FrameworkElement owner, TextEditor editor, FindController findMatches, ILineStatusSource changes, ILineStatusSource bookmarks)
+	public OverviewFeature(TextEditor editor, FindController findMatches, ILineStatusSource changes, ILineStatusSource bookmarks)
 	{
-		_changes = changes;
-		_bookmarks = bookmarks;
 		_selection = new SelectionLineSource(editor);
-		_rebuildTracks = new DeferredAction(editor.Dispatcher, RebuildTracks);
 
 		Ruler = new OverviewRuler(editor) { FindController = findMatches };
 
-		_changeBrush = new ThemeResourceSource<Brush>(owner, EditorResourceKeys.ChangeMarkerMarginMarkerBrush, s_fallback);
-		_bookmarkBrush = new ThemeResourceSource<Brush>(owner, EditorResourceKeys.BookmarkMarginIconBrush, s_fallback);
-		_selectionBrush = new ThemeResourceSource<Brush>(owner, EditorResourceKeys.EditorSurfaceSelectionBrush, s_fallback);
-
-		_changeBrush.Changed += HandleBrushChanged;
-		_bookmarkBrush.Changed += HandleBrushChanged;
-		_selectionBrush.Changed += HandleBrushChanged;
-
-		AddTracks();
+		// The left lane first: the changes, then the bookmarks, then the selection. The ruler resolves each key through itself, so a switch of the theme repaints the track.
+		Ruler.AddTrack(changes, EditorResourceKeys.ChangeMarkerMarginMarkerBrush, s_fallback);
+		Ruler.AddTrack(bookmarks, EditorResourceKeys.BookmarkMarginIconBrush, s_fallback);
+		Ruler.AddTrack(_selection, EditorResourceKeys.EditorSurfaceSelectionBrush, s_fallback);
 	}
 
 	/// <summary>
 	/// Gets the ruler, which the view places in a column beside the editor.
 	/// </summary>
 	public OverviewRuler Ruler { get; }
-
-	/// <summary>
-	/// Gets how many times the tracks were added again after a change of the theme, for the tests.
-	/// </summary>
-	internal int TrackRebuilds { get; private set; }
 
 	/// <summary>
 	/// Gets the track of the selection, for the tests.
@@ -144,12 +121,6 @@ internal sealed class OverviewFeature : IDisposable
 
 		_isDisposed = true;
 
-		_changeBrush.Changed -= HandleBrushChanged;
-		_bookmarkBrush.Changed -= HandleBrushChanged;
-		_selectionBrush.Changed -= HandleBrushChanged;
-
-		_rebuildTracks.Cancel();
-
 		FollowDiagnostics(null);
 
 		Ruler.ColorSource = null;
@@ -157,31 +128,6 @@ internal sealed class OverviewFeature : IDisposable
 		Ruler.ClearTracks();
 
 		_selection.Dispose();
-	}
-
-	private void AddTracks()
-	{
-		// The left lane first: the changes, then the bookmarks, then the selection.
-		Ruler.AddTrack(_changes, _changeBrush.Value);
-		Ruler.AddTrack(_bookmarks, _bookmarkBrush.Value);
-		Ruler.AddTrack(_selection, _selectionBrush.Value);
-	}
-
-	// The ruler takes the brush of a track when the track is added, so a new theme adds the tracks again. The three brushes of a theme change one after the other, and every
-	// rebuild maps all the tracks again, so the rebuild waits until they all arrived.
-	private void HandleBrushChanged(object? sender, EventArgs e)
-		=> _rebuildTracks.Request();
-
-	private void RebuildTracks()
-	{
-		if (_isDisposed)
-			return;
-
-		TrackRebuilds++;
-
-		Ruler.ClearTracks();
-
-		AddTracks();
 	}
 
 	private void HandleDiagnosticsChanged(object? sender, EventArgs e)

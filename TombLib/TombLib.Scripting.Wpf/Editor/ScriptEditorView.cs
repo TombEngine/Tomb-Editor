@@ -178,7 +178,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
 
 		// The code scroll map: a strip in a column beside the editor. The minimap takes the colours of the tokens of the grammar.
-		_overview = new OverviewFeature(this, Editor, FindBar.Controller, _changeMarkers.Source, _bookmarks.Source);
+		_overview = new OverviewFeature(Editor, FindBar.Controller, _changeMarkers.Source, _bookmarks.Source);
 		_overview.Apply(_settings.OverviewRuler, _settings.Minimap);
 		_overview.FollowColors(_highlighting.Session);
 
