@@ -56,7 +56,7 @@ public class CoreCommandsTests
 
 		// A project of the default harness is a TR4 project, and its IrisScript has no selection ranges, type definitions, implementations, references or rename: those commands are hidden.
 		CollectionAssert.AreEqual(
-			new[] { "Select All", "Duplicate Line Up", "Duplicate Line Down", "Move Line Up", "Move Line Down", "Insert Line Above", "Insert Line Below", "Delete Line", "Join Lines", "Change Case", "Transform Lines" },
+			new[] { "Select All", "Duplicate Line Up", "Duplicate Line Down", "Move Line Up", "Move Line Down", "Insert Line Above", "Insert Line Below", "Delete Line", "Join Lines", "Transform Lines", "Change Case" },
 			Headers(MenuNamed(studio, "Selection")));
 
 		string[] view = Headers(MenuNamed(studio, "View"));
@@ -65,7 +65,7 @@ public class CoreCommandsTests
 		CollectionAssert.AreEqual(new[] { "Toolbar", "Status Bar", "Minimap", "Scroll Map", "Render Whitespace", "Indentation Guides", "Zoom In", "Zoom Out", "Reset Zoom" }, Headers(MenuHeader.Shown(MenuNamed(studio, "View")).Single(static item => MenuHeader.Of(item.Header) == "Appearance")));
 
 		CollectionAssert.AreEqual(
-			new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location", "Go to File...", "Go to Symbol in Editor...", "Go to Symbol in Workspace...", "Go to Line...", "Go to Definition", "Go to Bracket", "Open Link", "Go to Next Search Result", "Go to Previous Search Result", "Look Up in Script Catalog", "Bookmarks" },
+			new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location", "Go to File...", "Go to Symbol in Editor...", "Go to Symbol in Workspace...", "Go to Line...", "Go to Definition", "Go to Bracket", "Open Link", "Go to Next Search Result", "Go to Previous Search Result", "Bookmarks", "Look Up in Script Catalog" },
 			Headers(MenuNamed(studio, "Go")));
 		CollectionAssert.AreEqual(new[] { "Toggle Bookmark", "Next Bookmark", "Previous Bookmark", "Clear Bookmarks" }, Headers(MenuHeader.Shown(MenuNamed(studio, "Go")).Single(static item => MenuHeader.Of(item.Header) == "Bookmarks")));
 

@@ -16,10 +16,11 @@ public class CommandMenuLayoutTests
         new("file.new", "File", 1),
         new("file.save", "File", 2),
         new("file.saveAll", "File", 2),
+        new("file.prefs", "File/Preferences", 3),
+        new("file.close", "File", 4),
         new("edit.undo", "Edit", 1),
         new("edit.cut", "Edit", 2),
         new("edit.find", "Edit", 3),
-        new("file.prefs", "File/Preferences", 1),
         new("view.layout.user.*", "View/Layout", 1)
     ];
 
@@ -27,7 +28,7 @@ public class CommandMenuLayoutTests
         => CommandDescriptor.CreateWithoutResult(id, CommandKind.Action, (_, _) => Task.CompletedTask);
 
     [TestMethod]
-    public void Place_GivesACommandItsMenu_AndBeginsAGroupWhereTheGroupChanges()
+    public void Place_GivesACommandItsMenuItsPlaceAndItsGroup_AndABeginningThatClimbsToTheSubmenu()
     {
         var layout = new CommandMenuLayout(s_rows);
 
@@ -35,8 +36,10 @@ public class CommandMenuLayoutTests
         Assert.IsFalse(layout.Place(Command("file.new")).MenuPlacement!.BeginsGroup, "The first row of a menu begins no group.");
         Assert.IsTrue(layout.Place(Command("file.save")).MenuPlacement!.BeginsGroup, "The group changes from 1 to 2.");
         Assert.IsFalse(layout.Place(Command("file.saveAll")).MenuPlacement!.BeginsGroup, "The same group continues.");
-        Assert.IsTrue(layout.Place(Command("edit.cut")).MenuPlacement!.BeginsGroup);
-        Assert.IsFalse(layout.Place(Command("file.prefs")).MenuPlacement!.BeginsGroup, "A submenu is a path of its own, and its first row begins no group.");
+        Assert.IsTrue(layout.Place(Command("file.prefs")).MenuPlacement!.BeginsGroup, "The first row of a submenu begins the group that the submenu stands in.");
+        Assert.IsTrue(layout.Place(Command("file.close")).MenuPlacement!.BeginsGroup, "The group changes after the submenu.");
+        Assert.IsFalse(layout.Place(Command("edit.undo")).MenuPlacement!.BeginsGroup, "Each top-level menu counts its own groups.");
+        Assert.AreEqual(4, layout.Place(Command("file.close")).MenuPlacement!.Order, "The order of a command is the place of its row.");
         Assert.AreEqual("View/Layout", layout.Place(Command("view.layout.user.7")).MenuPlacement?.Container, "A family row takes the commands that start with its prefix.");
         Assert.IsNull(layout.Place(Command("tools.other")).MenuPlacement, "A command that no row names has no menu.");
     }
@@ -64,24 +67,13 @@ public class CommandMenuLayoutTests
         => Assert.ThrowsException<ArgumentException>(() => _ = new CommandMenuLayout([new MenuEntry("file.new", "File"), new MenuEntry("file.new", "Edit")]));
 
     [TestMethod]
-    public void Order_ListsTheCommandsOfTheTableInTheOrderOfTheRows_AndLeavesTheOthersWhereTheyAre()
-    {
-        var layout = new CommandMenuLayout(s_rows);
-        CommandDescriptor[] registered = [Command("edit.find"), Command("other.a"), Command("file.save"), Command("view.layout.user.2"), Command("other.b"), Command("file.new"), Command("view.layout.user.1")];
-
-        string[] ordered = [.. layout.Order(registered).Select(static command => command.Id)];
-
-        CollectionAssert.AreEqual(new[] { "file.new", "other.a", "file.save", "edit.find", "other.b", "view.layout.user.2", "view.layout.user.1" }, ordered);
-    }
-
-    [TestMethod]
     public void AHostWithATable_ShowsTheMenusInTheOrderOfTheTable_WhateverTheOrderOfRegistration()
     {
         using var host = new CommandHost(new CommandHostOptions { MenuLayout = new CommandMenuLayout(s_rows) });
 
-        // The Edit command registers first, and a File command and the layouts come later and in another order.
+        // The Edit command registers first, and the File commands and the layouts come later and in another order.
         _ = host.Register("one", [Command("edit.cut"), Command("file.saveAll"), Command("edit.undo")]);
-        _ = host.Register("two", [Command("file.save"), Command("file.new"), Command("file.prefs"), Command("edit.find"), Command("view.layout.user.1")]);
+        _ = host.Register("two", [Command("file.close"), Command("file.save"), Command("file.new"), Command("file.prefs"), Command("edit.find"), Command("view.layout.user.1")]);
 
         using var surface = new CommandSurface(host.Runner, new CommandSurfaceHooks(), reportFault: null);
 
@@ -89,13 +81,12 @@ public class CommandMenuLayoutTests
 
         string[] file = [.. surface.Menus[0].Entries.Select(static entry => entry switch { SurfaceCommand command => command.CommandId, SurfaceSeparator => "-", SurfaceMenu menu => menu.HeaderText + ">", _ => "?" })];
 
-        CollectionAssert.AreEqual(new[] { "file.new", "-", "file.save", "file.saveAll", "Preferences>" }, file);
+        CollectionAssert.AreEqual(new[] { "file.new", "-", "file.save", "file.saveAll", "-", "Preferences>", "-", "file.close" }, file, "A divider stands before the submenu.");
 
         string[] edit = [.. surface.Menus[1].Entries.Select(static entry => entry is SurfaceCommand command ? command.CommandId : "-")];
 
         CollectionAssert.AreEqual(new[] { "edit.undo", "-", "edit.cut", "-", "edit.find" }, edit);
-        Assert.AreEqual(8, host.Catalog.Descriptors.Count, "The catalog itself keeps the order of registration.");
-        Assert.AreEqual("edit.cut", host.Catalog.Descriptors[0].Id);
+        Assert.AreEqual("edit.cut", host.Catalog.Descriptors[0].Id, "The catalog itself keeps the order of registration.");
     }
 
     [TestMethod]
