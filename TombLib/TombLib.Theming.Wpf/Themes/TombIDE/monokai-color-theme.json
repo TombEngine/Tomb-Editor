@@ -2,6 +2,7 @@
 	"$schema": "vscode://schemas/color-theme",
 	"name": "Monokai",
 	"type": "dark",
+	"darkui": { "base": "darkui.dark" },
 	"colors": {
 		"editor.background": "#2C2C2A",
 		"editor.foreground": "#DCDCDC",

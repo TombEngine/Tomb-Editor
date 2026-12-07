@@ -70,13 +70,30 @@ VS Code ignores a top-level `darkui` object, so you can use it for what VS Code 
 `textRendering` is not a colour. It chooses how text is drawn in the windows of the tool: `auto` (the default), `grayscale`, `cleartype`, or `aliased` (plain
 pixelated text, as Windows XP drew it). Only the file itself is read for `darkui`, not an included file.
 
+`base` is not a color either. It names a DarkUI theme (`darkui.dark`, `darkui.light`, `darkui.black`, `darkui.classic` or `darkui.dark-original`) whose
+colors fill everything your file leaves out, instead of VS Code's defaults. A theme that only sets the code colors and the editor background then gets the
+panels, the status bar and the controls of that DarkUI theme:
+
+```json
+{
+  "name": "My Code Colors",
+  "type": "dark",
+  "darkui": { "base": "darkui.dark" },
+  "colors": { "editor.background": "#2c2c2a", "editor.foreground": "#dcdcdc" },
+  "tokenColors": [ { "scope": "comment", "settings": { "foreground": "#75715e" } } ]
+}
+```
+
+Every key and every `darkui` color of your file still wins over the base. The TombIDE themes of the list (VS15, Monokai, Obsidian, NG Center, SharpLua
+Classic, Tomorrow and Tomorrow Night) are made this way. A `base` that is not one of the five ids is an issue, and the file then takes VS Code's defaults.
+
 ## Issues
 
 When a file cannot be used completely, the picker shows a box under the list: "Some themes could not be used." with one line for each problem, as
 `file name (line:column): what is wrong`. A problem never stops the tool or the other themes.
 
 - A file that is not valid JSON, or a `.vsix` that cannot be opened, is **not listed**: fix the file and the list updates by itself.
-- A wrong `type`, a name in `darkui` that is not a DarkUI token, a value that is not a colour, or a bad `textRendering` is an issue of a theme that **is
+- A wrong `type`, a name in `darkui` that is not a DarkUI token, a value that is not a colour, a bad `textRendering` or an unknown `base` is an issue of a theme that **is
   listed**: the theme works, and the setting that is wrong is ignored (a bad `textRendering` draws as `auto`).
 - Two files with the same id: the first one wins and the other is reported.
 - The line `<id> (missing)` means that the theme you chose is not in the folder (you deleted or renamed the file, or the folder is on a drive that is

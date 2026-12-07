@@ -2,6 +2,7 @@
 	"$schema": "vscode://schemas/color-theme",
 	"name": "Obsidian",
 	"type": "dark",
+	"darkui": { "base": "darkui.dark" },
 	"colors": {
 		"editor.background": "#283032",
 		"editor.foreground": "#DCDCDC",

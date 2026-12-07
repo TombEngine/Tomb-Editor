@@ -2,6 +2,7 @@
 	"$schema": "vscode://schemas/color-theme",
 	"name": "Tomorrow Night",
 	"type": "dark",
+	"darkui": { "base": "darkui.dark" },
 	"colors": {
 		"editor.background": "#1D1F21",
 		"editor.foreground": "#C5C8C6",

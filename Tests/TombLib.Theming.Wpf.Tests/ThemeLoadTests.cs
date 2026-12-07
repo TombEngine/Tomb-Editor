@@ -153,6 +153,84 @@ public class ThemeLoadTests
     }
 
     [TestMethod]
+    [DataRow("darkui.dark", "dark", Theme.Dark)]
+    [DataRow("darkui.light", "light", Theme.Light)]
+    public void ACodeTheme_WithADarkUiBase_TakesTheChromeOfTheBuiltInTheme_ExceptWhatItsOwnKeysDefine(string baseId, string type, Theme palette)
+    {
+        // The shape of the TombIDE code themes: editor keys only.
+        string text = $$"""
+            {
+              "name": "Code", "type": "{{type}}",
+              "darkui": { "base": "{{baseId}}" },
+              "colors": { "editor.background": "#2C2C2A", "editor.foreground": "#DCDCDC", "descriptionForeground": "#75715E", "editorHoverWidget.foreground": "#F8F8F2" }
+            }
+            """;
+
+        ThemeDefinition definition = ResolveUserFile(text);
+        ThemeDefinition builtIn = ThemeDefinition.FromBuiltIn(palette);
+        HashSet<string> fileKeys = [.. DarkUiSectionReader.ReadWorkbenchColors(text).Keys];
+        var different = builtIn.Colors.Where(pair => definition.Colors[pair.Key] != pair.Value).Select(static pair => pair.Key).ToList();
+
+        Assert.AreEqual(0, definition.Issues.Count, string.Join(Environment.NewLine, definition.Issues));
+        Assert.AreEqual(0, definition.BaseThemeTokens.Count);
+        Assert.AreEqual(builtIn.Colors[Surface], definition.Colors[Surface], "the panels are the built-in theme's, not the editor background");
+
+        // A token that differs from the built-in theme takes a key of the file, or is derived (a rule or a VS Code default) from one; nothing else moves.
+        foreach (string name in different)
+        {
+            TokenSource source = definition.Sources[name];
+
+            Assert.IsTrue(source is TokenSource.ThemeKey or TokenSource.Rule or TokenSource.VsCodeDefault, $"{name} differs and comes from {source}");
+
+            if (source == TokenSource.ThemeKey)
+                Assert.IsTrue(TokenTable.Instance.Tokens.Single(token => token.Name == name).VsCodeKeys.Any(fileKeys.Contains), name + " takes a key of the file");
+        }
+
+        Assert.IsTrue(different.Count < builtIn.Colors.Count / 10, $"most of the chrome is the built-in theme's; {different.Count} tokens differ: {string.Join(", ", different)}");
+    }
+
+    [TestMethod]
+    public void ACodeTheme_WithoutABase_TakesVsCodeDefaults_AndAnUnknownBaseIsAnIssue()
+    {
+        const string colors = """ "colors": { "editor.background": "#2C2C2A" } """;
+        ThemeDefinition plain = ResolveUserFile($$"""{ "name": "Plain", "type": "dark", {{colors}} }""");
+        ThemeDefinition unknown = ResolveUserFile($$"""{ "name": "Unknown", "type": "dark", "darkui": { "base": "darkui.sepia" }, {{colors}} }""");
+        ThemeDefinition dark = ThemeDefinition.FromBuiltIn(Theme.Dark);
+
+        Assert.AreNotEqual(dark.Colors["Color_StatusBar_Background"], plain.Colors["Color_StatusBar_Background"], "VS Code's status bar, not Dark's");
+        Assert.AreEqual(ThemeIssueKind.UnknownBase, unknown.Issues.Single().Kind);
+        CollectionAssert.AreEquivalent(plain.Colors.ToList(), unknown.Colors.ToList(), "an unknown base falls back to VS Code's defaults");
+    }
+
+    [TestMethod]
+    public void ABase_InAnIncludedFile_IsNotRead()
+    {
+        // Only the darkui section of the file itself is read, as for its overrides.
+        using var folder = new TempFolder();
+
+        folder.Write("child.json", """{ "name": "Child", "type": "dark", "include": "./parent.txt.json", "colors": { "editor.background": "#2C2C2A" } }""");
+        folder.Write("parent.txt.json", """{ "darkui": { "base": "darkui.dark" } }""");
+
+        var user = new ThemeFileLoader().ReadUser(folder.Path, folder.ExtractionPath);
+        ThemeCatalogEntry child = user.Entries.Single(static entry => entry.Label == "Child");
+        ThemeDefinition definition = ThemeLoad.Resolve(child.Label, child.Loaded.Required());
+
+        Assert.AreNotEqual(ThemeDefinition.FromBuiltIn(Theme.Dark).Colors["Color_StatusBar_Background"], definition.Colors["Color_StatusBar_Background"]);
+    }
+
+    [TestMethod]
+    public void EveryTombIdeBundledTheme_NamesTheDarkUiBaseOfItsKind()
+    {
+        var bundled = new ThemeFileLoader().ReadBundled(AppThemeOptions.DefaultBundledFolder);
+        var tombIde = bundled.Entries.Where(static entry => entry.Id.StartsWith("tombide.", StringComparison.Ordinal)).ToList();
+
+        Assert.AreEqual(7, tombIde.Count);
+
+        foreach (ThemeCatalogEntry entry in tombIde)
+            Assert.AreEqual(entry.IsDark ? BuiltInThemes.Dark : BuiltInThemes.Light, entry.Loaded.Required().Section.Base, entry.Id);
+    }
+
+    [TestMethod]
     public void TheBundledDarkModern_ResolvesTheColorsOfItsIncludeChain()
     {
         // Dark Modern includes Dark+ and Dark VS; the chrome keys that only the bases define must reach the definition, not the defaults.

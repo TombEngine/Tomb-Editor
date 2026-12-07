@@ -2,6 +2,7 @@
 	"$schema": "vscode://schemas/color-theme",
 	"name": "VS15",
 	"type": "dark",
+	"darkui": { "base": "darkui.dark" },
 	"colors": {
 		"editor.background": "#202020",
 		"editor.foreground": "#DCDCDC",

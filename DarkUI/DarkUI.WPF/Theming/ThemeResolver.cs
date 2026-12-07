@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,6 +23,8 @@ namespace DarkUI.WPF.Theming;
 /// </summary>
 public static class ThemeResolver
 {
+    private static readonly ConcurrentDictionary<string, BaseColors> s_baseColors = new(StringComparer.Ordinal);
+
     /// <summary>Gets the built-in theme that supplies the base values for a theme kind: Dark, Light, Black for high contrast dark, Light for high contrast light.</summary>
     public static Theme GetBaseTheme(VsCodeThemeKind kind)
         => kind switch
@@ -44,12 +47,24 @@ public static class ThemeResolver
     /// <param name="name">The name of the theme.</param>
     /// <param name="kind">The theme type.</param>
     /// <param name="workbenchColors">The <c>colors</c> of the theme, with includes resolved.</param>
-    /// <param name="section">The section; its issues are added to the issues of the result.</param>
+    /// <param name="section">
+    /// The section; its issues are added to the issues of the result. When it names a <see cref="DarkUiSection.Base"/>, the <c>colors</c> and the <c>darkui</c> overrides of that
+    /// built-in theme lie under the theme's own, so what the file leaves out takes the built-in theme's colours instead of VS Code's defaults; an override of the base
+    /// gives way to a key of the file that its token maps to.
+    /// </param>
     public static ThemeDefinition Resolve(string name, VsCodeThemeKind kind, IReadOnlyDictionary<string, Color> workbenchColors, DarkUiSection section)
     {
+        ArgumentNullException.ThrowIfNull(workbenchColors);
         ArgumentNullException.ThrowIfNull(section);
 
-        return Resolve(name, kind, workbenchColors, section.Overrides, section.Issues, TokenTable.Instance, section.TextRendering);
+        TokenTable table = TokenTable.Instance;
+        IReadOnlyDictionary<string, Color> colors = workbenchColors;
+        IReadOnlyDictionary<string, Color> overrides = section.Overrides;
+
+        if (section.Base is { } baseTheme)
+            (colors, overrides) = LayOnBase(GetBaseColors(baseTheme), workbenchColors, section.Overrides, table);
+
+        return Resolve(name, kind, colors, overrides, section.Issues, table, section.TextRendering);
     }
 
     /// <summary>Resolves a theme.</summary>
@@ -77,6 +92,42 @@ public static class ThemeResolver
 
         return new Run(name, kind, workbenchColors, overrides, issues, table, textRendering).Resolve();
     }
+
+    // The colours of a built-in theme file, read once: a base is the same for every theme that names it.
+    private static BaseColors GetBaseColors(BuiltInTheme baseTheme)
+        => s_baseColors.GetOrAdd(baseTheme.Id, static (_, theme) =>
+        {
+            string text = theme.ReadText();
+
+            return new BaseColors(DarkUiSectionReader.ReadWorkbenchColors(text), DarkUiSectionReader.Read(text).Overrides);
+        }, baseTheme);
+
+    // The base lies under the file: the file wins every key and every override, and a base override of a token that maps to a key of the file is dropped, because
+    // step a of the resolver would otherwise write it over that key.
+    private static (IReadOnlyDictionary<string, Color> Colors, IReadOnlyDictionary<string, Color> Overrides) LayOnBase(
+        BaseColors baseColors, IReadOnlyDictionary<string, Color> workbenchColors, IReadOnlyDictionary<string, Color> overrides, TokenTable table)
+    {
+        var colors = new Dictionary<string, Color>(baseColors.WorkbenchColors, StringComparer.Ordinal);
+
+        foreach (var pair in workbenchColors)
+            colors[pair.Key] = pair.Value;
+
+        var keysOfTokens = table.Tokens.ToDictionary(static token => token.Name, static token => token.VsCodeKeys, StringComparer.Ordinal);
+        var merged = new Dictionary<string, Color>(StringComparer.Ordinal);
+
+        foreach (var pair in baseColors.Overrides)
+        {
+            if (!keysOfTokens.TryGetValue(pair.Key, out var keys) || !keys.Any(workbenchColors.ContainsKey))
+                merged[pair.Key] = pair.Value;
+        }
+
+        foreach (var pair in overrides)
+            merged[pair.Key] = pair.Value;
+
+        return (colors, merged);
+    }
+
+    private sealed record BaseColors(IReadOnlyDictionary<string, Color> WorkbenchColors, IReadOnlyDictionary<string, Color> Overrides);
 
     private sealed class Run
     {
