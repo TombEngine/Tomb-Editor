@@ -7,6 +7,7 @@ using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Scripting.Wpf.Editor;
@@ -546,10 +547,10 @@ public class OptionsTests
 
 		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 		OptionsViewModel model = await CreateModelAsync(studio);
-		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
-		KeyboardRow save = page.AllRows.Single(static row => row.CommandId == "file.save");
-		KeyboardRow saveAll = page.AllRows.Single(static row => row.CommandId == "file.saveAll");
+		ShortcutRow save = page.AllRows.Single(static row => row.CommandId == "file.save");
+		ShortcutRow saveAll = page.AllRows.Single(static row => row.CommandId == "file.saveAll");
 		KeyChord saveChord = keys.Service.GetBindings("file.save")[0];
 
 		Assert.IsFalse(string.IsNullOrEmpty(save.Shortcut));
@@ -616,7 +617,7 @@ public class OptionsTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		OptionsViewModel model = await CreateModelAsync(studio);
-		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
 		string[] untitled = [.. page.AllRows.Where(static row => row.Title == row.CommandId).Select(static row => row.CommandId)];
 
@@ -630,7 +631,7 @@ public class OptionsTests
 
 		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 		OptionsViewModel model = await CreateModelAsync(studio);
-		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
 		string Show(string commandId)
 			=> page.AllRows.Single(row => row.CommandId == commandId).Shortcut;
@@ -659,7 +660,7 @@ public class OptionsTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		OptionsViewModel model = await CreateModelAsync(studio);
-		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
 		page.SelectedRow = page.AllRows.Single(static row => row.CommandId == "file.save");
 		page.Remove();

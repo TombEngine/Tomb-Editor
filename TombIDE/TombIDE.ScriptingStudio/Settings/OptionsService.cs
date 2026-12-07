@@ -11,6 +11,7 @@ using System.Windows;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
+using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Scripting;
 using TombLib.Scripting.Wpf.Editor;
@@ -41,7 +42,7 @@ internal sealed class OptionsService(
 	StudioSettingsOptions options,
 	ProjectScope scope,
 	ILogger<OptionsService> logger,
-	ILogger<KeyboardPageViewModel> keyboardLogger)
+	ILogger<ShortcutTableViewModel> keyboardLogger)
 {
 	private const string TrngProfile = "trng";
 
@@ -74,7 +75,7 @@ internal sealed class OptionsService(
 				ConfirmReset = title => messages.ConfirmAsync(localization.Format("~TombIDE.Options.ResetPageConfirm", title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
 				PageOrder = PageOrderOf,
 				IsPageAvailable = static page => !string.Equals(page, FindWidgetSettings.PageId, StringComparison.Ordinal),
-				CustomPages = [themePage, new KeyboardOptionsPage(keys, localization, KeyboardClassicPreset.Create(keys), keyboardLogger)],
+				CustomPages = [themePage, new KeyboardOptionsPage([StudioShortcutCommands.CreateSource(keys, localization)], localization, KeyboardClassicPreset.Create(keys), keyboardLogger)],
 				GetAvailability = GetAvailability,
 				CreatePagePreview = (pageId, owner) => CreatePreview(pageId, owner)
 			},

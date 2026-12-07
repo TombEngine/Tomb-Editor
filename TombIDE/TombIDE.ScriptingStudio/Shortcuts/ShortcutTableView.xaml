@@ -1,0 +1,119 @@
+<UserControl
+	x:Class="TombIDE.ScriptingStudio.Shortcuts.ShortcutTableView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:shortcuts="clr-namespace:TombIDE.ScriptingStudio.Shortcuts"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	d:DataContext="{d:DesignInstance Type=shortcuts:ShortcutTableViewModel}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+	</UserControl.Resources>
+
+	<DockPanel>
+		<!--  The recording box and the buttons  -->
+		<Grid Margin="0,8,0,0" DockPanel.Dock="Bottom">
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="Auto" />
+			</Grid.RowDefinitions>
+
+			<DockPanel>
+				<TextBlock
+					Margin="0,0,8,0"
+					VerticalAlignment="Center"
+					DockPanel.Dock="Left"
+					Text="{tombLib:Localize ~TombIDE.Settings.Keys.PressKeys}" />
+				<TextBox
+					x:Name="Recorder"
+					IsReadOnly="True"
+					IsReadOnlyCaretVisible="False"
+					Text="{Binding RecordedText, Mode=OneWay}"
+					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.PressKeysTip}" />
+			</DockPanel>
+
+			<TextBlock
+				Grid.Row="1"
+				Margin="0,4,0,0"
+				Foreground="{DynamicResource Brush_Text_Info}"
+				Text="{Binding Note}"
+				TextWrapping="Wrap"
+				Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+
+			<WrapPanel Grid.Row="2" Margin="0,6,0,0">
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding AssignRecordedCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Assign}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding TakeOverCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.TakeOver}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding RemoveCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Remove}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding ResetCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Reset}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding ResetAllCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.ResetAll}" />
+				<Button
+					Padding="10,2"
+					Command="{Binding UseClassicPresetCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Classic}"
+					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.ClassicTip}" />
+			</WrapPanel>
+		</Grid>
+
+		<DataGrid
+			x:Name="Commands"
+			AutoGenerateColumns="False"
+			CanUserAddRows="False"
+			EnableRowVirtualization="True"
+			GridLinesVisibility="None"
+			HeadersVisibility="Column"
+			IsReadOnly="True"
+			ItemsSource="{Binding Rows}"
+			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+			SelectionMode="Single">
+			<DataGrid.Columns>
+				<DataGridTextColumn
+					Width="230"
+					Binding="{Binding Title}"
+					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Command}" />
+				<DataGridTextColumn
+					Width="150"
+					Binding="{Binding Shortcut}"
+					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Shortcut}" />
+				<DataGridTextColumn
+					Width="90"
+					Binding="{Binding Where}"
+					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Scope}" />
+				<DataGridTemplateColumn Width="30" Header="*">
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate>
+							<Ellipse
+								Width="6"
+								Height="6"
+								Fill="{DynamicResource Brush_Text_Info}"
+								Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibility}}" />
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
+			</DataGrid.Columns>
+		</DataGrid>
+	</DockPanel>
+</UserControl>

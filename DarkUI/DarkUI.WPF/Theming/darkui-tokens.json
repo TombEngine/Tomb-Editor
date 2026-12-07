@@ -873,7 +873,7 @@
         "DarkUI/DarkUI.WPF/Styles/InfoBar.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
-        "TombIDE/TombIDE.ScriptingStudio/Settings/KeyboardOptionsView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",
         "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
