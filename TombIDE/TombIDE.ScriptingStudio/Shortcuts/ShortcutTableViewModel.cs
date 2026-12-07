@@ -60,9 +60,19 @@ public sealed partial class ShortcutTableViewModel : ObservableObject
 		_classic = classic;
 		_sources = sources;
 
-		IEnumerable<(ShortcutCommand Command, IShortcutSource Source)> commands = sources.SelectMany(static source => source.Commands.Select(command => (command, source)));
+		(ShortcutCommand Command, IShortcutSource Source)[] commands = [.. sources.SelectMany(static source => source.Commands.Select(command => (command, source)))];
 
-		foreach ((ShortcutCommand command, IShortcutSource source) in commands.OrderBy(static pair => pair.Command.Category, StringComparer.CurrentCultureIgnoreCase).ThenBy(static pair => pair.Command.Title, StringComparer.CurrentCultureIgnoreCase))
+		// A group sits where its first command says, so a group that two sources share (Navigation) is one group, in the place of the host's.
+		Dictionary<string, int> groupOrder = commands
+			.GroupBy(static pair => pair.Command.Category, StringComparer.CurrentCultureIgnoreCase)
+			.ToDictionary(static group => group.Key, static group => group.Min(static pair => pair.Command.CategoryOrder), StringComparer.CurrentCultureIgnoreCase);
+
+		IEnumerable<(ShortcutCommand Command, IShortcutSource Source)> ordered = commands
+			.OrderBy(pair => groupOrder[pair.Command.Category])
+			.ThenBy(static pair => pair.Command.Category, StringComparer.CurrentCultureIgnoreCase)
+			.ThenBy(static pair => pair.Command.Title, StringComparer.CurrentCultureIgnoreCase);
+
+		foreach ((ShortcutCommand command, IShortcutSource source) in ordered)
 		{
 			var row = new ShortcutRow(command, source, WhereOf(command.Place));
 
@@ -107,7 +117,7 @@ public sealed partial class ShortcutTableViewModel : ObservableObject
 	{
 		_recorded = chord;
 		RecordedText = chord.IsInitialized ? DisplayOf(SelectedRow?.Source ?? _sources.FirstOrDefault(), [chord]) : string.Empty;
-		Note = chord.IsInitialized && SelectedRow is { } row ? DescribeProblem(row, chord) ?? string.Empty : string.Empty;
+		Note = chord.IsInitialized && SelectedRow is { } row ? DescribeProblem(row, chord) ?? DescribeShared(row, chord) ?? string.Empty : string.Empty;
 
 		OnPropertyChanged(nameof(HasRecorded));
 	}
@@ -141,6 +151,10 @@ public sealed partial class ShortcutTableViewModel : ObservableObject
 
 			return false;
 		}
+
+		// A command of the other source whose keys meet these in the Scripting Studio keeps them, as the default F4 of Launch Game and Next Result does, unless the user takes them over.
+		if (takeOver && FindShared(row, chord) is { } shared)
+			Stage(shared, [.. Effective(shared).Where(existing => !Collide(existing, chord))]);
 
 		Stage(row, [chord]);
 		Record(default);
@@ -292,8 +306,23 @@ public sealed partial class ShortcutTableViewModel : ObservableObject
 			|| row.Category.Contains(word, StringComparison.CurrentCultureIgnoreCase);
 	}
 
-	private string WhereOf(ShortcutPlace place)
-		=> place == ShortcutPlace.ScriptEditor ? _localization["~TombIDE.Settings.Keys.ScopeEditor"] : _localization["~TombIDE.Settings.Keys.ScopeGlobal"];
+	// Two chords meet when they are the same or one starts the other: the dispatcher that has the shorter one takes the stroke before the longer one can go on.
+	private static bool Collide(KeyChord first, KeyChord second)
+	{
+		KeyStroke[] firstStrokes = first.Strokes.ToArray();
+		KeyStroke[] secondStrokes = second.Strokes.ToArray();
+		int common = Math.Min(firstStrokes.Length, secondStrokes.Length);
+
+		return firstStrokes.AsSpan(0, common).SequenceEqual(secondStrokes.AsSpan(0, common));
+	}
+
+	private string WhereOf(ShortcutPlace place) => place switch
+	{
+		ShortcutPlace.Everywhere => _localization["~TombIDE.Settings.Keys.ScopeGlobal"],
+		ShortcutPlace.Shell => _localization["~TombIDE.Settings.Keys.WhereShell"],
+		ShortcutPlace.Studio => _localization["~TombIDE.Settings.Keys.WhereStudio"],
+		_ => _localization["~TombIDE.Settings.Keys.WhereEditor"]
+	};
 
 	private IReadOnlyList<KeyChord> Effective(ShortcutRow row)
 		=> _staged.TryGetValue(row.CommandId, out IReadOnlyList<KeyChord>? staged) ? staged : row.Source.GetBindings(row.CommandId);
@@ -324,9 +353,28 @@ public sealed partial class ShortcutTableViewModel : ObservableObject
 		row.IsChanged = !chords.SequenceEqual(row.Source.GetDefaults(row.CommandId));
 	}
 
-	// The command that has a chord already (staged keys included), other than the one that is being set.
+	// The command of the same source that has a chord already (staged keys included), other than the one that is being set. The file of a source holds one owner for a chord.
 	private ShortcutRow? FindOwner(ShortcutRow row, KeyChord chord)
-		=> AllRows.FirstOrDefault(other => other != row && Effective(other).Contains(chord));
+		=> AllRows.FirstOrDefault(other => other != row && other.Source == row.Source && Effective(other).Contains(chord));
+
+	// The command of another source whose keys meet the chord in an area of the window that both reach (staged keys included).
+	private ShortcutRow? FindShared(ShortcutRow row, KeyChord chord)
+	{
+		return AllRows.FirstOrDefault(other => other.Source != row.Source
+			&& ShortcutPlaces.Overlap(other.Command.Place, row.Command.Place)
+			&& Effective(other).Any(existing => Collide(existing, chord)));
+	}
+
+	// Keys that a command of the other source also has are no conflict: the Scripting Studio has them first and the command that works everywhere gets them when the Studio's cannot run.
+	private string? DescribeShared(ShortcutRow row, KeyChord chord)
+	{
+		if (FindShared(row, chord) is not { } other)
+			return null;
+
+		(ShortcutRow first, ShortcutRow second) = ShortcutPlaces.IsInStudio(row.Command.Place) ? (row, other) : (other, row);
+
+		return _localization.Format("~TombIDE.Settings.Keys.Shared", first.Title, second.Title);
+	}
 
 	private string? DescribeProblem(ShortcutRow row, KeyChord chord)
 	{

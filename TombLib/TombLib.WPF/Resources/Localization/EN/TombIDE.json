@@ -857,8 +857,12 @@
 			"Scope": "Works",
 			"ScopeEditor": "Editor",
 			"ScopeGlobal": "Everywhere",
+			"Shared": "In the Scripting Studio, \"{0}\" takes these keys first; \"{1}\" gets them when it cannot run.",
 			"Shortcut": "Shortcut",
-			"TakeOver": "Take over"
+			"TakeOver": "Take over",
+			"WhereEditor": "Script editor",
+			"WhereShell": "Outside the Studio",
+			"WhereStudio": "Scripting Studio"
 		},
 		"build": {
 			"showOutput": {
