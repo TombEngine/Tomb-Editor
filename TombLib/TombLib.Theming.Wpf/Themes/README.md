@@ -1,14 +1,111 @@
-# Bundled editor colour themes
+# Colour themes
 
-Editor colour themes in the Visual Studio Code colour theme format, read with `ColorThemeReader` from
-`Nickelony.CodeKit.ColorThemes` and applied with `EditorThemeColorApplier` (see `SCRIPTING-STUDIO-REDESIGN-PLAN.md`,
-section 2.3 and phase 3). The folder is content of the `TombLib.Theming.Wpf` project: it is copied to `Resources/Themes` next to
-the application (without this README), and the theme catalog of the application (`AppThemeService`) reads it.
+Every Tomb Editor tool paints its windows with a colour theme: Tomb Editor, Wad Tool, Sound Tool, and the Scripting Studio of TombIDE. A theme is a
+Visual Studio Code colour theme file, so any theme that you have for VS Code can be used, and a theme that you write for these tools also works in VS
+Code. The same theme colours the windows and the script editors.
 
-`themes.json` lists every bundled theme with its id, label, kind (`uiTheme`) and path, plus the defaults for a
-dark and a light DarkUI theme. It works like the `contributes.themes` list of a VS Code extension: the
-`uiTheme` value is authoritative and overrides a file's own `type` (Tokyo Night Light declares `"type": "dark"`
-upstream, and Ayu Light has no `name`).
+## Choosing a theme
+
+| Tool | Where the picker is |
+| --- | --- |
+| Tomb Editor | Tools > Editor options, tab "User interface", group "Theme" |
+| Wad Tool | Tools > Options, tab "General", group "User interface", "Color theme" |
+| Sound Tool | Tools > Options, "Color theme" |
+| TombIDE | Scripting Studio: Options > Text Editor Settings, page "Colour theme" ("Window theme") |
+
+- Selecting a theme in the list shows it at once, in every window of the tool. **Cancel** (or closing the window) puts the stored theme back; **Apply**
+  or **OK** stores the choice, and the tool starts on it the next time. A tool keeps its own choice: Tomb Editor can be on Light while Sound Tool is on Dark.
+- The list has the DarkUI themes (Dark, Light, Black, Classic, Dark (Original)), the bundled themes (TombIDE, VS Code, One Dark Pro, Tokyo Night,
+  Ayu) and, under "Your themes", the files that you dropped in your themes folder.
+- **Open themes folder** opens the folder in Explorer. **Reload** reads it again (the tools watch the folder too, so a file that you drop there
+  or edit shows up by itself, except on some network drives).
+- In TombIDE the Colour theme page also has the **Code colours** list: it gives the script editors the colours of another theme, whatever the window
+  theme is. "Same as the window theme" is the default.
+
+## Your themes folder
+
+Drop files in the folder, not in its subfolders. The folder is created when a tool first starts.
+
+| Tool | The folder |
+| --- | --- |
+| Tomb Editor, Wad Tool, Sound Tool, TombIDE (the one with the WinForms start window) | `Configs\Themes` beside the program, shared by all of them: drop a theme once and every tool lists it |
+| The new TombIDE (`TombIDE.Wpf.exe`) | `Themes` inside its configuration folder: `%APPDATA%\TombIDE\WpfPreview` unless you start it with `--config-dir <folder>` or set `TOMBIDE_WPF_CONFIG_DIR` |
+
+Two kinds of file are read:
+
+- **`.json`**: a VS Code colour theme file (the format of the files in VS Code's `themes` folders). Its id is `user.<file name>` in lower case, and its label
+  is the `name` in the file, or the file name when there is none. A file that has an `include` takes the code colours of the included file, but the
+  colours of the windows are taken from the file itself only for now: put the `colors` you want in the file.
+- **`.vsix`**: a VS Code extension package. Every theme that its `package.json` lists under `contributes.themes` is added, with the id
+  `user.<file name>.<theme name>` (lower case, the theme name as a slug); an entry needs a `path` and a `uiTheme` of `vs`, `vs-dark`, `hc-black` or `hc-light`. The package is unpacked beside the themes folder, in `Cache\ThemeExtensions` (at most 64 MB and 2000 files);
+  deleting the package removes its cache.
+
+A `themes.json` in the folder is skipped, together with the files it lists: older versions kept a copy of the bundled themes there.
+
+## What the colours do
+
+Windows, menus, buttons, lists and the other controls take their colours from the VS Code keys of the file (`editor.background`, `foreground`,
+`button.background`, `focusBorder`, `list.activeSelectionBackground`, and so on). A key that the file leaves out gets the default that VS Code itself
+has for a theme of that kind, so even a file with three colours gives a complete theme. The kind comes from `type` in the file (`dark`, `light`, `hc`
+or `hcLight`; the `uiTheme` of a `.vsix` entry wins; with neither, the lightness of the background decides). The two high contrast kinds use VS
+Code's high contrast defaults.
+
+### The darkui object
+
+VS Code ignores a top-level `darkui` object, so you can use it for what VS Code has no key for. It sets DarkUI colours by token name (for example
+`Color_Status_Success_Background`; the names are in `DARKUI-WPF-TOKEN-TABLE.md` of the repository), each value written `#RRGGBB` or `#RRGGBBAA`:
+
+```json
+{
+  "name": "Sparse Teal",
+  "type": "dark",
+  "colors": { "editor.background": "#0d2b2b", "focusBorder": "#3ad1b5" },
+  "darkui": {
+    "Color_Status_Success_Background": "#1f7a6b",
+    "textRendering": "aliased"
+  }
+}
+```
+
+`textRendering` is not a colour. It chooses how text is drawn in the windows of the tool: `auto` (the default), `grayscale`, `cleartype`, or `aliased` (plain
+pixelated text, as Windows XP drew it). Only the file itself is read for `darkui`, not an included file.
+
+## Issues
+
+When a file cannot be used completely, the picker shows a box under the list: "Some themes could not be used." with one line for each problem, as
+`file name (line:column): what is wrong`. A problem never stops the tool or the other themes.
+
+- A file that is not valid JSON, or a `.vsix` that cannot be opened, is **not listed**: fix the file and the list updates by itself.
+- A wrong `type`, a name in `darkui` that is not a DarkUI token, a value that is not a colour, or a bad `textRendering` is an issue of a theme that **is
+  listed**: the theme works, and the setting that is wrong is ignored (a bad `textRendering` draws as `auto`).
+- Two files with the same id: the first one wins and the other is reported.
+- The line `<id> (missing)` means that the theme you chose is not in the folder (you deleted or renamed the file, or the folder is on a drive that is
+  not there). The tool shows Dark meanwhile, keeps your choice, and applies the theme when the file comes back. Choosing another theme replaces the
+  choice.
+
+Editing the theme that is applied recolours the tool as soon as you save the file.
+
+## Brightness
+
+The "UI brightness" setting of Tomb Editor, Wad Tool and Sound Tool changes the built-in **Dark** theme only (it is a ramp of Dark's greys). It is
+greyed out on every other theme, because a user theme sets its own colours.
+
+## What does not follow the theme
+
+The windows that are drawn with WPF follow the theme: the Scripting Studio, the options windows and most dialogs of the tools. The windows that
+are still Windows Forms do not: the frame of the WinForms TombIDE (its start window and shell), the Windows Forms dialogs of the tools that are
+built with the TombLib.Forms controls, and the Windows Forms panels inside the Tomb Editor window. They keep the DarkUI colours of Windows Forms,
+which come from the brightness setting and are always dark. That is on purpose: the Windows Forms colours are derived from one base colour and
+their images are drawn for a dark background, so a light theme would not look right there. The Colour theme page of the WinForms TombIDE says
+so under its picker. The windows that are being moved to WPF join the theme as they move.
+
+## For maintainers
+
+The sections below describe the bundled folder. The themes in it are content of the `TombLib.Theming.Wpf` project: they are copied to
+`Resources/Themes` next to the application (without this README), and the theme catalog of the application (`AppThemeService`) reads them.
+`themes.json` lists every bundled theme with its id, label, kind (`uiTheme`) and path. It works like the `contributes.themes` list of a VS Code
+extension: the `uiTheme` value is authoritative and overrides a file's own `type` (Tokyo Night Light declares `"type": "dark"` upstream, and Ayu
+Light has no `name`). The loader and the catalog are `ThemeFileLoader` and `ThemeCatalogWatcher`; the design is in `DARKUI-WPF-R9-PLAN.md`.
 
 ## Folders
 

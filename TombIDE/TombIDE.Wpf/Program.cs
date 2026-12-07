@@ -147,7 +147,7 @@ internal static class Program
 		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, IdeSettingsThemeStore.ReadStoredId(settings)), Path.Combine(environment.ConfigDirectory, "Themes"));
 
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
-		ServiceCollection services = WPFInitializer.InitializeWPF(themeOptions, ShellDialogs.Register);
+		ServiceCollection services = ShellApplication.Initialize(themeOptions, ShellDialogs.Register);
 
 		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there.
 		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment);
@@ -201,9 +201,6 @@ internal static class Program
 			errors.ReportUnobserved(e.Exception);
 			e.SetObserved();
 		};
-
-		// The controls of the Toolkit (the quick pick of the Command Center) read the keys that this bridge maps onto the DarkUI palette, so it is registered before the first one is created.
-		NickelonyThemeBridge.EnsureRegistered(provider.GetRequiredService<AppThemeService>());
 
 		var window = provider.GetRequiredService<ShellWindow>();
 		var handler = provider.GetRequiredService<ShellCommandHandler>();
