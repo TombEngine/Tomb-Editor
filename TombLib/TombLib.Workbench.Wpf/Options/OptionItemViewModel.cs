@@ -55,7 +55,7 @@ public sealed partial class OptionItemViewModel : ObservableObject
     /// </summary>
     public bool IsApplicable { get; internal set; } = true;
 
-    internal OptionItemViewModel(OptionsViewModel owner, SettingDescriptor descriptor, string title, string description)
+    internal OptionItemViewModel(OptionsViewModel owner, SettingDescriptor descriptor, string title, string description, IReadOnlyList<OptionChoice>? choiceItems = null)
     {
         _owner = owner;
 
@@ -72,6 +72,7 @@ public sealed partial class OptionItemViewModel : ObservableObject
         }
 
         Choices = descriptor.Editor is SettingEditorHint.Choice choice ? choice.Values : [];
+        ChoiceItems = choiceItems ?? [.. Choices.Select(static value => new OptionChoice(value, value))];
         ResetCommand = new RelayCommand(Reset, () => IsModified);
     }
 
@@ -119,6 +120,11 @@ public sealed partial class OptionItemViewModel : ObservableObject
     /// Gets the values of a setting with a list.
     /// </summary>
     public IReadOnlyList<string> Choices { get; }
+
+    /// <summary>
+    /// Gets the entries of the drop-down of a setting with a list: each value with the text that the control shows for it.
+    /// </summary>
+    public IReadOnlyList<OptionChoice> ChoiceItems { get; }
 
     /// <summary>
     /// Gets the fonts of a font setting: the installed ones, and the current value when it names a font that is not installed (a hand edit of the file), so the list always shows it.

@@ -136,6 +136,14 @@ internal sealed class OptionsService(
 		if (string.Equals(descriptor.Id, IrisScriptSettings.UseNgCenter.Id, StringComparison.Ordinal))
 			return new OptionAvailability { IsApplicable = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) };
 
+		// The options of the minimap only act while the minimap is drawn, which needs the scroll map.
+		if (descriptor.Id.StartsWith("editor.minimap.", StringComparison.Ordinal))
+		{
+			return read(EditorSettings.Minimap) is true && read(EditorSettings.OverviewRuler) is true
+				? OptionAvailability.Available
+				: new OptionAvailability { IsEnabled = false, Note = localization["~TombIDE.Settings.Note.NeedsMinimap"] };
+		}
+
 		bool oldCompiler = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) && read(IrisScriptSettings.UseNgCenter) is true;
 
 		if (string.Equals(descriptor.Id, IrisScriptSettings.BuildOnSave.Id, StringComparison.Ordinal))

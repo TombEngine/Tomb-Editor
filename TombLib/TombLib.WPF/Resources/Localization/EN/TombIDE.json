@@ -760,7 +760,36 @@
 			},
 			"minimap": {
 				"Description": "Draws a small picture of the code, in the colors of the syntax, in front of the scroll map. It needs the scroll map.",
-				"Title": "Minimap"
+				"Title": "Minimap",
+				"hideWhenNarrow": {
+					"Description": "Hides the minimap when the editor is too narrow to leave it room. Off keeps it always, however narrow the editor is.",
+					"Title": "Hide in a narrow editor"
+				},
+				"renderCharacters": {
+					"Description": "Draws the shape of each character in the minimap, two pixels by four, instead of a block of one pixel. The minimap takes four pixel rows for each line.",
+					"Title": "Draw the characters"
+				},
+				"scale": {
+					"Description": "How many times the minimap magnifies its blocks and characters (1 to 3). The minimap is as many times wider and taller.",
+					"Title": "Scale"
+				},
+				"size": {
+					"Choice": {
+						"fill": "Fill",
+						"fit": "Fit",
+						"proportional": "Proportional"
+					},
+					"Description": "How much of its height the minimap uses. Proportional keeps the size of every line, so a long file shows a window that scrolls with the editor. Fill and Fit show the whole file by drawing every n-th line of a long one; Fill also spaces out the lines of a short one.",
+					"Title": "Size"
+				},
+				"slider": {
+					"Choice": {
+						"always": "Always",
+						"mouseOver": "Only while the pointer is over it"
+					},
+					"Description": "When the minimap draws the slider that marks the part of the file the editor shows: always, or only while the pointer is over the minimap.",
+					"Title": "Show the slider"
+				}
 			},
 			"liveErrors": {
 				"Description": "Underlines the errors and warnings of the language in the text as the language service reports them.",
@@ -828,6 +857,7 @@
 				"Features": "Language features",
 				"Font": "Font",
 				"Indentation": "Indentation",
+				"Minimap": "Minimap",
 				"Saving": "Saving",
 				"Theme": "Theme",
 				"Typing": "Typing",
@@ -875,6 +905,7 @@
 			}
 		},
 		"Note": {
+			"NeedsMinimap": "Used only while the minimap and the scroll map are on.",
 			"NotWithOldCompiler": "Not available while the old compiler is selected: it builds only when you ask.",
 			"OnlyWithOldCompiler": "Used only while the old NG_Center compiler is selected."
 		},

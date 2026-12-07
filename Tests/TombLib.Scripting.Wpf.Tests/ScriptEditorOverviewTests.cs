@@ -3,6 +3,7 @@ using ICSharpCode.AvalonEdit.Document;
 using Moq;
 using Nickelony.CodeKit.Editor.LineStatus;
 using Nickelony.CodeKit.Editor.Notifications;
+using Nickelony.CodeKit.Editor.Overview;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text.Diagnostics;
@@ -105,6 +106,30 @@ public class ScriptEditorOverviewTests
 		Assert.AreEqual(0, Grid.GetColumn(view.Editor));
 		Assert.IsTrue(view.Overview.ActualWidth > 0.0, "The strip has a width of its own, so the text keeps the rest.");
 		Assert.IsTrue(view.Overview.IsMinimapShown, "The minimap is on by default.");
+	});
+
+	[TestMethod]
+	public void TheMinimapOptions_StayInANarrowEditorByDefault_AndFollowTheSettings() => WpfTest.Run(() =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = CreateShownView(fixture);
+
+		Assert.AreEqual(MinimapVisibilityMode.Always, view.Overview.MinimapOptions.Visibility, "The minimap is never hidden for a narrow editor.");
+		Assert.IsFalse(view.Overview.MinimapOptions.RenderCharacters);
+
+		MinimapOptions options = new()
+		{
+			Visibility = MinimapVisibilityMode.Automatic,
+			RenderCharacters = true,
+			Size = MinimapSizeMode.Fill,
+			SliderVisibility = MinimapSliderVisibilityMode.MouseOver,
+			Scale = 2
+		};
+
+		view.ApplySettings(ScriptEditorFixture.Settings with { MinimapOptions = options });
+
+		Assert.AreEqual(options, view.Overview.MinimapOptions);
+		Assert.IsTrue(view.Overview.IsMinimapShown);
 	});
 
 	[TestMethod]

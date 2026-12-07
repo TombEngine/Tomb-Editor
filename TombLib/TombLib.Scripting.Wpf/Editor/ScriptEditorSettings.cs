@@ -1,3 +1,4 @@
+using Nickelony.CodeKit.Editor.Overview;
 using System;
 
 namespace TombLib.Scripting.Wpf.Editor;
@@ -214,4 +215,10 @@ public sealed record ScriptEditorSettings
 	/// Gets a value indicating whether the code minimap is drawn in front of the overview ruler. It needs <see cref="OverviewRuler"/>. The default is <see langword="true"/>.
 	/// </summary>
 	public bool Minimap { get; init; } = true;
+
+	/// <summary>
+	/// Gets how the code minimap looks and when it shows: the shape of the characters, the use of the height, the slider and the scale. The default keeps the minimap in a narrow editor
+	/// (<see cref="MinimapVisibilityMode.Always"/>) and draws blocks, one pixel for each character.
+	/// </summary>
+	public MinimapOptions MinimapOptions { get; init; } = new() { Visibility = MinimapVisibilityMode.Always };
 }

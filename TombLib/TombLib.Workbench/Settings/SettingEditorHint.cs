@@ -18,8 +18,11 @@ public abstract record SettingEditorHint
     /// <summary>
     /// One of a fixed set of values, shown as a drop-down; the value is the text of the chosen entry.
     /// </summary>
-    /// <param name="Values">The values, in the order of the list.</param>
-    public sealed record Choice(IReadOnlyList<string> Values) : SettingEditorHint;
+    /// <param name="Values">The values, in the order of the list; they are what the files store.</param>
+    /// <param name="Labels">
+    /// The texts that the drop-down shows for the values, in the same order, or <see langword="null"/> to show the values themselves.
+    /// </param>
+    public sealed record Choice(IReadOnlyList<string> Values, IReadOnlyList<LocalizedText>? Labels = null) : SettingEditorHint;
 
     /// <summary>
     /// A font family name.

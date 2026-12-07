@@ -530,6 +530,15 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
     private string Resolve(LocalizedText text)
         => _localization.TryGet(text.Key, out string? value) && !string.IsNullOrEmpty(value) ? value : text.English;
 
+    // The drop-down of a list setting shows the label of each value; a list without labels shows the values.
+    private IReadOnlyList<OptionChoice>? ResolveChoices(SettingDescriptor descriptor)
+    {
+        if (descriptor.Editor is not SettingEditorHint.Choice { Labels: { } labels } choice)
+            return null;
+
+        return [.. choice.Values.Select((value, index) => new OptionChoice(value, index < labels.Count ? Resolve(labels[index]) : value))];
+    }
+
     private string ResolveKey(string key, string fallback)
         => _localization.TryGet(key, out string? value) && !string.IsNullOrEmpty(value) ? value : fallback;
 
@@ -548,7 +557,7 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
             {
                 string header = group.Key.Contains('/', StringComparison.Ordinal) ? ResolveKey(_options.KeyPrefix + "Group." + group.Key.Replace('/', '.'), group.Key[(group.Key.IndexOf('/', StringComparison.Ordinal) + 1)..]) : string.Empty;
 
-                groups.Add(new OptionGroupViewModel(header, [.. group.Select(descriptor => new OptionItemViewModel(this, descriptor, Resolve(descriptor.Title), Resolve(descriptor.Description)))]));
+                groups.Add(new OptionGroupViewModel(header, [.. group.Select(descriptor => new OptionItemViewModel(this, descriptor, Resolve(descriptor.Title), Resolve(descriptor.Description), ResolveChoices(descriptor)))]));
             }
 
             string pageId = page.Key;
