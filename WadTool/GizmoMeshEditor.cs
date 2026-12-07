@@ -51,7 +51,7 @@ namespace WadTool
         protected override float RotationX => 0.0f;
         protected override float RotationZ => 0.0f;
 
-        protected override float CentreCubeSize => _UIscale * _configuration.GizmoStatic_CenterCubeSize;
+        protected override float CenterCubeSize => _UIscale * _configuration.GizmoStatic_CenterCubeSize;
         protected override float TranslationConeSize => _UIscale * _configuration.GizmoStatic_TranslationConeSize;
         protected override float Size => _UIscale * _configuration.GizmoStatic_Size;
         protected override float ScaleCubeSize => _UIscale * _configuration.GizmoStatic_ScaleCubeSize;
