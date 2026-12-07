@@ -182,8 +182,8 @@
 	<Thickness x:Key="Metric_Padding_SmallByTiny">2,4,2,4</Thickness>
 	<Thickness x:Key="Metric_InfoBarBand_Padding">6,4,6,4</Thickness>
 	<Thickness x:Key="Metric_Padding_TinyBySmall">4,2,4,2</Thickness>
-	<Thickness x:Key="Metric_Badge_Padding">6,0,6,0</Thickness>
-	<Thickness x:Key="Metric_Chip_Padding">5,0,5,0</Thickness>
+	<Thickness x:Key="Metric_Badge_Padding">6,0,6,1</Thickness>
+	<Thickness x:Key="Metric_Chip_Padding">5,0,5,1</Thickness>
 	<Thickness x:Key="Metric_SearchBox_IconMargin">2,0,4,0</Thickness>
 	<Thickness x:Key="Metric_SearchBox_StatusMargin">6,0,2,0</Thickness>
 	<Thickness x:Key="Metric_TinyThickness_Left">2,0,0,0</Thickness>
