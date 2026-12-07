@@ -31,6 +31,9 @@ public sealed class DialogHost
 {
     private static readonly ConditionalWeakTable<object, DialogPlacement> s_placements = new();
 
+    // The service tells owners by reference, so one carrier stands for a window in every call.
+    private static readonly ConditionalWeakTable<Window, DialogWindowOwner> s_windowOwners = new();
+
     private readonly Dictionary<Type, IDialogViewModel<bool>> _tools = [];
     private readonly DialogCatalog _catalog;
     private readonly DialogService _service;
@@ -56,8 +59,8 @@ public sealed class DialogHost
     };
 
     /// <summary>Gets the resolver that the service of the host finds the owner of a dialog with.</summary>
-    /// <remarks>It finds the window that shows an owner view model, and the WPF window that the host names for a call of its own.</remarks>
-    public static IDialogOwnerResolver<Window> OwnerResolver { get; } = new HostOwnerResolver();
+    /// <remarks>It finds the window that shows an owner view model, and answers the window of a <see cref="DialogWindowOwner"/>, which the host passes for a call of its own.</remarks>
+    public static IDialogOwnerResolver<Window> OwnerResolver { get; } = new DialogOwnerResolver();
 
     /// <summary>Gets the host that the application registered.</summary>
     public static DialogHost Current
@@ -182,7 +185,7 @@ public sealed class DialogHost
         Window? ownerWindow = FindOwnerWindow(owner);
 
         if (ownerWindow is not null)
-            return (new OwnerWindow(ownerWindow), options);
+            return (s_windowOwners.GetValue(ownerWindow, static window => new DialogWindowOwner(window)), options);
 
         return (null, options with { NativeOwner = new NativeWindow(owner is IWindowOwner nativeOwner ? nativeOwner.Handle : DialogOwner.Handle, NativeWindowKind.Win32) });
     }
@@ -197,26 +200,6 @@ public sealed class DialogHost
 
         // The WPF window of the handle owns the dialog as a WPF window, so the dialog centers on it.
         return WPFUtils.GetOwnerWindow(handle) is { IsVisible: true } candidate && new WindowInteropHelper(candidate).Handle == handle ? candidate : null;
-    }
-
-    // Carries a WPF window to the resolver as the owner of a call.
-    private sealed class OwnerWindow(Window window) : INotifyPropertyChanged
-    {
-        public Window Window { get; } = window;
-
-        public event PropertyChangedEventHandler? PropertyChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
-    private sealed class HostOwnerResolver : IDialogOwnerResolver<Window>
-    {
-        private readonly DialogOwnerResolver _views = new();
-
-        public Window? Resolve(INotifyPropertyChanged viewModel)
-            => viewModel is OwnerWindow owner ? owner.Window : _views.Resolve(viewModel);
     }
 }
 
