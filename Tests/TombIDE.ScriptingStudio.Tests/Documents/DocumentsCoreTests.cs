@@ -351,6 +351,56 @@ public class DocumentsCoreTests
 	});
 
 	[TestMethod]
+	public void ASaveAsOfTheUser_AsksAgainAboutAConflictThatWasPutOff() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedMessageBox messages, DocumentSession documents, EditorTab tab) = await StartWithATypedLineAsync(choice: 2);
+
+		await using (studio)
+		{
+			await MakeAnotherWriterChangeTheLineAsync(documents, tab);
+
+			var view = DocumentSession.GetView(tab)!;
+
+			await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the first question");
+
+			Assert.IsTrue(view.DocumentView.HasConflict, "Decide later leaves the conflict.");
+
+			messages.EnqueueChoice(0);
+
+			string copy = Path.Combine(studio.ScriptFolder, "OverlapCopy.txt");
+
+			Assert.IsTrue((await documents.SaveAsAsync(tab.DocumentUri, copy)).Succeeded, "Save As asks, takes the answer and writes the text.");
+			Assert.AreEqual(2, messages.Questions.Count);
+			Assert.IsFalse(view.DocumentView.HasConflict);
+			Assert.AreEqual("one\r\nmine\r\nthree\r\n", File.ReadAllText(copy));
+		}
+	});
+
+	[TestMethod]
+	public void ASaveWithEncodingOfTheUser_AsksAgainAboutAConflictThatWasPutOff() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedMessageBox messages, DocumentSession documents, EditorTab tab) = await StartWithATypedLineAsync(choice: 2);
+
+		await using (studio)
+		{
+			await MakeAnotherWriterChangeTheLineAsync(documents, tab);
+
+			var view = DocumentSession.GetView(tab)!;
+
+			await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the first question");
+
+			Assert.IsTrue(view.DocumentView.HasConflict, "Decide later leaves the conflict.");
+
+			messages.EnqueueChoice(0);
+
+			Assert.IsTrue((await documents.SaveWithFormatAsync(tab.DocumentUri, DocumentFormats.Utf8WithBom)).Succeeded, "Save with Encoding asks, takes the answer and writes the text.");
+			Assert.AreEqual(2, messages.Questions.Count);
+			Assert.IsFalse(view.DocumentView.HasConflict);
+			Assert.IsTrue(File.ReadAllText(Path.Combine(studio.ScriptFolder, "Overlap.txt")).Contains("mine", StringComparison.Ordinal));
+		}
+	});
+
+	[TestMethod]
 	public void ASaveWhoseTokenIsCanceled_ThrowsTheCancelAndIsNoEditorThatHoldsTextBack() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
