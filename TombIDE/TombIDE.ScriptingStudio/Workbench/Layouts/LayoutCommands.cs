@@ -22,8 +22,6 @@ namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 /// </remarks>
 internal sealed class LayoutCommands(CommandHost host, StudioLayoutService service, ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
-	private const string MenuPath = "View/Layout";
-
 	private IDisposable? _registration;
 	private bool _isDisposed;
 
@@ -70,37 +68,33 @@ internal sealed class LayoutCommands(CommandHost host, StudioLayoutService servi
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
 		foreach (string name in StudioLayoutPresets.BuiltInNames)
-			yield return CreateSwitch(name.ToLowerInvariant() is "classic" ? StudioCommandIds.ViewLayoutClassic : StudioCommandIds.ViewLayoutDefault, name, beginsGroup: false);
+			yield return CreateSwitch(name.ToLowerInvariant() is "classic" ? StudioCommandIds.ViewLayoutClassic : StudioCommandIds.ViewLayoutDefault, name);
 
 		int index = 0;
 
 		foreach (string name in service.Layouts.UserNames)
-			yield return CreateSwitch($"{StudioCommandIds.ViewLayoutUserPrefix}{++index}", name, beginsGroup: index == 1);
+			yield return CreateSwitch($"{StudioCommandIds.ViewLayoutUserPrefix}{++index}", name);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewLayoutReset, CommandKind.Action, (_, _) => Run(service.Reset))
-			.WithMenuPlacement(MenuPath, beginsGroup: true)
 			.WithIcon("General/undo")
 			.WithAvailability(NotReadyReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewLayoutSave, CommandKind.Interactive, async (_, cancellationToken) => await service.SaveAsAsync(cancellationToken).ConfigureAwait(true))
-			.WithMenuPlacement(MenuPath)
 			.WithIcon("General/Save")
 			.WithAvailability(NotReadyReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewLayoutDelete, CommandKind.Interactive, async (_, cancellationToken) => await service.DeleteActiveAsync(cancellationToken).ConfigureAwait(true))
-			.WithMenuPlacement(MenuPath)
 			.WithIcon("General/trash")
 			.WithAvailability(() => NotReadyReason() ?? (StudioLayoutPresets.IsBuiltIn(service.ActiveName) ? localization["~TombIDE.Layouts.BuiltInUndeletable"] : null));
 	}
 
-	private CommandDescriptor CreateSwitch(string id, string name, bool beginsGroup)
+	private CommandDescriptor CreateSwitch(string id, string name)
 		=> CommandDescriptor
 			.CreateWithoutResult(id, CommandKind.Action, (_, _) => Run(() => service.Switch(name)))
 			.WithTitle(DisplayName(name))
-			.WithMenuPlacement(MenuPath, beginsGroup)
 			.WithChecked(() => string.Equals(service.ActiveName, name, StringComparison.OrdinalIgnoreCase))
 			.WithAvailability(NotReadyReason);
 

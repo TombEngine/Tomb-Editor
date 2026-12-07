@@ -1,3 +1,4 @@
+using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.EditorGroups;
@@ -6,6 +7,7 @@ using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
@@ -173,6 +175,28 @@ public class TabTests
 
 			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabClose));
 			CollectionAssert.DoesNotContain(Titles(documents), "C.txt", "The tab menu closed the pinned tab.");
+		}
+	});
+
+	[TestMethod]
+	public void TheTabsShowTheIconOfTheFile_AndAPinnedTabCannotBeClosedByItsOwnButton() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, DocumentSession documents, EditorTab[] tabs) = await StartWithFourFilesAsync();
+
+		await using (studio)
+		{
+			documents.Layout.Activate(tabs[3]);
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabPin));
+			WpfTestHost.Flush();
+
+			LayoutDocument[] pages = [.. studio.View.Dock.Manager.Layout.Descendents().OfType<LayoutDocument>()];
+			LayoutDocument pinned = pages.Single(static page => page.Title == "C.txt");
+			LayoutDocument plain = pages.Single(static page => page.Title == "B.txt");
+
+			Assert.AreSame(ExplorerIcons.GetFileIcon("C.txt"), pinned.IconSource, "The tab shows the icon of its file kind, as the Explorer row does.");
+			Assert.AreSame(ExplorerIcons.GetFileIcon("B.txt"), plain.IconSource);
+			Assert.IsFalse(pinned.CanClose, "A pinned tab has no close button, and its middle click closes nothing.");
+			Assert.IsTrue(plain.CanClose);
 		}
 	});
 

@@ -37,12 +37,10 @@ internal sealed class PartCommands(CommandHost host, StudioParts parts) : IStudi
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.ViewFocusNextPart, CommandKind.Action, (_, _) => Run(parts.FocusNext))
-			.WithMenuPlacement("View", beginsGroup: true);
+			.CreateWithoutResult(StudioCommandIds.ViewFocusNextPart, CommandKind.Action, (_, _) => Run(parts.FocusNext));
 
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.ViewFocusPreviousPart, CommandKind.Action, (_, _) => Run(parts.FocusPrevious))
-			.WithMenuPlacement("View");
+			.CreateWithoutResult(StudioCommandIds.ViewFocusPreviousPart, CommandKind.Action, (_, _) => Run(parts.FocusPrevious));
 	}
 
 	private static Task Run(Func<bool> move)

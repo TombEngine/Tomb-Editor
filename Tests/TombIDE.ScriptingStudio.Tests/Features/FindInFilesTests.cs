@@ -403,14 +403,14 @@ public class FindInFilesTests
 	});
 
 	[TestMethod]
-	public void F4_InTheEditMenu_WalksTheResultsWhileAnyExist_AndSaysThatItLaunchesTheGameWhenThereAreNone() => WpfTestHost.RunAsync(async () =>
+	public void F4_InTheGoMenu_WalksTheResultsWhileAnyExist_AndSaysThatItLaunchesTheGameWhenThereAreNone() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 
 		WpfTestHost.Flush();
 
 		MenuItem Next()
-			=> studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Edit").Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Go to Next Search Result");
+			=> studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Go").Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Go to Next Search Result");
 
 		// Owner decision of 2026-11-24 (as in VS Code): F4 walks the results while there are any, and otherwise it is the key of the host that launches the game.
 		Assert.AreEqual("F4", Next().InputGestureText);

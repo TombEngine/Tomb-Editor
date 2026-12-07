@@ -119,7 +119,7 @@ public class PartCycleTests
 	});
 
 	[TestMethod]
-	public void TheKeysOfTheCycle_AreF6AndShiftF6_AndTheCommandsAreInTheViewMenu() => WpfTestHost.RunAsync(async () =>
+	public void TheKeysOfTheCycle_AreF6AndShiftF6_AndTheCommandsAreInNoMenu() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
@@ -130,9 +130,11 @@ public class PartCycleTests
 
 		WpfTestHost.Flush();
 
-		MenuItem view = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "View");
-		string[] entries = [.. view.Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header))];
+		// Visual Studio Code has them in no menu either (owner feedback O21): the keys and the palette reach them.
+		string[] entries = [.. studio.View.Menu.Items.OfType<MenuItem>().SelectMany(static menu => MenuHeader.ShownDeep(menu)).Select(static item => MenuHeader.Of(item.Header))];
 
-		CollectionAssert.IsSubsetOf(new[] { "Focus Next Part", "Focus Previous Part" }, entries);
+		CollectionAssert.DoesNotContain(entries, "Focus Next Part");
+		CollectionAssert.DoesNotContain(entries, "Focus Previous Part");
+		Assert.IsTrue(studio.Provider.GetRequiredService<CommandHost>().Catalog.Descriptors.Any(static descriptor => descriptor.Id == StudioCommandIds.ViewFocusNextPart), "The palette lists the command.");
 	});
 }

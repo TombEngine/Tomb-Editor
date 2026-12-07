@@ -72,8 +72,6 @@ internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
-		bool first = true;
-
 		foreach (string id in StudioPaneIds.All)
 		{
 			string paneId = id;
@@ -86,11 +84,8 @@ internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts
 			yield return CommandDescriptor
 				.CreateWithoutResult(StudioCommandIds.ViewPanePrefix + paneId, CommandKind.Action, (_, _) => Toggle(paneId))
 				.WithTitle(localization["~TombIDE.Panes." + paneId + ".Title"])
-				.WithMenuPlacement("View", beginsGroup: first)
 				.WithChecked(() => _dock?.Presenter.IsPanelVisible(paneId) == true)
 				.WithAvailability(() => _dock is null ? localization["~TombIDE.Layouts.NotReady"] : null);
-
-			first = false;
 		}
 	}
 

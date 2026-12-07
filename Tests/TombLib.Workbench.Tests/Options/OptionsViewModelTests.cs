@@ -66,6 +66,36 @@ public class OptionsViewModelTests
     });
 
     [TestMethod]
+    public void AListSetting_ShowsTheLabelOfEachValue_AndStoresTheValue() => WpfTestHost.Run(() =>
+    {
+        SettingDescriptor<string> size = new(
+            "editor.minimap.size",
+            "Editor/Minimap",
+            "proportional",
+            new("~T.size.Title", "Size"),
+            new("~T.size.Description", "How much of its height."),
+            SettingScopes.UserAndProject,
+            new SettingEditorHint.Choice(["proportional", "fill"], [new("~T.size.Choice.proportional", "Proportional"), new("~T.size.Choice.fill", "Fill")]));
+
+        SettingDescriptor<string> plain = new(
+            "editor.minimap.slider", "Editor/Minimap", "always", new("~T.slider.Title", "Slider"), new("~T.slider.Description", "When."), SettingScopes.UserAndProject, new SettingEditorHint.Choice(["always", "never"]));
+
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder, size, plain));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel item = model.FindItem("editor.minimap.size")!;
+
+        Assert.AreEqual(OptionKind.Choice, item.Kind);
+        CollectionAssert.AreEqual(new[] { "Proportional", "Fill" }, item.ChoiceItems.Select(static choice => choice.Label).ToArray());
+        CollectionAssert.AreEqual(new[] { "proportional", "fill" }, item.ChoiceItems.Select(static choice => choice.Value).ToArray());
+        CollectionAssert.AreEqual(new[] { "always", "never" }, model.FindItem("editor.minimap.slider")!.ChoiceItems.Select(static choice => choice.Label).ToArray(), "A list without labels shows its values.");
+
+        item.TextValue = "fill";
+
+        Assert.AreEqual("fill", item.Value, "The draft holds the stored value, not the label.");
+    });
+
+    [TestMethod]
     public void TheFontList_ShowsTheStoredFont_EvenWhenItIsNotInstalled() => WpfTestHost.Run(() =>
     {
         Fixture.WriteUser(_folder, """{ "editor.fontFamily": "Not An Installed Font 123" }""");
@@ -712,11 +742,11 @@ public class OptionsViewModelTests
             File.WriteAllText(path, json);
         }
 
-        public static async Task<Fixture> CreateAsync(string folder)
+        public static async Task<Fixture> CreateAsync(string folder, params SettingDescriptor[] extra)
         {
             var registry = new SettingsRegistry();
 
-            _ = registry.Register([s_wrap, s_undo, s_family, s_autoSave, s_oldCompiler, s_include, s_lua]);
+            _ = registry.Register([s_wrap, s_undo, s_family, s_autoSave, s_oldCompiler, s_include, s_lua, .. extra]);
 
             var user = new WorkbenchSettingsStore(Path.Combine(folder, "user", "settings.json"));
             var project = new WorkbenchSettingsStore(Path.Combine(folder, "project", ".tide", "settings.json"));

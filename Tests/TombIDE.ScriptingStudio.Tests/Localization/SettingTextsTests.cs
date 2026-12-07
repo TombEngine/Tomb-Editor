@@ -40,6 +40,39 @@ public class SettingTextsTests
 	}
 
 	[TestMethod]
+	public void EveryEntryOfAList_HasALabelInTheStringTable_WithTheEnglishTextOfTheDescriptor()
+	{
+		var localization = new LocalizationService();
+		var problems = new List<string>();
+		int lists = 0;
+
+		foreach (SettingDescriptor descriptor in DeclaredSettings().Where(static descriptor => descriptor.Editor is SettingEditorHint.Choice))
+		{
+			var choice = (SettingEditorHint.Choice)descriptor.Editor!;
+
+			lists++;
+
+			if (choice.Labels is not { } labels || labels.Count != choice.Values.Count)
+			{
+				problems.Add($"{descriptor.Id}: the list has no label for each value");
+
+				continue;
+			}
+
+			foreach (LocalizedText label in labels)
+			{
+				if (!localization.TryGet(label.Key, out string? value))
+					problems.Add($"{descriptor.Id}: {label.Key} is missing");
+				else if (value != label.English)
+					problems.Add($"{descriptor.Id}: {label.Key} differs from the English text of the descriptor");
+			}
+		}
+
+		Assert.IsTrue(lists >= 2, "The lists of the minimap were found.");
+		Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
+	}
+
+	[TestMethod]
 	public void TheStringTable_IsPlainAscii_SoNoEncodingCanBreakIt()
 	{
 		string path = System.IO.Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.WPF", "Resources", "Localization", "EN", "TombIDE.json");

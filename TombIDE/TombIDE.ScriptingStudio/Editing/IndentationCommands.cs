@@ -29,8 +29,6 @@ internal sealed class IndentationCommands(
 	EditorAvailability availability,
 	ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
-	private const string DocumentMenu = "Document";
-
 	private IDisposable? _registration;
 	private IDisposable? _tabSizeMode;
 	private bool _isDisposed;
@@ -61,7 +59,7 @@ internal sealed class IndentationCommands(
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
-		yield return Create(EditorCommandIds.DocumentIndentUsingSpaces, view => indentation.Use(view, insertSpaces: true, view.Indentation.Size), availability.Text, beginsGroup: true);
+		yield return Create(EditorCommandIds.DocumentIndentUsingSpaces, view => indentation.Use(view, insertSpaces: true, view.Indentation.Size), availability.Text);
 		yield return Create(EditorCommandIds.DocumentIndentUsingTabs, view => indentation.Use(view, insertSpaces: false, view.Indentation.Size), availability.Text);
 		yield return Create(EditorCommandIds.DocumentChangeTabSize, _ => palette.Open(PaletteModes.TabSize), availability.Text);
 		yield return Create(EditorCommandIds.DocumentDetectIndentation, indentation.Detect, availability.Text);
@@ -71,10 +69,9 @@ internal sealed class IndentationCommands(
 		yield return Create(EditorCommandIds.DocumentConvertIndentationToTabs, view => _ = indentation.ConvertToTabs(view), availability.Edit);
 	}
 
-	private CommandDescriptor Create(string id, Action<ScriptEditorView> run, Func<string?> unavailableReason, bool beginsGroup = false)
+	private CommandDescriptor Create(string id, Action<ScriptEditorView> run, Func<string?> unavailableReason)
 		=> CommandDescriptor
 			.CreateWithoutResult(id, CommandKind.Action, (_, _) => Run(run))
-			.WithMenuPlacement(DocumentMenu, beginsGroup)
 			.WithAvailability(unavailableReason);
 
 	private Task Run(Action<ScriptEditorView> action)

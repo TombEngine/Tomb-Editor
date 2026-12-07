@@ -26,8 +26,6 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// </remarks>
 internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession documents, EditorAvailability availability) : IStudioStartupStep, IDisposable
 {
-	private const string EditMenu = "Edit";
-
 	private IDisposable? _registration;
 	private bool _isDisposed;
 
@@ -55,9 +53,9 @@ internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession do
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
-		yield return Create(EditorCommandIds.EditGoToBracket, view => _ = view.MoveToMatchingBracket(), availability.Text, beginsGroup: true);
+		yield return Create(EditorCommandIds.EditGoToBracket, view => _ = view.MoveToMatchingBracket(), availability.Text);
 
-		yield return Lines(EditorCommandIds.EditDuplicateLineUp, LineEditKind.DuplicateLinesUp, beginsGroup: true);
+		yield return Lines(EditorCommandIds.EditDuplicateLineUp, LineEditKind.DuplicateLinesUp);
 		yield return Lines(EditorCommandIds.EditDuplicateLineDown, LineEditKind.DuplicateLinesDown);
 		yield return Lines(EditorCommandIds.EditMoveLineUp, LineEditKind.MoveLinesUp);
 		yield return Lines(EditorCommandIds.EditMoveLineDown, LineEditKind.MoveLinesDown);
@@ -65,22 +63,21 @@ internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession do
 		yield return Lines(EditorCommandIds.EditInsertLineBelow, LineEditKind.InsertLineBelow);
 		yield return Lines(EditorCommandIds.EditInsertLineAbove, LineEditKind.InsertLineAbove);
 		yield return Lines(EditorCommandIds.EditJoinLines, LineEditKind.JoinLines);
-		yield return Lines(EditorCommandIds.EditSortLinesAscending, LineEditKind.SortLinesAscending, beginsGroup: true);
+		yield return Lines(EditorCommandIds.EditSortLinesAscending, LineEditKind.SortLinesAscending);
 		yield return Lines(EditorCommandIds.EditSortLinesDescending, LineEditKind.SortLinesDescending);
 		yield return Lines(EditorCommandIds.EditReverseLines, LineEditKind.ReverseLines);
 		yield return Lines(EditorCommandIds.EditRemoveDuplicateLines, LineEditKind.RemoveDuplicateLines);
 		yield return Lines(EditorCommandIds.EditToggleCase, LineEditKind.ToggleCase);
 	}
 
-	private CommandDescriptor Create(string id, Action<ScriptEditorView> run, Func<string?> unavailableReason, bool beginsGroup = false)
+	private CommandDescriptor Create(string id, Action<ScriptEditorView> run, Func<string?> unavailableReason)
 		=> CommandDescriptor
 			.CreateWithoutResult(id, CommandKind.Action, (_, _) => Run(run))
-			.WithMenuPlacement(EditMenu, beginsGroup)
 			.WithAvailability(unavailableReason);
 
 	// A line command changes the text, so it needs an editor that can be changed, and the focus in the text.
-	private CommandDescriptor Lines(string id, LineEditKind kind, bool beginsGroup = false)
-		=> Create(id, view => _ = view.EditLines(kind), availability.Edit, beginsGroup);
+	private CommandDescriptor Lines(string id, LineEditKind kind)
+		=> Create(id, view => _ = view.EditLines(kind), availability.Edit);
 
 	private Task Run(Action<ScriptEditorView> action)
 	{

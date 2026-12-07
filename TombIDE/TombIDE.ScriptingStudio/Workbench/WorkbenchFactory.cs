@@ -93,6 +93,7 @@ internal sealed class WorkbenchFactory(
 			router,
 			dispatcher,
 			loggers.CreateLogger<StudioDock>(),
+			localization,
 			tab =>
 			{
 				documents.Layout.Activate(tab);

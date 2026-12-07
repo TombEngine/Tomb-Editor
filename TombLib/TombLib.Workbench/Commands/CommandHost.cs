@@ -28,6 +28,7 @@ namespace TombLib.Workbench.Commands;
 public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
 {
     private readonly ILogger _logger;
+    private readonly ICommandCatalog _runnerCatalog;
     private readonly CommandHostOptions _options;
     private readonly object _undoGate = new();
     private readonly List<Func<CommandDescriptor, IDisposable?>> _undoSources = [];
@@ -46,6 +47,9 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
         _logger = logger ?? NullLogger<CommandHost>.Instance;
 
         Catalog = new MutableCommandCatalog(options.ReportFault);
+
+        // A menu follows the order of the catalog that its runner lists, so the runner lists the commands in the order of the menu table when the host has one.
+        _runnerCatalog = options.MenuLayout is { } layout ? new MenuOrderedCatalog(Catalog, layout) : Catalog;
         OperationTracker = new OperationTracker(options.Dispatcher, options.ReportFault);
 
         Runner = CreateRunner();
@@ -86,7 +90,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contributor);
 
-        return Catalog.Register(WithAccessKeys(commands), contributor);
+        return Catalog.Register(PlaceInMenus(WithAccessKeys(commands)), contributor);
     }
 
     /// <summary>
@@ -99,7 +103,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     /// </remarks>
     public CommandRunner CreateRunner()
         => new(
-            Catalog,
+            _runnerCatalog,
             new CommandRunnerOptions
             {
                 Dispatcher = _options.Dispatcher,
@@ -187,6 +191,10 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The command {Request} failed.")]
     private static partial void LogCommandFailed(ILogger logger, Exception? exception, string request);
+
+    // A command takes the menu and the group of its row of the table; a command that the table does not name has no menu, and one that declares a menu of its own is refused.
+    private CommandDescriptor[] PlaceInMenus(CommandDescriptor[] commands)
+        => _options.MenuLayout is { } layout ? [.. commands.Select(layout.Place)] : commands;
 
     // A command that declares no access key gets the one that the table of the host gives its id.
     private CommandDescriptor[] WithAccessKeys(IEnumerable<CommandDescriptor> commands)

@@ -73,7 +73,12 @@
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Title}" />
-                <ComboBox AutomationProperties.Name="{Binding Title}" ItemsSource="{Binding Choices}" SelectedItem="{Binding TextValue, Mode=TwoWay}" />
+                <ComboBox
+                    AutomationProperties.Name="{Binding Title}"
+                    DisplayMemberPath="Label"
+                    ItemsSource="{Binding ChoiceItems}"
+                    SelectedValue="{Binding TextValue, Mode=TwoWay}"
+                    SelectedValuePath="Value" />
             </DockPanel>
         </DataTemplate>
 

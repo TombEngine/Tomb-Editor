@@ -1,5 +1,6 @@
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Editor.Overview;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -107,6 +108,46 @@ public class ScrollMapTests
 			ThemeManager.Apply(Theme.Dark);
 		}
 	});
+
+	[TestMethod]
+	public void TheMinimapSettings_ReachTheOpenEditors_AndDefaultToWhatTheEditorHostHas() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		_ = await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt"));
+
+		ScriptEditorView view = documents.ActiveView!;
+
+		Assert.AreEqual(ScriptEditorSettings.Default.MinimapOptions, view.Overview.MinimapOptions, "The defaults are the options of the host: always shown, blocks, proportional.");
+		Assert.AreEqual(MinimapVisibilityMode.Always, view.Overview.MinimapOptions.Visibility);
+
+		_ = await settings.SetValueAsync(EditorSettings.MinimapRenderCharacters, true);
+		_ = await settings.SetValueAsync(EditorSettings.MinimapSize, "fill");
+		_ = await settings.SetValueAsync(EditorSettings.MinimapSlider, "mouseOver");
+		_ = await settings.SetValueAsync(EditorSettings.MinimapScale, 2);
+		_ = await settings.SetValueAsync(EditorSettings.MinimapHideWhenNarrow, true);
+
+		await WpfTestHost.WaitUntilAsync(() => view.Overview.MinimapOptions.Scale == 2 && view.Overview.MinimapOptions.Visibility == MinimapVisibilityMode.Automatic, "the minimap options to arrive");
+
+		MinimapOptions options = view.Overview.MinimapOptions;
+
+		Assert.IsTrue(options.RenderCharacters);
+		Assert.AreEqual(MinimapSizeMode.Fill, options.Size);
+		Assert.AreEqual(MinimapSliderVisibilityMode.MouseOver, options.SliderVisibility);
+	});
+
+	[TestMethod]
+	public void TheMinimapSizeAndSlider_RefuseAValueThatIsNoEntryOfTheirList()
+	{
+		Assert.IsNull(EditorSettings.MinimapSize.ValidateValue("fit"));
+		Assert.IsNotNull(EditorSettings.MinimapSize.ValidateValue("huge"));
+		Assert.IsNull(EditorSettings.MinimapSlider.ValidateValue("mouseOver"));
+		Assert.IsNotNull(EditorSettings.MinimapSlider.ValidateValue("never"));
+		Assert.IsNotNull(EditorSettings.MinimapScale.ValidateValue(4));
+	}
 
 	[TestMethod]
 	public void TheDefaultsOfTheSettings_AreTheDefaultsOfTheEditorHost()

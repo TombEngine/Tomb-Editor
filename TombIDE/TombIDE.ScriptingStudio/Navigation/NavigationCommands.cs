@@ -78,14 +78,12 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 		{
 			yield return CommandDescriptor
 				.CreateWithoutResult(StudioCommandIds.NavigationBack, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginBack, cancellationToken))
-				.WithMenuPlacement("Edit")
 				.WithToolbarPlacement(Toolbar, order: -2)
 				.WithIcon(BackIcon)
 				.WithAvailability(() => history.CanGoBack ? null : localization["~TombIDE.Navigation.NoBack"]);
 
 			yield return CommandDescriptor
 				.CreateWithoutResult(StudioCommandIds.NavigationForward, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginForward, cancellationToken))
-				.WithMenuPlacement("Edit")
 				.WithToolbarPlacement(Toolbar, order: -1)
 				.WithIcon(ForwardIcon)
 				.WithAvailability(() => history.CanGoForward ? null : localization["~TombIDE.Navigation.NoForward"]);
@@ -93,7 +91,6 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.NavigationLastEdit, CommandKind.Action, (_, cancellationToken) => GoToLastEditAsync(cancellationToken))
-			.WithMenuPlacement("Edit")
 			.WithAvailability(() => history.CanGoToPreviousEdit ? null : localization["~TombIDE.Navigation.NoLastEdit"]);
 	}
 

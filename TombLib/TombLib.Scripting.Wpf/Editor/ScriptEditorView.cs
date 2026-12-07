@@ -180,7 +180,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		// The code scroll map: a strip in a column beside the editor. The minimap takes the colours of the tokens of the grammar.
 		_overview = new OverviewFeature(Editor, FindBar.Controller, _changeMarkers.Source, _bookmarks.Source);
-		_overview.Apply(_settings.OverviewRuler, _settings.Minimap);
+		_overview.Apply(_settings.OverviewRuler, _settings.Minimap, _settings.MinimapOptions);
 		_overview.FollowColors(_highlighting.Session);
 
 		_highlighting.SessionChanged += HandleHighlightingSessionChanged;
@@ -513,7 +513,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_session?.ApplySettings(settings);
 
 		// The settings can build the diagnostics controller again (live underlining), so the ruler follows the one that is there now.
-		_overview.Apply(settings.OverviewRuler, settings.Minimap);
+		_overview.Apply(settings.OverviewRuler, settings.Minimap, settings.MinimapOptions);
 		_overview.FollowDiagnostics(_session?.Diagnostics);
 
 		_adornments.Apply(settings);

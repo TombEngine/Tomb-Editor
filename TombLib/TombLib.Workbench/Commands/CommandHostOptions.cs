@@ -29,4 +29,10 @@ public sealed record CommandHostOptions
     /// </summary>
     /// <remarks>The keys of a menu are one table that can be checked for clashes, instead of a letter in each of the many places that declare a command.</remarks>
     public Func<string, char?>? GetAccessKey { get; init; }
+
+    /// <summary>
+    /// Gets the table of the menus, or <see langword="null"/> for none: with it the host gives each command the menu and the group of its row when the command is registered, and lists the catalog to
+    /// its runner (and so to the menu surface) in the order of the rows. A command that no row names has no menu, and one that declares a menu of its own is refused.
+    /// </summary>
+    public CommandMenuLayout? MenuLayout { get; init; }
 }

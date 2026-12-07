@@ -54,7 +54,6 @@ internal sealed class BuildCommands(CommandHost host, BuildService build, Studio
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.BuildRun, CommandKind.Interactive, async (context, cancellationToken) => await build.BuildAsync(cancellationToken).ConfigureAwait(true))
-			.WithMenuPlacement("Build")
 			.WithToolbarPlacement("Main", beginsGroup: true)
 			.WithIcon("Actions/play")
 			.WithAvailability(() => build.HasBuilders ? null : localization["~TombIDE.Build.NoBuilder"]);

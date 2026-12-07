@@ -241,7 +241,7 @@ public class EditorFeatureCommandsTests
 		MenuItem viewMenu = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "View");
 
 		bool IsChecked(string header)
-			=> viewMenu.Items.OfType<MenuItem>().Single(item => MenuHeader.Of(item.Header) == header).IsChecked;
+			=> MenuHeader.ShownDeep(viewMenu).Single(item => MenuHeader.Of(item.Header) == header).IsChecked;
 
 		Assert.IsFalse(view.Editor.WordWrap);
 		Assert.IsFalse(IsChecked("Word Wrap"));
@@ -502,16 +502,22 @@ public class EditorFeatureCommandsTests
 
 		string before = view.Editor.Text;
 
-		foreach (string id in new[] { StudioCommandIds.DocumentTrimTrailingWhitespace, StudioCommandIds.DocumentReindent })
-		{
-			Assert.IsFalse(host.CanRun(id), $"{id} is off on a read-only editor.");
+		Assert.IsFalse(host.CanRun(StudioCommandIds.DocumentTrimTrailingWhitespace), "Trim is off on a read-only editor.");
 
-			CommandRunResult result = await host.RunAsync(new CommandRunRequest(id));
+		CommandRunResult result = await host.RunAsync(new CommandRunRequest(StudioCommandIds.DocumentTrimTrailingWhitespace));
 
-			Assert.AreEqual(CommandRunOutcome.Unavailable, result.Outcome, id);
-			StringAssert.Contains(result.Message, "read-only", id);
-			Assert.AreEqual(before, view.Editor.Text, $"{id} left the text alone.");
-		}
+		Assert.AreEqual(CommandRunOutcome.Unavailable, result.Outcome);
+		StringAssert.Contains(result.Message, "read-only");
+		Assert.AreEqual(before, view.Editor.Text, "Trim left the text alone.");
+
+		// A text file has no formatter at all, so Format Document is not supported there (the menus hide it) and says so before it says that the editor is read-only.
+		Assert.IsFalse(host.CanRun(StudioCommandIds.DocumentReindent));
+
+		CommandRunResult reindent = await host.RunAsync(new CommandRunRequest(StudioCommandIds.DocumentReindent));
+
+		Assert.AreEqual(CommandRunOutcome.Unavailable, reindent.Outcome);
+		StringAssert.Contains(reindent.Message, "not supported");
+		Assert.AreEqual(before, view.Editor.Text, "Format Document left the text alone.");
 
 		view.Editor.IsReadOnly = false;
 

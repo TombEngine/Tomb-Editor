@@ -1,5 +1,6 @@
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -91,6 +92,40 @@ public class ScriptEditorSymbolTests
 		Assert.IsTrue(view.RequireSession().Symbols.Required().HasStickyScroll);
 		Assert.AreEqual(Visibility.Visible, view.Breadcrumbs.Visibility);
 		Assert.AreEqual("script.txt", view.Breadcrumbs.FileName);
+	});
+
+	[TestMethod]
+	public void Attach_GivesTheFileSegmentTheIconThatTheApplicationSupplies() => WpfTest.Run(() =>
+	{
+		using ScriptEditorFixture fixture = new();
+
+		var icon = new Image();
+		DocumentUri? asked = null;
+
+		var services = new ScriptEditorServices
+		{
+			IdentityPolicy = new(),
+			BreadcrumbFileIconFor = documentUri =>
+			{
+				asked = documentUri;
+
+				return icon;
+			}
+		};
+
+		using ScriptEditorView view = fixture.CreateView(SymbolFeatures(), BuildScript(), services);
+
+		Assert.AreEqual(fixture.Uri, asked);
+		Assert.AreSame(icon, view.Breadcrumbs.FileIcon);
+	});
+
+	[TestMethod]
+	public void Attach_WithoutAFileIconService_ShowsNoIconOnTheFileSegment() => WpfTest.Run(() =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = fixture.CreateView(SymbolFeatures(), BuildScript());
+
+		Assert.IsNull(view.Breadcrumbs.FileIcon);
 	});
 
 	[TestMethod]

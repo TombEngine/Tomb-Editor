@@ -173,20 +173,16 @@ public class NavigationHistoryTests
 	});
 
 	[TestMethod]
-	public void TheCommandsAreInTheEditMenuAndTheFirstTwoButtonsOfTheToolbarRow() => WpfTestHost.RunAsync(async () =>
+	public void TheCommandsAreInTheGoMenuAndTheFirstTwoButtonsOfTheToolbarRow() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 
-		MenuItem edit = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Edit");
+		MenuItem go = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Go");
 
-		// The navigation commands follow the editing commands of the core (they register later), and Edit comes before View.
-		string[] headers = [.. edit.Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header))];
+		// The history commands are the first group of the Go menu, as in Visual Studio Code.
+		string[] headers = [.. MenuHeader.Shown(go).Select(static item => MenuHeader.Of(item.Header))];
 
-		CollectionAssert.AreEqual(new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location" }, headers[^3..]);
-
-		string[] menus = [.. studio.View.Menu.Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header))];
-
-		Assert.IsTrue(Array.IndexOf(menus, "Edit") < Array.IndexOf(menus, "View"), "Edit comes before View.");
+		CollectionAssert.AreEqual(new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location" }, headers[..3]);
 
 		ToolBar main = studio.View.Toolbars.ToolBars[0];
 		Button[] buttons = main.Items.OfType<Button>().ToArray();

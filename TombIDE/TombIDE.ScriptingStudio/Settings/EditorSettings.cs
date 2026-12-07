@@ -1,5 +1,7 @@
+using Nickelony.CodeKit.Editor.Overview;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Settings;
 
@@ -23,6 +25,11 @@ public static class EditorSettings
 	private const string Features = "Editor/Features";
 	private const string Indentation = "Editor/Indentation";
 	private const string Saving = "Editor/Saving";
+	private const string MinimapGroup = "Editor/Minimap";
+
+	// The stored values of the two lists of the minimap: the texts of the files, which the Options window shows through the labels of the string table.
+	private static readonly string[] s_minimapSizes = ["proportional", "fill", "fit"];
+	private static readonly string[] s_minimapSliders = ["always", "mouseOver"];
 
 	public static SettingDescriptor<string> FontFamily { get; } = new(
 		"editor.fontFamily",
@@ -69,6 +76,40 @@ public static class EditorSettings
 	public static SettingDescriptor<bool> OverviewRuler { get; } = Flag("editor.overviewRuler", View, ScriptEditorSettings.Default.OverviewRuler, "Scroll map", "Shows a strip beside the editor that maps the whole file: the errors and warnings, the matches of Find, the selection, the caret line, the bookmarks and the changed lines. A click or a drag in it scrolls the editor.");
 
 	public static SettingDescriptor<bool> Minimap { get; } = Flag("editor.minimap", View, ScriptEditorSettings.Default.Minimap, "Minimap", "Draws a small picture of the code, in the colors of the syntax, in front of the scroll map. It needs the scroll map.");
+
+	public static SettingDescriptor<bool> MinimapHideWhenNarrow { get; } = Flag("editor.minimap.hideWhenNarrow", MinimapGroup, false, "Hide in a narrow editor", "Hides the minimap when the editor is too narrow to leave it room. Off keeps it always, however narrow the editor is.");
+
+	public static SettingDescriptor<bool> MinimapRenderCharacters { get; } = Flag("editor.minimap.renderCharacters", MinimapGroup, false, "Draw the characters", "Draws the shape of each character in the minimap, two pixels by four, instead of a block of one pixel. The minimap takes four pixel rows for each line.");
+
+	public static SettingDescriptor<string> MinimapSize { get; } = new(
+		"editor.minimap.size",
+		MinimapGroup,
+		s_minimapSizes[0],
+		Text("editor.minimap.size", "Title", "Size"),
+		Text("editor.minimap.size", "Description", "How much of its height the minimap uses. Proportional keeps the size of every line, so a long file shows a window that scrolls with the editor. Fill and Fit show the whole file by drawing every n-th line of a long one; Fill also spaces out the lines of a short one."),
+		SettingScopes.UserAndProject,
+		new SettingEditorHint.Choice(s_minimapSizes, Labels("editor.minimap.size", s_minimapSizes, "Proportional", "Fill", "Fit")),
+		static value => s_minimapSizes.Contains(value, StringComparer.Ordinal) ? null : "The size of the minimap is proportional, fill or fit.");
+
+	public static SettingDescriptor<string> MinimapSlider { get; } = new(
+		"editor.minimap.slider",
+		MinimapGroup,
+		s_minimapSliders[0],
+		Text("editor.minimap.slider", "Title", "Show the slider"),
+		Text("editor.minimap.slider", "Description", "When the minimap draws the slider that marks the part of the file the editor shows: always, or only while the pointer is over the minimap."),
+		SettingScopes.UserAndProject,
+		new SettingEditorHint.Choice(s_minimapSliders, Labels("editor.minimap.slider", s_minimapSliders, "Always", "Only while the pointer is over it")),
+		static value => s_minimapSliders.Contains(value, StringComparer.Ordinal) ? null : "The slider of the minimap is always or mouseOver.");
+
+	public static SettingDescriptor<int> MinimapScale { get; } = new(
+		"editor.minimap.scale",
+		MinimapGroup,
+		1,
+		Text("editor.minimap.scale", "Title", "Scale"),
+		Text("editor.minimap.scale", "Description", "How many times the minimap magnifies its blocks and characters (1 to 3). The minimap is as many times wider and taller."),
+		SettingScopes.UserAndProject,
+		new SettingEditorHint.Range(1.0, 3.0, 1.0),
+		static value => value is >= 1 and <= 3 ? null : "The scale of the minimap is between 1 and 3.");
 
 	public static SettingDescriptor<bool> IndentationGuides { get; } = Flag("editor.indentationGuides", View, ScriptEditorSettings.Default.IndentationGuides, "Indentation guides", "Draws a vertical line at each level of the indentation, and marks the line of the block that the caret is in.");
 
@@ -142,6 +183,7 @@ public static class EditorSettings
 	[
 		FontFamily, FontSize,
 		WordWrap, LineNumbers, HighlightCurrentLine, VisualSpaces, VisualTabs, WheelZoom, OverviewRuler, Minimap,
+		MinimapHideWhenNarrow, MinimapRenderCharacters, MinimapSize, MinimapSlider, MinimapScale,
 		IndentationGuides, BracketPairColorization, BracketPairHighlight, CharacterMarks, WordHighlight,
 		Autocomplete, LiveErrors, AutoCloseParentheses, AutoCloseBraces, AutoCloseBrackets, AutoCloseQuotes, PasteReindent, UndoStackSize,
 		InsertSpaces, TabSize, DetectIndentation, TrimTrailingWhitespaceOnSave, InsertFinalNewlineOnSave,
@@ -173,6 +215,7 @@ public static class EditorSettings
 			WheelZoom = (bool)(read(WheelZoom) ?? true),
 			OverviewRuler = (bool)(read(OverviewRuler) ?? true),
 			Minimap = (bool)(read(Minimap) ?? true),
+			MinimapOptions = CreateMinimapOptions(read),
 			IndentationGuides = (bool)(read(IndentationGuides) ?? true),
 			BracketPairColorization = (bool)(read(BracketPairColorization) ?? true),
 			BracketPairHighlight = (bool)(read(BracketPairHighlight) ?? true),
@@ -195,8 +238,27 @@ public static class EditorSettings
 		};
 	}
 
+	private static MinimapOptions CreateMinimapOptions(Func<SettingDescriptor, object?> read)
+		=> new()
+		{
+			Visibility = (bool)(read(MinimapHideWhenNarrow) ?? false) ? MinimapVisibilityMode.Automatic : MinimapVisibilityMode.Always,
+			RenderCharacters = (bool)(read(MinimapRenderCharacters) ?? false),
+			Size = (read(MinimapSize) as string) switch
+			{
+				"fill" => MinimapSizeMode.Fill,
+				"fit" => MinimapSizeMode.Fit,
+				_ => MinimapSizeMode.Proportional
+			},
+			SliderVisibility = read(MinimapSlider) as string == "mouseOver" ? MinimapSliderVisibilityMode.MouseOver : MinimapSliderVisibilityMode.Always,
+			Scale = Math.Clamp((int)(read(MinimapScale) ?? 1), 1, 3)
+		};
+
 	private static SettingDescriptor<bool> Flag(string id, string category, bool defaultValue, string title, string description)
 		=> new(id, category, defaultValue, Text(id, "Title", title), Text(id, "Description", description), SettingScopes.UserAndProject);
+
+	// The labels of the entries of a list, in the order of its values; the key of an entry is the id of the setting, "Choice" and the stored value.
+	private static IReadOnlyList<LocalizedText> Labels(string id, string[] values, params string[] english)
+		=> [.. english.Select((text, index) => Text(id + ".Choice", values[index], text))];
 
 	private static LocalizedText Text(string id, string part, string english)
 		=> new($"~TombIDE.Settings.{id}.{part}", english);

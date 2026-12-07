@@ -97,7 +97,6 @@ internal sealed class StudioPaneHost(CommandHost commands) : IStudioPaneRegistry
 				return Task.CompletedTask;
 			})
 			.WithTitle(pane.Title)
-			.WithMenuPlacement("View")
 			.WithChecked(() => entry.IsAdded && _dock?.Presenter.IsPanelVisible(pane.Id) == true);
 
 	private sealed class Entry(StudioPaneDefinition definition)

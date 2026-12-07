@@ -84,9 +84,15 @@ internal sealed class OverviewFeature : IDisposable
 	/// </summary>
 	/// <param name="shown">Whether the strip is shown.</param>
 	/// <param name="minimap">Whether the minimap is drawn in front of the strip; it needs the strip.</param>
-	public void Apply(bool shown, bool minimap)
+	/// <param name="minimapOptions">How the minimap looks and when it shows.</param>
+	public void Apply(bool shown, bool minimap, MinimapOptions minimapOptions)
 	{
 		Ruler.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+
+		// The ruler lays its minimap out again when the options are assigned, so an unchanged value is not assigned.
+		if (!Ruler.MinimapOptions.Equals(minimapOptions))
+			Ruler.MinimapOptions = minimapOptions;
+
 		Ruler.IsMinimapShown = shown && minimap;
 
 		if (shown)

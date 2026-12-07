@@ -284,16 +284,94 @@ public class WorkbenchSurfaceEmitterTests
         {
             ToolBar late = emitter.CreateToolbar("Late");
 
-            Assert.AreEqual(Visibility.Collapsed, late.Visibility, "An empty group draws no grip.");
+            // A toolbar follows a rebuilt surface while it is loaded, so it stands in a window.
+            var window = new Window { Content = late, Width = 200, Height = 60, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
 
-            IDisposable module = kit.Host.Register("late", [SurfaceTestKit.Cmd("late.one", "One", null, "Late", "Late")]);
+            try
+            {
+                window.Show();
 
-            Assert.AreEqual(1, late.Items.Count);
-            Assert.AreEqual(Visibility.Visible, late.Visibility);
+                Assert.AreEqual(Visibility.Collapsed, late.Visibility, "An empty group draws no grip.");
 
-            module.Dispose();
+                IDisposable module = kit.Host.Register("late", [SurfaceTestKit.Cmd("late.one", "One", null, "Late", "Late")]);
 
-            Assert.AreEqual(Visibility.Collapsed, late.Visibility);
+                Assert.AreEqual(1, late.Items.Count);
+                Assert.AreEqual(Visibility.Visible, late.Visibility);
+
+                module.Dispose();
+
+                Assert.AreEqual(Visibility.Collapsed, late.Visibility);
+            }
+            finally
+            {
+                window.Content = null;
+                window.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    public void CreateToolbar_HidesWhileNoCommandOfItIsSupported_AndShowsAgainWhenOneIs()
+    {
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
+        {
+            bool supported = false;
+
+            _ = kit.Host.Register("doc", [SurfaceTestKit.Cmd("doc.comment", "Comment", null, "Doc", "Doc").WithSupport(() => supported)]);
+
+            ToolBar doc = emitter.CreateToolbar("Doc");
+
+            Assert.AreEqual(1, doc.Items.Count, "A button is written for every command, so one that appears later needs no rebuild.");
+            Assert.AreEqual(Visibility.Collapsed, doc.Visibility, "A toolbar whose commands no document supports leaves no empty strip.");
+            Assert.AreEqual(Visibility.Collapsed, ((UIElement)doc.Items[0]).Visibility);
+
+            supported = true;
+            kit.Host.RaiseCommandStateChanged();
+
+            Assert.AreEqual(Visibility.Visible, doc.Visibility);
+            Assert.AreEqual(Visibility.Visible, ((UIElement)doc.Items[0]).Visibility);
+
+            supported = false;
+            kit.Host.RaiseCommandStateChanged();
+
+            Assert.AreEqual(Visibility.Collapsed, doc.Visibility);
+        }));
+    }
+
+    [TestMethod]
+    public void CreateMenu_HidesACommandThatTheDocumentCannotRun_WithItsDividerAndItsSubmenu_ButDimsOneThatIsUnavailableNow()
+    {
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
+        {
+            bool supported = false;
+
+            _ = kit.Host.Register(
+                "go",
+                [
+                    SurfaceTestKit.Cmd("go.back", "Back", null, "Go", null),
+                    SurfaceTestKit.Cmd("go.type", "Go to Type", null, "Go", null, beginsGroup: true).WithSupport(() => supported),
+                    SurfaceTestKit.Cmd("go.line", "Go to Line", null, "Go", null, beginsGroup: true, available: false),
+                    SurfaceTestKit.Cmd("go.sub.a", "Sub A", null, "Go/Sub", null).WithSupport(() => supported)
+                ]);
+
+            Menu menu = emitter.CreateMenu();
+            var go = menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "Go");
+            UIElement[] items = [.. go.Items.Cast<UIElement>()];
+
+            Assert.AreEqual(Visibility.Visible, items[0].Visibility, "Back");
+            Assert.AreEqual(Visibility.Visible, items[1].Visibility, "The divider that stood before the unsupported command now stands before Go to Line.");
+            Assert.AreEqual(Visibility.Collapsed, items[2].Visibility, "Go to Type is hidden.");
+            Assert.AreEqual(Visibility.Collapsed, items[3].Visibility, "The second divider would stand twice in a row.");
+            Assert.AreEqual(Visibility.Visible, items[4].Visibility, "Go to Line stays, dimmed.");
+            Assert.IsFalse(((MenuItem)items[4]).IsEnabled);
+            Assert.AreEqual(Visibility.Collapsed, items[5].Visibility, "A submenu with no command that shows is hidden.");
+
+            supported = true;
+            kit.Host.RaiseCommandStateChanged();
+
+            Assert.AreEqual(Visibility.Visible, items[2].Visibility);
+            Assert.AreEqual(Visibility.Visible, items[3].Visibility);
+            Assert.AreEqual(Visibility.Visible, items[5].Visibility);
         }));
     }
 
