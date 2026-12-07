@@ -617,7 +617,11 @@ public class ScriptEditorSessionTests
 		Assert.AreEqual(8, view.Editor.CaretOffset);
 
 		view.Editor.CaretOffset = 5;
-		Assert.AreEqual(1, (await view.GoToImplementationAsync()).Count);
+
+		ImplementationResult implementation = await view.GoToImplementationAsync();
+
+		Assert.AreEqual(1, implementation.Locations.Count);
+		Assert.IsTrue(implementation.Navigated, "The only implementation is gone to, so the application has no list to show.");
 	});
 
 	[TestMethod]
@@ -629,7 +633,7 @@ public class ScriptEditorSessionTests
 		Assert.IsFalse(await view.GoToDefinitionAsync());
 		Assert.IsFalse(await view.GoToTypeDefinitionAsync());
 		Assert.IsFalse(await view.GoToDeclarationAsync());
-		Assert.AreEqual(0, (await view.GoToImplementationAsync()).Count);
+		Assert.AreEqual(0, (await view.GoToImplementationAsync()).Locations.Count);
 		Assert.AreEqual(0, (await view.FindReferencesAsync()).Count);
 		Assert.IsFalse(await view.ExpandSelectionAsync());
 		Assert.IsFalse(view.ShrinkSelection());

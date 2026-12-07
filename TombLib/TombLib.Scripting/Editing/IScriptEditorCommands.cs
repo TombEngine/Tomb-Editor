@@ -98,8 +98,8 @@ public interface IScriptEditorCommands
 	/// <summary>
 	/// Finds the implementations of the name at the caret and moves to the one it names.
 	/// </summary>
-	/// <returns>The implementations that were found; empty when there are none.</returns>
-	Task<IReadOnlyList<DefinitionLocation>> GoToImplementationAsync();
+	/// <returns>The implementations that were found and whether the editor moved to the only one; the application shows the list when it did not.</returns>
+	Task<ImplementationResult> GoToImplementationAsync();
 
 	/// <summary>
 	/// Finds every reference to the name at the caret, for the references pane of the application.

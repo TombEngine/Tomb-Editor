@@ -1064,6 +1064,7 @@
 		"FoundOne": "1 reference in 1 file",
 		"NameRequired": "Type a name.",
 		"NameUnchanged": "This is the name it has.",
+		"Implementations": "{0} implementations of '{1}'",
 		"NoEdits": "The language found nothing to change.",
 		"None": "No references to '{0}' were found.",
 		"NotRenameable": "This cannot be renamed here.",
