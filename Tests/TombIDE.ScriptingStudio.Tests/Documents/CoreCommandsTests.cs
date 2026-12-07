@@ -70,7 +70,7 @@ public class CoreCommandsTests
 		CollectionAssert.AreEqual(new[] { "Toggle Bookmark", "Next Bookmark", "Previous Bookmark", "Clear Bookmarks" }, Headers(MenuHeader.Shown(MenuNamed(studio, "Go")).Single(static item => MenuHeader.Of(item.Header) == "Bookmarks")));
 
 		CollectionAssert.AreEqual(new[] { "Build Script" }, Headers(MenuNamed(studio, "Build")));
-		CollectionAssert.AreEqual(new[] { "Scripting Documentation...", "About..." }, Headers(MenuNamed(studio, "Help")));
+		CollectionAssert.AreEqual(new[] { "Scripting Documentation...", "Keyboard Shortcuts...", "About..." }, Headers(MenuNamed(studio, "Help")));
 	});
 
 	[TestMethod]

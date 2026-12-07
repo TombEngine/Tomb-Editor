@@ -152,7 +152,8 @@ internal static class StudioMenuTable
 		new(GameFlowCommandIds.OpenManual, Help, 1),
 		new(GameFlowCommandIds.OpenExtraCommandsManual, Help, 1),
 		new(StudioCommandIds.HelpLuaBasics, Help, 1),
-		new(StudioCommandIds.HelpAbout, Help, 2)
+		new(StudioCommandIds.OptionsKeyboardShortcuts, Help, 2),
+		new(StudioCommandIds.HelpAbout, Help, 3)
 	];
 
 	/// <summary>
@@ -173,7 +174,6 @@ internal static class StudioMenuTable
 		EditorCommandIds.DocumentConvertIndentationToSpaces,
 		EditorCommandIds.DocumentConvertIndentationToTabs,
 		LuaCommandIds.RestartServer,
-		StudioCommandIds.OptionsKeyboardShortcuts,
 		IrisScriptCommandIds.TypeFirstAvailableId,
 		IrisScriptCommandIds.NewInclude,
 

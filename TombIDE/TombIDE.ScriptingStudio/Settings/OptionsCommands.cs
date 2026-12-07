@@ -22,7 +22,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 /// opens the same table, and two commands of one name would stand side by side in the one Command Center.
 /// </para>
 /// </remarks>
-internal sealed class OptionsCommands(CommandHost host, OptionsService options, StudioShellHosting hosting) : IStudioStartupStep, IDisposable
+internal sealed class OptionsCommands(CommandHost host, OptionsService options) : IStudioStartupStep, IDisposable
 {
 	private IDisposable? _registration;
 
@@ -47,7 +47,7 @@ internal sealed class OptionsCommands(CommandHost host, OptionsService options, 
 			.CreateWithoutResult(StudioCommandIds.OptionsOpen, CommandKind.Interactive, (_, cancellationToken) => options.ShowAsync(cancellationToken))
 			.WithIcon("General/options");
 
-		if (!hosting.IsShellHosted)
-			yield return CommandDescriptor.CreateWithoutResult(StudioCommandIds.OptionsKeyboardShortcuts, CommandKind.Interactive, (_, cancellationToken) => options.ShowAsync(cancellationToken, KeyboardOptionsPage.PageId));
+		// The Help menu and the palette of the studio reach the table in every host: it opens the Options window of the studio on the page of the shortcuts, so a studio on the shell never opens another window.
+		yield return CommandDescriptor.CreateWithoutResult(StudioCommandIds.OptionsKeyboardShortcuts, CommandKind.Interactive, (_, cancellationToken) => options.ShowAsync(cancellationToken, KeyboardOptionsPage.PageId));
 	}
 }

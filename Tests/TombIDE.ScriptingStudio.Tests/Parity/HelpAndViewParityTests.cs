@@ -39,7 +39,7 @@ public class HelpAndViewParityTests
 
 		string[] help = Entries(MenuNamed(studio, "Help"));
 
-		CollectionAssert.AreEqual(new[] { "Scripting Documentation...", "-", "About..." }, help, "The manual of the language, a separator, then About, as in WinForms.");
+		CollectionAssert.AreEqual(new[] { "Scripting Documentation...", "-", "Keyboard Shortcuts...", "-", "About..." }, help, "The manual of the language, the keyboard shortcuts, then About, each group apart.");
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.HelpAbout));
 		Assert.AreEqual(1, about.Shown);
@@ -61,7 +61,7 @@ public class HelpAndViewParityTests
 			mainScriptName: "Gameflow.lua",
 			hasLanguageFile: false);
 
-		CollectionAssert.AreEqual(new[] { "Lua Basics...", "-", "About..." }, Entries(MenuNamed(studio, "Help")));
+		CollectionAssert.AreEqual(new[] { "Lua Basics...", "-", "Keyboard Shortcuts...", "-", "About..." }, Entries(MenuNamed(studio, "Help")));
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.HelpLuaBasics));
 		CollectionAssert.AreEqual(new[] { HelpCommands.LuaBasicsAddress }, shell.Opened);

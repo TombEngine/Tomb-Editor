@@ -133,6 +133,7 @@ internal static class StudioAccessKeys
 		["gameFlow.openManual"] = 'S',
 		["gameFlow.openExtraCommandsManual"] = 'E',
 		["help.luaBasics"] = 'L',
+		["options.keyboardShortcuts"] = 'K',
 		["help.about"] = 'A'
 	};
 
