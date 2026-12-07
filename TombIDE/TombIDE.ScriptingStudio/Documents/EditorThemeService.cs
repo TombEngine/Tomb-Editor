@@ -178,7 +178,7 @@ internal sealed class EditorThemeService : IDisposable
 		// The colours of the editor itself (background, selection, margins) are the application's to write; the grammar colours are the view's.
 		if (Application.Current is { } application)
 		{
-			IDisposable editorColors = EditorThemeColorApplier.Apply(application.Resources, _current.Theme.Colors);
+			IDisposable editorColors = EditorThemeColorApplier.Apply(application.Resources, _current.Theme.EditorColors);
 			IDisposable tabColors = EditorTabSurface.Apply(application.Resources);
 
 			_colors = new CompositeLease(tabColors, editorColors);

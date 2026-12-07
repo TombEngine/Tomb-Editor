@@ -25,7 +25,7 @@ public class ThemePreviewTests
 	{
 		var resources = new ResourceDictionary();
 
-		using IDisposable lease = EditorThemeColorApplier.Apply(resources, theme.Theme.Colors);
+		using IDisposable lease = EditorThemeColorApplier.Apply(resources, theme.Theme.EditorColors);
 
 		return ((SolidColorBrush)resources[key]).Color;
 	}

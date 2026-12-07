@@ -26,7 +26,7 @@ public sealed class IrisScriptFormattingProvider : IFormattingProvider
 		=> _formatter = formatter;
 
 	/// <inheritdoc/>
-	public Task<WorkspaceEdit?> GetFormattingEditsAsync(FormattingRequest request, CancellationToken cancellationToken = default)
+	public Task<IReadOnlyList<TextEdit>?> GetFormattingEditsAsync(FormattingRequest request, CancellationToken cancellationToken = default)
 	{
 		var snapshot = new StringTextSnapshot(request.DocumentText);
 		var edits = new List<TextEdit>();
@@ -45,8 +45,6 @@ public sealed class IrisScriptFormattingProvider : IFormattingProvider
 			edits.Add(new TextEdit(range, formatted));
 		}
 
-		WorkspaceEdit? result = edits.Count == 0 ? null : new WorkspaceEdit([new TextDocumentEdit(request.DocumentUri, edits)]);
-
-		return Task.FromResult(result);
+		return Task.FromResult<IReadOnlyList<TextEdit>?>(edits);
 	}
 }

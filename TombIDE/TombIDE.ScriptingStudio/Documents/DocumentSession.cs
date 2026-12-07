@@ -489,7 +489,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			}
 
 			// The editor records its undo stack into the history of the document; it is disposed with the view.
-			_recorders[view] = new EditorUndoRecorder(view.Editor, view.DocumentView, Undo);
+			_recorders[view] = new EditorUndoRecorder(view.DocumentView, Undo);
 			_viewBindings[view] = binding;
 
 			ViewOpened?.Invoke(this, new DocumentViewEventArgs(view, binding));

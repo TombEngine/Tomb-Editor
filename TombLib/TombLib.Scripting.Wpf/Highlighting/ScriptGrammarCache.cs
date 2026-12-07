@@ -27,25 +27,23 @@ internal static class ScriptGrammarCache
 	/// <returns>The grammar, or <see langword="null"/> when the file is missing or holds no usable grammar (the editor then shows plain text).</returns>
 	public static IGrammar? TryGet(string path, ILogger logger)
 	{
-		try
+		DateTime writeTime = File.GetLastWriteTimeUtc(path);
+
+		if (s_grammars.TryGetValue(path, out Entry? cached) && cached.WriteTime == writeTime)
+			return cached.Grammar;
+
+		TextMateGrammarReadResult read = TextMateGrammarReader.ReadFile(path);
+
+		if (read.Grammar is not { } grammar)
 		{
-			DateTime writeTime = File.GetLastWriteTimeUtc(path);
-
-			if (s_grammars.TryGetValue(path, out Entry? cached) && cached.WriteTime == writeTime)
-				return cached.Grammar;
-
-			IGrammar grammar = TextMateGrammarReader.ReadFile(path);
-
-			s_grammars[path] = new Entry(grammar, writeTime);
-
-			return grammar;
-		}
-		catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
-		{
-			logger.LogWarning(exception, "The editor shows plain text: the TextMate grammar '{Path}' could not be read.", path);
+			logger.LogWarning(read.Exception, "The editor shows plain text: the TextMate grammar '{Path}' could not be read: {Message}", path, read.Message);
 
 			return null;
 		}
+
+		s_grammars[path] = new Entry(grammar, writeTime);
+
+		return grammar;
 	}
 
 	private sealed record Entry(IGrammar Grammar, DateTime WriteTime);

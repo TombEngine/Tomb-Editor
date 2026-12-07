@@ -1053,6 +1053,7 @@
 		"RenameConfirm": "Rename '{0}' to '{1}'?\n\n{2} places in {3} files change, as one step that one Undo takes back.",
 		"RenameDescription": "Rename '{0}' to '{1}'",
 		"RenameFailed": "The rename failed: {0}",
+		"RenameFileOperations": "The language also wants to rename or move files, which a rename here does not do.",
 		"RenamePrompt": "New name for '{0}':",
 		"Renamed": "Renamed {0} places in {1} files."
 	},

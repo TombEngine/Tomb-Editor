@@ -176,8 +176,8 @@ public class ScriptEditorLuaTests
 
 		Assert.IsTrue(harness.View.ApplySavePass(new SavePassOptions { TrimTrailingWhitespace = true }));
 
-		// The string keeps every space it holds, the opening line included; the code around it is trimmed.
-		Assert.AreEqual("local s = [[  \n\tfirst  \n\t\tsecond  \n]]  \nlocal t = {\n\ta = 1\n}\n", harness.View.Editor.Text.Replace("\r\n", "\n"));
+		// The string keeps every space it holds, the opening line included; the code around it is trimmed, and so is what follows the closing bracket, which is no part of the string.
+		Assert.AreEqual("local s = [[  \n\tfirst  \n\t\tsecond  \n]]\nlocal t = {\n\ta = 1\n}\n", harness.View.Editor.Text.Replace("\r\n", "\n"));
 	});
 
 	[TestMethod]
@@ -191,7 +191,7 @@ public class ScriptEditorLuaTests
 		harness.View.Editor.CaretOffset = harness.View.Editor.Document.TextLength;
 
 		Assert.IsTrue(harness.View.ApplySavePass(new SavePassOptions { TrimTrailingWhitespace = true }, [otherCaret]));
-		Assert.AreEqual("local s = [[  \n\tfirst  \n\t\tsecond  \n]]  \nlocal t = {\n\ta = 1  \n}\n", harness.View.Editor.Text.Replace("\r\n", "\n"), "Line 6 is where another editor of the file has its caret.");
+		Assert.AreEqual("local s = [[  \n\tfirst  \n\t\tsecond  \n]]\nlocal t = {\n\ta = 1  \n}\n", harness.View.Editor.Text.Replace("\r\n", "\n"), "Line 6 is where another editor of the file has its caret.");
 	});
 
 	private static IReadOnlyList<SemanticToken> Tokens()
@@ -205,9 +205,9 @@ public class ScriptEditorLuaTests
 	// A language server that publishes the semantic tokens of the document and answers signature help for greet(name, times).
 	private sealed class FakeLuaServer(IReadOnlyList<SemanticToken> tokens) : FakeLanguageServerFeatureProvider, ISignatureHelpTriggerCharacters
 	{
-		public IReadOnlyList<string> TriggerCharacters { get; } = ["("];
+		public IReadOnlyList<char> TriggerCharacters { get; } = ['('];
 
-		public IReadOnlyList<string> RetriggerCharacters { get; } = [","];
+		public IReadOnlyList<char> RetriggerCharacters { get; } = [','];
 
 		public SignatureHelpRequest? LastRequest { get; private set; }
 

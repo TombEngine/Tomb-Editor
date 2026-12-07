@@ -1,5 +1,6 @@
 using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombLib.Scripting.Wpf.Editor;
@@ -23,14 +24,14 @@ internal sealed class StudioFindHost(ScriptEditorView view, FindScopeService sco
 		=> view.GetBlockAt(offset);
 
 	/// <inheritdoc/>
-	public Task<bool> TryContinueInOtherDocumentAsync(FindScopeKind kind, FindBarState state, bool forward)
-		=> scopes.TryContinueInOtherDocumentAsync(view, kind, state, forward);
+	public Task<bool> TryContinueInOtherDocumentAsync(FindScopeKind kind, FindBarState state, bool forward, CancellationToken cancellationToken)
+		=> scopes.TryContinueInOtherDocumentAsync(view, kind, state, forward, cancellationToken);
 
 	/// <inheritdoc/>
-	public Task FindAllAsync(FindScopeKind kind, FindBarState state, TextRange? range)
-		=> scopes.FindAllAsync(view, kind, state, range);
+	public Task FindAllAsync(FindScopeKind kind, FindBarState state, TextRange? range, CancellationToken cancellationToken)
+		=> scopes.FindAllAsync(view, kind, state, range, cancellationToken);
 
 	/// <inheritdoc/>
-	public Task<int> ReplaceAllAsync(FindScopeKind kind, FindBarState state)
-		=> scopes.ReplaceAllAsync(view, kind, state);
+	public Task<int> ReplaceAllAsync(FindScopeKind kind, FindBarState state, CancellationToken cancellationToken)
+		=> scopes.ReplaceAllAsync(view, kind, state, cancellationToken);
 }

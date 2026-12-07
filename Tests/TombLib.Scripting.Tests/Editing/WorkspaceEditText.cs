@@ -22,8 +22,22 @@ internal static class WorkspaceEditText
 		Assert.AreEqual(1, edit.DocumentEdits.Count, "A writer edits one document.");
 		Assert.IsFalse(edit.HasResourceOperations);
 
+		return Apply(text, edit.DocumentEdits[0].TextEdits);
+	}
+
+	/// <summary>
+	/// Applies the text edits that a formatting provider answers.
+	/// </summary>
+	/// <param name="text">The text the edits were computed from.</param>
+	/// <param name="edits">The edits, or <see langword="null"/> for no answer.</param>
+	/// <returns>The edited text; <paramref name="text"/> when <paramref name="edits"/> is <see langword="null"/> or empty.</returns>
+	public static string Apply(string text, IReadOnlyList<TextEdit>? edits)
+	{
+		if (edits is null)
+			return text;
+
 		var snapshot = new StringTextSnapshot(text);
-		var operations = edit.DocumentEdits[0].TextEdits
+		var operations = edits
 			.Select(textEdit => (Start: ToOffset(snapshot, textEdit.Range.Start), End: ToOffset(snapshot, textEdit.Range.End), textEdit.NewText))
 			.OrderByDescending(operation => operation.Start)
 			.ToList();

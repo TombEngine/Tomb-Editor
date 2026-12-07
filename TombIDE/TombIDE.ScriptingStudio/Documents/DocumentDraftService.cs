@@ -58,7 +58,7 @@ internal sealed class DocumentDraftService(
 	/// <inheritdoc/>
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
-		_store = new DocumentDraftStore(GetFolder());
+		_store = new DocumentDraftStore(documents.Store, GetFolder());
 
 		// The synchronizer runs from here on, so the documents the restore opens are written again (and their old files replaced) before the old
 		// drafts are deleted.
@@ -240,8 +240,8 @@ internal sealed class DocumentDraftService(
 			logger.LogInformation("{Count} unsaved document(s) were restored from drafts.", restored);
 	}
 
-	// The file of a draft is named for a hash of its URI as written, so two URIs that differ in letter case only are two files, though the identity policy takes them for one document. What
-	// decides which file a flush rewrites, and which draft is the one that replaces another, is the exact spelling, and never the identity of the document.
+	// The drafts of an earlier version are named for a hash of the URI as written, so two URIs that differ in letter case only are two files, though the identity policy takes them for one
+	// document (the library now names a draft for the identity key, and still reads the old names). What decides which draft is the one that replaces another here is the exact spelling.
 	private static bool IsSameSpelling(DocumentUri first, DocumentUri second)
 		=> string.Equals(first.ToString(), second.ToString(), StringComparison.Ordinal);
 
@@ -302,6 +302,16 @@ internal sealed class DocumentDraftService(
 
 		foreach (ObsoleteDraft stale in obsolete)
 		{
+			// The file of a draft is named for the identity key of its document, so a spelling that the identity policy takes for the document of its replacement (a letter case) has the
+			// file of the replacement, and deleting it would delete the draft that the flush wrote. The draft of an earlier version under the old name of that spelling is not read
+			// while the current file is there, so it is left.
+			if (stale.Replacement is { } same && documents.IdentityPolicy.GetIdentityKey(stale.Draft) == documents.IdentityPolicy.GetIdentityKey(same))
+			{
+				logger.LogInformation("The draft of {Document} shares the file of the draft of {Replacement}, so it is left with it.", stale.Draft, same);
+
+				continue;
+			}
+
 			if (stale.Replacement is { } replacement && !IsWritten(written, replacement, stale.Content))
 			{
 				logger.LogWarning("The draft of {Document} is kept: the draft of {Replacement}, which replaces it, was not written.", stale.Draft, replacement);

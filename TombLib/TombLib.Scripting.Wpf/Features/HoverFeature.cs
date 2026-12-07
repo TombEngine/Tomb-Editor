@@ -205,7 +205,7 @@ internal sealed class HoverFeature : IDisposable
 	private MarkdownRenderOptions CreateLinkOptions(Diagnostic? diagnostic, ScriptHoverLink? hostLink)
 	{
 		if (diagnostic is null && hostLink is null)
-			return MarkdownRenderOptions.Default with { OpenExternalUri = OpenInBrowser };
+			return MarkdownRenderOptions.Default with { TryOpenLinkFallback = OpenInBrowser };
 
 		var schemes = new HashSet<string>(MarkdownRenderOptions.Default.SupportedLinkSchemes);
 
@@ -218,8 +218,8 @@ internal sealed class HoverFeature : IDisposable
 		return new MarkdownRenderOptions
 		{
 			SupportedLinkSchemes = schemes,
-			OpenLink = link => OpenLink(diagnostic, hostLink, link),
-			OpenExternalUri = OpenInBrowser
+			TryOpenLink = link => OpenLink(diagnostic, hostLink, link),
+			TryOpenLinkFallback = OpenInBrowser
 		};
 	}
 

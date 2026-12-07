@@ -113,7 +113,7 @@ public class ScriptEditorBlockTests
 	// What a Lua server reports: a variable of one line, a function with a nested function, a variable of one line.
 	private sealed class LuaShapedSymbols : IDocumentSymbolProvider
 	{
-		public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+		public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 		{
 			string text = request.DocumentText;
 
@@ -134,14 +134,14 @@ public class ScriptEditorBlockTests
 				new DocumentSymbol("x", DocumentSymbolKind.Variable, Span(text, "local x", "3")),
 			];
 
-			return Task.FromResult(symbols);
+			return Task.FromResult<IReadOnlyList<DocumentSymbol>?>(symbols);
 		}
 	}
 
 	// What the symbol provider of a ClassicScript file reports: a section runs from its header to its last statement, and no further.
 	private sealed class ClassicShapedSymbols : IDocumentSymbolProvider
 	{
-		public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+		public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 		{
 			string text = request.DocumentText;
 
@@ -151,7 +151,7 @@ public class ScriptEditorBlockTests
 				new DocumentSymbol("Options", DocumentSymbolKind.Section, TextRange.FromBounds(text.IndexOf("[Options]", StringComparison.Ordinal), text.IndexOf("Flags= 1", StringComparison.Ordinal) + "Flags= 1".Length)),
 			];
 
-			return Task.FromResult(symbols);
+			return Task.FromResult<IReadOnlyList<DocumentSymbol>?>(symbols);
 		}
 	}
 }

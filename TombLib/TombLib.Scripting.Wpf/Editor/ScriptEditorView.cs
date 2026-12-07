@@ -19,7 +19,6 @@ using Nickelony.CodeKit.Editor.Wpf.Overview;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.CodeKit.LanguageFeatures.DocumentColors;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
-using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Formatting;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
@@ -602,8 +601,8 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		=> _session?.Rename?.PrepareAsync() ?? Task.FromResult(RenamePreparationResult.Unsupported());
 
 	/// <inheritdoc/>
-	public Task<WorkspaceEdit?> GetRenameEditsAsync(string newName)
-		=> _session?.Rename?.GetEditsAsync(newName) ?? Task.FromResult<WorkspaceEdit?>(null);
+	public Task<RenameResult> GetRenameEditsAsync(string newName)
+		=> _session?.Rename?.GetEditsAsync(newName) ?? Task.FromResult(RenameResult.Unsupported());
 
 	/// <inheritdoc/>
 	public Task<FormattingOutcome> FormatDocumentAsync()

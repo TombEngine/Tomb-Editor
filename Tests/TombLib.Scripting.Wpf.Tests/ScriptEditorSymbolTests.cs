@@ -311,7 +311,7 @@ public class ScriptEditorSymbolTests
 	/// </summary>
 	private sealed class SectionSymbolProvider : IDocumentSymbolProvider
 	{
-		public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+		public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 		{
 			string text = request.DocumentText;
 			string[] lines = text.Split('\n');
@@ -352,7 +352,7 @@ public class ScriptEditorSymbolTests
 				sections.Add(new DocumentSymbol(lines[i].Trim('[', ']'), DocumentSymbolKind.Section, Range(starts[i], sectionEnd)) { Children = functions });
 			}
 
-			return Task.FromResult<IReadOnlyList<DocumentSymbol>>(sections);
+			return Task.FromResult<IReadOnlyList<DocumentSymbol>?>(sections);
 		}
 
 		private static TextRange Range(int start, int end)

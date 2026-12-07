@@ -123,9 +123,10 @@ internal sealed partial class OutlineViewModel : ObservableObject, IDisposable
 
 		try
 		{
-			IReadOnlyList<DocumentSymbol> symbols = await provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, text, string.Empty)).ConfigureAwait(true);
+			IReadOnlyList<DocumentSymbol>? symbols = await provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, text)).ConfigureAwait(true);
 
-			if (!_gate.CanPublish(request) || _isDisposed)
+			// No answer leaves the tree as it is.
+			if (symbols is null || !_gate.CanPublish(request) || _isDisposed)
 				return;
 
 			ScriptLanguageId? language = _documents.BindingOf(view)?.Language.Id;

@@ -31,17 +31,17 @@ public sealed class TRXNodesProvider : IDocumentSymbolProvider
 	}
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return Task.FromResult(GetDocumentSymbols(request));
+		return Task.FromResult<IReadOnlyList<DocumentSymbol>?>(GetDocumentSymbols(request));
 	}
 
 	/// <summary>
 	/// Gets the level-name symbols for the supplied request.
 	/// </summary>
 	/// <param name="request">The document-symbol request.</param>
-	/// <returns>The level-name symbols that match the filter.</returns>
+	/// <returns>The level-name symbols.</returns>
 	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentSymbolRequest request)
 	{
 		var nodes = new List<string>();
@@ -50,7 +50,7 @@ public sealed class TRXNodesProvider : IDocumentSymbolProvider
 		foreach (ITextLine line in source.Lines)
 		{
 			string lineText = source.GetText(line.Offset, line.Length);
-			string? levelNode = GetLevelNode(lineText, request.FilterText);
+			string? levelNode = GetLevelNode(lineText, string.Empty);
 
 			if (levelNode is not null)
 				nodes.Add(levelNode);

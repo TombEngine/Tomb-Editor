@@ -116,11 +116,14 @@ internal sealed class NavigationFeature : IDisposable
 	/// Finds the implementations of the name at the caret and moves to the one it names.
 	/// </summary>
 	/// <returns>The implementations the provider found; empty when it found none or the language has no such provider.</returns>
-	public Task<IReadOnlyList<DefinitionLocation>> GoToImplementationAsync()
+	public async Task<IReadOnlyList<DefinitionLocation>> GoToImplementationAsync()
 	{
-		return _implementations is { } provider
-			? _editor.GetCodeEditor().GoToImplementationAsync(_documentUri, provider, _editor.CaretOffset, _navigateAsync)
-			: Task.FromResult<IReadOnlyList<DefinitionLocation>>([]);
+		if (_implementations is not { } provider)
+			return [];
+
+		ImplementationNavigationResult result = await _editor.GetCodeEditor().GoToImplementationAsync(_documentUri, provider, _editor.CaretOffset, _navigateAsync).ConfigureAwait(true);
+
+		return result.Locations;
 	}
 
 	/// <summary>

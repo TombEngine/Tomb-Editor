@@ -108,9 +108,10 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 				return;
 
 			string text = _view.Editor.Document.Text;
-			IReadOnlyList<DocumentSymbol> symbols = await provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(documentUri, text, string.Empty), request.Token).ConfigureAwait(true);
+			IReadOnlyList<DocumentSymbol>? symbols = await provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(documentUri, text), request.Token).ConfigureAwait(true);
 
-			if (request.IsCancellationRequested || _isDisposed)
+			// No answer keeps the lines as they are.
+			if (symbols is null || request.IsCancellationRequested || _isDisposed)
 				return;
 
 			// The symbols were computed for the text above; a line number that no longer exists (the text got shorter meanwhile) is left out.

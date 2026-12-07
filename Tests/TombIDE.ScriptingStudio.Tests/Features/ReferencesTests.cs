@@ -217,7 +217,7 @@ public class ReferencesTests
 		Task<RenamePreparationResult> IRenameProvider.PrepareRenameAsync(RenamePreparationRequest request, CancellationToken cancellationToken)
 			=> Task.FromResult(RenamePreparationResult.Renameable(new RenamePreparation(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 7)), "OnStart")));
 
-		public override Task<WorkspaceEdit?> GetRenameEditsAsync(RenameRequest request, CancellationToken cancellationToken = default)
+		public override Task<RenameResult> GetRenameEditsAsync(RenameRequest request, CancellationToken cancellationToken = default)
 		{
 			string folder = System.IO.Path.GetDirectoryName(request.DocumentUri.LocalPath)!;
 			DocumentUri strings = DocumentUri.FromLocalPath(System.IO.Path.Combine(folder, "Strings.lua"));
@@ -226,15 +226,15 @@ public class ReferencesTests
 			var levelEdit = new TextDocumentEdit(level, [new TextEdit(new TextPositionRange(new TextPosition(0, 10), new TextPosition(0, 17)), request.NewName)]);
 
 			if (RenameOnlyThisDocument)
-				return Task.FromResult<WorkspaceEdit?>(new WorkspaceEdit([levelEdit]));
+				return Task.FromResult(RenameResult.Edited(new WorkspaceEdit([levelEdit])));
 
-			return Task.FromResult<WorkspaceEdit?>(new WorkspaceEdit(
+			return Task.FromResult(RenameResult.Edited(new WorkspaceEdit(
 			[
 				new TextDocumentEdit(strings, [
 					new TextEdit(new TextPositionRange(new TextPosition(0, 9), new TextPosition(0, 16)), request.NewName),
 					new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 7)), request.NewName)]),
 				levelEdit
-			]));
+			])));
 		}
 
 		public override void Dispose()

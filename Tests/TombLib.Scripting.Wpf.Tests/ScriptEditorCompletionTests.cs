@@ -135,7 +135,7 @@ public class ScriptEditorCompletionTests
 		Mock<ICompletionProvider> provider = CreateProvider("Setting");
 		Mock<ICompletionTriggerCharacters> triggers = provider.As<ICompletionTriggerCharacters>();
 
-		triggers.SetupGet(static source => source.TriggerCharacters).Returns(["."]);
+		triggers.SetupGet(static source => source.TriggerCharacters).Returns(['.']);
 
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateShownView(fixture, new LanguageFeatures { Completion = provider.Object });

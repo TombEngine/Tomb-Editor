@@ -27,10 +27,10 @@ public sealed class GameFlowNodesProvider : IDocumentSymbolProvider
 	}
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	public Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		return Task.FromResult(GetDocumentSymbols(request));
+		return Task.FromResult<IReadOnlyList<DocumentSymbol>?>(GetDocumentSymbols(request));
 	}
 
 	/// <summary>
@@ -38,7 +38,7 @@ public sealed class GameFlowNodesProvider : IDocumentSymbolProvider
 	/// </summary>
 	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentSymbolRequest request)
 	{
-		IReadOnlyList<GameFlowContentNodeGroup> groups = _nodeService.GetNodeGroups(request.DocumentText, request.FilterText);
+		IReadOnlyList<GameFlowContentNodeGroup> groups = _nodeService.GetNodeGroups(request.DocumentText, string.Empty);
 
 		// Group roots are modules and entries are variables, matching the outline vocabulary the editors display.
 		var groupProjection = new DocumentSymbolOutlineHooks<GameFlowContentNodeGroup> { NameSelector = static group => group.Header, KindSelector = static _ => DocumentSymbolKind.Module };

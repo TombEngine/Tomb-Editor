@@ -298,16 +298,13 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	public bool ApplySavePass(SavePassOptions options, IReadOnlyList<int>? otherCaretOffsets = null, IReadOnlySet<int>? literalLines = null)
 	{
 		// The pass is the library's (SavePassPlanner); the host names the lines that it must spare: the carets of the other editors of the document, and the lines of the strings of the
-		// language, whose whitespace is the text of the string. A line that begins inside a string sits behind the end of the line before it, which ends inside the string too (the line that
-		// opens the string, whose trailing whitespace is the first characters of the string), so that line is spared as well.
+		// language, whose whitespace is the text of the string. The set of the lines that begin inside a string is the grammar's, and the planner itself spares the line before each entry.
 		if (otherCaretOffsets is { Count: > 0 } || literalLines is { Count: > 0 })
 		{
-			ITextSnapshot snapshot = _codeEditor.CaptureSnapshot();
-
 			options = options with
 			{
-				ExtraCaretLineNumbers = otherCaretOffsets is null ? null : otherCaretOffsets.Select(offset => snapshot.GetLineByOffset(Math.Clamp(offset, 0, snapshot.TextLength)).LineNumber).ToHashSet(),
-				LiteralLineNumbers = literalLines is null ? null : literalLines.SelectMany(static line => new[] { line, line - 1 }).ToHashSet()
+				ExtraCaretOffsets = otherCaretOffsets,
+				LiteralLineNumbers = literalLines ?? new HashSet<int>()
 			};
 		}
 

@@ -41,7 +41,7 @@ internal sealed class CompletionFeature : IDisposable
 		// A language server provider runs the command its server attached to an item, after the commit applied the edits.
 		CompletionItemAdapterHooks itemHooks = new()
 		{
-			RunCommandAsync = provider is ICodeActionCommandRunner runner ? command => runner.TryRunAsync(command) : null,
+			TryRunCommandAsync = provider is ICodeActionCommandRunner runner ? runner.TryRunAsync : null,
 			GetImage = imageFor
 		};
 

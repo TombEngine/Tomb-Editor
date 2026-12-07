@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
 using Nickelony.Toolkit.LocalPaths;
@@ -173,11 +172,14 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		if (answer.Outcome != MessageBoxOutcome.OK || answer.Text is not { Length: > 0 } newName)
 			return;
 
-		WorkspaceEdit? edit = await view.GetRenameEditsAsync(newName).ConfigureAwait(true);
+		RenameResult renamed = await view.GetRenameEditsAsync(newName).ConfigureAwait(true);
 
-		if (edit is null || edit.DocumentEdits.Count == 0)
+		if (renamed.Outcome == RenameOutcome.Canceled)
+			return;
+
+		if (renamed.Outcome != RenameOutcome.Edited || renamed.Edit is not { DocumentEdits.Count: > 0 } edit)
 		{
-			await _messages.ShowAsync(_localization["~TombIDE.References.NoEdits"], _localization["~TombIDE.References.RenameCaption"], MessageBoxButtons.OK, MessageBoxIcon.Information).ConfigureAwait(true);
+			await _messages.ShowAsync(DescribeFailedRename(renamed), _localization["~TombIDE.References.RenameCaption"], MessageBoxButtons.OK, MessageBoxIcon.Information).ConfigureAwait(true);
 
 			return;
 		}
@@ -244,6 +246,16 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	}
 
 	// "3 references in 2 files", with the singular where it applies; the symbol is shown beside it.
+	// The text for a rename that produced no edit to apply; the message of a rejection is the language server's own.
+	private string DescribeFailedRename(RenameResult renamed)
+		=> renamed.Outcome switch
+		{
+			RenameOutcome.Rejected when !string.IsNullOrWhiteSpace(renamed.Message) => renamed.Message,
+			RenameOutcome.Unsupported => _localization["~TombIDE.References.NotRenameable"],
+			RenameOutcome.FileOperationsWithheld => _localization["~TombIDE.References.RenameFileOperations"],
+			_ => _localization["~TombIDE.References.NoEdits"]
+		};
+
 	private string Summarize()
 	{
 		int count = Tree.MatchCount;

@@ -36,7 +36,7 @@ internal sealed class FormattingFeature : IDisposable
 
 		_onTypeFormatting = onTypeProvider is null
 			? null
-			: _service.AttachOnTypeFormatting(editor, onTypeProvider, documentUri, optionsFactory: CreateOptions);
+			: _service.AttachOnTypeFormatting(editor, documentUri, onTypeProvider, optionsFactory: CreateOptions);
 	}
 
 	/// <summary>

@@ -41,7 +41,7 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddScoped<DocumentIdentityPolicy>();
 
 		// The bookmarks of every file of the project live in one state file (a renamed file takes its bookmarks along, the Explorer sees to that).
-		services.AddScoped<IBookmarkStore>(static provider => new BookmarkWorkspaceStore(provider.GetRequiredService<ProjectStateService>().Store));
+		services.AddScoped<IBookmarkStore>(static provider => new BookmarkWorkspaceStore(provider.GetRequiredService<ProjectStateService>().Store, logger: provider.GetRequiredService<ILoggerFactory>().CreateLogger<BookmarkWorkspaceStore>()));
 		services.AddScoped(static provider => new NavigationHistory(new NavigationHistoryOptions { IdentityPolicy = provider.GetRequiredService<DocumentIdentityPolicy>() }));
 
 		services.AddScoped(static provider => new ScriptThemeService(

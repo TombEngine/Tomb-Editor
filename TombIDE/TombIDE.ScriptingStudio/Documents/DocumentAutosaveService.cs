@@ -108,8 +108,8 @@ internal sealed class DocumentAutosaveService(
 		foreach (var saved in e.Result.Saved)
 			documents.NotifySaved(saved.DocumentUri, DocumentSaveOrigin.Autosave);
 
-		foreach (var notSaved in e.Result.NotSaved)
-			logger.LogDebug("Autosave left {Document} as it is (a changed file, an untitled document or an editor that holds text back).", notSaved);
+		foreach (var skipped in e.Result.NotSaved)
+			logger.LogDebug("Autosave left {Document} as it is ({Reason}: a changed file, an untitled document or an editor that holds text back).", skipped.DocumentUri, skipped.Kind);
 	}
 
 	private void HandleMainWindowFocusChanged(object? sender, bool isFocused)

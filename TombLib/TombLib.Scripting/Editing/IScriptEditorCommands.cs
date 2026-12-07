@@ -142,8 +142,8 @@ public interface IScriptEditorCommands
 	/// Asks for the edits that rename the name at the caret; the application applies them to every document they name.
 	/// </summary>
 	/// <param name="newName">The new name.</param>
-	/// <returns>The edits, or <see langword="null"/> when the language has none.</returns>
-	Task<WorkspaceEdit?> GetRenameEditsAsync(string newName);
+	/// <returns>How the request ended, with the edits when the language has them; unsupported when the language cannot rename.</returns>
+	Task<RenameResult> GetRenameEditsAsync(string newName);
 
 	/// <summary>
 	/// Formats the whole document with the formatter of the language, in one undo step.

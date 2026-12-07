@@ -26,8 +26,11 @@ public sealed class TrxDocumentSymbolProviderTests
 		+ "    ],\n"
 		+ "}\n";
 
+	// The provider answers every level; a caller that narrows the outline by name applies the filter of the library.
 	private static async Task<IReadOnlyList<DocumentSymbol>> GetAsync(string text, string filter = "")
-		=> await new TrxDocumentSymbolProvider().GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.FromLocalPath(@"C:\Project\gameflow.json5"), text, filter));
+		=> DocumentSymbolFilter.FilterByName(
+			await new TrxDocumentSymbolProvider().GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.FromLocalPath(@"C:\Project\gameflow.json5"), text)) ?? [],
+			filter);
 
 	[TestMethod]
 	public async Task EveryLevelObject_IsASymbol_NamedByItsTitle_ItsComment_OrItsPath()

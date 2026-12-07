@@ -50,13 +50,14 @@ internal sealed class FindScopeService(
 	/// <param name="kind">The scope that spans documents.</param>
 	/// <param name="state">The state of the widget.</param>
 	/// <param name="forward">Whether the search goes toward the end of the documents.</param>
+	/// <param name="cancellationToken">A token that cancels the search.</param>
 	/// <returns><see langword="true"/> when another document was opened with a match selected.</returns>
-	public async Task<bool> TryContinueInOtherDocumentAsync(ScriptEditorView from, FindScopeKind kind, FindBarState state, bool forward)
+	public async Task<bool> TryContinueInOtherDocumentAsync(ScriptEditorView from, FindScopeKind kind, FindBarState state, bool forward, CancellationToken cancellationToken)
 	{
 		if (from.DocumentUri?.LocalPath is not { } current || search.CreateScopeQuery(state.Query) is not { } query)
 			return false;
 
-		List<FileSearchFileMatch> files = (await CollectAsync(from, kind, query, range: null, CancellationToken.None).ConfigureAwait(true)).Files;
+		List<FileSearchFileMatch> files = (await CollectAsync(from, kind, query, range: null, cancellationToken).ConfigureAwait(true)).Files;
 		List<string> ordered = [.. files.Select(static file => file.FilePath)];
 
 		if (PickNeighbor(ordered, current, forward) is not { } target)
@@ -82,13 +83,14 @@ internal sealed class FindScopeService(
 	/// <param name="kind">The scope.</param>
 	/// <param name="state">The state of the widget.</param>
 	/// <param name="range">The range of the document for the block and the selection, or <see langword="null"/>.</param>
+	/// <param name="cancellationToken">A token that cancels the search.</param>
 	/// <returns>A task that completes when the results are listed.</returns>
-	public async Task FindAllAsync(ScriptEditorView from, FindScopeKind kind, FindBarState state, TextRange? range)
+	public async Task FindAllAsync(ScriptEditorView from, FindScopeKind kind, FindBarState state, TextRange? range, CancellationToken cancellationToken)
 	{
 		if (search.CreateScopeQuery(state.Query) is not { } query)
 			return;
 
-		(List<FileSearchFileMatch> files, bool truncated) = await CollectAsync(from, kind, query, range, CancellationToken.None).ConfigureAwait(true);
+		(List<FileSearchFileMatch> files, bool truncated) = await CollectAsync(from, kind, query, range, cancellationToken).ConfigureAwait(true);
 
 		if (layouts.Dock is { } dock)
 			dock.ShowAndFocusPane(StudioPaneIds.FindInFiles);
@@ -102,13 +104,14 @@ internal sealed class FindScopeService(
 	/// <param name="from">The editor whose widget asks.</param>
 	/// <param name="kind">The scope that spans documents.</param>
 	/// <param name="state">The state of the widget, whose replacement and preserve-case switch decide the new text.</param>
+	/// <param name="cancellationToken">A token that cancels the search.</param>
 	/// <returns>A task whose result is the number of matches that were replaced; zero when the user declined.</returns>
-	public async Task<int> ReplaceAllAsync(ScriptEditorView from, FindScopeKind kind, FindBarState state)
+	public async Task<int> ReplaceAllAsync(ScriptEditorView from, FindScopeKind kind, FindBarState state, CancellationToken cancellationToken)
 	{
 		if (search.CreateScopeQuery(state.Query) is not { } query)
 			return 0;
 
-		(List<FileSearchFileMatch> files, bool truncated) = await CollectAsync(from, kind, query, range: null, CancellationToken.None).ConfigureAwait(true);
+		(List<FileSearchFileMatch> files, bool truncated) = await CollectAsync(from, kind, query, range: null, cancellationToken).ConfigureAwait(true);
 
 		if (files.Count == 0)
 			return 0;
@@ -144,6 +147,7 @@ internal sealed class FindScopeService(
 		IEnumerable<ScriptEditorView> views = kind == FindScopeKind.OpenDocuments ? documents.Views : [from];
 		List<FileSearchFileMatch> found = [];
 		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		bool truncated = false;
 
 		foreach (ScriptEditorView view in views)
 		{
@@ -163,6 +167,9 @@ internal sealed class FindScopeService(
 				continue;
 			}
 
+			// A list that reaches the limit of the query may have been cut there.
+			truncated |= matches.Count >= query.MaxMatches;
+
 			if (range is { } limit)
 				matches = [.. matches.Where(match => match.Offset >= limit.Offset && match.Offset + match.Length <= limit.EndOffset)];
 
@@ -170,6 +177,6 @@ internal sealed class FindScopeService(
 				found.Add(new FileSearchFileMatch(path, matches, FromUnsavedText: documents.IsModified(DocumentUri.FromLocalPath(path))));
 		}
 
-		return (found, false);
+		return (found, truncated);
 	}
 }

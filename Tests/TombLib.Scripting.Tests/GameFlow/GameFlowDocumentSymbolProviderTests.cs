@@ -10,9 +10,11 @@ public sealed class GameFlowDocumentSymbolProviderTests
 {
 	private const string Script = "// start\r\nOPTIONS:\r\n  GAME: TR3\r\nEND:\r\n\r\nLEVEL: Jungle // the first\r\n  FILE: DATA\\JUNGLE\r\nEND:\r\nLEVEL: Caves\r\n  FILE: DATA\\CAVES\r\nEND:\r\n";
 
+	// The provider answers the whole outline; a caller that narrows it by name applies the filter of the library.
 	private static async Task<IReadOnlyList<DocumentSymbol>> GetAsync(string text, string filter = "")
-		=> await new GameFlowDocumentSymbolProvider(new GameFlowScriptLineService())
-			.GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.FromLocalPath(@"C:\Script\Script.txt"), text, filter));
+		=> DocumentSymbolFilter.FilterByName(
+			await new GameFlowDocumentSymbolProvider(new GameFlowScriptLineService()).GetDocumentSymbolsAsync(new DocumentSymbolRequest(DocumentUri.FromLocalPath(@"C:\Script\Script.txt"), text)) ?? [],
+			filter);
 
 	[TestMethod]
 	public async Task TheBlocks_AreListedWithTheirRange_AndALevelIsNamedByItsText()

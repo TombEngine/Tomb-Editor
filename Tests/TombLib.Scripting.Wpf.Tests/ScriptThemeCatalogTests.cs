@@ -160,7 +160,7 @@ public class ScriptThemeCatalogTests
 		Assert.AreEqual("#AA0000", Hex(resolver.Resolve(["top.scope"])), "the rule of the including file");
 		Assert.AreEqual("#00AA00", Hex(resolver.Resolve(["mid.scope"])), "the rule of the middle file");
 		Assert.AreEqual("#0000AA", Hex(resolver.Resolve(["base.scope"])), "the rule of the base");
-		Assert.AreEqual(0x11, theme.Colors["EditorSurfaceBackground"].R, "the including file wins a colour");
+		Assert.AreEqual(0x11, theme.EditorColors["EditorSurfaceBackground"].R, "the including file wins a colour");
 	}
 
 	[TestMethod]

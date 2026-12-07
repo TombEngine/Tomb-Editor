@@ -54,15 +54,15 @@ public class IrisScriptFormattingProviderTests
 
 	[TestMethod]
 	public async Task GetFormattingEditsAsync_FormattedText_HasNoEdits()
-		=> Assert.IsNull(await CreateProvider().GetFormattingEditsAsync(new FormattingRequest(s_uri, Golden, FormattingOptions.Default)));
+		=> Assert.AreEqual(0, (await CreateProvider().GetFormattingEditsAsync(new FormattingRequest(s_uri, Golden, FormattingOptions.Default)))!.Count);
 
 	[TestMethod]
 	public async Task GetFormattingEditsAsync_OnlyChangedLinesGetAnEdit()
 	{
-		WorkspaceEdit? edit = await CreateProvider().GetFormattingEditsAsync(new FormattingRequest(s_uri, Sample, FormattingOptions.Default));
+		IReadOnlyList<TextEdit>? edits = await CreateProvider().GetFormattingEditsAsync(new FormattingRequest(s_uri, Sample, FormattingOptions.Default));
 
-		Assert.IsNotNull(edit);
-		CollectionAssert.AreEqual(new[] { 2, 3, 4, 6 }, edit.DocumentEdits.Single().TextEdits.Select(textEdit => textEdit.Range.Start.Line).ToArray());
+		Assert.IsNotNull(edits);
+		CollectionAssert.AreEqual(new[] { 2, 3, 4, 6 }, edits.Select(textEdit => textEdit.Range.Start.Line).ToArray());
 	}
 
 	[TestMethod]
@@ -83,7 +83,7 @@ public class IrisScriptFormattingProviderTests
 
 	[TestMethod]
 	public async Task GetFormattingEditsAsync_EmptyDocument_HasNoEdits()
-		=> Assert.IsNull(await CreateProvider().GetFormattingEditsAsync(new FormattingRequest(s_uri, string.Empty, FormattingOptions.Default)));
+		=> Assert.AreEqual(0, (await CreateProvider().GetFormattingEditsAsync(new FormattingRequest(s_uri, string.Empty, FormattingOptions.Default)))!.Count);
 
 	[TestMethod]
 	public void FormatSingleLine_MatchesFormatDocumentForOneLine()

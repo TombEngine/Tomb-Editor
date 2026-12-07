@@ -257,7 +257,7 @@ public class IrisScriptFeatureAdapterTests
 		string large = Script + string.Concat(Enumerable.Repeat("; a comment line that the parser has to classify\r\n", 40000));
 		var uri = Harness.Uri(harness.ScriptPath);
 
-		Task<IReadOnlyList<DocumentSymbol>> symbols = harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, large, string.Empty));
+		Task<IReadOnlyList<DocumentSymbol>> symbols = harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, large));
 		bool symbolsWereDone = symbols.IsCompleted;
 		_ = await symbols;
 
@@ -284,7 +284,7 @@ public class IrisScriptFeatureAdapterTests
 		DocumentUri uri = Harness.Uri(project.ScriptPath);
 
 		// The request is replaced after the parse has begun: a superseded request must not go on to convert and return what nobody wants (it costs pool time, and the label of a link reads the disk).
-		await AssertCanceledWhileWorkingAsync(context, token => new IrisScriptSymbolProvider(context).GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, Script, string.Empty), token));
+		await AssertCanceledWhileWorkingAsync(context, token => new IrisScriptSymbolProvider(context).GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, Script), token));
 		await AssertCanceledWhileWorkingAsync(context, token => new IrisScriptFoldingProvider(context).GetFoldingRangesAsync(new FoldingRangeRequest(uri, Script), token));
 		await AssertCanceledWhileWorkingAsync(context, token => new IrisScriptLinkProvider(context).GetDocumentLinksAsync(new DocumentLinkRequest(uri, Script), token));
 	}
@@ -321,7 +321,7 @@ public class IrisScriptFeatureAdapterTests
 	{
 		using var harness = new Harness();
 
-		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(harness.ScriptPath), Script, string.Empty));
+		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(harness.ScriptPath), Script));
 
 		DocumentSymbol language = symbols.First(symbol => symbol.Name == "[Language]");
 		DocumentSymbol level = symbols.First(symbol => symbol.Kind == DocumentSymbolKind.Module);
@@ -341,7 +341,7 @@ public class IrisScriptFeatureAdapterTests
 
 		File.WriteAllText(draft, Include);
 
-		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(draft), Include, string.Empty));
+		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(draft), Include));
 
 		Assert.AreEqual("Second Level", symbols.Single(symbol => symbol.Kind == DocumentSymbolKind.Module).Name);
 	}
@@ -365,7 +365,7 @@ public class IrisScriptFeatureAdapterTests
 	{
 		using var harness = new Harness();
 
-		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(harness.ScriptPath), Script, "first level"));
+		IReadOnlyList<DocumentSymbol> symbols = DocumentSymbolFilter.FilterByName((await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(harness.ScriptPath), Script)))!, "first level");
 
 		Assert.AreEqual(1, symbols.Count);
 		Assert.AreEqual("First Level", symbols[0].Name);
@@ -376,7 +376,7 @@ public class IrisScriptFeatureAdapterTests
 	{
 		using var harness = new Harness(IrisScriptDialect.Tr4, withHost: false);
 
-		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(harness.ScriptPath), Script, string.Empty));
+		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(harness.ScriptPath), Script));
 
 		Assert.IsTrue(symbols.All(symbol => symbol.Kind != DocumentSymbolKind.File && symbol.Kind != DocumentSymbolKind.Constant));
 		Assert.IsTrue(symbols.SelectMany(symbol => symbol.Children).All(child => child.Kind != DocumentSymbolKind.File));
@@ -387,7 +387,7 @@ public class IrisScriptFeatureAdapterTests
 	{
 		using var harness = new Harness();
 
-		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(harness.ScriptPath), Script, string.Empty));
+		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(harness.ScriptPath), Script));
 		IReadOnlyList<IrisScriptOutlineGroup> groups = IrisScriptOutlineGroups.Group(symbols);
 
 		CollectionAssert.AreEqual(
@@ -686,7 +686,7 @@ public class IrisScriptFeatureAdapterTests
 
 				harness.Features.DocumentSynchronization!.OpenDocument(uri, text, version);
 				harness.Features.Folding!.GetFoldingRangesAsync(new FoldingRangeRequest(uri, text + "x")).GetAwaiter().GetResult();
-				harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, text + "y", string.Empty)).GetAwaiter().GetResult();
+				harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, text + "y")).GetAwaiter().GetResult();
 			}
 		});
 

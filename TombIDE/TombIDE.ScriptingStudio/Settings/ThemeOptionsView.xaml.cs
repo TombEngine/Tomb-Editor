@@ -66,6 +66,6 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 	private void ApplyColors()
 	{
 		_colors?.Dispose();
-		_colors = _model.PreviewTheme is { } theme ? EditorThemeColorApplier.Apply(Previews.Resources, theme.Theme.Colors) : null;
+		_colors = _model.PreviewTheme is { } theme ? EditorThemeColorApplier.Apply(Previews.Resources, theme.Theme.EditorColors) : null;
 	}
 }
