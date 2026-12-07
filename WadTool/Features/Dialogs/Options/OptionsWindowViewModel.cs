@@ -2,14 +2,20 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DarkUI.WPF;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
+using TombLib.Theming.Wpf;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.Theming;
 using WpfColor = System.Windows.Media.Color;
 
 namespace WadTool.Features.Dialogs.Options
@@ -26,31 +32,59 @@ namespace WadTool.Features.Dialogs.Options
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
+        private OptionItem? _brightnessItem;
+
         public ObservableCollection<OptionTab> Tabs { get; } = new();
+
+        /// <summary>The theme picker that the General tab shows; Apply and OK store its selection, and closing the dialog shows the stored theme again.</summary>
+        public ThemePickerViewModel ThemePicker { get; }
 
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
-        public OptionsWindowViewModel(WadToolClass tool, IColorPickerService? colorPickerService = null, ILocalizationService? localizationService = null)
+        public OptionsWindowViewModel(
+            WadToolClass tool,
+            IColorPickerService? colorPickerService = null,
+            ILocalizationService? localizationService = null,
+            AppThemeService? themes = null)
         {
             _config = tool.Configuration;
             _colorPickerService = colorPickerService ?? new ColorPickerService();
+
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+
+            // WithKeysFor scopes the service it is called on, so the picker gets a service of its own.
+            ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            ThemePicker.PropertyChanged += HandleThemePickerPropertyChanged;
 
             BuildSchema();
             ReadConfigIntoItems(_config);
+            UpdateBrightnessEnabled();
             SelectedTab = Tabs.FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Ends the preview: the stored theme is shown again (a theme that was only previewed is dropped, which is what Cancel and the close button
+        /// do) and the picker stops following the theme service. After Apply or OK the stored theme is the chosen one.
+        /// </summary>
+        public override void OnClosed()
+        {
+            ThemePicker.PropertyChanged -= HandleThemePickerPropertyChanged;
+            ThemePicker.Revert();
+            ThemePicker.Dispose();
+
+            base.OnClosed();
         }
 
         // Commands.
 
         [RelayCommand]
-        private void Apply() => WriteConfigFromItems();
+        private Task ApplyAsync() => WriteAsync();
 
         [RelayCommand]
-        private void Ok()
+        private async Task OkAsync()
         {
-            WriteConfigFromItems();
+            await WriteAsync();
             RequestClose(true);
         }
 
@@ -75,6 +109,33 @@ namespace WadTool.Features.Dialogs.Options
 
             var defaults = Activator.CreateInstance(_config.GetType())!;
             ReadConfigIntoItems(defaults, SelectedTab);
+
+            if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.ThemePicker))
+                ThemePicker.SelectDefault();
+        }
+
+        // The brightness changes the built-in Dark theme only, so its row follows the theme that the picker shows.
+        private void HandleThemePickerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(ThemePickerViewModel.IsBrightnessApplicable) or nameof(ThemePickerViewModel.SelectedItem))
+                UpdateBrightnessEnabled();
+        }
+
+        private void UpdateBrightnessEnabled()
+        {
+            if (_brightnessItem is not null)
+                _brightnessItem.IsEnabled = ThemePicker.IsBrightnessApplicable;
+        }
+
+        // Brightness is applied first, so a switch from another theme to Dark shows the new brightness in its one swap.
+        private async Task WriteAsync()
+        {
+            if (_brightnessItem is { Value: double brightness })
+                ThemeManager.DarkBrightness = brightness / 100.0;
+
+            await ThemePicker.CommitAsync();
+
+            WriteConfigFromItems();
         }
 
         // Reflection get / set (mirrors FormOptionsBase).
@@ -85,11 +146,13 @@ namespace WadTool.Features.Dialogs.Options
         private void SetOption(string name, object? value)
             => _config.GetType().GetProperty(name)?.SetValue(_config, value);
 
+        // The picker keeps its own state and stores through the theme service, so the reflection pass leaves its row alone.
+        private IEnumerable<OptionItem> ConfigItems(OptionTab? onlyTab = null)
+            => (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems)).Where(item => item.Kind != OptionKind.ThemePicker);
+
         private void ReadConfigIntoItems(object config, OptionTab? onlyTab = null)
         {
-            var items = onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems);
-
-            foreach (var item in items)
+            foreach (var item in ConfigItems(onlyTab))
             {
                 var option = GetOption(config, item.ConfigName);
                 if (option is null)
@@ -118,7 +181,7 @@ namespace WadTool.Features.Dialogs.Options
 
         private void WriteConfigFromItems()
         {
-            foreach (var item in Tabs.SelectMany(t => t.AllItems))
+            foreach (var item in ConfigItems())
             {
                 var option = GetOption(_config, item.ConfigName);
                 if (option is null)
@@ -194,6 +257,8 @@ namespace WadTool.Features.Dialogs.Options
 
         private void BuildSchema()
         {
+            _brightnessItem = Num(_localizationService["Opt_UI_FormColor_Brightness"], "UI_FormColor_Brightness", 50, 100, 5, 0, "%", _localizationService["Hint_BrightnessDarkOnly"]);
+
             // General
             Tabs.Add(Tab(_localizationService["Tab_General"],
                 Group(_localizationService["Group_Editing"],
@@ -206,7 +271,8 @@ namespace WadTool.Features.Dialogs.Options
                     Bool(_localizationService["Opt_RenderingItem_Antialias"], "RenderingItem_Antialias"),
                     Bool(_localizationService["Opt_RenderingItem_ShowDebugInfo"], "RenderingItem_ShowDebugInfo"),
                     Bool(_localizationService["Opt_RenderingItem_Animate"], "RenderingItem_Animate"),
-                    Num(_localizationService["Opt_UI_FormColor_Brightness"], "UI_FormColor_Brightness", 50, 100, 5, 0, "%"),
+                    ThemePickerRow(_localizationService["Opt_UI_ColorTheme"], ThemePicker),
+                    _brightnessItem,
                     Color(_localizationService["Opt_RenderingItem_BackgroundColor"], "RenderingItem_BackgroundColor"),
                     Num(_localizationService["Opt_RenderingItem_FieldOfView"], "RenderingItem_FieldOfView", 10, 179),
                     Num(_localizationService["Opt_RenderingItem_NavigationSpeedMouseWheelZoom"], "RenderingItem_NavigationSpeedMouseWheelZoom", 0, 10000),
@@ -243,7 +309,7 @@ namespace WadTool.Features.Dialogs.Options
             // read / write stays correct.
             foreach (var tab in Tabs)
                 foreach (var group in tab.Groups)
-                    group.Items.RemoveAll(o => GetOption(_config, o.ConfigName) is null);
+                    group.Items.RemoveAll(o => o.Kind != OptionKind.ThemePicker && GetOption(_config, o.ConfigName) is null);
         }
 
         // Schema helpers.
@@ -265,8 +331,11 @@ namespace WadTool.Features.Dialogs.Options
         private static OptionItem Bool(string label, string cfg)
             => new() { Kind = OptionKind.Bool, Label = label, ConfigName = cfg };
 
-        private static OptionItem Num(string label, string cfg, double min = 0, double max = 1_000_000, double inc = 1, int dec = 0, string? suffix = null)
-            => new() { Kind = OptionKind.Number, Label = label, ConfigName = cfg, Minimum = min, Maximum = max, Increment = inc, DecimalPlaces = dec, Suffix = suffix };
+        private static OptionItem Num(string label, string cfg, double min = 0, double max = 1_000_000, double inc = 1, int dec = 0, string? suffix = null, string? hint = null)
+            => new() { Kind = OptionKind.Number, Label = label, ConfigName = cfg, Minimum = min, Maximum = max, Increment = inc, DecimalPlaces = dec, Suffix = suffix, Hint = hint };
+
+        private static OptionItem ThemePickerRow(string label, ThemePickerViewModel picker)
+            => new() { Kind = OptionKind.ThemePicker, Label = label, ConfigName = nameof(Configuration.UI_ColorTheme), Picker = picker };
 
         private static OptionItem Color(string label, string cfg)
             => new() { Kind = OptionKind.Color, Label = label, ConfigName = cfg };

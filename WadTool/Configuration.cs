@@ -1,4 +1,6 @@
-﻿using System.Drawing;
+﻿#nullable enable
+
+using System.Drawing;
 using System.Numerics;
 using TombLib;
 
@@ -17,6 +19,9 @@ namespace WadTool
         public string Tool_ReferenceProject { get; set; } = string.Empty;
 
         public float UI_FormColor_Brightness { get; set; } = 100.0f;
+
+        /// <summary>The id of the colour theme (<c>darkui.dark</c>, a bundled theme or a file of the user themes folder); <see langword="null"/> until a theme is chosen, which means Dark.</summary>
+        public string? UI_ColorTheme { get; set; }
 
         public int AnimationEditor_UndoDepth { get; set; } = 30;
         public bool AnimationEditor_RewindAfterChainPlayback { get; set; } = true;
@@ -73,9 +78,9 @@ namespace WadTool
         public float GizmoAnimationEditor_ScaleCubeSize { get; set; } = 24.0f;
         public float GizmoAnimationEditor_LineThickness { get; set; } = 6.0f;
 
-        public string GeometryIO_LastUsedGeometryImportPresetName { get; set; }
-        public string GeometryIO_LastUsedGeometryExportPresetName { get; set; }
-        public string GeometryIO_LastUsedAnimationPresetName { get; set; }
+        public string? GeometryIO_LastUsedGeometryImportPresetName { get; set; }
+        public string? GeometryIO_LastUsedGeometryExportPresetName { get; set; }
+        public string? GeometryIO_LastUsedAnimationPresetName { get; set; }
 
         public Point Window_FormMain_Position { get; set; } = new Point(-1);
         public Size Window_FormMain_Size { get; set; } = new Size(1200, 700);
