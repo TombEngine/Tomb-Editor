@@ -35,6 +35,8 @@ public class MetricParityTests
         ["Metric_Badge_Padding"] = "6,0,6,0",
         ["Metric_Chip_Padding"] = "5,0,5,0",
         ["Metric_SearchBox_IconMargin"] = "2,0,4,0",
+        ["Metric_InputControl_TextInset"] = "2",
+        ["Metric_InputControl_TextInset_Left"] = "2,0,0,0",
         ["Metric_SearchBox_StatusMargin"] = "6,0,2,0",
         ["Metric_CornerRadius_Badge"] = "8,8,8,8",
         ["Metric_CornerRadius_Chip"] = "3,3,3,3",

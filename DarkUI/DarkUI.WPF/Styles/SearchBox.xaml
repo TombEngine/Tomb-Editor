@@ -72,14 +72,19 @@
 									HorizontalScrollBarVisibility="Hidden"
 									VerticalScrollBarVisibility="Hidden" />
 
-								<TextBlock
-									x:Name="PART_Watermark"
-									Margin="{StaticResource Metric_TinyThickness_Left}"
-									VerticalAlignment="Center"
-									Foreground="{DynamicResource Brush_Text_Muted}"
-									IsHitTestVisible="False"
-									Text="{TemplateBinding Watermark}"
-									TextTrimming="CharacterEllipsis" />
+								<!--  The text view draws the typed text inside the padding of the box and then inside its own inset, so the placeholder starts at the same place: the padding, then the inset.  -->
+								<Border
+									Padding="{TemplateBinding Padding}"
+									IsHitTestVisible="False">
+									<TextBlock
+										x:Name="PART_Watermark"
+										Margin="{StaticResource Metric_InputControl_TextInset_Left}"
+										VerticalAlignment="Center"
+										Foreground="{DynamicResource Brush_Text_Muted}"
+										IsHitTestVisible="False"
+										Text="{TemplateBinding Watermark}"
+										TextTrimming="CharacterEllipsis" />
+								</Border>
 							</Grid>
 
 							<ContentPresenter
