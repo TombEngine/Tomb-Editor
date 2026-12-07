@@ -56,7 +56,7 @@ public class CoreCommandsTests
 
 		// A project of the default harness is a TR4 project, and its IrisScript has no selection ranges, type definitions, implementations, references or rename: those commands are hidden.
 		CollectionAssert.AreEqual(
-			new[] { "Select All", "Duplicate Line Up", "Duplicate Line Down", "Move Line Up", "Move Line Down", "Insert Line Above", "Insert Line Below", "Delete Line", "Join Lines", "Change Case", "Transform Lines" },
+			new[] { "Select All", "Duplicate Line Up", "Duplicate Line Down", "Move Line Up", "Move Line Down", "Insert Line Above", "Insert Line Below", "Delete Line", "Join Lines", "Transform Lines", "Change Case" },
 			Headers(MenuNamed(studio, "Selection")));
 
 		string[] view = Headers(MenuNamed(studio, "View"));
@@ -65,12 +65,60 @@ public class CoreCommandsTests
 		CollectionAssert.AreEqual(new[] { "Toolbar", "Status Bar", "Minimap", "Scroll Map", "Render Whitespace", "Indentation Guides", "Zoom In", "Zoom Out", "Reset Zoom" }, Headers(MenuHeader.Shown(MenuNamed(studio, "View")).Single(static item => MenuHeader.Of(item.Header) == "Appearance")));
 
 		CollectionAssert.AreEqual(
-			new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location", "Go to File...", "Go to Symbol in Editor...", "Go to Symbol in Workspace...", "Go to Line...", "Go to Definition", "Go to Bracket", "Open Link", "Go to Next Search Result", "Go to Previous Search Result", "Look Up in Script Catalog", "Bookmarks" },
+			new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location", "Go to File...", "Go to Symbol in Editor...", "Go to Symbol in Workspace...", "Go to Line...", "Go to Definition", "Go to Bracket", "Open Link", "Go to Next Search Result", "Go to Previous Search Result", "Bookmarks", "Look Up in Script Catalog" },
 			Headers(MenuNamed(studio, "Go")));
 		CollectionAssert.AreEqual(new[] { "Toggle Bookmark", "Next Bookmark", "Previous Bookmark", "Clear Bookmarks" }, Headers(MenuHeader.Shown(MenuNamed(studio, "Go")).Single(static item => MenuHeader.Of(item.Header) == "Bookmarks")));
 
 		CollectionAssert.AreEqual(new[] { "Build Script" }, Headers(MenuNamed(studio, "Build")));
-		CollectionAssert.AreEqual(new[] { "Scripting Documentation...", "About..." }, Headers(MenuNamed(studio, "Help")));
+		CollectionAssert.AreEqual(new[] { "Scripting Documentation...", "Keyboard Shortcuts...", "About..." }, Headers(MenuNamed(studio, "Help")));
+	});
+
+	// The items that show, with a "-" for each divider that shows; a submenu is its header.
+	private static string[] Entries(ItemsControl menu)
+		=> [.. menu.Items.Cast<object>().Select(static entry => entry switch
+		{
+			MenuItem { Visibility: System.Windows.Visibility.Visible } item => MenuHeader.Of(item.Header),
+			Separator { Visibility: System.Windows.Visibility.Visible } => "-",
+			_ => null
+		}).OfType<string>()];
+
+	[TestMethod]
+	public void TheDividersOfTheMenus_AreThoseOfTheReview_IncludingTheOnesBeforeTheSubmenus() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		MenuItem Sub(string menu, string header)
+			=> MenuHeader.Shown(MenuNamed(studio, menu)).Single(item => MenuHeader.Of(item.Header) == header);
+
+		// TRIAGE-2, with what an IrisScript file cannot do left out: Expand and Shrink Selection, Type Definition, Implementation, References, View Code and View as String Table.
+		CollectionAssert.AreEqual(
+			new[] { "New File...", "Open File...", "-", "Save", "Save As...", "Save All", "-", "Preferences", "-", "Close", "Close All", "-", "Exit" },
+			Entries(MenuNamed(studio, "File")));
+
+		CollectionAssert.AreEqual(
+			new[] { "Select All", "-", "Duplicate Line Up", "Duplicate Line Down", "Move Line Up", "Move Line Down", "-", "Insert Line Above", "Insert Line Below", "Delete Line", "Join Lines", "-", "Transform Lines", "-", "Change Case" },
+			Entries(MenuNamed(studio, "Selection")));
+
+		CollectionAssert.AreEqual(
+			new[] { "Command Palette...", "-", "Appearance", "-", "File Explorer", "Outline", "Script Catalog", "-", "Problems", "Compiler Output", "Find in Files", "References", "-", "Layout", "-", "Word Wrap" },
+			Entries(MenuNamed(studio, "View")));
+		CollectionAssert.AreEqual(new[] { "Toolbar", "Status Bar", "Minimap", "Scroll Map", "Render Whitespace", "Indentation Guides", "-", "Zoom In", "Zoom Out", "Reset Zoom" }, Entries(Sub("View", "Appearance")));
+		CollectionAssert.AreEqual(new[] { "Default", "Classic", "-", "Reset Layout", "Save Layout As...", "Delete Layout" }, Entries(Sub("View", "Layout")));
+
+		CollectionAssert.AreEqual(
+			new[]
+			{
+				"Navigate Back", "Navigate Forward", "Go to Last Edit Location", "-",
+				"Go to File...", "Go to Symbol in Editor...", "Go to Symbol in Workspace...", "Go to Line...", "-",
+				"Go to Definition", "-", "Go to Bracket", "Open Link", "-",
+				"Go to Next Search Result", "Go to Previous Search Result", "-", "Bookmarks", "-", "Look Up in Script Catalog"
+			},
+			Entries(MenuNamed(studio, "Go")));
+
+		CollectionAssert.AreEqual(new[] { "Transform Lines" }, Entries(MenuNamed(studio, "Selection")).Where(static entry => entry == "Transform Lines").ToArray());
+		CollectionAssert.AreEqual(new[] { "Sort Lines Ascending", "Sort Lines Descending", "Reverse Lines", "Remove Duplicate Lines" }, Entries(Sub("Selection", "Transform Lines")));
+		CollectionAssert.AreEqual(new[] { "Text Editor Settings..." }, Entries(Sub("File", "Preferences")));
+		CollectionAssert.AreEqual(new[] { "Toggle Bookmark", "Next Bookmark", "Previous Bookmark", "Clear Bookmarks" }, Entries(Sub("Go", "Bookmarks")));
 	});
 
 	[TestMethod]

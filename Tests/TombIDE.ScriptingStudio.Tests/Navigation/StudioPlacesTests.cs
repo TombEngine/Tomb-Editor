@@ -245,6 +245,22 @@ public class StudioPlacesTests
 	});
 
 	[TestMethod]
+	public void TheKeyboardShortcutsCommandIsInTheHelpMenuOfEveryStudio_AShellHostedOneIncluded() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness hosted = await StartAsync(new RecordingLink());
+		await using StudioHarness alone = await StartAsync(link: null, isShellHosted: false);
+
+		foreach (StudioHarness studio in new[] { hosted, alone })
+		{
+			CommandDescriptor? command = studio.Provider.GetRequiredService<CommandHost>().Catalog.Descriptors.SingleOrDefault(static descriptor => descriptor.Id == StudioCommandIds.OptionsKeyboardShortcuts);
+
+			Assert.IsNotNull(command, "The command opens the Options window of the studio on the shortcuts page, whoever hosts the studio.");
+			Assert.AreEqual("Help", command.MenuPlacement?.Container);
+			Assert.AreEqual('K', command.AccessKey);
+		}
+	});
+
+	[TestMethod]
 	public void AShellHostedStudioIsLinkedToTheShellAndAStandaloneOneCannotBe() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness hosted = await StartAsync(new RecordingLink());

@@ -105,6 +105,20 @@ public class CommandCenterCompositionTests
 	}
 
 	[TestMethod]
+	public async Task TheCommandsModeLeavesOutTheStudioCommandThatTheShellOffersUnderItsOwnKey()
+	{
+		_parts.Studios.Configure = static studio => studio.QuickPickModes = [StudioMode(">", "studio.save", "options.keyboardShortcuts")];
+
+		_ = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		IReadOnlyList<QuickPickItem> items = await ListAsync(ProviderAt(Compose(), ">"));
+
+		Assert.IsTrue(items.Any(static item => item.Key == "studio.save"), "The other commands of the studio stay.");
+		Assert.IsFalse(items.Any(static item => item.Key == "options.keyboardShortcuts"), "The shell's Keyboard Shortcuts is the one row of that name.");
+		Assert.IsTrue(items.Any(static item => item.Key == ShellCommandIds.ShowShortcuts), "The shell's row is there.");
+	}
+
+	[TestMethod]
 	public async Task TheCommandsModeListsTheCommandsOfTheShellAndOfTheStudioAndEachIsAcceptedByItsOwner()
 	{
 		(_, FakeStudio studio) = await OpenWithStudioAsync();

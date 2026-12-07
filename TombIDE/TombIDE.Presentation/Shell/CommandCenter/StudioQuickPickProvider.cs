@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.QuickPick;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -14,16 +15,19 @@ public sealed class StudioQuickPickProvider : IQuickPickProvider
 {
 	private readonly IQuickPickProvider _inner;
 	private readonly Action _showScriptPage;
+	private readonly IReadOnlySet<string> _leftOut;
 
 	/// <summary>
 	/// Creates the provider.
 	/// </summary>
 	/// <param name="inner">The provider of the studio.</param>
 	/// <param name="showScriptPage">Brings the Script page of the session in front, or does nothing when it is there.</param>
-	public StudioQuickPickProvider(IQuickPickProvider inner, Action showScriptPage)
+	/// <param name="leftOut">The keys of the items that the list leaves out (a command that the shell offers under its own key), or <see langword="null"/> for none.</param>
+	public StudioQuickPickProvider(IQuickPickProvider inner, Action showScriptPage, IReadOnlySet<string>? leftOut = null)
 	{
 		_inner = inner;
 		_showScriptPage = showScriptPage;
+		_leftOut = leftOut ?? new HashSet<string>();
 	}
 
 	/// <inheritdoc/>
@@ -62,8 +66,12 @@ public sealed class StudioQuickPickProvider : IQuickPickProvider
 		=> _inner.GetFilterText(query);
 
 	/// <inheritdoc/>
-	public Task<IReadOnlyList<QuickPickItem>> GetItemsAsync(QuickPickRequest request, CancellationToken cancellationToken = default)
-		=> _inner.GetItemsAsync(request, cancellationToken);
+	public async Task<IReadOnlyList<QuickPickItem>> GetItemsAsync(QuickPickRequest request, CancellationToken cancellationToken = default)
+	{
+		IReadOnlyList<QuickPickItem> items = await _inner.GetItemsAsync(request, cancellationToken).ConfigureAwait(false);
+
+		return _leftOut.Count == 0 ? items : [.. items.Where(item => !_leftOut.Contains(item.Key))];
+	}
 
 	/// <inheritdoc/>
 	public Task AcceptAsync(QuickPickAcceptRequest request, CancellationToken cancellationToken = default)

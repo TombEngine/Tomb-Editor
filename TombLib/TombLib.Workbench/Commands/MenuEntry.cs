@@ -8,6 +8,6 @@ namespace TombLib.Workbench.Commands;
 /// </param>
 /// <param name="Path">The menu, or the path of a submenu whose names a slash separates (<c>View/Appearance</c>).</param>
 /// <param name="Group">
-/// The group of the row inside its menu: a divider is drawn where the group changes between two rows of the same menu path, and the numbers need only differ.
+/// The group of the row inside its top-level menu: a divider is drawn where the group changes between two successive rows of the menu (the rows of its submenus count), and the numbers need only differ.
 /// </param>
 public sealed record MenuEntry(string CommandId, string Path, int Group = 0);

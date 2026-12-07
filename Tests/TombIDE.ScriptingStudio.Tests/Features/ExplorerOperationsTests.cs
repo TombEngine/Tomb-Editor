@@ -7,6 +7,7 @@ using Nickelony.Toolkit.FileOperations;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.TreeList;
+using Nickelony.Toolkit.Undo;
 using System.IO;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
@@ -290,19 +291,30 @@ public class ExplorerOperationsTests
 
 		_ = await explorer.Operations.Service.CreateAsync(studio.ScriptFolder, "Made.txt", isFolder: false, CancellationToken.None);
 
-		await WpfTestHost.WaitUntilAsync(() => host.CanRun(StudioCommandIds.ExplorerUndo), "Undo becomes available after an operation");
+		// The entry is recorded on a pool thread and the notice is posted to the dispatcher after it, so the test waits for the notice of a history that holds the entry, and reads the rest after it.
+		await WpfTestHost.WaitUntilAsync(() => changed.Contains(StudioCommandIds.ExplorerUndo) && host.CanRun(StudioCommandIds.ExplorerUndo), "The surfaces are told that Undo changed");
 
+		Assert.IsTrue(host.CanRun(StudioCommandIds.ExplorerUndo), "Undo is available after an operation.");
 		Assert.IsFalse(host.CanRun(StudioCommandIds.ExplorerRedo), "A redo waits for an undo.");
-		Assert.IsTrue(changed.Contains(StudioCommandIds.ExplorerUndo), "The surfaces were told that Undo changed.");
 
 		changed.Clear();
 
-		_ = await explorer.UndoAsync();
+		// The history holds the entry of the creation while the operation still runs, and an undo then is refused (OperationInProgress): it is asked again until the operation has ended.
+		UndoResult undone = await explorer.UndoAsync();
 
-		await WpfTestHost.WaitUntilAsync(() => host.CanRun(StudioCommandIds.ExplorerRedo), "Redo becomes available after an undo");
+		for (int attempt = 0; attempt < 100 && undone.Outcome == UndoOutcome.Refused; attempt++)
+		{
+			await Task.Delay(50);
 
+			undone = await explorer.UndoAsync();
+		}
+
+		Assert.AreEqual(UndoOutcome.Applied, undone.Outcome, undone.Message);
+
+		await WpfTestHost.WaitUntilAsync(() => changed.Contains(StudioCommandIds.ExplorerRedo) && host.CanRun(StudioCommandIds.ExplorerRedo), "The surfaces are told that Redo changed");
+
+		Assert.IsTrue(host.CanRun(StudioCommandIds.ExplorerRedo), "Redo is available after an undo.");
 		Assert.IsFalse(host.CanRun(StudioCommandIds.ExplorerUndo), "The one operation was undone.");
-		Assert.IsTrue(changed.Contains(StudioCommandIds.ExplorerRedo), "The surfaces were told that Redo changed.");
 
 		_ = await explorer.RedoAsync();
 

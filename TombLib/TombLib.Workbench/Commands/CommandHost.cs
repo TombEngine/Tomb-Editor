@@ -28,7 +28,6 @@ namespace TombLib.Workbench.Commands;
 public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
 {
     private readonly ILogger _logger;
-    private readonly ICommandCatalog _runnerCatalog;
     private readonly CommandHostOptions _options;
     private readonly object _undoGate = new();
     private readonly List<Func<CommandDescriptor, IDisposable?>> _undoSources = [];
@@ -47,9 +46,6 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
         _logger = logger ?? NullLogger<CommandHost>.Instance;
 
         Catalog = new MutableCommandCatalog(options.ReportFault);
-
-        // A menu follows the order of the catalog that its runner lists, so the runner lists the commands in the order of the menu table when the host has one.
-        _runnerCatalog = options.MenuLayout is { } layout ? new MenuOrderedCatalog(Catalog, layout) : Catalog;
         OperationTracker = new OperationTracker(options.Dispatcher, options.ReportFault);
 
         Runner = CreateRunner();
@@ -103,7 +99,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     /// </remarks>
     public CommandRunner CreateRunner()
         => new(
-            _runnerCatalog,
+            Catalog,
             new CommandRunnerOptions
             {
                 Dispatcher = _options.Dispatcher,
