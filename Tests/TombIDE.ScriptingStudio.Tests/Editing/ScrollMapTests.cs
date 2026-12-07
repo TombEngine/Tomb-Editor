@@ -1,6 +1,8 @@
+using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -17,7 +19,7 @@ namespace TombIDE.ScriptingStudio.Tests.Editing;
 public class ScrollMapTests
 {
 	[TestMethod]
-	public void EveryEditor_HasTheStrip_AndTheMinimapIsOffByDefault() => WpfTestHost.RunAsync(async () =>
+	public void EveryEditor_HasTheStrip_AndTheMinimapIsOnByDefault() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
@@ -28,7 +30,7 @@ public class ScrollMapTests
 		ScriptEditorView view = documents.ActiveView!;
 
 		Assert.AreEqual(Visibility.Visible, view.Overview.Visibility);
-		Assert.IsFalse(view.Overview.IsMinimapShown);
+		Assert.IsTrue(view.Overview.IsMinimapShown);
 		Assert.IsTrue(EditorSettings.All.Contains(EditorSettings.OverviewRuler));
 		Assert.IsTrue(EditorSettings.All.Contains(EditorSettings.Minimap));
 	});
@@ -45,6 +47,11 @@ public class ScrollMapTests
 
 		ScriptEditorView view = documents.ActiveView!;
 
+		Assert.IsTrue(view.Overview.IsMinimapShown, "The minimap is on by default.");
+
+		_ = await settings.SetValueAsync(EditorSettings.Minimap, false);
+		await WpfTestHost.WaitUntilAsync(() => !view.Overview.IsMinimapShown, "the minimap to go");
+
 		_ = await settings.SetValueAsync(EditorSettings.Minimap, true);
 		await WpfTestHost.WaitUntilAsync(() => view.Overview.IsMinimapShown, "the minimap to show");
 
@@ -60,9 +67,52 @@ public class ScrollMapTests
 	});
 
 	[TestMethod]
+	public void TheScrollMapIsTheOnlyVerticalBar_WithAndWithoutTheMinimap_RenderedOnDarkAndLight() => WpfTestHost.RunAsync(async () =>
+	{
+		try
+		{
+			foreach (Theme palette in new[] { Theme.Dark, Theme.Light })
+			{
+				ThemeManager.Apply(palette);
+
+				await using StudioHarness studio = await StudioHarness.StartAsync();
+
+				var documents = studio.Services.GetRequiredService<DocumentSession>();
+				var settings = studio.Services.GetRequiredService<ISettings>();
+				string path = Path.Combine(studio.Root, "Long.txt");
+
+				await File.WriteAllLinesAsync(path, Enumerable.Range(0, 300).Select(static i => "line " + i + " of a document that is longer than the view"));
+				_ = await documents.OpenAsync(path);
+
+				ScriptEditorView view = documents.ActiveView!;
+
+				WpfTestHost.Flush();
+				studio.View.UpdateLayout();
+
+				Assert.AreEqual(ScrollBarVisibility.Hidden, view.Editor.VerticalScrollBarVisibility, $"{palette}: the editor has no bar of its own while the scroll map is shown.");
+				Assert.IsTrue(view.Overview.IsMinimapShown);
+
+				_ = studio.Render("scroll-map-with-minimap", palette);
+
+				_ = await settings.SetValueAsync(EditorSettings.Minimap, false);
+				await WpfTestHost.WaitUntilAsync(() => !view.Overview.IsMinimapShown, "the minimap to go");
+
+				Assert.AreEqual(ScrollBarVisibility.Hidden, view.Editor.VerticalScrollBarVisibility, $"{palette}: the scroll map alone is the bar.");
+
+				_ = studio.Render("scroll-map-without-minimap", palette);
+			}
+		}
+		finally
+		{
+			ThemeManager.Apply(Theme.Dark);
+		}
+	});
+
+	[TestMethod]
 	public void TheDefaultsOfTheSettings_AreTheDefaultsOfTheEditorHost()
 	{
 		Assert.IsTrue(EditorSettings.OverviewRuler.Default);
-		Assert.IsFalse(EditorSettings.Minimap.Default);
+		Assert.IsTrue(EditorSettings.Minimap.Default);
+		Assert.IsTrue(ScriptEditorSettings.Default.Minimap);
 	}
 }

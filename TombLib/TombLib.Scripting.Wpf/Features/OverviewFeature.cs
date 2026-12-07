@@ -13,6 +13,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -42,6 +43,7 @@ internal sealed class OverviewFeature : IDisposable
 	// Without a theme (a test, a host that has no resources) a track draws nothing; the ruler paints its own marks from its own keys.
 	private static readonly Brush s_fallback = Brushes.Transparent;
 
+	private readonly TextEditor _editor;
 	private readonly SelectionLineSource _selection;
 	private DiagnosticsController? _diagnostics;
 	private bool _isDisposed;
@@ -55,6 +57,7 @@ internal sealed class OverviewFeature : IDisposable
 	/// <param name="bookmarks">The source of the bookmarked lines.</param>
 	public OverviewFeature(TextEditor editor, FindController findMatches, ILineStatusSource changes, ILineStatusSource bookmarks)
 	{
+		_editor = editor;
 		_selection = new SelectionLineSource(editor);
 
 		Ruler = new OverviewRuler(editor) { FindController = findMatches };
@@ -76,7 +79,8 @@ internal sealed class OverviewFeature : IDisposable
 	internal ILineStatusSource SelectionTrack => _selection;
 
 	/// <summary>
-	/// Shows or hides the ruler and its minimap.
+	/// Shows or hides the ruler and its minimap. While the ruler is shown it is the vertical scroll bar of the editor, so the bar of the editor is hidden; the wheel, the keys and the ruler
+	/// still scroll, and the horizontal bar is not touched.
 	/// </summary>
 	/// <param name="shown">Whether the strip is shown.</param>
 	/// <param name="minimap">Whether the minimap is drawn in front of the strip; it needs the strip.</param>
@@ -84,6 +88,8 @@ internal sealed class OverviewFeature : IDisposable
 	{
 		Ruler.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
 		Ruler.IsMinimapShown = shown && minimap;
+
+		_editor.VerticalScrollBarVisibility = shown ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
 	}
 
 	/// <summary>

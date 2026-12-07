@@ -172,7 +172,7 @@ public static class EditorSettings
 			ShowVisualTabs = (bool)(read(VisualTabs) ?? false),
 			WheelZoom = (bool)(read(WheelZoom) ?? true),
 			OverviewRuler = (bool)(read(OverviewRuler) ?? true),
-			Minimap = (bool)(read(Minimap) ?? false),
+			Minimap = (bool)(read(Minimap) ?? true),
 			IndentationGuides = (bool)(read(IndentationGuides) ?? true),
 			BracketPairColorization = (bool)(read(BracketPairColorization) ?? true),
 			BracketPairHighlight = (bool)(read(BracketPairHighlight) ?? true),

@@ -262,6 +262,13 @@ public class EditorFeatureCommandsTests
 
 		Assert.IsFalse(IsChecked("Indentation Guides"));
 
+		Assert.IsTrue(IsChecked("Minimap"), "The minimap is on by default.");
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleMinimap));
+		await WpfTestHost.WaitUntilAsync(() => !view.Overview.IsMinimapShown, "the minimap to go");
+
+		Assert.IsFalse(IsChecked("Minimap"));
+
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleMinimap));
 		await WpfTestHost.WaitUntilAsync(() => view.Overview.IsMinimapShown, "the minimap to show");
 
@@ -365,6 +372,10 @@ public class EditorFeatureCommandsTests
 
 		ScriptEditorView view = await OpenAsync(studio, "Brackets.txt");
 		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		// The minimap is on by default: turn it off, then the scroll map.
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleMinimap));
+		await WpfTestHost.WaitUntilAsync(() => !view.Overview.IsMinimapShown, "the minimap to go");
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleScrollMap));
 		await WpfTestHost.WaitUntilAsync(() => view.Overview.Visibility == Visibility.Collapsed, "the scroll map to go");
