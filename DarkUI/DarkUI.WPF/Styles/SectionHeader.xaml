@@ -106,7 +106,7 @@
 								x:Name="Chevron"
 								Width="8"
 								Height="8"
-								Margin="2,0,6,0"
+								Margin="2,0.5,6,-0.5"
 								VerticalAlignment="Center"
 								Data="{DynamicResource ChevronRight}"
 								DockPanel.Dock="Left"
