@@ -1,11 +1,13 @@
 using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
@@ -52,7 +54,13 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 			DocumentFormats.NewText,
 			FileStamp.Missing);
 
-		view.DocumentView.OpenAsync(snapshot).AsTask().GetAwaiter().GetResult();
+		// Opening a snapshot that is already in memory completes at once; the factory is synchronous and runs on the UI thread, so it never
+		// blocks on a pending open, which could wait for this very thread.
+		ValueTask<DocumentViewOpenResult> opening = view.DocumentView.OpenAsync(snapshot);
+
+		if (!opening.IsCompletedSuccessfully || opening.Result.Outcome != DocumentViewOpenOutcome.Opened)
+			throw new InvalidOperationException("The preview document did not open at once as a new file; the preview factory cannot wait for it on the UI thread.");
+
 		view.Attach(uri, LanguageFeatures.None, language);
 		view.Editor.IsReadOnly = true;
 		view.Theme = theme;
