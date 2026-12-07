@@ -3,6 +3,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -24,6 +25,8 @@ public sealed class ShellImageConverter : IValueConverter
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 	private static readonly ConcurrentDictionary<string, ImageSource?> s_cache = new(StringComparer.Ordinal);
 
+	private static int s_cacheVersion = IconSources.Version;
+
 	/// <summary>Gets or sets which family of pictures the keys name.</summary>
 	public ShellImageKind Kind { get; set; }
 
@@ -34,7 +37,15 @@ public sealed class ShellImageConverter : IValueConverter
 	/// <param name="key">The key.</param>
 	/// <returns>The frozen image, or <see langword="null"/> when the key names none.</returns>
 	public static ImageSource? Load(ShellImageKind kind, string key)
-		=> s_cache.GetOrAdd(CacheKey(kind, key), _ => Create(kind, key));
+	{
+		// An icon of TombLib.Icons takes its colors from the palette (inverted on a light one), so the pictures of the palette before are dropped.
+		int version = IconSources.Version;
+
+		if (Interlocked.Exchange(ref s_cacheVersion, version) != version)
+			s_cache.Clear();
+
+		return s_cache.GetOrAdd(kind + ":" + key, _ => Create(kind, key));
+	}
 
 	/// <inheritdoc/>
 	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -43,10 +54,6 @@ public sealed class ShellImageConverter : IValueConverter
 	/// <inheritdoc/>
 	public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
 		=> throw new NotSupportedException();
-
-	// An icon of TombLib.Icons takes its colors from the palette (inverted on a light one), so a picture of the palette before is not reused.
-	private static string CacheKey(ShellImageKind kind, string key)
-		=> kind + ":" + key + ":" + IconSources.Version;
 
 	private static ImageSource? Create(ShellImageKind kind, string key)
 	{

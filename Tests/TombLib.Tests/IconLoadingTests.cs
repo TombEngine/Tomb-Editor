@@ -1,7 +1,9 @@
 using System.Drawing.Imaging;
 using System.Globalization;
+using System.Windows.Media;
 using System.Xml.Linq;
 using TombLib.Icons;
+using Color = System.Windows.Media.Color;
 
 namespace TombLib.Test;
 
@@ -18,6 +20,7 @@ public class IconLoadingTests
         Assert.IsTrue(image.IsFrozen);
         Assert.AreSame(image, IconSources.Load("Misc/minus_math"));
     }
+
     [TestMethod]
     public void ThemedIconsAreNeverInvertedAndKeepTheDefaultColorWithoutAnApplication()
     {
@@ -27,7 +30,7 @@ public class IconLoadingTests
         {
             var image = IconSources.Load("General/severity-error");
 
-            Assert.AreEqual(System.Windows.Media.Color.FromRgb(0xFF, 0x6B, 0x6B), FindFill(image.Drawing));
+            Assert.AreEqual(Color.FromRgb(0xFF, 0x6B, 0x6B), FindFill(image.Drawing));
         }
         finally
         {
@@ -69,14 +72,14 @@ public class IconLoadingTests
         Assert.IsTrue(count > 0);
     }
 
-    private static System.Windows.Media.Color? FindFill(System.Windows.Media.Drawing drawing)
+    private static Color? FindFill(Drawing drawing)
     {
         switch (drawing)
         {
-            case System.Windows.Media.GeometryDrawing { Brush: System.Windows.Media.SolidColorBrush { Color.A: > 0 } brush }:
+            case GeometryDrawing { Brush: SolidColorBrush { Color.A: > 0 } brush }:
                 return brush.Color;
 
-            case System.Windows.Media.DrawingGroup group:
+            case DrawingGroup group:
                 return group.Children.Select(FindFill).FirstOrDefault(static color => color is not null);
 
             default:

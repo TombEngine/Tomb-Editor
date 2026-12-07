@@ -67,10 +67,10 @@ public static class WPFInitializer
         // The severity icons of TombLib.Icons, which take their colors from the palette.
         CMessageBox.UsePathIconsByDefault = false;
         MessageBoxEscapeHandler.Install();
-        CMessageBox.ErrorIconOverride = IconSources.Load("General/severity-error");
-        CMessageBox.InformationIconOverride = IconSources.Load("General/severity-info");
-        CMessageBox.QuestionIconOverride = IconSources.Load("General/severity-question");
-        CMessageBox.WarningIconOverride = IconSources.Load("General/severity-warning");
+        ApplyMessageBoxIcons();
+
+        // The icons take the colors of the palette, so a box opened after a theme switch gets them again. The handler is deferred, so IconSources has seen the change.
+        ThemeManager.ThemeDefinitionChanged += _ => wpfApp.Dispatcher.BeginInvoke(ApplyMessageBoxIcons);
 
         if (wpfApp.TryFindResource("Brush_Surface_Header") is SolidColorBrush brush)
             CMessageBox.DefaultButtonsPanelBackground = brush;
@@ -99,6 +99,14 @@ public static class WPFInitializer
     // No stored choice: the built-in Dark theme, with the user themes folder of the program.
     private static AppThemeOptions CreateDefaultThemeOptions()
         => new(ThemeSelectionStore.InMemory(), AppThemeOptions.ProgramUserFolder);
+
+    private static void ApplyMessageBoxIcons()
+    {
+        CMessageBox.ErrorIconOverride = IconSources.Load("General/severity-error");
+        CMessageBox.InformationIconOverride = IconSources.Load("General/severity-info");
+        CMessageBox.QuestionIconOverride = IconSources.Load("General/severity-question");
+        CMessageBox.WarningIconOverride = IconSources.Load("General/severity-warning");
+    }
 
     // It subscribes first, and ThemeDefinitionChanged calls its handlers in subscription order: the subscribers that reload icons read the flag after it is set.
     private static void ApplyIconInversion(ThemeDefinition definition)
