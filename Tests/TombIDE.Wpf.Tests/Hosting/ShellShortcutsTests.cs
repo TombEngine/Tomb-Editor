@@ -214,6 +214,34 @@ public class ShellShortcutsTests
 	}
 
 	[TestMethod]
+	public void AFileThatAnotherProgramHoldsKeepsTheDefaultsAndRefusesEverySaveUntilItIsReadAgain()
+	{
+		using ShellParts parts = new();
+		string file = NewFile();
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+		File.WriteAllText(file, "{}");
+
+		WpfTestHost.Run(() =>
+		{
+			var store = new SharedKeyBindingOverrideStore(file);
+
+			using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+			{
+				(_, WpfShortcutBindings registry, _) = WpfTestHost.Await(StartAsync(parts, file, store));
+
+				Assert.IsNotNull(store.RejectionReason, "The store of the Toolkit throws the I/O error of a file it cannot open now, and the shell starts with the defaults.");
+				Assert.AreEqual("F4", registry.Get(ShellCommandIds.LaunchGame));
+				Assert.IsFalse(WpfTestHost.Await(registry.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")).IsApplied, "The save is refused.");
+			}
+
+			_ = WpfTestHost.Await(store.LoadAsync());
+
+			Assert.IsNull(store.RejectionReason, "A later load that reads the file lifts the refusal.");
+		});
+	}
+
+	[TestMethod]
 	public void AShortcutOfAnotherCommandIsRefusedAndNamesIt()
 	{
 		using ShellParts parts = new();

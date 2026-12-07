@@ -19,8 +19,8 @@ namespace TombIDE.Wpf.Hosting;
 /// rebound meanwhile is not taken back. The service of the key bindings keeps its own picture of the overrides; it learns of the other process's change at the next start.
 /// </summary>
 /// <remarks>
-/// A file that cannot be read at all (not JSON, or of a version that is not read) leaves the default shortcuts in force and is left as it is: every save is refused until the user fixes the file,
-/// as the store of the Toolkit does.
+/// A file that cannot be read at all (not JSON, or of a version that is not read), or that cannot be opened now (another program holds it), leaves the default shortcuts in force and is left as it
+/// is: every save is refused until a later load reads the file, as the store of the Toolkit does.
 /// </remarks>
 public sealed class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
 {
@@ -52,9 +52,9 @@ public sealed class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
 
 			return loaded;
 		}
-		catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or InvalidOperationException or ArgumentException or JsonException)
+		catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
 		{
-			// The defaults apply and the file stays as the user wrote it.
+			// The store of the Toolkit throws InvalidDataException for a file that is no override document and the I/O error of a file it cannot open now. The defaults apply and the file stays as it is.
 			s_logger.Warn(exception, "The shortcut file {0} was refused, so the default shortcuts apply.", _path);
 
 			RejectionReason = exception.Message;
