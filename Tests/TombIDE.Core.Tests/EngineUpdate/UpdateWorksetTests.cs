@@ -11,11 +11,11 @@ namespace TombIDE.Core.Tests.EngineUpdate;
 public class UpdateWorksetTests
 {
 	[TestMethod]
-	[DataRow("   ")]
-	[DataRow("Engine/bad\0name")]
-	[DataRow("CON")]
-	[DataRow("Engine/aux.txt")]
-	public void AnEntryThatNamesNoUsablePathIsInvalidData(string entryName)
+	[DataRow("   ", "empty path")]
+	[DataRow("Engine/bad\0name", "no path can hold")]
+	[DataRow("CON", "CON")]
+	[DataRow("Engine/aux.txt", "aux.txt")]
+	public void AnEntryThatNamesNoUsablePathIsInvalidData(string entryName, string namedInTheMessage)
 	{
 		string root = Path.Combine(Path.GetTempPath(), "tide-workset-" + Guid.NewGuid().ToString("N"));
 
@@ -32,6 +32,9 @@ public class UpdateWorksetTests
 
 		using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
 
-		_ = Assert.ThrowsException<InvalidDataException>(() => UpdateWorkset.Create(root, [], [], archive.Entries, []));
+		InvalidDataException failure = Assert.ThrowsException<InvalidDataException>(() => UpdateWorkset.Create(root, [], [], archive.Entries, []));
+
+		// The message tells why the library refused the entry, so a refusal of another kind (containment) does not pass.
+		StringAssert.Contains(failure.Message, namedInTheMessage, StringComparison.OrdinalIgnoreCase);
 	}
 }
