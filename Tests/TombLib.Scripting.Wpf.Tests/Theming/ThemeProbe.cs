@@ -5,8 +5,8 @@ using Nickelony.CodeKit.TextMate;
 using Nickelony.Toolkit.ColorSpaces;
 using System.Windows.Media;
 using TombLib.Scripting.Languages;
-using TombLib.Scripting.Resources;
 using TombLib.Scripting.Wpf.Theming;
+using TombLib.Theming.Wpf;
 
 namespace TombLib.Scripting.Wpf.Tests;
 
@@ -28,10 +28,20 @@ internal static class ThemeProbe
 			=> $"{Color ?? "none"}{(IsBold ? " bold" : string.Empty)}{(IsItalic ? " italic" : string.Empty)}";
 	}
 
-	public static ScriptThemeCatalog Catalog { get; } = ScriptThemeCatalog.LoadBundled(new ScriptResourceLocator(AppContext.BaseDirectory));
+	private static readonly Lazy<Bundled> s_bundled = new(ReadBundled);
+
+	/// <summary>
+	/// Gets the bundled themes of the application, in the order of the catalog (the built-in themes of the window are not among them).
+	/// </summary>
+	public static IReadOnlyList<ThemeCatalogEntry> Themes => s_bundled.Value.Entries;
+
+	/// <summary>
+	/// Gets the files of the bundled folder that could not be read.
+	/// </summary>
+	public static IReadOnlyList<ThemeFileIssue> Issues => s_bundled.Value.Issues;
 
 	public static ColorTheme GetTheme(string id)
-		=> Catalog.Find(id)?.Theme ?? throw new AssertFailedException($"The theme '{id}' is not bundled.");
+		=> s_bundled.Value.Themes.TryGetValue(id, out ColorTheme? theme) ? theme : throw new AssertFailedException($"The theme '{id}' is not bundled.");
 
 	/// <summary>
 	/// Gets the colour of the editor's plain text.
@@ -75,6 +85,18 @@ internal static class ThemeProbe
 
 	public static string Hex(ArgbColor color)
 		=> color.ToHex(includeAlpha: false);
+
+	// The catalog is read once and the service is disposed at once: it owns the contributor slot of the theme manager while it lives, and these tests apply no theme.
+	private static Bundled ReadBundled()
+	{
+		using var service = new AppThemeService(new AppThemeOptions(ThemeSelectionStore.InMemory(), Path.Combine(Path.GetTempPath(), "tomb-theme-probe-" + Guid.NewGuid().ToString("N"))));
+
+		ThemeCatalogEntry[] entries = [.. service.Catalog.Entries.Where(static entry => entry.Source == ThemeSource.Bundled)];
+
+		return new Bundled(entries, service.Catalog.Issues, entries.ToDictionary(static entry => entry.Id, entry => service.GetCodeTheme(entry)!, StringComparer.OrdinalIgnoreCase));
+	}
+
+	private sealed record Bundled(IReadOnlyList<ThemeCatalogEntry> Entries, IReadOnlyList<ThemeFileIssue> Issues, Dictionary<string, ColorTheme> Themes);
 
 	private static Look Convert(TokenStyle style)
 		=> new(style.Foreground is { } color ? Hex(color) : null, style.IsBold, style.IsItalic);

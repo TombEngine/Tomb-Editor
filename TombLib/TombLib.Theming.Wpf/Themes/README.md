@@ -2,8 +2,8 @@
 
 Editor colour themes in the Visual Studio Code colour theme format, read with `ColorThemeReader` from
 `Nickelony.CodeKit.ColorThemes` and applied with `EditorThemeColorApplier` (see `SCRIPTING-STUDIO-REDESIGN-PLAN.md`,
-section 2.3 and phase 3). The folder is content of the `TombLib.Scripting.Wpf` project: it is copied to `Configs/Themes` next to
-the application (without this README), and `ScriptThemeCatalog.LoadBundled` reads it.
+section 2.3 and phase 3). The folder is content of the `TombLib.Theming.Wpf` project: it is copied to `Resources/Themes` next to
+the application (without this README), and the theme catalog of the application (`AppThemeService`) reads it.
 
 `themes.json` lists every bundled theme with its id, label, kind (`uiTheme`) and path, plus the defaults for a
 dark and a light DarkUI theme. It works like the `contributes.themes` list of a VS Code extension: the

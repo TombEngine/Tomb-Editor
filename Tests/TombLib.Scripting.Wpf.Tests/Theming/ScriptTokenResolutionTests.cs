@@ -25,13 +25,13 @@ public class ScriptTokenResolutionTests
 	private const string MonochromeThemeId = "tombide.ng-center";
 
 	public static IEnumerable<object[]> BundledThemes
-		=> ThemeProbe.Catalog.Themes.Select(static theme => new object[] { theme.Id });
+		=> ThemeProbe.Themes.Select(static theme => new object[] { theme.Id });
 
 	[TestMethod]
 	public void EveryBundledTheme_IsReadWithoutAnIssue_SoTheResolutionTestsCoverAllOfThem()
 	{
-		Assert.AreEqual(0, ThemeProbe.Catalog.Issues.Count, string.Join(Environment.NewLine, ThemeProbe.Catalog.Issues));
-		Assert.IsTrue(ThemeProbe.Catalog.Themes.Count >= 17);
+		Assert.AreEqual(0, ThemeProbe.Issues.Count, string.Join(Environment.NewLine, ThemeProbe.Issues));
+		Assert.IsTrue(ThemeProbe.Themes.Count >= 17);
 	}
 
 	[DataTestMethod]
@@ -86,7 +86,7 @@ public class ScriptTokenResolutionTests
 	}
 
 	public static IEnumerable<object[]> TombIdeThemes
-		=> ThemeProbe.Catalog.Themes
+		=> ThemeProbe.Themes
 			.Where(static theme => theme.Origin == "TombIDE" && theme.Id != MonochromeThemeId)
 			.Select(static theme => new object[] { theme.Id });
 
