@@ -26,6 +26,7 @@ using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.CodeKit.Text.Editing;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.LocalPaths;
+using TombLib.Scripting.Editing;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Features;
