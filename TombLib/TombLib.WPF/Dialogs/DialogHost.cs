@@ -173,7 +173,7 @@ public sealed class DialogHost
             _ = _tools.Remove(type);
     }
 
-    private (INotifyPropertyChanged? Owner, DialogOptions Options) Prepare(IDialogViewModel<bool> viewModel, object? owner, DialogPlacement? placement)
+    internal (INotifyPropertyChanged? Owner, DialogOptions Options) Prepare(IDialogViewModel<bool> viewModel, object? owner, DialogPlacement? placement)
     {
         if (placement is not null)
             s_placements.AddOrUpdate(viewModel, placement);

@@ -10,6 +10,7 @@ using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.MessageBox.Wpf;
 using Nickelony.Toolkit.Modal;
 using Nickelony.Toolkit.Modal.Wpf;
+using Nickelony.Toolkit.Windowing;
 using TombLib.Icons;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF;
@@ -140,6 +141,10 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
             application.Resources[MessageBoxResourceKeys.MessageBoxContentInputStyle] = new Style(typeof(TextBox), textBox);
     }
 
+    // A box that has no WPF owner is owned by the native window of the host; with none registered (a zero handle) it has no native owner, and the modal finds a window of the application.
+    internal NativeWindow? GetNativeOwner(Window? owner)
+        => owner is null ? DialogOwner.NativeOwnerOf(_options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle) : null;
+
     private MessageBoxPresentationOptions CreateOptions(Window? owner, CancellationCloser closer)
         => MessageBoxPresenter.DefaultOptions with
         {
@@ -150,7 +155,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
                 // A box that a token closes must be a window: the overlay lives inside the owner window, which the closer must never close.
                 Presentation = closer.IsCancelable ? ModalPresentationMode.Window : _options.Presentation,
 
-                NativeOwner = owner is null ? DialogOwner.NativeOwnerOf(_options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle) : null,
+                NativeOwner = GetNativeOwner(owner),
                 WindowStyleKey = Application.Current?.TryFindResource(WindowStyleResourceKey) is Style ? WindowStyleResourceKey : null
             },
 
