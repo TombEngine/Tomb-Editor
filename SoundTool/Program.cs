@@ -1,6 +1,6 @@
 #nullable enable
 
-using DarkUI.WPF.Config;
+using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using SoundTool.Services;
 using SoundTool.ViewModels;
@@ -12,6 +12,7 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Windows;
+using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -62,9 +63,12 @@ internal static class Program
 
     private static void Run(Configuration configuration, string? archive, string? referenceLevel)
     {
-        Colors.Brightness = configuration.UI_FormColor_Brightness / 100.0f;
+        ThemeManager.DarkBrightness = configuration.UI_FormColor_Brightness / 100.0;
         using var logging = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, []);
-        var services = WPFInitializer.InitializeWPF(registerDialogs: catalog => catalog.Add<OptionsViewModel, OptionsWindow>());
+
+        // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
+        var themeOptions = new AppThemeOptions(ConfigurationThemeStore.Create(configuration), AppThemeOptions.ProgramUserFolder);
+        var services = WPFInitializer.InitializeWPF(themeOptions, catalog => catalog.Add<OptionsViewModel, OptionsWindow>());
         Localizer.Instance.LoadFile("SoundTool");
         services.AddSingleton(configuration);
         services.AddSingleton<ISoundToolDialogs, SoundToolDialogs>();
@@ -94,6 +98,7 @@ internal static class Program
             void Initialize(object? sender, EventArgs e)
             {
                 window.ContentRendered -= Initialize;
+                provider.GetRequiredService<AppThemeService>().StartWatching();
                 viewModel.Initialize(archive, referenceLevel);
             }
         }

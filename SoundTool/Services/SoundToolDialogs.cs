@@ -1,7 +1,6 @@
 #nullable enable
 
 using DarkUI.WPF;
-using DarkUI.WPF.Config;
 using Microsoft.Win32;
 using SoundTool.ViewModels;
 using System;
@@ -9,16 +8,19 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Services;
+using TombLib.Theming.Wpf;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
 using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.Theming;
 
 namespace SoundTool.Services;
 
 /// <summary>Uses native Windows file dialogs and themed WPF application dialogs.</summary>
-public sealed class SoundToolDialogs : ISoundToolDialogs
+public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationService localization) : ISoundToolDialogs
 {
     private Window Owner => Application.Current.MainWindow;
 
@@ -61,7 +63,7 @@ public sealed class SoundToolDialogs : ISoundToolDialogs
 
     public void ShowOptions(Configuration configuration)
     {
-        var viewModel = new OptionsViewModel(configuration);
+        var viewModel = new OptionsViewModel(configuration, new ThemePickerViewModel(themes, localization));
         viewModel.Applied += (_, _) => ApplyOptions(configuration, viewModel);
         DialogHost.Show(viewModel, Owner);
     }
@@ -70,8 +72,7 @@ public sealed class SoundToolDialogs : ISoundToolDialogs
     {
         configuration.SoundTool_AllowMultipleInstances = viewModel.AllowMultipleInstances;
         configuration.UI_FormColor_Brightness = viewModel.Brightness;
-        Colors.Brightness = viewModel.Brightness / 100.0f;
-        ThemeManager.Reapply();
+        ThemeManager.DarkBrightness = viewModel.Brightness / 100.0;
         configuration.SaveTry();
     }
 

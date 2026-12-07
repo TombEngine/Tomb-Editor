@@ -4,9 +4,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
         xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
-        xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF" Background="{DynamicResource Brush_Surface}"
-        WindowWidth="524"
-        WindowHeight="188">
+        xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+        xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF" Background="{DynamicResource Brush_Surface}"
+        WindowWidth="524">
     <Grid Margin="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -25,11 +25,16 @@
         <!--  General page  -->
         <StackPanel Grid.Row="0" Grid.Column="1">
             <CheckBox Content="{tomb:Localize AllowMultipleInstances}" IsChecked="{Binding AllowMultipleInstances}" Margin="0,0,0,12" />
-            <DockPanel>
+            <DockPanel IsEnabled="{Binding ThemePicker.IsBrightnessApplicable}">
                 <TextBlock DockPanel.Dock="Right" Text="%" VerticalAlignment="Center" Margin="8,0,0,0" />
                 <controls:NumericUpDown DockPanel.Dock="Right" Value="{Binding Brightness}" Minimum="50" Maximum="100" Width="80" />
                 <TextBlock Text="{tomb:Localize Brightness}" VerticalAlignment="Center" />
             </DockPanel>
+            <TextBlock Text="{tomb:Localize BrightnessHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,12" />
+
+            <!--  The color theme: choosing one previews it, Apply and OK store it, Cancel shows the stored one again.  -->
+            <TextBlock Text="{tomb:Localize ColorTheme}" Margin="0,0,0,4" />
+            <theming:ThemePickerView DataContext="{Binding ThemePicker}" />
         </StackPanel>
 
         <!--  Buttons  -->
