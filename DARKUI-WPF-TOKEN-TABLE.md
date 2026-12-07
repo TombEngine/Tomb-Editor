@@ -606,9 +606,9 @@ Notes:
 
 - `Legacy_Color_Background_Control`: Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover). Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`.
 - `Legacy_Color_Border_Low`: Color_Border_Low is #B2B2B2 on Light, while Brush_Border_Low reads Color_Background_Low (#DEDEDE). Read by Dock_HeaderDark and the brightness code. No reader.
-- `Legacy_Overlay_Hover_Opaque`: The old hover color without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. No reader.
-- `Legacy_Overlay_Pressed_Opaque`: The old pressed color without its opacity; paired with Opacity_PressedHighlight by every old reader. No reader.
-- `Legacy_Color_Tab_Unselected`: The veil color of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10. No reader.
+- `Legacy_Overlay_Hover_Opaque`: The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. No reader.
+- `Legacy_Overlay_Pressed_Opaque`: The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader. No reader.
+- `Legacy_Color_Tab_Unselected`: The veil colour of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10. No reader.
 <!-- /generated:legacy -->
 
 ## Dropped keys
