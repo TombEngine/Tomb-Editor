@@ -14,6 +14,7 @@ using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Scripting;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Theming.Wpf;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
@@ -34,6 +35,7 @@ internal sealed class OptionsService(
 	ILocalizationService localization,
 	ScriptWorkspace workspace,
 	EditorThemeService themes,
+	AppThemeService appThemes,
 	EditorPreviewFactory previews,
 	WorkbenchKeyBindingsFactory keysFactory,
 	StudioSettingsOptions options,
@@ -60,7 +62,7 @@ internal sealed class OptionsService(
 		ScriptEditorSettings Draft()
 			=> model is null ? ScriptEditorSettings.Default : EditorSettings.Create(model.GetEffectiveValue);
 
-		var themePage = new ThemeOptionsPage(themes, settings, localization, previews, Draft);
+		var themePage = new ThemeOptionsPage(appThemes, settings, localization, previews, Draft);
 
 		model = new OptionsViewModel(
 			registry,
@@ -159,7 +161,7 @@ internal sealed class OptionsService(
 		if (languages.Count == 0)
 			return null;
 
-		return new SettingsPreview(previews, languages, owner, themes.Current);
+		return new SettingsPreview(previews, languages, owner, themes.CodeTheme);
 	}
 
 	private OptionsLabels CreateLabels()

@@ -1,3 +1,4 @@
+using Nickelony.CodeKit.ColorThemes;
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -5,7 +6,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
-using TombLib.Scripting.Wpf.Theming;
 using TombLib.Workbench.Wpf.Options;
 
 namespace TombIDE.ScriptingStudio.Settings;
@@ -26,7 +26,7 @@ internal sealed class SettingsPreview : TabControl, IDisposable
 	/// <param name="languages">The languages to show, one tab for each.</param>
 	/// <param name="owner">The model of the window, whose drafts the preview follows.</param>
 	/// <param name="theme">The colour theme of the editors now.</param>
-	public SettingsPreview(EditorPreviewFactory previews, IReadOnlyList<IScriptLanguage> languages, OptionsViewModel owner, ScriptTheme? theme)
+	public SettingsPreview(EditorPreviewFactory previews, IReadOnlyList<IScriptLanguage> languages, OptionsViewModel owner, ColorTheme? theme)
 	{
 		_owner = owner;
 

@@ -237,7 +237,8 @@ public sealed class AppThemeService : IDisposable
     }
 
     /// <summary>
-    /// Adds a contributor and applies the theme again when one was applied, so the contributor is part of what is on screen.
+    /// Adds a contributor and applies the theme again when one was applied, so the contributor is part of what is on screen. On the UI
+    /// thread the theme is applied before the method returns; on another thread the apply is queued to the dispatcher of the application.
     /// </summary>
     /// <param name="contributor">The contributor.</param>
     /// <returns>A handle whose disposal removes the contributor and applies the theme again.</returns>
@@ -445,10 +446,32 @@ public sealed class AppThemeService : IDisposable
         return null;
     }
 
+    // A contributor may be added or removed while a service container builds its services off the UI thread (a studio scope), and the
+    // resources belong to the UI thread: there the reapply runs at once, elsewhere it is queued to the dispatcher of the application.
     private void ReapplyIfApplied()
     {
-        if (_hasApplied && !_isDisposed && Application.Current is not null)
+        if (!_hasApplied || _isDisposed || Application.Current is not { } application)
+            return;
+
+        if (application.Dispatcher.CheckAccess())
             ThemeManager.Reapply();
+        else
+            _ = application.Dispatcher.BeginInvoke(ReapplyQueued);
+    }
+
+    private void ReapplyQueued()
+    {
+        if (_isDisposed)
+            return;
+
+        try
+        {
+            ThemeManager.Reapply();
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            _logger.LogError(exception, "The theme could not be applied again after a change of its contributors.");
+        }
     }
 
     // The watcher raises this on the context of StartWatching, before the handlers of the service's own event.

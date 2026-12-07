@@ -34,18 +34,18 @@ public class EditorHostArchitectureTests
 	}
 
 	[TestMethod]
-	public void EditorHost_ProjectFile_ReferencesTheCoreAndNoStudioOrLanguageProject()
+	public void EditorHost_ProjectFile_ReferencesTheCoreAndTheThemingProjectAndNoStudioOrLanguageProject()
 	{
 		ProjectFile file = ScriptingProjects.ReadProjectFile(ScriptingAssemblies.EditorHost);
 
 		CollectionAssert.Contains(file.ProjectReferences, ScriptingAssemblies.Core, "The editor host is driven by the IScriptLanguage contract of the core.");
 
-		string[] offending = [.. file.ProjectReferences.Where(static reference => reference != ScriptingAssemblies.Core)];
+		string[] offending = [.. file.ProjectReferences.Where(static reference => reference != ScriptingAssemblies.Core && reference != ScriptingAssemblies.Theming)];
 
 		Assert.AreEqual(
 			0,
 			offending.Length,
-			"The editor host may reference the core and no other scripting or studio project (not the studio, a language or the engines): " + Join(offending));
+			"The editor host may reference the core and the theming project (the editor colours contributor, plan R9 decision D22) and no other scripting or studio project (not the studio, a language or the engines): " + Join(offending));
 	}
 
 	[TestMethod]

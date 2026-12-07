@@ -58,7 +58,7 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 		ApplyColors();
 
 		foreach (ScriptEditorView view in _previews)
-			view.Theme = _model.PreviewTheme?.Theme;
+			view.Theme = _model.PreviewTheme;
 	}
 
 	// The view of a theme sets the colours of the text (Theme), and the colours of the editor itself (background, selection, margins) come from the resources: the application's
@@ -66,6 +66,6 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 	private void ApplyColors()
 	{
 		_colors?.Dispose();
-		_colors = _model.PreviewTheme is { } theme ? EditorThemeColorApplier.Apply(Previews.Resources, theme.Theme.Colors) : null;
+		_colors = _model.PreviewColors is { } colors ? EditorThemeColorApplier.Apply(Previews.Resources, colors) : null;
 	}
 }

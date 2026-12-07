@@ -4,6 +4,7 @@ using DarkUI.WPF.Theming.VsCode;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using TestSupport;
 
 namespace TombLib.Theming.Wpf.Tests;
@@ -280,6 +281,29 @@ public class AppThemeServiceTests
             Assert.AreEqual(1, harness.Logger.Warnings, "one warning for the bad text rendering");
             Assert.IsTrue(harness.Service.Catalog.Issues.Any(static issue => issue.File.EndsWith("sloppy.json", StringComparison.Ordinal)), "and the catalog lists it");
         });
+    }
+
+    [TestMethod]
+    public void AContributorAddedOffTheUiThread_IsAppliedOnTheUiThread_WithoutThrowing()
+    {
+        using var harness = new Harness();
+
+        StaUiThread.Run(harness.Service.ApplyStored);
+
+        int? appliedOnThread = null;
+        int uiThread = 0;
+
+        StaUiThread.Run(() => uiThread = Environment.CurrentManagedThreadId);
+
+        IDisposable registration = Task.Run(() => harness.Service.AddContributor(new Contributor(100, _ => appliedOnThread = Environment.CurrentManagedThreadId))).GetAwaiter().GetResult();
+
+        // The queued apply runs before a later item of lower priority.
+        StaUiThread.Run(() => Application.Current.Dispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle));
+
+        Assert.AreEqual(uiThread, appliedOnThread, "the contributor ran in a reapply on the UI thread");
+
+        Task.Run(registration.Dispose).GetAwaiter().GetResult();
+        StaUiThread.Run(() => Application.Current.Dispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle));
     }
 
     [TestMethod]

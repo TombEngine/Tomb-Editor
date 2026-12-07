@@ -873,11 +873,14 @@
 			"Workbench": "Window"
 		},
 		"Theme": {
-			"Automatic": "Automatic",
+			"Automatic": "Same as the window theme",
 			"AutomaticGroup": "Follows the window",
-			"Description": "The colours of the text of the script editors. Drop a VS Code colour theme file in the themes folder to add one.",
-			"Keywords": "colour color theme scheme syntax highlighting dark light",
+			"CodeColours": "Code colours",
+			"Description": "The colours of the text of the script editors. Choose a theme to use its code colours with any window theme.",
+			"Keywords": "colour color theme scheme syntax highlighting dark light window code",
 			"Missing": "{0} (not available)",
+			"WindowTheme": "Window theme",
+			"WindowThemeDescription": "The colours of the windows and of the editors. Drop a VS Code colour theme file in the themes folder to add one.",
 			"YourThemes": "Your themes"
 		},
 		"trx": {

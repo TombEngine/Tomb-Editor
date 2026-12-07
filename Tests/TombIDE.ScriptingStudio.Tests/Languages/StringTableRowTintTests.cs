@@ -1,6 +1,6 @@
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.ColorThemes;
+using DarkUI.WPF.Theming.VsCode;
 using Nickelony.CodeKit.Editor.Wpf;
 using System.IO;
 using System.Windows;
@@ -11,7 +11,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
-using TombLib.Scripting.Wpf.Theming;
+using TombLib.Theming.Wpf;
 using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Tests.Languages;
@@ -105,16 +105,14 @@ public class StringTableRowTintTests
 
 				StringTableEditorView view = await OpenViewAsync(studio);
 				var themes = studio.Services.GetRequiredService<EditorThemeService>();
-				var settings = studio.Services.GetRequiredService<ISettings>();
 				var resources = Application.Current.Resources;
 
 				// Both pairings are covered: a dark editor theme on a light app and a light editor theme on a dark app, and the matching ones.
-				Assert.IsTrue(themes.Catalog.Themes.Any(static theme => theme.Kind == ColorThemeKind.Dark) && themes.Catalog.Themes.Any(static theme => theme.Kind == ColorThemeKind.Light));
+				Assert.IsTrue(themes.ChoosableThemes.Any(static theme => theme.Kind == VsCodeThemeKind.Dark) && themes.ChoosableThemes.Any(static theme => theme.Kind == VsCodeThemeKind.Light));
 
-				foreach (ScriptTheme theme in themes.Catalog.Themes.Where(static theme => theme.Kind is ColorThemeKind.Dark or ColorThemeKind.Light))
+				foreach (ThemeCatalogEntry theme in themes.ChoosableThemes.Where(static theme => theme.Kind is VsCodeThemeKind.Dark or VsCodeThemeKind.Light))
 				{
-					_ = await settings.SetAsync(StudioSettings.EditorTheme, theme.Id);
-					await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, theme.Id, StringComparison.OrdinalIgnoreCase), "the theme " + theme.Id + " is on");
+					await studio.ChooseCodeColoursAsync(theme.Id);
 					WpfTestHost.Flush();
 
 					Color surface = ((SolidColorBrush)resources[EditorResourceKeys.EditorSurfaceBackground]).Color;
