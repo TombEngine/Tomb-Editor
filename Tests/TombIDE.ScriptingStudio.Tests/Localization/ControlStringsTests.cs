@@ -5,6 +5,7 @@ using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.WorkspaceSymbols;
+using Nickelony.Toolkit.DragAndDrop;
 using Nickelony.Toolkit.FileOperations;
 using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
@@ -31,6 +32,7 @@ public class ControlStringsTests
 	[
 		(typeof(FileOperationMessages), FileOperationMessages.Default),
 		(typeof(DocumentFileOperationMessages), DocumentFileOperationMessages.Default),
+		(typeof(DragOptions), DragOptions.Default),
 		(typeof(TreeListControllerOptions), TreeListControllerOptions.Default),
 		(typeof(FindBarLabels), FindBarLabels.Default),
 		(typeof(DocumentSymbolQuickPickOptions), new DocumentSymbolQuickPickOptions()),

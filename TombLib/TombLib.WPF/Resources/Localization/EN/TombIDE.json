@@ -236,6 +236,19 @@
 			"Placeholder": "Type the name of a symbol to go to",
 			"SymbolsLabel": "symbols"
 		},
+		"DragOptions": {
+			"CheckFailedText": "This drop could not be checked.",
+			"DeferredAgainText": "A deferred decision cannot defer again.",
+			"DropIntoItselfText": "An item cannot be dropped into itself.",
+			"EffectNotAllowedText": "The source does not allow that effect.",
+			"ItemCountFormat": {
+				"one": "{0} item",
+				"other": "{0} items"
+			},
+			"NoDropsText": "This list accepts no drops.",
+			"OrderedViewText": "A sorted or grouped list cannot be reordered by dragging",
+			"OtherHubText": "The source belongs to another drag hub"
+		},
 		"FileOperationMessages": {
 			"AlreadyExistsFormat": "\"{0}\" already exists.",
 			"AlreadyExistsInFolderFormat": "\"{0}\" already exists in this folder.",
