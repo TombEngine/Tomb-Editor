@@ -1,5 +1,9 @@
 using Nickelony.CodeKit.ColorThemes;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombIDE.ScriptingStudio.Documents;
@@ -34,8 +38,22 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 		var services = new ScriptEditorServices { IdentityPolicy = documents.IdentityPolicy };
 		var view = new ScriptEditorView("preview-" + language.Id.Value, language, workspace.Resources, services, settings);
 
-		view.Editor.Text = PreviewSamples.For(language.Id.Value);
-		view.Attach(DocumentUri.Untitled("preview-" + language.Id.Value), LanguageFeatures.None, language);
+		var uri = DocumentUri.Untitled("preview-" + language.Id.Value);
+
+		// The sample is opened as the saved text of the view, so that the change markers see an unmodified file.
+		var snapshot = new DocumentSnapshot(
+			new DocumentKey(Guid.NewGuid()),
+			uri,
+			"preview",
+			Version: 0,
+			SavedVersion: 0,
+			IsDirty: false,
+			new StringTextSnapshot(PreviewSamples.For(language.Id.Value)),
+			DocumentFormats.NewText,
+			FileStamp.Missing);
+
+		view.DocumentView.OpenAsync(snapshot).AsTask().GetAwaiter().GetResult();
+		view.Attach(uri, LanguageFeatures.None, language);
 		view.Editor.IsReadOnly = true;
 		view.Theme = theme;
 
