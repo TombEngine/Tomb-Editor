@@ -1,5 +1,6 @@
 using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
+using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.NativeIcons;
 using System.Windows;
@@ -16,6 +17,7 @@ using TombIDE.Wpf.Controls;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using static TombIDE.Wpf.Tests.Views.LevelViewTestSupport;
+using ColorPicker = Nickelony.Toolkit.ColorPicker.Wpf.ColorPicker;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Wpf.Tests.Views;
@@ -410,11 +412,45 @@ public class GamePageViewTests
 
 			ColorPicker picker = FindAll<ColorPicker>(presenter).Single();
 
-			Assert.AreEqual(Color.FromRgb(0x40, 0x40, 0x40), picker.SelectedColor, "The picker opens on the colour of the field (it showed white in the real exe).");
+			Assert.AreEqual(ArgbColor.FromRgb(0x40, 0x40, 0x40), picker.Color, "The picker opens on the colour of the field (it showed white in the real exe).");
+			Assert.IsTrue(picker.IsExpanded && !picker.IsAlphaEnabled && picker.UpdateColorLive, "The popup shows the whole editor, with no alpha, and the field follows every step.");
+			Assert.AreEqual("Standard colours", picker.Palettes?.Single().Name, "The standard colours are a palette of the picker.");
 
-			picker.SelectedColor = Color.FromRgb(0x10, 0x20, 0x30);
+			picker.Color = ArgbColor.FromRgb(0x10, 0x20, 0x30);
 
 			Assert.AreEqual(Color.FromRgb(0x10, 0x20, 0x30), field.SelectedColor, "A colour picked in the popup is the colour of the field.");
+		});
+	}
+
+	[TestMethod]
+	public void TheOkAndCancelOfAColourFieldPopup_KeepOrPutBackTheColour_AndCloseThePopup()
+	{
+		WpfTestHost.Run(() =>
+		{
+			foreach (bool accept in new[] { true, false })
+			{
+				var field = new ColorField { SelectedColor = Color.FromRgb(0x40, 0x40, 0x40) };
+
+				_ = WpfTestHost.Render(field, 200, 40, "colour-field");
+
+				var drop = (DropDownButton)field.FindName("DropButton");
+
+				drop.IsOpen = true;
+
+				WpfTestHost.Flush();
+
+				var picker = (ColorPicker)field.FindName("Picker");
+
+				picker.Color = ArgbColor.FromRgb(0x10, 0x20, 0x30);
+
+				if (accept)
+					picker.Commit();
+				else
+					picker.Cancel();
+
+				Assert.IsFalse(drop.IsOpen, "The popup closes.");
+				Assert.AreEqual(accept ? Color.FromRgb(0x10, 0x20, 0x30) : Color.FromRgb(0x40, 0x40, 0x40), field.SelectedColor, accept ? "OK keeps the colour." : "Cancel puts back the colour of the opening.");
+			}
 		});
 	}
 

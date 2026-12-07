@@ -2583,7 +2583,21 @@
 				},
 				"Color": {
 					"Recent": "Recent colours",
-					"Standard": "Standard colours"
+					"Standard": "Standard colours",
+					"Hex": "Hex",
+					"Red": "R",
+					"Green": "G",
+					"Blue": "B",
+					"RedName": "Red",
+					"GreenName": "Green",
+					"BlueName": "Blue",
+					"HueName": "Hue",
+					"SquareName": "Saturation and value",
+					"SwatchGridName": "Colour swatches",
+					"EmptySwatchName": "Empty slot",
+					"Details": "Details",
+					"Accept": "OK",
+					"Cancel": "Cancel"
 				}
 			},
 			"Undo": "Undo",
