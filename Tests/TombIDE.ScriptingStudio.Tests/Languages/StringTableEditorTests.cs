@@ -2,9 +2,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.QuickPick;
+using Nickelony.Toolkit.QuickPick.Files;
 using System.IO;
 using System.Text.Json;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Palette;
 using TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 using TombIDE.ScriptingStudio.Workbench.Session;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -61,6 +64,21 @@ public class StringTableEditorTests
 		Assert.AreEqual("Two", table.ViewModel.Sections[0].Rows[1].Text);
 		Assert.AreEqual("$0002", table.ViewModel.Sections[1].Rows[0].Hex, "The numbering continues across the sections.");
 		Assert.IsFalse(table.ViewModel.IsReadOnly);
+	});
+
+	[TestMethod]
+	public void AFileWithANegativeLine_OpensInTheStringTable_CountedFromTheEndOfTheStoredText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var modes = studio.Services.GetRequiredService<StudioPaletteModes>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		// The table has no text view, so the line count comes from the document in the store; the row of the last line is revealed.
+		await modes.OpenFileAsync(new FileOpenRequest(EnglishPath(studio), new LineColumnQuery(-1, null)), CancellationToken.None);
+
+		Assert.AreEqual(IrisScriptLanguage.StringTableEditorId, DocumentSession.EditorOf(documents.Layout.ActiveTab)!.EditorId);
+		Assert.AreEqual("English.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 	});
 
 	[TestMethod]
