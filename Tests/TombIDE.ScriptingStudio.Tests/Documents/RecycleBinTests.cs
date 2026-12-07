@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.RecycleBin;
 using System.IO;
 using System.Runtime.InteropServices;
 using TombIDE.ScriptingStudio.Documents;
@@ -153,6 +154,26 @@ public class RecycleBinTests
 		string systemDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))!;
 
 		Assert.IsTrue(bin.CanRecycle(Path.Combine(systemDrive, "Users", "x.backup")), "A fixed local drive has a bin.");
+	}
+
+	[TestMethod]
+	public void TheResultOfTheShell_BecomesAnIOException_WhateverErrorItCarries()
+	{
+		var shellError = new COMException("The shell failed.", unchecked((int)0x80004005));
+
+		// The raw error of the shell is no IOException, so it travels as the inner exception of one.
+		IOException wrapped = Assert.ThrowsException<IOException>(() => WindowsRecycleBin.ThrowUnlessMoved("x.txt", new RecycleResult(RecycleOutcome.Failed, Failure: shellError)));
+
+		Assert.AreSame(shellError, wrapped.InnerException);
+		StringAssert.Contains(wrapped.Message, "x.txt");
+
+		var refusal = new IOException("refused");
+
+		Assert.AreSame(refusal, Assert.ThrowsException<IOException>(() => WindowsRecycleBin.ThrowUnlessMoved("x.txt", new RecycleResult(RecycleOutcome.Refused, Failure: refusal))));
+		Assert.IsNull(Assert.ThrowsException<IOException>(() => WindowsRecycleBin.ThrowUnlessMoved("x.txt", new RecycleResult(RecycleOutcome.Canceled))).InnerException);
+
+		WindowsRecycleBin.ThrowUnlessMoved("x.txt", new RecycleResult(RecycleOutcome.Recycled, "recycled-item"));
+		WindowsRecycleBin.ThrowUnlessMoved("x.txt", new RecycleResult(RecycleOutcome.LocationUnknown, Failure: new IOException("unknown")));
 	}
 
 	// The real recycle bin: asked for with TOMBIDE_TEST_REAL_RECYCLE_BIN=1, because it leaves a small file in the recycle bin of whoever runs it.

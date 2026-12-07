@@ -44,13 +44,20 @@ internal sealed class WindowsRecycleBin : IRecycleBin
 
 	/// <inheritdoc/>
 	public void Move(string path)
-	{
-		RecycleResult result = ShellRecycleBin.Recycle(path);
+		=> ThrowUnlessMoved(path, ShellRecycleBin.Recycle(path));
 
-		// A refusal or a failure leaves the item where it was, and the callers read it as an IOException. An item that left its place without a readable place in the bin
-		// (LocationUnknown) is most likely in the bin, so it counts as moved.
+	/// <summary>
+	/// Turns the result of the shell into the contract of <see cref="IRecycleBin.Move"/>: the item is moved, or an <see cref="IOException"/> says it was not.
+	/// </summary>
+	/// <param name="path">The item.</param>
+	/// <param name="result">What the shell did with it.</param>
+	/// <exception cref="IOException">The item was not moved; the error of the shell that caused it is the inner exception when it is no <see cref="IOException"/> itself.</exception>
+	internal static void ThrowUnlessMoved(string path, RecycleResult result)
+	{
+		// A refusal or a failure leaves the item where it was, and the callers read it as an IOException, which a raw error of the shell (a COMException, an
+		// ArgumentException) is not. An item that left its place without a readable place in the bin (LocationUnknown) is most likely in the bin, so it counts as moved.
 		if (result.Outcome is not (RecycleOutcome.Recycled or RecycleOutcome.LocationUnknown))
-			throw result.Failure ?? new IOException("The item " + path + " could not be sent to the recycle bin (" + result.Outcome + ").");
+			throw result.Failure as IOException ?? new IOException("The item " + path + " could not be sent to the recycle bin (" + result.Outcome + ").", result.Failure);
 	}
 }
 
