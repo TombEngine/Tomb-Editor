@@ -23,11 +23,11 @@ internal static class ThemeTestKit
         return ColorContrast.GetRatio(foreground, background);
     }
 
-    /// <summary>Resolves a resource key to the colour its brush paints, mixing the brush opacity and alpha over a backdrop.</summary>
-    public static Color Resolve(object key, Color? backdrop = null)
+    /// <summary>Resolves a resource key to the colour its brush paints, mixing the brush opacity and alpha over a backdrop; a control that paints the brush at an opacity of its own passes it as <paramref name="paintOpacity"/>.</summary>
+    public static Color Resolve(object key, Color? backdrop = null, double paintOpacity = 1.0)
     {
         var brush = (SolidColorBrush)Application.Current.FindResource(key);
-        double alpha = brush.Color.A / 255.0 * brush.Opacity;
+        double alpha = brush.Color.A / 255.0 * brush.Opacity * paintOpacity;
         Color under = backdrop ?? Colors.Black;
 
         return Color.FromRgb(

@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using DarkUI.WPF.Theming;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
@@ -144,6 +145,7 @@ public sealed class NickelonyThemeBridge : IThemeContributor
         MapFindBarStyles(application, bridge);
         MapDockMenuButtonStyle(application, bridge);
         MapCornerRadii(application, bridge);
+        MapTreeListExpander(application, bridge);
 
         // The colour keys and the window style of Modal and Dialogs are defined once, by the dialogs bridge of TombLib.WPF. They are merged here as well, after the files of the packages
         // (the message box defines the same keys, and the one merged last wins), as a fresh copy on each apply.
@@ -192,6 +194,18 @@ public sealed class NickelonyThemeBridge : IThemeContributor
         MapRadius(application, target, DocumentViewsResourceKeys.ChangeReviewPanelButtonCornerRadius, "Metric_CornerRadius_Control");
 
         target[EditorResourceKeys.EditorSurfaceSelectionRadius] = 0.0;
+    }
+
+    /// <summary>
+    /// Gives the expander of the tree list (the file explorer, the outline, the results) the chevron that the section headers, the DarkUI tree view and the folding margin draw, so every
+    /// tree of the suite opens with one shape. The package draws it as a stroked path in an 8 by 8 box and turns it a quarter when the row is open.
+    /// </summary>
+    /// <param name="application">The application whose resources hold the path definitions of DarkUI.</param>
+    /// <param name="target">The dictionary that receives the geometry; it is a fresh copy for each apply.</param>
+    private static void MapTreeListExpander(Application application, ResourceDictionary target)
+    {
+        if (application.TryFindResource("ChevronRight") is Geometry chevron)
+            target[TreeListResourceKeys.TreeListRowElementExpanderGeometry] = chevron;
     }
 
     // A style of DarkUI that the application does not hold leaves the key to the default style of the package.
