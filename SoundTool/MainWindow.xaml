@@ -22,7 +22,7 @@
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="{tomb:Localize File}">
                 <MenuItem Header="{tomb:Localize New}" Command="{Binding NewCommand}" InputGestureText="Ctrl+N"><MenuItem.Icon><Image Source="{icons:Icon General/create_new}" /></MenuItem.Icon></MenuItem>
-                <MenuItem Header="{tomb:Localize Open}" Command="{Binding OpenCommand}" InputGestureText="Ctrl+O"><MenuItem.Icon><Image Source="{icons:Icon General/Open}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Header="{tomb:Localize Open}" Command="{Binding OpenCommand}" InputGestureText="Ctrl+O"><MenuItem.Icon><Image Source="{icons:Icon General/folder}" /></MenuItem.Icon></MenuItem>
                 <MenuItem x:Name="RecentMenu" Header="{tomb:Localize Recent}" IsEnabled="{Binding HasRecentFiles}" SubmenuOpened="RecentMenuSubmenuOpened">
                     <Separator x:Name="RecentSeparator" />
                     <MenuItem Header="{tomb:Localize ClearRecent}" Command="{Binding ClearRecentCommand}" />
@@ -146,7 +146,7 @@
                 <!--  Samples  -->
                 <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,8">
                     <Button Command="{Binding AddSampleCommand}" Style="{DynamicResource ButtonWithIconAndText}"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/plus_math}" /><TextBlock Text="{tomb:Localize AddSample}" /></StackPanel></Button>
-                    <Button Command="{Binding BrowseSamplesCommand}" Style="{DynamicResource ButtonWithIconAndText}" Margin="4,0,0,0"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/Open}" /><TextBlock Text="{tomb:Localize Browse}" /></StackPanel></Button>
+                    <Button Command="{Binding BrowseSamplesCommand}" Style="{DynamicResource ButtonWithIconAndText}" Margin="4,0,0,0"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/folder}" /><TextBlock Text="{tomb:Localize Browse}" /></StackPanel></Button>
                     <Button Command="{Binding DeleteSampleCommand}" Style="{DynamicResource ButtonWithIconAndText}" Margin="4,0,0,0"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/trash}" /><TextBlock Text="{tomb:Localize Delete}" /></StackPanel></Button>
                 </StackPanel>
                             <DataGrid Grid.Row="4" ItemsSource="{Binding SelectedSound.Samples}" SelectedItem="{Binding SelectedSample}" AutoGenerateColumns="False" CanUserDeleteRows="False" CanUserAddRows="False" SelectionMode="Extended" SelectionChanged="SamplesSelectionChanged">

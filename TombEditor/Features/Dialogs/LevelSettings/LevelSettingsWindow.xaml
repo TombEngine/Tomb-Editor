@@ -530,7 +530,7 @@
                                 <DataGridTemplateColumn Width="28">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Margin="1" Command="{Binding BrowseCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize ~Generic.Browse}"><Image Source="{tomb:Icon General/Open}" /></Button>
+                                            <Button Margin="1" Command="{Binding BrowseCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize ~Generic.Browse}"><Image Source="{tomb:Icon General/folder}" /></Button>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

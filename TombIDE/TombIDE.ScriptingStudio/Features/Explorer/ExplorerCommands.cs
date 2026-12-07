@@ -163,7 +163,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		yield return Toolbar(
 			Create(StudioCommandIds.ExplorerOpenContainingFolder, () => Run(() => explorer.OpenContainingFolder()))
 				.WithAvailability(() => explorer.SelectedPath is null && explorer.ActiveFilePath is null ? localization["~TombIDE.Explorer.NothingSelected"] : null),
-			"General/Open",
+			"General/folder",
 			beginsGroup: false);
 
 		yield return Create(StudioCommandIds.ExplorerRename, () => Run(() => explorer.BeginRename())).WithAvailability(NeedsSelection);

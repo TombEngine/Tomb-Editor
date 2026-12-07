@@ -202,7 +202,7 @@ public class ButtonOutlineTests
 			var fix = new NoticeAction("Fix", new RelayCommand(static () => { }), AutomationId: "FixOne");
 			var notice = new NoticeViewModel(NoticeSeverity.Warning, "The picture has a problem.")
 			{
-				Actions = [new NoticeAction("Update Engine...", new RelayCommand(static () => { }), IconKey: "General/Open", AutomationId: "Update")],
+				Actions = [new NoticeAction("Update Engine...", new RelayCommand(static () => { }), IconKey: "General/folder", AutomationId: "Update")],
 				Problems = [new NoticeProblem("Size", "It is too big.", NoticeSeverity.Warning, [fix])],
 				FooterActions = [new NoticeAction("Cancel", new RelayCommand(static () => { }), AutomationId: "Cancel")]
 			};

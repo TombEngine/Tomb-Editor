@@ -571,7 +571,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 		bool hasNoPicture = _state is null || _state.Status is ImageSlotStatus.NotSet or ImageSlotStatus.Missing or ImageSlotStatus.ScriptMissing;
 		string primary = hasNoPicture ? "ChoosePicture" : IsFullScreen || IsSplash ? "ChangePicture" : "ChangeLogo";
 
-		actions.Add(new SlotActionViewModel(_text["TombIDE.Shell.Game.Action." + primary], "General/Open", ChangeCommand, _text["TombIDE.Shell.Game.Action." + primary + "Tooltip"], "Slot" + Id + "Change"));
+		actions.Add(new SlotActionViewModel(_text["TombIDE.Shell.Game.Action." + primary], "General/folder", ChangeCommand, _text["TombIDE.Shell.Game.Action." + primary + "Tooltip"], "Slot" + Id + "Change"));
 
 		if (Slot.Blank != BlankKind.None)
 			actions.Add(new SlotActionViewModel(_text["TombIDE.Shell.Game.Action.UseBlank"], "General/clear-all", UseBlankCommand, _text["TombIDE.Shell.Game.Action.UseBlankTooltip." + Slot.Blank], "Slot" + Id + "UseBlank"));

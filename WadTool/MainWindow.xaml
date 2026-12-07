@@ -38,7 +38,7 @@
                     Header="{tombLib:Localize ~WadTool.Main.OpenSource}"
                     InputGestureText="Ctrl+O">
                     <MenuItem.Icon>
-                        <Image Source="{tomb:Icon General/Open}" />
+                        <Image Source="{tomb:Icon General/folder}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem
@@ -46,7 +46,7 @@
                     Header="{tombLib:Localize ~WadTool.Main.OpenDestination}"
                     InputGestureText="Ctrl+Shift+O">
                     <MenuItem.Icon>
-                        <Image Source="{tomb:Icon General/Open}" />
+                        <Image Source="{tomb:Icon General/folder}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem x:Name="openRecentMenu" Header="{tombLib:Localize ~WadTool.Main.OpenRecent}" />
@@ -218,7 +218,7 @@
                     Command="{Binding Commands[OpenDestinationWadMenu_Click]}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.OpenDestinationFile}">
-                    <Image Source="{tomb:Icon General/Open}" />
+                    <Image Source="{tomb:Icon General/folder}" />
                 </Button>
                 <Button
                     x:Name="butSave"
@@ -242,7 +242,7 @@
                     Command="{Binding Commands[OpenSourceWadMenu_Click]}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.OpenSourceFile}">
-                    <Image Source="{tomb:Icon General/Open}" />
+                    <Image Source="{tomb:Icon General/folder}" />
                 </Button>
 
                 <Separator Margin="4,2" />
@@ -259,7 +259,7 @@
                     Command="{Binding Commands[OpenReferenceLevelMenu_Click]}"
                     Style="{DynamicResource ButtonFlatIconOnly}"
                     ToolTip="{tombLib:Localize ~WadTool.Main.OpenReferenceProject}">
-                    <Image Source="{tomb:Icon General/Open}" />
+                    <Image Source="{tomb:Icon General/folder}" />
                 </Button>
                 <Button
                     x:Name="butCloseRefLevel"

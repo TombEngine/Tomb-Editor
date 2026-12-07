@@ -250,7 +250,7 @@
 							ToolTipService.IsEnabled="{Binding ActualWidth, ElementName=ToolbarBand, Converter={StaticResource NarrowBand}}">
 							<StackPanel Orientation="Horizontal">
 								<Image
-									Source="{Binding Source=General/Open, Converter={StaticResource IconImage}}"
+									Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}"
 									Style="{StaticResource ShellBarIcon}" />
 								<TextBlock
 									Margin="6,0,0,0"

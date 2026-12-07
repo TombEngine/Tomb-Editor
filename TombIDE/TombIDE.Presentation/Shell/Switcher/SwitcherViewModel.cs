@@ -275,7 +275,7 @@ public sealed class SwitcherViewModel : ObservableObject
 
 		entries.Add(new SwitcherSeparatorEntry());
 		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.NewProject"], "General/plus_math", Shell.NewProjectCommand));
-		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.OpenProjectFile"], "General/Open", Shell.OpenProjectFileCommand, _shortcuts.Get(ShellCommandIds.OpenProjectFile)));
+		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.OpenProjectFile"], "General/folder", Shell.OpenProjectFileCommand, _shortcuts.Get(ShellCommandIds.OpenProjectFile)));
 		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.ImportProject"], "General/Import", Shell.ImportProjectCommand));
 		entries.Add(new SwitcherSeparatorEntry());
 

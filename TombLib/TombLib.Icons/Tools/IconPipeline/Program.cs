@@ -756,8 +756,6 @@ internal static class Program
             key = "General/Find-and-replace";
         else if (key.Equals("General/cut", StringComparison.OrdinalIgnoreCase))
             key = "Actions/cut";
-        else if (key.Equals("Transport/plus", StringComparison.OrdinalIgnoreCase) || key.Equals("Transport/transport-plus", StringComparison.OrdinalIgnoreCase))
-            key = "Actions/Transport/Plus";
         else if (file.Replace('\\', '/').EndsWith("/WadTool/Resources/play-16.png", StringComparison.OrdinalIgnoreCase))
             key = "Actions/Transport/Play";
         var exactMatch = svgFiles.FirstOrDefault(svg => StringComparer.OrdinalIgnoreCase.Equals(GetSvgKey(svg, svgRoot), key));
