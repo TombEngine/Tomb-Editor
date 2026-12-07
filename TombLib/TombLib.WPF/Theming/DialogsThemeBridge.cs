@@ -1,4 +1,5 @@
 using DarkUI.WPF.Theming;
+using Nickelony.Toolkit.ColorPicker.Wpf;
 using Nickelony.Toolkit.Dialogs.Wpf;
 using Nickelony.Toolkit.Modal.Wpf;
 using System;
@@ -8,8 +9,8 @@ using TombLib.Theming.Wpf;
 namespace TombLib.WPF.Theming;
 
 /// <summary>
-/// Gives the window and the frame of the dialogs (Modal and Dialogs of the Nickelony toolkit) the DarkUI look: the window style of DarkUI, and the
-/// colours of the palette.
+/// Gives the window and the frame of the dialogs (Modal and Dialogs of the Nickelony toolkit), and the colour picker of the Toolkit that the colour dialog
+/// hosts, the DarkUI look: the window style of DarkUI, and the colours of the palette.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,6 +34,12 @@ public sealed class DialogsThemeBridge : IThemeContributor
     /// same file after the theme files of the other packages, because some of them (the message box) define the same keys and the one merged last wins.
     /// </summary>
     public static Uri DictionaryUri { get; } = new("pack://application:,,,/TombLib.WPF;component/Theming/DialogsThemeBridge.xaml", UriKind.Absolute);
+
+    /// <summary>
+    /// Gets the location of the dictionary that maps the colour keys of the colour picker of the Toolkit onto the palette
+    /// (<c>ToolkitColorPickerStyle.xaml</c>). The keys that it leaves to the package are read from the Dark or Light file of the package, which the bridge merges first.
+    /// </summary>
+    public static Uri ColorPickerDictionaryUri { get; } = new("pack://application:,,,/TombLib.WPF;component/Theming/ToolkitColorPickerStyle.xaml", UriKind.Absolute);
 
     /// <inheritdoc />
     public int Order
@@ -62,10 +69,12 @@ public sealed class DialogsThemeBridge : IThemeContributor
 
         merged.Add(new ResourceDictionary { Source = isDark ? DialogsResourceKeys.DarkThemeUri : DialogsResourceKeys.LightThemeUri });
         merged.Add(new ResourceDictionary { Source = isDark ? ModalResourceKeys.DarkThemeUri : ModalResourceKeys.LightThemeUri });
+        merged.Add(new ResourceDictionary { Source = isDark ? ColorPickerResourceKeys.DarkThemeUri : ColorPickerResourceKeys.LightThemeUri });
 
         var bridge = new ResourceDictionary { Source = DictionaryUri };
 
         merged.Add(bridge);
+        merged.Add(new ResourceDictionary { Source = ColorPickerDictionaryUri });
 
         MapModalWindowStyle(application, bridge);
     }

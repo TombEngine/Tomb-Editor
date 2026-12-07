@@ -1,25 +1,48 @@
 <dialogs:DialogView
-        x:Class="TombLib.WPF.Features.ColorPicker.ColorPickerWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="TombLib.WPF.Features.ColorPicker.ColorPickerWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
-        xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
-        xmlns:tomb="clr-namespace:TombLib.WPF" Background="{DynamicResource Brush_Surface}"
-        WindowWidth="390">
-    <StackPanel Margin="16">
-        <controls:ColorPicker SelectedColor="{Binding SelectedColor}" />
-        <GroupBox Header="{tomb:Localize CustomColors}" Margin="0,16,0,12">
-            <StackPanel Margin="8">
-                <ListBox ItemsSource="{Binding CustomColors}" SelectedIndex="{Binding SelectedSlot}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="8" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                    <ListBox.ItemTemplate><DataTemplate><Border Background="{Binding}" Width="26" Height="22" BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="1" /></DataTemplate></ListBox.ItemTemplate>
-                </ListBox>
-                <Button Content="{tomb:Localize SaveCustom}" Command="{Binding SaveCustomCommand}" Margin="0,8,0,0" />
-            </StackPanel>
-        </GroupBox>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{tomb:Localize ~Common.OK}" Command="{Binding AcceptCommand}" IsDefault="True" Width="80" Margin="0,0,8,0" />
-            <Button Content="{tomb:Localize ~Common.Cancel}" IsCancel="True" Width="80" />
-        </StackPanel>
-    </StackPanel>
+    xmlns:picker="clr-namespace:Nickelony.Toolkit.ColorPicker.Wpf;assembly=Nickelony.Toolkit.ColorPicker.Wpf"
+    xmlns:tomb="clr-namespace:TombLib.WPF"
+    Background="{DynamicResource Brush_Surface}"
+    FocusManager.FocusedElement="{Binding ElementName=Picker}"
+    WindowWidth="390">
+    <dialogs:DialogView.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
+    </dialogs:DialogView.InputBindings>
+
+    <dialogs:DialogView.Resources>
+        <!-- The one distance from the window edge to the content (the dialog's usual 16 px). The picker draws no frame here, so its Padding is the distance. -->
+        <Thickness x:Key="PickerPadding">16</Thickness>
+    </dialogs:DialogView.Resources>
+
+    <Grid>
+        <!-- The picker ends the dialog with its own OK and Cancel buttons, and with Enter and Escape in its parts. It follows the view model at every step of a drag.
+             The template binds Background and BorderThickness, so the picker draws no box of its own inside the dialog. -->
+        <picker:ColorPicker
+            x:Name="Picker"
+            Width="NaN"
+            Padding="{StaticResource PickerPadding}"
+            Background="Transparent"
+            BorderThickness="0"
+            Color="{Binding SelectedColor, Mode=TwoWay}"
+            ColorCanceled="HandlePickerCanceled"
+            ColorCommitted="HandlePickerCommitted"
+            IsAlphaEnabled="False"
+            IsExpanded="True"
+            Labels="{Binding Labels}"
+            Palettes="{Binding Palettes}"
+            UpdateColorLive="True" />
+
+        <!-- The accept row of the picker is a right-aligned stack, so its left side is free. The button shares the cell, sits on the same bottom line as OK and Cancel (the
+             padding of the picker plus its border, which is none) and has their padding, so it has their height. -->
+        <Button
+            Margin="{StaticResource PickerPadding}"
+            Padding="8,3"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Command="{Binding SaveCustomCommand}"
+            Content="{tomb:Localize SaveCustom}" />
+    </Grid>
 </dialogs:DialogView>
