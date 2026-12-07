@@ -10,17 +10,21 @@ namespace TombIDE.ScriptingStudio.Documents;
 internal static class DocumentFormats
 {
 	private static IReadOnlyList<TextFileFormat>? s_listed;
+	private static IReadOnlyList<TextEncoding>? s_candidates;
 
 	/// <summary>
-	/// Gets the encodings a file without a byte-order mark is tried in, in this order: strict UTF-8 first, and Windows-1252 for a file that is not
-	/// valid UTF-8.
+	/// Gets the encodings a file without a byte-order mark is tried in, in this order: strict UTF-8 first, Windows-1252 for a file that is not valid UTF-8, and
+	/// Windows-1250 for a file that Windows-1252 refuses.
 	/// </summary>
 	/// <remarks>
-	/// A single-byte code page accepts nearly every byte sequence, so Windows-1252 comes last, and a file in another code page opens as Windows-1252 until the
+	/// A single-byte code page accepts nearly every byte sequence, so Windows-1252 comes before the others, and a file in another code page opens as Windows-1252 until the
 	/// user reopens it with that code page. The compilers here read and write Windows-1252, and the WinForms studio (AvalonEdit with no encoding set)
-	/// decoded everything as UTF-8 and destroyed the accented letters of such a file; the new studio does not.
+	/// decoded everything as UTF-8 and destroyed the accented letters of such a file; the new studio does not. Windows-1252 leaves five bytes undefined (0x81, 0x8D, 0x8F, 0x90
+	/// and 0x9D), which the Central European page uses (0x8D and 0x9D are letters of the Polish and Czech alphabets), so a file with one of them would not open at all: the last
+	/// candidate takes it, and a file that opened that way is saved back in Windows-1250. The code pages are registered first, because Windows-1250 is not built into the runtime.
 	/// </remarks>
-	public static IReadOnlyList<TextEncoding> Candidates { get; } = [TextEncoding.Utf8, TextEncoding.Windows1252];
+	public static IReadOnlyList<TextEncoding> Candidates
+		=> s_candidates ??= CreateCandidates();
 
 	/// <summary>
 	/// Gets the format of a new IrisScript (TR4, TRNG) or GameFlow (TR2, TR3) file: Windows-1252, no byte-order mark, CRLF. It is the native format of
@@ -103,6 +107,13 @@ internal static class DocumentFormats
 			: content[index].ToString();
 
 		return new UnencodableCharacter(line, index - lineStart + 1, character);
+	}
+
+	private static IReadOnlyList<TextEncoding> CreateCandidates()
+	{
+		RegisterCodePages();
+
+		return [TextEncoding.Utf8, TextEncoding.Windows1252, TextEncoding.FromCodePage(1250)];
 	}
 
 	private static TextFileFormat Of(TextEncoding encoding, bool hasBom)
