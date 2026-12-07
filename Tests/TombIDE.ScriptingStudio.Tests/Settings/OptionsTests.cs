@@ -526,8 +526,8 @@ public class OptionsTests
 		OptionsViewModel model = await CreateModelAsync(studio);
 		ThemePageViewModel pageModel = model.AllPages.Select(static page => page.Custom).OfType<ThemeOptionsPage>().Single().Model;
 
-		Assert.IsTrue(pageModel.HasIssues, "A theme file that cannot be read says so on the page.");
-		StringAssert.Contains(pageModel.Issues[0], "broken.json");
+		Assert.IsTrue(pageModel.WindowTheme.HasIssues, "A theme file that cannot be read says so on the page.");
+		StringAssert.Contains(pageModel.WindowTheme.Issues.First(), "broken.json");
 
 		// A valid theme that is dropped while the window is open appears in the list at once (review of phase 8, finding 7).
 		int before = pageModel.Entries.Count;
