@@ -11,7 +11,7 @@ using TombIDE.Wpf.Views;
 namespace TombIDE.Wpf.Tests.Views;
 
 /// <summary>
-/// The close button of a row (<c>ShellRowCloseButton</c>) presses with the pressed overlay of the DarkUI button, which is a grey on Classic (review 5, S1): the plain pressed overlay of
+/// The close button of a row (<c>ShellRowCloseButton</c>) presses with the pressed overlay of the DarkUI button, which is a gray on Classic (review 5, S1): the plain pressed overlay of
 /// Classic is opaque black, under dark glyphs that the black hides.
 /// </summary>
 [TestClass]

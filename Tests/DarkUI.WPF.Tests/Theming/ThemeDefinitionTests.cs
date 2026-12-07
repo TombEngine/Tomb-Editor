@@ -61,7 +61,7 @@ public class ThemeDefinitionTests
     }
 
     [TestMethod]
-    public void AResolvedThemeBuildsADictionaryWithItsColours_AndTheOldKeysOfItsBaseTheme()
+    public void AResolvedThemeBuildsADictionaryWithItsColors_AndTheOldKeysOfItsBaseTheme()
     {
         var red = Color.FromRgb(0xFF, 0x00, 0x00);
         var definition = ThemeResolver.Resolve(

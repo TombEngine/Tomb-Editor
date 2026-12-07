@@ -41,7 +41,7 @@ public class Phase4ExitTests
             Assert.AreEqual(2, buttons.Count, "The Main toolbar has the save and build buttons.");
             Assert.IsTrue(buttons.All(static button => button.Content is Image), "The toolbar buttons show icons.");
 
-            // What is on screen: the menu paints the DarkUI background of the palette, not the system menu colour.
+            // What is on screen: the menu paints the DarkUI background of the palette, not the system menu color.
             exit.Window.UpdateLayout();
 
             var bitmap = ThemeTestKit.Render(exit.Menu, 300, exit.Menu.ActualHeight, "exit-window");

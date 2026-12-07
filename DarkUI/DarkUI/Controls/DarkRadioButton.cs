@@ -267,18 +267,18 @@ namespace DarkUI.Controls
                 }
                 else if (_controlState == DarkControlState.Pressed)
                 {
-                    borderColor = Colors.GreyHighlight;
-                    fillColor = Colors.GreySelection;
+                    borderColor = Colors.GrayHighlight;
+                    fillColor = Colors.GraySelection;
                 }
             }
             else
             {
                 textColor = Colors.DisabledText;
-                borderColor = Colors.GreyHighlight;
-                fillColor = Colors.GreySelection;
+                borderColor = Colors.GrayHighlight;
+                fillColor = Colors.GraySelection;
             }
 
-            using (var b = new SolidBrush(Colors.GreyBackground))
+            using (var b = new SolidBrush(Colors.GrayBackground))
             {
                 g.FillRectangle(b, rect);
             }

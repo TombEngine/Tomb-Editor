@@ -205,7 +205,7 @@ public class IrisScriptModuleTests
 	});
 
 	[TestMethod]
-	public void TheTrngDialect_AnalysesTheWholeProject_AndTheChangeOfAnEditorRunsItAgain() => WpfTestHost.RunAsync(async () =>
+	public void TheTrngDialect_AnalyzesTheWholeProject_AndTheChangeOfAnEditorRunsItAgain() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(
 			seed: static studio =>

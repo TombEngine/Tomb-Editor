@@ -91,10 +91,10 @@ internal sealed class EditorRendering
 	/// with a line through it has more, whatever the subpixel placement of its glyphs does to single pixels.
 	/// </summary>
 	/// <param name="area">The area, in pixels of the rendering; the part outside the rendering is left out.</param>
-	/// <returns>The sum of the distances of the pixels of the area from the background colour, over the three colour channels.</returns>
+	/// <returns>The sum of the distances of the pixels of the area from the background color, over the three color channels.</returns>
 	public long GetInk(Rect area)
 	{
-		// The background is the colour of the corner that holds no text.
+		// The background is the color of the corner that holds no text.
 		int corner = ((Height - 1) * Width * 4) + ((Width - 1) * 4);
 		byte[] background = [Pixels[corner], Pixels[corner + 1], Pixels[corner + 2]];
 		int left = Math.Max(0, (int)Math.Floor(area.Left));

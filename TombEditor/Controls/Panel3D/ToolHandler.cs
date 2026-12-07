@@ -224,7 +224,7 @@ namespace TombEditor.Controls.Panel3D
 
             private void RelocatePicking()
             {
-                // We need to relocate picked diagonal faces, because behaviour is undefined
+                // We need to relocate picked diagonal faces, because behavior is undefined
                 // for these cases if diagonal step was raised above limit and swapped.
                 // Also, we relocate middle face pickings for walls to nearest floor or ceiling face.
 

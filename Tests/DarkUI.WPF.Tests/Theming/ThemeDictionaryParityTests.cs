@@ -54,7 +54,7 @@ public class ThemeDictionaryParityTests
     }
 
     [TestMethod]
-    public void BuiltDictionary_OfLightAndBlack_HoldsTheColoursOfTheThemeFiles()
+    public void BuiltDictionary_OfLightAndBlack_HoldsTheColorsOfTheThemeFiles()
     {
         var definitions = BuiltInThemeSources.ResolveAll();
 
@@ -74,7 +74,7 @@ public class ThemeDictionaryParityTests
     }
 
     [TestMethod]
-    public void BuiltDictionary_DefinesEveryTokenColourAndBrush_AndEveryAliasOnTheSameInstance()
+    public void BuiltDictionary_DefinesEveryTokenColorAndBrush_AndEveryAliasOnTheSameInstance()
     {
         var table = TokenTable.Instance;
 

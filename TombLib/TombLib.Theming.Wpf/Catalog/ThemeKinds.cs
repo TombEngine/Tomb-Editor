@@ -5,7 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace TombLib.Theming.Wpf;
 
 /// <summary>
-/// Maps the <c>uiTheme</c> of a Visual Studio Code extension to the kind of a colour theme, and the kind of CodeKit to the kind of VS Code.
+/// Maps the <c>uiTheme</c> of a Visual Studio Code extension to the kind of a color theme, and the kind of CodeKit to the kind of VS Code.
 /// </summary>
 internal static class ThemeKinds
 {

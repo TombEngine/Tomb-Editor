@@ -57,14 +57,14 @@ public class FlatButtonStateTests
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
-            (Button centred, _) = Build(new Button { Style = ElementKit.FindStyle("ButtonFlat"), Content = "Ag", HorizontalAlignment = HorizontalAlignment.Stretch });
+            (Button centered, _) = Build(new Button { Style = ElementKit.FindStyle("ButtonFlat"), Content = "Ag", HorizontalAlignment = HorizontalAlignment.Stretch });
             (Button left, _) = Build(new Button { Style = ElementKit.FindStyle("ButtonFlat"), Content = "Ag", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left });
 
-            double centredX = ElementKit.FindRequiredPart(centred, "content").TranslatePoint(new Point(0, 0), centred).X;
+            double centeredX = ElementKit.FindRequiredPart(centered, "content").TranslatePoint(new Point(0, 0), centered).X;
             double leftX = ElementKit.FindRequiredPart(left, "content").TranslatePoint(new Point(0, 0), left).X;
 
-            Assert.AreEqual(HorizontalAlignment.Center, centred.HorizontalContentAlignment, "the implicit style centres");
-            Assert.IsTrue(centredX > 40.0, "centred: " + centredX);
+            Assert.AreEqual(HorizontalAlignment.Center, centered.HorizontalContentAlignment, "the implicit style centres");
+            Assert.IsTrue(centeredX > 40.0, "centred: " + centeredX);
             Assert.AreEqual(7.0, leftX, 0.5, "left: the frame and the padding only");
         });
     }
@@ -153,7 +153,7 @@ public class FlatButtonStateTests
     }
 
     [TestMethod]
-    public void ACheckedFlatToggle_DoesNotLookLikeAFocusedOne_AndKeepsTheTextColour()
+    public void ACheckedFlatToggle_DoesNotLookLikeAFocusedOne_AndKeepsTheTextColor()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {

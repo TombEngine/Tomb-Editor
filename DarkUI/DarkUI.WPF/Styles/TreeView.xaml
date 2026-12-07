@@ -252,7 +252,7 @@
 							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Selection_Inactive}" />
 						</MultiTrigger>
 
-						<!--  Hover fill: not on a selected row, which keeps its selection colour  -->
+						<!--  Hover fill: not on a selected row, which keeps its selection color  -->
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
 								<Condition SourceName="Chrome" Property="IsMouseOver" Value="True" />

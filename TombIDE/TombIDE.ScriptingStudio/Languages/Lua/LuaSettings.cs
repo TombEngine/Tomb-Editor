@@ -13,7 +13,7 @@ namespace TombIDE.ScriptingStudio.Languages.Lua;
 public static class LuaSettings
 {
 	/// <summary>
-	/// Serves the Lua files with the Lua language server. Off, the files keep their highlighting, folding and editing behaviours and no server starts. It applies
+	/// Serves the Lua files with the Lua language server. Off, the files keep their highlighting, folding and editing behaviors and no server starts. It applies
 	/// to a server that starts after the change, and to a running one when it is restarted.
 	/// </summary>
 	public static SettingDescriptor<bool> UseServer { get; } = new(

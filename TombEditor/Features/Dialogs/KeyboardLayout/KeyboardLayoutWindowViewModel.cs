@@ -99,7 +99,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         IsListening = true;
     }
 
-    // Legacy double-click-on-row behaviour: replace all hotkeys of the command with the new one.
+    // Legacy double-click-on-row behavior: replace all hotkeys of the command with the new one.
     [RelayCommand]
     private void StartListeningReplace(HotkeyRow? row)
     {

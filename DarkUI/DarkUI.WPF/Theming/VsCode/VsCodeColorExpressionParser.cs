@@ -64,7 +64,7 @@ public sealed class VsCodeColorExpressionParser
         if (digits.Length is not (3 or 4 or 6 or 8))
         {
             _position = start;
-            throw Error("A colour literal needs 3, 4, 6 or 8 hex digits");
+            throw Error("A color literal needs 3, 4, 6 or 8 hex digits");
         }
 
         if (digits.Length <= 4)
@@ -116,7 +116,7 @@ public sealed class VsCodeColorExpressionParser
             _position++;
 
         if (_position == start)
-            throw Error("Expected a colour, a reference or a function name");
+            throw Error("Expected a color, a reference or a function name");
 
         string name = _text[start.._position];
         int nameEnd = _position;
@@ -266,7 +266,7 @@ public sealed class VsCodeColorExpressionParser
             return expression;
 
         _position = arguments[index].Position;
-        throw Error("Expected a colour here, not a number");
+        throw Error("Expected a color here, not a number");
     }
 
     private double Num(List<(VsCodeColorExpression? Expression, double? Number, int Position)> arguments, int index)
@@ -275,7 +275,7 @@ public sealed class VsCodeColorExpressionParser
             return number;
 
         _position = arguments[index].Position;
-        throw Error("Expected a number here, not a colour");
+        throw Error("Expected a number here, not a color");
     }
 
     private void SkipWhitespace()

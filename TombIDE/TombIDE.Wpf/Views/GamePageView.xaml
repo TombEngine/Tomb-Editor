@@ -82,7 +82,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The Game page (design U01 to U20): the mode heading and the jump bar stay at the top while the column scrolls under them. The column is 872 px at most (840 and 16 px at each side), centred; the
+		The Game page (design U01 to U20): the mode heading and the jump bar stay at the top while the column scrolls under them. The column is 872 px at most (840 and 16 px at each side), centered; the
 		heading and the jump bar sit in it too. The jump bar underlines the section in view (the scroll spy), jumps on a click and shows the number of problems of each section. The sections are
 		Project, Launcher icon, Splash screen and In-game images, 24 px apart. The notice that the project file was converted is the first thing in the column.
 	-->

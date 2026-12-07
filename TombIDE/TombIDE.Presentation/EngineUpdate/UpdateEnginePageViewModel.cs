@@ -318,7 +318,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 		return _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.Package", package.SourceName) + size;
 	}
 
-	// The checks that "Before updating" lists: each is a tick when it passes, and the reason in the error colour when a blocker names it.
+	// The checks that "Before updating" lists: each is a tick when it passes, and the reason in the error color when a blocker names it.
 	private UpdateCheckRow[] BuildChecks()
 	{
 		UpdateBlocker? folder = _engine.Blockers.FirstOrDefault(static blocker => blocker.Kind == UpdateBlockerKind.EngineFolderMissing);

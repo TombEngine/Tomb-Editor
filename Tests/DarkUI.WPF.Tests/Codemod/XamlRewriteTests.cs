@@ -34,7 +34,7 @@ public class XamlRewriteTests
     }
 
     [TestMethod]
-    public void AnOldColourKey_BecomesTheColourToken_AndAKeyWithoutAPrefixBecomesABrush()
+    public void AnOldColorKey_BecomesTheColorToken_AndAKeyWithoutAPrefixBecomesABrush()
     {
         var result = Rewrite("A.xaml", "<Setter Value=\"{DynamicResource Color_Background}\" /><Setter Value=\"{DynamicResource Dock_Gap}\" />");
 
@@ -144,7 +144,7 @@ public class XamlRewriteTests
     }
 
     [TestMethod]
-    public void TheDarkUiUriAndAnotherPrefix_AreRecognised()
+    public void TheDarkUiUriAndAnotherPrefix_AreRecognized()
     {
         string text = Crlf(
             """

@@ -192,7 +192,7 @@ namespace TombEditor
             }
         }
 
-        protected override float CentreCubeSize => _editor.Configuration.Gizmo_CenterCubeSize;
+        protected override float CenterCubeSize => _editor.Configuration.Gizmo_CenterCubeSize;
         protected override float TranslationConeSize => _editor.Configuration.Gizmo_TranslationConeSize;
         protected override float Size => _editor.Configuration.Gizmo_Size / (_editor.SelectedObject is GhostBlockInstance ? 2 : 1);
         protected override float ScaleCubeSize => _editor.Configuration.Gizmo_ScaleCubeSize;

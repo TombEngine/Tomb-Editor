@@ -41,9 +41,9 @@ public static class IconSources
     private static ThemeDefinition? s_theme;
     private static int s_seenGeneration;
 
-    // A color that is nearly grey is a glyph color (white, light and dark greys of the line icons) and is inverted for a light palette; a color with a hue (a red, a yellow, a blue) keeps
-    // the meaning that it was drawn with and its hue. The greys of the catalog differ by at most 2 per channel and the first colors with a hue by 45.
-    private const int GreyTolerance = 16;
+    // A color that is nearly gray is a glyph color (white, light and dark grays of the line icons) and is inverted for a light palette; a color with a hue (a red, a yellow, a blue) keeps
+    // the meaning that it was drawn with and its hue. The grays of the catalog differ by at most 2 per channel and the first colors with a hue by 45.
+    private const int GrayTolerance = 16;
 
     private const double LightColorThreshold = 0.6;
 
@@ -61,7 +61,7 @@ public static class IconSources
     }
 
     /// <summary>
-    /// Gets or sets whether the grey icon colors are inverted, so white glyphs stay visible on light palettes; a color with a hue keeps its hue (a light one is made darker).
+    /// Gets or sets whether the gray icon colors are inverted, so white glyphs stay visible on light palettes; a color with a hue keeps its hue (a light one is made darker).
     /// Set this before icons are loaded.
     /// </summary>
     public static bool InvertColors { get; set; }
@@ -258,7 +258,7 @@ public static class IconSources
     }
 
     /// <summary>
-    /// Copies an SVG, inverting its grey hex colors, and darkening its light ones that have a hue, when asked and taking the colors of its themed elements from the palette.
+    /// Copies an SVG, inverting its gray hex colors, and darkening its light ones that have a hue, when asked and taking the colors of its themed elements from the palette.
     /// </summary>
     private static bool WriteSvg(Stream source, Stream destination, bool inverted, out bool isThemed)
     {
@@ -336,7 +336,7 @@ public static class IconSources
         int green = (value >> 8) & 0xFF;
         int blue = value & 0xFF;
 
-        if (Math.Max(red, Math.Max(green, blue)) - Math.Min(red, Math.Min(green, blue)) > GreyTolerance)
+        if (Math.Max(red, Math.Max(green, blue)) - Math.Min(red, Math.Min(green, blue)) > GrayTolerance)
             return $"{match.Groups[1].Value}#{DarkenLightColor(red, green, blue):X6}";
 
         var inverted = value ^ 0xFFFFFF;

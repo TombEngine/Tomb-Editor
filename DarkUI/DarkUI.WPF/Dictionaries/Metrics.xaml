@@ -5,7 +5,7 @@
 
 	<!--
 		Every metric of DarkUI.WPF. The key is Metric_ plus the name of the member of Defaults, which stays as a compatibility facade.
-		The values are the same as in Defaults (MetricParityTests). Themes hold colours only, so no metric differs per theme.
+		The values are the same as in Defaults (MetricParityTests). Themes hold colors only, so no metric differs per theme.
 	-->
 
 	<sys:Boolean x:Key="Metric_SnapsToDevicePixels">True</sys:Boolean>

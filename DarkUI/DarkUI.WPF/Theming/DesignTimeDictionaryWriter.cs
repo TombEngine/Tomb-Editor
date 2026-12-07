@@ -11,7 +11,7 @@ namespace DarkUI.WPF.Theming;
 /// <summary>
 /// Writes a theme palette as a XAML resource dictionary for the XAML designer (rework step R4). The text comes from the dictionary that
 /// <see cref="ThemeDictionaryBuilder"/> builds for the run-time theme, so the designer sees the same keys and values as the application: every
-/// <c>Color_*</c> colour, every <c>Brush_*</c> brush and every alias and compat key. The committed <c>Dictionaries/DesignTime.xaml</c> is this text
+/// <c>Color_*</c> color, every <c>Brush_*</c> brush and every alias and compat key. The committed <c>Dictionaries/DesignTime.xaml</c> is this text
 /// for the Dark theme; <c>DesignTimeDictionaryTests</c> fails when the file drifts from it.
 /// </summary>
 public static class DesignTimeDictionaryWriter

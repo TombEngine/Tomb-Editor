@@ -91,7 +91,7 @@ public sealed record OptionAvailability
 }
 
 /// <summary>
-/// A page of the Options window that the application builds itself (the keyboard shortcuts, the colour themes, the agent bridge): it sits among the generated pages and
+/// A page of the Options window that the application builds itself (the keyboard shortcuts, the color themes, the agent bridge): it sits among the generated pages and
 /// takes part in the search, in Apply and in Cancel.
 /// </summary>
 public interface IOptionsCustomPage

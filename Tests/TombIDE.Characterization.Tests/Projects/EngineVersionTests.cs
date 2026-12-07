@@ -51,7 +51,7 @@ public class EngineVersionTests
 	}
 
 	[TestMethod]
-	public void ATrngVersionHasItsSpacesAndCommasNormalised()
+	public void ATrngVersionHasItsSpacesAndCommasNormalized()
 	{
 		// Item 13: "1, 3, 0, 5" in the library becomes 1.3.0.5.
 		using var workspace = new FixtureWorkspace();

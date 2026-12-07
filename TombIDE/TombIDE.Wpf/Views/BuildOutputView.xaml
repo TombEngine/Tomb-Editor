@@ -19,7 +19,7 @@
 
 			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 
-			<!--  A line of the output: the icon of its kind, the text (muted for a note, the error colour for an error) and, for a level that failed, the two links that help with it.  -->
+			<!--  A line of the output: the icon of its kind, the text (muted for a note, the error color for an error) and, for a level that failed, the two links that help with it.  -->
 			<DataTemplate DataType="{x:Type levels:BuildOutputLine}">
 				<StackPanel
 					MinHeight="20"

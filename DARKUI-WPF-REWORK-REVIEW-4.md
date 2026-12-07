@@ -28,11 +28,11 @@ Should-fixes S1 to S4 are library-only and can land in parallel, but each should
   True while a `TextBox` on the page is focused.
 - Scenario: TE Level Settings, TE Options, WT Options and WB Options (the four users, all with a page full of fields). Today their local override
   keeps the selected tab #5C5C5C. The plan deletes those overrides in the lanes on the premise "Dark is pixel-identical" (C8, Q6). After that, the
-  selected tab turns #4B6EAF with white text as soon as the user clicks into any field, which is almost always in an options dialog. It is grey only
+  selected tab turns #4B6EAF with white text as soon as the user clicks into any field, which is almost always in an options dialog. It is gray only
   while focus is outside the tab control (the footer buttons). Even with the overrides in place, the active trigger already turns the header text
   white on Dark while a field is focused.
 - The L10 re-record itself is what the plan asked for: the DarkUI cell had no override, so its rest state moved from the active to the inactive
-  colour on all four themes. The defect is the condition, not the golden.
+  color on all four themes. The defect is the condition, not the golden.
 - Fix: condition the active state on the tab strip, not on the selector. In the MultiTrigger use `IsKeyboardFocusWithin` of the `TabItem` (its
   content is hosted by the `TabControl`'s content presenter, not under the item, so it is True only when the header has focus). Add a test to
   `SmallLibraryItemsTests`: focus a `TextBox` on the selected page, assert the inactive fill and `Brush_Text`; focus the tab item, assert the active
@@ -57,7 +57,7 @@ Should-fixes S1 to S4 are library-only and can land in parallel, but each should
     keeps the focus in the box (`:191`, the button is not focusable). Typed text does not reach it either until focus leaves. A filter pane therefore
     keeps filtering by the old text after the user cleared it.
   - A one-way binding (`Mode=OneWay`) is replaced by the local value on the first clear, and the box stops following the view model.
-  - `SearchBoxTests.TheBox_KeepsTheTextBoxBehaviour_BindingsAndSelection` (`:244`) tests no binding at all.
+  - `SearchBoxTests.TheBox_KeepsTheTextBoxBehavior_BindingsAndSelection` (`:244`) tests no binding at all.
 - Why before the lanes: about 20 call sites in four lanes (C3 table) will each either add `UpdateSourceTrigger=PropertyChanged` or not. The default
   belongs in the control, and changing it after the lanes leaves dead or inconsistent markup at every site.
 - Fix: in the static constructor, `TextProperty.OverrideMetadata(typeof(SearchBox), new FrameworkPropertyMetadata(string.Empty,
@@ -92,14 +92,14 @@ Should-fixes S1 to S4 are library-only and can land in parallel, but each should
 - Fix: in the three active triggers also set the header foreground to `Brush_Selection_Text` (white on Classic, Dark and Black, black on Light; on
   the Dark and Black veils it reads at 9:1 or more), and give the `SectionGroupBoxFlat` and `SectionGroupBox` header presenters
   `TextBlockForeground.Inherit`. Add a test: text over the composed active band reaches 4.5:1 on the four themes. Side effect: the active header
-  text on Dark and Black goes from the text grey to white (recommended; it is the selection look). Changing the Classic token instead would move
+  text on Dark and Black goes from the text gray to white (recommended; it is the selection look). Changing the Classic token instead would move
   the Classic menu check cells.
 
 ### S2. Classic: the search glyph and the clear mark of `SearchBox` are invisible
 
 - Evidence: `SearchBox.xaml:62` and `:122` stroke with `Brush_Glyph`, which is `#FFFFFF` on Classic, over the Classic input face `#FFFFFF`: 1.00:1.
   In `WinRoomEdit.png` the `SearchBox` Normal, Focused and WithText cells show no glyph; only the Disabled cell does.
-- Fix: stroke both with `Brush_Text_Muted`, the watermark colour (Classic 13.2:1, Light 4.9:1, Black 5.4:1, Dark 3.9:1, enough for a glyph).
+- Fix: stroke both with `Brush_Text_Muted`, the watermark color (Classic 13.2:1, Light 4.9:1, Black 5.4:1, Dark 3.9:1, enough for a glyph).
   Re-record only the new `SearchBox` cells.
 
 ### S3. `MutedText` and `CaptionText` are not muted inside a template that sets `TextBlockForeground.Inherit`
@@ -107,7 +107,7 @@ Should-fixes S1 to S4 are library-only and can land in parallel, but each should
 - Evidence: `TextBlock.xaml:24` (base trigger) wins over the `MutedText` setter (`:32`): a style trigger beats a style setter, and `Inherit` is an
   inherited property. Badge, Menu, `SectionHeader`, `GroupHeaderToggle` and the sidebar headers set it on their presenters.
 - Scenario: the C4 caption sites and the C6 `ResultGroupHeader` (a file name and a muted folder and count inside `GroupHeaderToggle`) render the
-  muted parts in the normal text colour; a count in a `SectionHeader` too.
+  muted parts in the normal text color; a count in a `SectionHeader` too.
 - Fix: one setter in `MutedText`, `local:TextBlockForeground.Inherit` = False (a style setter beats the inherited value). Test: a `MutedText`
   inside a `SectionHeader` and a `GroupHeaderToggle` keeps `Brush_Text_Muted`.
 
@@ -142,7 +142,7 @@ lock-in is 0. They do bless today's counts by design. Gaps:
 - Per-project sums (`Infrastructure/HostRatchets.cs:28`): a slice that removes 5 reads from one file and adds 3 to another passes, and regeneration
   then lowers the ceiling over the new reads. Fix: also fail when a file that had no count in the last regeneration has one now (keep a per-file
   section in `host-ratchets.json`, written by the same regeneration).
-- The colour literal allow-list is by line range (`Goldens/host-allowlists.json`, `GameSlotView.xaml` 213-242): a PORT merge that shifts lines makes
+- The color literal allow-list is by line range (`Goldens/host-allowlists.json`, `GameSlotView.xaml` 213-242): a PORT merge that shifts lines makes
   the entry stale or lets an unrelated literal fall inside the range. Anchor entries by file and literal value (and an element name where needed).
 - Only XAML literals are counted. The C1 table's C# sites (`OperationDialogWindowViewModel.cs:40-52`, `WadTreeView.xaml.cs:468-470`,
   `PopUpInfo.cs:22-24`, `PanelTextureMap.cs:52`) are invisible to every guard. Add a C# ratchet for `Color.FromRgb`, `Color.FromArgb`, `Colors.X`,
@@ -174,15 +174,15 @@ lock-in is 0. They do bless today's counts by design. Gaps:
   inactive selection. But it is not only `MutedText`: the token has 45 reader files (most of TombIDE.Wpf, ScriptingStudio, the Workbench bridge,
   the dock's disabled text), so all their secondary text lightens on Light. The goldens cannot show it (the cells are text-free). Record it in the
   plan as an owner decision with that scope.
-- **Classic `Color_Text_Muted` #303030**: keep it. The Classic surface is mid-grey `#989898`; #303030 is 4.58:1 there, and every lighter grey fails
+- **Classic `Color_Text_Muted` #303030**: keep it. The Classic surface is mid-gray `#989898`; #303030 is 4.58:1 there, and every lighter gray fails
   4.5:1 (#404040 3.59, #505050 2.80, #6D6D6D 1.79). The worker's "lighter" suggestion trades legibility on the panels, where empty states and
-  captions sit, for distinctness. If the owner wants captions to look secondary on Classic, use their smaller size, not a lighter colour.
+  captions sit, for distinctness. If the owner wants captions to look secondary on Classic, use their smaller size, not a lighter color.
 - **Dark badge face** `#45494A` is 1.16:1 against the surface, so the pill is almost invisible and the badge reads as plain text. Keep it: it is the
   origin look of the ScriptingStudio counts (origin wins in R8), and its text is 6.6:1. Revisit in R9 with the theme picker.
 - The other new values pass: text on every status face 4.63:1 or more (Dark success is the lowest), badge text 6.6:1 or more, the marquee follows
   `Color_Focus` (it changes the content browser's marquee from #007ACC to #6897BB on Dark; Q11 covers it).
 
-### S10. `ButtonFlatTemplate` hard-codes centred content
+### S10. `ButtonFlatTemplate` hard-codes centered content
 
 - Evidence: `Button.xaml:176-177`: the presenter is `HorizontalAlignment="Center"` and `VerticalAlignment="Center"` instead of the template
   bindings. `ButtonFlat` is the text button of status bars and pane tool bars; a caller cannot left-align it (a full-width flat row), and
@@ -230,8 +230,8 @@ lock-in is 0. They do bless today's counts by design. Gaps:
   correct; the automation name is the message. SectionHeader and the section styles: S1, S3, S5. DialogFooter: layout, 80 px minimum and
   `IsDefault`/`IsCancel` tested and correct. `Status.Severity`: correct on the nine templates, the order after the focus border is right, selection
   wins on rows; S4, S6. ButtonFlat and ToggleButtonFlat: correct, S10. ComboBoxWheel: origin's rule kept, the TLW forwarder keeps
-  `NodeEditorView` compiling with the same behaviour. `ThemeManager.Reapply` and `ThemeDefinition.IsDark`: correct and tested (Classic is light).
-- **Theme switch.** No new template reads a colour with `StaticResource`, there is no storyboard, and the alias reads inside DarkUI.WPF stay at the
+  `NodeEditorView` compiling with the same behavior. `ThemeManager.Reapply` and `ThemeDefinition.IsDark`: correct and tested (Classic is light).
+- **Theme switch.** No new template reads a color with `StaticResource`, there is no storyboard, and the alias reads inside DarkUI.WPF stay at the
   ceiling 0 (`TokenReaderTests` passes). The one-element pattern holds: 39 `ControlChrome` templates (floor raised), one radius each, the family
   focus visual or none (`GroupHeaderToggle`, list channel). DPI: every new edge is a `ControlChrome` thickness, which the existing 1.25, 1.5 and
   1.75 tests guard; the glyph paths opt out of layout rounding on purpose.
@@ -244,7 +244,7 @@ lock-in is 0. They do bless today's counts by design. Gaps:
   `GroupHeaderToggle`, `DataGridCellButton`, `SelectionMarquee`, `MutedText`, `CaptionText`, `InfoBarBand`, `SearchBox` property names and defaults,
   `EmptyState.Message`/`Icon`, `Badge`/`ChipBadge`, `DialogFooter` as an `ItemsControl`, `SectionHeader.IsActive`) is consistent with the
   existing names and can stay.
-- **AGENTS.md.** CRLF and ASCII in every changed file; the XAML keeps the BOM of its neighbours; no `!` in new code; nullable is enabled
+- **AGENTS.md.** CRLF and ASCII in every changed file; the XAML keeps the BOM of its neighbors; no `!` in new code; nullable is enabled
   project-wide (no new directives); public members have XML docs; DarkUI ships no English text. Deviations: the guards and literals in the nits.
 
 ## Order

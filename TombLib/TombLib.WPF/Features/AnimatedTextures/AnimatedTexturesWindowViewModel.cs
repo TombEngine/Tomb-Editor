@@ -80,7 +80,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             RebuildSets();
             SelectedSet = Sets.FirstOrDefault();
 
-            // Initialise the texture map.
+            // Initialize the texture map.
             if (_context.SelectedTexture.TextureIsInvisible)
                 _textureMap.ResetVisibleTexture(_context.AvailableTextures.FirstOrDefault());
             else

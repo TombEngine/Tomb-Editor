@@ -91,7 +91,7 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 	public string DisplayName => "IrisScript";
 
 	// The language configuration and the generic TextMate grammar are the files of IrisScript.LanguageService, which this project
-	// copies to these places at build time (the exact colour of a command or a mnemonic comes from the semantic tokens on top, D2).
+	// copies to these places at build time (the exact color of a command or a mnemonic comes from the semantic tokens on top, D2).
 	/// <inheritdoc/>
 	public ScriptLanguageAssets Assets { get; } = new(
 		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/IrisScript/language-configuration.json"),
@@ -106,7 +106,7 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 	public bool IsCaseSensitive => false;
 
 	/// <inheritdoc/>
-	/// <remarks>The only brackets of a script delimit the name of a section, and the grammar colours that.</remarks>
+	/// <remarks>The only brackets of a script delimit the name of a section, and the grammar colors that.</remarks>
 	public bool HasNestedBrackets => false;
 
 	/// <inheritdoc/>

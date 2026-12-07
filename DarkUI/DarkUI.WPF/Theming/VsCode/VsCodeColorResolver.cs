@@ -7,18 +7,18 @@ namespace DarkUI.WPF.Theming.VsCode;
 /// <summary>
 /// The outcome of <see cref="VsCodeColorResolver.ResolveWithDiagnostics"/>.
 /// </summary>
-/// <param name="Colors">Every colour that resolved, by key.</param>
-/// <param name="CycleKeys">The keys at which a reference cycle was found. Such a key has no colour. Empty for the VS Code defaults.</param>
+/// <param name="Colors">Every color that resolved, by key.</param>
+/// <param name="CycleKeys">The keys at which a reference cycle was found. Such a key has no color. Empty for the VS Code defaults.</param>
 public sealed record VsCodeColorResolution(IReadOnlyDictionary<string, Color> Colors, IReadOnlyList<string> CycleKeys);
 
 /// <summary>
-/// Resolves VS Code's colour keys for a theme kind: a value the theme sets wins, every other key takes its default, and references,
-/// colour functions and the "unset" state follow resolveColorValue and executeTransform of VS Code (colorUtils.ts).
+/// Resolves VS Code's color keys for a theme kind: a value the theme sets wins, every other key takes its default, and references,
+/// color functions and the "unset" state follow resolveColorValue and executeTransform of VS Code (colorUtils.ts).
 /// </summary>
 public static class VsCodeColorResolver
 {
     /// <summary>
-    /// Returns every known key mapped to its colour; a key whose default is <see langword="null"/> and that the theme does not set has no
+    /// Returns every known key mapped to its color; a key whose default is <see langword="null"/> and that the theme does not set has no
     /// entry. Keys of <paramref name="themeColors"/> that VS Code does not know are passed through unchanged.
     /// </summary>
     public static IReadOnlyDictionary<string, Color> Resolve(VsCodeThemeKind kind, IReadOnlyDictionary<string, Color> themeColors)
@@ -50,7 +50,7 @@ public static class VsCodeColorResolver
     }
 
     /// <summary>
-    /// Evaluates a single expression in the context of a theme, or returns <see langword="null"/> when it has no colour.
+    /// Evaluates a single expression in the context of a theme, or returns <see langword="null"/> when it has no color.
     /// </summary>
     public static Color? Evaluate(VsCodeThemeKind kind, VsCodeColorExpression expression, IReadOnlyDictionary<string, Color> themeColors)
     {
@@ -66,8 +66,8 @@ public static class VsCodeColorResolver
     /// </summary>
     /// <param name="kind">The theme kind.</param>
     /// <param name="expression">The expression to evaluate.</param>
-    /// <param name="themeColors">The colours that VS Code keys read first, before their defaults.</param>
-    /// <param name="tokenResolver">Returns the colour of a token, or <see langword="null"/> when it has none.</param>
+    /// <param name="themeColors">The colors that VS Code keys read first, before their defaults.</param>
+    /// <param name="tokenResolver">Returns the color of a token, or <see langword="null"/> when it has none.</param>
     public static Color? Evaluate(
         VsCodeThemeKind kind, VsCodeColorExpression expression, IReadOnlyDictionary<string, Color> themeColors, Func<string, Color?> tokenResolver)
     {
@@ -186,7 +186,7 @@ public static class VsCodeColorResolver
 
             var background = Evaluate(expression.Background);
 
-            // Without a background VS Code just fades the colour.
+            // Without a background VS Code just fades the color.
             if (background is null)
                 return from.MultiplyAlpha(expression.Factor * expression.Transparency);
 

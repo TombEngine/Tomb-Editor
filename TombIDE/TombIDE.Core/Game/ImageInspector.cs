@@ -27,7 +27,7 @@ public readonly record struct AlphaHistogram(long Transparent, long Opaque, long
 /// <param name="FileHasAlpha">Whether the file stores transparency.</param>
 /// <param name="Alpha">The transparency of the pixels.</param>
 /// <param name="BlackPixels">The opaque pixels that are black (<c>#000000</c>).</param>
-/// <param name="NearBlackPixels">The opaque pixels that are nearly black but not black (every colour at most 16, one at least 1).</param>
+/// <param name="NearBlackPixels">The opaque pixels that are nearly black but not black (every color at most 16, one at least 1).</param>
 public sealed record ImageInfo(ImageSize Size, ImageFileFormat Format, int BitsPerPixel, bool FileHasAlpha, AlphaHistogram Alpha, long BlackPixels, long NearBlackPixels)
 {
 	/// <summary>The width in pixels.</summary>

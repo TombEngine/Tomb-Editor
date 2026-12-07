@@ -17,13 +17,13 @@ namespace TombLib.WPF.Theming;
 /// <para>
 /// WPF tells the elements that read a <c>DynamicResource</c> about a change of <see cref="Application.Resources"/> only for the trees of
 /// <see cref="Application.Windows"/>. The root of an <c>ElementHost</c> is no window, so a palette swap by <see cref="ThemeManager"/>, and a
-/// colour that a theme of an editor writes into the resources of the application, reach the popups and the windows that are created afterwards
-/// and leave the content that exists in its old colours. A registered root is refreshed after the palette changes, and again when
-/// <see cref="RequestRefresh"/> is called by something that writes colours.
+/// color that a theme of an editor writes into the resources of the application, reach the popups and the windows that are created afterwards
+/// and leave the content that exists in its old colors. A registered root is refreshed after the palette changes, and again when
+/// <see cref="RequestRefresh"/> is called by something that writes colors.
 /// </para>
 /// <para>
-/// The root also gets the text colour of the palette as its inherited foreground, because no window above it supplies one: an element that
-/// takes its colour from its parent would otherwise be black on a dark palette. It gets the text rendering of the theme the same way (the rendering
+/// The root also gets the text color of the palette as its inherited foreground, because no window above it supplies one: an element that
+/// takes its color from its parent would otherwise be black on a dark palette. It gets the text rendering of the theme the same way (the rendering
 /// mode, the formatting mode and the font family), because WPF applies a mode only on a root whose own style or template sets it.
 /// </para>
 /// <para>Call every member on the UI thread.</para>
@@ -43,7 +43,7 @@ public static class HostedThemeRoots
     private static bool s_isRefreshPending;
 
     /// <summary>
-    /// Makes a root follow the theme, and gives it the text colour of the palette.
+    /// Makes a root follow the theme, and gives it the text color of the palette.
     /// </summary>
     /// <param name="root">The root element that an <c>ElementHost</c> shows.</param>
     public static void Register(FrameworkElement root)
@@ -88,7 +88,7 @@ public static class HostedThemeRoots
     }
 
     /// <summary>
-    /// Asks every registered root to resolve its resources again once the code that is running has finished, so a palette swap and the colours that follow it are one refresh.
+    /// Asks every registered root to resolve its resources again once the code that is running has finished, so a palette swap and the colors that follow it are one refresh.
     /// </summary>
     public static void RequestRefresh()
     {

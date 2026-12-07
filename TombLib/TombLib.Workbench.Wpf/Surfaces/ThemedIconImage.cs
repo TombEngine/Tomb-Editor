@@ -6,7 +6,7 @@ using TombLib.Icons;
 namespace TombLib.Workbench.Wpf.Surfaces;
 
 /// <summary>
-/// An icon of <c>TombLib.Icons</c> that reloads itself when the theme changes, because light palettes need the glyph colours inverted.
+/// An icon of <c>TombLib.Icons</c> that reloads itself when the theme changes, because light palettes need the glyph colors inverted.
 /// </summary>
 /// <remarks>
 /// The icon follows <see cref="ThemeManager.ThemeDefinitionChanged"/> only while it is in a window, so a closed menu does not stay alive through

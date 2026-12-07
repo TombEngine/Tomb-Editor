@@ -23,7 +23,7 @@ namespace TombIDE.ScriptingStudio.Tests.Features;
 /// <summary>
 /// The result panes of the studio (Compiler Output, Find in Files, References, the group header that Problems shares, the toolbar buttons and the command center) on the four
 /// palettes and at 100, 150 and 200 percent of display scaling (owner feedback 18 and the sweep of that round): every text and icon is drawn with ink that reads on its surface,
-/// the colours of a selected row and of a match read, and no toolbar is wider than its pane. The renders are written to <see cref="ThemeTestKit.RenderFolder"/> for a person to look at.
+/// the colors of a selected row and of a match read, and no toolbar is wider than its pane. The renders are written to <see cref="ThemeTestKit.RenderFolder"/> for a person to look at.
 /// </summary>
 [TestClass]
 public class ResultPanesPaletteTests
@@ -66,7 +66,7 @@ public class ResultPanesPaletteTests
 	private static Color ColorOf(string key)
 		=> ((SolidColorBrush)Application.Current.Resources[key]).Color;
 
-	// The colour of text that is drawn at an opacity over a surface.
+	// The color of text that is drawn at an opacity over a surface.
 	private static Color Flatten(Color ink, double opacity, Color surface)
 		=> Color.FromRgb(
 			(byte)((ink.R * opacity) + (surface.R * (1.0 - opacity))),
@@ -117,7 +117,7 @@ public class ResultPanesPaletteTests
 				references.IsEmpty = false;
 				references.Status = "3 references in 2 files";
 
-				// A row of each list is selected, so the colours of a selection are on the render.
+				// A row of each list is selected, so the colors of a selection are on the render.
 				search.Results.Select(search.Results.Rows[1]);
 				references.Tree.Select(references.Tree.Rows[1]);
 
@@ -128,7 +128,7 @@ public class ResultPanesPaletteTests
 					(StudioPaneIds.References, new ReferencesView(references))
 				})
 				{
-					// A pane has no background of its own: the window that holds it paints one, so the render is on the colour of the palette.
+					// A pane has no background of its own: the window that holds it paints one, so the render is on the color of the palette.
 					var root = new Border { Background = (Brush)Application.Current.Resources["Brush_Background"], Child = view };
 					var window = new Window { Content = root, Width = 700, Height = 260, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
 
@@ -183,7 +183,7 @@ public class ResultPanesPaletteTests
 	});
 
 	[TestMethod]
-	public void TheColoursOfASelectedRowAndOfAMatch_AreMeasuredOnEveryPalette() => WpfTestHost.RunAsync(async () =>
+	public void TheColorsOfASelectedRowAndOfAMatch_AreMeasuredOnEveryPalette() => WpfTestHost.RunAsync(async () =>
 	{
 		try
 		{

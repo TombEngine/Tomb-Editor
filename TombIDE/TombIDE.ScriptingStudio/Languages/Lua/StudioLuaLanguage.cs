@@ -11,7 +11,7 @@ namespace TombIDE.ScriptingStudio.Languages.Lua;
 /// </summary>
 /// <remarks>
 /// <para>
-/// With the setting off a binding gets a feature set with no providers, so its files keep the grammar, the folding and the editing behaviours of the language
+/// With the setting off a binding gets a feature set with no providers, so its files keep the grammar, the folding and the editing behaviors of the language
 /// configuration and no server is started or waited for. The setting is read when a feature set is created, which is the first use of the binding and every
 /// restart.
 /// </para>

@@ -581,7 +581,7 @@ public class LuaModuleTests
 		Assert.IsTrue(publishes - publishesBefore <= 5, $"{publishes - publishesBefore} publishes for 200 events: every event rebuilt the list.");
 		Assert.AreEqual(400, entries - entriesBefore, "Each document was handed to the tracker once.");
 
-		// One document is analysed again: only its problems go to the tracker, the rest stay as they were.
+		// One document is analyzed again: only its problems go to the tracker, the rest stay as they were.
 		(publishesBefore, entriesBefore, _) = problems.PublishStatistics;
 
 		await Task.Run(() => created[0].RaiseWorkspaceDiagnosticsUpdated(documents[7], [Report("again")]));

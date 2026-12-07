@@ -7,7 +7,7 @@ using TombLib.Icons;
 namespace TombIDE.ScriptingStudio.Icons;
 
 /// <summary>
-/// The images of the <see cref="StudioIcon"/> set in the colours of the palette that is on now.
+/// The images of the <see cref="StudioIcon"/> set in the colors of the palette that is on now.
 /// </summary>
 /// <remarks>
 /// An image is built once for a palette: the cache is dropped when <see cref="ThemeManager"/> changes the palette, and the controls that

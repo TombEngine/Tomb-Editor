@@ -25,7 +25,7 @@ namespace TombLib.Scripting.IrisScript.Features;
 /// on a pool thread, and only the newest report of a document publishes. A document that the project does not reach is read as a
 /// script (see <see cref="IrisScriptProjectContext"/>). A token has the name of its type and modifiers in the legend of the
 /// language service; <see cref="IrisScriptSemanticTokenScopes"/> maps them to the scopes of the editor themes. Number and text
-/// tokens are not published, because the grammar colours them.
+/// tokens are not published, because the grammar colors them.
 /// </para>
 /// <para>
 /// Opening a document makes the next request read the files of the project again. Saving one, or a report of

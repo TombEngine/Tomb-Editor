@@ -18,7 +18,7 @@ namespace TombEditor;
 /// to a boolean flag on <see cref="Configuration"/> or to <see cref="Editor.Mode"/>. The
 /// MainView previous toolbar binds via <c>Tag -> Command</c> in
 /// <c>CommandHandler.AssignCommandsToControls</c> and updates <c>Checked</c> state from
-/// <c>RefreshControls(settings)</c>; this attached collection provides the same behaviour
+/// <c>RefreshControls(settings)</c>; this attached collection provides the same behavior
 /// declaratively for WPF toolbars.
 /// </summary>
 public static class EditorToolButton

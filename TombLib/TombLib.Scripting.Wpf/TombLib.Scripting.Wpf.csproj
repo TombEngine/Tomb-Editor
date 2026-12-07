@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Layer B editor host (plan sections 2.1 and 2.3): WPF, AvalonEdit and the CodeKit WPF packages, driven by an IScriptLanguage.
-       It references the Layer A core and the theming project (the editor colours contributor), and never the studio
-       (an architecture test enforces it). The bundled colour themes are content of TombLib.Theming.Wpf (Resources/Themes). Explicit usings (repository standard). -->
+       It references the Layer A core and the theming project (the editor colors contributor), and never the studio
+       (an architecture test enforces it). The bundled color themes are content of TombLib.Theming.Wpf (Resources/Themes). Explicit usings (repository standard). -->
   <PropertyGroup>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>

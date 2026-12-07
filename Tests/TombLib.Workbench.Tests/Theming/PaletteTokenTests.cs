@@ -53,7 +53,7 @@ public class PaletteTokenTests
         WpfTestHost.Run(() =>
         {
             // Classic has a black highlight, where the implicit TextBlock style left the open header black on black. The other palettes
-            // keep the text colour they always had.
+            // keep the text color they always had.
             foreach (Theme theme in s_themes)
             {
                 ResourceDictionary palette = LoadPalette(theme);
@@ -196,7 +196,7 @@ public class PaletteTokenTests
 
         CollectKeys(palette, keys);
 
-        // The classic dictionary keeps the Win95 title bar colours to itself.
+        // The classic dictionary keeps the Win95 title bar colors to itself.
         keys.RemoveWhere(static key => key.StartsWith("Color_TitleBar", StringComparison.Ordinal));
 
         return keys;

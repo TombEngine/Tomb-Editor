@@ -6,7 +6,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The size of every primitive is the same on every theme and never changes by accident (plan, section 1 and 3.3): themes are colours only.
+/// The size of every primitive is the same on every theme and never changes by accident (plan, section 1 and 3.3): themes are colors only.
 /// One golden file holds one value for each cell, shared by all four themes. A cell whose value differs between themes fails, except
 /// for the cells of <see cref="AllowedThemeDifferences"/>, which each name their cause and the plan step that removes them. The list was
 /// empty from the move of the Classic templates onto the shared ones (plan, R7) until the theme-level text rendering: a cell that measures

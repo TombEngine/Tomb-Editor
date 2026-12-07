@@ -314,7 +314,7 @@ public class SearchBoxTests
     }
 
     [TestMethod]
-    public void TheFrame_TakesTheFocusColourWhileFocused_AndTheStatusFrameWinsOverIt()
+    public void TheFrame_TakesTheFocusColorWhileFocused_AndTheStatusFrameWinsOverIt()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
@@ -377,7 +377,7 @@ public class SearchBoxTests
     }
 
     [TestMethod]
-    public void TheBox_KeepsTheTextBoxBehaviour_BindingsAndSelection()
+    public void TheBox_KeepsTheTextBoxBehavior_BindingsAndSelection()
     {
         DarkUiTestHost.Run(() =>
         {

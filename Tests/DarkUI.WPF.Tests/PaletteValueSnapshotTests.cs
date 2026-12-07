@@ -6,7 +6,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// Pins every key and value of the four palettes (plan, section 3.1 and appendix B), including the colour that each brush reads. The
+/// Pins every key and value of the four palettes (plan, section 3.1 and appendix B), including the color that each brush reads. The
 /// token layer of phase 2 may rename and regroup the palettes, but every old key must keep its value on every theme: this golden is
 /// the proof, and it must stay byte-identical until a phase that changes a palette on purpose regenerates it.
 /// </summary>
@@ -16,7 +16,7 @@ public class PaletteValueSnapshotTests
     private const string GoldenFile = "palette-values.json";
 
     // Black is sourced from its theme file since R7. Brush_CheckedHighlight read Color_Selection in the old Black palette, but its alias now reads
-    // Color_Button_Border_Checked (VS Code's inputOption.activeBorder, #007ACC), which no old colour key reproduces, so the snapshot label is stale.
+    // Color_Button_Border_Checked (VS Code's inputOption.activeBorder, #007ACC), which no old color key reproduces, so the snapshot label is stale.
     private static readonly HashSet<(Theme Theme, string Key)> s_staleLabels = [(Theme.Black, "Brush_CheckedHighlight")];
 
     [TestMethod]
@@ -31,7 +31,7 @@ public class PaletteValueSnapshotTests
     }
 
     [TestMethod]
-    public void EveryBrush_ReadsAColourThatTheSamePaletteDefines()
+    public void EveryBrush_ReadsAColorThatTheSamePaletteDefines()
     {
         var failures = new List<string>();
 
@@ -48,10 +48,10 @@ public class PaletteValueSnapshotTests
 
                     string source = line["brush <- ".Length..].Split(' ')[0];
 
-                    if (!palette.TryGetValue(source, out string? colour) || !colour.StartsWith("color ", StringComparison.Ordinal))
+                    if (!palette.TryGetValue(source, out string? color) || !color.StartsWith("color ", StringComparison.Ordinal))
                         failures.Add($"{theme}: {key} reads {source}, which the palette does not define as a colour.");
-                    else if (!string.Equals(colour["color ".Length..], line["brush <- ".Length..].Split(' ')[1], StringComparison.Ordinal))
-                        failures.Add($"{theme}: {key} is {line}, but {source} is {colour}.");
+                    else if (!string.Equals(color["color ".Length..], line["brush <- ".Length..].Split(' ')[1], StringComparison.Ordinal))
+                        failures.Add($"{theme}: {key} is {line}, but {source} is {color}.");
                 }
             });
         }

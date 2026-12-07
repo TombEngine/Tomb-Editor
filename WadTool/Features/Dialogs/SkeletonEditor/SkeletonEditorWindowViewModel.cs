@@ -476,12 +476,12 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
                 kf.Angles.RemoveAt(index);
 
         // Select the previous bone so the panel never keeps pointing at the deleted one.
-        var neighbour = _bones.Count == 0 ? null : _bones[Math.Max(index - 1, 0)];
+        var neighbor = _bones.Count == 0 ? null : _bones[Math.Max(index - 1, 0)];
 
-        ReloadAfterChange(neighbour, updateModel: false);
+        ReloadAfterChange(neighbor, updateModel: false);
 
         if (_panel is not null)
-            _panel.SelectedNode = neighbour;
+            _panel.SelectedNode = neighbor;
 
         UpdateUI();
     }

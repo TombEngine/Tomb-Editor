@@ -323,19 +323,19 @@ namespace DarkUI.Controls
                         fillColor = Colors.BlueSelection;
                         break;
                     case DarkControlState.Pressed:
-                        borderColor = Colors.GreyHighlight;
-                        fillColor = Colors.GreySelection;
+                        borderColor = Colors.GrayHighlight;
+                        fillColor = Colors.GraySelection;
                         break;
                 }
             }
             else
             {
                 textColor = Colors.DisabledText;
-                borderColor = Colors.GreyHighlight;
-                fillColor = Colors.GreySelection;
+                borderColor = Colors.GrayHighlight;
+                fillColor = Colors.GraySelection;
             }
 
-            using (var b = new SolidBrush(Parent?.BackColor ?? Colors.GreyBackground))
+            using (var b = new SolidBrush(Parent?.BackColor ?? Colors.GrayBackground))
             {
                 g.FillRectangle(b, rect);
             }

@@ -10,7 +10,7 @@ using WadTool.Features.Dialogs.Options;
 
 namespace WadTool.Tests;
 
-/// <summary>Checks that the colour editor of the options window is a DarkUI colour picker button, and that the window leaves the selection colour to the theme.</summary>
+/// <summary>Checks that the color editor of the options window is a DarkUI color picker button, and that the window leaves the selection color to the theme.</summary>
 [TestClass]
 [DoNotParallelize]
 public partial class OptionsWindowSwatchTests

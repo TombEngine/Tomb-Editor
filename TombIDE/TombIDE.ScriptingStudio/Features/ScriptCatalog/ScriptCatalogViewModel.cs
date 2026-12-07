@@ -240,7 +240,7 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	/// Gets the short label that the details of a row give a hidden column.
 	/// </summary>
 	/// <param name="columnId">The id of the column.</param>
-	/// <returns>The label, or <see langword="null"/> for a column that is labelled with its header.</returns>
+	/// <returns>The label, or <see langword="null"/> for a column that is labeled with its header.</returns>
 	public string? GetShortHeader(string columnId)
 		=> columnId switch
 		{

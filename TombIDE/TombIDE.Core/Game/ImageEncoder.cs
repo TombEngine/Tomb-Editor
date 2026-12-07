@@ -73,6 +73,6 @@ public static class ImageEncoder
 		return file;
 	}
 
-	private static byte Mix(byte colour, int alpha)
-		=> alpha == 255 ? colour : (byte)((colour * alpha + 127) / 255);
+	private static byte Mix(byte color, int alpha)
+		=> alpha == 255 ? color : (byte)((color * alpha + 127) / 255);
 }

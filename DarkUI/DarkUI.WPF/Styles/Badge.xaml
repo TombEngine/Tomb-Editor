@@ -8,7 +8,7 @@
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
-	<!--  The count badge: a pill in the badge colours (the number next to a heading or a tab).  -->
+	<!--  The count badge: a pill in the badge colors (the number next to a heading or a tab).  -->
 	<Style TargetType="{x:Type controls:Badge}">
 		<!--  Layout  -->
 		<Setter Property="Focusable" Value="False" />
@@ -56,7 +56,7 @@
 		</Setter>
 	</Style>
 
-	<!--  The chip: no face, a frame in the border colour and a small radius (a version, a mark such as "backup").  -->
+	<!--  The chip: no face, a frame in the border color and a small radius (a version, a mark such as "backup").  -->
 	<Style
 		x:Key="ChipBadge"
 		BasedOn="{StaticResource {x:Type controls:Badge}}"

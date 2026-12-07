@@ -18,7 +18,7 @@
 	</Style>
 
 	<!--
-		A splitter that shows the grip of the TombIDE design (list conventions): five dashes of 2 by 2 px, 3 px apart, centred in the hit area of the splitter, in the Border_High colour
+		A splitter that shows the grip of the TombIDE design (list conventions): five dashes of 2 by 2 px, 3 px apart, centered in the hit area of the splitter, in the Border_High color
 		(Text on hover and while dragging). It is a column splitter by default (a vertical line of dashes) and a row splitter when its ResizeDirection is Rows (a horizontal line). The hit
 		area is the splitter itself: give it the width or the height of the gap between the panes. It draws no fill of its own.
 	-->

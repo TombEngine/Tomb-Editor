@@ -27,7 +27,7 @@ public static class BatchBuildCommand
         => args.Length > 0 && args[0].EndsWith(".xml", StringComparison.OrdinalIgnoreCase) ? args[0] : null;
 
     /// <summary>
-    /// Runs the batch list and deletes the list file when the run finished (the legacy behaviour: no trace of the list is left; a list that cannot be read, and a run that was
+    /// Runs the batch list and deletes the list file when the run finished (the legacy behavior: no trace of the list is left; a list that cannot be read, and a run that was
     /// canceled or broke off, keep the file).
     /// </summary>
     /// <param name="listFile">The batch list file.</param>

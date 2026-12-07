@@ -14,7 +14,7 @@ the whole diff of the 12 commits, the DarkUI templates the lane builds on (`Sear
 `TextBlock`), the deleted `ListSearchBox`, and the code-behind of every migrated view.
 
 **Verdict: merge lane I after B1 (about an hour), with S1 to S5 before or right after the merge.** The lane is careful work: every slice of the plan is
-there, the theme identity of the IDE reads the kind, `FlatControls` is gone without a trace, every new brush read is a `DynamicResource`, no colour
+there, the theme identity of the IDE reads the kind, `FlatControls` is gone without a trace, every new brush read is a `DynamicResource`, no color
 is read once in code, the bridge edit is 33 one-line value swaps that match the token table, and the ceilings are exact (the ratchet test fails on
 a ceiling that is too high, and it passes at HEAD). One change makes text unreadable in a supported setup (B1). The should-fixes are small: S1, S2
 and S4 are Classic or accessibility losses, S3 and S5 are library gaps that the lane exposed (lane L can take them after the merge).
@@ -34,7 +34,7 @@ and S4 are Classic or accessibility losses, S3 and S5 are library gaps that the 
   row was the WPF default row (the explicit `RowStyle` skipped the DarkUI one): no hover fill, and tints of 16 and 14 percent that read on any surface.
 - The plan (C1 table, "row `Status.Severity`") did not see that this grid is painted by the editor theme; the slice followed it.
 - Fix: keep the row off the DarkUI row: drop the `BasedOn` and `Status.Severity`, and give the two triggers translucent tints again, from the editor
-  theme if it has them (the colours of `EditorResourceKeys.DiagnosticsRendererErrorBrush` and `...WarningBrush` at 0.16 and 0.14; the bridge defines
+  theme if it has them (the colors of `EditorResourceKeys.DiagnosticsRendererErrorBrush` and `...WarningBrush` at 0.16 and 0.14; the bridge defines
   both) or the old `Color_Text_Error` and `Color_Text_Warning` tints. Keep `AlternationCount="0"`. Add a test that the row has no `OverlayBrush` trigger (or no
   `ControlChrome`) and that the severity tint is translucent. Record in the plan (C1 table) that the String Table rows stay on the editor surface.
   The `InfoBarBand` of the same view is fine: it sits above the grid on the app surface.
@@ -101,7 +101,7 @@ and S4 are Classic or accessibility losses, S3 and S5 are library gaps that the 
 - **D16 site left out.** `SS/Features/ScriptCatalog/CatalogGridColumns.cs:94-101` builds the cell `ElementStyle` as `new Style(typeof(TextBlock))`
   without `BasedOn`; D16 lists it and I10 owns the file, but neither the commit nor the lane notes mention it. The size is not affected (the DarkUI
   `DataGrid` style sets 11 and the cells inherit it), only the ClearType hint and the layout rounding of the implicit style are lost. Fix:
-  `new Style(typeof(TextBlock), (Style)Application.Current.FindResource(typeof(TextBlock)))`; the selected row still recolours the text, because the
+  `new Style(typeof(TextBlock), (Style)Application.Current.FindResource(typeof(TextBlock)))`; the selected row still recolors the text, because the
   DarkUI row sets the inherited `TextBlockForeground.Inherit`.
 - **Script Catalog margins.** D20 asked for one margin set; the footer is still `6,2` against `4` elsewhere (`ScriptCatalogView.xaml:159` against
   :27 and :35).
@@ -121,12 +121,12 @@ and S4 are Classic or accessibility losses, S3 and S5 are library gaps that the 
   lines of `Color=` values in the `.xaml` and, in the `.cs`, one added overload, `FlatControlsUri` removed (public) and the subscription moved to
   `ThemeDefinitionChanged`. A 10.9 rename of the resource keys of the packages touches the same lines (`x:Key` side), so every one of them will conflict,
   trivially. Recommendation: merge lane I first and send the message now with the commit ids (`76b30e280`, `05416bd09`, `9e5b0859d`); the host lane
-  then resolves by taking its key and this lane's colour on each line.
+  then resolves by taking its key and this lane's color on each line.
 - **O2. Escape in the Find in Files box.** With `SearchBox`, Escape in a non-empty box clears it (plan C3 default); before, Escape did nothing there.
   The other migrated boxes are filters, where clearing is the expected Escape. Recommendation: `ClearsOnEscape="False"` on the find box only (the query
   is a search, not a filter; the clear button stays). Not listed in the lane notes as a visible change either way.
 - **O3. String Table message band.** The band is always `Warning` (`StringTableEditorView.xaml` `Severity="Warning"`), as the old text was always the
-  warning colour. Recommendation: keep it; give the view model a severity only if an informational message appears.
+  warning color. Recommendation: keep it; give the view model a severity only if an informational message appears.
 
 ## Answers to the brief
 
@@ -137,7 +137,7 @@ and S4 are Classic or accessibility losses, S3 and S5 are library gaps that the 
   keep their commands and automation names. Tab order of the find bar is unchanged (box, three toggles, details switch). Exceptions: S5, O2.
 - **Automation ids.** `LevelSearch` and `PluginSearch` are kept on the box; `LevelSearchCount` and `PluginSearchCount` are gone (S4). No other
   automation id changed.
-- **Theme switch.** Every added brush read is `DynamicResource`; the `StaticResource` reads are styles and metrics, which hold no colour, and the
+- **Theme switch.** Every added brush read is `DynamicResource`; the `StaticResource` reads are styles and metrics, which hold no color, and the
   palette is one swapped dictionary (no template swap), so a `BasedOn` captured at load stays valid. No brush is read once in C#. The theme identity
   subscribers move to `ThemeDefinitionChanged`, which `ThemeManager.Apply` raises right after `ThemeChanged`; the remaining `ThemeChanged` subscribers
   (TLW `DialogsThemeBridge`, `HostedThemeRoots`) still run before the bridge, as they did by subscription order.
@@ -178,7 +178,7 @@ and S4 are Classic or accessibility losses, S3 and S5 are library gaps that the 
 | I4: `AlternationCount` 0 on the result list; Problems `GroupItem` unchanged | Accept | The old rows had no alternation; the `GroupItem` only hosts the header. |
 | I5: `ListSearchBox` deleted, the two count ids gone | Accept with S4 | Nothing reads the ids; the count must stay reachable by automation. |
 | I5: Script Catalog `ClearsOnEscape` False | Accept | Its view model clears at once, without the debounce. |
-| I6: String Table cell styles, result row parts, icon preview labels, `SubPageHeadingView` chevron left as they are | Accept | Each has a stated reason that holds (editor font, row colour, preview surface, image). |
+| I6: String Table cell styles, result row parts, icon preview labels, `SubPageHeadingView` chevron left as they are | Accept | Each has a stated reason that holds (editor font, row color, preview surface, image). |
 | I6: 24 inline TIW styles `BasedOn`, text 11 instead of 12 | Accept | D16 (see the answers). |
 | I7: tile press on `Brush_Button_Overlay_Checked` | Accept | Same Dark pixels, readable Classic. Apply the same reasoning to S1. |
 | I7: shape chip scrim keeps `#CC000000` with `Metric_CornerRadius_Chip` | Accept | Domain literal over a picture, allow-listed by L2. |

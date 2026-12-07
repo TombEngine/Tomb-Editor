@@ -96,7 +96,7 @@
 				<ControlTemplate TargetType="{x:Type ListBoxItem}">
 					<!--
 						One element draws the background (selection, alternation), the hover fill and, above the content, the outline. The item has no focus visual, so the outline
-						is its keyboard focus signal; it is transparent on the built-in themes, and the VS Code themes colour it through list.focusOutline.
+						is its keyboard focus signal; it is transparent on the built-in themes, and the VS Code themes color it through list.focusOutline.
 					-->
 					<controls:ControlChrome
 						x:Name="Chrome"
@@ -167,7 +167,7 @@
 							<Setter TargetName="contentPresenter" Property="local:TextBlockForeground.Inherit" Value="True" />
 						</MultiTrigger>
 
-						<!--  Hover fill: not on a selected item, which keeps its selection colour  -->
+						<!--  Hover fill: not on a selected item, which keeps its selection color  -->
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
 								<Condition Property="IsMouseOver" Value="True" />

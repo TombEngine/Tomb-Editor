@@ -13,7 +13,7 @@ namespace TombLib.Theming.Wpf;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The user drops a Visual Studio Code colour theme (<c>.json</c>) or an extension (<c>.vsix</c>) into the folder and it appears in
+/// The user drops a Visual Studio Code color theme (<c>.json</c>) or an extension (<c>.vsix</c>) into the folder and it appears in
 /// the catalog; a file that cannot be used appears in <see cref="ThemeCatalog.Issues"/> with its file, line and column, and never
 /// fails the read. The bundled themes are read once; a change of the folder reads only the user's files.
 /// </para>
@@ -216,7 +216,7 @@ internal sealed class ThemeCatalogWatcher : IDisposable
 
             ThemeFileIssue issue = new(entry.FilePath ?? entry.Id, $"The theme id '{entry.Id}' is used twice, so the theme '{entry.Label}' cannot be selected.");
 
-            _logger.LogWarning("A colour theme was skipped: {Issue}", issue);
+            _logger.LogWarning("A color theme was skipped: {Issue}", issue);
             issues.Add(issue);
         }
 

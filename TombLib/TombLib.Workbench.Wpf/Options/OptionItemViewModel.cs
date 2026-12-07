@@ -51,7 +51,7 @@ public sealed partial class OptionItemViewModel : ObservableObject
     private string _note = string.Empty;
 
     /// <summary>
-    /// Gets a value indicating whether the setting applies to this project at all (a switch of a compiler that the engine does not have is hidden, not greyed).
+    /// Gets a value indicating whether the setting applies to this project at all (a switch of a compiler that the engine does not have is hidden, not grayed).
     /// </summary>
     public bool IsApplicable { get; internal set; } = true;
 

@@ -28,7 +28,7 @@ namespace TombIDE.ScriptingStudio.Features.Problems;
 /// The sources are the diagnostics of the languages (any binding whose feature set has a diagnostics source or a workspace diagnostics source feeds the
 /// tracker, whatever the language: open and unopened files alike), the project problems of a language (a problem that belongs to no line), and the
 /// builders. Each source owns one list of the tracker, named by the source, so a new analysis of a source replaces its own list and nothing else. The
-/// service belongs to the UI thread; a source that raises from a thread of its own (a language server) is marshalled to it here.
+/// service belongs to the UI thread; a source that raises from a thread of its own (a language server) is marshaled to it here.
 /// </para>
 /// <para>
 /// Diagnostics of a library file of a workspace (the API stubs of a project, for example the <c>.API</c> folder that a <c>.luarc.json</c> lists) are kept but listed only

@@ -2,7 +2,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
 /// The short scripts that the previews of the Options window show, one for each language (plan phase 8): they hold a comment, a header, a name, a number and a string, so a
-/// colour theme and the settings of the editor show on every kind of token.
+/// color theme and the settings of the editor show on every kind of token.
 /// </summary>
 internal static class PreviewSamples
 {

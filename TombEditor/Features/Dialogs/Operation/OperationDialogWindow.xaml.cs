@@ -94,7 +94,7 @@ public partial class OperationDialogWindow : DialogView
                 break;
 
             // Error bar on failure, cleared otherwise; flash the taskbar button so a completed
-            // build/load is noticed while the app is in the background (legacy behaviour).
+            // build/load is noticed while the app is in the background (legacy behavior).
             case nameof(OperationDialogWindowViewModel.State) when vm.State != OperationState.Running:
                 SetTaskbarState(vm.State == OperationState.Failed
                     ? TaskbarItemProgressState.Error

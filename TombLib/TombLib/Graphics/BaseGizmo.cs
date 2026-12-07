@@ -703,7 +703,7 @@ namespace TombLib.Graphics
 
                 // center cube
                 {
-                    var model = Matrix4x4.CreateScale(CentreCubeSize) * Matrix4x4.CreateTranslation(Position);
+                    var model = Matrix4x4.CreateScale(CenterCubeSize) * Matrix4x4.CreateTranslation(Position);
                     solidEffect.Parameters["ModelViewProjection"].SetValue((model * viewProjection).ToSharpDX());
                     solidEffect.Parameters["Color"].SetValue(_centerColor);
                     solidEffect.CurrentTechnique.Passes[0].Apply();
@@ -822,7 +822,7 @@ namespace TombLib.Graphics
         protected abstract float RotationX { get; }
         protected abstract float RotationZ { get; }
         protected abstract Vector3 Scale { get; }
-        protected abstract float CentreCubeSize { get; }
+        protected abstract float CenterCubeSize { get; }
         protected abstract float TranslationConeSize { get; }
         protected abstract float ScaleCubeSize { get; }
         protected abstract float Size { get; }

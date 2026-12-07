@@ -27,7 +27,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private const double ConditionGripWidth = GripWidth / 2.0;
 
-        private static readonly Vector3 GreyBackground = new(60.0f / 255.0f, 63.0f / 255.0f, 65.0f / 255.0f);
+        private static readonly Vector3 GrayBackground = new(60.0f / 255.0f, 63.0f / 255.0f, 65.0f / 255.0f);
         private static readonly Vector3 ConditionTint = new(0.8f, 1.0f, 0.8f);
         private static readonly Vector3 ActionTint = new(0.8f, 0.8f, 1.0f);
 
@@ -74,8 +74,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             LayoutItems = [this, .. Arguments];
         }
 
-        /// <summary>Gets the color a new node starts with: the grey background tinted green for conditions and blue for actions.</summary>
-        public static Vector3 GetDefaultColor(bool condition) => GreyBackground * (condition ? ConditionTint : ActionTint);
+        /// <summary>Gets the color a new node starts with: the gray background tinted green for conditions and blue for actions.</summary>
+        public static Vector3 GetDefaultColor(bool condition) => GrayBackground * (condition ? ConditionTint : ActionTint);
 
         public bool IsCondition => Node is TriggerNodeCondition;
 

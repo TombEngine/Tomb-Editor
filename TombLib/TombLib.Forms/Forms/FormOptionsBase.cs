@@ -61,7 +61,7 @@ namespace TombLib.Forms
 
             // Reset color for all tab pages
             foreach (var tab in tabbedContainer.TabPages)
-                ((TabPage)tab).BackColor = Colors.GreyBackground;
+                ((TabPage)tab).BackColor = Colors.GrayBackground;
 
             ReadConfigIntoControls(this);
         }

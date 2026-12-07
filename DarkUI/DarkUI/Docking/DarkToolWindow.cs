@@ -46,7 +46,7 @@ namespace DarkUI.Docking
                      ControlStyles.ResizeRedraw |
                      ControlStyles.UserPaint, true);
 
-            BackColor = Colors.GreyBackground;
+            BackColor = Colors.GrayBackground;
             Font = Consts.DefaultFont;
             base.Padding = new Padding(0, Consts.ToolWindowHeaderSize, 0, 0);
 
@@ -172,7 +172,7 @@ namespace DarkUI.Docking
             var g = e.Graphics;
 
             // Fill body
-            using (var b = new SolidBrush(Colors.GreyBackground))
+            using (var b = new SolidBrush(Colors.GrayBackground))
             {
                 g.FillRectangle(b, ClientRectangle);
             }

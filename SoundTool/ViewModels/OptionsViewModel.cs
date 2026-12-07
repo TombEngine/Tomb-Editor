@@ -25,7 +25,7 @@ public partial class OptionsViewModel : DialogViewModel
         _allowMultipleInstances = configuration.SoundTool_AllowMultipleInstances;
     }
 
-    /// <summary>Gets the picker of the colour theme. Choosing a theme previews it; Apply and OK store it, and Cancel or closing the window shows the stored one again.</summary>
+    /// <summary>Gets the picker of the color theme. Choosing a theme previews it; Apply and OK store it, and Cancel or closing the window shows the stored one again.</summary>
     public ThemePickerViewModel ThemePicker { get; }
 
     /// <summary>Raised when the edited values should be written to the configuration (Apply or OK).</summary>

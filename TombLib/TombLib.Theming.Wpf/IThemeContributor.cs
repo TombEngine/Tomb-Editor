@@ -1,7 +1,7 @@
 namespace TombLib.Theming.Wpf;
 
 /// <summary>
-/// A part of an application that adds its own resources to the theme, such as the bridge of a control package or the colours of an
+/// A part of an application that adds its own resources to the theme, such as the bridge of a control package or the colors of an
 /// editor. The theme service calls every contributor while it builds a theme, before the theme replaces the one on screen.
 /// </summary>
 public interface IThemeContributor

@@ -20,7 +20,7 @@ namespace TombIDE.ScriptingStudio.Tests.Settings;
 [TestClass]
 public class ThemePreviewTests
 {
-	// The colour that a theme gives a key, as the editor of the application would see it.
+	// The color that a theme gives a key, as the editor of the application would see it.
 	private static Color ColorOf(AppThemeService themes, ThemeCatalogEntry theme, object key)
 	{
 		var resources = new ResourceDictionary();
@@ -38,7 +38,7 @@ public class ThemePreviewTests
 	}
 
 	[TestMethod]
-	public void ChoosingATheme_ChangesTheBackgroundOfThePreviews_NotOnlyTheColoursOfTheText() => WpfTestHost.RunAsync(async () =>
+	public void ChoosingATheme_ChangesTheBackgroundOfThePreviews_NotOnlyTheColorsOfTheText() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
@@ -64,7 +64,7 @@ public class ThemePreviewTests
 				Assert.AreEqual(ColorOf(themes, theme, key), PreviewColorOf(view, key), "The preview shows the background of " + theme.Id + ".");
 			}
 
-			// The editors of the application keep the colours of the window theme that is applied: the preview is a draft.
+			// The editors of the application keep the colors of the window theme that is applied: the preview is a draft.
 			Assert.AreEqual(ColorOf(themes, themes.Current, key), ((SolidColorBrush)Application.Current.Resources[key]).Color);
 		}
 		finally

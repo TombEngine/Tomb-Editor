@@ -28,7 +28,7 @@ internal interface IReferenceDescriptionRenderer
 /// (the find bar of the editor, in a read-only view).
 /// </summary>
 /// <remarks>
-/// The view is the editor control of the studio in a read-only state, so the text has the font, the colours and the selection of the code beside it, and the find bar is the
+/// The view is the editor control of the studio in a read-only state, so the text has the font, the colors and the selection of the code beside it, and the find bar is the
 /// one of the code editors.
 /// </remarks>
 internal sealed class PlainTextReferenceDescriptionRenderer(ControlStrings strings) : IReferenceDescriptionRenderer

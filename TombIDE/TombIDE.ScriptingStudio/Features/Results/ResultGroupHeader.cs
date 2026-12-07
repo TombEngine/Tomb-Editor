@@ -7,7 +7,7 @@ using System.Windows.Input;
 namespace TombIDE.ScriptingStudio.Features.Results;
 
 /// <summary>
-/// The header of a group of results in one look for every list of the studio: a chevron, the icon of the file, its name, its folder in the muted colour and the number
+/// The header of a group of results in one look for every list of the studio: a chevron, the icon of the file, its name, its folder in the muted color and the number
 /// of results in a badge. Problems, Find in Files and References use it.
 /// </summary>
 /// <remarks>

@@ -82,7 +82,7 @@ public class DarkUiSectionReaderTests
     }
 
     [TestMethod]
-    public void Read_ReportsUnknownNamesAndBadColours_AndKeepsTheGoodOnes()
+    public void Read_ReportsUnknownNamesAndBadColors_AndKeepsTheGoodOnes()
     {
         const string text = """
             {
@@ -105,9 +105,9 @@ public class DarkUiSectionReaderTests
         Assert.AreEqual(1, section.Issues.Count(static issue => issue.Kind == ThemeIssueKind.InvalidType));
         Assert.AreEqual(1, section.Issues.Count(static issue => issue.Kind == ThemeIssueKind.UnknownToken && issue.Subject == "Color_DoesNotExist"));
 
-        string[] badColours = [.. section.Issues.Where(static issue => issue.Kind == ThemeIssueKind.InvalidColor).Select(static issue => issue.Subject)];
+        string[] badColors = [.. section.Issues.Where(static issue => issue.Kind == ThemeIssueKind.InvalidColor).Select(static issue => issue.Subject)];
 
-        CollectionAssert.AreEquivalent(new[] { "Color_Text", "Color_Selection", "Color_Border", "Color_Surface" }, badColours);
+        CollectionAssert.AreEquivalent(new[] { "Color_Text", "Color_Selection", "Color_Border", "Color_Surface" }, badColors);
     }
 
     [TestMethod]

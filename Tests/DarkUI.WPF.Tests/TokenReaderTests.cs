@@ -14,7 +14,7 @@ public class TokenReaderTests
 {
     /// <summary>
     /// The number of reads of an old alias key (<c>Brush_Background</c>, <c>Color_Highlight</c>, <c>Dock_Gap</c> and the others of the alias list of
-    /// <c>darkui-tokens.json</c>) inside DarkUI.WPF. It may be lowered, never raised: a template reads the token that owns the colour instead.
+    /// <c>darkui-tokens.json</c>) inside DarkUI.WPF. It may be lowered, never raised: a template reads the token that owns the color instead.
     /// </summary>
     private const int AliasReadCeiling = 0;
 

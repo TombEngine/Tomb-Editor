@@ -34,7 +34,7 @@ internal sealed class StatusBarService
 	/// <summary>Gets the segments of the left zone.</summary>
 	public ObservableCollection<StatusBarSegment> Left => _left;
 
-	/// <summary>Gets the segments of the centre zone.</summary>
+	/// <summary>Gets the segments of the center zone.</summary>
 	public ObservableCollection<StatusBarSegment> Center => _center;
 
 	/// <summary>Gets the segments of the right zone.</summary>

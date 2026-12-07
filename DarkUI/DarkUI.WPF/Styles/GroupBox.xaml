@@ -145,7 +145,7 @@
 					</Border>
 
 					<ControlTemplate.Triggers>
-						<!--  The checked overlay is opaque on Classic, so the header text takes the selection text colour with it  -->
+						<!--  The checked overlay is opaque on Classic, so the header text takes the selection text color with it  -->
 						<Trigger Property="IsKeyboardFocusWithin" Value="True">
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
 							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Checked}" />
@@ -157,7 +157,7 @@
 	</Style>
 
 	<!--
-		The section without a frame: the header band of SectionGroupBox over the content, and nothing around it. The band is the header colour with a hairline under it, a padding of 4 by 2,
+		The section without a frame: the header band of SectionGroupBox over the content, and nothing around it. The band is the header color with a hairline under it, a padding of 4 by 2,
 		and the checked overlay while the keyboard focus is inside the section (the same look as the SectionHeader while it is active).
 	-->
 	<Style x:Key="SectionGroupBoxFlat" TargetType="{x:Type GroupBox}">
@@ -194,7 +194,7 @@
 					</DockPanel>
 
 					<ControlTemplate.Triggers>
-						<!--  The checked overlay is opaque on Classic, so the header text takes the selection text colour with it  -->
+						<!--  The checked overlay is opaque on Classic, so the header text takes the selection text color with it  -->
 						<Trigger Property="IsKeyboardFocusWithin" Value="True">
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
 							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Checked}" />

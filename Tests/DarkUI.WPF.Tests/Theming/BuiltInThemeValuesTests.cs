@@ -6,7 +6,7 @@ using DarkUI.WPF.Theming;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The Light and Black values of <c>darkui-tokens.json</c> are the resolved colours of the theme files in <c>Themes</c> (rework step R7). Set
+/// The Light and Black values of <c>darkui-tokens.json</c> are the resolved colors of the theme files in <c>Themes</c> (rework step R7). Set
 /// <c>DARKUI_REGENERATE=1</c> and run this class to rewrite those values after a theme file changed, then commit the token table. Dark and
 /// Classic are not touched: their values are edited in the token table itself.
 /// </summary>
@@ -14,7 +14,7 @@ namespace DarkUI.WPF.Tests.Theming;
 public class BuiltInThemeValuesTests
 {
     [TestMethod]
-    public void TheLightAndBlackValues_AreTheResolvedColoursOfTheThemeFiles()
+    public void TheLightAndBlackValues_AreTheResolvedColorsOfTheThemeFiles()
     {
         string path = BuiltInThemeSources.TokensPath;
         string current = File.ReadAllText(path);

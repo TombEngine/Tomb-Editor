@@ -364,7 +364,7 @@ public class ThemePickerViewModelTests
     }
 
     [TestMethod]
-    public void TheScopeNote_IsShownWhenTheShellKeepsItsColours()
+    public void TheScopeNote_IsShownWhenTheShellKeepsItsColors()
     {
         StaUiThread.Run(() =>
         {

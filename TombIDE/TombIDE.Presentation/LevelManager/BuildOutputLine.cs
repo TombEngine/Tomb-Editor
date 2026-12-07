@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace TombIDE.Presentation.LevelManager;
 
 /// <summary>
-/// What a line of the build output is, which decides its icon and its colour.
+/// What a line of the build output is, which decides its icon and its color.
 /// </summary>
 public enum BuildLineKind
 {

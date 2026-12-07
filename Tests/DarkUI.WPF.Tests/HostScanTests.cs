@@ -28,11 +28,11 @@ public class HostScanTests
         Assert.AreEqual(1, Total(HostScans.OverlayPairReads(files)), "overlay pair reads");
         Assert.AreEqual(2, Total(HostScans.DefaultsReads(files)), "Defaults uses: the static in XAML and the C# read, not CurrentTheme");
         Assert.AreEqual(4, Total(HostScans.ThemeIdentityReads(files)), "theme identity reads: CurrentTheme, ThemeChanged, a theme member and BaseTheme");
-        Assert.AreEqual(4, Total(HostScans.CSharpColourLiterals(files)), "C# colour literals: FromRgb with constants, Brushes.X, Colors.X and a hex string, not Colors.Transparent, not Colors.Brightness (no colour) and not a FromArgb of a token colour");
+        Assert.AreEqual(4, Total(HostScans.CSharpColorLiterals(files)), "C# colour literals: FromRgb with constants, Brushes.X, Colors.X and a hex string, not Colors.Transparent, not Colors.Brightness (no colour) and not a FromArgb of a token colour");
         Assert.AreEqual(1, Total(HostScans.PrimitiveCornerRadii(files)), "primitive literal radii");
         Assert.AreEqual(1, Total(HostScans.OtherCornerRadii(files)), "other literal radii");
         Assert.AreEqual(1, HostScans.LocalTemplates(files).Count, "local templates");
-        Assert.AreEqual(2, HostScans.ColourLiterals(files).Count, "colour literals: a hex value and a named colour");
+        Assert.AreEqual(2, HostScans.ColorLiterals(files).Count, "colour literals: a hex value and a named colour");
         Assert.AreEqual("TE", HostScans.AliasReads(files).Single(static pair => pair.Value.Count > 0).Key, "the counts go to the project of the file");
     }
 
@@ -46,10 +46,10 @@ public class HostScanTests
         Assert.AreEqual(0, Total(HostScans.OverlayPairReads(files)), "overlay pair reads");
         Assert.AreEqual(0, Total(HostScans.DefaultsReads(files)), "Defaults uses");
         Assert.AreEqual(0, Total(HostScans.ThemeIdentityReads(files)), "theme identity reads");
-        Assert.AreEqual(0, Total(HostScans.CSharpColourLiterals(files)), "C# colour literals");
+        Assert.AreEqual(0, Total(HostScans.CSharpColorLiterals(files)), "C# colour literals");
         Assert.AreEqual(0, Total(HostScans.OtherCornerRadii(files)), "other literal radii");
         Assert.AreEqual(0, HostScans.LocalTemplates(files).Count, "local templates");
-        Assert.AreEqual(0, HostScans.ColourLiterals(files).Count, "colour literals");
+        Assert.AreEqual(0, HostScans.ColorLiterals(files).Count, "colour literals");
     }
 
     [TestMethod]

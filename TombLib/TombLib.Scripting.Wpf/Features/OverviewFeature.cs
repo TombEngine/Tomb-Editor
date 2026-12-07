@@ -25,8 +25,8 @@ namespace TombLib.Scripting.Wpf.Features;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The colours are the keys of the editor theme: the ruler resolves its own (<c>OverviewRuler*</c>), and the three tracks of this feature name the key of the change marker,
-/// the bookmark flag and the selection, which the ruler resolves through itself and repaints on a switch of the theme. Nothing here writes a colour.
+/// The colors are the keys of the editor theme: the ruler resolves its own (<c>OverviewRuler*</c>), and the three tracks of this feature name the key of the change marker,
+/// the bookmark flag and the selection, which the ruler resolves through itself and repaints on a switch of the theme. Nothing here writes a color.
 /// </para>
 /// <para>
 /// The ruler maps every track again whenever one of them changes, so the selection, which changes with every mouse move of a drag, tells the ruler once while the dispatcher
@@ -35,7 +35,7 @@ namespace TombLib.Scripting.Wpf.Features;
 /// </para>
 /// <para>
 /// The diagnostics come from the controller of the session, which a rebuilt session replaces, so the view calls <see cref="FollowDiagnostics"/> after each build. The
-/// minimap takes the colours of the tokens from the TextMate session of the highlighting, which a new grammar replaces (<see cref="FollowColors"/>).
+/// minimap takes the colors of the tokens from the TextMate session of the highlighting, which a new grammar replaces (<see cref="FollowColors"/>).
 /// </para>
 /// </remarks>
 internal sealed class OverviewFeature : IDisposable
@@ -122,9 +122,9 @@ internal sealed class OverviewFeature : IDisposable
 	}
 
 	/// <summary>
-	/// Colours the minimap with the tokens of a highlighting session.
+	/// Colors the minimap with the tokens of a highlighting session.
 	/// </summary>
-	/// <param name="colors">The session, or <see langword="null"/> for none: the minimap is then drawn in one colour.</param>
+	/// <param name="colors">The session, or <see langword="null"/> for none: the minimap is then drawn in one color.</param>
 	public void FollowColors(ILineColorSource? colors)
 		=> Ruler.ColorSource = colors;
 

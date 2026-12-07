@@ -43,7 +43,7 @@ internal static partial class ResourceKeyReads
             .Concat(DockMember().Matches(file.Code).Select(static match => $"[ResourceKeys.{match.Groups["member"].Value}]"));
     }
 
-    /// <summary>Gets the keys that stand for a token: its colour and brush keys, and the old alias keys that point to it.</summary>
+    /// <summary>Gets the keys that stand for a token: its color and brush keys, and the old alias keys that point to it.</summary>
     public static IReadOnlyList<string> KeysOf(TokenTable table, string tokenName)
     {
         var keys = new List<string> { tokenName, ThemeDictionaryBuilder.BrushKey(tokenName) };

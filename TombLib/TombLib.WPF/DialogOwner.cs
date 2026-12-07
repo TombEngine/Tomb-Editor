@@ -74,7 +74,7 @@ public static class DialogOwner
         window.SetOwner(new NativeWindow(owner, NativeWindowKind.Win32));
         window.ShowInTaskbar = false;
 
-        // A dialog with an owner opens over it; one that has none keeps the start location of its XAML (the centre of the screen).
+        // A dialog with an owner opens over it; one that has none keeps the start location of its XAML (the center of the screen).
         if (window.WindowStartupLocation == WindowStartupLocation.CenterScreen)
             window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
 

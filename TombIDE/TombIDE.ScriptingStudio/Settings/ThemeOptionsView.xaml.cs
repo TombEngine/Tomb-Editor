@@ -74,8 +74,8 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 			view.Theme = theme;
 	}
 
-	// The view of a theme sets the colours of the text (Theme), and the colours of the editor itself (background, selection, margins) come from the resources: the application's
-	// hold the theme that is applied, so the previews read the colours of the chosen theme from the resources of their own tab control, which the editors below it find first.
+	// The view of a theme sets the colors of the text (Theme), and the colors of the editor itself (background, selection, margins) come from the resources: the application's
+	// hold the theme that is applied, so the previews read the colors of the chosen theme from the resources of their own tab control, which the editors below it find first.
 	private void ApplyColors()
 	{
 		_colors?.Dispose();

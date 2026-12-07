@@ -53,7 +53,7 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// <summary>
 /// The editor of one script document: an AvalonEdit <see cref="TextEditor"/>, the CodeKit document view that keeps it in step
 /// with the document store, the controllers of every editor feature the language answers, the find bar, and the editing
-/// behaviours of the language configuration. One class serves every language, plain text included; a language only supplies its
+/// behaviors of the language configuration. One class serves every language, plain text included; a language only supplies its
 /// assets and its providers.
 /// </summary>
 /// <remarks>
@@ -133,7 +133,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		Editor = new TextEditor();
 
-		// The editor, its text area and its text view take their colours from the keys of the theme.
+		// The editor, its text area and its text view take their colors from the keys of the theme.
 		EditorSurface.ApplyStyle(Editor);
 
 		// The line numbers come first, so the margins that the features add land in front of them.
@@ -161,14 +161,14 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		ApplyBehaviors(_settings);
 
-		// The grammar colours the bottom layer of the text view; a theme gives it its colours (Theme), the semantic tokens paint over it.
+		// The grammar colors the bottom layer of the text view; a theme gives it its colors (Theme), the semantic tokens paint over it.
 		_highlighting = new SyntaxHighlightingFeature(Editor, _logger);
 		_highlighting.SetGrammar(language.Assets.ResolveGrammar(resources));
 
 		// The code of the Markdown in the popups takes the highlighter of the editor.
 		_presentation.CodeBlocks = new PopupCodeHighlighting(ResolveFenceGrammar, () => _highlighting.TokenTheme, _logger).Install;
 
-		// What the editor draws over the text for the reader of code: guides, bracket colours, boxes for invisible characters.
+		// What the editor draws over the text for the reader of code: guides, bracket colors, boxes for invisible characters.
 		_adornments = new AdornmentsFeature(Editor, configuration.Configuration, _settings, language.HasNestedBrackets);
 
 		// The lines inside a multi-line string keep their whitespace when the indentation is converted; the grammar knows which they are.
@@ -178,7 +178,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _services.Labels.ClearBookmarksCaption, _logger);
 		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
 
-		// The code scroll map: a strip in a column beside the editor. The minimap takes the colours of the tokens of the grammar.
+		// The code scroll map: a strip in a column beside the editor. The minimap takes the colors of the tokens of the grammar.
 		_overview = new OverviewFeature(Editor, FindBar.Controller, _changeMarkers.Source, _bookmarks.Source);
 		_overview.Apply(_settings.OverviewRuler, _settings.Minimap, _settings.MinimapOptions);
 		_overview.FollowColors(_highlighting.Session);
@@ -244,7 +244,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	public FindBar FindBar { get; }
 
 	/// <summary>
-	/// Gets the editing behaviours of the language configuration: comments, line editing, auto-closing, indentation and zoom.
+	/// Gets the editing behaviors of the language configuration: comments, line editing, auto-closing, indentation and zoom.
 	/// </summary>
 	public ScriptEditingBehaviors Behaviors { get; }
 
@@ -279,9 +279,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	public ScriptEditorSettings Settings => _settings;
 
 	/// <summary>
-	/// Gets or sets the colour theme whose TextMate rules colour the text of the grammar of the language; <see langword="null"/>
-	/// leaves the text in the colour of the editor. A new theme recolours the text at once, without tokenizing it again. The theme
-	/// colours of the editor itself (background, selection, margins) are the application's: it writes them to the resources with
+	/// Gets or sets the color theme whose TextMate rules color the text of the grammar of the language; <see langword="null"/>
+	/// leaves the text in the color of the editor. A new theme recolors the text at once, without tokenizing it again. The theme
+	/// colors of the editor itself (background, selection, margins) are the application's: it writes them to the resources with
 	/// <c>EditorThemeColorApplier</c>.
 	/// </summary>
 	public ColorTheme? Theme
@@ -362,10 +362,10 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	internal OverviewFeature OverviewTracks => _overview;
 
 	/// <summary>
-	/// Colours a text with the syntax highlighting of this editor, so a hint outside the editor (the argument hint of the status bar) reads like the code.
+	/// Colors a text with the syntax highlighting of this editor, so a hint outside the editor (the argument hint of the status bar) reads like the code.
 	/// </summary>
 	/// <param name="text">The text of one line.</param>
-	/// <returns>The coloured parts; empty while the language has no readable grammar.</returns>
+	/// <returns>The colored parts; empty while the language has no readable grammar.</returns>
 	public IReadOnlyList<ScriptTextColor> GetSyntaxColors(string text)
 		=> _highlighting.Colorize(text);
 
@@ -644,7 +644,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	public bool ApplyColorPresentation(ColorPresentation presentation)
 		=> _session?.Colors?.TryApply(presentation) ?? false;
 
-	// Comments, line editing and zoom (the behaviours of the language configuration).
+	// Comments, line editing and zoom (the behaviors of the language configuration).
 
 	/// <inheritdoc/>
 	public void CommentLines()
@@ -875,7 +875,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_highlighting.SetGrammar(language.Assets.ResolveGrammar(_resources));
 	}
 
-	// What the text looks like, apart from the font size (the behaviours own it, because the zoom scales it) and the line numbers.
+	// What the text looks like, apart from the font size (the behaviors own it, because the zoom scales it) and the line numbers.
 	private void ApplyAppearance(ScriptEditorSettings settings)
 	{
 		if (Editor.FontFamily.Source != settings.FontFamily)

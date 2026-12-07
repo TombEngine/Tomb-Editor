@@ -6,7 +6,7 @@ using TombLib.WPF;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// The dependency guard of the theme library (slice G3, R9 plan section 7): it sits on DarkUI.WPF and the engine-neutral colour theme packages of CodeKit
+/// The dependency guard of the theme library (slice G3, R9 plan section 7): it sits on DarkUI.WPF and the engine-neutral color theme packages of CodeKit
 /// and nothing else, so WadTool and SoundTool, which reach it through TombLib.WPF, get no editor, no AvalonEdit and no scripting stack.
 /// </summary>
 [TestClass]

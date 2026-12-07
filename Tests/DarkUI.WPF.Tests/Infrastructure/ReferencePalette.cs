@@ -22,7 +22,7 @@ internal static class ReferencePalette
 
     /// <summary>
     /// Reads every entry of a dictionary, merged dictionaries included, into a canonical text by formatted key: <c>color #AARRGGBB</c>,
-    /// <c>brush #AARRGGBB opacity x</c>, <c>number x</c> or <c>flag x</c>. A brush that reads its colour from a key takes the colour of that
+    /// <c>brush #AARRGGBB opacity x</c>, <c>number x</c> or <c>flag x</c>. A brush that reads its color from a key takes the color of that
     /// key in the same dictionary, so a palette XAML and a code-built dictionary compare by value.
     /// </summary>
     public static SortedDictionary<string, string> Describe(ResourceDictionary dictionary)

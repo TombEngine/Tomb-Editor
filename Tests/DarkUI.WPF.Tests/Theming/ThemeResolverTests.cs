@@ -8,7 +8,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The theme resolver (rework step R4, review 1 S2 and S3) gives every token a colour: a sparse theme resolves in VS Code's key space without the
+/// The theme resolver (rework step R4, review 1 S2 and S3) gives every token a color: a sparse theme resolves in VS Code's key space without the
 /// base theme, an override of a mapped token reaches the keys that depend on it, a DarkUI-only override reaches the rules that read it, and
 /// surfaces are composed while the other kinds keep their alpha.
 /// </summary>
@@ -43,7 +43,7 @@ public class ThemeResolverTests
     public void TheOverrideOfOneToken_DoesNotMoveAnotherTokenOfTheSameVsCodeKeyFamily()
     {
         var red = Color.FromRgb(0xFF, 0x00, 0x00);
-        var grey = Color.FromRgb(0x98, 0x98, 0x98);
+        var gray = Color.FromRgb(0x98, 0x98, 0x98);
         var white = Color.FromRgb(0xFF, 0xFF, 0xFF);
 
         // Review 3, S1: Color_Control_Background and Color_ComboBox_Background used to share dropdown.background, so the later token won for both.
@@ -56,9 +56,9 @@ public class ThemeResolverTests
             "Both",
             VsCodeThemeKind.Light,
             s_noColors,
-            new Dictionary<string, Color> { ["Color_Control_Background"] = grey, ["Color_ComboBox_Background"] = white });
+            new Dictionary<string, Color> { ["Color_Control_Background"] = gray, ["Color_ComboBox_Background"] = white });
 
-        Assert.AreEqual(grey, both.Colors["Color_Control_Background"]);
+        Assert.AreEqual(gray, both.Colors["Color_Control_Background"]);
         Assert.AreEqual(white, both.Colors["Color_ComboBox_Background"]);
         Assert.AreEqual(TokenSource.Override, both.Sources["Color_Control_Background"]);
         Assert.AreEqual(TokenSource.Override, both.Sources["Color_ComboBox_Background"]);

@@ -5,7 +5,7 @@
 	xmlns:modal="clr-namespace:Nickelony.Toolkit.Modal.Wpf;assembly=Nickelony.Toolkit.Modal.Wpf"
 >
 	<!--
-		The colour keys of the dialog host (Modal) and of the dialog frame (Dialogs) onto the DarkUI palette tokens. Every brush reads a
+		The color keys of the dialog host (Modal) and of the dialog frame (Dialogs) onto the DarkUI palette tokens. Every brush reads a
 		DynamicResource token, so DialogsThemeBridge merges a fresh copy of this dictionary on each palette swap, as the bridge of the studio does.
 	-->
 	<SolidColorBrush x:Key="{x:Static modal:ModalResourceKeys.ModalOverlayFrameBackground}" Color="{DynamicResource Color_Surface}" />

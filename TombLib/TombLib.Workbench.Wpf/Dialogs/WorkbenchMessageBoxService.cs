@@ -22,11 +22,11 @@ namespace TombLib.Workbench.Wpf.Dialogs;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The look comes from the theme bridge (the colours of <c>MessageBoxContent</c>) and from the DarkUI window style that the box
+/// The look comes from the theme bridge (the colors of <c>MessageBoxContent</c>) and from the DarkUI window style that the box
 /// takes in place of the system frame (<see cref="WindowStyleResourceKey"/>), so a box follows Dark, Black, Light and Classic.
 /// </para>
 /// <para>
-/// A call from another thread is marshalled to the dispatcher of the application (or the one given in the options), and a call
+/// A call from another thread is marshaled to the dispatcher of the application (or the one given in the options), and a call
 /// with no dispatcher at all, from a thread that owns none, throws <see cref="InvalidOperationException"/> instead of showing a
 /// window on a thread that does not pump. A WPF box is a modal window, so the call returns when the user has answered, and the UI
 /// thread keeps pumping while it waits (this is not a block on a task). The service holds no state apart from

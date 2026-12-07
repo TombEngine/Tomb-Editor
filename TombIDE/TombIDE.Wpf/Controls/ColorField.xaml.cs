@@ -16,7 +16,7 @@ using System.Windows.Media;
 namespace TombIDE.Wpf.Controls;
 
 /// <summary>
-/// A colour of a setting, with a popup that is the colour picker of the Toolkit with the recent colours and the standard colours.
+/// A color of a setting, with a popup that is the color picker of the Toolkit with the recent colors and the standard colors.
 /// </summary>
 public partial class ColorField : UserControl
 {
@@ -38,7 +38,7 @@ public partial class ColorField : UserControl
 	{
 		InitializeComponent();
 
-		// The popup is outside the logical tree of the field, so a binding by the name of an element does not find it from inside the popup (the picker showed white, not the colour of the field):
+		// The popup is outside the logical tree of the field, so a binding by the name of an element does not find it from inside the popup (the picker showed white, not the color of the field):
 		// the content of the popup has the field as its data context.
 		Picker.DataContext = this;
 
@@ -48,7 +48,7 @@ public partial class ColorField : UserControl
 		DependencyPropertyDescriptor.FromProperty(DropDownButton.IsOpenProperty, typeof(DropDownButton)).AddValueChanged(DropButton, OnIsOpenChanged);
 	}
 
-	/// <summary>Gets the standard colours of the popup.</summary>
+	/// <summary>Gets the standard colors of the popup.</summary>
 	public static Color[] Standard { get; } =
 	[
 		Colors.White, Color.FromRgb(0xC0, 0xC0, 0xC0), Color.FromRgb(0x80, 0x80, 0x80), Colors.Black,
@@ -56,26 +56,26 @@ public partial class ColorField : UserControl
 		Color.FromRgb(0x00, 0xAC, 0xC1), Color.FromRgb(0x1E, 0x88, 0xE5), Color.FromRgb(0x8E, 0x24, 0xAA), Color.FromRgb(0xD8, 0x1B, 0x60)
 	];
 
-	/// <summary>Gets the converter that turns a colour into its hex text.</summary>
+	/// <summary>Gets the converter that turns a color into its hex text.</summary>
 	public static IValueConverter HexConverter { get; } = new HexTextConverter();
 
-	/// <summary>Gets the converter that turns a colour into a brush.</summary>
+	/// <summary>Gets the converter that turns a color into a brush.</summary>
 	public static IValueConverter BrushConverter { get; } = new ColorBrushConverter();
 
-	/// <summary>Gets the converter between a colour and the colour of the Toolkit picker, which the popup binds.</summary>
+	/// <summary>Gets the converter between a color and the color of the Toolkit picker, which the popup binds.</summary>
 	public static IValueConverter ArgbConverter { get; } = new ArgbColorConverter();
 
-	/// <summary>Gets the colours that the user chose lately, newest first. They are kept for as long as the application runs.</summary>
+	/// <summary>Gets the colors that the user chose lately, newest first. They are kept for as long as the application runs.</summary>
 	public ObservableCollection<Color> Recent => s_recent;
 
-	/// <summary>Gets or sets the colour.</summary>
+	/// <summary>Gets or sets the color.</summary>
 	public Color SelectedColor
 	{
 		get => (Color)GetValue(SelectedColorProperty);
 		set => SetValue(SelectedColorProperty, value);
 	}
 
-	/// <summary>Gets or sets the name that a screen reader gives the field ("Start colour of the top bar").</summary>
+	/// <summary>Gets or sets the name that a screen reader gives the field ("Start color of the top bar").</summary>
 	public string AutomationName
 	{
 		get => (string)GetValue(AutomationNameProperty);
@@ -88,7 +88,7 @@ public partial class ColorField : UserControl
 	private static string Localize(Localizer? localizer, string key, string fallback)
 		=> localizer is not null && localizer.TryGetValue(KeyPrefix + key, out string? text) ? text : fallback;
 
-	// The texts of the picker are the keys of the colour section of the file, and the English ones of the package where there is no localizer (a test host) or no key.
+	// The texts of the picker are the keys of the color section of the file, and the English ones of the package where there is no localizer (a test host) or no key.
 	private static ColorPickerLabels CreateLabels(Localizer? localizer)
 	{
 		ColorPickerLabels labels = ColorPickerLabels.Default;
@@ -122,7 +122,7 @@ public partial class ColorField : UserControl
 		{
 			_openedWith = SelectedColor;
 
-			// The picker shows the colours that the fields chose lately, which are kept for as long as the application runs.
+			// The picker shows the colors that the fields chose lately, which are kept for as long as the application runs.
 			Picker.RecentColors.Replace(s_recent.Select(ToArgb).Cast<ArgbColor?>());
 
 			return;
@@ -141,18 +141,18 @@ public partial class ColorField : UserControl
 			s_recent.RemoveAt(s_recent.Count - 1);
 	}
 
-	// Enter in a part of the picker that holds an edit, and the OK button, commit: the colour stays and the popup closes.
+	// Enter in a part of the picker that holds an edit, and the OK button, commit: the color stays and the popup closes.
 	private void OnPickerCommitted(object? sender, EventArgs e)
 		=> DropButton.IsOpen = false;
 
-	// Escape in a part of the picker that holds an edit, and the Cancel button, put the colour back to what it was when the popup opened.
+	// Escape in a part of the picker that holds an edit, and the Cancel button, put the color back to what it was when the popup opened.
 	private void OnPickerCanceled(object? sender, EventArgs e)
 	{
 		SelectedColor = _openedWith;
 		DropButton.IsOpen = false;
 	}
 
-	// Esc puts back the colour that the field had when the popup opened; Enter keeps the colour and closes the popup. A key in the picker is its own first: it applies a typed value and
+	// Esc puts back the color that the field had when the popup opened; Enter keeps the color and closes the popup. A key in the picker is its own first: it applies a typed value and
 	// ends its edit (OnPickerCommitted, OnPickerCanceled), and only a key that it leaves, because no edit is pending, ends the popup here.
 	private void OnPreviewKeyDown(object sender, KeyEventArgs e)
 	{

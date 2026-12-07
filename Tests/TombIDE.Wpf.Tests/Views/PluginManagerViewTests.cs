@@ -295,7 +295,7 @@ public class PluginManagerViewTests
 				Assert.AreEqual(Visibility.Visible, splitter.Visibility);
 				Assert.IsTrue(splitter.TranslatePoint(new Point(0, 0), view).Y > image.TranslatePoint(new Point(0, 0), view).Y, "The splitter is under the banner.");
 
-				// A banner that is smaller than the pane (64 by 24 here) is never scaled up, and it is centred horizontally; it has no padding of its own above it.
+				// A banner that is smaller than the pane (64 by 24 here) is never scaled up, and it is centered horizontally; it has no padding of its own above it.
 				var details = FindAll<PluginDetailsView>(view).Single();
 				Point origin = image.TranslatePoint(new Point(0, 0), details);
 
@@ -314,7 +314,7 @@ public class PluginManagerViewTests
 	}
 
 	[TestMethod]
-	public void ABannerWiderThanThePaneIsScaledDownToItInItsAspectRatioAndCentred()
+	public void ABannerWiderThanThePaneIsScaledDownToItInItsAspectRatioAndCentered()
 	{
 		using var parts = new ShellParts(static self => self.StandardPages());
 
@@ -592,7 +592,7 @@ public class PluginManagerViewTests
 		return folder;
 	}
 
-	// A real image, so that the banner has something to show: a 64 by 24 bitmap of one colour.
+	// A real image, so that the banner has something to show: a 64 by 24 bitmap of one color.
 	// The description sits on the surface of the pane: nothing between it and the pane draws a box (a Border with an edge or a fill of its own), and there is no label above it.
 	private static void AssertNoBoxAroundTheDescription(DependencyObject view, MarkdownView description)
 	{

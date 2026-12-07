@@ -40,7 +40,7 @@ public class StudioArchitectureTests
 		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
 		string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(static library => library.Name[..library.Name.IndexOf('/')])];
 
-		// The dialog host of TombLib.WPF (Dialogs, Modal, the colour picker that its colour dialog hosts, and the packages they draw on) is no scripting assembly, and every
+		// The dialog host of TombLib.WPF (Dialogs, Modal, the color picker that its color dialog hosts, and the packages they draw on) is no scripting assembly, and every
 		// application that shows an editor dialog resolves it.
 		string[] dialogHost = ["Nickelony.Toolkit.ColorPicker.Wpf", "Nickelony.Toolkit.Dialogs.Wpf", "Nickelony.Toolkit.Modal.Wpf", "Nickelony.Toolkit.Theming.Wpf", "Nickelony.Toolkit.Windowing.Wpf"];
 

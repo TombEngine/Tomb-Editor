@@ -10,7 +10,7 @@ namespace TombEditor.Features.StatusBar;
 /// WPF port of the previous <c>FormMain</c> <c>DarkStatusStrip</c> (the status bar shown at the very
 /// bottom of the window). Mirrors its four fields: the selected room summary, the world-space
 /// selection area, the local selection size and the autosave status. Texts and formatting are kept
-/// identical to <c>FormMain.EditorEventRaised</c> so behaviour matches the legacy editor.
+/// identical to <c>FormMain.EditorEventRaised</c> so behavior matches the legacy editor.
 /// </summary>
 public partial class StatusBarViewModel : ObservableObject
 {

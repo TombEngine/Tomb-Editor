@@ -8,10 +8,10 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Theming;
 
 /// <summary>
-/// Reads the DarkUI part of a VS Code colour theme file. VS Code ignores a top-level <c>darkui</c> object, so a theme file stays a valid VS Code
-/// theme. Colours are written as in the rest of the file, <c>#RRGGBB</c> or <c>#RRGGBBAA</c> (also the short forms). The members <c>textRendering</c>
+/// Reads the DarkUI part of a VS Code color theme file. VS Code ignores a top-level <c>darkui</c> object, so a theme file stays a valid VS Code
+/// theme. Colors are written as in the rest of the file, <c>#RRGGBB</c> or <c>#RRGGBBAA</c> (also the short forms). The members <c>textRendering</c>
 /// (<c>auto</c>, <c>grayscale</c>, <c>cleartype</c> or <c>aliased</c>; <c>auto</c> when absent) and <c>base</c> (the id of a built-in theme, such as
-/// <c>darkui.dark</c>, whose colours fill what the file leaves out) are not tokens and are read beside them. Problems are reported as issues, never thrown.
+/// <c>darkui.dark</c>, whose colors fill what the file leaves out) are not tokens and are read beside them. Problems are reported as issues, never thrown.
 /// </summary>
 public static class DarkUiSectionReader
 {
@@ -75,12 +75,12 @@ public static class DarkUiSectionReader
     }
 
     /// <summary>
-    /// Reads the plain colours of the top-level <c>colors</c> object of a theme file: the literal <c>#RGB</c>, <c>#RGBA</c>, <c>#RRGGBB</c> and <c>#RRGGBBAA</c> values, with their alpha.
+    /// Reads the plain colors of the top-level <c>colors</c> object of a theme file: the literal <c>#RGB</c>, <c>#RGBA</c>, <c>#RRGGBB</c> and <c>#RRGGBBAA</c> values, with their alpha.
     /// The expressions that VS Code allows (<c>darken</c>, <c>transparent</c> and the like), a key that is not a string and a file without a <c>colors</c> object are skipped, and
     /// nothing is read from an included file. Problems are not reported here: the reader that parses the whole file lists them.
     /// </summary>
     /// <param name="themeText">The text of the theme file. JSON comments and trailing commas are allowed.</param>
-    /// <returns>The colours by VS Code key. It is empty when the text is not a JSON object.</returns>
+    /// <returns>The colors by VS Code key. It is empty when the text is not a JSON object.</returns>
     public static IReadOnlyDictionary<string, Color> ReadWorkbenchColors(string themeText)
     {
         ArgumentNullException.ThrowIfNull(themeText);
@@ -119,7 +119,7 @@ public static class DarkUiSectionReader
                 }
                 catch (VsCodeColorParseException)
                 {
-                    // An expression that is not a colour is skipped, as the resolver treats a key that the file does not define.
+                    // An expression that is not a color is skipped, as the resolver treats a key that the file does not define.
                 }
             }
         }
@@ -153,7 +153,7 @@ public static class DarkUiSectionReader
         return kind;
     }
 
-    // Reads the colour overrides and the textRendering and base members; returns the text rendering (Auto when it is absent or invalid) and the base
+    // Reads the color overrides and the textRendering and base members; returns the text rendering (Auto when it is absent or invalid) and the base
     // (null when it is absent or unknown).
     private static (ThemeTextRendering TextRendering, BuiltInTheme? Base) ReadOverrides(
         JsonElement section, TokenTable table, Dictionary<string, Color> overrides, List<ThemeIssue> issues)
@@ -199,7 +199,7 @@ public static class DarkUiSectionReader
             if (text is not null && TryParseColor(text, out var color))
                 overrides[member.Name] = color;
             else
-                issues.Add(new ThemeIssue(ThemeIssueKind.InvalidColor, member.Name, $"'{text ?? member.Value.ToString()}' is not a colour of the form #RRGGBB or #RRGGBBAA."));
+                issues.Add(new ThemeIssue(ThemeIssueKind.InvalidColor, member.Name, $"'{text ?? member.Value.ToString()}' is not a color of the form #RRGGBB or #RRGGBBAA."));
         }
 
         return (textRendering, baseTheme);
@@ -217,7 +217,7 @@ public static class DarkUiSectionReader
         issues.Add(new ThemeIssue(
             ThemeIssueKind.UnknownBase,
             BaseName,
-            $"'{text ?? value.ToString()}' is not a built-in theme ({ids}); the colours that the file leaves out take VS Code's defaults."));
+            $"'{text ?? value.ToString()}' is not a built-in theme ({ids}); the colors that the file leaves out take VS Code's defaults."));
 
         return null;
     }

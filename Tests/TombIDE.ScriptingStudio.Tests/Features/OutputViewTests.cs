@@ -14,7 +14,7 @@ using TombLib.Scripting.Building;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The Compiler Output pane (phase 7, owner feedback 18): a read-only editor that follows the lines of the output, whose error and warning colours are the ones of the editor
+/// The Compiler Output pane (phase 7, owner feedback 18): a read-only editor that follows the lines of the output, whose error and warning colors are the ones of the editor
 /// theme and follow it when the theme changes, with file links, a separator for every build and a toolbar.
 /// </summary>
 [TestClass]
@@ -48,7 +48,7 @@ public class OutputViewTests
 	}
 
 	[TestMethod]
-	public void TheErrorAndWarningColours_AreTheEditorThemeBrushes_AndFollowAChangeOfTheTheme() => WpfTestHost.RunAsync(async () =>
+	public void TheErrorAndWarningColors_AreTheEditorThemeBrushes_AndFollowAChangeOfTheTheme() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 

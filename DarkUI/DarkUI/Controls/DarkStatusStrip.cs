@@ -14,7 +14,7 @@ namespace DarkUI.Controls
         public DarkStatusStrip()
         {
             AutoSize = false;
-            BackColor = Colors.GreyBackground;
+            BackColor = Colors.GrayBackground;
             ForeColor = Colors.LightText;
             Padding = new Padding(2, 5, 0, 3);
             Renderer = new DarkStatusStripRenderer();
@@ -30,7 +30,7 @@ namespace DarkUI.Controls
         {
             var g = e.Graphics;
 
-            using (var b = new SolidBrush(Colors.GreyBackground))
+            using (var b = new SolidBrush(Colors.GrayBackground))
             {
                 g.FillRectangle(b, ClientRectangle);
             }

@@ -7,7 +7,7 @@ namespace DarkUI.WPF;
 /// </summary>
 /// <remarks>
 /// The implicit style sets <c>Foreground</c>, and a style value beats an inherited value, so text inside a row that changes its
-/// foreground (a selected row on a light-on-dark selection) would keep the default text colour. Setting
+/// foreground (a selected row on a light-on-dark selection) would keep the default text color. Setting
 /// <see cref="InheritProperty"/> to <see langword="true"/> on the root of the template, or on the row itself, makes every
 /// <c>TextBlock</c> below take the foreground of its nearest <c>Control</c> ancestor. The property is inherited, so it is set once.
 /// Nothing changes for a template that does not set it.

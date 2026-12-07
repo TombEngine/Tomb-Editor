@@ -6,7 +6,7 @@
 	mc:Ignorable="po">
 
 	<!--
-		The alpha checkerboard behind a picture that has transparency: cells of 8 px in two greys. It is a domain pattern, not a theme colour, so it is the same on every theme (the picture
+		The alpha checkerboard behind a picture that has transparency: cells of 8 px in two grays. It is a domain pattern, not a theme color, so it is the same on every theme (the picture
 		decides how it reads, as the surface of an icon preview does). From C# the same brush is Patterns.CreateCheckerboard(8).
 	-->
 	<DrawingBrush

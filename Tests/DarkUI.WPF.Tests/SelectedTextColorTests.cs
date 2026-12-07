@@ -11,10 +11,10 @@ namespace DarkUI.WPF.Tests;
 /// <summary>
 /// The text of a selected row of the list families (review 3, S3, second half): <c>ListBoxItem</c>, <c>TreeViewItem</c> and <c>DataGridRow</c> draw it
 /// with <c>Brush_Selection_Text</c> while the selection is active and with <c>Brush_Text</c> while it is not, on every built-in theme. Classic has a
-/// black selection and a black text colour, so the row used to show black on black.
+/// black selection and a black text color, so the row used to show black on black.
 /// </summary>
 [TestClass]
-public class SelectedTextColourTests
+public class SelectedTextColorTests
 {
     private const string Sample = "Ag";
 
@@ -31,7 +31,7 @@ public class SelectedTextColourTests
     [DataRow(ListFamily.ListBox)]
     [DataRow(ListFamily.TreeView)]
     [DataRow(ListFamily.DataGrid)]
-    public void ASelectedRow_DrawsItsTextWithTheSelectionTextWhileActive_AndWithTheTextColourWhileInactive(ListFamily family)
+    public void ASelectedRow_DrawsItsTextWithTheSelectionTextWhileActive_AndWithTheTextColorWhileInactive(ListFamily family)
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {
@@ -83,7 +83,7 @@ public class SelectedTextColourTests
     [TestMethod]
     public void TheSelectionText_IsReadableOnTheSelection_OnEveryBuiltInTheme()
     {
-        // The pairs that a selected row draws: the selection text on the selection while active, the text colour on the inactive selection.
+        // The pairs that a selected row draws: the selection text on the selection while active, the text color on the inactive selection.
         foreach (Theme theme in DarkUiTestHost.Themes)
         {
             DarkUiTestHost.WithTheme(theme, () =>
@@ -96,8 +96,8 @@ public class SelectedTextColourTests
                 double active = WcagContrast.Ratio(selectionText, selection);
                 double lostFocus = WcagContrast.Ratio(text, inactive);
 
-                ContrastReport.Record(nameof(SelectedTextColourTests), "Selection text on selection", theme.ToString(), $"{selectionText} on {selection}", active, ContrastReport.BodyText);
-                ContrastReport.Record(nameof(SelectedTextColourTests), "Text on inactive selection", theme.ToString(), $"{text} on {inactive}", lostFocus, ContrastReport.BodyText);
+                ContrastReport.Record(nameof(SelectedTextColorTests), "Selection text on selection", theme.ToString(), $"{selectionText} on {selection}", active, ContrastReport.BodyText);
+                ContrastReport.Record(nameof(SelectedTextColorTests), "Text on inactive selection", theme.ToString(), $"{text} on {inactive}", lostFocus, ContrastReport.BodyText);
 
                 Assert.IsTrue(active >= ContrastReport.BodyText, $"{theme}: {selectionText} on the selection {selection} is {active:0.00}:1.");
                 Assert.IsTrue(lostFocus >= ContrastReport.BodyText, $"{theme}: {text} on the inactive selection {inactive} is {lostFocus:0.00}:1.");

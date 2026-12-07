@@ -4,7 +4,7 @@ namespace TombLib.Scripting.Languages;
 
 /// <summary>
 /// Maps the semantic token types of a language to the TextMate scopes of the editor themes, so a theme that has no semantic token
-/// rule for the language still colours its tokens.
+/// rule for the language still colors its tokens.
 /// </summary>
 /// <remarks>
 /// A language whose semantic tokens are the standard types of the language server protocol (Lua) needs no map: the
@@ -18,6 +18,6 @@ public interface ISemanticTokenScopeMap
 	/// </summary>
 	/// <param name="tokenType">The type of the token, as the legend of the language names it.</param>
 	/// <param name="modifiers">The modifiers of the token.</param>
-	/// <returns>The scope, or <see langword="null"/> for a token that the grammar colours already.</returns>
+	/// <returns>The scope, or <see langword="null"/> for a token that the grammar colors already.</returns>
 	string? GetScope(string tokenType, IReadOnlyList<string> modifiers);
 }

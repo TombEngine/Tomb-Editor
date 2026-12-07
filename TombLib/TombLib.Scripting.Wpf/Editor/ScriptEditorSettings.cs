@@ -17,9 +17,9 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// completions, linked editing, inline values).
 /// </para>
 /// <para>
-/// The defaults are those of the editors of the old studio. Not in this record, because the studio owns them (phase 8): the colour
+/// The defaults are those of the editors of the old studio. Not in this record, because the studio owns them (phase 8): the color
 /// theme (a <see cref="ScriptEditorView.Theme"/> assignment) and the IrisScript formatting options of the old <c>Tidy_*</c>
-/// settings (options of the language). The IrisScript section separators and the Tomb1Main <c>AutoAddCommas</c> are behaviours of
+/// settings (options of the language). The IrisScript section separators and the Tomb1Main <c>AutoAddCommas</c> are behaviors of
 /// one language and belong to its module (phase 6).
 /// </para>
 /// </remarks>
@@ -184,7 +184,7 @@ public sealed record ScriptEditorSettings
 	public bool IndentationGuides { get; init; } = true;
 
 	/// <summary>
-	/// Gets a value indicating whether the brackets are coloured by nesting depth and an unmatched one in the error colour.
+	/// Gets a value indicating whether the brackets are colored by nesting depth and an unmatched one in the error color.
 	/// </summary>
 	public bool BracketPairColorization { get; init; } = true;
 

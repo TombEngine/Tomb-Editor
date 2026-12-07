@@ -123,7 +123,7 @@ public class ScriptEditorViewTests
 	});
 
 	[TestMethod]
-	public void StartSettings_ReachTheEditingBehavioursAndTheSession() => WpfTest.Run(() =>
+	public void StartSettings_ReachTheEditingBehaviorsAndTheSession() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		ScriptEditorSettings settings = new() { PasteReindent = false, InlayHints = true };

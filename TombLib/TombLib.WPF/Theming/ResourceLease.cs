@@ -48,7 +48,7 @@ public sealed class ResourceLease(ResourceDictionary resources) : IDisposable
 }
 
 /// <summary>
-/// Disposes its leases in the order given, so a lease whose colours depend on others goes first.
+/// Disposes its leases in the order given, so a lease whose colors depend on others goes first.
 /// </summary>
 /// <param name="leases">The leases.</param>
 public sealed class CompositeLease(params IDisposable[] leases) : IDisposable

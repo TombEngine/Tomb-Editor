@@ -21,7 +21,7 @@ namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 /// <para>
 /// The module builds the language with the hosts that only the application has (the dispatcher and the open buffers of the project-wide analysis, the
 /// translated labels), registers the commands, the settings page and the section separators once, and for each binding wires the project diagnostics:
-/// the IrisScript source analyses the whole project after each change settles (a change of an editor, a save, a file changed on disk), whichever
+/// the IrisScript source analyzes the whole project after each change settles (a change of an editor, a save, a file changed on disk), whichever
 /// compiler builds, and so the squiggles and the Problems list follow what is typed.
 /// </para>
 /// <para>

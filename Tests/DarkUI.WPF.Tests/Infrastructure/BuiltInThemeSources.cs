@@ -8,8 +8,8 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The built-in themes whose values come from a VS Code colour theme file (rework step R7): Light and Black. Their values in
-/// <c>darkui-tokens.json</c> are the resolved colours of the files in <c>Themes</c>, and this class resolves them and rewrites those values.
+/// The built-in themes whose values come from a VS Code color theme file (rework step R7): Light and Black. Their values in
+/// <c>darkui-tokens.json</c> are the resolved colors of the files in <c>Themes</c>, and this class resolves them and rewrites those values.
 /// Dark and Classic are not sourced from a file; their values are edited in the token table itself.
 /// </summary>
 internal static partial class BuiltInThemeSources
@@ -43,7 +43,7 @@ internal static partial class BuiltInThemeSources
     public static string ReadText(string fileName)
         => File.ReadAllText(Path.Combine(ThemesFolder, fileName));
 
-    /// <summary>Reads the <c>colors</c> of a theme file that are plain colours.</summary>
+    /// <summary>Reads the <c>colors</c> of a theme file that are plain colors.</summary>
     public static Dictionary<string, Color> ReadColors(string text)
     {
         using var document = JsonDocument.Parse(text, s_options);
@@ -75,7 +75,7 @@ internal static partial class BuiltInThemeSources
     }
 
     /// <summary>
-    /// Writes the colours of resolved definitions into the <c>values</c> of the tokens and legacy tokens of the token table text. Only the
+    /// Writes the colors of resolved definitions into the <c>values</c> of the tokens and legacy tokens of the token table text. Only the
     /// lines of the definitions' themes change; the rest of the text, and its line endings, stay as they are.
     /// </summary>
     public static string Rewrite(string tokensText, IReadOnlyDictionary<Theme, ThemeDefinition> definitions)
@@ -131,7 +131,7 @@ internal static partial class BuiltInThemeSources
         return string.Join(newline, lines);
     }
 
-    /// <summary>Formats a colour as the token table does: <c>#RRGGBB</c>, or <c>#AARRGGBB</c> when it is not opaque.</summary>
+    /// <summary>Formats a color as the token table does: <c>#RRGGBB</c>, or <c>#AARRGGBB</c> when it is not opaque.</summary>
     public static string Format(Color color)
         => color.A == 255
             ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"

@@ -5,13 +5,13 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="ColorPickerButton"/> paints its swatch from <see cref="ColorPickerButton.SelectedColor"/>, also before the colour first changes.
+/// <see cref="ColorPickerButton"/> paints its swatch from <see cref="ColorPickerButton.SelectedColor"/>, also before the color first changes.
 /// </summary>
 [TestClass]
 public class ColorPickerButtonTests
 {
     [TestMethod]
-    public void ANewButton_PaintsTheDefaultColour()
+    public void ANewButton_PaintsTheDefaultColor()
     {
         DarkUiTestHost.Run(() =>
         {
@@ -22,7 +22,7 @@ public class ColorPickerButtonTests
     }
 
     [TestMethod]
-    public void ChangingTheColour_RepaintsTheSwatch()
+    public void ChangingTheColor_RepaintsTheSwatch()
     {
         DarkUiTestHost.Run(() =>
         {

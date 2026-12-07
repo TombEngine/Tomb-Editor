@@ -235,7 +235,7 @@ public class AppThemeRuntimeSwitchTests
         return null;
     }
 
-    // A contributor of an application: one key that holds a brush of the surface colour of the theme that is about to be applied.
+    // A contributor of an application: one key that holds a brush of the surface color of the theme that is about to be applied.
     private sealed class ProbeContributor : IThemeContributor
     {
         public int Order

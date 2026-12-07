@@ -32,7 +32,7 @@ public class EditorThemeServiceTests
 		=> ((SolidColorBrush)Application.Current.Resources[EditorResourceKeys.EditorSurfaceBackground]).Color;
 
 	[TestMethod]
-	public void TheEditorColours_FollowTheWindowTheme_InTheOneSwapOfTheTheme_AndNothingIsWrittenToTheApplicationResources() => WpfTestHost.RunAsync(async () =>
+	public void TheEditorColors_FollowTheWindowTheme_InTheOneSwapOfTheTheme_AndNothingIsWrittenToTheApplicationResources() => WpfTestHost.RunAsync(async () =>
 	{
 		AppThemeService themes = WpfTestHost.Themes;
 
@@ -103,7 +103,7 @@ public class EditorThemeServiceTests
 	});
 
 	[TestMethod]
-	public void WhenTheStudioStops_TheEditorColoursLeaveTheTheme_WithOneSwapOfTheTheme() => WpfTestHost.RunAsync(async () =>
+	public void WhenTheStudioStops_TheEditorColorsLeaveTheTheme_WithOneSwapOfTheTheme() => WpfTestHost.RunAsync(async () =>
 	{
 		AppThemeService themes = WpfTestHost.Themes;
 		var changes = new List<NotifyCollectionChangedAction>();

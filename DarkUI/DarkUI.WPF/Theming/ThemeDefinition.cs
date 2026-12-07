@@ -7,7 +7,7 @@ using DarkUI.WPF.Theming.VsCode;
 
 namespace DarkUI.WPF.Theming;
 
-/// <summary>Where the colour of a token in a <see cref="ThemeDefinition"/> came from.</summary>
+/// <summary>Where the color of a token in a <see cref="ThemeDefinition"/> came from.</summary>
 public enum TokenSource
 {
     /// <summary>The value of the built-in token table.</summary>
@@ -25,16 +25,16 @@ public enum TokenSource
     /// <summary>The derivation rule of the token.</summary>
     Rule,
 
-    /// <summary>The value of the base built-in theme: nothing else gave the token a colour.</summary>
+    /// <summary>The value of the base built-in theme: nothing else gave the token a color.</summary>
     BaseTheme
 }
 
-/// <summary>A complete theme: a colour for every token and legacy token of the table, ready for <see cref="ThemeManager.Apply(ThemeDefinition)"/>.</summary>
+/// <summary>A complete theme: a color for every token and legacy token of the table, ready for <see cref="ThemeManager.Apply(ThemeDefinition)"/>.</summary>
 /// <param name="Name">The name of the theme.</param>
 /// <param name="Kind">The VS Code theme type.</param>
 /// <param name="BaseTheme">The built-in theme that supplies the resources no token reproduces (numbers, flags, old dock keys) and, for Classic, its templates.</param>
-/// <param name="Colors">The colour of every token and legacy token by name.</param>
-/// <param name="Sources">Where each colour came from, by token name.</param>
+/// <param name="Colors">The color of every token and legacy token by name.</param>
+/// <param name="Sources">Where each color came from, by token name.</param>
 /// <param name="Issues">The problems that were found while reading and resolving the theme.</param>
 /// <param name="TextRendering">How the theme asks WPF to render text. Classic is <see cref="ThemeTextRendering.Aliased"/>, every other built-in theme is <see cref="ThemeTextRendering.Auto"/>.</param>
 public sealed record ThemeDefinition(
@@ -51,14 +51,14 @@ public sealed record ThemeDefinition(
         => Kind is VsCodeThemeKind.Dark or VsCodeThemeKind.HighContrastDark;
 
     /// <summary>
-    /// <see langword="true"/> when every colour of the theme is a value of the built-in token table (the definition came from <see cref="FromBuiltIn(Theme)"/>), so
+    /// <see langword="true"/> when every color of the theme is a value of the built-in token table (the definition came from <see cref="FromBuiltIn(Theme)"/>), so
     /// <see cref="BaseTheme"/> applied from the table gives the same theme. A resolved theme file is not built in, even
-    /// when it resolves to the same colours.
+    /// when it resolves to the same colors.
     /// </summary>
     public bool IsBuiltIn
         => Sources.Count > 0 && Sources.Values.All(static source => source == TokenSource.BuiltIn);
 
-    /// <summary>The names of the tokens that took their colour from the base built-in theme. A resolved sparse theme should have none.</summary>
+    /// <summary>The names of the tokens that took their color from the base built-in theme. A resolved sparse theme should have none.</summary>
     public IReadOnlyList<string> BaseThemeTokens
         => [.. Sources.Where(static pair => pair.Value == TokenSource.BaseTheme).Select(static pair => pair.Key)];
 

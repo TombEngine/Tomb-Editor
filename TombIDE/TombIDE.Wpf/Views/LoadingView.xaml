@@ -59,7 +59,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The loading surface (design V08, R3): centred in the content area, 480 px wide. The game executable and the engine are back on it because it is a focal moment, not a page header. The sidebar and
+		The loading surface (design V08, R3): centered in the content area, 480 px wide. The game executable and the engine are back on it because it is a focal moment, not a page header. The sidebar and
 		the project buttons of the title bar are disabled by the shell while this is shown.
 	-->
 	<Grid HorizontalAlignment="Center" VerticalAlignment="Center">

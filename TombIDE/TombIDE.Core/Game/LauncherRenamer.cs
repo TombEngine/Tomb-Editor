@@ -79,7 +79,7 @@ public sealed class LauncherRenameException : Exception
 }
 
 /// <summary>
-/// Renames the launcher of a project (plan step 8.2c, ported from the old Special Functions). The launcher stays recognisable under any name, because its original file name, which is
+/// Renames the launcher of a project (plan step 8.2c, ported from the old Special Functions). The launcher stays recognizable under any name, because its original file name, which is
 /// <c>launch.exe</c>, is in its version resource: Launch Game, the launcher update, the splash preview and Publish keep finding it.
 /// </summary>
 public interface ILauncherRenamer

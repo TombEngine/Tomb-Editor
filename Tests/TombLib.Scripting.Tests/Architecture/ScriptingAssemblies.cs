@@ -17,7 +17,7 @@ internal static class ScriptingAssemblies
 	public const string EditorHost = "TombLib.Scripting.Wpf";
 
 	/// <summary>
-	/// The application theme project (<c>TombLib/TombLib.Theming.Wpf</c>): the one project beside the core that the editor host may reference, because the editor colours
+	/// The application theme project (<c>TombLib/TombLib.Theming.Wpf</c>): the one project beside the core that the editor host may reference, because the editor colors
 	/// contributor of the host (<c>EditorColorsContributor</c>) is a part of the window theme and Tomb Editor will host the editor without the studio (R9 decision D22).
 	/// It knows no editor and no studio.
 	/// </summary>

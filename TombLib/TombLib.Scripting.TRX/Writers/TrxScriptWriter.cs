@@ -130,7 +130,7 @@ public sealed class TrxScriptWriter
 	}
 
 	// The entry goes after the last level object: after its comma and the rest of its line when it has a comma (the new entry then ends with a comma, the style of the
-	// file), else right after the object with the comma that the previous entry needs in the same insert. The neighbour teaches the form only: the indentation, the
+	// file), else right after the object with the comma that the previous entry needs in the same insert. The neighbor teaches the form only: the indentation, the
 	// spelling of the path key, the folder and the extension of the path, and the outfit. What the entry holds is the entry of the engine template for a regular level.
 	private static (int Offset, string Insert)? PlanNext(string text, TrxLevelsInfo info, LevelRegistration level, string newLine, out string? failure)
 	{
@@ -143,7 +143,7 @@ public sealed class TrxScriptWriter
 		string keyIndent = LeadingWhitespace(text, LineStart(text, info.ArrayStart));
 		string unit = indent.Length > keyIndent.Length && indent.StartsWith(keyIndent, StringComparison.Ordinal) ? indent[keyIndent.Length..] : DefaultUnit(keyIndent);
 
-		if (!TryReadNeighbour(text[last.Start..last.End], out Neighbour neighbour))
+		if (!TryReadNeighbor(text[last.Start..last.End], out Neighbor neighbor))
 		{
 			failure = "The last level of the game flow has no \"path\" to learn the form of a level from, so the new level was not added.";
 
@@ -151,9 +151,9 @@ public sealed class TrxScriptWriter
 		}
 
 		string comment = NextLevelComment(text, lineStart, info.Elements.Count, level);
-		string? outfit = neighbour.Outfit ?? (info.Engine is { } engine ? OutfitOf(engine) : null);
-		string path = neighbour.PathFolder + level.DataFileName + (neighbour.PathExtension.Length > 0 ? neighbour.PathExtension : ExtensionOf(info.Engine));
-		string entry = (comment.Length > 0 ? comment + newLine : string.Empty) + BuildEntry(indent, unit, neighbour.PathKey, path, level.AmbientSoundId, outfit, newLine);
+		string? outfit = neighbor.Outfit ?? (info.Engine is { } engine ? OutfitOf(engine) : null);
+		string path = neighbor.PathFolder + level.DataFileName + (neighbor.PathExtension.Length > 0 ? neighbor.PathExtension : ExtensionOf(info.Engine));
+		string entry = (comment.Length > 0 ? comment + newLine : string.Empty) + BuildEntry(indent, unit, neighbor.PathKey, path, level.AmbientSoundId, outfit, newLine);
 
 		return PlaceAfter(text, info, last, entry, keyIndent, newLine);
 	}
@@ -247,7 +247,7 @@ public sealed class TrxScriptWriter
 
 	// What the last level object tells about the form of the file: the key that holds its path ("path", or the old "file"), the folder and the extension of the path, and
 	// its outfit. A level without such a key (a computed or missing path) is not a form to learn from.
-	private static bool TryReadNeighbour(string objectText, out Neighbour neighbour)
+	private static bool TryReadNeighbor(string objectText, out Neighbor neighbor)
 	{
 		List<TrxToken> tokens = TrxTokenizer.Tokenize(objectText);
 		string? key = null;
@@ -290,14 +290,14 @@ public sealed class TrxScriptWriter
 
 		if (key is null || path is null)
 		{
-			neighbour = default;
+			neighbor = default;
 
 			return false;
 		}
 
 		int slash = path.LastIndexOfAny(['/', '\\']);
 
-		neighbour = new Neighbour(key, slash < 0 ? string.Empty : path[..(slash + 1)], Path.GetExtension(path), outfit);
+		neighbor = new Neighbor(key, slash < 0 ? string.Empty : path[..(slash + 1)], Path.GetExtension(path), outfit);
 
 		return true;
 	}
@@ -342,7 +342,7 @@ public sealed class TrxScriptWriter
 		return text[lineStart..i];
 	}
 
-	private readonly record struct Neighbour(string PathKey, string PathFolder, string PathExtension, string? Outfit);
+	private readonly record struct Neighbor(string PathKey, string PathFolder, string PathExtension, string? Outfit);
 }
 
 /// <summary>

@@ -34,7 +34,7 @@ internal static class TestImages
 		return new RasterImage(width, height, pixels);
 	}
 
-	/// <summary>A picture of one colour.</summary>
+	/// <summary>A picture of one color.</summary>
 	public static RasterImage Solid(int width, int height, byte red, byte green, byte blue, byte alpha = 255)
 	{
 		byte[] pixels = new byte[width * height * 4];
@@ -249,7 +249,7 @@ internal static class TestImages
 		return [.. file];
 	}
 
-	/// <summary>An 8-bit TGA file with a colour map of 24-bit entries (image type 1): every pixel is an index into the map.</summary>
+	/// <summary>An 8-bit TGA file with a color map of 24-bit entries (image type 1): every pixel is an index into the map.</summary>
 	public static byte[] TgaColorMapped(int width, int height, byte[] indices, (byte R, byte G, byte B)[] map)
 	{
 		var file = new List<byte>();
@@ -279,7 +279,7 @@ internal static class TestImages
 		return [.. file];
 	}
 
-	/// <summary>An 8-bit PCX file with a palette of 256 colours at its end, run-length coded.</summary>
+	/// <summary>An 8-bit PCX file with a palette of 256 colors at its end, run-length coded.</summary>
 	public static byte[] Pcx8(int width, int height, byte[] indices, (byte R, byte G, byte B)[] palette)
 	{
 		int bytesPerLine = width + (width % 2);

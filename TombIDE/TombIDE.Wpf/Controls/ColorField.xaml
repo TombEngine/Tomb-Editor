@@ -10,9 +10,9 @@
 	Focusable="False">
 
 	<!--
-		A colour of a setting (design U04, Q9): a button that shows the colour and its hex text and opens a popup under it. The popup is the colour picker of the Toolkit (the square, the hue, red, green and
-		blue, the hex box, the recent colours and the standard ones), so that the Windows colour dialog is not needed. A change shows at once (UpdateColorLive); Esc or Cancel puts back the colour that the
-		field had when it opened, and Enter or OK keeps the colour and closes the popup. It is made of the DropDownButton of DarkUI and the ColorPicker of the Toolkit, which DialogsThemeBridge themes.
+		A color of a setting (design U04, Q9): a button that shows the color and its hex text and opens a popup under it. The popup is the color picker of the Toolkit (the square, the hue, red, green and
+		blue, the hex box, the recent colors and the standard ones), so that the Windows color dialog is not needed. A change shows at once (UpdateColorLive); Esc or Cancel puts back the color that the
+		field had when it opened, and Enter or OK keeps the color and closes the popup. It is made of the DropDownButton of DarkUI and the ColorPicker of the Toolkit, which DialogsThemeBridge themes.
 	-->
 	<darkUI:DropDownButton
 		x:Name="DropButton"

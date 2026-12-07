@@ -30,7 +30,7 @@ public sealed class BlendCurvePreview : FrameworkElement
         set => SetValue(CurveProperty, value);
     }
 
-    /// <summary>Gets or sets the brush of the curve; when it is not set, the text colour of the theme.</summary>
+    /// <summary>Gets or sets the brush of the curve; when it is not set, the text color of the theme.</summary>
     public Brush? Stroke
     {
         get => (Brush?)GetValue(StrokeProperty);

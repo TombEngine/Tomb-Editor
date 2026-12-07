@@ -313,10 +313,10 @@ public sealed class AppThemeService : IDisposable
     }
 
     /// <summary>
-    /// Gets the editor colours of an entry by CodeKit key, as CodeKit completes them for the kind of the theme.
+    /// Gets the editor colors of an entry by CodeKit key, as CodeKit completes them for the kind of the theme.
     /// </summary>
     /// <param name="entry">The entry.</param>
-    /// <returns>The colours, or <see langword="null"/> when the entry has no CodeKit theme.</returns>
+    /// <returns>The colors, or <see langword="null"/> when the entry has no CodeKit theme.</returns>
     public IReadOnlyDictionary<string, ArgbColor>? GetEditorColors(ThemeCatalogEntry entry)
     {
         ColorTheme? theme = GetCodeTheme(entry);
@@ -383,7 +383,7 @@ public sealed class AppThemeService : IDisposable
         {
             ThemeCatalogEntry fallback = FallbackEntry;
 
-            _logger.LogWarning("The stored colour theme '{Id}' was not found; {Fallback} is shown until it is.", id, fallback.Label);
+            _logger.LogWarning("The stored color theme '{Id}' was not found; {Fallback} is shown until it is.", id, fallback.Label);
 
             _isStoredMissing = true;
             _isFallbackShown = true;
@@ -474,7 +474,7 @@ public sealed class AppThemeService : IDisposable
         ThemeDefinition definition = ThemeLoad.Resolve(entry.Label, loaded);
 
         foreach (ThemeIssue issue in definition.Issues)
-            _logger.LogWarning("The colour theme '{Theme}' has a problem: {Issue}", entry.Label, issue.Message);
+            _logger.LogWarning("The color theme '{Theme}' has a problem: {Issue}", entry.Label, issue.Message);
 
         _resolved[entry.Id] = new CachedDefinition(loaded, definition);
 

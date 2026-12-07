@@ -122,7 +122,7 @@ public class SmallLibraryItemsTests
     }
 
     [TestMethod]
-    public void TheMarquee_IsTheFocusColourAtAnEighth_WithAFocusFrame_OnEveryTheme()
+    public void TheMarquee_IsTheFocusColorAtAnEighth_WithAFocusFrame_OnEveryTheme()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {
@@ -145,7 +145,7 @@ public class SmallLibraryItemsTests
     }
 
     [TestMethod]
-    public void TheMarqueeToken_FollowsTheFocusColour_OfAUserTheme()
+    public void TheMarqueeToken_FollowsTheFocusColor_OfAUserTheme()
     {
         var definition = ThemeResolver.Resolve(
             "Sample",

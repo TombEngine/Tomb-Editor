@@ -5,7 +5,7 @@ using System.Windows.Media;
 namespace TombIDE.ScriptingStudio.Icons;
 
 /// <summary>
-/// Draws the <see cref="StudioIcon"/> images on a 16 by 16 grid in the colours that a palette lookup gives, so an icon is never a fixed colour.
+/// Draws the <see cref="StudioIcon"/> images on a 16 by 16 grid in the colors that a palette lookup gives, so an icon is never a fixed color.
 /// </summary>
 internal static class StudioIconDrawings
 {
@@ -16,7 +16,7 @@ internal static class StudioIconDrawings
 	/// Draws an icon.
 	/// </summary>
 	/// <param name="icon">The icon.</param>
-	/// <param name="color">Gives the colour of a palette key such as <c>Color_Text_Error</c>.</param>
+	/// <param name="color">Gives the color of a palette key such as <c>Color_Text_Error</c>.</param>
 	/// <returns>The frozen image.</returns>
 	public static DrawingImage Create(StudioIcon icon, Func<string, Color> color)
 	{

@@ -29,12 +29,12 @@ internal static partial class HostScans
         "DataGridCell", "DataGridColumnHeader", "Expander", "ToolBar", "StatusBar", "ScrollViewer", "GridSplitter"
     };
 
-    private static readonly HashSet<string> s_colourProperties = new(StringComparer.Ordinal)
+    private static readonly HashSet<string> s_colorProperties = new(StringComparer.Ordinal)
     {
         "Background", "Foreground", "BorderBrush", "Fill", "Stroke", "Color", "OpacityMask", "Brush", "CaretBrush", "SelectionBrush", "SelectionTextBrush"
     };
 
-    private static readonly Lazy<HashSet<string>> s_colourNames = new(static () =>
+    private static readonly Lazy<HashSet<string>> s_colorNames = new(static () =>
         typeof(Colors).GetProperties(BindingFlags.Public | BindingFlags.Static)
             .Select(static property => property.Name)
             .Where(static name => !string.Equals(name, "Transparent", StringComparison.Ordinal))
@@ -85,54 +85,54 @@ internal static partial class HostScans
         return table;
     }
 
-    /// <summary>A colour read of a host C# file: where it is and what it says.</summary>
-    public sealed record CSharpColourRead(string Project, string File, int Line, string Text);
+    /// <summary>A color read of a host C# file: where it is and what it says.</summary>
+    public sealed record CSharpColorRead(string Project, string File, int Line, string Text);
 
     /// <summary>
-    /// The colour reads of the host C# files that draw with WPF colours: <c>Color.FromRgb</c> and <c>Color.FromArgb</c> with constant arguments (not a colour
-    /// derived from a token), <c>Colors.X</c> and <c>Brushes.X</c> with the name of a colour, and hex strings, except the transparent ones
-    /// (<c>HostCSharpColourTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or DarkUI.WPF, so the WinForms code with
-    /// <c>System.Drawing</c> colours is not counted.
+    /// The color reads of the host C# files that draw with WPF colors: <c>Color.FromRgb</c> and <c>Color.FromArgb</c> with constant arguments (not a color
+    /// derived from a token), <c>Colors.X</c> and <c>Brushes.X</c> with the name of a color, and hex strings, except the transparent ones
+    /// (<c>HostCSharpColorTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or DarkUI.WPF, so the WinForms code with
+    /// <c>System.Drawing</c> colors is not counted.
     /// </summary>
-    public static List<CSharpColourRead> CSharpColourReads(IEnumerable<(string Project, SourceFile File)>? files = null)
+    public static List<CSharpColorRead> CSharpColorReads(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
-        var found = new List<CSharpColourRead>();
+        var found = new List<CSharpColorRead>();
 
         foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => !pair.File.IsXaml))
         {
             if (!file.Code.Contains("System.Windows.Media", StringComparison.Ordinal) && !file.Code.Contains("DarkUI.WPF", StringComparison.Ordinal))
                 continue;
 
-            foreach (Match match in CSharpColourLiteral().Matches(file.Code))
+            foreach (Match match in CSharpColorLiteral().Matches(file.Code))
             {
-                if (IsColourRead(match.Value))
-                    found.Add(new CSharpColourRead(project, file.RelativePath, file.LineOf(match.Index), match.Value));
+                if (IsColorRead(match.Value))
+                    found.Add(new CSharpColorRead(project, file.RelativePath, file.LineOf(match.Index), match.Value));
             }
         }
 
         return found;
     }
 
-    /// <summary>The colour reads of the host C# files by project and file (see <see cref="CSharpColourReads"/>).</summary>
-    public static SortedDictionary<string, SortedDictionary<string, int>> CSharpColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
+    /// <summary>The color reads of the host C# files by project and file (see <see cref="CSharpColorReads"/>).</summary>
+    public static SortedDictionary<string, SortedDictionary<string, int>> CSharpColorLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var table = HostProjects.NewTable();
 
-        foreach (CSharpColourRead read in CSharpColourReads(files))
+        foreach (CSharpColorRead read in CSharpColorReads(files))
             table[read.Project][read.File] = table[read.Project].GetValueOrDefault(read.File) + 1;
 
         return table;
     }
 
-    // Colors.X and Brushes.X count only when X is the name of a colour: Colors.Brightness of the form colours of the editor is not one.
-    private static bool IsColourRead(string text)
+    // Colors.X and Brushes.X count only when X is the name of a color: Colors.Brightness of the form colors of the editor is not one.
+    private static bool IsColorRead(string text)
     {
         int dot = text.IndexOf('.', StringComparison.Ordinal);
 
         if (dot < 0 || text.StartsWith("Color.", StringComparison.Ordinal) || text[0] == '"')
             return true;
 
-        return s_colourNames.Value.Contains(text[(dot + 1)..]);
+        return s_colorNames.Value.Contains(text[(dot + 1)..]);
     }
 
     /// <summary>Non-zero literal corner radii of the host XAML that sit in a style or template of a primitive (<c>HostCornerRadiusTests</c>, lock-in).</summary>
@@ -170,13 +170,13 @@ internal static partial class HostScans
         return found;
     }
 
-    /// <summary>A colour literal of a host XAML file: where it is, its value and the name of the element that carries it.</summary>
-    public sealed record ColourLiteral(string Project, string File, int Line, string Value, string Element);
+    /// <summary>A color literal of a host XAML file: where it is, its value and the name of the element that carries it.</summary>
+    public sealed record ColorLiteral(string Project, string File, int Line, string Value, string Element);
 
-    /// <summary>The colour literals of the host XAML: the hex values and the named colours, with their lines (<c>HostChromeLiteralTests</c>).</summary>
-    public static List<ColourLiteral> ColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
+    /// <summary>The color literals of the host XAML: the hex values and the named colors, with their lines (<c>HostChromeLiteralTests</c>).</summary>
+    public static List<ColorLiteral> ColorLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
-        var found = new List<ColourLiteral>();
+        var found = new List<ColorLiteral>();
 
         foreach ((string project, SourceFile file) in (files ?? HostProjects.HostFiles()).Where(static pair => pair.File.IsXaml))
         {
@@ -190,15 +190,15 @@ internal static partial class HostScans
                 foreach (XAttribute attribute in element.Attributes().Where(static attribute => !attribute.IsNamespaceDeclaration))
                 {
                     string value = attribute.Value.Trim();
-                    bool colourProperty = s_colourProperties.Contains(attribute.Name.LocalName)
-                        || (attribute.Name.LocalName == "Value" && setterProperty is not null && s_colourProperties.Contains(setterProperty));
+                    bool colorProperty = s_colorProperties.Contains(attribute.Name.LocalName)
+                        || (attribute.Name.LocalName == "Value" && setterProperty is not null && s_colorProperties.Contains(setterProperty));
 
-                    if (HexColour().IsMatch(value) || (colourProperty && s_colourNames.Value.Contains(value)))
-                        found.Add(new ColourLiteral(project, file.RelativePath, LineOf(attribute), value, element.Name.LocalName));
+                    if (HexColor().IsMatch(value) || (colorProperty && s_colorNames.Value.Contains(value)))
+                        found.Add(new ColorLiteral(project, file.RelativePath, LineOf(attribute), value, element.Name.LocalName));
                 }
 
-                if (element.Name.LocalName is "Color" or "SolidColorBrush" && !element.HasElements && HexColour().IsMatch(element.Value.Trim()))
-                    found.Add(new ColourLiteral(project, file.RelativePath, LineOf(element), element.Value.Trim(), element.Name.LocalName));
+                if (element.Name.LocalName is "Color" or "SolidColorBrush" && !element.HasElements && HexColor().IsMatch(element.Value.Trim()))
+                    found.Add(new ColorLiteral(project, file.RelativePath, LineOf(element), element.Value.Trim(), element.Name.LocalName));
             }
         }
 
@@ -354,10 +354,10 @@ internal static partial class HostScans
     [GeneratedRegex(@"\bDefaults\.CurrentTheme\b|\bThemeManager\.ThemeChanged\b|\bTheme\.(?:Dark|Black|Light|WinRoomEdit)\b|\.BaseTheme\b")]
     private static partial Regex ThemeIdentityRead();
 
-    // A FromRgb or FromArgb counts only with constant arguments: a colour derived from a token (an alpha over the channels of a token colour) is not a literal.
+    // A FromRgb or FromArgb counts only with constant arguments: a color derived from a token (an alpha over the channels of a token color) is not a literal.
     [GeneratedRegex(@"\bColor\.From(?:Rgb|Argb|ScRgb)\(\s*(?:\(byte\)\s*)?[-+]?(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?f?)\s*(?:,\s*(?:\(byte\)\s*)?[-+]?(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?f?)\s*)*\)|\b(?:Colors|Brushes)\.(?!Transparent\b)[A-Z]\w*|""#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})""")]
-    private static partial Regex CSharpColourLiteral();
+    private static partial Regex CSharpColorLiteral();
 
     [GeneratedRegex(@"^#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})$")]
-    private static partial Regex HexColour();
+    private static partial Regex HexColor();
 }

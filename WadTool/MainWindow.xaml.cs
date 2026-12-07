@@ -97,7 +97,7 @@ public partial class MainWindow : Window
 
         PreviewKeyDown += OnPreviewKeyDown;
 
-        // Like WinForms, the destination tree starts with the focus (its header shows the active colour).
+        // Like WinForms, the destination tree starts with the focus (its header shows the active color).
         ContentRendered += (_, _) => Dispatcher.InvokeAsync(() => treeDestWad.FocusTree(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
@@ -173,7 +173,7 @@ public partial class MainWindow : Window
     {
         if (obj is InitEvent)
         {
-            // At startup initialise a new Wad2
+            // At startup initialize a new Wad2
             if (_tool.Configuration.Tool_MakeEmptyWadAtStartup)
             {
                 _tool.DestinationWad = new Wad2 { GameVersion = TRVersion.Game.TR4 };

@@ -16,7 +16,7 @@ using TombLib.Scripting.Wpf.Features;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// What the editor draws over the text for the reader of code (owner feedback 2, Q5): the indentation guides, the bracket colours and the pair at the caret, the boxes of the
+/// What the editor draws over the text for the reader of code (owner feedback 2, Q5): the indentation guides, the bracket colors and the pair at the caret, the boxes of the
 /// invisible characters, and the marks of the word at the caret where the language has no provider of its own. Each one follows its setting at once.
 /// </summary>
 [TestClass]
@@ -35,7 +35,7 @@ public class ScriptEditorAdornmentsTests
 		=> await WpfTest.IdleAsync();
 
 	[TestMethod]
-	public void TheDefaults_DrawTheGuidesTheBracketColoursAndTheBoxes() => WpfTest.Run(() =>
+	public void TheDefaults_DrawTheGuidesTheBracketColorsAndTheBoxes() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures(), "text");
@@ -90,7 +90,7 @@ public class ScriptEditorAdornmentsTests
 	});
 
 	[TestMethod]
-	public void TheBracketColours_FollowTheirSettings_AndTheBracketsOfTheLanguage() => WpfTest.Run(() =>
+	public void TheBracketColors_FollowTheirSettings_AndTheBracketsOfTheLanguage() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures(), "[a]");
@@ -124,7 +124,7 @@ public class ScriptEditorAdornmentsTests
 
 		Assert.AreSame(view.Adornments.Brackets, transformers[^1], "After the attach the colorizer is the last one.");
 
-		// A grammar that starts again (a rename to another language) adds a colorizer of its own; the bracket colours stay on top.
+		// A grammar that starts again (a rename to another language) adds a colorizer of its own; the bracket colors stay on top.
 		view.Attach(view.DocumentUri!, new LanguageFeatures(), fixture.CreateLanguage("again", ScriptEditorFixture.DefaultConfiguration));
 
 		Assert.AreSame(view.Adornments.Brackets, transformers[^1]);
@@ -202,7 +202,7 @@ public class ScriptEditorAdornmentsTests
 	});
 
 	[TestMethod]
-	public void TheWordsOfAVeryLongText_AreNotScanned_AsTheBracketColoursStopThere() => WpfTest.Run(async () =>
+	public void TheWordsOfAVeryLongText_AreNotScanned_AsTheBracketColorsStopThere() => WpfTest.Run(async () =>
 	{
 		BoundedWordHighlightProvider provider = new(wordPattern: null, ignoreCase: false);
 		DocumentUri uri = DocumentUri.FromLocalPath(@"C:\Scripts\script.txt");
@@ -357,7 +357,7 @@ public class ScriptEditorAdornmentsTests
 		Assert.IsTrue(difference.Right >= EditorRendering.GetSpan(view.Editor, 12, 5).Right - 3.0, $"The third spelling is marked too: {difference}");
 	});
 	[TestMethod]
-	public void ALanguageWhoseBracketsDoNotNest_IsNotColouredByDepth_ButStillHighlightsThePair() => WpfTest.Run(() =>
+	public void ALanguageWhoseBracketsDoNotNest_IsNotColoredByDepth_ButStillHighlightsThePair() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		ScriptEditorFixture.FakeLanguage sections = fixture.CreateLanguage("sections", ScriptEditorFixture.DefaultConfiguration, hasNestedBrackets: false);

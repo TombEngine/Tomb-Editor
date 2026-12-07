@@ -93,7 +93,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="formats">Picks the format of a file that does not exist yet.</param>
 	/// <param name="recycleBin">Takes the files and folders that are deleted.</param>
 	/// <param name="bookmarks">Keeps the bookmarks of every file of the project.</param>
-	/// <param name="theme">The colour theme of the editors.</param>
+	/// <param name="theme">The color theme of the editors.</param>
 	/// <param name="controlStrings">Fills the texts of the library controls (the find bar).</param>
 	/// <param name="logger">The logger.</param>
 	public DocumentSession(
@@ -631,7 +631,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		_openGate.Dispose();
 	}
 
-	// The grammar of the language that the fenced code of a popup names (lua), among the languages of the workspace, so the code is coloured as the editor of that language colours it.
+	// The grammar of the language that the fenced code of a popup names (lua), among the languages of the workspace, so the code is colored as the editor of that language colors it.
 	internal string? ResolveFenceGrammar(string name)
 		=> _languages.Bindings.Select(static binding => binding.Language).FirstOrDefault(language => language.IsNamed(name))?.Assets.ResolveGrammar(_workspace.Resources);
 

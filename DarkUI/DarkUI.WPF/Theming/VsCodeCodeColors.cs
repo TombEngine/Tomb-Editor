@@ -8,14 +8,14 @@ using System.Text.Json.Nodes;
 namespace DarkUI.WPF.Theming;
 
 /// <summary>
-/// The code colours of a VS Code colour theme file: its <c>tokenColors</c>, <c>semanticTokenColors</c> and <c>semanticHighlighting</c>, with
-/// the <c>include</c> chain resolved. <see cref="VsCodeThemeWriter"/> copies them into the theme files it writes, so the editor colours travel
-/// with the chrome colours.
+/// The code colors of a VS Code color theme file: its <c>tokenColors</c>, <c>semanticTokenColors</c> and <c>semanticHighlighting</c>, with
+/// the <c>include</c> chain resolved. <see cref="VsCodeThemeWriter"/> copies them into the theme files it writes, so the editor colors travel
+/// with the chrome colors.
 /// </summary>
 /// <param name="TokenColors">The <c>tokenColors</c> array: the rules of the included file come first, so the including file wins.</param>
 /// <param name="SemanticTokenColors">The <c>semanticTokenColors</c> object: a rule of the including file replaces the rule of the same selector.</param>
 /// <param name="SemanticHighlighting">The <c>semanticHighlighting</c> flag, or <see langword="null"/> when no file in the chain sets it.</param>
-/// <param name="EditorColors">The keys of the <c>colors</c> object whose name starts with <c>editor</c>, with colour text values; a key of the including file replaces the key of the included file.</param>
+/// <param name="EditorColors">The keys of the <c>colors</c> object whose name starts with <c>editor</c>, with color text values; a key of the including file replaces the key of the included file.</param>
 public sealed record VsCodeCodeColors(JsonArray? TokenColors, JsonObject? SemanticTokenColors, bool? SemanticHighlighting, IReadOnlyDictionary<string, string> EditorColors)
 {
     private const int MaxIncludeDepth = 16;
@@ -26,7 +26,7 @@ public sealed record VsCodeCodeColors(JsonArray? TokenColors, JsonObject? Semant
         AllowTrailingCommas = true
     };
 
-    /// <summary>Reads the code colours of a theme file and of the files it includes.</summary>
+    /// <summary>Reads the code colors of a theme file and of the files it includes.</summary>
     /// <param name="path">The path of the theme file.</param>
     public static VsCodeCodeColors Read(string path)
     {

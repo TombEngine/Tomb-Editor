@@ -36,27 +36,27 @@ Path prefixes used below:
 
 | Rule | Gate |
 |---|---|
-| Themes are colours only: layout is identical on every theme. The size, content rectangle and position of every primitive are the same on all four themes, and never change unless the owner approves that one size. Non-primitive chrome (AvalonDock pane headers, popups such as the SearchableComboBox list) may change layout, but only in phase 3d, item by item, from images the owner approved, and still identically on every theme | One `PrimitiveSizeTests` golden set shared by all themes, not one per theme (phase 0); phase 3d regenerates only the chrome cells it changes |
-| The Dark theme does not change a pixel during the refactor (every phase except 3c, the deliberate Dark colour refinement, and 3d, the chrome layout refinement) | Dark pixel goldens at tolerance 0, plus a same-machine A/B render (phase 0) |
+| Themes are colors only: layout is identical on every theme. The size, content rectangle and position of every primitive are the same on all four themes, and never change unless the owner approves that one size. Non-primitive chrome (AvalonDock pane headers, popups such as the SearchableComboBox list) may change layout, but only in phase 3d, item by item, from images the owner approved, and still identically on every theme | One `PrimitiveSizeTests` golden set shared by all themes, not one per theme (phase 0); phase 3d regenerates only the chrome cells it changes |
+| The Dark theme does not change a pixel during the refactor (every phase except 3c, the deliberate Dark color refinement, and 3d, the chrome layout refinement) | Dark pixel goldens at tolerance 0, plus a same-machine A/B render (phase 0) |
 | No new animation, fade or transition; existing ones stay as they are | `AnimationScanTests` with the allow-list of section 3.10 (phase 0) |
 | Every referenced resource key exists on every theme | `KeyExistenceTests` (phase 0) |
 
-Colour contrast is advisory (decision O3): contrast checks write a report and never fail a build.
+Color contrast is advisory (decision O3): contrast checks write a report and never fail a build.
 
 **How much drift is there?** DarkUI.WPF's own primitives are mostly clean. The drift sits in code
-written around them, and in the way DarkUI handles colours.
+written around them, and in the way DarkUI handles colors.
 
 | Measure | Count | Where |
 |---|---|---|
 | Rounded corners in shipped UI code | 26 | 8 in host code, 18 in the packages (section 2.1); 9 of them are drift by the rule below |
 | Rounded corners in DarkUI itself | 4 | 1 is the RadioButton circle |
-| Phantom colour keys (referenced, defined in no palette) | 5 keys, 31 call sites | Each falls back to null or the inherited colour |
+| Phantom color keys (referenced, defined in no palette) | 5 keys, 31 call sites | Each falls back to null or the inherited color |
 | Opaque white hover misuse (`Brush_HoverHighlight` as a background) | 4 sites | The white hovers you saw |
 | Patterns that re-implement a DarkUI primitive or a missing generic control | 13 patterns, about 120 occurrences | Flat buttons, search boxes, empty states, section headers, muted text, ... |
 | Classic template copies | 6 files, 691 lines | 92% identical to the modern templates, already drifting (section 2.2) |
-| Classic copy of the AvalonDock colour map | 437 lines | |
+| Classic copy of the AvalonDock color map | 437 lines | |
 | `{x:Static Defaults.*}` references in XAML | 1,064 | 668 in DarkUI (36 files), 396 in 71 consumer files |
-| Tests that pin a height, padding, radius or hover colour | 0 | |
+| Tests that pin a height, padding, radius or hover color | 0 | |
 
 **Rounded corners: the rule (owner, 2026-11-24).** Roundness itself is not the problem. A primitive
 that is square everywhere else in the suite must not suddenly be round: buttons, toggle buttons,
@@ -69,9 +69,9 @@ the established DarkUI radii (Slider, ProgressBar, the RadioButton circle).
 | `Workbench_FlatButton` and `_FlatToggleButton` (`WB/Theming/FlatControls.xaml:21,54`), so also the Problems severity toggles | QuickPick popup frame (`QuickPickBox.xaml:120`) and the hover / signature popup chrome (`FeaturePopupChromeCornerRadius`) |
 | `CommandCenterBox` (`SS/Workbench/CommandCenterBox.xaml:26`), which looks like a text box | Find bar frame (`FindBarCornerRadius`) |
 | Find bar buttons and input: `FlatButtonTemplate`, `ChevronButtonTemplate`, the TextBox template and `InputFrame` (`FindBar.xaml:85,149,238,275`) | Result count badge pill (`ResultStyles.xaml:37`) |
-| ChangeReviewPanel buttons (`ChangeReviewPanel.xaml:45`) | Text selection, drag preview, chat messages, Markdown code blocks and the inline chip, colour swatches |
+| ChangeReviewPanel buttons (`ChangeReviewPanel.xaml:45`) | Text selection, drag preview, chat messages, Markdown code blocks and the inline chip, color swatches |
 | Editor scroll bar thumb (`EditorSurface.xaml:64`); DarkUI scroll bars are square | Tomb Editor content browser tiles (a tile, not a primitive; owned by the WPF port) |
-| The QuickPick input, if its template rounds it (it becomes the DarkUI `SearchBox`) | DarkUI Slider, ProgressBar and RadioButton; the colour picker slider thumbs |
+| The QuickPick input, if its template rounds it (it becomes the DarkUI `SearchBox`) | DarkUI Slider, ProgressBar and RadioButton; the color picker slider thumbs |
 
 **The two-tone answer:** yes, without copying styles.
 - Add one small `BevelBorder` decorator to DarkUI.WPF. It is a `Border` subclass, so it keeps
@@ -82,33 +82,33 @@ the established DarkUI radii (Slider, ProgressBar, the RadioButton circle).
 - Every primitive then has one template, and the six Classic template files are deleted (section 3.2).
 
 **Themes become data files** (section 3.6).
-- Each theme is one JSON file in the VS Code colour theme format, with a namespaced `darkui` section
+- Each theme is one JSON file in the VS Code color theme format, with a namespaced `darkui` section
   that holds every DarkUI token. This is the source of truth.
 - The theme XAML is generated from it and committed, and a test fails when the two drift. The same
   reader loads user VS Code themes in phase 6.
 - Dark keeps today's WPF values exactly through the refactor, so the pixel goldens can prove the
-  refactor changed nothing. Then phase 3c refines Dark's colours on purpose (owner, 2026-11-24): the
+  refactor changed nothing. Then phase 3c refines Dark's colors on purpose (owner, 2026-11-24): the
   original DarkUI look became iconic, so improvements are welcome but nothing strikingly different.
-  Parity with the WinForms DarkUI colours is not a goal in itself: whatever looks best wins
+  Parity with the WinForms DarkUI colors is not a goal in itself: whatever looks best wins
   (section 3.6.4).
 
 **New palettes** (sections 3.7 and 3.8).
 - Light is rebuilt on VS Code's Light Modern (MIT).
-- Black becomes a high-contrast theme. It uses the VS Code Dark High Contrast border and focus colours
+- Black becomes a high-contrast theme. It uses the VS Code Dark High Contrast border and focus colors
   (MIT) and the Windows high-contrast selection convention.
-- Classic gets five small tweaks taken from the reference screenshot: the measured surface grey,
-  darker bevelled section header bands with white text, white content lists, and one vivid magenta
+- Classic gets five small tweaks taken from the reference screenshot: the measured surface gray,
+  darker beveled section header bands with white text, white content lists, and one vivid magenta
   accent.
 
 **Sizes move to a XAML metrics dictionary** (section 3.9). Every `Defaults` value becomes a typed
 resource with the same value, used through `StaticResource`. There is one metric set for every
-theme and no theme-dependent metric, because themes are colours only. The one per-theme metric
-today, the Classic colour swatch inset (3 against 1), becomes the single value 1 in phase 3b, with
+theme and no theme-dependent metric, because themes are colors only. The one per-theme metric
+today, the Classic color swatch inset (3 against 1), becomes the single value 1 in phase 3b, with
 the Classic goldens regenerated there. `Defaults` stays as a compatibility facade until the aliases
 go (O1).
 
 **VS Code theme import: a scoped go.**
-- What it can do: a VS Code colour theme can colour DarkUI's chrome. About 40 workbench keys map
+- What it can do: a VS Code color theme can color DarkUI's chrome. About 40 workbench keys map
   onto semantic tokens, and anything a theme leaves out falls back to the base theme of the same
   kind (dark, light or high contrast).
 - What is out of scope: sizes, fonts, icons, the Classic bevel, and the WinForms shell of TombIDE.
@@ -122,11 +122,11 @@ go (O1).
 **Order:**
 0. Guard tests: sizes, Dark pixels, palette values, key existence, animations, the contrast report.
 1. Defect fixes.
-2. Tokens, theme files and metrics, with no visual change (2a colour tokens, 2b theme files, 2c metrics).
+2. Tokens, theme files and metrics, with no visual change (2a color tokens, 2b theme files, 2c metrics).
 3. One template per primitive (3a), the new Light, Black and Classic palettes (3b), then a subtle,
-   owner-approved Dark colour refinement (3c) and chrome layout refinement: AvalonDock headers,
+   owner-approved Dark color refinement (3c) and chrome layout refinement: AvalonDock headers,
    popups (3d).
-4. Generic controls into DarkUI.WPF, then migrate the consumers, including the colour picker.
+4. Generic controls into DarkUI.WPF, then migrate the consumers, including the color picker.
 5. Upstream package fixes (runs alongside phase 4).
 6. VS Code chrome themes.
 7. Cleanup and lock-in.
@@ -140,24 +140,24 @@ go (O1).
 | # | Finding | Evidence | Effect |
 |---|---|---|---|
 | D1 | The Command Center box at the top of the window is a `Button` that draws a fake search box. It is rounded, and its hover is solid white. | `SS/Workbench/CommandCenterBox.xaml:1,26,67,73` | Rounded; solid white hover and solid black press. This is the "QuickPick search box at the top". *White hover fix in flight.* |
-| D2 | The QuickPick popup frame is rounded, and its input sets local colours. | `LS/Toolkit/QuickPick/Nickelony.Toolkit.QuickPick.Wpf/Themes/QuickPickBox.xaml:120` (radius 6, literal), `:129` (shadow), `:145-153` (local Background, BorderBrush, Padding on `PART_Input`) | Rounded popup, which the rule allows. The host TextBox style cannot win against the local values. |
+| D2 | The QuickPick popup frame is rounded, and its input sets local colors. | `LS/Toolkit/QuickPick/Nickelony.Toolkit.QuickPick.Wpf/Themes/QuickPickBox.xaml:120` (radius 6, literal), `:129` (shadow), `:145-153` (local Background, BorderBrush, Padding on `PART_Input`) | Rounded popup, which the rule allows. The host TextBox style cannot win against the local values. |
 | D3 | The Problems severity toggles are rounded. | `SS/Features/Problems/ProblemsView.xaml:32,38,44,64` use `Workbench_FlatToggleButton`, whose template has `CornerRadius="3"` (`WB/Theming/FlatControls.xaml:54`; the flat button has the same at `:21`) | Rounded. A checked toggle and a focused toggle look the same (`FlatControls.xaml:70,76`). The template's literal `BorderThickness="1"` ignores the style setters. |
 | D4 | The result lists and group headers have a white hover. | `SS/Features/Results/ResultStyles.xaml:87,115` set `Background` to `Brush_HoverHighlight`, which is plain White (`DUI/Dictionaries/DarkColors.xaml:34`) | White rows in Find in Files and References, and white headers in Problems. *In flight.* |
 | D5 | The result group count badge is a pill. | `ResultStyles.xaml:37` (`CornerRadius="8"`) | Rounded; a badge, so the rule allows it. `CountBadge` keeps a radius only if the owner wants it (section 3.4). |
-| D6 | Phantom keys in TombIDE and the Workbench. | `Brush_Accent` at `SS/Features/FindInFiles/FindInFilesView.xaml:95`, `SS/Settings/KeyboardOptionsView.xaml:38,107`, `WB/Options/OptionsWindow.xaml:119,135`. `Brush_Error` at `SS/Settings/ThemeOptionsView.xaml:41`, `WB/Options/OptionsWindow.xaml:151,213` | The "filters active" and "modified" dots are invisible, and the error text is drawn in the normal text colour. |
+| D6 | Phantom keys in TombIDE and the Workbench. | `Brush_Accent` at `SS/Features/FindInFiles/FindInFilesView.xaml:95`, `SS/Settings/KeyboardOptionsView.xaml:38,107`, `WB/Options/OptionsWindow.xaml:119,135`. `Brush_Error` at `SS/Settings/ThemeOptionsView.xaml:41`, `WB/Options/OptionsWindow.xaml:151,213` | The "filters active" and "modified" dots are invisible, and the error text is drawn in the normal text color. |
 | D7 | Phantom keys in Tomb Editor and WadTool. | `Brush_Text_Low` (13 uses, e.g. `TE/Features/Dialogs/BumpMaps/BumpMapsWindow.xaml:70`), `Brush_BackgroundSlightlyDark` (8 uses, e.g. `WT/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml:98`), `Brush_Highlight` (`TE/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml:163,167`) | Muted text shows at full strength, header bands are invisible, and the selected tile has no border. |
-| D8 | Three windows override the theme key `Brush_Selection` as `#5C5C5C`. | `TE/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml:29`, `TE/Features/Dialogs/Options/OptionsWindow.xaml:28`, `WT/Features/Dialogs/Options/OptionsWindow.xaml:28` | Every selection in these windows is grey on every theme, including Light. |
-| D9 | The content browser tiles are rounded and draw their own shadow. | `ContentBrowserView.xaml:35,70,80,91` (radius 2 and 3), `:77,99` (DropShadow) | Rounded tiles, which the rule allows. The fix is tokens for their colours, not squaring. |
+| D8 | Three windows override the theme key `Brush_Selection` as `#5C5C5C`. | `TE/Features/Dialogs/LevelSettings/LevelSettingsWindow.xaml:29`, `TE/Features/Dialogs/Options/OptionsWindow.xaml:28`, `WT/Features/Dialogs/Options/OptionsWindow.xaml:28` | Every selection in these windows is gray on every theme, including Light. |
+| D9 | The content browser tiles are rounded and draw their own shadow. | `ContentBrowserView.xaml:35,70,80,91` (radius 2 and 3), `:77,99` (DropShadow) | Rounded tiles, which the rule allows. The fix is tokens for their colors, not squaring. |
 | D10 | Package radius keys are not zeroed by the bridge. | `FindBarCornerRadius` 4 (`LS/CodeKit/Editor/Nickelony.CodeKit.Editor.Wpf/Themes/FindBar.xaml:16`), `FeaturePopupChromeCornerRadius` 4 (`LS/CodeKit/LanguageFeatures/Nickelony.CodeKit.LanguageFeatures.Wpf/Themes/FeaturePopupChrome.xaml:13`), `EditorSurfaceSelectionRadius` 3 (`EditorSurface.xaml:15`). `WB/Theming/NickelonyThemeBridge.xaml` holds no `CornerRadius`, and a repo-wide search for `CornerRadius` in C# finds nothing. | The find bar frame, the hover and signature popups, and the text selection are rounded in the app today. These are frames and the selection, which the rounded-corner rule in section 1 allows, so this row is information, not drift. |
 | D11 | The packages have literal radii that no key can reach. | `FindBar.xaml:85,149,238,275`, `EditorSurface.xaml:64` (scroll thumb), `LS/CodeKit/Documents/Nickelony.CodeKit.Documents.Views.Wpf/Themes/ChangeReviewPanel.xaml:45`, `ColorSlider.xaml:29`, `DocumentColorGenerator.cs:179`, `MarkdownLayout.cs:13` | Rounded find bar buttons and input, editor scroll thumbs, and review buttons. Only an upstream change fixes these. |
 | D12 | Package inner styles are local `StaticResource`s, so the host cannot restyle them. | FindBar buttons, toggles and input (`FindBar.xaml:179-287`); ChangeReviewPanel toolbar button and list item (`ChangeReviewPanel.xaml:22,88`); AvalonDock pane menu button on the OS `ToolBar.ToggleButtonStyleKey` (`EditorDock.xaml:46`) | Own hover and focus visuals. The dock menu button shows the OS light-blue hover. |
 | D13 | Package rows have no hover state. | TreeList rows (`TreeListRowElement.xaml:90-124`), QuickPick rows (`QuickPickBox.xaml:197`), ChangeReviewPanel rows, completion rows | Different from DarkUI menus. DarkUI's own ListBoxItem and DataGrid row have no hover either, which is why the host added its own (D4). |
 | D14 | Section header bands are written by hand. | `TE/Features/Dialogs/TextureRemap/TextureRemapWindow.xaml:28-43`, `WT/.../AnimationEditorWindow.xaml:97-112`, `WT/.../SkeletonEditorWindow.xaml:29-44`, `MeshEditorWindow.xaml:98,177,312`, `WT/MainWindow.xaml:288-311,407-431`, `TLW/Views/LuaPropertyGridControl.xaml:221-245` | Near-copies of `SectionGroupBox` (`DUI/Styles/GroupBox.xaml:75`). |
-| D15 | Muted text is faked with opacity. | About 19 sites: 0.55 to 0.8 in `SS/Features/ScriptCatalog/ScriptCatalogView.xaml:53,138,174,175`, `ResultStyles.xaml:55,72`, `WB/Options/OptionsWindow.xaml:30-33`; `TE/Features/StatisticsBar/StatisticsBarView.xaml:14-24`; `ContentBrowserView.xaml:46,50,224,255` | Four different greys, and none of them is `Brush_Text_Muted`. |
+| D15 | Muted text is faked with opacity. | About 19 sites: 0.55 to 0.8 in `SS/Features/ScriptCatalog/ScriptCatalogView.xaml:53,138,174,175`, `ResultStyles.xaml:55,72`, `WB/Options/OptionsWindow.xaml:30-33`; `TE/Features/StatisticsBar/StatisticsBarView.xaml:14-24`; `ContentBrowserView.xaml:46,50,224,255` | Four different grays, and none of them is `Brush_Text_Muted`. |
 | D16 | Keyed TextBlock styles have no `BasedOn`. | `AnimationEditorWindow.xaml:26-38`, `MeshEditorWindow.xaml:26`, `SkeletonEditorWindow.xaml:24`, `StaticEditorWindow.xaml:30`, `TE/Controls/AnimCommandEditor.xaml:14`, `LevelSettingsWindow.xaml:35`; `SS/Features/ScriptCatalog/CatalogGridColumns.cs:96` | These drop the DarkUI font size, ClearType and the `TextBlockForeground.Inherit` trigger. |
-| D17 | Light-only and dark-only colours are hard-coded. | `TE/Features/Dialogs/Operation/OperationDialogWindow.xaml:57` (`Foreground="White"`); `TE/Features/FlybyTimeline/UI/FlybyTimelineControl.cs:21-39` (19 literals); `TLW/CustomControls/AnimationTrackBar.cs:27-33` (10 literals); `TLW/Features/About/AboutWindow.xaml:30,39`; `TLW/CustomControls/TriggerParameterView.xaml:74`; `SS/Agent/AgentChangeReviewWindow.xaml:22-23` | Unreadable or off-palette on Light and Classic. |
+| D17 | Light-only and dark-only colors are hard-coded. | `TE/Features/Dialogs/Operation/OperationDialogWindow.xaml:57` (`Foreground="White"`); `TE/Features/FlybyTimeline/UI/FlybyTimelineControl.cs:21-39` (19 literals); `TLW/CustomControls/AnimationTrackBar.cs:27-33` (10 literals); `TLW/Features/About/AboutWindow.xaml:30,39`; `TLW/CustomControls/TriggerParameterView.xaml:74`; `SS/Agent/AgentChangeReviewWindow.xaml:22-23` | Unreadable or off-palette on Light and Classic. |
 | D18 | C# reads legacy keys that only Dark and Classic define. | `TE/Features/Dialogs/EventSetEditor/NodeEditorView.xaml.cs:91`; `WT/Controls/BezierCurveEditor.cs:105-109` | Dark fallbacks on Light and Black. |
-| D19 | The Script Catalog focused-item details are misaligned. | `DUI/Styles/DataGridDetails.xaml:15` (left 4 px against 6 px for the cells, gap 0 above and 5 below), `:36-37,45-46` (Consolas 11 and 12 next to Segoe UI 11), `:40-51` (the value TextBox takes the implicit `Height` 24, `DUI/Styles/TextBox.xaml:12`), `:26,32` (a WrapPanel with no shared column widths), `:38,47` (muted text on the selection colour) | Uneven and ragged. On Classic the text is unreadable on the black selection. |
+| D19 | The Script Catalog focused-item details are misaligned. | `DUI/Styles/DataGridDetails.xaml:15` (left 4 px against 6 px for the cells, gap 0 above and 5 below), `:36-37,45-46` (Consolas 11 and 12 next to Segoe UI 11), `:40-51` (the value TextBox takes the implicit `Height` 24, `DUI/Styles/TextBox.xaml:12`), `:26,32` (a WrapPanel with no shared column widths), `:38,47` (muted text on the selection color) | Uneven and ragged. On Classic the text is unreadable on the black selection. |
 | D20 | The Script Catalog toolbar is unlike the other panes. | `ScriptCatalogView.xaml:49-65` (its own watermark, not `WatermarkService`), `:69-90` (24 px buttons with Segoe MDL2 glyphs, while the other panes use flat buttons with SVG icons), margins at `:24,32,173` | Looks like a different product. |
 
 ### 2.2 DarkUI.WPF internal problems
@@ -179,10 +179,10 @@ go (O1).
   `Generic.xaml`:
   - `ButtonFlatIconOnly`, `ButtonFlatIconAndText`, `ButtonFlatLargeIconOnly` (`DUI/Styles/Button.xaml`);
   - `DataGridCheckBoxStyle` (`DUI/Styles/CheckBox.xaml`), which has 52 uses in Tomb Editor.
-  - On Classic these look modern next to bevelled neighbours.
+  - On Classic these look modern next to beveled neighbors.
 - In the Classic Button and ToggleButton templates the `IsFocused` trigger sets `BorderBrush`, which
   the template never reads: the edges use fixed keys (`CL/Button.xaml:43-45,75-77`).
-- The AvalonDock colour map exists twice: `DUI/Styles/AvalonDock/Theme.xaml:37+`, and a 437-line
+- The AvalonDock color map exists twice: `DUI/Styles/AvalonDock/Theme.xaml:37+`, and a 437-line
   Classic copy at `CL/ClassicColors.xaml:120-557` that picks different tokens.
 - Runtime switches to or from Classic cannot reach `StaticResource` users of Classic-redefined keys,
   for example `ButtonWithIconOnly` in `TE/Features/FlybyTimeline/FlybyTimelineView.xaml:56,65`. Themes
@@ -192,19 +192,19 @@ go (O1).
 - DarkUI's own radii: `DUI/Styles/Slider.xaml:31,52` (2), `DUI/Styles/ProgressBar.xaml:139` (0.5),
   and `DUI/Styles/RadioButton.xaml:49` (100, the radio circle).
 
-**Colour resources**
+**Color resources**
 
 | Problem | Evidence |
 |---|---|
 | Every palette repeats all 25 `Brush_*` definitions (counted by `PaletteValueSnapshotTests`; the first audit said 30). Each is just `{DynamicResource Color_*}`. | `DUI/Dictionaries/DarkColors.xaml:53-83`, the same in `BlackColors.xaml`, `LightColors.xaml`, `CL/ClassicColors.xaml:66-95` |
-| A brush and its colour twin disagree on some palettes. A consumer that reads `Color_X`, as the bridge does, gets another value than `Brush_X`. | Light `Brush_Border_Low` reads `Color_Background_Low` (`LightColors.xaml:72`). Light `Brush_CheckedHighlight` reads `Color_Highlight` (`:80`; the others read `Color_Selection`). Classic `Brush_Background_ClickableControl` reads `Color_Background` (`CL/ClassicColors.xaml:77`), while `Color_Background_Control` is White. |
+| A brush and its color twin disagree on some palettes. A consumer that reads `Color_X`, as the bridge does, gets another value than `Brush_X`. | Light `Brush_Border_Low` reads `Color_Background_Low` (`LightColors.xaml:72`). Light `Brush_CheckedHighlight` reads `Color_Highlight` (`:80`; the others read `Color_Selection`). Classic `Brush_Background_ClickableControl` reads `Color_Background` (`CL/ClassicColors.xaml:77`), while `Color_Background_Control` is White. |
 | Names describe values or mechanics, not roles. | `High` and `Low` flip meaning between palettes: on Classic `Color_Background_High` is White. `Brush_FocusHighlight` reads `Color_Highlight`. `Brush_Text_Highlight` is yellow while `Color_Highlight` is the focus blue. The tokens mix "Hovered" and "Hover" spellings. `Color_Tab_Unselected` has 1 use. |
 | Transparency is the mechanism, so the raw tokens are unusable alone. | `Color_HoveredHighlight` is White (Dark, Black, Classic) or Black (Light), and `Color_PressedHighlight` is Black. They are meant only for an overlay at `Opacity_*` (`DarkColors.xaml:34-35,41-43`). Every direct use as a `Background` paints a solid block (D1, D4). |
 | Opacity use in numbers. | 24 uses of `Opacity_HoveredHighlight`, 16 of `Opacity_PressedHighlight`, 6 of `Opacity_CheckedHighlight` and 69 of `Opacity_DisabledContent` (repo count). On top of these come the roughly 19 consumer sites that dim text with literal opacity (D15). |
-| Dead or misleading keys. | The 21 colours under "Original DarkUI colors - NOT USED!" (`DarkColors.xaml:85-106`): 15 have 0 uses, 6 are read by two C# files (D18), and Black and Light lack all 21. `Color_TitleBar_Active`, `_Inactive` and `_Text` (`CL/ClassicColors.xaml:47-49`) have 0 uses. |
+| Dead or misleading keys. | The 21 colors under "Original DarkUI colors - NOT USED!" (`DarkColors.xaml:85-106`): 15 have 0 uses, 6 are read by two C# files (D18), and Black and Light lack all 21. `Color_TitleBar_Active`, `_Inactive` and `_Text` (`CL/ClassicColors.xaml:47-49`) have 0 uses. |
 | Phantom keys. | 5 keys at 31 call sites (D6, D7). `PaletteTokenTests.EveryPalette_HasEveryToken` (`Tests/TombLib.Workbench.Tests/Theming/PaletteTokenTests.cs:32-47`) compares the palettes with each other, not with what the code references. |
 | Values defined twice. | `DropShadow_Depth` and `DropShadow_Opacity` exist as palette keys (8 uses) and as `Defaults` constants (`DUI/Defaults.cs:87-88`, used by the DarkUI popups and the Classic ComboBox). |
-| Brightness code-behind. | `DUI/Dictionaries/DarkColors.xaml.cs:18-40` writes 17 colour tokens and `Opacity_Icon` by string, so a rename must update it too. |
+| Brightness code-behind. | `DUI/Dictionaries/DarkColors.xaml.cs:18-40` writes 17 color tokens and `Opacity_Icon` by string, so a rename must update it too. |
 | No semantic tokens for states the apps need. | There are no error, success or warning backgrounds. Consumers use literals instead: `LevelSettingsWindow.xaml:31-32` (`#FF356B35`, `#FF6C2121`), `TE/Features/Dialogs/KeyboardLayout/KeyboardLayoutWindow.xaml:134-160`, `ST/MainWindow.xaml:153-154`. There is also no list hover token, no sidebar tab selection token (hence D8), and no disabled text token. |
 
 **Sizes and metrics**
@@ -228,7 +228,7 @@ go (O1).
   - the `SpacedGrid-WPF` package (`DUI/DarkUI.WPF.csproj`), used only by
     `TLW/Views/GeometryIOSettingsWindow.xaml:9`, which is the view AGENTS.md names as the reference;
   - Toolkit `SpacedPanels.Wpf`.
-- Two colour pickers exist: `DUI/CustomControls/ColorPicker.xaml`, used only by
+- Two color pickers exist: `DUI/CustomControls/ColorPicker.xaml`, used only by
   `TLW/Features/ColorPicker/ColorPickerWindow.xaml`, and the lookless Toolkit `ColorPicker.Wpf`
   (31 keys), which is unused in this repo. Decision O5 adopts the Toolkit one (section 3.11).
 - The demo app bypasses `ThemeManager`. It swaps `MergedDictionaries[1]` between Dark and Light only
@@ -242,7 +242,7 @@ go (O1).
 
 ## 3. Design proposals
 
-### 3.1 Colour token layer
+### 3.1 Color token layer
 
 **Decision:**
 - Each theme defines opaque semantic `Color_*` tokens. This is the "opaque base".
@@ -250,12 +250,12 @@ go (O1).
 - One `Compat.xaml` keeps every old key name as an alias.
 - State overlays stay translucent by design, but each overlay brush carries its own opacity, so a
   direct use can never paint a solid white block. The opacity goes on `SolidColorBrush.Opacity` with
-  today's `Opacity_*` double, not into the colour's alpha byte. A byte alpha (38/255 for 0.15) can round
+  today's `Opacity_*` double, not into the color's alpha byte. A byte alpha (38/255 for 0.15) can round
   one unit differently from today's element opacity, which would break the Dark pixel rule. The first
   step of phase 2a renders both forms at tolerance 0. If even `Brush.Opacity` differs, the templates keep
-  the element opacity, the overlay keys stay colour and opacity pairs, and `OverlayUseTests` guards
+  the element opacity, the overlay keys stay color and opacity pairs, and `OverlayUseTests` guards
   misuse instead.
-- There is no separate base colour ramp. With four hand-tuned palettes, a third layer adds indirection
+- There is no separate base color ramp. With four hand-tuned palettes, a third layer adds indirection
   without reuse, and the VS Code mapping (section 3.5) targets the semantic tokens directly.
 
 **Token set.** About 50 tokens. The names follow the `Color_<Area>_<Part>[_<State>]` pattern, and
@@ -273,7 +273,7 @@ that the element it serves draws today, so phase 2 changes no Dark pixel.
 | Text | `Color_Text`, `_Text_Muted`, `_Text_Disabled`, `_Text_Error`, `_Text_Warning`, `_Text_Info`, `_Text_Success`, `_Text_Link`, `_Text_Match` | `Text`, `Text_Muted`, (new), `Text_Error`, `Text_Warning`, `Text_Info`, (new), (new), `Text_Highlight` |
 | Status backgrounds | `Color_Status_Error`, `_Status_Warning`, `_Status_Success`, `_Status_Info` | the literals of section 2.2 |
 | Chrome | `Color_Accent`, `_Tab_Selected`, `_Tab_Unselected`, `_Dock_*` (the AvalonDock map) | (new; Dark `#72AFEB`, today's `Text_Info`), `Tab_Unselected`, `CL/ClassicColors.xaml:120-557` |
-| Non-colour per theme | `Opacity_DisabledContent`, `Opacity_Icon`, `Flag_MenuHeaderTextFollowsForeground` | unchanged. None of them moves layout. The Classic `ColorPickerButton` inset of 3 against 1 (`CL/ColorPickerButton.xaml`) is not a theme value: it becomes the shared value 1 in phase 3b (themes are colours only). |
+| Non-color per theme | `Opacity_DisabledContent`, `Opacity_Icon`, `Flag_MenuHeaderTextFollowsForeground` | unchanged. None of them moves layout. The Classic `ColorPickerButton` inset of 3 against 1 (`CL/ColorPickerButton.xaml`) is not a theme value: it becomes the shared value 1 in phase 3b (themes are colors only). |
 
 Title bar tokens: the three Classic `Color_TitleBar_*` keys have 0 uses and are deleted. A
 `Color_TitleBar*` token is added only when the window template reads it, with the value that the
@@ -292,7 +292,7 @@ template draws today on every theme.
    then go in one breaking release (O1, decided).
 4. The phantom keys are not aliased. They are fixed at the call sites (phase 1), because their current
    look is a bug.
-5. The 21 legacy WinForms-era colours and the three Classic title bar keys are deleted in phase 2a,
+5. The 21 legacy WinForms-era colors and the three Classic title bar keys are deleted in phase 2a,
    after phase 1 migrates their two readers (D18).
 6. The brightness code of `DarkColors.xaml.cs` moves into `ThemeManager` (phase 2b) and writes the new
    names. The old names follow through the aliases.
@@ -303,7 +303,7 @@ template draws today on every theme.
 |---|---|
 | `PaletteTokenTests` (`Tests/TombLib.Workbench.Tests/Theming/PaletteTokenTests.cs`) | Asserts the documented token list, not just that the four palettes agree with each other. Its contrast assertion (`:132`) becomes a report line (O3). |
 | `ThemeBridgeCoverageTests` (`Tests/TombLib.Workbench.Tests/Theming/ThemeBridgeCoverageTests.cs`) | The bridge (`WB/Theming/NickelonyThemeBridge.xaml`, 112 entries) moves to semantic tokens. The coverage rules stay hard: every key is mapped or exempt, no stale exemptions, one copy of each package file. The 44 contrast pairs (`:270-293`) stop failing the test: they write the contrast report, and the new semantic pairs join them (text on every surface, on selection, on list hover, status text on status backgrounds). |
-| Contrast suites | `TextContrastTests` (both copies), `ThemeRenderTests`, `WorkbenchThemeTests`, `ResultPanesPaletteTests`, `DataGridHeaderPaletteTests`, `OptionsTests:497` and `VisualPassTests` assert `MinimumContrast` (3:1) or 4.5:1 today. All of them move to the shared report (section 3.6.5). `ColorContrastTests` tests the maths and stays a hard test. |
+| Contrast suites | `TextContrastTests` (both copies), `ThemeRenderTests`, `WorkbenchThemeTests`, `ResultPanesPaletteTests`, `DataGridHeaderPaletteTests`, `OptionsTests:497` and `VisualPassTests` assert `MinimumContrast` (3:1) or 4.5:1 today. All of them move to the shared report (section 3.6.5). `ColorContrastTests` tests the math and stays a hard test. |
 | New `KeyExistenceTests` | A source scan: every referenced `(Brush\|Color\|Opacity\|Flag\|Metric\|Thickness)_*` key exists on every theme. It would have caught D6 and D7. |
 | New `OverlayUseTests` | A source scan: `Brush_HoverHighlight` and `Brush_PressHighlight` never appear as a `Background` outside an overlay. It would have caught D1 and D4. |
 
@@ -326,7 +326,7 @@ How option B removes the Classic files:
 | Press fill `Background_Low` at 1.0 (`CL/Button.xaml:50-51`) | `Brush_Control_PressedOverlay` on each palette. |
 | ColorPickerButton inset 3 | The shared inset of 1 in phase 3b; the merged template keeps the modern value. The outer size is unchanged and is pinned by test. |
 | ComboBox popup without the modern fixes | Takes the modern popup. This is an intended, listed Classic change. |
-| AvalonDock colour map copy | `_Dock_*` tokens. Only the theme file supplies values. |
+| AvalonDock color map copy | `_Dock_*` tokens. Only the theme file supplies values. |
 
 The result is that `CL/` holds no `ControlTemplate`, and its palette moves into `classic.json`
 (section 3.6). About 1,100 lines go: 691 template lines plus the 437-line dock copy.
@@ -348,7 +348,7 @@ These are written in phase 0, before anything changes. They run on the GPU-free 
   - These go to a golden `primitive-sizes.json`. A failing run writes the new table next to the old
     one.
   - The golden holds one value per cell for all four themes: a cell whose value differs between
-    themes fails, because themes are colours only (O10). Today's known exception, the Classic colour
+    themes fails, because themes are colors only (O10). Today's known exception, the Classic color
     swatch inset, is listed in the phase 0 allow-list until phase 3b removes it. Any other
     difference between themes that phase 0 finds (the Classic template copies may hold some) joins
     that allow-list and takes the Dark value when 3a merges the templates.
@@ -426,7 +426,7 @@ These are written in phase 0, before anything changes. They run on the GPU-free 
 | `EmptyState` | `ProblemsView.xaml:140-157`, `FindInFilesView.xaml:211-231`, `ReferencesView.xaml:62-72`, `ExplorerView.xaml:30-50`, `OutputView.xaml:72-92`, `ScriptCatalogView.xaml:126-171`, `SS/Features/Outline/OutlinePaneContributor.cs:24-34`, `SS/Workbench/Panes/PlaceholderPaneView.cs:20-28`, `TLW/CustomControls/WadTreeView.xaml:133-143`, `LuaPropertyGridControl.xaml:261-266`, `WB/Options/OptionsWindow.xaml:262-268` | n/a |
 | `MutedText`, `CaptionText` TextBlock styles (`BasedOn` the implicit style) | the D15 and D16 sites | font 11 |
 | `CountBadge` | `ResultStyles.xaml:33-41`; the counts in `ProblemsView.xaml:35,41,47`, `StringTableEditorView.xaml:124` | n/a. A badge may keep today's radius by the rule; square only if the owner asks. |
-| `GroupHeader` (collapsible header band with chevron); a `SectionGroupBox` variant without a frame | `ResultStyles.xaml:15-96`; the D14 sites | the existing `SectionGroupBox` metrics; colours from `Color_Section_Header*` |
+| `GroupHeader` (collapsible header band with chevron); a `SectionGroupBox` variant without a frame | `ResultStyles.xaml:15-96`; the D14 sites | the existing `SectionGroupBox` metrics; colors from `Color_Section_Header*` |
 | `InfoBar` | `StringTableEditorView.xaml:71-91`; `TLW/PopUpInfo.cs:277-289` | n/a |
 | `DialogFooter` | `TLW/Features/AnimatedTextures/InputDialog.xaml:24-38`, `TLW/Views/InputBoxWindow.xaml:39-58`, `WB/Options/OptionsWindow.xaml:217-232`, `TombIDE/TombIDE/Forms/EngineHelpWindow.xaml:130-140`, `AboutWindow.xaml:63-70` | Buttons stay Width 80 |
 | Row hover and selected text in DarkUI ListBoxItem, TreeViewItem and DataGrid row | `ResultStyles.xaml:99-132` (`Studio_ResultListItem`); D19 | row heights pinned |
@@ -445,7 +445,7 @@ Rules for every new control:
 - It gets size and pixel goldens in the same PR.
 
 Replace with what DarkUI already has (no new control):
-- 4 hand-made colour swatches become `ColorPickerButton`: `TE/.../OptionsWindow.xaml:90`,
+- 4 hand-made color swatches become `ColorPickerButton`: `TE/.../OptionsWindow.xaml:90`,
   `WT/.../OptionsWindow.xaml:86`, `LevelSettingsWindow.xaml:754`, `ImportedGeometryWindow.xaml:85`.
 - 11 unstyled side buttons become `ButtonWithIconOnly`: `AnimCommandsEditorWindow.xaml:69-110`,
   `StateChangesEditorWindow.xaml:82-120`.
@@ -462,7 +462,7 @@ Moves into `TombLib.WPF`, not DarkUI:
 - the options page templates (`TE/.../OptionsWindow.xaml:31-231` and `WT/.../OptionsWindow.xaml:31-123`);
 - the two input dialogs, merged into one;
 - the near-identical item and imported geometry browsers;
-- the DarkUI style of the Toolkit colour picker (section 3.11).
+- the DarkUI style of the Toolkit color picker (section 3.11).
 
 Library hygiene:
 - delete `SpacingSetter`;
@@ -513,12 +513,12 @@ Library hygiene:
 **Rules**
 
 - Fallback is the base DarkUI theme of the file's kind: Dark for `dark`, Light for `light` and
-  `hcLight`, Black for `hc`. It is not derived colour maths. VS Code itself defaults every missing key
+  `hcLight`, Black for `hc`. It is not derived color math. VS Code itself defaults every missing key
   per kind, and this keeps sparse themes predictable. The seven converted TombIDE themes have 5
   `colors` keys each, so their chrome stays on the base theme.
-- An alpha colour on an opaque surface is composed over its parent surface, which is the rule the
+- An alpha color on an opaque surface is composed over its parent surface, which is the rule the
   reader already documents (`ColorTheme.cs:22-39`). Overlays keep their alpha.
-- After mapping, the contrast pairs of section 3.1 are measured. A low pair keeps the theme's colour:
+- After mapping, the contrast pairs of section 3.1 are measured. A low pair keeps the theme's color:
   the theme author chose it (O3). The theme name, the key and the ratio go to the log as a warning and
   into the contrast report.
 - Icon inversion follows the kind (`TLW/WPFInitializer.cs:66`).
@@ -547,16 +547,16 @@ they can take it after phase 6 has shipped (O2, decided).
 
 #### 3.6.1 Format: the options compared
 
-| Criterion | XAML ResourceDictionary (today) | W3C Design Tokens format (DTCG) | **VS Code colour theme JSON with a `darkui` section** |
+| Criterion | XAML ResourceDictionary (today) | W3C Design Tokens format (DTCG) | **VS Code color theme JSON with a `darkui` section** |
 |---|---|---|---|
 | Status | WPF native | Community Group format, not a W3C Recommendation; no .NET or WPF tooling (Style Dictionary is a Node tool) | De facto standard for editor themes; a reader already exists (`LS/CodeKit/Themes/`) |
-| Types and aliases | Typed (`Color`, `sys:Double`, `Thickness`); aliases through `DynamicResource` | Typed (`$type`), aliases (`{group.token}`), descriptions | Colours only in `colors`; the `darkui` section adds typed groups and DTCG-style `{Token}` aliases |
-| Authoring and review | Verbose; 25 brushes repeated per palette; diffs mix markup and values | Compact | Compact JSONC with comments; VS Code edits it with colour previews |
+| Types and aliases | Typed (`Color`, `sys:Double`, `Thickness`); aliases through `DynamicResource` | Typed (`$type`), aliases (`{group.token}`), descriptions | Colors only in `colors`; the `darkui` section adds typed groups and DTCG-style `{Token}` aliases |
+| Authoring and review | Verbose; 25 brushes repeated per palette; diffs mix markup and values | Compact | Compact JSONC with comments; VS Code edits it with color previews |
 | User themes | Unsafe: loading user XAML with `XamlReader` runs arbitrary object graphs | Possible, but no user has such files | Users already have these files; one reader for built-in and user themes |
 | Interop with phase 6 | None | None | The built-in file and a user VS Code theme have the same shape; phase 6 adds only the map |
 | Designer and load cost | Best: BAML, designer support | Needs a generator anyway | Needs a generator (section 3.6.3) |
 
-**Decision: VS Code colour theme JSON (JSONC) is the source of truth for each theme**, with every
+**Decision: VS Code color theme JSON (JSONC) is the source of truth for each theme**, with every
 DarkUI token in a namespaced top-level `darkui` section. XAML stays the runtime form, generated from
 the JSON. DTCG is not chosen: it brings a toolchain and no interop. Its alias syntax and `$description`
 idea are borrowed inside the `darkui` section.
@@ -587,10 +587,10 @@ idea are borrowed inside the `darkui` section.
 ```
 
 - **Why a top-level section, not keys inside `colors`:** the CodeKit reader logs every unknown key in
-  `colors` as ignored (`ThemeDocumentReader.cs:88`), and VS Code flags them as unknown colour ids. The
+  `colors` as ignored (`ThemeDocumentReader.cs:88`), and VS Code flags them as unknown color ids. The
   CodeKit reader skips unknown top-level members silently (`ThemeDocumentReader.cs:34-53`), and VS Code
   ignores them.
-- **Groups by type:** `colors` (`#RRGGBB` or `#AARRGGBB`), `overlays` (colour plus brush opacity),
+- **Groups by type:** `colors` (`#RRGGBB` or `#AARRGGBB`), `overlays` (color plus brush opacity),
   `numbers`, `flags`, `thicknesses`, `nulls`, and `legacy` (the per-palette quirks of section 3.1).
 - **Aliases:** `"{Token}"` points at another token of the same file. It stays a live
   `DynamicResource` reference, so the Dark brightness option and a VS Code override reach every
@@ -600,14 +600,14 @@ idea are borrowed inside the `darkui` section.
   fills the gaps.
 - **Schema:** `darkui-theme.schema.json` lists every token with its type and a description. It gives
   VS Code completion, and the tests validate against it.
-- **Licence:** a theme derived from a third-party palette names it and its licence in a `//` header,
+- **License:** a theme derived from a third-party palette names it and its license in a `//` header,
   and the repository's third-party notices list it (Light and Black, section 3.7).
 
 #### 3.6.3 Loading: build time or runtime
 
 | Option | Designer | Startup cost | User themes | Build complexity | Verdict |
 |---|---|---|---|---|---|
-| Runtime only: embed the JSON, build the `ResourceDictionary` in code at startup | No colours in the designer unless a fallback dictionary exists | Small (4 files, about 150 keys, System.Text.Json) | Same path | None | Needed anyway for user themes; not enough alone because of the designer |
+| Runtime only: embed the JSON, build the `ResourceDictionary` in code at startup | No colors in the designer unless a fallback dictionary exists | Small (4 files, about 150 keys, System.Text.Json) | Same path | None | Needed anyway for user themes; not enough alone because of the designer |
 | Roslyn source generator | Same as runtime: generators emit C#, not XAML or BAML | Same as runtime | n/a | Medium | Rejected: no gain over runtime loading |
 | MSBuild task that writes XAML into `obj/` before the markup compile | Yes | None (BAML) | n/a | High: the task assembly must build first and load in Visual Studio's .NET Framework MSBuild | Later option, if the committed file below becomes a burden |
 | **Committed generated XAML plus a sync test** | Yes | None (BAML) | Runtime reader shares the code | Low | **Recommended** |
@@ -626,54 +626,54 @@ idea are borrowed inside the `darkui` section.
 
 #### 3.6.4 The Dark theme file, and the WinForms DarkUI as its reference
 
-The owner names the WinForms DarkUI colours (`WF/Config/Colors.cs:11-37`) as the reference for Dark.
+The owner names the WinForms DarkUI colors (`WF/Config/Colors.cs:11-37`) as the reference for Dark.
 They were compared with the WPF Dark palette (`DUI/Dictionaries/DarkColors.xaml`) and with the
 brightness map (`DUI/Dictionaries/DarkColors.xaml.cs:21-39`).
 
-**Base colours: identical.** Every WPF Dark surface, border, text and selection colour is exactly a
-WinForms colour:
+**Base colors: identical.** Every WPF Dark surface, border, text and selection color is exactly a
+WinForms color:
 
-| WPF token | Value | WinForms colour |
+| WPF token | Value | WinForms color |
 |---|---|---|
-| `Color_Background` | `#3C3F41` | `GreyBackground` |
+| `Color_Background` | `#3C3F41` | `GrayBackground` |
 | `Color_Background_Alternative` | `#393C3E` | `HeaderBackground` |
 | `Color_Background_Control`, `_TextControl` | `#45494A` | `LightBackground` |
 | `Color_Background_Defaulted` | `#343942` | `DarkBlueBackground` |
-| `Color_Background_Disabled` | `#525252` | `DarkGreySelection` |
+| `Color_Background_Disabled` | `#525252` | `DarkGraySelection` |
 | `Color_Background_High` | `#5F6566` | `LighterBackground` |
 | `Color_Background_Low`, `_ColumnHeader`, `Color_Border_Low` | `#313335` | `MediumBackground` |
-| `Color_Border`, `Color_Selection_LostFocus` | `#5C5C5C` | `GreySelection` (the WinForms control border, e.g. `WF/Controls/DarkButton.cs:366`) |
+| `Color_Border`, `Color_Selection_LostFocus` | `#5C5C5C` | `GraySelection` (the WinForms control border, e.g. `WF/Controls/DarkButton.cs:366`) |
 | `Color_Border_High` | `#B2B2B2` | `LightestBackground` |
 | `Color_Highlight` | `#6897BB` | `BlueHighlight` |
 | `Color_Selection` | `#4B6EAF` | `BlueSelection` |
 | `Color_WindowBorder` | `#424D5F` | `BlueBackground` |
 | `Color_Text` | `#DCDCDC` | `LightText` |
 
-**Differences.** WPF draws states with overlays, while WinForms paints opaque state colours. The WPF
+**Differences.** WPF draws states with overlays, while WinForms paints opaque state colors. The WPF
 values are computed over the usual surface.
 
 | What | WinForms | WPF today | Visible? |
 |---|---|---|---|
 | Button hover | `LighterBackground` `#5F6566` (`DarkButton.cs:368`) | White at 0.15 over `#45494A`, about `#616465` | No (2 units) |
 | Button press | `DarkBackground` `#2B2B2B` (`DarkButton.cs:401`) | Black at 0.5 over `#45494A`, about `#222425` | Barely |
-| Menu item hover | `GreyHighlight` `#7A8084` (`WF/Renderers/DarkMenuRenderer.cs:123`) | White at 0.15 over `#3C3F41`, about `#595C5E` | Yes: WPF is darker |
-| Checked button or toggle | `HighlightFill` `#444368` with a `#6897BB` border (`DarkButton.cs:374,383`) | `Color_Selection` at 0.25 over `#45494A`, about `#465263` | Yes: blue-grey against violet-grey |
+| Menu item hover | `GrayHighlight` `#7A8084` (`WF/Renderers/DarkMenuRenderer.cs:123`) | White at 0.15 over `#3C3F41`, about `#595C5E` | Yes: WPF is darker |
+| Checked button or toggle | `HighlightFill` `#444368` with a `#6897BB` border (`DarkButton.cs:374,383`) | `Color_Selection` at 0.25 over `#45494A`, about `#465263` | Yes: blue-gray against violet-gray |
 | Scroll thumb hover and drag | `#7A8084` and `ActiveControl` `#9FB2C4` (`WF/Controls/DarkScrollBar.cs:539-542`) | `#B2B2B2` for both (`DUI/Styles/ScrollViewer.xaml:109,113`) | Yes |
 | Disabled text | `DisabledText` `#999999` | `#DCDCDC` at 0.5, about `#8C8E8E` on `#3C3F41` | Slightly |
 | Muted text | none (WinForms uses `DisabledText`) | `#A9A9A9` | WPF only |
-| Warning, error, info, match text | none | WPF-only colours | WPF only |
+| Warning, error, info, match text | none | WPF-only colors | WPF only |
 | Legacy key `HighlightFillColor` | `#444368` (computed) | `#454469` (`DarkColors.xaml:100`, 0 uses) | No; the key is deleted in 2a |
 
 **Recommendation.**
 - `dark.json` matches the WPF Dark palette exactly. That is what users see today, and the rule is that
   Dark does not change.
 - The WinForms file stays the provenance reference: each base token's `$description` names its WinForms
-  colour.
-- The visible state differences are decision O6. Adopting the WinForms state colours would be a
+  color.
+- The visible state differences are decision O6. Adopting the WinForms state colors would be a
   deliberate Dark change, against the Dark rule, so the recommendation is no.
 
 **One source of truth with the WinForms DarkUI: a parity test, not generated code.**
-- WinForms computes every colour from `DarkBase` and a multiplier table for the brightness option
+- WinForms computes every color from `DarkBase` and a multiplier table for the brightness option
   (`WF/Config/Colors.cs:62-93`). Its constants are therefore not free data, and generating them adds
   little.
 - `WinFormsDarkParityTests` instead asserts that the 17 pairs of the brightness map are equal at
@@ -691,7 +691,7 @@ values are computed over the usual surface.
 - Every existing contrast assertion moves to the report (section 3.1, Tests). No test fails on a ratio.
 - What stays hard is defect detection, not contrast: a phantom key, a null brush, or a text token whose
   value equals its background token (`KeyExistenceTests`, `PaletteTokenTests`). These compare values,
-  not ratios, and are bugs whatever the colours.
+  not ratios, and are bugs whatever the colors.
 
 ### 3.7 Light and Black, rebuilt
 
@@ -701,13 +701,13 @@ change.
 
 **Candidates considered**
 
-| Candidate | Licence | For | Against | Verdict |
+| Candidate | License | For | Against | Verdict |
 |---|---|---|---|---|
-| VS Code Light Modern (`light_modern.json` in `microsoft/vscode`) | MIT | Current, tuned, neutral greys with one blue accent; users know it; matches the phase 6 `vs` fallback | Very light borders (`#E5E5E5`) | **Light** |
-| Visual Studio 2022 Light | Proprietary product theme; no published licence for its palette | Familiar to the developers | Not permissively licensed, so it cannot be copied | Rejected |
+| VS Code Light Modern (`light_modern.json` in `microsoft/vscode`) | MIT | Current, tuned, neutral grays with one blue accent; users know it; matches the phase 6 `vs` fallback | Very light borders (`#E5E5E5`) | **Light** |
+| Visual Studio 2022 Light | Proprietary product theme; no published license for its palette | Familiar to the developers | Not permissively licensed, so it cannot be copied | Rejected |
 | VS Code Dark Modern | MIT | Modern | Dark already exists and must not change | Not used |
-| VS Code Dark High Contrast | MIT | Accessible, recognised | Draws selection with outlines, which DarkUI templates do not have | **Black**, borders and focus only |
-| A true-black OLED theme | own | Saves power on OLED | Nearly Dark with darker surfaces; little new value; pure-black surfaces with grey text smear on many panels | Rejected |
+| VS Code Dark High Contrast | MIT | Accessible, recognized | Draws selection with outlines, which DarkUI templates do not have | **Black**, borders and focus only |
+| A true-black OLED theme | own | Saves power on OLED | Nearly Dark with darker surfaces; little new value; pure-black surfaces with gray text smear on many panels | Rejected |
 
 **Light: VS Code Light Modern.** Values marked LM are from `light_modern.json` (MIT, Copyright (c)
 Microsoft Corporation). Values marked `vs` are the VS Code light defaults that Light Modern inherits;
@@ -740,7 +740,7 @@ check them against the file when the theme is written. Values marked "own" are t
   high-contrast variants.
 - The `Theme.Black` enum value stays, so saved settings keep working. Only the display name changes,
   to "High Contrast" (O8).
-- Sources: the border and focus colours are from VS Code Dark High Contrast (`hc_black.json`, MIT). The
+- Sources: the border and focus colors are from VS Code Dark High Contrast (`hc_black.json`, MIT). The
   selection is the Windows 10 High Contrast Black convention: cyan with black text. The rest is own.
 
 | Token | Value | Source and contrast on black |
@@ -762,7 +762,7 @@ check them against the file when the theme is written. Values marked "own" are t
 | `Brush_Edge_*` | null | flat |
 
 Notes for both:
-- Every border stays 1 px, so sizes cannot change. The default button is marked by colour, not by a
+- Every border stays 1 px, so sizes cannot change. The default button is marked by color, not by a
   thicker border.
 - Icon inversion follows the kind: Light dark icons, Black light icons.
 - The bridge (`NickelonyThemeBridge`) maps the packages onto the same tokens, so the editor chrome
@@ -772,7 +772,7 @@ Notes for both:
 
 The reference screenshot of the original editor was sampled pixel by pixel. What it shows:
 - the surfaces are `#999999`;
-- the buttons are surface grey with a 1 px white top-left edge and a black bottom-right edge;
+- the buttons are surface gray with a 1 px white top-left edge and a black bottom-right edge;
 - the selected buttons are black with white text;
 - the content panels and text fields are white;
 - the section header bands are `#646464` with the same raised bevel and black text;
@@ -785,11 +785,11 @@ the two-tone `BevelBorder` design stays.
 
 | # | Token | Today | Proposed | From the screenshot |
 |---|---|---|---|---|
-| C1 | `Color_Surface`, `Color_Surface_Alt` | `#989898`, `#989898` | `#999999`, `#999999` | measured surface grey |
+| C1 | `Color_Surface`, `Color_Surface_Alt` | `#989898`, `#989898` | `#999999`, `#999999` | measured surface gray |
 | C2 | `Color_Section_Header` (SectionGroupBox header, `GroupHeader`), with a raised bevel | `#989898` (it reads `Background_Alternative`) with a `#888888` frame, so the band is invisible | `#646464` with White and Black edges | the header bands |
 | C3 | `Color_Section_Header_Text` | Black | White | The screenshot uses black, which is 3.5:1 on `#646464`; white is 5.9:1. O9 can keep black instead. |
 | C4 | `Brush_List_Background` (ListBox, TreeView, DataGrid body) and `Color_List_AltRow` | Transparent, so `#989898` shows; alternate rows `#989898`, so no striping | White; alternate rows White, still no striping | the white content panels |
-| C5 | `Color_Accent` | none (`Brush_Accent` is a phantom key, D6) | `#C800C8`, used as a fill with black text (4.3:1) or with the black edge, never as text on grey (1.7:1) | the single vivid button |
+| C5 | `Color_Accent` | none (`Brush_Accent` is a phantom key, D6) | `#C800C8`, used as a fill with black text (4.3:1) or with the black edge, never as text on gray (1.7:1) | the single vivid button |
 
 Unchanged on purpose: `Color_Focus` `#333333` (4.4:1 on the surface), the menu hover (White at 0.3),
 `Color_Text_Muted` `#303030`, the column header `#C0C0C0` (a recent contrast fix), and the press fill.
@@ -813,7 +813,7 @@ mechanism change.
   `Defaults` member name, for example `Metric_InputControl_Height`, `Metric_SmallThicknessWidth` and
   `Metric_TreeView_Indentation`. The naming is mechanical, so the migration and its review are
   mechanical too.
-- **Lookup:** use `StaticResource` for every metric. No metric differs per theme (themes are colours
+- **Lookup:** use `StaticResource` for every metric. No metric differs per theme (themes are colors
   only), so the theme files hold no metrics, and a test fails if one appears in a theme file.
 - **Load-order pitfall:** a `StaticResource` in one merged dictionary does not see a sibling merged
   dictionary while it loads. Each DarkUI style dictionary that uses a metric therefore merges
@@ -850,7 +850,7 @@ mechanism change.
 
 **Rule.** The UI must not feel different after the modernization.
 - No new storyboard, `*Animation`, `VisualTransition`, `PopupAnimation` other than `None`, or any
-  colour fade or transition.
+  color fade or transition.
 - State changes stay instant trigger setters, as today.
 - Existing animations stay exactly as they are.
 - `AnimationScanTests` (phase 0) scans the XAML and C# of `DUI/`, `WB/`, `SS/`, `TLW/`, `TE/`, `WT/`
@@ -873,7 +873,7 @@ The Nickelony packages (`LS/`) have no storyboard or animation code.
 animations" setting (`SystemParameters.ClientAreaAnimation`), as good practice for motion-sensitive
 users. No other animation is recommended.
 
-### 3.11 Colour picker: the Toolkit control, DarkUI-styled (O5)
+### 3.11 Color picker: the Toolkit control, DarkUI-styled (O5)
 
 **Decision (O5).** The lookless Toolkit `ColorPicker.Wpf` (`LS/Toolkit/ColorPicker/`) replaces the
 DarkUI `ColorPicker` UserControl (`DUI/CustomControls/ColorPicker.xaml`, 31 + 173 lines). DarkUI's
@@ -894,15 +894,15 @@ are upstream items to add before the migration (phase 5):
 
 | # | DarkUI today | Toolkit today | Upstream item |
 |---|---|---|---|
-| P1 | `SelectedColor` is a two-way `System.Windows.Media.Color` that updates live while the user drags (`DUI/CustomControls/ColorPicker.xaml.cs:13-15`), and the window binds it (`TLW/Features/ColorPicker/ColorPickerWindow.xaml:9`) | `Color` (`ArgbColor`) changes only on `Commit`; `LiveColor` is read-only (`ColorPicker.cs:107-132,155-163`) | A bindable live colour: a `LiveColorChanged` event or a two-way `LiveColor` mode. The host adds an `ArgbColor` to `Color` converter. |
+| P1 | `SelectedColor` is a two-way `System.Windows.Media.Color` that updates live while the user drags (`DUI/CustomControls/ColorPicker.xaml.cs:13-15`), and the window binds it (`TLW/Features/ColorPicker/ColorPickerWindow.xaml:9`) | `Color` (`ArgbColor`) changes only on `Commit`; `LiveColor` is read-only (`ColorPicker.cs:107-132,155-163`) | A bindable live color: a `LiveColorChanged` event or a two-way `LiveColor` mode. The host adds an `ArgbColor` to `Color` converter. |
 | P2 | R, G and B are DarkUI `NumericUpDown`s: spin buttons, mouse wheel and arrow-key steps, clamped to 0-255 (`ColorPicker.xaml:22-26`) | Plain `TextBox` parts `PART_RedField` and the others (`Themes/ColorPicker.xaml:144-178`) | Arrow-key and wheel steps on the channel fields, or field parts typed loosely enough for a template to supply a numeric up-down |
 | P3 | The square, the hue slider and the fields are always visible | Shown only when `IsExpanded` is true | None: the host sets `IsExpanded="True"` |
-| P4 | An explicit "Save custom colour" button stores the colour in the selected slot, and choosing a slot loads it (`TLW/.../ColorPickerViewModel.cs:27-43`) | An editable palette takes the live colour on Ctrl and click or Ctrl and Enter (`ColorSwatchActionKind.Assign`) | A public method or command to assign the live colour to a slot, so a host button can do it |
+| P4 | An explicit "Save custom color" button stores the color in the selected slot, and choosing a slot loads it (`TLW/.../ColorPickerViewModel.cs:27-43`) | An editable palette takes the live color on Ctrl and click or Ctrl and Enter (`ColorSwatchActionKind.Assign`) | A public method or command to assign the live color to a slot, so a host button can do it |
 | P5 | The hex field accepts six digits with or without `#` and reverts invalid text on lost focus (`ColorPicker.xaml.cs:62-73`) | `ArgbColor.TryParse` with an `IsInvalid` error border | Check that six digits without `#` parse; the error border is better than a silent revert |
 | P6 | A 190 px square with a 10 px ring marker (`ColorPicker.xaml:7-15`) | Template-defined | None: the DarkUI style sets the sizes |
 | P7 | The custom slots persist through the TombLib configuration | `ColorPalette` plus a host save on `Changed` | None: the host wires `Changed` to its settings |
 
-Where the Toolkit picker is ahead: alpha, intensity, recent colours, localizable `Labels`, automation
+Where the Toolkit picker is ahead: alpha, intensity, recent colors, localizable `Labels`, automation
 peers and keyboard handling on the square and the sliders.
 
 **Migration (phase 4b, after P1, P2 and P4 ship upstream).**
@@ -927,7 +927,7 @@ peers and keyboard handling on the square and the sliders.
 from the operating system, through the `CS_DROPSHADOW` class style on the popup window. That draws
 outside the window, so the popup stays opaque, and its size and placement are unchanged.
 - Do not use the transparent-margin pattern for them: it changes the popup window's size and the wheel
-  behaviour.
+  behavior.
 - Conditions: the size goldens (including popup content sizes) and a wheel test pass, and the owner
   accepts that the Dark popups gain a shadow. That is a Dark pixel change outside the popup, so it is
   approved and recorded as an exception to the Dark rule.
@@ -942,7 +942,7 @@ Consumer codes: TE is Tomb Editor, WT is WadTool, ST is SoundTool, IDE is TombID
 developers' WPF port of Tomb Editor.
 
 Dependencies: 0 then 1 then 2a, 2b and 2c (2b and 2c can run in parallel after 2a), then 3a, then 3b
-and 4 in parallel. Phase 5 runs alongside 4 after 2a. 4b's colour picker migration waits for the
+and 4 in parallel. Phase 5 runs alongside 4 after 2a. 4b's color picker migration waits for the
 phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 
 ### Phase 0. Guard tests (before any change)
@@ -951,7 +951,7 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
       and CI.
 - [x] `PrimitiveSizeTests`: the matrix and golden file of section 3.3, including popup content sizes.
 - [x] `metrics.json`: every `Defaults` member and value.
-- [x] `PaletteValueSnapshotTests`: every key and value per palette, including the brush-to-colour
+- [x] `PaletteValueSnapshotTests`: every key and value per palette, including the brush-to-color
       bindings. Appendix B is the expected starting table.
 - [x] `TemplatePixelTests`: forced states, text-free content, tolerance 0, per theme.
 - [x] Dark A/B render job: the gallery window under Dark, baseline commit against change, byte-identical.
@@ -987,10 +987,10 @@ with the owner's approval.
 |---|---|---|
 | `PrimitiveSizeTests` | for each primitive below, on all four themes: the desired size, the size in a slot of 200 x 100, the content rectangle, the effective border and padding, named parts and the popup content; one shared value per cell | `Goldens/primitive-sizes.json`: 45 primitives, 137 content cells, 752 metric cells; 24 of them differ in Classic (allow-list in section 3.3) |
 | `DefaultsMetricsTests` | the 86 members of `Defaults` | `Goldens/metrics.json` |
-| `PaletteValueSnapshotTests` | every colour, brush, opacity, flag, drop shadow key and legacy key of each palette, and the colour each brush reads; the golden matches appendix B (128 cells checked by script) | `Goldens/palette-values.json` |
+| `PaletteValueSnapshotTests` | every color, brush, opacity, flag, drop shadow key and legacy key of each palette, and the color each brush reads; the golden matches appendix B (128 cells checked by script) | `Goldens/palette-values.json` |
 | `TemplatePixelTests` | the pixels of every primitive in each state, text-free, at tolerance 0 | `Goldens/pixels/{Dark,Black,Light,WinRoomEdit}.png`, 123 cells each |
 | `DarkAbRenderTests` | the gallery with text is repeatable; the comparison across two builds is the script of section 3.3 | none (rendered at run time) |
-| `KeyExistenceTests` | every referenced `Brush_`, `Color_`, `Opacity_`, `Flag_`, `Metric_` and `DropShadow_` key, and the 21 legacy colour names, exists on every theme | the allow-list in the test |
+| `KeyExistenceTests` | every referenced `Brush_`, `Color_`, `Opacity_`, `Flag_`, `Metric_` and `DropShadow_` key, and the 21 legacy color names, exists on every theme | the allow-list in the test |
 | `OverlayUseTests` | no overlay brush is painted without its opacity | the allow-list in the test (1 site) |
 | `AnimationScanTests` | the animations of section 3.10 and no others | the allow-list in the test |
 | `PaletteContrastReportTests` and the converted tests | contrast goes to `artifacts/contrast-report.md` (see below) | none |
@@ -1088,7 +1088,7 @@ re-check D1 and D4.
   - disabled uses `Opacity_DisabledContent`.
   - Done. The checked toggle takes the border of the DarkUI `ToggleButton` (`Brush_CheckedHighlight`) and
     keeps `Brush_FocusHighlight` for focus, so on Dark, Black and Classic the two borders differ. On Light the two
-    tokens are the same colour in the palette, as they are for the DarkUI `ToggleButton`, and a checked toggle
+    tokens are the same color in the palette, as they are for the DarkUI `ToggleButton`, and a checked toggle
     differs from a focused one by its tint. The styles now set `BorderThickness` 1 and a transparent `BorderBrush`,
     and the template binds the thickness, the border brush and the background, so the sizes are unchanged.
     `FlatControlsTests` pins it.
@@ -1121,11 +1121,11 @@ re-check D1 and D4.
   regenerated cell), and `Compare-DarkRender.ps1` against `b18e4a592` reports the Dark gallery byte-identical.
 - The host changes were checked in the real TombIDE, before and after, in the states normal, hover, pressed,
   focused and checked: the Problems severity toggles and Group by file, a status bar button and the Command
-  Center box. Only corners, the checked border colour and the Command Center press changed.
+  Center box. Only corners, the checked border color and the Command Center press changed.
 - Not reachable in the real studio, and so checked only by the template tests: the disabled state of the flat
   buttons and toggles (none of the checked items could be disabled in a session), the Light and Classic palettes (TombIDE starts Dark).
 
-### Phase 2a. Colour token layer (no visual change)
+### Phase 2a. Color token layer (no visual change)
 
 - [ ] First, the overlay spike: render the hover, press and check overlays as element opacity and as
       `Brush.Opacity`, and compare at tolerance 0. Choose the overlay form from the result (section 3.1).
@@ -1136,7 +1136,7 @@ re-check D1 and D4.
       "overlay only" in a comment.
 - [ ] Add the missing tokens: status backgrounds, list hover, disabled text, success text, link, accent,
       popup surface, section header, list background, sidebar tab selection.
-- [ ] Delete the 21 legacy colours, the three Classic `Color_TitleBar_*` keys, and the duplicate
+- [ ] Delete the 21 legacy colors, the three Classic `Color_TitleBar_*` keys, and the duplicate
       `DropShadow_*` palette keys. The `Defaults` copies remain until 2c turns them into metrics.
 - [ ] Move `NickelonyThemeBridge.xaml` to the semantic tokens. Update `PaletteTokenTests` and
       `ThemeBridgeCoverageTests` (section 3.1).
@@ -1212,11 +1212,11 @@ re-check D1 and D4.
 
 ### Phase 3b. New Light and Black, and the Classic tweak
 
-- [ ] `light.json` on VS Code Light Modern (section 3.7), with the licence header and the
+- [ ] `light.json` on VS Code Light Modern (section 3.7), with the license header and the
       third-party notice. Check the `vs` defaults against the file.
 - [ ] `black.json` as High Contrast (section 3.7). The display name changes; the enum stays.
 - [ ] `classic.json` tweaks C1 to C5 (section 3.8), as decided in O9.
-- [ ] The Classic colour swatch inset becomes the shared value 1, so no metric differs per theme.
+- [ ] The Classic color swatch inset becomes the shared value 1, so no metric differs per theme.
 - [ ] The section header, list background and accent tokens are read by `SectionGroupBox`, ListBox,
       TreeView, DataGrid and the D6 dots. Their Dark values equal today's, so Dark does not move.
 - [ ] Regenerate the Light, Black and Classic pixel goldens and the bridge goldens, and attach the
@@ -1230,13 +1230,13 @@ re-check D1 and D4.
 | Size | M |
 | Model | Opus for the palettes and the review; Sonnet for the wiring. |
 
-### Phase 3c. Dark colour refinement (deliberate, subtle)
+### Phase 3c. Dark color refinement (deliberate, subtle)
 
 The owner (2026-11-24): the original DarkUI theme was not the prettiest, but it became iconic. Some
-colour improvement is welcome; nothing strikingly different. WinForms parity is not the goal; the
+color improvement is welcome; nothing strikingly different. WinForms parity is not the goal; the
 best look is.
 
-- [ ] Propose a short list of Dark colour tweaks with today's and the proposed hex values, each with
+- [ ] Propose a short list of Dark color tweaks with today's and the proposed hex values, each with
       its reason: for example, the hover, checked and scroll thumb states (where the WinForms values
       of section 3.6.4 may look better), muted text, borders, and the selection.
 - [ ] Keep every change small: the same hue family and a similar lightness. Render the same
@@ -1285,13 +1285,13 @@ fine today and may be refined too.
 
 ### Phase 4. Generic controls and consumer migration
 
-- [ ] **Combo box wheel on hover becomes DarkUI behaviour** (added 2026-11-25, after the NEW-WPF merge).
+- [ ] **Combo box wheel on hover becomes DarkUI behavior** (added 2026-11-25, after the NEW-WPF merge).
       NEW-WPF added `TombLib.WPF/ComboBoxWheelHandler`: a class handler, installed app-wide by
       `WPFInitializer`, that steps a closed combo box through its items with the wheel on hover, with an
       attached `IsEnabled` opt-out (the node editor combos use it). It reaches every `ComboBox` of the
       process, including the non-DarkUI ones of the Nickelony packages (the find bar scope list). Move it
       to DarkUI.WPF as an attached property, set to on by the DarkUI `ComboBox` and `SearchableComboBox`
-      styles and turned off per control by a local value, so the behaviour belongs to the DarkUI control.
+      styles and turned off per control by a local value, so the behavior belongs to the DarkUI control.
       Keep the current rule (closed combo only; an open list scrolls normally). Owner question: a combo
       inside a scrolling panel takes the wheel, so the panel stops scrolling under the cursor. Keep that,
       or step only when the combo has focus?
@@ -1318,7 +1318,7 @@ fine today and may be refined too.
     use tokens.
   - `GeometryIOSettingsWindow` moves to the DarkUI `SpacedGrid`, and the `SpacedGrid-WPF` package is
     dropped.
-  - Colour picker (section 3.11), after the phase 5 picker items ship: the DarkUI style of the Toolkit
+  - Color picker (section 3.11), after the phase 5 picker items ship: the DarkUI style of the Toolkit
     picker with its coverage test, a size golden of `ColorPickerWindow`, the window migration, and the
     deletion of the DarkUI `ColorPicker`.
 - [ ] **4c, TE, WT and ST**, in small PRs agreed with the PORT developers, done last. Closes D8, D9,
@@ -1341,7 +1341,7 @@ fine today and may be refined too.
 
 | | |
 |---|---|
-| Exit | Existing primitive size goldens unchanged; existing Dark pixel goldens and the Dark A/B gallery unchanged; the scans pass; the D-items named for each sub-phase are closed; the colour picker window keeps its size golden. |
+| Exit | Existing primitive size goldens unchanged; existing Dark pixel goldens and the Dark A/B gallery unchanged; the scans pass; the D-items named for each sub-phase are closed; the color picker window keeps its size golden. |
 | Consumers | IDE (4a), all tools through TombLib.WPF (4b), TE, WT, ST and PORT (4c). |
 | Size | L (4a M, 4b M, 4c M) |
 | Model | Sonnet. Haiku for the mechanical swaps (watermarks, muted text, `BasedOn`, side buttons, metric keys). Opus checkpoint after 4a. |
@@ -1365,7 +1365,7 @@ fine today and may be refined too.
       (`EditorDock.xaml:46`).
 - [ ] Add the hover keys (D13), and a pressed key for ChangeReviewPanel, which reuses hover today.
 - [ ] Make `ColorTheme.WorkbenchColors` public (for phase 6).
-- [ ] Toolkit colour picker items P1, P2 and P4, and the P5 check (section 3.11). The migration in 4b
+- [ ] Toolkit color picker items P1, P2 and P4, and the P5 check (section 3.11). The migration in 4b
       waits for them.
 - [ ] Host:
   - adopt the new preview;
@@ -1376,16 +1376,16 @@ fine today and may be refined too.
 | | |
 |---|---|
 | Exit | No package primitive (button, input, scroll thumb) has a non-zero radius; frames, badges and the selection keep theirs; the package shadows are unchanged; bridge coverage and renders pass on four themes; P1, P2 and P4 are released in a package version the host references. |
-| Consumers | IDE now; TE later through Workbench; TLW for the colour picker. |
+| Consumers | IDE now; TE later through Workbench; TLW for the color picker. |
 | Size | M upstream, S host |
 | Model | Sonnet. Opus review of the public key additions (API surface). |
 
-### Phase 6. VS Code colour themes for the chrome (opt-in)
+### Phase 6. VS Code color themes for the chrome (opt-in)
 
 - [ ] Add icon inversion by kind.
 - [ ] Add the mapper of section 3.5, next to `ScriptThemeCatalog`. It builds a `ThemeDefinition` from
       the base theme of the kind, the mapped keys and an optional `darkui` section.
-- [ ] Add a TombIDE option "Also colour the window" under Options, Editor, Theme. Default off. Its
+- [ ] Add a TombIDE option "Also color the window" under Options, Editor, Theme. Default off. Its
       label is localized.
 - [ ] Tests:
   - all 18 bundled theme files map, and their contrast pairs go to the report;
@@ -1409,7 +1409,7 @@ fine today and may be refined too.
       release notes. Until then a scan lists the remaining uses of old names.
 - [ ] Turn the scans into permanent tests:
   - radius;
-  - literal colours in templates (with an allow-list for functional gradients:
+  - literal colors in templates (with an allow-list for functional gradients:
     `DUI/CustomControls/ColorPicker.xaml` until 4b deletes it, the Toolkit picker gradients, the
     window close red `DUI/Styles/Window.xaml:251-262`);
   - overlay misuse;
@@ -1454,13 +1454,13 @@ fine today and may be refined too.
 | O2 | VS Code chrome theming is a TombIDE opt-in first. Extend it to Tomb Editor, WadTool and SoundTool only after phase 6 has shipped. |
 | O3 | Contrast standards are a suggestion, never a blocker. Contrast checks become reports or warnings; size goldens stay a hard gate. |
 | O4 | Shadows are fine. Keep the package popup shadows, with no shadow-off step. A matching subtle shadow on DarkUI's own popups is optional, and only if sizes and layout do not change. |
-| O5 | The Toolkit `ColorPicker.Wpf` gets a DarkUI style and replaces the DarkUI colour picker after its missing features are added upstream. |
+| O5 | The Toolkit `ColorPicker.Wpf` gets a DarkUI style and replaces the DarkUI color picker after its missing features are added upstream. |
 
-| O6 | Do not adopt the WinForms state colours as a parity step; Dark stays pixel-identical through the refactor. WinForms parity is not a goal: phase 3c refines Dark's colours subtly, by look, and may take a WinForms value where it looks better. |
+| O6 | Do not adopt the WinForms state colors as a parity step; Dark stays pixel-identical through the refactor. WinForms parity is not a goal: phase 3c refines Dark's colors subtly, by look, and may take a WinForms value where it looks better. |
 | O7 | Light is rebuilt on VS Code Light Modern. |
 | O8 | Black becomes High Contrast, with that display name and the same enum value. |
 | O9 | Classic takes tweaks C1 to C5, with white header text (C3). |
-| O10 | Themes are colours only: layout is identical on every theme, with one shared size golden set. The Classic swatch inset becomes the shared value. |
+| O10 | Themes are colors only: layout is identical on every theme, with one shared size golden set. The Classic swatch inset becomes the shared value. |
 | O11 | Primitives keep their sizes; non-primitive chrome may be refined in phase 3d. The AvalonDock pane headers may grow by a few pixels to look balanced and stop clipping their icons, but not by many. |
 
 **Open decisions**
@@ -1474,12 +1474,12 @@ fine today and may be refined too.
 | Decision | Reason |
 |---|---|
 | Fix the phantom keys at their call sites, not with aliases | Their current look (null brush) is a bug. |
-| Classic takes the modern ComboBox fixes and the bevelled variants | They are bug fixes, and they remove the fork. |
+| Classic takes the modern ComboBox fixes and the beveled variants | They are bug fixes, and they remove the fork. |
 | Use `BevelBorder` (option B) | Sizes are identical by construction, pixels are exact, and there is one template. |
 | Opaque semantic tokens, with translucent overlay brushes that carry their own opacity | Pixel-identical to today (proven in 2a), and a direct use can no longer paint a white block. |
-| No base colour ramp | Four hand-tuned palettes gain nothing from a third layer. |
+| No base color ramp | Four hand-tuned palettes gain nothing from a third layer. |
 | VS Code theme JSON with a `darkui` section, generated XAML committed | One format for built-in and user themes, designer support, and no build task. |
-| Dark matches the WPF values; WinForms is tied by a parity test | The Dark rule; generating WinForms code would fight its brightness maths. |
+| Dark matches the WPF values; WinForms is tied by a parity test | The Dark rule; generating WinForms code would fight its brightness math. |
 | Metrics as a XAML dictionary with `StaticResource`, no custom markup extension | Industry standard and overridable; one set for every theme; an extension adds nothing measurable. |
 | No new animations, with a scan test | The owner's rule: the UI must not feel different. |
 | Generic controls go into DarkUI.WPF; app-specific shared views and package styles go into TombLib.WPF | This follows AGENTS.md (User Interface and Code Organization) and keeps DarkUI free of package dependencies. |
@@ -1504,7 +1504,7 @@ What changed, and why.
 | Phase 7 and phase 6 exits made testable | "The demo covers everything" became a smoke test with no binding errors; the PrintWindow captures go into the PR. |
 | Appendix A.5: the selection, drag preview and chat radii are kept, not zeroed | The old verdict "U default 0" contradicted the owner's rounded-corner rule and D10. |
 | D5 and D9 no longer count rounded badges or tiles as drift | Same rule. |
-| `ColorTheme` raw colours: a small public addition | The reader already merges them internally (`ThemeDocument.Colors`). |
+| `ColorTheme` raw colors: a small public addition | The reader already merges them internally (`ThemeDocument.Colors`). |
 | Localization and animation rules for new controls | AGENTS.md requires `ILocalizationService` for user-visible text; the new animation rule applies to new controls. |
 | The Classic folder is written as `CL/` | The folder name repeats a third-party product name; the prefix avoids spreading it. |
 | `SpacingSetter` deletion moved from phase 2 to phase 7 | A token phase should not carry unrelated hygiene. |
@@ -1515,7 +1515,7 @@ What changed, and why.
 | Requirement | Where |
 |---|---|
 | Dark stays pixel-identical through the refactor, then a subtle deliberate refinement; it becomes a data file | Section 1 hard rules; 3.6; phases 0, 2a, 2b, 3c and every exit |
-| Themes are colours only; layout identical on every theme (owner, after this review) | Section 1 hard rules; 3.9; phase 3b; O10 |
+| Themes are colors only; layout identical on every theme (owner, after this review) | Section 1 hard rules; 3.9; phase 3b; O10 |
 | Theme format: VS Code JSON with a `darkui` section, compared with XAML and DTCG; loading | 3.6.1 to 3.6.3; phase 2b |
 | WinForms DarkUI as the Dark reference; differences; one source of truth | 3.6.4; `WinFormsDarkParityTests`; O6 |
 | Light and Black rebuilt from established palettes | 3.7; phase 3b; O7, O8 |
@@ -1536,7 +1536,7 @@ What changed, and why.
 - **U**: fix upstream in the Nickelony package.
 - **F**: fold into TombLib.WPF.
 
-"Radius / literals / own states" covers non-zero radii, hard-coded colours or sizes, and the
+"Radius / literals / own states" covers non-zero radii, hard-coded colors or sizes, and the
 component's own hover or focus visuals.
 
 ### A.1 DarkUI.WPF
@@ -1570,7 +1570,7 @@ component's own hover or focus visuals.
 | `Defaults` | `DUI/Defaults.cs` | 1,064 XAML uses, 7 C# uses outside DarkUI | none | mutable `CurrentTheme` field | Metrics dictionary (2c); facade until O1 |
 | Classic templates (6) | `CL/{Button,CheckBox,ColorPickerButton,ComboBox,TextBox,ToggleButton}.xaml` | Classic | the modern templates (92%) | two-tone borders | delete (phase 3a) |
 | Palettes | `DUI/Dictionaries/*Colors.xaml`, `CL/ClassicColors.xaml` | all | each other (25 brushes x 4) | 21 legacy keys, quirks (section 2.2) | Theme files (phase 2b) |
-| Brightness copy of the WinForms colours | `DUI/Config/Colors.cs` | `DarkColors.xaml.cs` | `WF/Config/Colors.cs` | n/a | K; parity test (2b) |
+| Brightness copy of the WinForms colors | `DUI/Config/Colors.cs` | `DarkColors.xaml.cs` | `WF/Config/Colors.cs` | n/a | K; parity test (2b) |
 | AvalonDock theme | `DUI/Styles/AvalonDock/Theme.xaml` (2617 lines) | TE, IDE docks | Classic map copy | 1 hex literal, no radius | K; tokens |
 | Demo app | `DarkUI/DarkUI.WPF.Demo/App.xaml.cs:10-22` | n/a | bypasses ThemeManager | n/a | R (phase 7) |
 
@@ -1602,13 +1602,13 @@ component's own hover or focus visuals.
 
 | Component | Where | Used by | Duplicates | Radius / literals / own states | Verdict |
 |---|---|---|---|---|---|
-| Lua property grid category header | `TLW/Views/LuaPropertyGridControl.xaml:221-266` | IDE, TE | `SectionGroupBox`; EmptyState | FontSize 11; border colour used as text | X |
+| Lua property grid category header | `TLW/Views/LuaPropertyGridControl.xaml:221-266` | IDE, TE | `SectionGroupBox`; EmptyState | FontSize 11; border color used as text | X |
 | Animated textures window | `TLW/Features/AnimatedTextures/AnimatedTexturesWindow.xaml:84-86,153-155` | TE | GroupBox | Padding 6 | X |
 | About window | `TLW/Features/About/AboutWindow.xaml:23-161` | all tools | Hyperlink, DialogFooter | `#B8A3E9`, `#FF202020`; 5 literal font sizes | R |
 | Trigger parameter reset | `TLW/CustomControls/TriggerParameterView.xaml:69-77` | TE | danger button | `#8B0000` | R: `Brush_Text_Error` / status token |
 | Wad tree empty panel and search tint | `TLW/CustomControls/WadTreeView.xaml:133-143`, `.xaml.cs:470` | TE, WT | EmptyState; validation | DarkRed mix | E / R |
 | Input dialogs (two) | `TLW/Features/AnimatedTextures/InputDialog.xaml`, `TLW/Views/InputBoxWindow.xaml` | various | each other | W 340 against 420 | F: one dialog |
-| Colour picker window | `TLW/Features/ColorPicker/ColorPickerWindow.xaml`, `ColorPickerViewModel.cs` | TE, WT | Toolkit picker palettes | custom slots, save button | R: host the Toolkit picker (4b) |
+| Color picker window | `TLW/Features/ColorPicker/ColorPickerWindow.xaml`, `ColorPickerViewModel.cs` | TE, WT | Toolkit picker palettes | custom slots, save button | R: host the Toolkit picker (4b) |
 | PopUpInfo | `TLW/PopUpInfo.cs:22-24,277-289` | tools | InfoBar | 3 literals | R + E |
 | Animation track bar | `TLW/CustomControls/AnimationTrackBar.cs:27-58` | WT | none | 10 literals (Dark only) | R: tokens |
 | Texture map canvas | `TLW/Controls/TextureMapBase.cs:43-48,807-808` | TE, WT | checkerboard copies | 8 literals (domain) | K; share the checkerboard |
@@ -1620,7 +1620,7 @@ component's own hover or focus visuals.
 | Component | Where | Used by | Duplicates | Radius / literals / own states | Verdict |
 |---|---|---|---|---|---|
 | Section panel GroupBox templates and bands | `TE/.../TextureRemapWindow.xaml:28-43`, `WT/.../AnimationEditorWindow.xaml:97-112`, `SkeletonEditorWindow.xaml:29-44`, `MeshEditorWindow.xaml:98,177,312` | TE, WT | `SectionGroupBox` | phantom `Brush_BackgroundSlightlyDark` | X |
-| Focus-highlighting section headers | `WT/MainWindow.xaml:288-311,407-431` | WT | `SectionGroupBox` | own focus colour | X |
+| Focus-highlighting section headers | `WT/MainWindow.xaml:288-311,407-431` | WT | `SectionGroupBox` | own focus color | X |
 | `TbBtn`, `TbToggle`, `TbImg`, `TbSep` | `AnimationEditorWindow.xaml:52-70`, `MeshEditorWindow.xaml:30-44`, `ToolboxView.xaml:48`, `FunctionListWindow.xaml:21` | WT, TE | `ToolBar` styles, `SmallImageIcon` | 26x26, 23x25 | X |
 | Transport buttons | `AnimationEditorWindow.xaml:76-95` | WT | `ButtonFlatLargeIconOnly` | 28x33 | E |
 | Toolbox radio-as-toggle | `TE/Features/Toolbar/ToolboxView.xaml:33-46` | TE | none | 26x22 | E |
@@ -1628,7 +1628,7 @@ component's own hover or focus visuals.
 | Keyed TextBlock styles without `BasedOn` | D16 sites | TE, WT | implicit TextBlock | n/a | R |
 | Validation styles and brushes | `LevelSettingsWindow.xaml:31-89,103,136,143,633`; `KeyboardLayoutWindow.xaml:134-160`; `ST/MainWindow.xaml:153-154` | TE, ST | each other | `#FF356B35`, `#FF6C2121`, `#80331111`, `#70402020`, DarkGreen, White | E: status tokens |
 | Options page templates | `TE/Features/Dialogs/Options/OptionsWindow.xaml:31-231`, `WT/Features/Dialogs/Options/OptionsWindow.xaml:31-123` | TE, WT | each other | label W 260; `Brush_Selection` override `:28` | F + key fix |
-| Hand-made colour swatches | four sites (section 3.4) | TE, WT | `ColorPickerButton` | n/a | X |
+| Hand-made color swatches | four sites (section 3.4) | TE, WT | `ColorPickerButton` | n/a | X |
 | Content browser tiles, search, rubber band | `TE/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml:26-355` | TE | SearchBox; ListBoxItem | radius 2 and 3 (tiles, allowed); shadows; White initials; opacity text; `#20007ACC`; placement animation (kept) | R + E |
 | Node editor grips and rubber band | `TE/Features/Dialogs/EventSetEditor/NodeEditorView.xaml:24-70,374-380,477`; `.xaml.cs:91` | TE | overlay tokens | `#20FFFFFF`, `#33FFFFFF` hover, Orange; legacy key | R |
 | DataGrid cell buttons | six sites (section 3.4) | TE | none | H 20, Padding 0 | E |
@@ -1645,10 +1645,10 @@ component's own hover or focus visuals.
 | Component | Where | Duplicates | Radius / literals / own states | Verdict |
 |---|---|---|---|---|
 | `QuickPickBox` frame | `Toolkit/QuickPick/.../Themes/QuickPickBox.xaml:115-231` | Popup chrome | radius 6 literal `:120` (frame, allowed); shadow `:129` (kept, O4); W 600 | U: keys with today's defaults |
-| QuickPick `PART_Input` | `QuickPickBox.xaml:145-153` | TextBox | local colours and padding block the host style | U |
+| QuickPick `PART_Input` | `QuickPickBox.xaml:145-153` | TextBox | local colors and padding block the host style | U |
 | QuickPick rows | `QuickPickRowList.cs:11`; `QuickPickBox.xaml:173-213` | ListBoxItem | no hover; row 24 | U |
 | TreeList rows | `Toolkit/TreeList/.../TreeListRowElement.xaml:16-129` | TreeViewItem | no hover; text-glyph chevron | K; U hover key |
-| TreeList filter and rename boxes | `TreeListView.xaml:157-241` | TextBox | local colours | K |
+| TreeList filter and rename boxes | `TreeListView.xaml:157-241` | TextBox | local colors | K |
 | MessageBox | `Toolkit/MessageBox/.../MessageBoxContent.xaml:27`, `MessageBoxOverlay.xaml:172-196` | Window | style keys applied only when they resolve (the good pattern) | K |
 | ColorPicker family | `Toolkit/ColorPicker/.../ColorPicker.xaml`, `ColorSlider.xaml:29`, `ColorSquare.xaml:40-54` | composite | slider radius 2 (allowed) | Adopt with a DarkUI style (O5); U items P1, P2, P4 (section 3.11) |
 | DragPreview and drop adorners | `Toolkit/DragAndDrop/.../DragPreview.xaml:12` | ToolTip-like | radius key 3 (allowed) | K |
@@ -1662,7 +1662,7 @@ component's own hover or focus visuals.
 | Code action menu | `CodeActionPresenter.xaml:94-116` | ContextMenu | items take the host style | K |
 | BreadcrumbBar and sibling menu | `BreadcrumbBar.xaml:152-192` | Button, ContextMenu | flat and square | K (in flight) |
 | Sticky scroll | `StickyScrollStrip.xaml:226` | n/a | none | K |
-| Document colour swatch | `DocumentColorGenerator.cs:179` | n/a | radius 2 literal (swatch, allowed) | U: key with today's default |
+| Document color swatch | `DocumentColorGenerator.cs:179` | n/a | radius 2 literal (swatch, allowed) | U: key with today's default |
 | Chat messages | `ChatMessageElement.xaml:12` | n/a | radius key 6 (allowed) | K |
 | Markdown code block and inline chip | `MarkdownRenderTheme.cs:73`, `MarkdownLayout.cs:13` | n/a | radius 3 (key) and 2 (const), allowed | U: make the const configurable |
 | ChangeReviewPanel | `CodeKit/Documents/.../ChangeReviewPanel.xaml:22-174` | Button, ListBoxItem | radius 3 `:45` on buttons; pressed reuses hover; no row hover | U |
@@ -1714,7 +1714,7 @@ is also the content of `dark.json` (section 3.6.4).
 
 Brush bindings that differ from `Brush_X -> Color_X` (all four palettes, unless noted):
 
-| Brush | Colour it reads | Palettes |
+| Brush | Color it reads | Palettes |
 |---|---|---|
 | `Brush_Background_ClickableControl` | `Color_Background_Control` | Dark, Black, Light |
 | `Brush_Background_ClickableControl` | `Color_Background` | Classic |
@@ -1741,7 +1741,7 @@ Usage in the repo outside the palette files (selected keys; DarkUI's own share i
 | `Brush_Background_Defaulted` | 2 |
 | `Color_Tab_Unselected` | 1 |
 | `Color_TitleBar_*` | 0 |
-| The 21 legacy colours | 6 uses, all in 2 C# files |
+| The 21 legacy colors | 6 uses, all in 2 C# files |
 | `Opacity_DisabledContent` | 69 (63) |
 | `Opacity_HoveredHighlight` | 24 (21) |
 | `Opacity_PressedHighlight` | 16 (14) |

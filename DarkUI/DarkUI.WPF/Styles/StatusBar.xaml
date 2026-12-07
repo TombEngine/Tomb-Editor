@@ -11,7 +11,7 @@
 
 	<Style TargetType="{x:Type StatusBar}">
 		<Style.Resources>
-			<!--  The plain text of a bar takes the text colour of the bar, not the window text that the implicit style of a TextBlock sets, because a theme can give the bar its own colour  -->
+			<!--  The plain text of a bar takes the text color of the bar, not the window text that the implicit style of a TextBlock sets, because a theme can give the bar its own color  -->
 			<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
 				<Setter Property="local:TextBlockForeground.Inherit" Value="True" />
 			</Style>
@@ -52,8 +52,8 @@
 	</Style>
 
 	<!--
-		The text of a button or a link on a status bar is the text colour of the bar it sits on (a bar can have its own colour, as the theme's statusBar.background; a bar that takes the panel surface has the
-		normal text), and the hover is the hover fill of the status bar item. A button of the common styles keeps its own colours, which are made for a window and are not seen on a bar of another colour.
+		The text of a button or a link on a status bar is the text color of the bar it sits on (a bar can have its own color, as the theme's statusBar.background; a bar that takes the panel surface has the
+		normal text), and the hover is the hover fill of the status bar item. A button of the common styles keeps its own colors, which are made for a window and are not seen on a bar of another color.
 		The pointer fill is one layer over whatever the bar is.
 	-->
 	<ControlTemplate x:Key="StatusBarButtonTemplate" TargetType="{x:Type ButtonBase}">
@@ -89,7 +89,7 @@
 		</ControlTemplate.Triggers>
 	</ControlTemplate>
 
-	<!--  A flat button on a status bar: no fill and no frame until the pointer is over it, in the text colour of the bar  -->
+	<!--  A flat button on a status bar: no fill and no frame until the pointer is over it, in the text color of the bar  -->
 	<Style
 		x:Key="StatusBarButton"
 		BasedOn="{StaticResource ButtonWithIconAndText}"
@@ -103,7 +103,7 @@
 		<Setter Property="Template" Value="{StaticResource StatusBarButtonTemplate}" />
 	</Style>
 
-	<!--  A link on a status bar (the Undo of a message): the text colour of the bar, underlined when the pointer is over it or it has the keyboard focus, and the hover fill of the status bar item  -->
+	<!--  A link on a status bar (the Undo of a message): the text color of the bar, underlined when the pointer is over it or it has the keyboard focus, and the hover fill of the status bar item  -->
 	<Style
 		x:Key="StatusBarLink"
 		BasedOn="{StaticResource ButtonWithIconAndText}"

@@ -51,7 +51,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public string BoolCaption => string.IsNullOrEmpty(_layout.Description) ? _layout.Name : _layout.Description;
         public bool NewLine => _layout.NewLine;
 
-        /// <summary>Gets the share of the row (0-100) the field takes, as declared in the XML catalogues.</summary>
+        /// <summary>Gets the share of the row (0-100) the field takes, as declared in the XML catalogs.</summary>
         public double FieldWidth => _layout.Width;
 
         // Numerical limits (shared by Numerical / Vector2 / Vector3).
@@ -104,7 +104,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (_layout.Type is not (ArgumentType.Numerical or ArgumentType.Vector2 or ArgumentType.Vector3) || custom.Count < 2)
                 return;
 
-            // A catalogue range switches to its own limits, whole numbers and steps of 1 and 5 unless it says otherwise;
+            // A catalog range switches to its own limits, whole numbers and steps of 1 and 5 unless it says otherwise;
             // without one the editor keeps two decimals. Values use invariant decimal points, so parse them culture-independently.
             DecimalPlaces = 0;
             LargeIncrement = 5.0;

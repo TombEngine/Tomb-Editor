@@ -25,7 +25,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// default), and leaves the focus in the code; later lookups use the same group, and a preview reference tab is replaced by the next one. A lookup
 /// never replaces a code tab: the reference opens into a new group (<c>EditorLayout.OpenBeside</c>), so the preview tab of the code group stays. The tab of a reference that the user
 /// kept (a double click) stays and the next lookup opens beside it.</description></item>
-/// <item><description><b>Normalisation.</b> A code tab that was dragged into the reference group goes back to the code group, and a reference tab
+/// <item><description><b>Normalization.</b> A code tab that was dragged into the reference group goes back to the code group, and a reference tab
 /// that was dragged into a code group goes to the reference group, so the two never mix.</description></item>
 /// <item><description><b>Memory.</b> The id of the group and its side (derived from where the group stands beside the code) are written to the layout
 /// state of the project. A group that loses its last tab leaves the layout on its own and the reference group is none again; the side is kept.</description></item>

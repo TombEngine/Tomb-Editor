@@ -1,11 +1,11 @@
-# DarkUI.WPF colour token table (R3b)
+# DarkUI.WPF color token table (R3b)
 
 Written 2026-12-05 by Opus for `DARKUI-WPF-REWORK-PLAN.md` step R3b, on `Nickelony/DarkUI-rework`. The
 machine-readable source is `DarkUI/DarkUI.WPF/Theming/darkui-tokens.json` (embedded in DarkUI.WPF since R3c).
 
 **The tables are generated** (2026-12-06, review 3, M3). Every block between `<!-- generated:name -->` and
 `<!-- /generated:name -->` is written by `TokenTableDocument` from the JSON; the prose around the blocks is by hand. The
-"Reader files" column is the number of files that read the token (its colour or brush key, or an old alias key that points to
+"Reader files" column is the number of files that read the token (its color or brush key, or an old alias key that points to
 it), found by scanning the sources of the product: it is the length of the token's `consumers` array, which the same scan
 writes into the JSON (`TokenConsumers`). The tests of `TokenConsumersTests` fail when either file drifts. After a token or a
 reader changes, run `TokenConsumersTests` with `DARKUI_REGENERATE=1` and commit the JSON and this file.
@@ -34,11 +34,11 @@ reader changes, run `TokenConsumersTests` with `DARKUI_REGENERATE=1` and commit 
 | Kind | Meaning | Alpha in built-in themes | Alpha from user themes |
 |---|---|---|---|
 | surface | Opaque fill with a parent token | never (`#RRGGBB` only) | composed over the resolved parent; a root (parent null) over the base kind's root |
-| overlay | State layer, alpha in the colour | allowed; the name contains `Overlay` | passed through |
+| overlay | State layer, alpha in the color | allowed; the name contains `Overlay` | passed through |
 | border | Strokes, separators, accent | only the transparent Classic-bevel pair on flat themes | passed through |
 | text | Foregrounds and glyphs | never | passed through |
 | outline | High-contrast outlines, R6 reserves the slot | transparent | passed through |
-| shadow | Popup shadow colour | yes | passed through |
+| shadow | Popup shadow color | yes | passed through |
 
 Roots: `Color_Surface` (window and floating dock windows), `Color_Popup_Background`, `Color_ToolTip_Background`.
 The floating dock window has no token of its own: it is `Color_Surface` on every palette and no VS Code key
@@ -84,7 +84,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 ### Overlay values
 
-- An overlay's built-in value is today's colour with today's opacity folded into the alpha byte:
+- An overlay's built-in value is today's color with today's opacity folded into the alpha byte:
   `round(opacity * 255)`, **half away from zero**. 0.15 gives `#26`, 0.2 `#33`, 0.25 `#40`, 0.3 `#4D`, 0.5 `#80`,
   0.7 `#B3`, 1.0 `#FF`. C#'s default `Math.Round` rounds to even and gives `#4C` for 0.3, so R3c must pass
   `MidpointRounding.AwayFromZero`.
@@ -97,8 +97,8 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 ### Aliases
 
 - Every old key maps to the one token (or Legacy token) that reproduces its value on all four palettes. The applier
-  adds the old key as a second key on the same frozen brush or colour (review B1).
-- A `Brush_` old key aliases the token's brush; a `Color_` old key its colour.
+  adds the old key as a second key on the same frozen brush or color (review B1).
+- A `Brush_` old key aliases the token's brush; a `Color_` old key its color.
 - `Opacity_HoveredHighlight`, `_PressedHighlight` and `_CheckedHighlight` and `DropShadow_Opacity` map to a token
   as a number: the token's alpha divided by 255 (0.149 for 0.15; within the R3d tolerance of 1).
 - Where no token reproduces a value on every palette, the alias reads a `Legacy_` token. A Legacy token has a rule
@@ -287,8 +287,8 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 ## Aliases
 
 - Every old key maps to the one token (or Legacy token) that reproduces its value on all four palettes. The applier
-  adds the old key as a second key on the same frozen brush or colour (review B1).
-- A `Brush_` old key aliases the token's brush; a `Color_` old key its colour.
+  adds the old key as a second key on the same frozen brush or color (review B1).
+- A `Brush_` old key aliases the token's brush; a `Color_` old key its color.
 - `Opacity_HoveredHighlight`, `_PressedHighlight` and `_CheckedHighlight` and `DropShadow_Opacity` map to a token
   as a number: the token's alpha divided by 255 (0.149 for 0.15; within the R3d tolerance of 1).
 - Where no token reproduces a value on every palette, the alias reads a `Legacy_` token. A Legacy token has a rule
@@ -385,7 +385,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_CheckBox_Background` | overlay | - | none (rule: `ifDefinedThenElse(@checkbox.background, @checkbox.background, #00000000)`) | transparent unless the theme defines `checkbox.background` | #00000000 | #00000000 | #00000000 | #FFFFFF | 2 |
 | `Color_ComboBox_Background` | surface | `Color_Surface` | - | `@Color_Control_Background` | #45494A | #FFFFFF | #161616 | #FFFFFF | 2 |
 
-Added 2026-12-06 (before R8 items 4 and 5): the check box and radio box fill, and the combo face (White on Classic beside its grey arrow box). Since then the check box and radio templates read `Color_CheckBox_Border` and `Color_CheckBox_Foreground` (the Light and Black files override them with `Color_Border_Strong`, today's colour, so no flat pixel moved; the Light and Black values in the rows above are the pre-override ones), and on Classic `Color_Button_Overlay_Hover` and `Color_Button_Default_Overlay_Hover` are #4DFFFFFF (their rule) instead of transparent.
+Added 2026-12-06 (before R8 items 4 and 5): the check box and radio box fill, and the combo face (White on Classic beside its gray arrow box). Since then the check box and radio templates read `Color_CheckBox_Border` and `Color_CheckBox_Foreground` (the Light and Black files override them with `Color_Border_Strong`, today's color, so no flat pixel moved; the Light and Black values in the rows above are the pre-override ones), and on Classic `Color_Button_Overlay_Hover` and `Color_Button_Default_Overlay_Hover` are #4DFFFFFF (their rule) instead of transparent.
 
 ### List, tree and grid
 
@@ -467,14 +467,14 @@ Added 2026-12-06 (before R8 items 4 and 5): the check box and radio box fill, an
 | Total | 116 |
 <!-- /generated:alias-counts -->
 
-The 29 old `Color_` keys, the 25 old `Brush_` keys and the 5 `Opacity_` keys break down as: 8 colour names and 8
-brush names that are tokens themselves (above); 18 colour and 17 brush aliases, 3 opacity aliases; `Opacity_DisabledContent` and
-`Opacity_Icon` kept as non-colour values; and the three Classic `Color_TitleBar_*` keys dropped.
+The 29 old `Color_` keys, the 25 old `Brush_` keys and the 5 `Opacity_` keys break down as: 8 color names and 8
+brush names that are tokens themselves (above); 18 color and 17 brush aliases, 3 opacity aliases; `Opacity_DisabledContent` and
+`Opacity_Icon` kept as non-color values; and the three Classic `Color_TitleBar_*` keys dropped.
 
-### Colour, brush and opacity aliases
+### Color, brush and opacity aliases
 
 Rows marked "not 1:1" do not simply rename one old key to one token with the same value on every palette: they
-read a Legacy token, resolve a twin disagreement, or turn a colour into a number.
+read a Legacy token, resolve a twin disagreement, or turn a color into a number.
 
 <!-- generated:aliases -->
 | Old key | Token | Not 1:1 | Why |
@@ -524,7 +524,7 @@ read a Legacy token, resolve a twin disagreement, or turn a colour into a number
 
 All 64 aliased `ResourceKeys` brushes and the 13 DarkUI dock keys (`DarkUIAutoHideTab*`, `Dock_*`), grouped by
 target. The translucent document and caption button brushes (`Brush.Opacity` today) map to the semantic overlays,
-whose colour carries the same alpha; the rendering is the same within one unit.
+whose color carries the same alpha; the rendering is the same within one unit.
 
 <!-- generated:dock-aliases -->
 | Token | Keys | Count |
@@ -606,9 +606,9 @@ Notes:
 
 - `Legacy_Color_Background_Control`: Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover). Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`.
 - `Legacy_Color_Border_Low`: Color_Border_Low is #B2B2B2 on Light, while Brush_Border_Low reads Color_Background_Low (#DEDEDE). Read by Dock_HeaderDark and the brightness code. No reader.
-- `Legacy_Overlay_Hover_Opaque`: The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. No reader.
-- `Legacy_Overlay_Pressed_Opaque`: The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader. No reader.
-- `Legacy_Color_Tab_Unselected`: The veil colour of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10. No reader.
+- `Legacy_Overlay_Hover_Opaque`: The old hover color without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. No reader.
+- `Legacy_Overlay_Pressed_Opaque`: The old pressed color without its opacity; paired with Opacity_PressedHighlight by every old reader. No reader.
+- `Legacy_Color_Tab_Unselected`: The veil color of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10. No reader.
 <!-- /generated:legacy -->
 
 ## Dropped keys
@@ -617,9 +617,9 @@ Notes:
 - **classicTitleBar** (3): Read only by the Classic AvalonDock copy, which Theme.xaml shadows (below). `Color_TitleBar_Active`, `Color_TitleBar_Inactive`, `Color_TitleBar_Text`
 - **classicDockCopy** (24): The 24 keys that only ClassicColors.xaml:120-557 defines; Theme.xaml's templates read none of them. The Classic copy's other 66 definitions go too, but those keys stay (aliased above): DarkUIDockTheme merges Styles/AvalonDock/Theme.xaml into every DockingManager and floating window, so Theme.xaml's definitions already win wherever the dock draws. `[ResourceKeys.AutoHideTabDefaultBackground]`, `[ResourceKeys.AutoHideTabDefaultBorder]`, `[ResourceKeys.AutoHideTabDefaultText]`, `[ResourceKeys.AutoHideTabHoveredBackground]`, `[ResourceKeys.AutoHideTabHoveredBorder]`, `[ResourceKeys.AutoHideTabHoveredText]`, `[ResourceKeys.ControlAccentBrushKey]`, `[ResourceKeys.ControlAccentColorKey]`, `[ResourceKeys.DockingButtonBackgroundBrushKey]`, `[ResourceKeys.DocumentWellOverflowButtonDefaultGlyph]`, `[ResourceKeys.DocumentWellOverflowButtonHoveredBackground]`, `[ResourceKeys.DocumentWellOverflowButtonHoveredBorder]`, `[ResourceKeys.DocumentWellOverflowButtonHoveredGlyph]`, `[ResourceKeys.DocumentWellOverflowButtonPressedBackground]`, `[ResourceKeys.DocumentWellOverflowButtonPressedBorder]`, `[ResourceKeys.DocumentWellOverflowButtonPressedGlyph]`, `[ResourceKeys.DocumentWellTabSelectedInactiveBackground]`, `[ResourceKeys.DocumentWellTabUnselectedBackground]`, `[ResourceKeys.DocumentWellTabUnselectedHoveredBackground]`, `[ResourceKeys.DocumentWellTabUnselectedHoveredText]`, `[ResourceKeys.DocumentWellTabUnselectedText]`, `[ResourceKeys.ToolWindowCaptionButtonInactivePressedBackground]`, `[ResourceKeys.ToolWindowCaptionButtonInactivePressedBorder]`, `[ResourceKeys.ToolWindowCaptionButtonInactivePressedGlyph]`
 - **vs2013MenuBrushes** (13): Pulled into Classic only by its merge of AvalonDock.Themes.VS2013 Themes/Menu/DarkBrushs.xaml; DarkUI's menu styles read none of them. `[ResourceKeys.CheckMarkBackgroundBrushKey]`, `[ResourceKeys.CheckMarkBorderBrushKey]`, `[ResourceKeys.CheckMarkForegroundBrushKey]`, `[ResourceKeys.DisabledSubMenuItemBackgroundBrushKey]`, `[ResourceKeys.DisabledSubMenuItemBorderBrushKey]`, `[ResourceKeys.ItemBackgroundHoverKey]`, `[ResourceKeys.ItemBackgroundSelectedKey]`, `[ResourceKeys.ItemTextDisabledKey]`, `[ResourceKeys.MenuItemHighlightedBackgroundKey]`, `[ResourceKeys.MenuSeparatorBorderBrushKey]`, `[ResourceKeys.SubmenuItemBackgroundHighlightedKey]`, `[ResourceKeys.SubmenuItemBackgroundKey]`, `[ResourceKeys.TextBrushKey]`
-- **dockLiterals** (2): Literal Transparent in Theme.xaml (caption grips); not a palette colour. They stay literals in the dock map. `[ResourceKeys.ToolWindowCaptionActiveGrip]`, `[ResourceKeys.ToolWindowCaptionInactiveGrip]`
+- **dockLiterals** (2): Literal Transparent in Theme.xaml (caption grips); not a palette color. They stay literals in the dock map. `[ResourceKeys.ToolWindowCaptionActiveGrip]`, `[ResourceKeys.ToolWindowCaptionInactiveGrip]`
 
-Non-colour per-theme values, kept as they are: `Opacity_DisabledContent`, per-theme number, unchanged: the content opacity of a disabled control; `Opacity_Icon`, per-theme number, unchanged; `Flag_MenuHeaderTextFollowsForeground`, per-theme flag, unchanged: true on Classic; `DropShadow_Depth`, per-theme number with no XAML reader left (Metric_DropShadow_Depth); kept until R10.
+Non-color per-theme values, kept as they are: `Opacity_DisabledContent`, per-theme number, unchanged: the content opacity of a disabled control; `Opacity_Icon`, per-theme number, unchanged; `Flag_MenuHeaderTextFollowsForeground`, per-theme flag, unchanged: true on Classic; `DropShadow_Depth`, per-theme number with no XAML reader left (Metric_DropShadow_Depth); kept until R10.
 
 ## Brightness option (Dark)
 
@@ -641,7 +641,7 @@ A script over the JSON and the repository (`git ls-files`, so `bin` and `obj` ar
   names a token;
 - each of the 170 `Color_`, `Brush_`, `Opacity_`, `Flag_` and `DropShadow_` keys, AvalonDock `ResourceKeys`
   brushes and DarkUI dock keys found in `.xaml`, `.cs`, `.csproj`, `.json`, `.resx` and `.config` files is a token,
-  an alias, a non-colour value, or listed as dropped. The only names left over are the `Color_TitleBar` prefix
+  an alias, a non-color value, or listed as dropped. The only names left over are the `Color_TitleBar` prefix
   string in two tests and the style keys `Dock_SplitterVertical` and `Dock_SplitterHorizontal`.
 
 ## Disagreements
@@ -660,7 +660,7 @@ A script over the JSON and the repository (`git ls-files`, so `bin` and `obj` ar
    use the base theme only for a token that has neither. Every token here has a rule or a chain key with a default
    in every kind, so the base-theme step is never reached; that also satisfies S3's "empty theme resolves without
    the base" test for `hc` kinds.
-3. **"States exist only as overlays" fits backgrounds, not everything with a state.** Four kinds of state colour are
+3. **"States exist only as overlays" fits backgrounds, not everything with a state.** Four kinds of state color are
    not state layers, and forcing them into one would either break VS Code's pairs or change today's look:
    - text that pairs with a state background: `Color_Menu_Text_Highlight` (`menu.selectionForeground`) and
      `Color_Selection_Text`;
@@ -721,6 +721,6 @@ RadioButton step before R8 (box-fill token); 4 in R8; 5 done in R6 (row hover); 
    and the built-in dictionaries from it, with a test that checks its four value columns against
    `palette-values.json` through the aliases. That gives one source for the tokens and the old-to-new key map that
    review "Later" 10 asks for.
-10. **Literal colours that stay literals.** The window close button's reds (`#F01428`, `#940A14`) and the
+10. **Literal colors that stay literals.** The window close button's reds (`#F01428`, `#940A14`) and the
     indeterminate progress gradient have no VS Code key and no palette dependence. Recommendation: keep them as
     literals; revisit only if a theme needs to change them.

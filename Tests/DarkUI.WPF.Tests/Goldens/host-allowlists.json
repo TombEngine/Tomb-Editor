@@ -22,7 +22,7 @@
       "file": "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
       "target": "Button",
       "count": 3,
-      "reason": "The command centre, tile and row close buttons of the shell have layouts that no DarkUI button has. They are drawn by a ControlChrome with the overlay tokens (slice I7, C12)."
+      "reason": "The command center, tile and row close buttons of the shell have layouts that no DarkUI button has. They are drawn by a ControlChrome with the overlay tokens (slice I7, C12)."
     },
     {
       "file": "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
@@ -43,7 +43,7 @@
       "value": "White",
       "element": "TextBlock",
       "count": 1,
-      "reason": "The initials on an asset tile sit on the type colours of AssetItemViewModel, which no theme chooses (slice E7)."
+      "reason": "The initials on an asset tile sit on the type colors of AssetItemViewModel, which no theme chooses (slice E7)."
     },
     {
       "file": "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
@@ -105,22 +105,22 @@
       "reason": "The warning squiggle of the editor surface: the editor theme paints that surface, not the app theme, and a theme of the editor writes the key over this default (review 6, O4)."
     }
   ],
-  "HostCSharpColour": [
+  "HostCSharpColor": [
     {
       "file": "DarkUI/DarkUI.WPF.Demo/OriginalComparison.Designer.cs",
-      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colours on purpose."
+      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colors on purpose."
     },
     {
       "file": "DarkUI/DarkUI.WPF.Demo/OriginalComparison.cs",
-      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colours on purpose."
+      "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colors on purpose."
     },
     {
       "file": "TombEditor/Features/Dialogs/BumpMaps/BumpMapsTextureMapView.cs",
-      "reason": "Texture map: the tile cover, the tile border and the bump level colours are drawn over texture pixels, so no theme decides them."
+      "reason": "Texture map: the tile cover, the tile border and the bump level colors are drawn over texture pixels, so no theme decides them."
     },
     {
       "file": "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorViewModel.cs",
-      "reason": "Event node colour: the grey is the starting colour of the colour picker for a node that has no colour, a data value."
+      "reason": "Event node color: the gray is the starting color of the color picker for a node that has no color, a data value."
     },
     {
       "file": "TombEditor/Features/Dialogs/FootStepSounds/FootStepSoundsTextureMapView.cs",
@@ -128,11 +128,11 @@
     },
     {
       "file": "TombEditor/Features/Dialogs/Moveable/MoveableWindowViewModel.cs",
-      "reason": "Object tint: the grey is the neutral tint of a moveable (a data value that is applied to the object), not a UI colour."
+      "reason": "Object tint: the gray is the neutral tint of a moveable (a data value that is applied to the object), not a UI color."
     },
     {
       "file": "TombEditor/Features/Dialogs/ResizeRoom/ResizeRoomGridControl.cs",
-      "reason": "Sector grid of the room preview: the grid and border pens are drawn over the room colours of the map, a domain palette."
+      "reason": "Sector grid of the room preview: the grid and border pens are drawn over the room colors of the map, a domain palette."
     },
     {
       "file": "TombEditor/Features/Dialogs/TextureRemap/TextureRemapMapView.cs",
@@ -140,19 +140,19 @@
     },
     {
       "file": "TombEditor/Features/DockableViews/ContentBrowser/AssetItemViewModel.cs",
-      "reason": "Asset kind palette: the blue, green and orange of the moveable, static and imported geometry tiles tell the kinds apart (a data visualisation palette)."
+      "reason": "Asset kind palette: the blue, green and orange of the moveable, static and imported geometry tiles tell the kinds apart (a data visualization palette)."
     },
     {
       "file": "TombEditor/Features/DockableViews/PalettePanel/PaletteGrid.cs",
-      "reason": "Palette swatch grid: the grid, border and selection pens are drawn over user-chosen swatch colours, a domain palette."
+      "reason": "Palette swatch grid: the grid, border and selection pens are drawn over user-chosen swatch colors, a domain palette."
     },
     {
       "file": "TombEditor/Features/DockableViews/SectorOptionsPanel/Panel2DGrid.Rendering.cs",
-      "reason": "Sector grid of the 2D map: the colours are drawn over the sector kind colours of the map, a domain palette."
+      "reason": "Sector grid of the 2D map: the colors are drawn over the sector kind colors of the map, a domain palette."
     },
     {
       "file": "TombEditor/Features/DockableViews/SectorOptionsPanel/Panel2DGrid.cs",
-      "reason": "Sector grid of the 2D map: the grid, border, portal and trigger pens are drawn over the sector kind colours, a domain palette."
+      "reason": "Sector grid of the 2D map: the grid, border, portal and trigger pens are drawn over the sector kind colors, a domain palette."
     },
     {
       "file": "TombEditor/Features/DockableViews/TexturePanel/MainTextureMapView.cs",
@@ -160,23 +160,23 @@
     },
     {
       "file": "TombEditor/Features/Map2D/DepthBar.cs",
-      "reason": "The room colours of the depth bar: six fixed colours that tell the rooms of a level apart (a data visualisation palette)."
+      "reason": "The room colors of the depth bar: six fixed colors that tell the rooms of a level apart (a data visualization palette)."
     },
     {
       "file": "TombEditor/Features/Map2D/Panel2DMap.Rendering.cs",
-      "reason": "The 2D map: the probe and label colours are drawn over the room colours of the map, a domain palette."
+      "reason": "The 2D map: the probe and label colors are drawn over the room colors of the map, a domain palette."
     },
     {
       "file": "TombEditor/Features/Map2D/Panel2DMap.cs",
-      "reason": "The 2D map: the room border, portal, grid and selection area colours are the palette of the map drawing, a domain palette."
+      "reason": "The 2D map: the room border, portal, grid and selection area colors are the palette of the map drawing, a domain palette."
     },
     {
       "file": "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
-      "reason": "White or black picked by contrast ratio against the computed background of the hint, and a brush that only measures text; neither is a theme colour."
+      "reason": "White or black picked by contrast ratio against the computed background of the hint, and a brush that only measures text; neither is a theme color."
     },
     {
       "file": "TombIDE/TombIDE.Wpf/Controls/ColorField.xaml.cs",
-      "reason": "The colour field: the default value and the quick swatches are colours that the user picks from, data and not chrome."
+      "reason": "The color field: the default value and the quick swatches are colors that the user picks from, data and not chrome."
     },
     {
       "file": "TombIDE/TombIDE.Wpf/Controls/PicturePreview.cs",
@@ -188,7 +188,7 @@
     },
     {
       "file": "TombIDE/TombIDE.Wpf/Converters/SplashColorConverter.cs",
-      "reason": "Converts the colour of a splash setting (a data value) to a WPF colour; the white is the fallback of that data."
+      "reason": "Converts the color of a splash setting (a data value) to a WPF color; the white is the fallback of that data."
     },
     {
       "file": "TombLib/TombLib.Icons/Tools/IconPipeline/Program.cs",
@@ -204,7 +204,7 @@
     },
     {
       "file": "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs",
-      "reason": "The vertex colour being painted starts white: a data value of the mesh editor, not a UI colour."
+      "reason": "The vertex color being painted starts white: a data value of the mesh editor, not a UI color."
     }
   ]
 }

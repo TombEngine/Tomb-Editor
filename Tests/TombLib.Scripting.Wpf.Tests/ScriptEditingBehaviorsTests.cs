@@ -278,7 +278,7 @@ public class ScriptEditingBehaviorsTests
 	});
 
 	[TestMethod]
-	public void Dispose_RemovesTheTypingBehavioursAndCanBeCalledTwice() => WpfTest.Run(() =>
+	public void Dispose_RemovesTheTypingBehaviorsAndCanBeCalledTwice() => WpfTest.Run(() =>
 	{
 		TextEditor editor = CreateEditor();
 		ScriptEditingBehaviors behaviors = new(editor, Parse(SemicolonLanguage));

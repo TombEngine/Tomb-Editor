@@ -64,7 +64,7 @@ public class PaletteContrastReportTests
     }
 
     [TestMethod]
-    public void NoTextToken_HasTheColourOfItsSurface()
+    public void NoTextToken_HasTheColorOfItsSurface()
     {
         // The defect check that stays hard: a text token equal to its surface cannot be read whatever the target is, and it is a wrong value, not a low ratio.
         var equal = new List<string>();

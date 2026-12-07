@@ -3,7 +3,7 @@ using System;
 namespace DarkUI.WPF.Theming.VsCode;
 
 /// <summary>
-/// Thrown when a colour default expression is not valid.
+/// Thrown when a color default expression is not valid.
 /// </summary>
 public sealed class VsCodeColorParseException : FormatException
 {

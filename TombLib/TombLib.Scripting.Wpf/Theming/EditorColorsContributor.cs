@@ -14,18 +14,18 @@ namespace TombLib.Scripting.Wpf.Theming;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The colours are own keys of the dictionary, so they outrank the package theme files that the bridges merge below them (see <see cref="ContributorOrder"/>). A
+/// The colors are own keys of the dictionary, so they outrank the package theme files that the bridges merge below them (see <see cref="ContributorOrder"/>). A
 /// theme that leaves out the keys of the popups, the menus or the breadcrumb leaves them to the bridge: CodeKit writes them only when the file describes them.
 /// </para>
 /// <para>
 /// The contributor also remembers the code theme (the token rules and the semantic token styles) of the last theme that it saw, which a view takes through
-/// <see cref="CodeTheme"/>, because the colours of the text are a property of the view and not a resource.
+/// <see cref="CodeTheme"/>, because the colors of the text are a property of the view and not a resource.
 /// </para>
 /// </remarks>
 public sealed class EditorColorsContributor : IThemeContributor
 {
 	/// <summary>
-	/// The position of the contributor: after the bridges of the dialogs (100) and of the Workbench (200), so the colours of the editor win over the keys that they
+	/// The position of the contributor: after the bridges of the dialogs (100) and of the Workbench (200), so the colors of the editor win over the keys that they
 	/// map.
 	/// </summary>
 	public const int ContributorOrder = 300;
@@ -34,7 +34,7 @@ public sealed class EditorColorsContributor : IThemeContributor
 	public int Order => ContributorOrder;
 
 	/// <summary>
-	/// Gets the code theme of the last theme that this contributor saw, or <see langword="null"/> when none was applied yet or the theme has no code colours.
+	/// Gets the code theme of the last theme that this contributor saw, or <see langword="null"/> when none was applied yet or the theme has no code colors.
 	/// </summary>
 	public ColorTheme? CodeTheme { get; private set; }
 

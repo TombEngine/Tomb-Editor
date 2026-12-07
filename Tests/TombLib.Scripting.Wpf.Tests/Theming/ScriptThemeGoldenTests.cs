@@ -10,7 +10,7 @@ using TombLib.Scripting.TRX;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The converted TombIDE themes against the old color scheme files: every category of every language has the colour (and the bold and
+/// The converted TombIDE themes against the old color scheme files: every category of every language has the color (and the bold and
 /// italic) that the old scheme gave it, read through the real grammar of the language and the token resolution of the host.
 /// </summary>
 /// <remarks>
@@ -82,7 +82,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void IrisScript_EveryCategoryKeepsTheColoursOfTheOldScheme(string id)
+	public void IrisScript_EveryCategoryKeepsTheColorsOfTheOldScheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "irisscript");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -119,7 +119,7 @@ public class ScriptThemeGoldenTests
 		Assert.AreEqual(Golden.Background(golden), ThemeProbe.GetBackground(theme), "background");
 		Assert.AreEqual(Golden.Foreground(golden), ThemeProbe.GetForeground(theme), "foreground");
 
-		// The assignment sign had no rule of its own: it kept the plain text colour, and no rule of another language may leak into it.
+		// The assignment sign had no rule of its own: it kept the plain text color, and no rule of another language may leak into it.
 		ThemeProbe.Look assignment = ThemeProbe.At(theme, lines[1], "=");
 
 		Assert.AreEqual(Golden.Foreground(golden), assignment.Color ?? ThemeProbe.GetForeground(theme), "the assignment sign keeps the plain text colour");
@@ -128,7 +128,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void GameFlow_EveryCategoryKeepsTheColoursOfTheOldScheme(string id)
+	public void GameFlow_EveryCategoryKeepsTheColorsOfTheOldScheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "gameflow");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -156,7 +156,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void Trx_EveryCategoryKeepsTheColoursOfTheOldScheme(string id)
+	public void Trx_EveryCategoryKeepsTheColorsOfTheOldScheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "trx");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -183,7 +183,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_EveryRuleOfTheOldThemeKeepsItsColour(string id)
+	public void Lua_EveryRuleOfTheOldThemeKeepsItsColor(string id)
 	{
 		JsonElement golden = Golden.Get(id, "lua");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -217,7 +217,7 @@ public class ScriptThemeGoldenTests
 		JsonElement golden = Golden.Get(id, "lua");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
 
-		// The old theme, through the same resolution of scopes; text that no rule styles has the old default colour.
+		// The old theme, through the same resolution of scopes; text that no rule styles has the old default color.
 		TextMateTokenTheme oldTheme = new() { Rules = [.. ReadOldRules(golden)] };
 		TextMateScopeResolver oldResolver = new(oldTheme);
 		string oldForeground = Golden.Foreground(golden);
@@ -251,7 +251,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_EverySemanticCategoryKeepsTheColourOfTheOldTheme(string id)
+	public void Lua_EverySemanticCategoryKeepsTheColorOfTheOldTheme(string id)
 	{
 		JsonElement semantic = Golden.Get(id, "lua").GetProperty("semantic");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
@@ -294,7 +294,7 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(LuaSchemes))]
-	public void Lua_TheEditorColoursAreTheOnesOfTheOldTheme(string id)
+	public void Lua_TheEditorColorsAreTheOnesOfTheOldTheme(string id)
 	{
 		JsonElement golden = Golden.Get(id, "lua");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);

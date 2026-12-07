@@ -6,7 +6,7 @@ using TombLib.Theming.Wpf;
 namespace TombIDE.Wpf.Hosting;
 
 /// <summary>
-/// Keeps the id of the colour theme in <see cref="IdeSettings.ColorTheme"/>, which is the theme store of the application (<see cref="AppThemeOptions.Store"/>).
+/// Keeps the id of the color theme in <see cref="IdeSettings.ColorTheme"/>, which is the theme store of the application (<see cref="AppThemeOptions.Store"/>).
 /// </summary>
 /// <remarks>
 /// The theme is applied before the window exists and before any synchronization context does, so the id is read once at startup (one small file) and handed in: <see cref="Load"/> is

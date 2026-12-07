@@ -3,7 +3,7 @@ using Nickelony.CodeKit.ColorThemes;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// A dark colour theme of known colours for the IrisScript scopes, for the tests that look at the colours of the text.
+/// A dark color theme of known colors for the IrisScript scopes, for the tests that look at the colors of the text.
 /// </summary>
 internal static class ScriptHighlightingTestsTheme
 {

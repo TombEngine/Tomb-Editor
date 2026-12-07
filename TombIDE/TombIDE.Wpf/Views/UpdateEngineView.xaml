@@ -18,7 +18,7 @@
 				<ResourceDictionary Source="SetupPageResources.xaml" />
 			</ResourceDictionary.MergedDictionaries>
 
-			<!--  A check of "Before updating": the tick, or the error icon and the reason in the error colour.  -->
+			<!--  A check of "Before updating": the tick, or the error icon and the reason in the error color.  -->
 			<DataTemplate DataType="{x:Type engine:UpdateCheckRow}">
 				<StackPanel
 					Margin="0,0,0,4"

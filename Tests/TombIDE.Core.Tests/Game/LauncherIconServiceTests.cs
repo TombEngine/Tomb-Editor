@@ -94,7 +94,7 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	[DataRow(EngineIds.Trng, "TRNG.ico")]
 	[DataRow(EngineIds.Tr2x, "TR2X.ico")]
 	[DataRow(EngineIds.Tr3x, "TR3X.ico")]
-	public async Task TheDefaultIconIsWrittenWithEverySizeAndIsRecognisedAsTheDefault(string engine, string iconFile)
+	public async Task TheDefaultIconIsWrittenWithEverySizeAndIsRecognizedAsTheDefault(string engine, string iconFile)
 	{
 		Project project = CreateProjectWithLauncher(engine);
 

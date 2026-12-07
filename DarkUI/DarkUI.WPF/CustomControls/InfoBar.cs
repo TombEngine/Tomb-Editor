@@ -10,7 +10,7 @@ namespace DarkUI.WPF.CustomControls;
 
 /// <summary>
 /// A notice inside a page: a 1 px highlight frame with 12 px padding, a glyph, an optional title, the message, actions, optional content under the message (rows of problems) and a footer.
-/// The glyph and the actions are centred vertically on the block of the text (a text has at least the 24 px of one line, so a notice of one line is centred on its line), and a tall action centres the text too.
+/// The glyph and the actions are centered vertically on the block of the text (a text has at least the 24 px of one line, so a notice of one line is centered on its line), and a tall action centers the text too.
 /// The close button stays at the top right, as it does in most notices. The actions sit at the right of the text, and move under it, right-aligned, when the text would
 /// get less than <see cref="MinimumTextWidth"/> beside them. The control knows no application type: the application gives it text, a glyph and the content of the actions.
 /// </summary>
@@ -76,7 +76,7 @@ public class InfoBar : ContentControl
 	private string _lastName = string.Empty;
 
 	/// <summary>
-	/// Gets or sets how much the notice matters. It chooses the glyph that the control draws when it has no <see cref="Icon"/>, the colour of that glyph, and the
+	/// Gets or sets how much the notice matters. It chooses the glyph that the control draws when it has no <see cref="Icon"/>, the color of that glyph, and the
 	/// face of the <c>InfoBarBand</c> style. <see cref="StatusSeverity.None"/> is drawn as <see cref="StatusSeverity.Information"/>.
 	/// </summary>
 	public StatusSeverity Severity

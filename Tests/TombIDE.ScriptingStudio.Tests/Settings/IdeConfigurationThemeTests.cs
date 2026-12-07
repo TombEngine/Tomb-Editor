@@ -5,17 +5,17 @@ using TombIDE.Shared;
 namespace TombIDE.ScriptingStudio.Tests.Settings;
 
 /// <summary>
-/// The WinForms TombIDE keeps the id of the colour theme in <c>TombIDEConfiguration.xml</c> (R9 plan, slice I2), next to its other settings.
+/// The WinForms TombIDE keeps the id of the color theme in <c>TombIDEConfiguration.xml</c> (R9 plan, slice I2), next to its other settings.
 /// </summary>
 [TestClass]
 public class IdeConfigurationThemeTests
 {
 	[TestMethod]
-	public void TheColourTheme_IsEmptyByDefault_SoTheStudioStartsOnDark()
+	public void TheColorTheme_IsEmptyByDefault_SoTheStudioStartsOnDark()
 		=> Assert.AreEqual(string.Empty, new IDEConfiguration().ColorTheme);
 
 	[TestMethod]
-	public void TheColourTheme_SurvivesASaveAndALoad()
+	public void TheColorTheme_SurvivesASaveAndALoad()
 	{
 		using var stream = new MemoryStream();
 

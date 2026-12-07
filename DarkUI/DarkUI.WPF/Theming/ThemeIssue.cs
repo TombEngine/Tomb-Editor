@@ -15,7 +15,7 @@ public enum ThemeIssueKind
     /// <summary>A name in the <c>darkui</c> object is not a token of the table.</summary>
     UnknownToken,
 
-    /// <summary>A value in the <c>darkui</c> object is not a colour.</summary>
+    /// <summary>A value in the <c>darkui</c> object is not a color.</summary>
     InvalidColor,
 
     /// <summary>The rules of some tokens read each other in a cycle.</summary>

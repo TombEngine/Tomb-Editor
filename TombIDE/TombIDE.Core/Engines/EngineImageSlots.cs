@@ -1,8 +1,8 @@
 namespace TombIDE.Core.Engines;
 
 /// <summary>
-/// The image slots of the built-in engines (plan step 8.2a, table U10 of the Game page design). The facts about a game's behaviour with screen shapes come from the engines' documentation
-/// and their public sources, which were read for behaviour only; the rules of the classic engines are the ones of the old Utilities page (the engines have no public source).
+/// The image slots of the built-in engines (plan step 8.2a, table U10 of the Game page design). The facts about a game's behavior with screen shapes come from the engines' documentation
+/// and their public sources, which were read for behavior only; the rules of the classic engines are the ones of the old Utilities page (the engines have no public source).
 /// </summary>
 internal static class EngineImageSlots
 {

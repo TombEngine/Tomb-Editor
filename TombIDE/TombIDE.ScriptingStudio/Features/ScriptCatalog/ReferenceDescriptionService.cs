@@ -107,7 +107,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 		=> binding is not null && _workspace.Profile.Catalogs.Any(source => source.Language is null || source.Language == binding.Language.Id);
 
 	/// <summary>
-	/// Shows the description of a row in the reference split: the long fields as labelled lines first, then the prose; a row with neither shows the missing-description text.
+	/// Shows the description of a row in the reference split: the long fields as labeled lines first, then the prose; a row with neither shows the missing-description text.
 	/// </summary>
 	/// <param name="category">The category of the row.</param>
 	/// <param name="row">The row.</param>

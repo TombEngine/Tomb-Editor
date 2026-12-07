@@ -193,7 +193,7 @@ public class TombLibWpfViewTests
     }
 
     [TestMethod]
-    public void TheEmptyPropertyGrid_ShowsItsMessageInTheMutedTextColour_AndFollowsTheTheme()
+    public void TheEmptyPropertyGrid_ShowsItsMessageInTheMutedTextColor_AndFollowsTheTheme()
     {
         StaUiThread.Run(() =>
         {

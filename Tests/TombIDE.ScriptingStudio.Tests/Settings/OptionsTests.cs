@@ -373,9 +373,9 @@ public class OptionsTests
 	[TestMethod]
 	[DataRow(LightTheme)]
 	[DataRow(DarkTheme)]
-	public void ALightOrADarkTheme_ColoursThePopupsAndTheMarkdownReadably(string id) => WpfTestHost.RunAsync(async () =>
+	public void ALightOrADarkTheme_ColorsThePopupsAndTheMarkdownReadably(string id) => WpfTestHost.RunAsync(async () =>
 	{
-		// A theme that names the popup keys colours the popups itself (preview.70 writes the surface and the text of a popup, the completion tooltip included, from the same theme).
+		// A theme that names the popup keys colors the popups itself (preview.70 writes the surface and the text of a popup, the completion tooltip included, from the same theme).
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var themes = studio.Services.GetRequiredService<AppThemeService>();
@@ -393,9 +393,9 @@ public class OptionsTests
 	});
 
 	[TestMethod]
-	public void TheThemes_SwitchInBothDirections_AndThePopupsKeepTheirColours() => WpfTestHost.RunAsync(async () =>
+	public void TheThemes_SwitchInBothDirections_AndThePopupsKeepTheirColors() => WpfTestHost.RunAsync(async () =>
 	{
-		// Disposing the previous colour handle before the next apply must not hide a swap: the popups and the Markdown stay readable after each theme change (L1 of preview.68 and preview.69).
+		// Disposing the previous color handle before the next apply must not hide a swap: the popups and the Markdown stay readable after each theme change (L1 of preview.68 and preview.69).
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var themes = studio.Services.GetRequiredService<AppThemeService>();
@@ -406,7 +406,7 @@ public class OptionsTests
 			foreach (string theme in new[] { LightTheme, DarkTheme, LightTheme, DarkUI.WPF.Theming.BuiltInThemes.Light.Id, DarkTheme, DarkUI.WPF.Theming.BuiltInThemes.Dark.Id })
 			{
 				await studio.ShowThemeAsync(theme);
-				await WpfTestHost.WaitUntilAsync(() => PopupsHaveTheirColours(resources), "the popups have their colours on " + theme);
+				await WpfTestHost.WaitUntilAsync(() => PopupsHaveTheirColors(resources), "the popups have their colours on " + theme);
 
 				ReportPopupContrast(resources);
 			}
@@ -418,7 +418,7 @@ public class OptionsTests
 	});
 
 	[TestMethod]
-	public void ATheme_ThatNamesNoPopupKeys_LeavesThePopupsInTheColoursOfTheWindow() => WpfTestHost.RunAsync(async () =>
+	public void ATheme_ThatNamesNoPopupKeys_LeavesThePopupsInTheColorsOfTheWindow() => WpfTestHost.RunAsync(async () =>
 	{
 		// Preview.69 writes a popup surface only when the theme names its own keys; a theme with an editor background alone must leave every popup, the breadcrumb and the Markdown to the window.
 		using var files = new UserThemeFiles();
@@ -447,7 +447,7 @@ public class OptionsTests
 		}
 	});
 
-	private static bool PopupsHaveTheirColours(System.Windows.ResourceDictionary resources)
+	private static bool PopupsHaveTheirColors(System.Windows.ResourceDictionary resources)
 		=> resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground] is System.Windows.Media.SolidColorBrush
 			&& resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground] is System.Windows.Media.SolidColorBrush;
 

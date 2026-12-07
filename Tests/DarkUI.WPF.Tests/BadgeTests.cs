@@ -8,14 +8,14 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="Badge"/> (R8 plan, C5): the count badge is a pill in the badge colours, the chip (<c>ChipBadge</c>) is a framed label with a small radius, and the text of both takes the
+/// <see cref="Badge"/> (R8 plan, C5): the count badge is a pill in the badge colors, the chip (<c>ChipBadge</c>) is a framed label with a small radius, and the text of both takes the
 /// foreground of the badge.
 /// </summary>
 [TestClass]
 public class BadgeTests
 {
     [TestMethod]
-    public void TheCountBadge_IsAPillInTheBadgeColours_WithTheCaptionFont()
+    public void TheCountBadge_IsAPillInTheBadgeColors_WithTheCaptionFont()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {
@@ -115,7 +115,7 @@ public class BadgeTests
     }
 
     [TestMethod]
-    public void TheBadgeAndTheChip_SitAtTheLeftAndCentreOfTheirSlot_SoTheyDoNotStretch()
+    public void TheBadgeAndTheChip_SitAtTheLeftAndCenterOfTheirSlot_SoTheyDoNotStretch()
     {
         DarkUiTestHost.Run(() =>
         {

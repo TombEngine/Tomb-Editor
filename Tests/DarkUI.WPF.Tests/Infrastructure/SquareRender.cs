@@ -38,7 +38,7 @@ internal static class SquareRender
         return bitmap;
     }
 
-    /// <summary>Reads the colour of one pixel of a square that <see cref="Draw"/> made at 96 dpi.</summary>
+    /// <summary>Reads the color of one pixel of a square that <see cref="Draw"/> made at 96 dpi.</summary>
     public static Color PixelAt(BitmapSource bitmap, int x, int y)
     {
         byte[] pixels = ImageFiles.ReadPixels(bitmap);

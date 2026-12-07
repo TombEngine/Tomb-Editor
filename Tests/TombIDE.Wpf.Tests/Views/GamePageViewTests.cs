@@ -390,7 +390,7 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
-	public void ThePopupOfAColourFieldShowsTheColourOfTheFieldAndChangesIt()
+	public void ThePopupOfAColorFieldShowsTheColorOfTheFieldAndChangesIt()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -423,7 +423,7 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
-	public void TheOkAndCancelOfAColourFieldPopup_KeepOrPutBackTheColour_AndCloseThePopup()
+	public void TheOkAndCancelOfAColorFieldPopup_KeepOrPutBackTheColor_AndCloseThePopup()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -663,7 +663,7 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
-	public void ARasterImageBecomesABitmapWithTheColoursInTheRightOrder()
+	public void ARasterImageBecomesABitmapWithTheColorsInTheRightOrder()
 	{
 		RasterImage pixels = TestImages.Solid(2, 2, 200, 100, 50, 128);
 		BitmapSource? bitmap = TombIDE.Wpf.Imaging.RasterImageConverter.ToBitmap(pixels);

@@ -10,7 +10,7 @@ namespace DarkUI.WPF;
 /// </summary>
 public static class Patterns
 {
-    // The two greys of the classic alpha checkerboard.
+    // The two grays of the classic alpha checkerboard.
     private static readonly Color s_dark = Color.FromRgb(0x66, 0x66, 0x66);
     private static readonly Color s_light = Color.FromRgb(0x99, 0x99, 0x99);
 

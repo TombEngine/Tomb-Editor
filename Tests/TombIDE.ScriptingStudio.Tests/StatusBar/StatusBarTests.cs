@@ -311,9 +311,9 @@ public class StatusBarTests
 	});
 
 	[TestMethod]
-	public void TheHintBox_ColoursTheSyntaxWithTheTokenTheme_AndKeepsFourPointFiveToOneOnEveryPalette() => WpfTestHost.Run(() =>
+	public void TheHintBox_ColorsTheSyntaxWithTheTokenTheme_AndKeepsFourPointFiveToOneOnEveryPalette() => WpfTestHost.Run(() =>
 	{
-		// A theme colour made for the editor background (dark blue, pale yellow) is moved until it reads on the bar of each palette; a colour that already reads stays.
+		// A theme color made for the editor background (dark blue, pale yellow) is moved until it reads on the bar of each palette; a color that already reads stays.
 		static IReadOnlyList<ScriptTextColor> Colorize(string text)
 			=> [new ScriptTextColor(0, 6, Color.FromRgb(0x1E, 0x1E, 0x78)), new ScriptTextColor(7, 4, Color.FromRgb(0xF0, 0xF0, 0xA0)), new ScriptTextColor(13, 4, Color.FromRgb(0xFF, 0x80, 0x00))];
 
@@ -329,12 +329,12 @@ public class StatusBarTests
 
 				var background = (Color)Application.Current.FindResource("Color_Background");
 				var runs = ((TextBlock)box.Child).Inlines.OfType<Run>().ToList();
-				var coloured = runs.Where(static run => run.Foreground is SolidColorBrush).ToList();
+				var colored = runs.Where(static run => run.Foreground is SolidColorBrush).ToList();
 
-				Assert.IsTrue(coloured.Count >= 3, $"{palette}: the three coloured parts of the signature are runs of their own.");
+				Assert.IsTrue(colored.Count >= 3, $"{palette}: the three coloured parts of the signature are runs of their own.");
 				Assert.AreEqual("Level= Name, Data, Mode", box.Text, "Colouring never changes the text.");
 
-				foreach (Run run in coloured)
+				foreach (Run run in colored)
 				{
 					double contrast = TombLib.WPF.Theming.ColorContrast.GetRatio(((SolidColorBrush)run.Foreground).Color, background);
 

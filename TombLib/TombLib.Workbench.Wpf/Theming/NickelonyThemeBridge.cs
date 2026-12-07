@@ -23,7 +23,7 @@ using TombLib.WPF.Theming;
 namespace TombLib.Workbench.Wpf.Theming;
 
 /// <summary>
-/// Maps the colour keys of the Nickelony controls (QuickPick, TreeList, MessageBox, Modal, Dialogs, FindBar, the language feature popups, the Markdown
+/// Maps the color keys of the Nickelony controls (QuickPick, TreeList, MessageBox, Modal, Dialogs, FindBar, the language feature popups, the Markdown
 /// renderer, the change review panel and the docking presenter) onto the DarkUI palette, so every Nickelony control follows the DarkUI
 /// theme (Dark, Black, Light, Classic and a theme of the user).
 /// </summary>
@@ -34,11 +34,11 @@ namespace TombLib.Workbench.Wpf.Theming;
 /// resources afterwards. There are two layers, and the second wins. The first is the theme file of each package that matches the kind of
 /// the theme (<c>Dark.xaml</c> for a dark theme, <c>Light.xaml</c> for the others): without it a key that nothing maps falls back to the
 /// Light values that <c>Generic.xaml</c> of the package merges, which is black text on a dark popup. The second is one resource dictionary
-/// of brushes that read palette tokens through <c>DynamicResource</c>, and no colour is fixed in it.
+/// of brushes that read palette tokens through <c>DynamicResource</c>, and no color is fixed in it.
 /// </para>
 /// <para>
 /// A brush that was merged once is not re-evaluated when the palette dictionaries are swapped, so every apply merges fresh copies of
-/// all of it (the theme files of the packages and the mapping), as the dialogs bridge does. The editor colours (<c>EditorColorsContributor</c>,
+/// all of it (the theme files of the packages and the mapping), as the dialogs bridge does. The editor colors (<c>EditorColorsContributor</c>,
 /// order 300) are own keys of the same dictionary, so they outrank both layers; a key that the theme does not describe keeps the value
 /// that the bridge gives it.
 /// </para>
@@ -49,7 +49,7 @@ namespace TombLib.Workbench.Wpf.Theming;
 /// </remarks>
 public sealed class NickelonyThemeBridge : IThemeContributor
 {
-    /// <summary>The order of the bridge among the contributors: after the dialogs bridge (100), so it outranks it, and before the editor colours (300), which outrank it.</summary>
+    /// <summary>The order of the bridge among the contributors: after the dialogs bridge (100), so it outranks it, and before the editor colors (300), which outrank it.</summary>
     public const int ContributorOrder = 200;
 
     private static readonly ConditionalWeakTable<AppThemeService, NickelonyThemeBridge> s_registered = new();
@@ -147,7 +147,7 @@ public sealed class NickelonyThemeBridge : IThemeContributor
         MapCornerRadii(application, bridge);
         MapTreeListExpander(application, bridge);
 
-        // The colour keys and the window style of Modal and Dialogs are defined once, by the dialogs bridge of TombLib.WPF. They are merged here as well, after the files of the packages
+        // The color keys and the window style of Modal and Dialogs are defined once, by the dialogs bridge of TombLib.WPF. They are merged here as well, after the files of the packages
         // (the message box defines the same keys, and the one merged last wins), as a fresh copy on each apply.
         var dialogs = new ResourceDictionary { Source = DialogsThemeBridge.DictionaryUri };
 

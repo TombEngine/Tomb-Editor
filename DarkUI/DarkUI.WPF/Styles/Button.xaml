@@ -234,7 +234,7 @@
 	</Style>
 
 	<!--
-		Outline button: a 1 px border in the control-border brush and no fill at rest, so that it takes on the colour of what it sits on (a notice, a row of problems); the fills of the normal button
+		Outline button: a 1 px border in the control-border brush and no fill at rest, so that it takes on the color of what it sits on (a notice, a row of problems); the fills of the normal button
 		come on hover and press. It fits its content and stays at the left of a vertical list instead of stretching. Its content is an icon and a text, or the text alone.
 	-->
 	<Style

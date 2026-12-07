@@ -148,7 +148,7 @@ public abstract class TextureMapBase : Control
     }
 
     /// <summary>
-    /// Centres the view on the given texture area and selects it.
+    /// Centers the view on the given texture area and selects it.
     /// </summary>
     public void ShowTexture(TextureArea area)
     {

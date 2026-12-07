@@ -312,7 +312,7 @@
 						Focusable="False"
 						IsTabStop="False" />
 
-					<!--  An engine with a fixed script folder: a statement with the information icon, centred on its row (design R3).  -->
+					<!--  An engine with a fixed script folder: a statement with the information icon, centered on its row (design R3).  -->
 					<Border
 						Style="{StaticResource SettingsRow}"
 						Visibility="{Binding HasFixedScript, Converter={StaticResource VisibleIfTrue}}">

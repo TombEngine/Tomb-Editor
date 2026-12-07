@@ -8,7 +8,7 @@ namespace TombIDE.ScriptingStudio.Icons;
 
 /// <summary>
 /// An SVG icon of <c>TombLib.Icons</c> in a view, named in XAML by its path (<c>General/copy</c>): it takes the small icon style of DarkUI and is loaded again when the palette
-/// changes, because a light palette inverts the glyph colours.
+/// changes, because a light palette inverts the glyph colors.
 /// </summary>
 /// <remarks>
 /// The control follows <see cref="ThemeManager.ThemeDefinitionChanged"/> only while it is in a window, so a view that goes away does not stay alive through the static event.

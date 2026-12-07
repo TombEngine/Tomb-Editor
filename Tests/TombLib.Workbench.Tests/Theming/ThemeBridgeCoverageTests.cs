@@ -40,10 +40,10 @@ public class ThemeBridgeCoverageTests
         typeof(EditorAvalonDockResourceKeys)
     ];
 
-    // The colour keys the bridge leaves to their owners, by the start of the key name.
+    // The color keys the bridge leaves to their owners, by the start of the key name.
     private static readonly string[] s_leftToTheEditorTheme =
     [
-        // The editor surface and what draws on it belong to the VS Code theme (T31), whose colours follow the editor background.
+        // The editor surface and what draws on it belong to the VS Code theme (T31), whose colors follow the editor background.
         "EditorSurface",
         "OverviewRuler",
         "DiagnosticsRenderer",
@@ -97,7 +97,7 @@ public class ThemeBridgeCoverageTests
         (DocumentViewsResourceKeys.ChangeReviewPanelButtonCornerRadius, "ChangeReviewPanelButtonCornerRadius", "Metric_CornerRadius_Control")
     ];
 
-    // The new keys that the bridge leaves to the package on purpose, with the reason. The package styles read the brush and radius keys above, so the DarkUI colours and radii reach them.
+    // The new keys that the bridge leaves to the package on purpose, with the reason. The package styles read the brush and radius keys above, so the DarkUI colors and radii reach them.
     private static readonly (object Key, string Name, string Reason)[] s_newKeysLeftToThePackage =
     [
         (DocumentViewsResourceKeys.ChangeReviewPanelButtonStyle, "ChangeReviewPanelButtonStyle", "the style of the package reads the button keys and the radius key that the bridge maps"),
@@ -168,13 +168,13 @@ public class ThemeBridgeCoverageTests
         (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonForeground, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground, null, "Dock tab list button")
     ];
 
-    // The colour keys of Modal and Dialogs are in the dictionary of the dialogs bridge of TombLib.WPF, which the bridge of the Workbench merges as well. Both are loaded fresh, as an apply merges them.
+    // The color keys of Modal and Dialogs are in the dictionary of the dialogs bridge of TombLib.WPF, which the bridge of the Workbench merges as well. Both are loaded fresh, as an apply merges them.
     private static bool IsMapped(object key)
         => new ResourceDictionary { Source = NickelonyThemeBridge.DictionaryUri }.Contains(key)
             || new ResourceDictionary { Source = DialogsThemeBridge.DictionaryUri }.Contains(key);
 
     [TestMethod]
-    public void EveryColourKeyIsMappedOrLeftToItsOwnerOnPurpose()
+    public void EveryColorKeyIsMappedOrLeftToItsOwnerOnPurpose()
     {
         WpfTestHost.Run(() =>
         {

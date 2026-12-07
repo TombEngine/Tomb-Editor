@@ -62,14 +62,14 @@ public class TrxLevelRegistrationTests
 	}
 
 	[TestMethod]
-	public void TheTemplate_GetsTheEntryOfTheEngineTemplate_WithTheFormOfItsNeighbour_AndNothingElseChanges()
+	public void TheTemplate_GetsTheEntryOfTheEngineTemplate_WithTheFormOfItsNeighbor_AndNothingElseChanges()
 	{
 		TrxRegistrationResult result = Register(Template);
 
 		string inserted = AssertSingleInsert(Template, result);
 
-		// The path of the level with the extension of the neighbour, the music track of the level (the ambient sound id of the user), the outfit, the three steps of
-		// the template for a regular level, and no injections: the neighbour gave the indentation, the line endings and the spelling of the path key.
+		// The path of the level with the extension of the neighbor, the music track of the level (the ambient sound id of the user), the outfit, the three steps of
+		// the template for a regular level, and no injections: the neighbor gave the indentation, the line endings and the spelling of the path key.
 		Assert.AreEqual(
 			"\n        // Level 2: Temple\n"
 			+ "        {\n"
@@ -104,7 +104,7 @@ public class TrxLevelRegistrationTests
 	}
 
 	[TestMethod]
-	public void ANeighbourThatSpellsThePathAsFile_GetsAFileKey_AndOneWithoutAPathChangesNothing()
+	public void ANeighborThatSpellsThePathAsFile_GetsAFileKey_AndOneWithoutAPathChangesNothing()
 	{
 		string legacy = Template.Replace("\"path\": \"level1.tr2\"", "\"file\": \"data/level1.tr2\"", StringComparison.Ordinal);
 
@@ -141,7 +141,7 @@ public class TrxLevelRegistrationTests
 	}
 
 	[TestMethod]
-	public void TabsAndSpaces_AreCopiedWithTheNeighbour()
+	public void TabsAndSpaces_AreCopiedWithTheNeighbor()
 	{
 		string tabs = Template.Replace("        ", "\t\t", StringComparison.Ordinal).Replace("    ", "\t", StringComparison.Ordinal);
 
@@ -188,7 +188,7 @@ public class TrxLevelRegistrationTests
 	}
 
 	[TestMethod]
-	public void ATitleOfTheNeighbour_IsNotCopied_AndTheFolderOfItsPathIs()
+	public void ATitleOfTheNeighbor_IsNotCopied_AndTheFolderOfItsPathIs()
 	{
 		string text = "{\n  \"engine\": 1,\n  \"levels\": [\n    { \"title\": \"Caves\", \"path\": \"data/caves.phd\" }\n  ]\n}\n";
 

@@ -12,7 +12,7 @@ using TombLib.WPF.Theming;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The argument hint in the centre of the status bar (plan T10): the signature in Consolas, muted and without a box, the argument under the caret underlined,
+/// The argument hint in the center of the status bar (plan T10): the signature in Consolas, muted and without a box, the argument under the caret underlined,
 /// left-aligned and never wrapped. When the signature is wider than the box, the text slides so that the current argument and the next one
 /// stay visible, and slides back to the start when the caret is on the first argument. Nothing is underlined when the caret is not in an argument.
 /// </summary>
@@ -27,7 +27,7 @@ internal sealed class ArgumentHintBox : Border
 
 	private const double DefaultFontSize = 12.0;
 
-	/// <summary>The contrast that a coloured part of the hint keeps on the bar: WCAG for normal text.</summary>
+	/// <summary>The contrast that a colored part of the hint keeps on the bar: WCAG for normal text.</summary>
 	public const double MinimumContrast = 4.5;
 
 	private ArgumentHint? _hint;
@@ -47,7 +47,7 @@ internal sealed class ArgumentHintBox : Border
 			RenderTransform = _slide
 		};
 
-		// The hint is plain muted text of the bar: no box, no weight, the colour of the palette.
+		// The hint is plain muted text of the bar: no box, no weight, the color of the palette.
 		_text.SetResourceReference(TextBlock.ForegroundProperty, "Brush_Text_Muted");
 
 		ClipToBounds = true;
@@ -89,7 +89,7 @@ internal sealed class ArgumentHintBox : Border
 			return;
 		}
 
-		// The signature reads like the code: the colours of the token theme of the editor, kept readable on the bar.
+		// The signature reads like the code: the colors of the token theme of the editor, kept readable on the bar.
 		Color?[] colors = GetColors(hint.Label, colorize);
 		(int Start, int End)? active = hint.ActiveIndex is { } index && index >= 0 && index < hint.Parameters.Count
 			? (hint.Parameters[index].Start, hint.Parameters[index].Start + hint.Parameters[index].Length)
@@ -151,12 +151,12 @@ internal sealed class ArgumentHintBox : Border
 	}
 
 	/// <summary>
-	/// Moves a colour towards the text colour that reads best on a background until the contrast is at least <see cref="MinimumContrast"/>, so a colour of the editor theme (made for the
+	/// Moves a color towards the text color that reads best on a background until the contrast is at least <see cref="MinimumContrast"/>, so a color of the editor theme (made for the
 	/// editor background) stays readable on the bar of any palette.
 	/// </summary>
-	/// <param name="color">The colour of the token theme.</param>
+	/// <param name="color">The color of the token theme.</param>
 	/// <param name="background">The background of the bar.</param>
-	/// <returns>The colour itself when it reads, otherwise the nearest step towards white or black that does.</returns>
+	/// <returns>The color itself when it reads, otherwise the nearest step towards white or black that does.</returns>
 	internal static Color EnsureContrast(Color color, Color background)
 	{
 		if (ColorContrast.GetRatio(color, background) >= MinimumContrast)

@@ -1,7 +1,7 @@
 {
-  "description": "DarkUI.WPF colour tokens (rework step R3b). Values are today's resolved colours per built-in theme; overlay alpha = round(opacity * 255), half away from zero. See DARKUI-WPF-TOKEN-TABLE.md.",
+  "description": "DarkUI.WPF color tokens (rework step R3b). Values are today's resolved colors per built-in theme; overlay alpha = round(opacity * 255), half away from zero. See DARKUI-WPF-TOKEN-TABLE.md.",
   "valueFormat": "#RRGGBB (opaque) or #AARRGGBB",
-  "ruleGrammar": "VS Code colour default grammar (vscode-color-defaults.md). @Color_X names a DarkUI token, @a.b a VS Code key. A rule is one string for every kind or an object per kind (dark, light, hcDark, hcLight).",
+  "ruleGrammar": "VS Code color default grammar (vscode-color-defaults.md). @Color_X names a DarkUI token, @a.b a VS Code key. A rule is one string for every kind or an object per kind (dark, light, hcDark, hcLight).",
   "resolution": [
     "1. darkui overrides of mapped tokens are written back as the token's first vscode key; VsCodeColorResolver resolves all keys.",
     "2. A mapped token takes the first key of its chain that the theme defines; otherwise the first key of its chain that has a default for the theme's kind; otherwise its rule.",
@@ -216,7 +216,7 @@
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/MainWindow.xaml"
       ],
-      "notes": "Recessed areas: tab strips, tracks, the dock gap. From Color_Background_Low. GroupBox.xaml and Window.xaml use it as a border colour today; those reads become Color_Window_Frame and stay on the alias otherwise."
+      "notes": "Recessed areas: tab strips, tracks, the dock gap. From Color_Background_Low. GroupBox.xaml and Window.xaml use it as a border color today; those reads become Color_Window_Frame and stay on the alias otherwise."
     },
     {
       "name": "Color_Surface_Raised",
@@ -503,7 +503,7 @@
         "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml",
         "WadTool/MainWindow.xaml"
       ],
-      "notes": "Default border. Keeps its old name. panel.border is translucent in VS Code's defaults; borders keep user alpha (S2). minContrast: a theme file that draws it closer than 1.2:1 to Color_Surface gets it mixed toward the text colour (not high contrast themes, not a darkui override)."
+      "notes": "Default border. Keeps its old name. panel.border is translucent in VS Code's defaults; borders keep user alpha (S2). minContrast: a theme file that draws it closer than 1.2:1 to Color_Surface gets it mixed toward the text color (not high contrast themes, not a darkui override)."
     },
     {
       "name": "Color_Border_Strong",
@@ -570,7 +570,7 @@
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
         "TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml"
       ],
-      "notes": "Low-contrast separator. DarkUI-only. From Brush_Border_Low, which reads Color_Background_Low on Light (#DEDEDE), not Color_Border_Low (#B2B2B2); the colour key keeps the Light quirk through Legacy_Color_Border_Low. A theme file takes the pane edge from sideBar.border, editorGroup.border or panel.border when it sets one, else 12 percent of the text colour mixed into the sunken tone (the sunken tone itself drew no edge on a flat theme), a high contrast theme the default border; minContrast keeps it visible over Color_Surface (see ThemeResolver)."
+      "notes": "Low-contrast separator. DarkUI-only. From Brush_Border_Low, which reads Color_Background_Low on Light (#DEDEDE), not Color_Border_Low (#B2B2B2); the color key keeps the Light quirk through Legacy_Color_Border_Low. A theme file takes the pane edge from sideBar.border, editorGroup.border or panel.border when it sets one, else 12 percent of the text color mixed into the sunken tone (the sunken tone itself drew no edge on a flat theme), a high contrast theme the default border; minContrast keeps it visible over Color_Surface (see ThemeResolver)."
     },
     {
       "name": "Color_Focus",
@@ -912,7 +912,7 @@
         "TombEditor/Features/StatusBar/StatusBarView.xaml",
         "TombIDE/TombIDE/Forms/EngineHelpWindow.xaml"
       ],
-      "notes": "Emphasised or matched text. Keeps its old name; read by the hosts only."
+      "notes": "Emphasized or matched text. Keeps its old name; read by the hosts only."
     },
     {
       "name": "Color_Text_Link",
@@ -932,7 +932,7 @@
         "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml"
       ],
-      "notes": "ButtonLink text. Its built-in values are Color_Highlight's (ButtonLink reads Brush_FocusHighlight today), which differ from the bridge's link colour (Color_Text_Info)."
+      "notes": "ButtonLink text. Its built-in values are Color_Highlight's (ButtonLink reads Brush_FocusHighlight today), which differ from the bridge's link color (Color_Text_Info)."
     },
     {
       "name": "Color_Selection_Text",
@@ -1103,7 +1103,7 @@
         "DarkUI/DarkUI.WPF/Styles/SelectionMarquee.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml"
       ],
-      "notes": "Veil of the selection rectangle that is dragged over items (content browser, node editor): the focus colour at 12.5 percent. DarkUI-only. The frame of the rectangle is Brush_Focus."
+      "notes": "Veil of the selection rectangle that is dragged over items (content browser, node editor): the focus color at 12.5 percent. DarkUI-only. The frame of the rectangle is Brush_Focus."
     },
     {
       "name": "Color_Outline",
@@ -1434,7 +1434,7 @@
         "DarkUI/DarkUI.WPF/Styles/SearchBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/TextBox.xaml"
       ],
-      "notes": "Frame of an input or button that reports success. VS Code's testing.iconPassed has no entry in the embedded defaults, so the rule holds its default for each kind. Classic is a dark green: the InfoBar success glyph draws with this colour and reads 3:1 on the Classic surface."
+      "notes": "Frame of an input or button that reports success. VS Code's testing.iconPassed has no entry in the embedded defaults, so the rule holds its default for each kind. Classic is a dark green: the InfoBar success glyph draws with this color and reads 3:1 on the Classic surface."
     },
     {
       "name": "Color_Badge_Background",
@@ -1782,7 +1782,7 @@
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml"
       ],
-      "notes": "Face of the text part of a combo box. The same colour as Color_Control_Background on the flat themes; Classic draws the text part White beside its grey arrow box (Color_Control_Background reads #989898 there). The arrow box keeps the clickable face. It has no VS Code key of its own, because dropdown.background is the primary key of Color_Control_Background and every token has one primary key; a theme that sets dropdown.background reaches it through its rule."
+      "notes": "Face of the text part of a combo box. The same color as Color_Control_Background on the flat themes; Classic draws the text part White beside its gray arrow box (Color_Control_Background reads #989898 there). The arrow box keeps the clickable face. It has no VS Code key of its own, because dropdown.background is the primary key of Color_Control_Background and every token has one primary key; a theme that sets dropdown.background reaches it through its rule."
     },
     {
       "name": "Color_CheckBox_Border",
@@ -1802,7 +1802,7 @@
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml"
       ],
-      "notes": "Box border of the check box and the radio button (the ring), on every theme. Classic draws the check box as a sunken bevel (Color_Edge_Shadow and Color_Edge_Highlight) and the radio ring in this colour, Black. The Light and Black files override checkbox.border with Color_Border_Strong, the colour the box has always had there. minContrast 3.0: the ring of a check box and a radio button is a part of the control that must be seen (WCAG non-text contrast)."
+      "notes": "Box border of the check box and the radio button (the ring), on every theme. Classic draws the check box as a sunken bevel (Color_Edge_Shadow and Color_Edge_Highlight) and the radio ring in this color, Black. The Light and Black files override checkbox.border with Color_Border_Strong, the color the box has always had there. minContrast 3.0: the ring of a check box and a radio button is a part of the control that must be seen (WCAG non-text contrast)."
     },
     {
       "name": "Color_CheckBox_Foreground",
@@ -1821,7 +1821,7 @@
         "DarkUI/DarkUI.WPF/Styles/CheckBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/RadioButton.xaml"
       ],
-      "notes": "Check mark, indeterminate mark and radio mark, on every theme; Black on Classic. The Light and Black files override checkbox.foreground with Color_Border_Strong, the colour the marks have always had there."
+      "notes": "Check mark, indeterminate mark and radio mark, on every theme; Black on Classic. The Light and Black files override checkbox.foreground with Color_Border_Strong, the color the marks have always had there."
     },
     {
       "name": "Color_CheckBox_Background",
@@ -1937,7 +1937,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
       ],
-      "notes": "Highlighted submenu item. VS Code paints it with the list selection colour (opaque)."
+      "notes": "Highlighted submenu item. VS Code paints it with the list selection color (opaque)."
     },
     {
       "name": "Color_MenuBar_Overlay_Hover",
@@ -1974,7 +1974,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml"
       ],
-      "notes": "Text of a highlighted item in a menu or a submenu header. Read by the SubmenuItem and SubmenuHeader templates, which make the text of the row follow it (TextBlockForeground.Inherit). Classic is black: its hover overlay is a light veil over the grey face."
+      "notes": "Text of a highlighted item in a menu or a submenu header. Read by the SubmenuItem and SubmenuHeader templates, which make the text of the row follow it (TextBlockForeground.Inherit). Classic is black: its hover overlay is a light veil over the gray face."
     },
     {
       "name": "Color_Menu_Separator",
@@ -2292,7 +2292,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml"
       ],
-      "notes": "The top edge of a status bar. VS Code draws none unless the theme sets statusBar.border, so the rule is the bar's own colour (no line); the built-in Light and Black pin the edge they always had."
+      "notes": "The top edge of a status bar. VS Code draws none unless the theme sets statusBar.border, so the rule is the bar's own color (no line); the built-in Light and Black pin the edge they always had."
     },
     {
       "name": "Color_StatusBar_Item_Overlay_Hover",
@@ -2310,7 +2310,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml"
       ],
-      "notes": "The hover fill of a button or link on a status bar (StatusBarButton, StatusBarLink). Read on the bar's own colour, which is why it is not the list or button hover."
+      "notes": "The hover fill of a button or link on a status bar (StatusBarButton, StatusBarLink). Read on the bar's own color, which is why it is not the list or button hover."
     },
     {
       "name": "Color_Window_Frame",
@@ -2611,7 +2611,7 @@
         "Black",
         "Classic"
       ],
-      "notes": "The old hover colour without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls.",
+      "notes": "The old hover color without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls.",
       "consumers": []
     },
     {
@@ -2630,7 +2630,7 @@
         "Black",
         "Classic"
       ],
-      "notes": "The old pressed colour without its opacity; paired with Opacity_PressedHighlight by every old reader.",
+      "notes": "The old pressed color without its opacity; paired with Opacity_PressedHighlight by every old reader.",
       "consumers": []
     },
     {
@@ -2646,7 +2646,7 @@
       "differsOn": [
         "Black"
       ],
-      "notes": "The veil colour of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10.",
+      "notes": "The veil color of the unselected dock tool tab (Black, White on Black). Its only reader (Theme.xaml:124) moves to Color_Dock_Tab_Background_Inactive in R3c; kept so the key does not vanish before R10.",
       "consumers": []
     }
   ],
@@ -2737,7 +2737,7 @@
         "[ResourceKeys.ToolWindowCaptionActiveGrip]",
         "[ResourceKeys.ToolWindowCaptionInactiveGrip]"
       ],
-      "reason": "Literal Transparent in Theme.xaml (caption grips); not a palette colour. They stay literals in the dock map."
+      "reason": "Literal Transparent in Theme.xaml (caption grips); not a palette color. They stay literals in the dock map."
     }
   },
   "nonColour": {

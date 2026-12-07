@@ -12,13 +12,13 @@ namespace TombLib.Scripting.Wpf.Features;
 /// </summary>
 /// <remarks>
 /// The library provider runs the word pattern over the whole text after every pause of the caret (on a pool thread), so a very long script would keep a core busy at
-/// each pause. Above <see cref="MaxTextLength"/> characters no word is marked, as the colours of the bracket pairs (<c>BracketPairColorizer</c>) stop at the same size. The
+/// each pause. Above <see cref="MaxTextLength"/> characters no word is marked, as the colors of the bracket pairs (<c>BracketPairColorizer</c>) stop at the same size. The
 /// text itself is still read from the editor for the request: only the scan is skipped.
 /// </remarks>
 internal sealed class BoundedWordHighlightProvider : IDocumentHighlightProvider
 {
 	/// <summary>
-	/// The longest text, in characters, whose words are marked; the size at which the bracket pairs stop being coloured.
+	/// The longest text, in characters, whose words are marked; the size at which the bracket pairs stop being colored.
 	/// </summary>
 	public const int MaxTextLength = 200_000;
 

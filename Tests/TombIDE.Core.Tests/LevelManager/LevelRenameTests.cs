@@ -11,7 +11,7 @@ namespace TombIDE.Core.Tests.LevelManager;
 /// <summary>
 /// Renaming a level (plan step 3.4b). The cases of the legacy rename (<c>TombIDE.Characterization.Tests.Levels.LevelRenameTests</c>) hold through Core: the options of the page for
 /// every engine (the shared <c>level-rename.json</c>), the external folder, the folder move, the refusals and the cleaning of the name. One difference, which is not a change of
-/// behaviour: the legacy rename left the <c>.trlvl</c> to the next save of the project, and Core writes it with the rename.
+/// behavior: the legacy rename left the <c>.trlvl</c> to the next save of the project, and Core writes it with the rename.
 /// </summary>
 [TestClass]
 public class LevelRenameTests

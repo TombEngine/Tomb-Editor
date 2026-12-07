@@ -98,7 +98,7 @@ public partial class PaletteView : UserControl
 			else
 				PaletteGridControl.LoadPalette(_editor.Level.Settings.Palette);
 
-			_editor.LastUsedPaletteColourChange(PaletteGridControl.SelectedColorC);
+			_editor.LastUsedPaletteColorChange(PaletteGridControl.SelectedColorC);
 		}
 	}
 }

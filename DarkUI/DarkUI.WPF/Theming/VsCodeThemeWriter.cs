@@ -12,17 +12,17 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Theming;
 
 /// <summary>
-/// Writes a resolved theme as a VS Code colour theme file. Every token writes its colour to every key of its VS Code chain, so VS Code shows the
-/// theme with DarkUI's colours; the top-level <c>darkui</c> object holds only the tokens that the <c>colors</c> cannot carry (the DarkUI-only
+/// Writes a resolved theme as a VS Code color theme file. Every token writes its color to every key of its VS Code chain, so VS Code shows the
+/// theme with DarkUI's colors; the top-level <c>darkui</c> object holds only the tokens that the <c>colors</c> cannot carry (the DarkUI-only
 /// tokens whose rule does not give the value, and the mapped tokens that lost a shared key), so DarkUI reproduces the theme exactly and an edit
 /// of <c>colors</c> in the exported file takes effect. The <c>textRendering</c> of a theme that is not <see cref="ThemeTextRendering.Auto"/> is written there
-/// too, because VS Code has no key for it. The code colours come from a script theme (see <see cref="VsCodeCodeColors"/>).
+/// too, because VS Code has no key for it. The code colors come from a script theme (see <see cref="VsCodeCodeColors"/>).
 /// </summary>
 /// <remarks>
-/// When two tokens want the same key with different colours, the key goes to the token whose primary key (the first of its chain) it is. When
-/// that does not decide, the token that comes first in the table wins. Each skipped colour is reported as a <see cref="VsCodeKeyConflict"/>.
+/// When two tokens want the same key with different colors, the key goes to the token whose primary key (the first of its chain) it is. When
+/// that does not decide, the token that comes first in the table wins. Each skipped color is reported as a <see cref="VsCodeKeyConflict"/>.
 /// The editor area is the exception: every <c>editor*</c> key of the paired code theme is written from that theme and wins over the tokens, as in
-/// the script editors. When the code theme sets no current line colours, the line gets a faint veil (lighter on a dark theme, darker on a light one) and no border.
+/// the script editors. When the code theme sets no current line colors, the line gets a faint veil (lighter on a dark theme, darker on a light one) and no border.
 /// </remarks>
 public static class VsCodeThemeWriter
 {
@@ -39,14 +39,14 @@ public static class VsCodeThemeWriter
     };
 
     /// <summary>Writes a theme with the embedded token table.</summary>
-    /// <param name="definition">The theme; its colours are exported.</param>
-    /// <param name="codeColors">The code colours to copy, or <see langword="null"/> for none.</param>
+    /// <param name="definition">The theme; its colors are exported.</param>
+    /// <param name="codeColors">The code colors to copy, or <see langword="null"/> for none.</param>
     public static VsCodeThemeExport Write(ThemeDefinition definition, VsCodeCodeColors? codeColors)
         => Write(definition, codeColors, TokenTable.Instance);
 
     /// <summary>Writes a theme.</summary>
-    /// <param name="definition">The theme; its colours are exported.</param>
-    /// <param name="codeColors">The code colours to copy, or <see langword="null"/> for none.</param>
+    /// <param name="definition">The theme; its colors are exported.</param>
+    /// <param name="codeColors">The code colors to copy, or <see langword="null"/> for none.</param>
     /// <param name="table">The token table that gives the VS Code keys of the tokens.</param>
     public static VsCodeThemeExport Write(ThemeDefinition definition, VsCodeCodeColors? codeColors, TokenTable table)
     {
@@ -110,7 +110,7 @@ public static class VsCodeThemeWriter
         return new VsCodeThemeExport(text, keyed, conflicts);
     }
 
-    /// <summary>Formats a colour as VS Code writes it: <c>#RRGGBB</c>, or <c>#RRGGBBAA</c> when it is not opaque.</summary>
+    /// <summary>Formats a color as VS Code writes it: <c>#RRGGBB</c>, or <c>#RRGGBBAA</c> when it is not opaque.</summary>
     public static string FormatColor(Color color)
         => color.A == 255
             ? string.Create(CultureInfo.InvariantCulture, $"#{color.R:X2}{color.G:X2}{color.B:X2}")

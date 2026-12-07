@@ -5,8 +5,8 @@ using System.Windows.Controls;
 namespace DarkUI.WPF.CustomControls;
 
 /// <summary>
-/// The first band of an <see cref="InfoBar"/>: three children, the glyph, the text and the actions, in that order. The glyph and the actions are centred vertically on the text block (a text of one line is 24 px high, so the glyph is on the line),
-/// and a tall action centres the text. The actions sit at the right of the text; when the text would get less than <see cref="MinimumTextWidth"/> beside them they move under it,
+/// The first band of an <see cref="InfoBar"/>: three children, the glyph, the text and the actions, in that order. The glyph and the actions are centered vertically on the text block (a text of one line is 24 px high, so the glyph is on the line),
+/// and a tall action centers the text. The actions sit at the right of the text; when the text would get less than <see cref="MinimumTextWidth"/> beside them they move under it,
 /// right-aligned, and the text takes the whole width.
 /// </summary>
 internal sealed class InfoBarBandPanel : Panel
@@ -79,7 +79,7 @@ internal sealed class InfoBarBandPanel : Panel
 		double textWidth = Math.Max(0, finalSize.Width - textStart - (hasActions && !_isStacked ? ActionsGap + actionsWidth : 0));
 		double textHeight = Math.Max(InfoBar.BandHeight, text.DesiredSize.Height);
 
-		// Side by side, the row is as high as the tallest of the text and the actions, and the three are centred in it; stacked, the glyph is centred on the text block alone.
+		// Side by side, the row is as high as the tallest of the text and the actions, and the three are centered in it; stacked, the glyph is centered on the text block alone.
 		double rowHeight = _isStacked || !hasActions ? textHeight : Math.Max(textHeight, actions.DesiredSize.Height);
 
 		icon.Arrange(new Rect(0, (rowHeight - icon.DesiredSize.Height) / 2, icon.DesiredSize.Width, icon.DesiredSize.Height));

@@ -18,7 +18,7 @@ namespace TombLib.Scripting.Wpf.Tests;
 /// The semantic tokens of a language in the editor: the theme of the view styles them, with no resolver set by the application.
 /// </summary>
 [TestClass]
-public class ScriptSemanticColoursTests
+public class ScriptSemanticColorsTests
 {
 	private const string Text = "[Level]\nName= Caves\nCustomize= CUST_KEEP_LARA_HP";
 
@@ -26,11 +26,11 @@ public class ScriptSemanticColoursTests
 	private static readonly DocumentUri s_uri = DocumentUri.FromLocalPath(@"C:\Scripts\script.txt");
 
 	[TestMethod]
-	public void ATheme_ColoursTheSemanticTokensOfTheLanguage_AndTheNextThemeRecoloursThem() => WpfTest.Run(async () =>
+	public void ATheme_ColorsTheSemanticTokensOfTheLanguage_AndTheNextThemeRecolorsThem() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new();
 
-		// The grammar colours the text first; the semantic tokens of the service are on top: a command it knows as an NG command, and a mnemonic.
+		// The grammar colors the text first; the semantic tokens of the service are on top: a command it knows as an NG command, and a mnemonic.
 		harness.View.Theme = ThemeProbe.GetTheme("tombide.vs15");
 
 		await harness.WaitForAsync(() => harness.ColorAt("Customize") == "#00FF7F", "the semantic token of the NG command to be painted (VS15)");

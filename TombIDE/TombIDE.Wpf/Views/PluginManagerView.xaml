@@ -23,7 +23,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The Plugin Manager (design V17): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 plugins", all on one centre line, 52 px tall) with Download More Plugins on its right as a
+		The Plugin Manager (design V17): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 plugins", all on one center line, 52 px tall) with Download More Plugins on its right as a
 		header button, the same style as the header buttons of the Level Manager (the external-link icon is fixed). One place of the engine data opens its page in the browser; several open a list of them under the
 		button, each with its label and its domain in muted text. Then the notice that the project file was converted, then the list on the left and the details of the selected plugin on the right with a
 		draggable splitter (with the grip of the design) between them. The list has a minimum width of 360 px. The page margin is 16 px, the same as the Level Manager.

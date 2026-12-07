@@ -19,7 +19,7 @@ internal static class TgaDecoder
 
 	/// <summary>
 	/// Tells whether data is a TGA file: by the footer of the second version of the format, or by a header that makes sense (the checks of the level editor, which are those of the FreeType
-	/// loader of TGA): a colour map that is none or one, an image type of 1, 2, 3, 9, 10 or 11, a size above zero and a depth of 8, 16, 24 or 32 bits.
+	/// loader of TGA): a color map that is none or one, an image type of 1, 2, 3, 9, 10 or 11, a size above zero and a depth of 8, 16, 24 or 32 bits.
 	/// </summary>
 	/// <param name="file">The content of the file, or its beginning.</param>
 	/// <returns><see langword="true"/> when the data looks like a TGA file.</returns>
@@ -88,7 +88,7 @@ internal static class TgaDecoder
 		}
 	}
 
-	// Walks the data of the picture, past the identification field and the colour map, and tells whether it holds every pixel: the size of an uncompressed picture, the packets of a run-length
+	// Walks the data of the picture, past the identification field and the color map, and tells whether it holds every pixel: the size of an uncompressed picture, the packets of a run-length
 	// coded one (this reads the lengths of the packets and nothing else).
 	private static bool HasAllPixels(ReadOnlySpan<byte> file, int width, int height, int depth)
 	{

@@ -3,15 +3,15 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:picker="clr-namespace:Nickelony.Toolkit.ColorPicker.Wpf;assembly=Nickelony.Toolkit.ColorPicker.Wpf">
     <!--
-        The colour keys of the Toolkit colour picker onto the DarkUI palette tokens. Every brush reads a DynamicResource token, so DialogsThemeBridge
+        The color keys of the Toolkit color picker onto the DarkUI palette tokens. Every brush reads a DynamicResource token, so DialogsThemeBridge
         merges a fresh copy of this dictionary on each palette swap, as it does for the dialogs.
 
         Six keys are left to the package on purpose, and the bridge merges the Dark or the Light file of the package under this dictionary so that they
         read on the palette (ToolkitColorPickerStyleTests lists them with their reasons):
         - The thumb of the square and of the sliders (four keys) sits on the gradient of the channel, not on a surface of the palette. A white ring in a
-          black ring, and a light thumb with a dark outline, read on every colour of every palette.
-        - The checkerboard (two keys, and its cell size) shows the transparency behind a colour with alpha. The picker of the editors has no alpha, and the
-          neutral greys of the package already come in a dark and a light variant.
+          black ring, and a light thumb with a dark outline, read on every color of every palette.
+        - The checkerboard (two keys, and its cell size) shows the transparency behind a color with alpha. The picker of the editors has no alpha, and the
+          neutral grays of the package already come in a dark and a light variant.
     -->
 
     <!-- ColorSquare -->
@@ -22,7 +22,7 @@
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSliderBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSliderBorderBrushFocused}" Color="{DynamicResource Color_Focus}" />
 
-    <!-- ColorSwatchGrid: the current swatch is ringed in the text colour, which reads on the border of every palette. -->
+    <!-- ColorSwatchGrid: the current swatch is ringed in the text color, which reads on the border of every palette. -->
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchBorderBrushSelected}" Color="{DynamicResource Color_Focus}" />
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchBorderBrushCurrent}" Color="{DynamicResource Color_Text}" />

@@ -35,9 +35,9 @@ A big thank you to all the authors for making their work publicly available and 
   Icons and graphics used under CC-BY ND 3.0 license from http://icons8.com
   A subset of Codicons icon geometry used for Lua completion symbols is vendored from https://github.com/microsoft/vscode-codicons under the MIT license.
 
-### Editor colour themes
+### Editor color themes
 
-  Bundled in `TombLib/TombLib.Theming.Wpf/Themes` as byte-identical copies, each with its licence file next to it. All are MIT. One local change: line 5 of `TokyoNight/tokyo-night-light-color-theme.json` says `"type": "light"` where the pinned upstream file says `"dark"` (a light background; see `Themes/README.md`). Re-apply it when the file is updated.
+  Bundled in `TombLib/TombLib.Theming.Wpf/Themes` as byte-identical copies, each with its license file next to it. All are MIT. One local change: line 5 of `TokyoNight/tokyo-night-light-color-theme.json` says `"type": "light"` where the pinned upstream file says `"dark"` (a light background; see `Themes/README.md`). Re-apply it when the file is updated.
 
 | Name | Files | Source (pinned commit) | License | Copyright |
 | ---- | ----- | ---------------------- |:-------:| --------- |

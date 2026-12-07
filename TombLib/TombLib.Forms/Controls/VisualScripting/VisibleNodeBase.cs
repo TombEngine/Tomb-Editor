@@ -650,7 +650,7 @@ namespace TombLib.Controls.VisualScripting
 
             if (Locked)
             {
-                using (var brush = new HatchBrush(HatchStyle.BackwardDiagonal, Colors.GreyHighlight.MultiplyAlpha(0.3f), BackColor))
+                using (var brush = new HatchBrush(HatchStyle.BackwardDiagonal, Colors.GrayHighlight.MultiplyAlpha(0.3f), BackColor))
                     e.Graphics.FillRectangle(brush, ClientRectangle);
             }
 

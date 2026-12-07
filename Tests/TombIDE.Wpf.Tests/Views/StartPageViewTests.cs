@@ -206,7 +206,7 @@ public class StartPageViewTests
 			Assert.AreEqual(0, otherIds.Length, "The buttons show on the selected row only.");
 			Assert.IsTrue(FindAll<Button>(rows[0]).Where(static button => AutomationId(button).StartsWith("Row", StringComparison.Ordinal) && button.ActualWidth > 0).All(static button => button.ActualWidth >= 24 && button.ActualHeight >= 24), "The buttons are at least 24 by 24 px.");
 
-			// The detail line is MutedText: it takes the colour of its row while the row is selected, and is muted in the other row.
+			// The detail line is MutedText: it takes the color of its row while the row is selected, and is muted in the other row.
 			var mutedStyle = (Style)Application.Current.FindResource("MutedText");
 			TextBlock selectedDetail = FindAll<TextBlock>(rows[0]).First(block => ReferenceEquals(block.Style, mutedStyle));
 			TextBlock otherDetail = FindAll<TextBlock>(rows[1]).First(block => ReferenceEquals(block.Style, mutedStyle));

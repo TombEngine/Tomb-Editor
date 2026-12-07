@@ -620,9 +620,9 @@
                             <DataGrid.RowStyle>
                                 <Style BasedOn="{StaticResource {x:Type DataGridRow}}" TargetType="DataGridRow">
                                     <Style.Triggers>
-                                        <!--  Colour every row by sample availability - green when the sample is
+                                        <!--  Color every row by sample availability - green when the sample is
                                             found, red when it is missing - independent of the Selected (assigned)
-                                            checkbox, so a row is never left at the default grey background.  -->
+                                            checkbox, so a row is never left at the default gray background.  -->
                                         <DataTrigger Binding="{Binding IsMissing}" Value="False">
                                             <Setter Property="darkUI:Status.Severity" Value="Success" />
                                         </DataTrigger>

@@ -21,13 +21,13 @@ using System.Windows.Input;
 namespace TombLib.Scripting.Wpf.Editing;
 
 /// <summary>
-/// The language-configuration behaviours of one editor: line editing, comments, auto-closing pairs, indentation, paste
+/// The language-configuration behaviors of one editor: line editing, comments, auto-closing pairs, indentation, paste
 /// re-indentation and wheel zoom, all taken from the <see cref="LanguageConfiguration"/> of the language (its
 /// <c>language-configuration.json</c>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// The class installs the typing behaviours on the editor (auto-closing on text entry and on Backspace, the indentation
+/// The class installs the typing behaviors on the editor (auto-closing on text entry and on Backspace, the indentation
 /// strategy that Enter uses, paste re-indentation, wheel zoom) and offers the commands the studio binds to menus and keys.
 /// Every command is a method with no arguments, so a command catalog binds it directly. The configuration can be replaced at
 /// run time (<see cref="Apply"/>), for example when a file is renamed to another language.
@@ -67,10 +67,10 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	private bool _isDisposed;
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="ScriptEditingBehaviors"/> class and installs the behaviours of
+	/// Initializes a new instance of the <see cref="ScriptEditingBehaviors"/> class and installs the behaviors of
 	/// <paramref name="configuration"/> on <paramref name="editor"/>.
 	/// </summary>
-	/// <param name="editor">The editor to install the behaviours on.</param>
+	/// <param name="editor">The editor to install the behaviors on.</param>
 	/// <param name="configuration">The language configuration to apply.</param>
 	public ScriptEditingBehaviors(TextEditor editor, LanguageConfiguration configuration)
 	{
@@ -107,7 +107,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	public event EventHandler? ZoomChanged;
 
 	/// <summary>
-	/// Gets the language configuration the behaviours currently follow.
+	/// Gets the language configuration the behaviors currently follow.
 	/// </summary>
 	public LanguageConfiguration Configuration => _configuration;
 

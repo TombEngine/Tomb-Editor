@@ -38,7 +38,7 @@ public class NickelonyThemeBridgeTests
         }
         """;
 
-    // A high-contrast file that describes only a few colours: the chrome comes from the high-contrast defaults of VS Code, and the popups are not described at all.
+    // A high-contrast file that describes only a few colors: the chrome comes from the high-contrast defaults of VS Code, and the popups are not described at all.
     private const string HighContrast = """
         {
           "name": "Bridge HC",
@@ -69,7 +69,7 @@ public class NickelonyThemeBridgeTests
                     {
                         object? resource = Application.Current.TryFindResource(key);
 
-                        // The accent thickness and the inset of the tab strip are numbers, not colours, and the styles of the find bar are the DarkUI styles that its keys map to.
+                        // The accent thickness and the inset of the tab strip are numbers, not colors, and the styles of the find bar are the DarkUI styles that its keys map to.
                         if (resource is double or Thickness or Style)
                             continue;
 
@@ -412,21 +412,21 @@ public class NickelonyThemeBridgeTests
     }
 
     [TestMethod]
-    public void BridgeSource_FixesNoColour()
+    public void BridgeSource_FixesNoColor()
     {
         string path = Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.Workbench.Wpf", "Theming", "NickelonyThemeBridge.xaml");
         string xaml = File.ReadAllText(path);
 
-        // Transparent is the one literal a border may keep. A hex colour, a named colour or an opacity constant would not follow the palette. The two exceptions are the
-        // defaults of the error and warning colours of the editor theme (a theme writes those keys itself and wins): a brush that follows the palette cannot be frozen, and
+        // Transparent is the one literal a border may keep. A hex color, a named color or an opacity constant would not follow the palette. The two exceptions are the
+        // defaults of the error and warning colors of the editor theme (a theme writes those keys itself and wins): a brush that follows the palette cannot be frozen, and
         // the theme applier restores the previous value of a key from whatever thread disposes it.
         string withoutThemeDefaults = Regex.Replace(xaml, "<SolidColorBrush x:Key=\"\\{x:Static editor:EditorResourceKeys\\.DiagnosticsRenderer(Error|Warning)Brush\\}\"[^>]*/>", string.Empty);
-        MatchCollection fixedColours = Regex.Matches(withoutThemeDefaults, "Color=\"(?!\\{DynamicResource|Transparent)[^\"]*\"");
+        MatchCollection fixedColors = Regex.Matches(withoutThemeDefaults, "Color=\"(?!\\{DynamicResource|Transparent)[^\"]*\"");
 
         // The translucency of the selection of the rename box is a number (TreeListViewEditSelectionOpacity), a constant of a text selection and not a palette value; no brush fixes an opacity.
         MatchCollection fixedOpacities = Regex.Matches(xaml, "Opacity=\"(?!\\{DynamicResource)[^\"]*\"");
 
-        Assert.AreEqual(0, fixedColours.Count, "Fixed colours: " + string.Join(", ", fixedColours.Select(static match => match.Value)));
+        Assert.AreEqual(0, fixedColors.Count, "Fixed colours: " + string.Join(", ", fixedColors.Select(static match => match.Value)));
         Assert.AreEqual(0, fixedOpacities.Count, "Fixed opacities: " + string.Join(", ", fixedOpacities.Select(static match => match.Value)));
     }
 

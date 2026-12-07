@@ -1,7 +1,7 @@
 namespace DarkUI.WPF.Theming.VsCode;
 
 /// <summary>
-/// The four theme types of VS Code. Each registered colour has one default per kind.
+/// The four theme types of VS Code. Each registered color has one default per kind.
 /// </summary>
 public enum VsCodeThemeKind
 {

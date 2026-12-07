@@ -9,9 +9,9 @@
 
 	<!--
 		The notice of a page (DarkUI.WPF InfoBar): a 1 px highlight frame, a 16 px glyph, 8 px to the text. The glyph, the first line of the text and the actions share one 24 px band
-		(the text has a fixed 16 px line height and 4 px above and below it), so the glyph is centred on the first line, and the 8 4 8 4 padding leaves 8 px between the frame and the glyph above, below and
+		(the text has a fixed 16 px line height and 4 px above and below it), so the glyph is centered on the first line, and the 8 4 8 4 padding leaves 8 px between the frame and the glyph above, below and
 		at the left. Under the band: the content (rows of problems, 6 px under the text) and the footer over a hairline (12 px), both in the text column (24 px in: the glyph and its gap), with 8 px under them.
-		The glyph is drawn on the pixel grid: a ring of 14 px, centred on the middle of the 16 px square (the stroke covers whole pixels), and a mark of 2 px strokes around the same middle.
+		The glyph is drawn on the pixel grid: a ring of 14 px, centered on the middle of the 16 px square (the stroke covers whole pixels), and a mark of 2 px strokes around the same middle.
 	-->
 	<Style TargetType="{x:Type controls:InfoBar}">
 		<!--  Layout  -->
@@ -170,7 +170,7 @@
 							<Setter TargetName="PART_Icon" Property="Visibility" Value="Collapsed" />
 							<Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
 						</Trigger>
-						<!--  The glyph takes the text colour of its severity  -->
+						<!--  The glyph takes the text color of its severity  -->
 						<Trigger Property="Severity" Value="Success">
 							<Setter TargetName="GlyphMark" Property="Data" Value="M5,8 L7,10 L11,6" />
 							<Setter TargetName="GlyphMark" Property="StrokeEndLineCap" Value="Round" />

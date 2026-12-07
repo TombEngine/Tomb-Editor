@@ -1413,7 +1413,7 @@ namespace DarkUI.Controls
             var bgColor = node.BackColor;
 
             Color oddColor = Colors.HeaderBackground;
-            Color evenColor = Colors.GreyBackground;
+            Color evenColor = Colors.GrayBackground;
 
             if (OverrideOddColor != Color.Transparent)
                 oddColor = OverrideOddColor;
@@ -1425,10 +1425,10 @@ namespace DarkUI.Controls
                 bgColor = node.Odd ? oddColor : evenColor;
 
             if (SelectedNodes.Count > 0 && SelectedNodes.Contains(node))
-                bgColor = Focused ? Colors.BlueSelection : Colors.GreySelection;
+                bgColor = Focused ? Colors.BlueSelection : Colors.GraySelection;
 
             if (IsDragging && _dropNode == node && _dropPosition == DropPosition.Into)
-                bgColor = Focused ? Colors.BlueSelection : Colors.GreySelection;
+                bgColor = Focused ? Colors.BlueSelection : Colors.GraySelection;
 
             using (var b = new SolidBrush(bgColor))
             {

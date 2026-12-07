@@ -201,7 +201,7 @@
 
 	<!--
 		Toggle for the strips of a workbench (the severity filters of a list, the options of a search box): the flat button that shows its checked state with the checked fill and frame.
-		The text stays in the text colour when checked.
+		The text stays in the text color when checked.
 	-->
 	<Style
 		x:Key="ToggleButtonFlat"

@@ -20,7 +20,7 @@ public partial class SpriteSequenceEditorWindow : DialogView
     // end of the list); mirror that by scrolling the selection into view on each selection change.
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // The sprite list starts with the keyboard focus, so its selected row shows in the active colour (WinForms).
+        // The sprite list starts with the keyboard focus, so its selected row shows in the active color (WinForms).
         Dispatcher.InvokeAsync(() => spritesGrid.Focus(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
         ScrollToSelection();

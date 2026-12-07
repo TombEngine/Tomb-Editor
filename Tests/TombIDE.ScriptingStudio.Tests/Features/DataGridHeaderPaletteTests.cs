@@ -13,7 +13,7 @@ namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
 /// The column headers of the DarkUI data grid read on every palette (phase 10, visual pass; the Classic palette drew them at 2.7:1): the text of a header has at least the contrast of
-/// body text (4.5:1) against the colour behind it, by the colours of its brushes and by the pixels that are drawn at 100, 150 and 200 percent. Every grid of TombIDE and Tomb Editor
+/// body text (4.5:1) against the color behind it, by the colors of its brushes and by the pixels that are drawn at 100, 150 and 200 percent. Every grid of TombIDE and Tomb Editor
 /// takes this one style.
 /// </summary>
 [TestClass]
@@ -61,7 +61,7 @@ public class DataGridHeaderPaletteTests
 					}
 				};
 
-				// The Strings Editor draws its grid in the font of the editors, whose thin strokes never reach the colour of the brush (the darkest pixel of black text on the Classic header read 2.7:1).
+				// The Strings Editor draws its grid in the font of the editors, whose thin strokes never reach the color of the brush (the darkest pixel of black text on the Classic header read 2.7:1).
 				if (editorFont)
 				{
 					grid.FontFamily = new FontFamily("Consolas");
@@ -88,7 +88,7 @@ public class DataGridHeaderPaletteTests
 
 					ContrastReport.Record("DataGridHeader", $"header '{header.Content}' by its brushes{(editorFont ? " (editor font)" : string.Empty)}", palette.ToString(), $"{ink} on {background}", brushes, ContrastReport.BodyText);
 
-					// What is drawn: the strongest pixel of the text against the pixel behind it (thin glyphs never reach the colour of the brush).
+					// What is drawn: the strongest pixel of the text against the pixel behind it (thin glyphs never reach the color of the brush).
 					Rect bounds = label.TransformToAncestor(root).TransformBounds(new Rect(0, 0, label.ActualWidth, label.ActualHeight));
 
 					foreach (BitmapSource render in renders)

@@ -11,7 +11,7 @@ using TombLib.WPF.Features.ColorPicker;
 namespace TombEditor.Tests;
 
 /// <summary>
-/// The colour picker dialog (R9 slice X3, T6): its size, and what it hosts. The dialog is a <c>DialogView</c> of width 390 that the window of the dialog service sizes
+/// The color picker dialog (R9 slice X3, T6): its size, and what it hosts. The dialog is a <c>DialogView</c> of width 390 that the window of the dialog service sizes
 /// to its content, so the golden is the height that the view takes in a window of that width.
 /// </summary>
 /// <remarks>
@@ -34,7 +34,7 @@ public class ColorPickerWindowTests
     private const double ExpectedViewHeight = 381.92;
 
     [TestMethod]
-    public void TheColourPickerWindowKeepsItsSize_OnDarkAndLight()
+    public void TheColorPickerWindowKeepsItsSize_OnDarkAndLight()
     {
         StaUiThread.Run(() =>
         {
@@ -62,7 +62,7 @@ public class ColorPickerWindowTests
     }
 
     [TestMethod]
-    public void TheColourPickerWindow_HostsAnExpandedPickerWithoutAlpha_ThatFollowsTheViewModelLive()
+    public void TheColorPickerWindow_HostsAnExpandedPickerWithoutAlpha_ThatFollowsTheViewModelLive()
     {
         StaUiThread.Run(() =>
         {

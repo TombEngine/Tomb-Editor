@@ -28,7 +28,7 @@ public class PreviewScalerTests
 	[TestMethod]
 	public void ACropIsCutInThePixelsOfThePictureBeforeItIsScaled()
 	{
-		// The centre half of a 1920 x 1080 picture (a crop of the sides) into a square of 216 px.
+		// The center half of a 1920 x 1080 picture (a crop of the sides) into a square of 216 px.
 		PreviewScaleKey? key = PreviewScaler.GetKey(1920, 1080, new Rect(0.25, 0, 0.5, 1), 216, 216, 1, 1);
 
 		Assert.AreEqual(new PreviewScaleKey(480, 0, 960, 1080, 216, 216), key);
@@ -64,7 +64,7 @@ public class PreviewScalerTests
 	[TestMethod]
 	public void AShrunkPictureIsAveragedAndNotPicked()
 	{
-		// One-pixel stripes of black and white: nearest neighbour gives black or white, an area filter gives the grey in between.
+		// One-pixel stripes of black and white: nearest neighbor gives black or white, an area filter gives the gray in between.
 		byte[] pixels = new byte[1920 * 1080 * 4];
 
 		for (int y = 0; y < 1080; y++)

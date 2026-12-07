@@ -9,7 +9,7 @@
 	</ResourceDictionary.MergedDictionaries>
 
 	<!--
-		The band of a section: the header colour with a hairline under it, and the checked overlay while the section is active. The same band that SectionGroupBoxFlat draws, for a header
+		The band of a section: the header color with a hairline under it, and the checked overlay while the section is active. The same band that SectionGroupBoxFlat draws, for a header
 		that does not wrap its content.
 	-->
 	<Style TargetType="{x:Type controls:SectionHeader}">
@@ -54,7 +54,7 @@
 					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
-						<!--  The checked overlay is opaque on Classic, so the text takes the selection text colour with it  -->
+						<!--  The checked overlay is opaque on Classic, so the text takes the selection text color with it  -->
 						<Trigger Property="IsActive" Value="True">
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
 							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Checked}" />
@@ -66,9 +66,9 @@
 	</Style>
 
 	<!--
-		The header of a group of rows (the file of a list of results): a full-width row with a chevron that turns when the group is open, in the header colour with a hairline under it. It is a row of
+		The header of a group of rows (the file of a list of results): a full-width row with a chevron that turns when the group is open, in the header color with a hairline under it. It is a row of
 		the list family, so the hover is the list overlay, and it has no focus visual of its own. It is a tab stop that selects nothing, so nothing else shows where the keyboard focus is: the
-		focus colour draws the outline (the outline of the list rows is transparent on most themes, because their selection shows the focus). The content is what follows the chevron.
+		focus color draws the outline (the outline of the list rows is transparent on most themes, because their selection shows the focus). The content is what follows the chevron.
 	-->
 	<Style x:Key="GroupHeaderToggle" TargetType="{x:Type ToggleButton}">
 		<!--  Layout  -->
@@ -150,7 +150,7 @@
 							</Setter>
 						</Trigger>
 
-						<!--  Hover fill, then the outline of the keyboard focus, in the focus colour: the row has no focus visual and no selection to show it  -->
+						<!--  Hover fill, then the outline of the keyboard focus, in the focus color: the row has no focus visual and no selection to show it  -->
 						<Trigger Property="IsMouseOver" Value="True">
 							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_List_Overlay_Hover}" />
 						</Trigger>

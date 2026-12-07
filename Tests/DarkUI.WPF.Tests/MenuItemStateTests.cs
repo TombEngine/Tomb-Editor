@@ -66,7 +66,7 @@ public class MenuItemStateTests
     [DataRow(true)]
     public void AHighlightedMenuItem_DrawsItsTextWithTheMenuSelectionForeground_OnEveryTheme_WithReadableContrast(bool submenuHeader)
     {
-        // Review 3, S3: the text of a highlighted item took the implicit TextBlock colour, so Light drew #3B3B3B on the blue hover fill (1.8:1).
+        // Review 3, S3: the text of a highlighted item took the implicit TextBlock color, so Light drew #3B3B3B on the blue hover fill (1.8:1).
         // The row now takes Color_Menu_Text_Highlight (menu.selectionForeground), which is the pair of the menu hover fill on every theme.
         foreach (Theme theme in DarkUiTestHost.Themes)
         {

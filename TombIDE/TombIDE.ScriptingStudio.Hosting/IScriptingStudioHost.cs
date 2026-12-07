@@ -116,7 +116,7 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	void Unmount();
 
 	/// <summary>
-	/// Makes a plain text editor in the font and the colours of the editors of this studio, for a place of the host that is no document of the studio (the README of the Publish page). The studio
+	/// Makes a plain text editor in the font and the colors of the editors of this studio, for a place of the host that is no document of the studio (the README of the Publish page). The studio
 	/// starts when it was not running, and the editor is made when its settings are read; the host disposes the editor when it is done with it.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the wait for the studio.</param>

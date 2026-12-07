@@ -6,7 +6,7 @@ using System.Windows;
 namespace TombLib.WPF;
 
 /// <summary>
-/// The old home of the combo box wheel behaviour, kept so that the code that compiles against it still does. The behaviour is
+/// The old home of the combo box wheel behavior, kept so that the code that compiles against it still does. The behavior is
 /// <see cref="ComboBoxWheel"/> of DarkUI.WPF, which the DarkUI combo box styles turn on, and this class only forwards to it.
 /// </summary>
 public static class ComboBoxWheelHandler
@@ -19,7 +19,7 @@ public static class ComboBoxWheelHandler
 
     public static void SetIsEnabled(DependencyObject element, bool value) => element.SetValue(IsEnabledProperty, value);
 
-    /// <summary>Does nothing: the DarkUI styles of the combo boxes switch the wheel behaviour on. Kept so that existing callers compile; the next phase removes it.</summary>
+    /// <summary>Does nothing: the DarkUI styles of the combo boxes switch the wheel behavior on. Kept so that existing callers compile; the next phase removes it.</summary>
     public static void Install()
     {
     }

@@ -28,7 +28,7 @@ namespace DarkUI.Docking
 
         public DarkDocument()
         {
-            BackColor = Colors.GreyBackground;
+            BackColor = Colors.GrayBackground;
             base.DefaultDockArea = DarkDockArea.Document;
         }
 

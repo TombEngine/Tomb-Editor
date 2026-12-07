@@ -221,7 +221,7 @@ public class ScriptingStudioHostTests
 		var source = new FakeProjectSource { DisplayName = "Resolved" };
 		IScriptingStudioHost host = provider.GetRequiredService<IScriptingStudioHostFactory>().Create(source);
 
-		// From the root there is no project: the source only exists in a scope that the factory initialised.
+		// From the root there is no project: the source only exists in a scope that the factory initialized.
 		Assert.ThrowsException<InvalidOperationException>(() => provider.GetService<IScriptingStudioProjectSource>());
 		Assert.AreSame(source, ScopeProviderOf(host).GetRequiredService<SourceReader>().Source);
 	}

@@ -8,7 +8,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The state fill of the scroll bar thumb (rework plan, "R6 template pattern"): the thumb is one ControlChrome whose background is the thumb colour,
+/// The state fill of the scroll bar thumb (rework plan, "R6 template pattern"): the thumb is one ControlChrome whose background is the thumb color,
 /// and a hovered or dragged thumb takes the scroll thumb overlay tokens.
 /// </summary>
 [TestClass]

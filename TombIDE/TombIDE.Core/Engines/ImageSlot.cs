@@ -4,7 +4,7 @@ namespace TombIDE.Core.Engines;
 
 /// <summary>
 /// How a game draws a full-screen picture on a screen of another shape than the picture (plan step 8.2a). The Game page draws the preview by this rule, so a change of an engine's
-/// behaviour is a change of its data.
+/// behavior is a change of its data.
 /// </summary>
 public enum ScreenFit
 {
@@ -15,8 +15,8 @@ public enum ScreenFit
 	Stretch,
 
 	/// <summary>
-	/// The picture keeps its shape: stretched to fill when the shapes differ by at most one tenth, otherwise centred with bars at the sides when it is narrower than the screen, and
-	/// centred and cropped at the sides when it is wider (TRX).
+	/// The picture keeps its shape: stretched to fill when the shapes differ by at most one tenth, otherwise centered with bars at the sides when it is narrower than the screen, and
+	/// centered and cropped at the sides when it is wider (TRX).
 	/// </summary>
 	Smart,
 

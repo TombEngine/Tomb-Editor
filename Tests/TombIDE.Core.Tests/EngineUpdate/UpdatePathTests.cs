@@ -9,7 +9,7 @@ namespace TombIDE.Core.Tests.EngineUpdate;
 public class UpdatePathTests
 {
 	[TestMethod]
-	public void AFolderMatchesItselfAndEverythingBelowIt_ButNotItsNeighbours()
+	public void AFolderMatchesItselfAndEverythingBelowIt_ButNotItsNeighbors()
 	{
 		var path = new UpdatePath("Bin", "Engine/Bin/");
 

@@ -108,7 +108,7 @@ namespace TombLib.Controls
         }
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public override Color BackColor { get { return Colors.GreyBackground; } }
+        public override Color BackColor { get { return Colors.GrayBackground; } }
 
         public event EventHandler SoundInfoChanged;
         public void PlayCurrentSoundInfo() => WadSoundPlayer.PlaySoundInfo(ReferenceLevel, SoundInfo);
@@ -118,7 +118,7 @@ namespace TombLib.Controls
             InitializeComponent();
 
             picDisabledOverlay.Dock = DockStyle.Fill;
-            BackColor = Colors.GreyBackground;
+            BackColor = Colors.GrayBackground;
             comboLoop.SelectedIndex = 0;
 
             toolTip.SetToolTip(numericVolumeLabel, toolTip.GetToolTip(numericVolume));

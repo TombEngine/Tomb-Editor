@@ -7,7 +7,7 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Engines;
 
 /// <summary>
-/// The behaviours of an engine that are code and cannot be described by an <see cref="EngineDefinition"/> (plan section 2). A service asks the <see cref="IEngineQuirkProvider"/> for
+/// The behaviors of an engine that are code and cannot be described by an <see cref="EngineDefinition"/> (plan section 2). A service asks the <see cref="IEngineQuirkProvider"/> for
 /// the quirks of the engine of its project and calls them without knowing which engine it is.
 /// </summary>
 public interface IEngineQuirks

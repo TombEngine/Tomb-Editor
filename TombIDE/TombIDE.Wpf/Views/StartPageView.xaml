@@ -246,7 +246,7 @@
 	<!--
 		The start page (design V01, V02, V27): the heading (the home glyph, "Start Page" at 20 px, the muted context), then the list at the left and the three tiles at the right (300 px, 16 px between,
 		the first tile level with the list: the search box is 24 px and 8 px, so the tiles start 32 px down). With no project at all the page is the first-run state: no list, no search box, the call to
-		action centred (design V02). The page margin is 16 px, as the panes of the Level Manager have it.
+		action centered (design V02). The page margin is 16 px, as the panes of the Level Manager have it.
 	-->
 	<Grid>
 		<Grid.RowDefinitions>

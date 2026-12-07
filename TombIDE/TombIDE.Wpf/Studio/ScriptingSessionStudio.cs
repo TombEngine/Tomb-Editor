@@ -122,7 +122,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	}
 
 	/// <summary>
-	/// Makes a plain text editor in the font and the colours of the editors of this studio, for a place of the shell that is no document of the studio (the README of the Publish page).
+	/// Makes a plain text editor in the font and the colors of the editors of this studio, for a place of the shell that is no document of the studio (the README of the Publish page).
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the wait for the studio.</param>
 	/// <returns>The editor, which the caller disposes; <see langword="null"/> when the studio has stopped.</returns>

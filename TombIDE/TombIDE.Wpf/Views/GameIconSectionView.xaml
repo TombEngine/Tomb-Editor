@@ -22,7 +22,7 @@
 				<ResourceDictionary Source="GameResources.xaml" />
 			</ResourceDictionary.MergedDictionaries>
 
-			<!--  A slot of the mosaic: the image that fills it, centred at the size it is drawn at, or a dashed frame when the icon lacks the size (Windows draws a fallback there, or nothing when the icon has no image), with its size under it.  -->
+			<!--  A slot of the mosaic: the image that fills it, centered at the size it is drawn at, or a dashed frame when the icon lacks the size (Windows draws a fallback there, or nothing when the icon has no image), with its size under it.  -->
 			<DataTemplate DataType="{x:Type game:IconSlotViewModel}">
 				<StackPanel
 					Margin="0,0,6,6"
@@ -54,7 +54,7 @@
 				</StackPanel>
 			</DataTemplate>
 
-			<!--  The tile that imitates the Large icons view of Explorer: the 256 px image scaled down, labelled as scaled so that it does not read as a real image of the icon. It sits at the top of the right column.  -->
+			<!--  The tile that imitates the Large icons view of Explorer: the 256 px image scaled down, labeled as scaled so that it does not read as a real image of the icon. It sits at the top of the right column.  -->
 			<DataTemplate DataType="{x:Type game:IconTileViewModel}">
 				<StackPanel
 					Margin="0,0,0,6"

@@ -18,7 +18,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
 /// Makes the live previews of the Options window with the real editor host (plan phase 8): a read-only <see cref="ScriptEditorView"/> for each language of the workspace, with a
-/// sample text, that takes the settings and the colour theme that the window holds but has not applied.
+/// sample text, that takes the settings and the color theme that the window holds but has not applied.
 /// </summary>
 internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBindingRegistry bindings, DocumentSession documents)
 {
@@ -33,7 +33,7 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 	/// </summary>
 	/// <param name="language">The language.</param>
 	/// <param name="settings">The settings the preview starts with.</param>
-	/// <param name="theme">The theme the preview starts with, or <see langword="null"/> for the colours of the editor.</param>
+	/// <param name="theme">The theme the preview starts with, or <see langword="null"/> for the colors of the editor.</param>
 	/// <returns>The view, which the caller disposes.</returns>
 	public ScriptEditorView Create(IScriptLanguage language, ScriptEditorSettings settings, ColorTheme? theme)
 	{

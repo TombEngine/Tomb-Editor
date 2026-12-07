@@ -9,14 +9,14 @@ using DarkUI.WPF.Theming;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="ThemeTokens"/>, the one way for code that draws to read a token (review 6, S4): the colour of a colour or a brush token, a frozen brush and pen
+/// <see cref="ThemeTokens"/>, the one way for code that draws to read a token (review 6, S4): the color of a color or a brush token, a frozen brush and pen
 /// with an opacity, one fallback for a token that is not merged, and the subscription that lasts from <c>Loaded</c> to <c>Unloaded</c>.
 /// </summary>
 [TestClass]
 public class ThemeTokensTests
 {
     [TestMethod]
-    public void AColourAndABrushTokenGiveTheSameColour_OnEveryTheme()
+    public void AColorAndABrushTokenGiveTheSameColor_OnEveryTheme()
     {
         foreach (Theme theme in DarkUiTestHost.Themes)
         {

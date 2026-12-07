@@ -200,7 +200,7 @@ namespace TombLib.LevelData.Compilers
 
             // Store ambient intensity
             if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR3)
-                newRoom.AmbientIntensity = PackColorTo13BitGreyscale(room.Properties.AmbientLight);
+                newRoom.AmbientIntensity = PackColorTo13BitGrayscale(room.Properties.AmbientLight);
             else
                 newRoom.AmbientIntensity = ((uint)roomAmbientColor.Red << 16) |
                                            ((uint)roomAmbientColor.Green << 8) |
@@ -698,7 +698,7 @@ namespace TombLib.LevelData.Compilers
 
                             // HACK: Find a vertex with same coordinates and merge with it.
                             // This is needed to overcome disjointed vertices bug buried deep in geometry importer AND assimp's own
-                            // strange behaviour which splits imported geometry based on materials.
+                            // strange behavior which splits imported geometry based on materials.
                             // We still preserve sharp edges if explicitly specified by flag though.
 
                             int existingIndex;
@@ -1753,7 +1753,7 @@ namespace TombLib.LevelData.Compilers
                 if (otherRoom.OriginalRoom.Properties.LightInterpolationMode == RoomLightInterpolationMode.NoInterpolate)
                     continue;
 
-                // If we have a pair of water room and dry room, orginal behaviour of TRLE was to not interpolate,
+                // If we have a pair of water room and dry room, orginal behavior of TRLE was to not interpolate,
                 // but now we have flags
                 bool isWaterAndDryPair = ((room.Flags & 1) == 1 ^ (otherRoom.Flags & 1) == 1);
 
@@ -1792,7 +1792,7 @@ namespace TombLib.LevelData.Compilers
                         var v1 = room.Vertices[i];
                         var sig = new ShadeMatchSignature()
                         {
-                            // NOTE: We keep alternate group and water flag in dictionary as well, this way we only apply vertex colour to
+                            // NOTE: We keep alternate group and water flag in dictionary as well, this way we only apply vertex color to
                             // appropriate rooms, and not all rooms at once.
                             IsWater = (room.Flags & 1) == 1,
                             AlternateGroup = room.AlternateKind == AlternateKind.AlternateRoom ? room.AlternateGroup : -1,
@@ -1835,9 +1835,9 @@ namespace TombLib.LevelData.Compilers
                                         {
                                             uint newColor = 0;
 
-                                            // NOTE: We DON'T INTERPOLATE colours of both rooms in case we're dealing with alternate room and matched room
-                                            // isn't alternate room itself. Instead, we simply copy vertex colour from matched base room.
-                                            // This way we don't get sharp-cut half-transitioned vertex colour.
+                                            // NOTE: We DON'T INTERPOLATE colors of both rooms in case we're dealing with alternate room and matched room
+                                            // isn't alternate room itself. Instead, we simply copy vertex color from matched base room.
+                                            // This way we don't get sharp-cut half-transitioned vertex color.
 
                                             if (flipped && otherRoom.AlternateKind != AlternateKind.AlternateRoom)
                                             {
@@ -1969,7 +1969,7 @@ namespace TombLib.LevelData.Compilers
             }
             else
             {
-                packed1 = PackColorTo13BitGreyscale(color);
+                packed1 = PackColorTo13BitGrayscale(color);
                 packed2 = packed1;
             }
 
@@ -1991,7 +1991,7 @@ namespace TombLib.LevelData.Compilers
 
         // Takes the average color value and packs it into an inversed 13 Bit luma value (Higher = Darker)
         // Used for TR1? and TR2 and TR3 for AmbientInensity
-        private static ushort PackColorTo13BitGreyscale(Vector3 color)
+        private static ushort PackColorTo13BitGrayscale(Vector3 color)
         {
             // Normalize
             float avg = MathC.Clamp((color / 2.0f).GetLuma(), 0.0f, 1.0f);

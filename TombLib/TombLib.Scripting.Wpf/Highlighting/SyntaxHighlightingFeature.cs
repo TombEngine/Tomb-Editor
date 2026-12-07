@@ -15,7 +15,7 @@ using TextMateSharp.Grammars;
 namespace TombLib.Scripting.Wpf.Highlighting;
 
 /// <summary>
-/// The syntax highlighting of one editor: a TextMate session over the grammar of the language, coloured by the token theme, and the
+/// The syntax highlighting of one editor: a TextMate session over the grammar of the language, colored by the token theme, and the
 /// reveal of a loaded document only after the lines on show are tokenized.
 /// </summary>
 /// <remarks>
@@ -24,17 +24,17 @@ namespace TombLib.Scripting.Wpf.Highlighting;
 /// for a 5k-line script, 50 ms when the caret is restored deep in the file, measured in spike D2). The feature hides the editor
 /// (opacity zero: layout, focus and input stay) when a large text arrives, and shows it when the tokenizer has reached every line
 /// that is on show; a timer shows it after <see cref="RevealTimeout"/> whatever happens, so a grammar that never finishes cannot
-/// leave the editor blank. Typing and small edits never hide anything: the colours of the typed letters come with the first frame.
+/// leave the editor blank. Typing and small edits never hide anything: the colors of the typed letters come with the first frame.
 /// </para>
 /// <para>
-/// The session colours the bottom layer of the text view; the semantic tokens of the language paint over it. A language whose
+/// The session colors the bottom layer of the text view; the semantic tokens of the language paint over it. A language whose
 /// grammar cannot be read gets no session and shows plain text.
 /// </para>
 /// </remarks>
 internal sealed class SyntaxHighlightingFeature : IDisposable
 {
 	/// <summary>
-	/// The size in characters from which an insertion counts as the load of a document and hides the editor until it is coloured.
+	/// The size in characters from which an insertion counts as the load of a document and hides the editor until it is colored.
 	/// A script of that size tokenizes in a frame or two, so a smaller one has no flash worth hiding.
 	/// </summary>
 	public const int LoadThreshold = 16 * 1024;
@@ -65,7 +65,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SyntaxHighlightingFeature"/> class.
 	/// </summary>
-	/// <param name="editor">The editor to colour.</param>
+	/// <param name="editor">The editor to color.</param>
 	/// <param name="logger">Receives the reasons that the highlighting does not run or the editor was shown too early.</param>
 	/// <param name="revealTimeout">How long the editor stays hidden at most, or <see langword="null"/> for <see cref="RevealTimeout"/>.</param>
 	public SyntaxHighlightingFeature(TextEditor editor, ILogger logger, TimeSpan? revealTimeout = null)
@@ -89,7 +89,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	public event EventHandler? SessionChanged;
 
 	/// <summary>
-	/// Gets a value indicating whether the tokens of the grammar colour the text: the grammar was read and a session runs.
+	/// Gets a value indicating whether the tokens of the grammar color the text: the grammar was read and a session runs.
 	/// </summary>
 	public bool IsHighlighting => _session is not null;
 
@@ -110,7 +110,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	internal Func<bool>? ViewportTokenizedProbe { get; set; }
 
 	/// <summary>
-	/// Gets or sets the token theme that colours the scopes; a new one recolours the text without tokenizing it again.
+	/// Gets or sets the token theme that colors the scopes; a new one recolors the text without tokenizing it again.
 	/// </summary>
 	public TextMateTokenTheme TokenTheme
 	{
@@ -119,7 +119,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 		{
 			_tokenTheme = value;
 
-			// The resolver of the hint colours caches the styles of one theme.
+			// The resolver of the hint colors caches the styles of one theme.
 			_hintResolver = null;
 
 			if (_session is not null)
@@ -141,10 +141,10 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	}
 
 	/// <summary>
-	/// Colours a text that is not in the document (a signature, a hint) as the editor colours a line: the TextMate grammar of the language and the token theme in use.
+	/// Colors a text that is not in the document (a signature, a hint) as the editor colors a line: the TextMate grammar of the language and the token theme in use.
 	/// </summary>
 	/// <param name="text">The text of one line.</param>
-	/// <returns>The coloured parts in order; empty while the language has no readable grammar.</returns>
+	/// <returns>The colored parts in order; empty while the language has no readable grammar.</returns>
 	public IReadOnlyList<ScriptTextColor> Colorize(string text)
 	{
 		if (_grammarPath is null || ScriptGrammarCache.TryGet(_grammarPath, _logger) is not { } grammar)
@@ -166,7 +166,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	}
 
 	/// <summary>
-	/// Gets how many resolvers the colouring of hints has made, which a test uses to see that one serves every call of a theme.
+	/// Gets how many resolvers the coloring of hints has made, which a test uses to see that one serves every call of a theme.
 	/// </summary>
 	internal int HintResolverCount { get; private set; }
 
@@ -301,7 +301,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	}
 
 	// The session raises this on the tokenizer thread, so the check runs later on the thread of the editor, after the redraw of the
-	// colorizer (normal priority) and the render pass, so the first frame after the reveal already shows the colours.
+	// colorizer (normal priority) and the render pass, so the first frame after the reveal already shows the colors.
 	private void HandleLineColorsChanged(object? sender, LineColorsChangedEventArgs e)
 	{
 		if (Volatile.Read(ref _isHidden))

@@ -13,7 +13,7 @@ using TombLib.Scripting.Wpf.Theming;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// How a theme colours the tokens of the languages: the six IrisScript categories in every bundled theme, and the rules that the
+/// How a theme colors the tokens of the languages: the six IrisScript categories in every bundled theme, and the rules that the
 /// host resolver follows (the semantic rules of the theme first, then the scope of the token type through the token rules).
 /// </summary>
 [TestClass]
@@ -21,7 +21,7 @@ public class ScriptTokenResolutionTests
 {
 	private const string Sample = "[Level]\nName= Caves ; note\nCustomize= CUST_KEEP_LARA_HP";
 
-	// The one bundled theme whose old scheme gave every category but the comments the same colour (black, told apart by bold and italic).
+	// The one bundled theme whose old scheme gave every category but the comments the same color (black, told apart by bold and italic).
 	private const string MonochromeThemeId = "tombide.ng-center";
 
 	public static IEnumerable<object[]> BundledThemes
@@ -36,7 +36,7 @@ public class ScriptTokenResolutionTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(BundledThemes))]
-	public void IrisScript_EveryBundledTheme_GivesTheCategoriesAtLeastFourDistinctColours(string id)
+	public void IrisScript_EveryBundledTheme_GivesTheCategoriesAtLeastFourDistinctColors(string id)
 	{
 		if (id == MonochromeThemeId)
 			return;
@@ -45,7 +45,7 @@ public class ScriptTokenResolutionTests
 		IScriptLanguage language = new IrisScriptLanguage();
 		var lines = GrammarTokens.Tokenize(GrammarTokens.Read(language), Sample);
 
-		// The categories that the old schemes coloured differently, the way the editor reaches them: the grammar for sections, values,
+		// The categories that the old schemes colored differently, the way the editor reaches them: the grammar for sections, values,
 		// comments and the commands it tags, and the semantic tokens of the language service for what only it knows.
 		Dictionary<string, ThemeProbe.Look> categories = new()
 		{
@@ -92,7 +92,7 @@ public class ScriptTokenResolutionTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(TombIdeThemes))]
-	public void GameFlowAndTrx_EveryTombIdeTheme_ColoursEveryCategoryAndTellsMostApart(string id)
+	public void GameFlowAndTrx_EveryTombIdeTheme_ColorsEveryCategoryAndTellsMostApart(string id)
 	{
 		ColorTheme theme = ThemeProbe.GetTheme(id);
 		var gameFlow = GrammarTokens.Tokenize(GrammarTokens.Read(new GameFlowLanguage()), "LEVEL: Caves\n\tGAME: data/c.tr2\n\tSTARTINV: KEY1 // keys\nGameStrings: x");
@@ -182,14 +182,14 @@ public class ScriptTokenResolutionTests
 	}
 
 	[TestMethod]
-	public void Resolver_ATokenTheGrammarColours_GetsNoStyle()
+	public void Resolver_ATokenTheGrammarColors_GetsNoStyle()
 	{
 		ScriptSemanticTokenStyleResolver resolver = new("irisScript", "source.irisscript", IrisScriptSemanticTokenScopeMap.Instance)
 		{
 			Theme = ThemeProbe.GetTheme("tombide.vs15")
 		};
 
-		// Number and text tokens have no scope (IrisScriptSemanticTokenScopes), so they keep the colours of the grammar.
+		// Number and text tokens have no scope (IrisScriptSemanticTokenScopes), so they keep the colors of the grammar.
 		Assert.IsFalse(resolver.Resolve(Token("number")).HasFormatting);
 		Assert.IsFalse(resolver.Resolve(Token("text")).HasFormatting);
 	}
@@ -250,10 +250,10 @@ public class ScriptTokenResolutionTests
 	}
 
 	[TestMethod]
-	public void Resolver_AThemeWithABlankScopeRule_KeepsTheGrammarColourOfATokenItDoesNotStyle()
+	public void Resolver_AThemeWithABlankScopeRule_KeepsTheGrammarColorOfATokenItDoesNotStyle()
 	{
 		// Most themes of VS Code begin with a rule that has no scope and sets the default foreground; the TextMate resolver starts
-		// every scope from it, so a scope that no rule styles must not come out in that colour and paint over the grammar.
+		// every scope from it, so a scope that no rule styles must not come out in that color and paint over the grammar.
 		ColorTheme theme = Read("""
 			{
 			  "name": "t", "type": "dark",
@@ -270,13 +270,13 @@ public class ScriptTokenResolutionTests
 		// A rule that styles the scope still wins ...
 		Assert.AreEqual("#00AA00", Hex(resolver.Resolve(Token("classicCommand"))));
 
-		// ... a rule that only sets the font style paints that style and leaves the colour of the grammar ...
+		// ... a rule that only sets the font style paints that style and leaves the color of the grammar ...
 		Nickelony.CodeKit.Editor.Wpf.Rendering.TextRunStyle section = resolver.Resolve(Token("section"));
 
 		Assert.IsNull(Hex(section), "no colour of its own");
 		Assert.IsTrue(section.IsBold);
 
-		// ... and a scope that no rule styles paints nothing, so the colour of the grammar shows through.
+		// ... and a scope that no rule styles paints nothing, so the color of the grammar shows through.
 		foreach (string type in new[] { "unknownCommand", "ngCommand", "unknownSection", "unknownName", "directive", "constant" })
 		{
 			Nickelony.CodeKit.Editor.Wpf.Rendering.TextRunStyle style = resolver.Resolve(Token(type));
@@ -314,9 +314,9 @@ public class ScriptTokenResolutionTests
 	}
 
 	[TestMethod]
-	public void IrisScript_EveryTokenTypeOfTheLegendWithAScope_TakesTheColourOfAThemeThatOnlyHasTokenRules()
+	public void IrisScript_EveryTokenTypeOfTheLegendWithAScope_TakesTheColorOfAThemeThatOnlyHasTokenRules()
 	{
-		// A VS Code theme knows nothing of the token types of IrisScript; the scope table is what makes its colours reach them.
+		// A VS Code theme knows nothing of the token types of IrisScript; the scope table is what makes its colors reach them.
 		ColorTheme theme = ThemeProbe.GetTheme("vscode.dark-modern");
 		IScriptLanguage language = new IrisScriptLanguage();
 

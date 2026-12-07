@@ -6,7 +6,7 @@ using TombLib.Theming.Wpf;
 
 namespace SoundTool.Services;
 
-/// <summary>Keeps the choice of the colour theme in the configuration of the application.</summary>
+/// <summary>Keeps the choice of the color theme in the configuration of the application.</summary>
 public static class ConfigurationThemeStore
 {
     /// <summary>Makes the store of the theme choice: it reads and writes <see cref="Configuration.UI_ColorTheme"/>.</summary>

@@ -4,7 +4,7 @@ using System;
 namespace TombIDE.ScriptingStudio.Hosting;
 
 /// <summary>
-/// Creates the studio of a project: one DI scope per project, initialised with the project source before anything else resolves.
+/// Creates the studio of a project: one DI scope per project, initialized with the project source before anything else resolves.
 /// </summary>
 /// <param name="rootProvider">The root service provider of the application.</param>
 internal sealed class ScriptingStudioHostFactory(IServiceProvider rootProvider) : IScriptingStudioHostFactory

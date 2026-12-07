@@ -17,7 +17,7 @@ namespace TombIDE.ScriptingStudio.Features.Output;
 /// One line of the output list: the text, its severity and the place it names, if it names one.
 /// </summary>
 /// <param name="Text">The text of the line.</param>
-/// <param name="Severity">The severity, which gives the line its colour.</param>
+/// <param name="Severity">The severity, which gives the line its color.</param>
 /// <param name="Target">The file and position the line names (<c>file(line)</c>), which a click opens as text, or <see langword="null"/>.</param>
 /// <param name="LinkStart">The offset in <paramref name="Text"/> where the link starts.</param>
 /// <param name="LinkLength">The length of the link; zero for a line with no link.</param>

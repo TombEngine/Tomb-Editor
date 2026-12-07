@@ -25,7 +25,7 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type RepeatButton}">
-					<!--  One element draws the background, the frame (a flat line on every theme), the state fill and the outline; the spinner has no keyboard focus ring of its own, so the border takes the focus colour.  -->
+					<!--  One element draws the background, the frame (a flat line on every theme), the state fill and the outline; the spinner has no keyboard focus ring of its own, so the border takes the focus color.  -->
 					<controls:ControlChrome
 						x:Name="Chrome"
 						Padding="{TemplateBinding Padding}"

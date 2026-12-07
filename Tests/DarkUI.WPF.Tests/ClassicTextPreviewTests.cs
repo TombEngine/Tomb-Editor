@@ -120,7 +120,7 @@ public class ClassicTextPreviewTests
 
             menuImage.Render(popupChild);
 
-            // The menu goes beside the sample at the height of the bar, on the surface colour.
+            // The menu goes beside the sample at the height of the bar, on the surface color.
             var composite = new DrawingVisual();
 
             using (DrawingContext context = composite.RenderOpen())

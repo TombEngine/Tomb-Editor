@@ -103,7 +103,7 @@
 				</Grid.RowDefinitions>
 
 				<!--
-					The banner: the image of the plugin, centred horizontally in the pane. An image wider than the pane (inside the 16 px inset) is scaled down to fit it in its own aspect ratio; a smaller one is
+					The banner: the image of the plugin, centered horizontally in the pane. An image wider than the pane (inside the 16 px inset) is scaled down to fit it in its own aspect ratio; a smaller one is
 					never scaled up (that blurs it). The row is as tall as the image, so there is no padding above it; it has its own edge, so it has no Border here (design G13). A tall image is held to 60 %
 					of the pane, and the splitter under it changes the height.
 				-->

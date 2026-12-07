@@ -9,7 +9,7 @@ using System.Threading;
 namespace DarkUI.WPF.Theming.VsCode;
 
 /// <summary>
-/// The default colour expressions of VS Code's workbench colour keys, read once from the embedded vscode-color-defaults.json.
+/// The default color expressions of VS Code's workbench color keys, read once from the embedded vscode-color-defaults.json.
 /// </summary>
 public sealed class VsCodeColorDefaults
 {
@@ -36,13 +36,13 @@ public sealed class VsCodeColorDefaults
     /// </summary>
     public static int AccessCount => Volatile.Read(ref s_accessCount);
 
-    /// <summary>Every registered colour key.</summary>
+    /// <summary>Every registered color key.</summary>
     public IReadOnlyCollection<string> Keys => _expressions.Keys;
 
     private VsCodeColorDefaults(Dictionary<string, VsCodeColorExpression?[]> expressions)
         => _expressions = expressions;
 
-    /// <summary>Whether the key is a registered VS Code colour key.</summary>
+    /// <summary>Whether the key is a registered VS Code color key.</summary>
     public bool Contains(string key)
         => _expressions.ContainsKey(key);
 
@@ -58,7 +58,7 @@ public sealed class VsCodeColorDefaults
         string resourceName = assembly.GetManifestResourceNames().Single(name => name.EndsWith("vscode-color-defaults.json", StringComparison.Ordinal));
 
         using var stream = assembly.GetManifestResourceStream(resourceName)
-            ?? throw new FileNotFoundException("The embedded VS Code colour defaults are missing.", resourceName);
+            ?? throw new FileNotFoundException("The embedded VS Code color defaults are missing.", resourceName);
         using var document = JsonDocument.Parse(stream);
 
         string[] kindNames = ["dark", "light", "hcDark", "hcLight"];

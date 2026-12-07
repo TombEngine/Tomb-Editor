@@ -31,7 +31,7 @@ public enum SplashAccent
 }
 
 /// <summary>
-/// The direction in which the colour of a bar changes.
+/// The direction in which the color of a bar changes.
 /// </summary>
 public enum SplashGradientFlow
 {
@@ -49,7 +49,7 @@ public enum SplashGradientFlow
 }
 
 /// <summary>
-/// A colour of the splash screen: red, green and blue. The file writes it as <c>#RRGGBB</c> and reads that and the other forms of an HTML colour (<c>#RGB</c>, a name such as <c>White</c>).
+/// A color of the splash screen: red, green and blue. The file writes it as <c>#RRGGBB</c> and reads that and the other forms of an HTML color (<c>#RGB</c>, a name such as <c>White</c>).
 /// </summary>
 /// <param name="Red">The red part.</param>
 /// <param name="Green">The green part.</param>
@@ -60,11 +60,11 @@ public readonly record struct SplashColor(byte Red, byte Green, byte Blue)
 	public static readonly SplashColor White = new(255, 255, 255);
 
 	/// <summary>
-	/// Reads a colour from its text in the file.
+	/// Reads a color from its text in the file.
 	/// </summary>
 	/// <param name="text">The text, as the launcher's settings file has it.</param>
-	/// <param name="color">The colour.</param>
-	/// <returns><see langword="true"/> when the text is a colour.</returns>
+	/// <param name="color">The color.</param>
+	/// <returns><see langword="true"/> when the text is a color.</returns>
 	public static bool TryParse(string? text, out SplashColor color)
 	{
 		color = default;
@@ -92,7 +92,7 @@ public readonly record struct SplashColor(byte Red, byte Green, byte Blue)
 		return SplashColorNames.TryGet(trimmed, out color);
 	}
 
-	/// <summary>The text of the colour in the file: <c>#RRGGBB</c>.</summary>
+	/// <summary>The text of the color in the file: <c>#RRGGBB</c>.</summary>
 	/// <returns>The text.</returns>
 	public string ToHtml()
 		=> "#" + Red.ToString("X2", CultureInfo.InvariantCulture) + Green.ToString("X2", CultureInfo.InvariantCulture) + Blue.ToString("X2", CultureInfo.InvariantCulture);
@@ -103,13 +103,13 @@ public readonly record struct SplashColor(byte Red, byte Green, byte Blue)
 }
 
 /// <summary>
-/// A bar of the splash screen, the top one or the bottom one: a gradient between two colours, each with its own transparency.
+/// A bar of the splash screen, the top one or the bottom one: a gradient between two colors, each with its own transparency.
 /// </summary>
 /// <param name="Flow">The direction of the gradient.</param>
-/// <param name="StartColor">The colour at the start.</param>
-/// <param name="StartAlpha">The opacity of the start colour, from 0 (transparent) to 255.</param>
-/// <param name="EndColor">The colour at the end.</param>
-/// <param name="EndAlpha">The opacity of the end colour, from 0 to 255.</param>
+/// <param name="StartColor">The color at the start.</param>
+/// <param name="StartAlpha">The opacity of the start color, from 0 (transparent) to 255.</param>
+/// <param name="EndColor">The color at the end.</param>
+/// <param name="EndAlpha">The opacity of the end color, from 0 to 255.</param>
 public sealed record SplashBar(SplashGradientFlow Flow, SplashColor StartColor, int StartAlpha, SplashColor EndColor, int EndAlpha)
 {
 	/// <summary>The bar that a new project has: a gradient from <c>#404040</c> to <c>#202020</c> at 192 of 255, from the top to the bottom.</summary>
@@ -124,13 +124,13 @@ public sealed record SplashBar(SplashGradientFlow Flow, SplashColor StartColor, 
 }
 
 /// <summary>
-/// The settings of the splash screen of the launcher, <c>splash.xml</c> in the engine folder (plan step 8.2c): the accent of the window, the two bars, the colour of the text and how long
+/// The settings of the splash screen of the launcher, <c>splash.xml</c> in the engine folder (plan step 8.2c): the accent of the window, the two bars, the color of the text and how long
 /// the splash is shown. The element names and the spellings of the values are the ones of the launcher and the old page.
 /// </summary>
 /// <param name="WindowAccent">The accent of the window.</param>
 /// <param name="TopBar">The bar at the top.</param>
 /// <param name="BottomBar">The bar at the bottom.</param>
-/// <param name="FontColor">The colour of the text.</param>
+/// <param name="FontColor">The color of the text.</param>
 /// <param name="DisplayTimeMilliseconds">How long the splash is shown, in milliseconds, from 1000 to 5000 (the page shows seconds with one decimal).</param>
 public sealed record SplashSettings(SplashAccent WindowAccent, SplashBar TopBar, SplashBar BottomBar, SplashColor FontColor, int DisplayTimeMilliseconds)
 {

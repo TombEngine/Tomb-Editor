@@ -20,8 +20,8 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The Lua editor through the generic host: the semantic tokens of the language server are coloured by the theme (the old
-/// <c>LuaEditor</c> colourizer) and the signature help opens on the trigger characters of the server and follows the active parameter.
+/// The Lua editor through the generic host: the semantic tokens of the language server are colored by the theme (the old
+/// <c>LuaEditor</c> colorizer) and the signature help opens on the trigger characters of the server and follows the active parameter.
 /// The language server is a fake provider that answers what the editor asks about one document.
 /// </summary>
 [TestClass]
@@ -34,7 +34,7 @@ public class ScriptEditorLuaTests
 	private static readonly DocumentUri s_uri = DocumentUri.FromLocalPath(@"C:\Project\Scripts\Levels\test.lua");
 
 	[TestMethod]
-	public void SemanticTokens_AreColouredByTheThemeAndFollowTheNextTheme() => WpfTest.Run(async () =>
+	public void SemanticTokens_AreColoredByTheThemeAndFollowTheNextTheme() => WpfTest.Run(async () =>
 	{
 		using FakeLuaServer server = new(Tokens());
 		using Harness harness = await Harness.CreateAsync(server, Text);
@@ -59,7 +59,7 @@ public class ScriptEditorLuaTests
 	});
 
 	[TestMethod]
-	public void SemanticTokens_OfATheme_ThatHasNoSemanticRules_LeaveTheColoursOfTheGrammar() => WpfTest.Run(async () =>
+	public void SemanticTokens_OfATheme_ThatHasNoSemanticRules_LeaveTheColorsOfTheGrammar() => WpfTest.Run(async () =>
 	{
 		using FakeLuaServer server = new(Tokens());
 		using Harness harness = await Harness.CreateAsync(server, Text);
@@ -77,7 +77,7 @@ public class ScriptEditorLuaTests
 	});
 
 	[TestMethod]
-	public void TheBracketColours_StayOnTopOfTheSemanticTokens_WhenAThemeBuildsThemAgain() => WpfTest.Run(async () =>
+	public void TheBracketColors_StayOnTopOfTheSemanticTokens_WhenAThemeBuildsThemAgain() => WpfTest.Run(async () =>
 	{
 		using FakeLuaServer server = new(Tokens());
 		using Harness harness = await Harness.CreateAsync(server, Text);

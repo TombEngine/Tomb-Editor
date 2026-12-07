@@ -71,7 +71,7 @@
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection}" />
                         </MultiTrigger>
 
-                        <!--  Hover fill: not on the selected page, which keeps its selection colour  -->
+                        <!--  Hover fill: not on the selected page, which keeps its selection color  -->
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True" />

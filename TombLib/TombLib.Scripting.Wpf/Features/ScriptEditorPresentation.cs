@@ -22,7 +22,7 @@ internal sealed class ScriptEditorPresentation(ScriptEditorLabels labels)
 	public MarkdownRenderTheme MarkdownTheme { get; set; } = MarkdownRenderTheme.Default;
 
 	/// <summary>
-	/// Gets or sets what colours the fenced code of the Markdown, or <see langword="null"/> to leave the code to the renderer.
+	/// Gets or sets what colors the fenced code of the Markdown, or <see langword="null"/> to leave the code to the renderer.
 	/// </summary>
 	public CodeBlockHighlightingInstaller? CodeBlocks { get; set; }
 

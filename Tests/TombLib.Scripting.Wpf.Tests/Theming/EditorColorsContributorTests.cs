@@ -10,7 +10,7 @@ using TombLib.Theming.Wpf;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The editor colours as part of the window theme (R9 slice I3a): what the contributor writes and where, and that the code colours of the built-in themes are the ones that
+/// The editor colors as part of the window theme (R9 slice I3a): what the contributor writes and where, and that the code colors of the built-in themes are the ones that
 /// the editors had before the window theme carried them.
 /// </summary>
 [TestClass]
@@ -73,7 +73,7 @@ public class EditorColorsContributorTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(BuiltInThemesAndTheirOldDefaults))]
-	public void TheEditorColours_OfABuiltInTheme_EqualThoseOfTheOldDefault_ExceptTheKeysTheThemeFileDefines(string builtInId, string beforeId)
+	public void TheEditorColors_OfABuiltInTheme_EqualThoseOfTheOldDefault_ExceptTheKeysTheThemeFileDefines(string builtInId, string beforeId)
 	{
 		using AppThemeService themes = CreateThemes();
 
@@ -90,7 +90,7 @@ public class EditorColorsContributorTests
 
 		Assert.AreEqual(0, unexpected.Length, $"{builtInId} differs from {beforeId} in keys that the chrome does not define: " + string.Join(", ", unexpected));
 
-		// The colours the code is read in: the surface and the text.
+		// The colors the code is read in: the surface and the text.
 		if (!string.Equals(builtInId, BuiltInThemes.Black.Id, StringComparison.Ordinal))
 		{
 			Assert.AreEqual(was["EditorSurfaceBackground"], now["EditorSurfaceBackground"]);
@@ -100,7 +100,7 @@ public class EditorColorsContributorTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(BuiltInThemesAndTheirOldDefaults))]
-	public void TheTokenColours_OfABuiltInTheme_EqualThoseOfTheOldDefault(string builtInId, string beforeId)
+	public void TheTokenColors_OfABuiltInTheme_EqualThoseOfTheOldDefault(string builtInId, string beforeId)
 	{
 		using AppThemeService themes = CreateThemes();
 
@@ -124,7 +124,7 @@ public class EditorColorsContributorTests
 	}
 
 	[TestMethod]
-	public void TheContributor_WritesTheEditorColoursOfTheTheme_IntoTheDictionaryOfTheSwap_AndNowhereElse()
+	public void TheContributor_WritesTheEditorColorsOfTheTheme_IntoTheDictionaryOfTheSwap_AndNowhereElse()
 	{
 		using AppThemeService themes = CreateThemes();
 
@@ -143,7 +143,7 @@ public class EditorColorsContributorTests
 	}
 
 	[TestMethod]
-	public void ACodeTheme_WithADarkUiBase_GivesTheEditorsItsOwnCodeColours()
+	public void ACodeTheme_WithADarkUiBase_GivesTheEditorsItsOwnCodeColors()
 	{
 		// One theme for everything (F43): Monokai brings its code colors and its editor background, and its window is Dark's.
 		using AppThemeService themes = CreateThemes();
@@ -163,7 +163,7 @@ public class EditorColorsContributorTests
 	}
 
 	[TestMethod]
-	public void TheContributor_SitsAfterTheBridges_SoItsColoursWin()
+	public void TheContributor_SitsAfterTheBridges_SoItsColorsWin()
 	{
 		var contributor = new EditorColorsContributor();
 
