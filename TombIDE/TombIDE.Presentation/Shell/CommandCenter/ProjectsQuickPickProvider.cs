@@ -11,7 +11,7 @@ using TombIDE.Core.Recents;
 namespace TombIDE.Presentation.Shell.CommandCenter;
 
 /// <summary>
-/// The projects mode of the Command Center (<c>#</c>): the open projects first, the one in front marked, then the recent projects that are not open. Accepting an open project brings it to the
+/// The projects mode of the Command Center (<c>project </c>; <c>#</c> is the symbols of the project): the open projects first, the one in front marked, then the recent projects that are not open. Accepting an open project brings it to the
 /// front; accepting a recent project opens it (the same two actions as the rows of the list of the logo button).
 /// </summary>
 public sealed class ProjectsQuickPickProvider : IQuickPickProvider

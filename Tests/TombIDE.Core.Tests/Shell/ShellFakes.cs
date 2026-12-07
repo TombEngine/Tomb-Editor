@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.QuickPick;
 using System.ComponentModel;
 using TombIDE.Core.Build;
 using TombIDE.Core.CodeEditors;
@@ -16,6 +17,7 @@ using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Navigation;
 using TombIDE.Presentation.Shell.Studio;
 
 namespace TombIDE.Core.Tests.Shell;
@@ -287,6 +289,50 @@ internal sealed class FakeStudio : ISessionStudio
 	public int Deactivations { get; private set; }
 
 	public ISessionScriptRequests ScriptRequests { get; set; } = NoScriptRequests.Instance;
+
+	/// <summary>The modes that the studio adds to the Quick Pick of the shell.</summary>
+	public IReadOnlyList<QuickPickMode> QuickPickModes { get; set; } = [];
+
+	/// <summary>The places that the shell asked the studio to show, in order.</summary>
+	public List<NavigationLocation> ShownPlaces { get; } = [];
+
+	/// <summary>What the studio answers when asked to show a place: the place as shown (a place that moved with edits), or <see langword="null"/> for a place that cannot be shown. By default the place as it is.</summary>
+	public Func<NavigationLocation, NavigationLocation?>? ResolvePlace { get; set; }
+
+	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
+
+	/// <summary>Says where the user is now, as the studio does when the user moves.</summary>
+	public void ReportPlace(NavigationLocation place)
+		=> PlaceChanged?.Invoke(this, new StudioPlaceEventArgs(place));
+
+	/// <summary>Replaces the answer of the studio to a request to show a place, so that a test holds a show open and finishes it later; it gets the token that the shell passed.</summary>
+	public Func<NavigationLocation, CancellationToken, Task<NavigationLocation?>>? ShowHandler { get; set; }
+
+	/// <summary>The tokens that the shell passed with each request to show a place.</summary>
+	public List<CancellationToken> ShowTokens { get; } = [];
+
+	/// <summary>How many times the shell asked the studio to report the place that the user is at before it moved the history.</summary>
+	public int Commits { get; private set; }
+
+	/// <summary>Runs when the shell commits the place, so a test can report a place that was pending.</summary>
+	public Action? WhenCommitted { get; set; }
+
+	public void CommitPlace()
+	{
+		Commits++;
+		WhenCommitted?.Invoke();
+	}
+
+	public Task<NavigationLocation?> ShowPlaceAsync(NavigationLocation place, CancellationToken cancellationToken = default)
+	{
+		ShownPlaces.Add(place);
+		ShowTokens.Add(cancellationToken);
+
+		if (ShowHandler is { } handler)
+			return handler(place, cancellationToken);
+
+		return Task.FromResult(ResolvePlace is null ? place : ResolvePlace(place));
+	}
 
 	/// <summary>Runs when the studio is asked to close, before it answers, so a test can see what the shell shows at that moment.</summary>
 	public Action? WhenAsked { get; set; }

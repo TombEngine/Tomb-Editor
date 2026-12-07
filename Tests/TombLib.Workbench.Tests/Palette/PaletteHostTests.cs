@@ -128,6 +128,59 @@ public class PaletteHostTests
     }
 
     [TestMethod]
+    public void ExternalOpener_TakesTheOpenInPlaceOfTheOwnControllerAndGetsThePrefixAndTheQuery()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using CommandHost commands = CreateCommands(out _);
+            using var palette = new PaletteHost(commands);
+            var opened = new List<string>();
+
+            using IDisposable handle = palette.AddMode(PaletteModes.Line, new ListProvider(":", "Go to Line", ["10"]));
+
+            palette.ExternalOpener = opened.Add;
+
+            Assert.IsTrue(palette.Open(PaletteModes.Line));
+            Assert.IsTrue(palette.Open(PaletteModes.Commands, "sav"));
+            Assert.IsFalse(palette.Open(PaletteModes.WorkspaceSymbols), "A mode without a provider opens nothing, whoever shows the quick pick.");
+
+            CollectionAssert.AreEqual(new[] { ":", ">sav" }, opened);
+            Assert.IsFalse(palette.IsOpen, "The palette made no controller of its own.");
+
+            palette.ExternalOpener = null;
+
+            Assert.IsTrue(palette.Open(PaletteModes.Line));
+            Assert.IsTrue(palette.IsOpen, "Without an external opener the palette opens itself.");
+        });
+    }
+
+    [TestMethod]
+    public void GetModes_ListsTheProvidersUnderThePrefixesOfTheTableAndModesChangedSaysWhenTheyChange()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using CommandHost commands = CreateCommands(out _);
+            using var palette = new PaletteHost(commands);
+            int changes = 0;
+
+            palette.ModesChanged += (_, _) => changes++;
+
+            CollectionAssert.AreEqual(new[] { ">" }, palette.GetModes().Select(static mode => mode.Prefix).ToArray());
+
+            IDisposable handle = palette.AddMode(PaletteModes.Line, new ListProvider("zzz", "Go to Line", ["10"]));
+
+            CollectionAssert.AreEqual(new[] { ">", ":" }, palette.GetModes().Select(static mode => mode.Prefix).ToArray(), "The prefix is the one of the table, not the one the provider reports.");
+            Assert.AreEqual(1, changes);
+
+            handle.Dispose();
+
+            CollectionAssert.AreEqual(new[] { ">" }, palette.GetModes().Select(static mode => mode.Prefix).ToArray());
+            Assert.AreEqual(2, changes);
+            Assert.IsFalse(palette.IsOpen, "Asking for the modes made no controller.");
+        });
+    }
+
+    [TestMethod]
     public void AddMode_OffersAProviderUnderThePrefixOfTheTable()
     {
         WpfTestHost.Run(() =>

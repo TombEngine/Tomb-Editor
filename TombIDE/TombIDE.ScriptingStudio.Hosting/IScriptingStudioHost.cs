@@ -1,4 +1,6 @@
+using Nickelony.Toolkit.QuickPick;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -48,6 +50,36 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	/// Gets a value indicating whether the studio is mounted into a container now.
 	/// </summary>
 	bool IsMounted { get; }
+
+	/// <summary>
+	/// Gets the modes that the studio adds to the quick pick of a host that has one (<see cref="AttachShell"/>): files, commands, the symbols of the editor and of the project, go to line,
+	/// open editors, the Script Catalog and the tab size. The list grows while the studio starts and when a document with a language of its own opens, so the host asks again each time its
+	/// quick pick opens. Empty before the studio has started.
+	/// </summary>
+	IReadOnlyList<QuickPickMode> QuickPickModes { get; }
+
+	/// <summary>
+	/// Gives the studio the quick pick and the navigation history of the host. Call it before <see cref="Start"/> and the first mount: from then on the studio shows no palette popup, no command
+	/// center box and no Back and Forward of its own, opens the quick pick of the host when one of its palette commands runs, and reports where the user is to the host. A host that never calls
+	/// it keeps the studio standalone, as the old TombIDE has it.
+	/// </summary>
+	/// <param name="link">The link to the host.</param>
+	void AttachShell(IScriptingStudioShellLink link);
+
+	/// <summary>
+	/// Shows a place that the studio reported: opens its document when it is closed, and moves to the place that its token still marks (the line moves with edits above it) or, when the token is no
+	/// use any more, to its line. The studio starts when it was not running, and the place is shown when it has started.
+	/// </summary>
+	/// <param name="place">The place, as the host kept it.</param>
+	/// <param name="cancellationToken">A token that cancels the wait for the studio.</param>
+	/// <returns>The place as it is shown now, or <see langword="null"/> when it cannot be shown (the file is gone).</returns>
+	Task<StudioPlace?> ShowPlaceAsync(StudioPlace place, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Reports the place that the user is at now to the host at once, when it has not been reported yet (a caret that moved a moment ago waits for the caret to rest). The host calls it before it moves
+	/// its history, so that going back comes back to the place that the user just left. Does nothing when the studio has no link to a host or has not started.
+	/// </summary>
+	void CommitPlace();
 
 	/// <summary>
 	/// Starts the studio without showing it: the settings are read, the window is built and the tabs of the project are restored, in the background of the UI thread. Calling it again, or

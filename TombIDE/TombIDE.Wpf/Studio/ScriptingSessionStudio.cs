@@ -1,10 +1,13 @@
 using Nickelony.Toolkit.Localization;
+using Nickelony.Toolkit.QuickPick;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Navigation;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.ScriptingStudio.Hosting;
 
@@ -30,6 +33,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 
 	private StudioHostTarget? _mountedInto;
 	private bool _isStopped;
+	private int _shows;
 
 	/// <summary>
 	/// Creates the studio of a session.
@@ -41,7 +45,16 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	/// <param name="status">Where the studio's silent changes are reported.</param>
 	/// <param name="text">The texts.</param>
 	/// <param name="dispatcher">The dispatcher of the thread of the studio (the UI thread), which every request of the session runs on.</param>
-	public ScriptingSessionStudio(ProjectSession session, IAsyncDisposable services, IScriptingStudioHost host, IApplicationHost application, IShellStatus status, Localizer text, Dispatcher dispatcher)
+	/// <param name="openQuickPick">Opens the Quick Pick of the shell with the text that the studio gives (the prefix of a mode and its query).</param>
+	public ScriptingSessionStudio(
+		ProjectSession session,
+		IAsyncDisposable services,
+		IScriptingStudioHost host,
+		IApplicationHost application,
+		IShellStatus status,
+		Localizer text,
+		Dispatcher dispatcher,
+		Action<string> openQuickPick)
 	{
 		_session = session;
 		_services = services;
@@ -51,12 +64,49 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 		_text = text;
 		_requests = new StudioRequestMapper(host.Requests, dispatcher, file => text.Format("TombIDE.Shell.Game.ChangeReferenceDescription", file));
 
+		// The studio makes no palette popup and no Back and Forward of its own: the Quick Pick and the history of the shell are the ones of the application.
+		host.AttachShell(new ShellLink(openQuickPick, ReportPlace));
+
 		host.ExitRequested += OnExitRequested;
 		host.ExternalContentChanged += OnExternalContentChanged;
 	}
 
 	/// <inheritdoc/>
+	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
+
+	/// <inheritdoc/>
 	public bool HasUnsavedWork => _host.HasUnsavedWork;
+
+	/// <inheritdoc/>
+	public IReadOnlyList<QuickPickMode> QuickPickModes => _isStopped ? [] : _host.QuickPickModes;
+
+	/// <inheritdoc/>
+	public void CommitPlace()
+	{
+		if (!_isStopped)
+			_host.CommitPlace();
+	}
+
+	/// <inheritdoc/>
+	public async Task<NavigationLocation?> ShowPlaceAsync(NavigationLocation place, CancellationToken cancellationToken = default)
+	{
+		if (_isStopped)
+			return null;
+
+		// The studio moves while it shows the place (it may have to start first, or open the file): what it reports meanwhile is the place that is being shown, which the history has.
+		_shows++;
+
+		try
+		{
+			StudioPlace? shown = await _host.ShowPlaceAsync(new StudioPlace(place.Document, place.Line, Unwrap(place.Token)), cancellationToken).ConfigureAwait(true);
+
+			return shown is null ? null : ToLocation(shown);
+		}
+		finally
+		{
+			_shows--;
+		}
+	}
 
 	/// <inheritdoc/>
 	public ISessionScriptRequests ScriptRequests => _isStopped ? NoScriptRequests.Instance : _requests;
@@ -138,6 +188,19 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	public void NotifyWindowDeactivated()
 		=> _host.NotifyMainWindowFocusChanged(false);
 
+	private void ReportPlace(StudioPlace place)
+	{
+		if (!_isStopped && _shows == 0)
+			PlaceChanged?.Invoke(this, new StudioPlaceEventArgs(ToLocation(place)));
+	}
+
+	// The shell asks the token for the line that the place is at now (the title bar shows "Back to Gameflow.lua:42"); the token of the studio says so through the contract of the host.
+	private static NavigationLocation ToLocation(StudioPlace place)
+		=> new(place.Document, place.Line, place.Token is IStudioPlaceToken live ? new LiveToken(live) : place.Token);
+
+	private static object? Unwrap(object? token)
+		=> token is LiveToken wrapped ? wrapped.Inner : token;
+
 	// File > Exit of the studio closes the application, which asks every project through the close gate first.
 	private void OnExitRequested(object? sender, EventArgs e)
 		=> _application.Exit();
@@ -145,4 +208,30 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	// The studio changed script files that nobody was working in (a level was registered): the Script mode is not on screen, so the status bar says so.
 	private void OnExternalContentChanged(object? sender, EventArgs e)
 		=> _status.Report(_text.Format("TombIDE.Shell.Studio.ExternalChange", _session.DisplayName));
+}
+
+/// <summary>
+/// What the shell gives a studio: its Quick Pick, and the place where the studio reports where the user is.
+/// </summary>
+/// <param name="openQuickPick">Opens the Quick Pick of the shell.</param>
+/// <param name="reportPlace">Takes a place that the studio reports.</param>
+internal sealed class ShellLink(Action<string> openQuickPick, Action<StudioPlace> reportPlace) : IScriptingStudioShellLink
+{
+	/// <inheritdoc/>
+	public void OpenQuickPick(string text)
+		=> openQuickPick(text);
+
+	/// <inheritdoc/>
+	public void ReportPlace(StudioPlace place)
+		=> reportPlace(place);
+}
+
+/// <summary>
+/// The token of a place as the shell keeps it: it tells the line that the place is at now, and holds the token of the studio, which the studio gets back when the place is shown again.
+/// </summary>
+/// <param name="Inner">The token of the studio.</param>
+internal sealed record LiveToken(IStudioPlaceToken Inner) : IPlaceToken
+{
+	/// <inheritdoc/>
+	public int CurrentLine => Inner.CurrentLine;
 }

@@ -38,6 +38,10 @@ public static class StudioNavigationServiceCollectionExtensions
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<NavigationCommands>());
 		services.AddKeyBindingContributor<NavigationKeyBindings>();
 
+		// The places that a host with a history of its own keeps (the shell of the new TombIDE): nothing happens in a studio that has no link to a host.
+		services.AddScoped<StudioPlaces>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<StudioPlaces>());
+
 		return services;
 	}
 }

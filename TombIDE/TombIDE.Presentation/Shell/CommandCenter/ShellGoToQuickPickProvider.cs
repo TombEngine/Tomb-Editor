@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 namespace TombIDE.Presentation.Shell.CommandCenter;
 
 /// <summary>
-/// The first mode of the Command Center: the pages of the project in front (Level Manager, Script, Plugins, Utilities) and the start page. The mode that lists files joins it when the
-/// Scripting Studio is hosted (step 8.1), and takes over the empty prefix for the project in Script mode.
+/// The pages of the project in front (Level Manager, Script, Plugins, Utilities) and the start page. The Command Center offers it as the empty prefix on every page except the Script page,
+/// where the files of the Scripting Studio take that prefix and the pages are <c>page </c>.
 /// </summary>
 public sealed class ShellGoToQuickPickProvider : IQuickPickProvider
 {

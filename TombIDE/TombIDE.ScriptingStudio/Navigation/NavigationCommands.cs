@@ -30,11 +30,15 @@ namespace TombIDE.ScriptingStudio.Navigation;
 /// stuck. A step changes the history only when it completes.
 /// </para>
 /// <para>
+/// A studio that a shell hosts has no Back and Forward of its own: the history of the session in the title bar holds the places of the studio (<see cref="StudioPlaces"/>), and only Go to Last
+/// Edit Location stays here, over the edit places that this history keeps.
+/// </para>
+/// <para>
 /// A project-scoped slice: a startup step that registers with <see cref="CommandHost.Register(string, IEnumerable{CommandDescriptor})"/> and disposes
 /// the handle with the scope. The keys are declared up front by <see cref="NavigationKeyBindings"/>.
 /// </para>
 /// </remarks>
-internal sealed class NavigationCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, ILogger<NavigationCommands> logger) : IStudioStartupStep, IDisposable
+internal sealed class NavigationCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, ILogger<NavigationCommands> logger, ProjectScope scope) : IStudioStartupStep, IDisposable
 {
 	// Back and Forward lead the main toolbar: the placement order puts them before the buttons that registered earlier, and the menus keep the order of the catalog.
 	private const string Toolbar = "Main";
@@ -70,19 +74,22 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 	{
 		NavigationHistory history = documents.History;
 
-		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.NavigationBack, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginBack, cancellationToken))
-			.WithMenuPlacement("Edit")
-			.WithToolbarPlacement(Toolbar, order: -2)
-			.WithIcon(BackIcon)
-			.WithAvailability(() => history.CanGoBack ? null : localization["~TombIDE.Navigation.NoBack"]);
+		if (!scope.IsShellHosted)
+		{
+			yield return CommandDescriptor
+				.CreateWithoutResult(StudioCommandIds.NavigationBack, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginBack, cancellationToken))
+				.WithMenuPlacement("Edit")
+				.WithToolbarPlacement(Toolbar, order: -2)
+				.WithIcon(BackIcon)
+				.WithAvailability(() => history.CanGoBack ? null : localization["~TombIDE.Navigation.NoBack"]);
 
-		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.NavigationForward, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginForward, cancellationToken))
-			.WithMenuPlacement("Edit")
-			.WithToolbarPlacement(Toolbar, order: -1)
-			.WithIcon(ForwardIcon)
-			.WithAvailability(() => history.CanGoForward ? null : localization["~TombIDE.Navigation.NoForward"]);
+			yield return CommandDescriptor
+				.CreateWithoutResult(StudioCommandIds.NavigationForward, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginForward, cancellationToken))
+				.WithMenuPlacement("Edit")
+				.WithToolbarPlacement(Toolbar, order: -1)
+				.WithIcon(ForwardIcon)
+				.WithAvailability(() => history.CanGoForward ? null : localization["~TombIDE.Navigation.NoForward"]);
+		}
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.NavigationLastEdit, CommandKind.Action, (_, cancellationToken) => GoToLastEditAsync(cancellationToken))
@@ -129,22 +136,26 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 /// The default keys of the navigation commands (plan T14): Alt+Left and Alt+Right and the back and forward buttons of the mouse, and Ctrl+K
 /// Ctrl+Q for the last edit. They are in the global tier, so they work from every pane.
 /// </summary>
-internal sealed class NavigationKeyBindings : TombLib.Workbench.Keys.IKeyBindingContributor
+internal sealed class NavigationKeyBindings(StudioShellHosting? shellHosting = null) : TombLib.Workbench.Keys.IKeyBindingContributor
 {
 	/// <inheritdoc/>
 	public IEnumerable<TombLib.Workbench.Keys.WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
 	{
-		yield return TombLib.Workbench.Keys.WorkbenchKeyBinding.Create(
-			StudioCommandIds.NavigationBack,
-			TombLib.Workbench.Keys.KeyScope.Global,
-			new KeyStroke(KeyCode.Left, KeyModifiers.Alt),
-			new KeyStroke(KeyCode.MouseBack, KeyModifiers.None));
+		// A shell has the keys of Back and Forward itself (Alt+Left, Alt+Right and the buttons of the mouse), and the studio lets them through.
+		if (shellHosting?.IsShellHosted != true)
+		{
+			yield return TombLib.Workbench.Keys.WorkbenchKeyBinding.Create(
+				StudioCommandIds.NavigationBack,
+				TombLib.Workbench.Keys.KeyScope.Global,
+				new KeyStroke(KeyCode.Left, KeyModifiers.Alt),
+				new KeyStroke(KeyCode.MouseBack, KeyModifiers.None));
 
-		yield return TombLib.Workbench.Keys.WorkbenchKeyBinding.Create(
-			StudioCommandIds.NavigationForward,
-			TombLib.Workbench.Keys.KeyScope.Global,
-			new KeyStroke(KeyCode.Right, KeyModifiers.Alt),
-			new KeyStroke(KeyCode.MouseForward, KeyModifiers.None));
+			yield return TombLib.Workbench.Keys.WorkbenchKeyBinding.Create(
+				StudioCommandIds.NavigationForward,
+				TombLib.Workbench.Keys.KeyScope.Global,
+				new KeyStroke(KeyCode.Right, KeyModifiers.Alt),
+				new KeyStroke(KeyCode.MouseForward, KeyModifiers.None));
+		}
 
 		yield return new TombLib.Workbench.Keys.WorkbenchKeyBinding(
 			StudioCommandIds.NavigationLastEdit,

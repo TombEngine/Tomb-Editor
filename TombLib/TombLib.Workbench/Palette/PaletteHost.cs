@@ -74,6 +74,16 @@ public sealed class PaletteHost : IDisposable
     /// <remarks>The palette reads it on every listing, so a rebound key shows the next time the palette opens.</remarks>
     public Func<string, string?>? GetShortcutText { get; set; }
 
+    /// <summary>
+    /// Gets or sets the function that opens a quick pick of the host application in place of the palette's own: it gets the text to start with (the prefix of the mode and the query after it).
+    /// While it is set, <see cref="Open"/> calls it and the host creates no controller, so a presenter is not needed either. It is <see langword="null"/> for an application whose palette is
+    /// the only quick pick.
+    /// </summary>
+    public Action<string>? ExternalOpener { get; set; }
+
+    /// <summary>Raised after the set of modes changed: a module added a mode or took one away.</summary>
+    public event EventHandler? ModesChanged;
+
     /// <summary>Gets the modes that are registered now, in the order of the table.</summary>
     public IReadOnlyList<PaletteMode> Modes
         => [.. PaletteModes.All.Where(mode => mode.IsReserved || _registrations.Any(registration => registration.Mode == mode))];
@@ -137,10 +147,21 @@ public sealed class PaletteHost : IDisposable
         if (!IsAvailable(mode))
             return false;
 
-        Controller.Open(mode.Prefix + query);
+        if (ExternalOpener is { } opener)
+            opener(mode.Prefix + query);
+        else
+            Controller.Open(mode.Prefix + query);
 
         return true;
     }
+
+    /// <summary>
+    /// Gets the modes that are registered now as quick pick modes, each under the prefix of its row of the table, for an application that shows them in a quick pick of its own
+    /// (<see cref="ExternalOpener"/>). The list of modes (<c>?</c>) is the quick pick library's and is not in it.
+    /// </summary>
+    /// <returns>The modes, in the order of the table.</returns>
+    public IReadOnlyList<QuickPickMode> GetModes()
+        => CreateModes();
 
     /// <summary>Ends the open session without accepting anything.</summary>
     public void Dismiss()
@@ -188,7 +209,11 @@ public sealed class PaletteHost : IDisposable
 
     // The controller starts its next session with the set it is given, and an open session keeps its own.
     private void ApplyModes()
-        => _controller?.SetModes(CreateModes());
+    {
+        _controller?.SetModes(CreateModes());
+
+        ModesChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     private QuickPickController CreateController()
     {

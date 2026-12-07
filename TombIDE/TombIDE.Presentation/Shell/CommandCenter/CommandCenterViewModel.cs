@@ -4,16 +4,21 @@ using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
 using NLog;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Input;
 using TombIDE.Core.Recents;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.Shell.CommandCenter;
 
 /// <summary>
-/// The Command Center of the title bar (step 4.2b, design V07 and V24): the box that stays in the bar, and the quick pick that opens over it. The quick pick is the controller of the Toolkit
-/// with three modes: go to a page (no prefix), the commands of the shell (<c>&gt;</c>) and the projects (<c>#</c>); the popup that shows it is the one the Scripting Studio uses, in the
-/// WPF layer. The box is a button, so that the recent items of the modes are the same whichever way the quick pick was opened.
+/// The Command Center of the title bar (step 4.2b, design V07 and V24): the box that stays in the bar, and the quick pick that opens over it. It is the one quick pick of the application: the
+/// controller of the Toolkit with the modes of the shell (the pages, <c>&gt;</c> the commands, <c>project </c> the projects) and the modes that the Scripting Studio of the project in front adds
+/// (the files, the symbols, go to line, ...). The modes are composed again each time the quick pick opens and when the session or the page in front changes: the empty prefix lists the files on
+/// the Script page and the pages elsewhere, and <c>&gt;</c> lists the commands of the shell and of the studio together. The box is a button, so that the recent items of the modes are the same
+/// whichever way the quick pick was opened.
 /// </summary>
 public sealed class CommandCenterViewModel : ObservableObject
 {
@@ -27,6 +32,7 @@ public sealed class CommandCenterViewModel : ObservableObject
 
 	private ShellViewModel? _shell;
 	private QuickPickController? _controller;
+	private (ProjectSessionViewModel? Session, bool IsScriptInFront) _composedFor;
 
 	/// <summary>
 	/// Creates the Command Center.
@@ -91,12 +97,69 @@ public sealed class CommandCenterViewModel : ObservableObject
 	/// <summary>
 	/// Opens the quick pick in a mode.
 	/// </summary>
-	/// <param name="prefix">The prefix of the mode (<see cref="CommandCenterModes"/>); the text after it is empty.</param>
+	/// <param name="prefix">The prefix of the mode (<see cref="CommandCenterModes"/>), and the text after it, which is empty for the box and the keys.</param>
 	public void Open(string prefix)
 	{
-		Controller.Open(prefix);
+		// The studio may have added modes since the quick pick was made, and the page in front decides what the empty prefix lists.
+		// A quick pick that was just made has composed its modes already.
+		bool isNew = _controller is null;
+		QuickPickController controller = Controller;
+
+		if (!isNew)
+		{
+			controller.SetModes(ComposeModes());
+
+			_composedFor = GetComposition();
+		}
+
+		controller.Open(prefix);
 
 		OnPropertyChanged(nameof(IsOpen));
+	}
+
+	/// <summary>
+	/// Composes the modes of the quick pick for the session and the page in front: the modes of the shell, and the modes of the Scripting Studio of the session when it has one.
+	/// </summary>
+	/// <returns>The modes; the empty prefix is the files of the studio on the Script page and the pages elsewhere.</returns>
+	internal IReadOnlyList<QuickPickMode> ComposeModes()
+	{
+		ShellViewModel shell = _shell ?? throw new InvalidOperationException("The Command Center is not attached to the shell.");
+		ProjectSessionViewModel? session = shell.ActiveSession;
+		IReadOnlyList<QuickPickMode> studioModes = session?.Studio?.QuickPickModes ?? [];
+		bool isScriptInFront = session?.Navigation.Current?.PageId == ShellPageIds.Script;
+
+		QuickPickMode? studioFiles = studioModes.FirstOrDefault(static mode => GetPrefix(mode) == CommandCenterModes.GoTo);
+		QuickPickMode? studioCommands = studioModes.FirstOrDefault(static mode => GetPrefix(mode) == CommandCenterModes.Commands);
+		QuickPickMode? firstFiles = isScriptInFront ? studioFiles : null;
+
+		var shellCommands = new ShellCommandsQuickPickProvider(shell.Commands, _shortcuts, _text);
+		IQuickPickProvider commands = studioCommands is null ? shellCommands : new CompositeQuickPickProvider([shellCommands, Studio(session, studioCommands.Provider)]);
+
+		var modes = new List<QuickPickMode>
+		{
+			firstFiles is not null
+				? new QuickPickMode(Studio(session, firstFiles.Provider), CommandCenterModes.GoTo)
+				: new QuickPickMode(new ShellGoToQuickPickProvider(shell, _text), CommandCenterModes.GoTo),
+			new QuickPickMode(commands, CommandCenterModes.Commands),
+			new QuickPickMode(new ProjectsQuickPickProvider(shell, _recentProjects, _summaries, _text), CommandCenterModes.Projects)
+		};
+
+		// The mode that the empty prefix does not list stays one prefix away, so neither the files nor the pages are out of reach.
+		if (firstFiles is not null)
+			modes.Add(new QuickPickMode(new ShellGoToQuickPickProvider(shell, _text), CommandCenterModes.Pages));
+		else if (studioFiles is not null)
+			modes.Add(new QuickPickMode(Studio(session, studioFiles.Provider), CommandCenterModes.Files));
+
+		HashSet<string> taken = [.. modes.Select(static mode => GetPrefix(mode))];
+
+		foreach (QuickPickMode mode in studioModes)
+		{
+			// A studio mode that the shell has a mode for under the same prefix is the shell's; the empty prefix and <c>&gt;</c> were composed above.
+			if (taken.Add(GetPrefix(mode)))
+				modes.Add(new QuickPickMode(Studio(session, mode.Provider), GetPrefix(mode)));
+		}
+
+		return modes;
 	}
 
 	/// <summary>
@@ -104,17 +167,39 @@ public sealed class CommandCenterViewModel : ObservableObject
 	/// </summary>
 	/// <param name="shell">The shell.</param>
 	internal void Attach(ShellViewModel shell)
-		=> _shell = shell;
+	{
+		_shell = shell;
+
+		shell.NavigationChanged += (_, _) => Recompose();
+	}
+
+	private static string GetPrefix(QuickPickMode mode)
+		=> mode.Prefix ?? mode.Provider.Prefix;
+
+	private (ProjectSessionViewModel? Session, bool IsScriptInFront) GetComposition()
+		=> (_shell?.ActiveSession, _shell?.ActiveSession?.Navigation.Current?.PageId == ShellPageIds.Script);
+
+	// The quick pick takes a new set of modes when the session or the page in front changed (an open quick pick keeps the modes it started with). A move inside a document changes neither, so the
+	// history that grows with every caret jump costs nothing here.
+	private void Recompose()
+	{
+		if (_controller is null || GetComposition() == _composedFor)
+			return;
+
+		_composedFor = GetComposition();
+
+		_controller.SetModes(ComposeModes());
+	}
+
+	// A mode of the studio acts on the documents of its session, which the Script page shows: the page comes to the front first.
+	private static IQuickPickProvider Studio(ProjectSessionViewModel? session, IQuickPickProvider provider)
+		=> session is null ? provider : new StudioQuickPickProvider(provider, session.ShowScriptPage);
 
 	private QuickPickController CreateController()
 	{
-		ShellViewModel shell = _shell ?? throw new InvalidOperationException("The Command Center is not attached to the shell.");
-		QuickPickMode[] modes =
-		[
-			new QuickPickMode(new ShellGoToQuickPickProvider(shell, _text), CommandCenterModes.GoTo),
-			new QuickPickMode(new ShellCommandsQuickPickProvider(shell.Commands, _shortcuts, _text), CommandCenterModes.Commands),
-			new QuickPickMode(new ProjectsQuickPickProvider(shell, _recentProjects, _summaries, _text), CommandCenterModes.Projects)
-		];
+		QuickPickMode[] modes = [.. ComposeModes()];
+
+		_composedFor = GetComposition();
 
 		QuickPickControllerOptions options = QuickPickControllerOptions.Default with
 		{

@@ -71,6 +71,8 @@ public class ShellShortcutsTests
 			Assert.AreEqual("F3", registry.Get(ShellCommandIds.OpenProjectFolder));
 			Assert.AreEqual("Ctrl+Alt+P", registry.Get(ShellCommandIds.SwitchProject));
 			Assert.AreEqual("Ctrl+Shift+P / F1", registry.Get(ShellCommandIds.ShowAllCommands), "Both keys are shown.");
+			Assert.AreEqual("Alt+Left / Back Button", registry.Get(ShellCommandIds.NavigateBack), "The button of the mouse is a key of Back, shown next to Alt+Left.");
+			Assert.AreEqual("Alt+Right / Forward Button", registry.Get(ShellCommandIds.NavigateForward));
 			Assert.IsFalse(registry.IsCustomized(ShellCommandIds.LaunchGame));
 		});
 	}

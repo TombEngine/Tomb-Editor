@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows.Threading;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
@@ -20,7 +21,8 @@ namespace TombIDE.Wpf.Studio;
 /// <param name="application">The application that File &gt; Exit of a studio closes.</param>
 /// <param name="status">Where the studios report their silent changes.</param>
 /// <param name="text">The texts.</param>
-public sealed class SessionStudioFactory(StudioContainers containers, IApplicationHost application, IShellStatus status, Localizer text) : ISessionStudioFactory
+/// <param name="commandCenter">The Command Center, whose Quick Pick the palette commands of every studio open.</param>
+public sealed class SessionStudioFactory(StudioContainers containers, IApplicationHost application, IShellStatus status, Localizer text, CommandCenterViewModel commandCenter) : ISessionStudioFactory
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -38,7 +40,7 @@ public sealed class SessionStudioFactory(StudioContainers containers, IApplicati
 
 			IScriptingStudioHost host = container.Hosts.Create(new ProjectSessionScriptingSource(session));
 
-			return new ScriptingSessionStudio(session, container, host, application, status, text, dispatcher);
+			return new ScriptingSessionStudio(session, container, host, application, status, text, dispatcher, commandCenter.Open);
 		}
 		catch (Exception exception)
 		{

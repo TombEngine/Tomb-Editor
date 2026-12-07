@@ -32,9 +32,24 @@ public static class StudioKeyFallThrough
 				e.Handled = true;
 		}
 
-		window.KeyDown += HandleKeyDown;
+		// The buttons of the mouse that go back and forward are keys of the shell as well, and the studio has no history of its own that wants them.
+		void HandleMouseDown(object sender, MouseButtonEventArgs e)
+		{
+			if (e.Handled || !focus.IsInStudio)
+				return;
 
-		return new Attachment(() => window.KeyDown -= HandleKeyDown);
+			if (focus.AfterStudio(() => keys.Dispatcher.HandleMouseDown(e, context: null)) != KeyStrokeDispatchOutcome.NotHandled)
+				e.Handled = true;
+		}
+
+		window.KeyDown += HandleKeyDown;
+		window.MouseDown += HandleMouseDown;
+
+		return new Attachment(() =>
+		{
+			window.KeyDown -= HandleKeyDown;
+			window.MouseDown -= HandleMouseDown;
+		});
 	}
 
 	private sealed class Attachment(Action detach) : IDisposable
