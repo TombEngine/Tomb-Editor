@@ -6,6 +6,7 @@ using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.Localization;
 using System.Windows;
+using TombIDE.Core.Settings;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.ScriptingStudio.Composition;
@@ -285,6 +286,41 @@ public class StudioShortcutsTests
 			finally
 			{
 				WpfTestHost.Await(third.DisposeAsync().AsTask());
+			}
+		});
+	}
+
+	[TestMethod]
+	public void AStudioThatClosesWhileTheOthersReadTheFile_IsSkipped()
+	{
+		using ShellParts parts = new();
+		string configs = NewFolder();
+
+		WpfTestHost.Run(() =>
+		{
+			Run run = Run.Start(parts, configs);
+			StudioContainer open = run.Studios.Create();
+			StudioContainer closing = run.Studios.Create();
+
+			try
+			{
+				_ = WpfTestHost.Await(open.GetKeyBindingsAsync(CancellationToken.None));
+				_ = WpfTestHost.Await(closing.GetKeyBindingsAsync(CancellationToken.None));
+
+				// The first studio waits for its turn on the file while the second one closes.
+				IDisposable turn = WpfTestHost.Await(CrossProcessFileLock.AcquireAsync(Path.Combine(configs, StudioWorkbenchOptions.KeyBindingsFileName)));
+				Task reload = run.Studios.ReloadKeyBindingsAsync(CancellationToken.None);
+
+				WpfTestHost.Await(closing.DisposeAsync().AsTask());
+				turn.Dispose();
+				WpfTestHost.Await(reload);
+
+				Assert.IsTrue(reload.IsCompletedSuccessfully, "A studio that closed has nothing to read.");
+			}
+			finally
+			{
+				WpfTestHost.Await(open.DisposeAsync().AsTask());
+				WpfTestHost.Await(run.DisposeAsync().AsTask());
 			}
 		});
 	}

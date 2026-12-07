@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.Localization;
-using NLog.Extensions.Logging;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading;
@@ -18,12 +17,11 @@ namespace TombIDE.Wpf.Hosting;
 /// </summary>
 public sealed class ShortcutEditor : IShortcutEditor
 {
-	private static readonly ILoggerFactory s_loggers = new NLogLoggerFactory();
-
 	private readonly IShortcutSourceProvider _sources;
 	private readonly IDialogService _dialogs;
 	private readonly ILocalizationService _localization;
 	private readonly Localizer _text;
+	private readonly ILogger<ShortcutTableViewModel> _logger;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ShortcutEditor"/> class.
@@ -32,19 +30,21 @@ public sealed class ShortcutEditor : IShortcutEditor
 	/// <param name="dialogs">The dialog service.</param>
 	/// <param name="localization">The texts of the table.</param>
 	/// <param name="text">The texts of the shell.</param>
-	public ShortcutEditor(ShellShortcutSources sources, IDialogService dialogs, ILocalizationService localization, Localizer text)
+	/// <param name="logger">The log of the table.</param>
+	public ShortcutEditor(IShortcutSourceProvider sources, IDialogService dialogs, ILocalizationService localization, Localizer text, ILogger<ShortcutTableViewModel> logger)
 	{
 		_sources = sources;
 		_dialogs = dialogs;
 		_localization = localization;
 		_text = text;
+		_logger = logger;
 	}
 
 	/// <inheritdoc/>
 	public async Task ShowAsync(INotifyPropertyChanged owner)
 	{
 		IReadOnlyList<IShortcutSource> sources = await _sources.GetSourcesAsync(CancellationToken.None).ConfigureAwait(true);
-		var table = new ShortcutTableViewModel(sources, _localization, KeyboardClassicPreset.Keys, s_loggers.CreateLogger<ShortcutTableViewModel>());
+		var table = new ShortcutTableViewModel(sources, _localization, KeyboardClassicPreset.Keys, _logger);
 
 		_ = await _dialogs.ShowDialogAsync(owner, new ShortcutsDialogViewModel(table, _text), DialogOptions.Default).ConfigureAwait(true);
 	}

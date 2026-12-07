@@ -79,7 +79,7 @@ public sealed class StudioContainers : IAsyncDisposable
 		=> _user.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync(cancellationToken);
 
 	/// <summary>
-	/// Makes every open studio read the file of the key bindings again, after the shortcut table wrote it.
+	/// Makes every open studio read the file of the key bindings again, after the shortcut table wrote it. A studio that closes meanwhile is skipped.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the reads.</param>
 	/// <returns>A task that ends when every open studio has the keys of the file.</returns>
@@ -131,12 +131,14 @@ public sealed class StudioContainers : IAsyncDisposable
 public sealed class StudioContainer : IAsyncDisposable
 {
 	private readonly ServiceProvider _provider;
-	private readonly Action<StudioContainer> _disposed;
+	private readonly Action<StudioContainer> _closed;
 
-	internal StudioContainer(ServiceProvider provider, IScriptingStudioHostFactory hosts, Action<StudioContainer> disposed)
+	private volatile bool _isDisposed;
+
+	internal StudioContainer(ServiceProvider provider, IScriptingStudioHostFactory hosts, Action<StudioContainer> closed)
 	{
 		_provider = provider;
-		_disposed = disposed;
+		_closed = closed;
 		Hosts = hosts;
 	}
 
@@ -149,7 +151,8 @@ public sealed class StudioContainer : IAsyncDisposable
 	/// <returns>A task that is complete when the services ended.</returns>
 	public async ValueTask DisposeAsync()
 	{
-		_disposed(this);
+		_isDisposed = true;
+		_closed(this);
 
 		await _provider.DisposeAsync().ConfigureAwait(false);
 	}
@@ -166,11 +169,22 @@ public sealed class StudioContainer : IAsyncDisposable
 	/// Makes the key bindings of the studio read their file again.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the read.</param>
-	/// <returns>A task that ends when the keys of the file are in force.</returns>
+	/// <returns>A task that ends when the keys of the file are in force, or at once for a studio that closed.</returns>
 	internal async Task ReloadKeyBindingsAsync(CancellationToken cancellationToken)
 	{
-		WorkbenchKeyBindings keys = await GetKeyBindingsAsync(cancellationToken).ConfigureAwait(true);
+		// A studio that closes while the table writes has nothing to follow: its container is gone, or going.
+		if (_isDisposed)
+			return;
 
-		_ = await keys.Service.ReloadAsync(cancellationToken).ConfigureAwait(true);
+		try
+		{
+			WorkbenchKeyBindings keys = await GetKeyBindingsAsync(cancellationToken).ConfigureAwait(true);
+
+			_ = await keys.Service.ReloadAsync(cancellationToken).ConfigureAwait(true);
+		}
+		catch (ObjectDisposedException) when (_isDisposed)
+		{
+			// The studio closed during the read; the keys of a closed studio no longer matter.
+		}
 	}
 }

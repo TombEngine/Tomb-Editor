@@ -44,12 +44,18 @@ public sealed class ShellShortcutSources : IShortcutSourceProvider
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<IShortcutSource>> GetSourcesAsync(CancellationToken cancellationToken)
 	{
+		// Another TombIDE on this configuration folder may have written either file since this one read it: the table starts from the files as they are now.
 		WorkbenchKeyBindings shell = await _shellKeys().GetAsync(cancellationToken).ConfigureAwait(true);
+
+		_ = await shell.Service.ReloadAsync(cancellationToken).ConfigureAwait(true);
+
 		List<IShortcutSource> sources = [ShellShortcutSource.Create(shell, _commands())];
 
 		if (_studios() is { } studios)
 		{
 			WorkbenchKeyBindings studio = await studios.GetKeyBindingsAsync(cancellationToken).ConfigureAwait(true);
+
+			_ = await studio.Service.ReloadAsync(cancellationToken).ConfigureAwait(true);
 
 			sources.Add(StudioShortcutCommands.CreateSource(studio, _localization, studios.ReloadKeyBindingsAsync));
 		}

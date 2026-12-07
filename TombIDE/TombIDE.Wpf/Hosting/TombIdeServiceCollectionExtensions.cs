@@ -6,6 +6,7 @@ using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.Settings.QuickPick;
 using Nickelony.Toolkit.Subprocess;
+using NLog.Extensions.Logging;
 using System;
 using System.IO;
 using TombIDE.Core;
@@ -44,6 +45,7 @@ using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Presentation.StartPage;
 using TombIDE.ScriptingStudio.Composition;
+using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.Wpf.Views;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -210,6 +212,8 @@ public static class TombIdeServiceCollectionExtensions
 			() => provider.GetRequiredService<ShellViewModel>().Commands,
 			() => provider.GetService<StudioContainers>(),
 			provider.GetRequiredService<ILocalizationService>()));
+		services.AddSingleton<IShortcutSourceProvider>(static provider => provider.GetRequiredService<ShellShortcutSources>());
+		services.AddLogging(static builder => builder.AddNLog());
 		services.AddSingleton<IShortcutEditor, ShortcutEditor>();
 		services.AddSingleton<IShortcutTexts>(provider => provider.GetRequiredService<WpfShortcutBindings>());
 		services.AddSingleton<IQuickPickRecentStore>(provider => JsonQuickPickRecentStore.Create(Path.Combine(provider.GetRequiredService<AppEnvironment>().ConfigDirectory, "CommandCenterRecents.json")));
