@@ -87,7 +87,7 @@ public partial class FormGameArchive : DarkForm
 				}
 			}
 
-			DarkMessageBox.Show(this, "Archive creation was cancelled.", "Cancelled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+			DarkMessageBox.Show(this, "Archive creation was canceled.", "Canceled", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
 			DialogResult = DialogResult.None;
 		}

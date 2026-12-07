@@ -789,7 +789,7 @@
         "Centiseconds": "Centiseconds",
         "Rename": "Rename",
         "RenameTooltip": "Rename last selected node",
-        "Colour": "Colour",
+        "Colour": "Color",
         "ColourTooltip": "Change color for last selected node",
         "Lock": "Lock",
         "LockTooltip": "Lock selected nodes from modifying",
@@ -841,7 +841,7 @@
 
     "FlybyCamera": {
         "Title": "Flyby camera",
-        "FlagsHeader": "Behaviour flags",
+        "FlagsHeader": "Behavior flags",
         "Sequence": "Sequence:",
         "Number": "Number:",
         "Timer": "Timer:",
