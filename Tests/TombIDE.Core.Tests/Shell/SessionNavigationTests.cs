@@ -132,6 +132,92 @@ public class SessionNavigationTests
 	}
 
 	[TestMethod]
+	public void ARecordedPlaceNearTheCurrentOneRefinesItAndKeepsWhatLiesForward()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(At("a.lua", 10));
+		navigation.NavigateTo(At("a.lua", 200));
+		_ = navigation.GoBack();
+
+		navigation.RecordPlace(At("a.lua", 12));
+
+		Assert.AreEqual(2, navigation.Entries.Count);
+		Assert.AreEqual(At("a.lua", 12), navigation.Current);
+		Assert.IsTrue(navigation.CanGoForward, "The user stayed where the history is; nothing was left behind.");
+	}
+
+	[TestMethod]
+	public void ARecordedPlaceFarFromTheCurrentOneIsAMoveThatDropsWhatLiesForward()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(At("a.lua", 10));
+		navigation.NavigateTo(At("a.lua", 200));
+		_ = navigation.GoBack();
+
+		navigation.RecordPlace(At("a.lua", 11 + SessionNavigation.MergeDistance));
+
+		Assert.AreEqual(2, navigation.Entries.Count);
+		Assert.AreEqual(At("a.lua", 21), navigation.Current);
+		Assert.IsFalse(navigation.CanGoForward);
+		Assert.AreEqual(At("a.lua", 10), navigation.GoBack());
+	}
+
+	[TestMethod]
+	public void ThePlaceOfAScriptEntryThatHasNoneYetIsAttachedToIt()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(Page("levels"));
+		navigation.NavigateTo(Page("script"));
+
+		navigation.RecordPlace(At("a.lua", 30));
+
+		CollectionAssert.AreEqual(new[] { Page("levels"), At("a.lua", 30) }, navigation.Entries.ToArray(), "The Script page and the first place in it are one entry.");
+	}
+
+	[TestMethod]
+	public void APlaceInAnotherDocumentOrOnAnotherPageIsAMove()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(At("a.lua", 10));
+		navigation.RecordPlace(At("b.lua", 10));
+		navigation.RecordPlace(At("b.lua", 11, "other"));
+
+		Assert.AreEqual(3, navigation.Entries.Count);
+	}
+
+	[TestMethod]
+	public void RefiningTheCurrentEntryChangesItsPlaceAndNothingElse()
+	{
+		var navigation = new SessionNavigation();
+		int raised = 0;
+
+		navigation.NavigateTo(At("a.lua", 10));
+		navigation.NavigateTo(At("a.lua", 200));
+		_ = navigation.GoBack();
+
+		navigation.Changed += (_, _) => raised++;
+
+		var token = new object();
+
+		navigation.Refine(new NavigationEntry("script", null, new NavigationLocation("a.lua", 45, token)));
+
+		Assert.AreEqual(2, navigation.Entries.Count);
+		Assert.AreEqual(0, navigation.Position);
+		Assert.AreEqual(45, navigation.Current?.Location?.Line);
+		Assert.AreSame(token, navigation.Current?.Location?.Token);
+		Assert.IsTrue(navigation.CanGoForward);
+		Assert.AreEqual(1, raised);
+
+		navigation.Refine(Page("elsewhere"));
+
+		Assert.AreEqual(1, raised, "An entry for another page is not a refinement of this one.");
+	}
+
+	[TestMethod]
 	public void TenLinesAreStillTheSamePlaceAndElevenAreNot()
 	{
 		var navigation = new SessionNavigation();

@@ -1,7 +1,10 @@
+using Nickelony.Toolkit.QuickPick;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Navigation;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Wpf.Studio;
@@ -179,6 +182,103 @@ public class ScriptingSessionStudioTests
 		Assert.AreEqual(0, second.Host.RequestCalls.Count, "The studio of another session is not reached.");
 	});
 
+	[TestMethod]
+	public void TheStudioIsGivenTheShellBeforeItStarts_SoItMakesNoPaletteAndNoHistoryOfItsOwn() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+
+		Assert.IsNotNull(fixture.Host.ShellLink);
+		Assert.AreEqual(0, fixture.Host.StartCalls, "The link is attached in the constructor, before the studio starts or mounts.");
+	});
+
+	[TestMethod]
+	public void ThePaletteCommandsOfTheStudio_OpenTheQuickPickOfTheShell() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+
+		fixture.Host.ShellLink?.OpenQuickPick("@");
+		fixture.Host.ShellLink?.OpenQuickPick(":42");
+
+		CollectionAssert.AreEqual(new[] { "@", ":42" }, fixture.OpenedQuickPicks);
+	});
+
+	[TestMethod]
+	public void TheModesOfTheStudio_ReachTheShellAndAreNoneAfterTheStop() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+		var mode = new QuickPickMode(new PrefixOnlyProvider(">"), ">");
+
+		Assert.AreEqual(0, fixture.Studio.QuickPickModes.Count);
+
+		fixture.Host.QuickPickModes = [mode];
+
+		Assert.AreSame(mode, fixture.Studio.QuickPickModes.Single());
+
+		WpfTestHost.Await(fixture.Studio.StopAsync());
+
+		Assert.AreEqual(0, fixture.Studio.QuickPickModes.Count);
+	});
+
+	[TestMethod]
+	public void APlaceThatTheStudioReports_ReachesTheShellWithItsToken_AndNothingAfterTheStop() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+		var token = new object();
+		var reported = new List<NavigationLocation>();
+
+		fixture.Studio.PlaceChanged += (_, e) => reported.Add(e.Place);
+		fixture.Host.ShellLink?.ReportPlace(new StudioPlace("C:\\a.lua", 12, token));
+
+		Assert.AreEqual(1, reported.Count);
+		Assert.AreEqual("C:\\a.lua", reported[0].Document);
+		Assert.AreEqual(12, reported[0].Line);
+		Assert.AreSame(token, reported[0].Token);
+
+		WpfTestHost.Await(fixture.Studio.StopAsync());
+
+		fixture.Host.ShellLink?.ReportPlace(new StudioPlace("C:\\a.lua", 20));
+
+		Assert.AreEqual(1, reported.Count, "A studio that stopped says nothing.");
+	});
+
+	[TestMethod]
+	public void AskedToShowAPlace_TheStudioGetsTheTokenAndAnswersThePlaceAsShown() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+		var token = new object();
+
+		fixture.Host.ResolvePlace = place => place with { Line = place.Line + 5 };
+
+		NavigationLocation? shown = WpfTestHost.Await(fixture.Studio.ShowPlaceAsync(new NavigationLocation("C:\\a.lua", 10, token)));
+
+		Assert.AreEqual(new StudioPlace("C:\\a.lua", 10, token), fixture.Host.ShownPlaces.Single());
+		Assert.AreEqual(new NavigationLocation("C:\\a.lua", 15, token), shown);
+
+		fixture.Host.ResolvePlace = static _ => null;
+
+		Assert.IsNull(WpfTestHost.Await(fixture.Studio.ShowPlaceAsync(new NavigationLocation("C:\\gone.lua", 1))), "A place that cannot be shown is answered with nothing.");
+
+		WpfTestHost.Await(fixture.Studio.StopAsync());
+
+		Assert.IsNull(WpfTestHost.Await(fixture.Studio.ShowPlaceAsync(new NavigationLocation("C:\\a.lua", 10))));
+		Assert.AreEqual(2, fixture.Host.ShownPlaces.Count, "A studio that stopped is not asked.");
+	});
+
+	[TestMethod]
+	public void TheKeysOfBackAndForwardFallThroughTheStudio_BecauseTheStudioHasNoHistoryOfItsOwn()
+	{
+		Assert.IsTrue(StudioFocus.KeepsKeyInStudio(ShellCommandIds.NavigateBack));
+		Assert.IsTrue(StudioFocus.KeepsKeyInStudio(ShellCommandIds.NavigateForward));
+		Assert.IsTrue(StudioFocus.KeepsKeyInStudio(ShellCommandIds.LaunchGame));
+		Assert.IsTrue(StudioFocus.KeepsKeyInStudio(ShellCommandIds.SwitchProject));
+		Assert.IsFalse(StudioFocus.KeepsKeyInStudio(ShellCommandIds.GoToAnything), "Ctrl+P is the palette command of the studio, which opens the Quick Pick of the shell.");
+	}
+
 	private static StudioHostTarget NewTarget()
 		=> new(new Border(), new Window());
 
@@ -190,7 +290,8 @@ public class ScriptingSessionStudioTests
 			Session = WpfTestHost.Await(parts.OpenAsync("Studio " + Guid.NewGuid().ToString("N")[..6], EngineIds.Ten)).Session;
 			Host = new RecordingHost();
 			Services = new DisposeCounter();
-			Studio = new ScriptingSessionStudio(Session, Services, Host, parts.Host, parts.StatusBar, parts.Text, WpfTestHost.Dispatcher);
+			OpenedQuickPicks = [];
+			Studio = new ScriptingSessionStudio(Session, Services, Host, parts.Host, parts.StatusBar, parts.Text, WpfTestHost.Dispatcher, OpenedQuickPicks.Add);
 		}
 
 		public TombIDE.Core.Sessions.ProjectSession Session { get; }
@@ -200,6 +301,23 @@ public class ScriptingSessionStudioTests
 		public DisposeCounter Services { get; }
 
 		public ScriptingSessionStudio Studio { get; }
+
+		public List<string> OpenedQuickPicks { get; }
+	}
+
+	private sealed class PrefixOnlyProvider(string prefix) : IQuickPickProvider
+	{
+		public string Prefix => prefix;
+
+		public string Name => prefix;
+
+		public string Placeholder => prefix;
+
+		public Task<IReadOnlyList<QuickPickItem>> GetItemsAsync(QuickPickRequest request, CancellationToken cancellationToken = default)
+			=> Task.FromResult<IReadOnlyList<QuickPickItem>>([]);
+
+		public Task AcceptAsync(QuickPickAcceptRequest request, CancellationToken cancellationToken = default)
+			=> Task.CompletedTask;
 	}
 
 	private sealed class DisposeCounter : IAsyncDisposable
@@ -243,6 +361,24 @@ public class ScriptingSessionStudioTests
 		public List<string> RequestCalls { get; } = [];
 
 		public IScriptingStudioRequests Requests => this;
+
+		public IScriptingStudioShellLink? ShellLink { get; private set; }
+
+		public IReadOnlyList<QuickPickMode> QuickPickModes { get; set; } = [];
+
+		public List<StudioPlace> ShownPlaces { get; } = [];
+
+		public Func<StudioPlace, StudioPlace?>? ResolvePlace { get; set; }
+
+		public void AttachShell(IScriptingStudioShellLink link)
+			=> ShellLink = link;
+
+		public Task<StudioPlace?> ShowPlaceAsync(StudioPlace place, CancellationToken cancellationToken = default)
+		{
+			ShownPlaces.Add(place);
+
+			return Task.FromResult(ResolvePlace is null ? place : ResolvePlace(place));
+		}
 
 		public bool IsMounted => MountedInto is not null;
 

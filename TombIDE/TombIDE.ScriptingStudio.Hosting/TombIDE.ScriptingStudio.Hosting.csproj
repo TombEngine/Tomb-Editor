@@ -17,6 +17,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The modes that the studio offers to the quick pick of its host: the UI-free part of the Toolkit quick pick. -->
+    <PackageReference Include="Nickelony.Toolkit.QuickPick" Version="$(NickelonyVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting\TombLib.Scripting.csproj" />
   </ItemGroup>
 

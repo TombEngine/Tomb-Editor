@@ -1,8 +1,22 @@
+using Nickelony.Toolkit.QuickPick;
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Sessions;
+using TombIDE.Presentation.Shell.Navigation;
 
 namespace TombIDE.Presentation.Shell.Studio;
+
+/// <summary>
+/// The event data of <see cref="ISessionStudio.PlaceChanged"/>.
+/// </summary>
+/// <param name="Place">The place that the user is at now in a document of the studio.</param>
+public sealed class StudioPlaceEventArgs(NavigationLocation place) : EventArgs
+{
+	/// <summary>Gets the place that the user is at now in a document of the studio.</summary>
+	public NavigationLocation Place { get; } = place;
+}
 
 /// <summary>
 /// The Scripting Studio of one session as the shell sees it: a handle that runs the studio, shows it in a container of the window and takes it out again, knows whether it has unsaved
@@ -33,7 +47,35 @@ public interface ISessionStudio
 	ISessionScriptRequests ScriptRequests { get; }
 
 	/// <summary>
-	/// Starts the studio without a container: it reads its settings, builds its window and restores the tabs of the project. Calling it again, or mounting afterwards, starts nothing twice.
+	/// Gets the modes that the studio adds to the Quick Pick of the title bar: the empty prefix lists the files of the project, <c>&gt;</c> its commands, <c>@</c> and <c>@:</c> the symbols of
+	/// the editor, <c>:</c> go to line, <c>#</c> the symbols of the project, and so on. The shell composes them with its own modes each time the Quick Pick opens, so the list may change while
+	/// the studio runs. A studio that has none answers an empty list.
+	/// </summary>
+	IReadOnlyList<QuickPickMode> QuickPickModes
+		=> [];
+
+	/// <summary>
+	/// Raised when the user makes a significant move in the studio: a tab switch, a go to (a definition, a search result, a bookmark, a symbol), or a jump of more than a few lines. The place
+	/// carries a token that the studio resolves again in <see cref="ShowPlaceAsync"/>. The shell records the place in the history of the session while the studio is the page in front.
+	/// </summary>
+	event EventHandler<StudioPlaceEventArgs>? PlaceChanged
+	{
+		add { }
+		remove { }
+	}
+
+	/// <summary>
+	/// Shows a place that the studio reported: opens its document when it is closed, moves to the place that its token still marks (the line moves with edits above it) or, when the token is no
+	/// use any more, to its line.
+	/// </summary>
+	/// <param name="place">The place, as the shell kept it.</param>
+	/// <param name="cancellationToken">A token that cancels the wait for the studio.</param>
+	/// <returns>The place as it is shown now, or <see langword="null"/> when it cannot be shown (the file is gone).</returns>
+	Task<NavigationLocation?> ShowPlaceAsync(NavigationLocation place, CancellationToken cancellationToken = default)
+		=> Task.FromResult<NavigationLocation?>(null);
+
+	/// <summary>
+	/// Starts the studio without a container:it reads its settings, builds its window and restores the tabs of the project. Calling it again, or mounting afterwards, starts nothing twice.
 	/// </summary>
 	void Start();
 

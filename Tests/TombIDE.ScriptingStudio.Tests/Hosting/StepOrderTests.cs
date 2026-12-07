@@ -23,9 +23,9 @@ public class StepOrderTests
 			// Load: the settings, the legacy backups and the named layouts are read before anything is shown.
 			"SettingsLoadStep", "LegacyBackupRestore", "NamedLayoutLoadStep",
 			// Services: what the commands lean on.
-			"DocumentReloadService", "IndentationService", "ReferenceDescriptionService", "NavigationService", "ReferenceGroupService",
+			"DocumentReloadService", "IndentationService", "ReferenceDescriptionService", "NavigationService", "ReferenceGroupService", "ShellPaletteLink",
 			// Commands: the menus in the order of the first registration.
-			"FileCommands", "TabCommands", "EditCommands", "OptionsCommands", "IndentationCommands", "SavePassService", "EditorFeatureCommands", "ProblemsCommands", "ScriptCatalogCommands", "StudioPaletteModes", "BuildCommands", "ExplorerCommands", "OutlineCommands", "FindWidgetHosting", "SearchCommands", "ReferencesCommands", "NavigationCommands", "ViewCommands", "LayoutCommands", "EditorViewCommands", "AgentCommands",
+			"FileCommands", "TabCommands", "EditCommands", "OptionsCommands", "IndentationCommands", "SavePassService", "EditorFeatureCommands", "ProblemsCommands", "ScriptCatalogCommands", "StudioPaletteModes", "BuildCommands", "ExplorerCommands", "OutlineCommands", "FindWidgetHosting", "SearchCommands", "ReferencesCommands", "NavigationCommands", "StudioPlaces", "ViewCommands", "LayoutCommands", "EditorViewCommands", "AgentCommands",
 			// Window, then the modules (their menus come after the core menus), then the restore, then the drafts.
 			"WorkbenchStartup", "PaneCommands", "PartCommands",
 			"BuildOnSaveService",

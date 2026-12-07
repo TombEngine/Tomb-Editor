@@ -44,7 +44,7 @@ public class CommandCenterTests
 	{
 		Assert.AreEqual(string.Empty, GoTo().Prefix);
 		Assert.AreEqual(">", Commands().Prefix);
-		Assert.AreEqual("#", Projects().Prefix);
+		Assert.AreEqual("project ", Projects().Prefix);
 	}
 
 	[TestMethod]

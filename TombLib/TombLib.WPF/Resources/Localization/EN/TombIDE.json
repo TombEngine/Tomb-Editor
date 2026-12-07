@@ -1835,11 +1835,11 @@
 		},
 		"CommandCenter": {
 			"Placeholder": "Go to file or command",
-			"Tooltip": "Go to Page ({0}), Show All Commands ({1})",
+			"Tooltip": "Go to File or Page ({0}), Show All Commands ({1})",
 			"Recent": "recently used",
 			"GoTo": {
 				"Name": "Go to page",
-				"Placeholder": "Go to a page, or type > for commands and # for projects",
+				"Placeholder": "Go to a page, or type > for commands, project for projects, ? for help",
 				"Empty": "No matching pages",
 				"Page": "Go to {0}"
 			},

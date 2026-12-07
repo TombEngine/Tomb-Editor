@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Editing;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -54,8 +55,11 @@ internal sealed class WorkbenchFactory(
 	IUiDispatcher dispatcher,
 	ILoggerFactory loggers,
 	AppThemeService themes,
-	StudioDockOptions? dockOptions = null)
+	StudioDockOptions? dockOptions = null,
+	StudioShellHosting? shellHosting = null)
 {
+	private readonly bool _isShellHosted = shellHosting?.IsShellHosted == true;
+
 	/// <summary>
 	/// The names of the toolbars, in the order they are laid out: the studio's own (back and forward come first in it) and the one of the active document's language.
 	/// </summary>
@@ -105,6 +109,16 @@ internal sealed class WorkbenchFactory(
 		Menu menu = emitter.CreateMenu();
 		ToolBarTray toolbars = emitter.CreateToolbarTray([.. ToolbarNames]);
 		var statusBarView = new StatusBarView(statusBar);
+
+		// A studio of the new TombIDE has neither the box nor the popup: the title bar of the shell has the one Command Center, and the palette commands open it.
+		if (_isShellHosted)
+		{
+			var shellView = new WorkbenchView(new WorkbenchViewModel(settings, dispatcher), menu, toolbars, dock, statusBarView, [surface, router, dock]);
+
+			_ = router.Attach(shellView);
+
+			return shellView;
+		}
 
 		// The command center of the toolbar row opens the files palette through its command, as Ctrl+P does, and shows the keys that are bound now.
 		var commandCenter = new CommandCenterBox(

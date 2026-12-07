@@ -7,9 +7,9 @@ namespace TombIDE.Wpf.Studio;
 
 /// <summary>
 /// Tells whether the keyboard focus is inside a Scripting Studio, and which keys of the shell still work there (plan step 8.1). The shell routes the keys of the whole window, and the studio
-/// binds some of the same chords for itself (Ctrl+P and Ctrl+Shift+P open its palettes, F3 finds the next match, Ctrl+O opens a file, Alt+Left goes back in its history, F4 walks the results of
-/// a search): with the focus in the studio, the studio has every key first. A key that the studio lets through reaches the two shell commands that work from everywhere (launch the game, the
-/// project switcher) afterwards (<see cref="StudioKeyFallThrough"/>), as the old IDE let F4 launch the game when the studio had no search result to walk.
+/// binds some of the same chords for itself (Ctrl+P and Ctrl+Shift+P open the Quick Pick of the title bar in the modes of the studio, F3 finds the next match, Ctrl+O opens a file, F4 walks the
+/// results of a search): with the focus in the studio, the studio has every key first. A key that the studio lets through reaches the shell commands that work from everywhere (launch the game, the
+/// project switcher, Back and Forward, whose history the shell keeps) afterwards (<see cref="StudioKeyFallThrough"/>), as the old IDE let F4 launch the game when the studio had no search result to walk.
 /// </summary>
 /// <remarks>
 /// Nothing is remembered between two keys: the focus is read at each key, so the focus leaving the studio by the mouse, Alt+Tab or a dialog leaves no state behind.
@@ -48,9 +48,9 @@ public sealed class StudioFocus
 	/// Tells whether the key of a shell command works in a studio once the studio let the key through.
 	/// </summary>
 	/// <param name="commandId">The id of the shell command (<see cref="ShellCommandIds"/>).</param>
-	/// <returns><see langword="true"/> for Launch Game and the project switcher.</returns>
+	/// <returns><see langword="true"/> for Launch Game, the project switcher, Back and Forward.</returns>
 	public static bool KeepsKeyInStudio(string commandId)
-		=> commandId is ShellCommandIds.LaunchGame or ShellCommandIds.SwitchProject;
+		=> commandId is ShellCommandIds.LaunchGame or ShellCommandIds.SwitchProject or ShellCommandIds.NavigateBack or ShellCommandIds.NavigateForward;
 
 	/// <summary>
 	/// Tells whether the key of a shell command is available now. Outside a studio every key is; inside one, no key is before the studio had it, and only the keys of

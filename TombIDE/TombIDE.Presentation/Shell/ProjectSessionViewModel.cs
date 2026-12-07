@@ -70,6 +70,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		session.Changed += OnSessionChanged;
 		Navigation.Changed += OnNavigationChanged;
 
+		if (studio is not null)
+			studio.PlaceChanged += OnStudioPlaceChanged;
+
 		if (_pageFactories.Count > 0)
 			Navigation.NavigateTo(new NavigationEntry(_pageFactories[0].Id));
 	}
@@ -320,10 +323,20 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		if (!CanLeaveCurrentPage || _pageFactories.All(factory => factory.Id != pageId))
 			return false;
 
+		// The page in front, with no new argument, is where the session is already: a place in a document that its entry holds is not a reason for another entry.
+		if (argument is null && Navigation.Current is { Argument: null } current && current.PageId == pageId)
+			return true;
+
 		Navigation.NavigateTo(new NavigationEntry(pageId, argument));
 
 		return true;
 	}
+
+	/// <summary>
+	/// Brings the Script page to the front, or does nothing when it is in front: what the Command Center does before the studio accepts an item of one of its modes.
+	/// </summary>
+	public void ShowScriptPage()
+		=> _ = NavigateTo(ShellPageIds.Script);
 
 	/// <summary>
 	/// Goes back in the navigation history of the session ([SHELL-HOTKEYS] Alt+Left, the Back button of the title bar and of a sub-page): an entry that cannot be shown any more (a page that is gone, a
@@ -331,14 +344,14 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// </summary>
 	/// <returns><see langword="true"/> when the session went back; <see langword="false"/> also while the page in front cannot be left.</returns>
 	public bool GoBack()
-		=> CanLeaveCurrentPage && Navigation.GoBack(CanShow) is not null;
+		=> CanLeaveCurrentPage && ShowEntry(Navigation.GoBack(CanShow));
 
 	/// <summary>
 	/// Goes forward in the navigation history of the session (Alt+Right).
 	/// </summary>
 	/// <returns><see langword="true"/> when the session went forward; <see langword="false"/> also while the page in front cannot be left.</returns>
 	public bool GoForward()
-		=> CanLeaveCurrentPage && Navigation.GoForward(CanShow) is not null;
+		=> CanLeaveCurrentPage && ShowEntry(Navigation.GoForward(CanShow));
 
 	/// <summary>
 	/// Gets the ids of the modes that the project offers, in the order of the sidebar.
@@ -431,7 +444,11 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Navigation.Changed -= OnNavigationChanged;
 
 		if (_studio is not null)
+		{
+			_studio.PlaceChanged -= OnStudioPlaceChanged;
+
 			await _studio.StopAsync().ConfigureAwait(false);
+		}
 	}
 
 	// A page whose problems the status bar counts is made when the session has started, so that its files are read before the user goes to it.
@@ -458,6 +475,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 		// It runs in the finally of a rename: a studio that cannot be made or started must not replace the outcome of the rename (a renamed project, or the error that the user is shown).
 		// The session goes on without a studio, as a session whose engine has none, until the project is opened again.
+		if (_studio is not null)
+			_studio.PlaceChanged -= OnStudioPlaceChanged;
+
 		try
 		{
 			_studio = _createStudio();
@@ -467,6 +487,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 			s_logger.Error(exception, "The studio of {0} could not be made again after the rename.", Name);
 			_studio = null;
 		}
+
+		if (_studio is not null)
+			_studio.PlaceChanged += OnStudioPlaceChanged;
 
 		OnPropertyChanged(nameof(Studio));
 		OnPropertyChanged(nameof(ScriptRequests));
@@ -485,6 +508,44 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	private bool CanShow(NavigationEntry entry)
 		=> _pageFactories.Any(factory => factory.Id == entry.PageId)
 			&& (entry.Location is not { } location || !Path.IsPathRooted(location.Document) || File.Exists(location.Document));
+
+	// The studio says where the user is while the Script page is in front. A place that comes while another page is in front (the studio restores its tabs, a request of a page opens a file)
+	// is not a move of the user, and the history is not told.
+	private void OnStudioPlaceChanged(object? sender, StudioPlaceEventArgs e)
+	{
+		if (_isClosing || Navigation.Current is not { PageId: ShellPageIds.Script } current)
+			return;
+
+		Navigation.RecordPlace(new NavigationEntry(ShellPageIds.Script, current.Argument, e.Place));
+	}
+
+	// Back and Forward move the history; an entry that holds a place in a document is then shown by the studio, which finds the place again through the token of the entry.
+	private bool ShowEntry(NavigationEntry? entry)
+	{
+		if (entry is null)
+			return false;
+
+		if (entry.Location is { } place && _studio is { } studio)
+			_ = ShowPlaceAsync(studio, entry, place);
+
+		return true;
+	}
+
+	private async Task ShowPlaceAsync(ISessionStudio studio, NavigationEntry entry, NavigationLocation place)
+	{
+		try
+		{
+			NavigationLocation? shown = await studio.ShowPlaceAsync(place);
+
+			// The place moved with the edits above it: the entry keeps the line that the studio shows now, and nothing else changes in the history.
+			if (shown is not null && ReferenceEquals(Navigation.Current, entry))
+				Navigation.Refine(entry with { Location = shown });
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			s_logger.Warn(exception, "The studio of {0} could not show the place {1}.", Name, place.Document);
+		}
+	}
 
 	private ShellPageViewModel? PageFor(NavigationEntry entry)
 	{

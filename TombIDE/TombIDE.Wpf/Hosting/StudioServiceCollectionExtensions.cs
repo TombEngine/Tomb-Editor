@@ -6,6 +6,7 @@ using TombIDE.Core.Hosting;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.Wpf.Studio;
@@ -58,6 +59,8 @@ public static class StudioServiceCollectionExtensions
 			studio.AddSingleton(workbench);
 			studio.AddSingleton(documents);
 			studio.AddSingleton(dock);
+			// The title bar of the shell has the one Quick Pick and the one Back and Forward, so a studio makes none of its own.
+			studio.AddSingleton(StudioShellHosting.Shell);
 			studio.AddSingleton(provider.GetRequiredService<ILocalizationService>());
 			// The studios of all projects share the one theme service of the application: the bridge of the Workbench registers itself with it.
 			studio.AddSingleton(provider.GetRequiredService<AppThemeService>());

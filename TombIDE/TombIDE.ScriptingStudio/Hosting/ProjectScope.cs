@@ -76,6 +76,22 @@ internal sealed class ProjectScope
 	}
 
 	/// <summary>
+	/// Gets the link to the quick pick and the navigation history of the host (<see cref="IScriptingStudioHost.AttachShell"/>), or <see langword="null"/> for a studio that stands alone.
+	/// </summary>
+	public IScriptingStudioShellLink? ShellLink { get; private set; }
+
+	/// <summary>
+	/// Sets the link to the host. Called by the host before the studio starts.
+	/// </summary>
+	/// <param name="link">The link.</param>
+	public void AttachShell(IScriptingStudioShellLink link)
+	{
+		ArgumentNullException.ThrowIfNull(link);
+
+		ShellLink = link;
+	}
+
+	/// <summary>
 	/// Gets the task of the startup of the studio, or a completed task while the studio has not started. The startup steps handle their own failures, so it never faults.
 	/// </summary>
 	public Task Startup { get; private set; } = Task.CompletedTask;

@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.Windowing.Wpf;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
@@ -12,7 +14,9 @@ using System.Windows.Controls;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using TombIDE.ScriptingStudio.Automation;
+using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Settings;
+using TombLib.Workbench.Palette;
 using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Hosting;
@@ -96,6 +100,37 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 	/// <inheritdoc/>
 	public bool IsMounted => _elementHost is not null || _decorator is not null;
+
+	/// <inheritdoc/>
+	public IReadOnlyList<QuickPickMode> QuickPickModes
+		=> _isStarted && !_stopped && _projectScope.ShellLink is not null ? _scope.ServiceProvider.GetRequiredService<PaletteHost>().GetModes() : [];
+
+	/// <inheritdoc/>
+	public void AttachShell(IScriptingStudioShellLink link)
+	{
+		ArgumentNullException.ThrowIfNull(link);
+		ObjectDisposedException.ThrowIf(_stopped, this);
+
+		if (_isStarted)
+			throw new InvalidOperationException("The studio has started, and builds its window for the host that it had then. Attach the shell before it starts.");
+
+		_projectScope.AttachShell(link);
+	}
+
+	/// <inheritdoc/>
+	public async Task<StudioPlace?> ShowPlaceAsync(StudioPlace place, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(place);
+
+		if (_stopped || _projectScope.ShellLink is null)
+			return null;
+
+		Start();
+
+		await Startup.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		return _stopped ? null : await _scope.ServiceProvider.GetRequiredService<StudioPlaces>().ShowAsync(place, cancellationToken).ConfigureAwait(true);
+	}
 
 	/// <inheritdoc/>
 	public void Start()

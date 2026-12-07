@@ -76,14 +76,25 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 			if (editor is not null && target.Range is { } range && editor.Reveal(range.Start.Line, range.Start.Character, options.Activate))
 				step?.Complete();
 
+			if (editor is not null)
+				Jumped?.Invoke(this, EventArgs.Empty);
+
 			return editor is not null;
 		}
 
 		Show(view, target, options.Activate);
 		step?.Complete();
 
+		Jumped?.Invoke(this, EventArgs.Empty);
+
 		return true;
 	}
+
+	/// <summary>
+	/// Raised after a jump showed its target, so that a host with a history of its own can record the place at once (a definition, a search result, a symbol, a bookmark: each is a move
+	/// that the user can go back from).
+	/// </summary>
+	public event EventHandler? Jumped;
 
 	/// <inheritdoc/>
 	public Task<bool> NavigateToLocationAsync(DefinitionLocation location, CancellationToken cancellationToken)
