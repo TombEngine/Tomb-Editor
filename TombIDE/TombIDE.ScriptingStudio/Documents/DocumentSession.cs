@@ -367,8 +367,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="documentUri">The document.</param>
 	/// <returns><see langword="true"/> when the document has unsaved text.</returns>
 	public bool IsModified(DocumentUri documentUri)
-		=> (Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) && snapshot.IsDirty)
-			|| _coordinator.GetAttachedViews(documentUri).Any(static view => view.HasPendingEdits);
+		=> _coordinator.IsDocumentDirty(documentUri);
 
 	/// <summary>
 	/// Opens a file in a tab, or shows the tab that has it.
