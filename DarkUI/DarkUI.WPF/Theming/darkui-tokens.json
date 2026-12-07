@@ -545,6 +545,7 @@
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/GameSlotView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ImportLevelView.xaml",
@@ -676,6 +677,7 @@
         "TombEditor/Features/Toolbar/EditorToolbarView.xaml.cs",
         "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/Panes/PlaceholderPaneView.cs",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
@@ -778,7 +780,6 @@
         "TombIDE/TombIDE.Wpf/Views/ScriptSectionView.xaml",
         "TombIDE/TombIDE.Wpf/Views/SetupPageResources.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
-        "TombIDE/TombIDE.Wpf/Views/ShortcutsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
         "TombIDE/TombIDE.Wpf/Views/SubPageHeadingView.xaml",
         "TombIDE/TombIDE.Wpf/Views/TitleBarView.xaml",
@@ -813,7 +814,6 @@
         "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
         "TombIDE/TombIDE.Wpf/Views/RenameDialogView.xaml",
         "TombIDE/TombIDE.Wpf/Views/SetupPageResources.xaml",
-        "TombIDE/TombIDE.Wpf/Views/ShortcutsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/StatusBarView.xaml",
         "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
@@ -1861,7 +1861,8 @@
         "Classic": "#C0C0C0"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml"
+        "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml"
       ],
       "notes": "Column header. No VS Code key (keybindingTable.headerBackground is not in the registry set); exists because Classic differs (#C0C0C0 against #7C7C7C). From Color_Background_ColumnHeader."
     },

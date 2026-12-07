@@ -11,6 +11,13 @@
 
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+		<!--  The rows in groups by category (F1): the order of the groups and of the rows is the order of the model.  -->
+		<CollectionViewSource x:Key="GroupedRows" Source="{Binding Rows}">
+			<CollectionViewSource.GroupDescriptions>
+				<PropertyGroupDescription PropertyName="Category" />
+			</CollectionViewSource.GroupDescriptions>
+		</CollectionViewSource>
 	</UserControl.Resources>
 
 	<DockPanel>
@@ -86,22 +93,43 @@
 			GridLinesVisibility="None"
 			HeadersVisibility="Column"
 			IsReadOnly="True"
-			ItemsSource="{Binding Rows}"
+			ItemsSource="{Binding Source={StaticResource GroupedRows}}"
 			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-			SelectionMode="Single">
+			SelectionMode="Single"
+			VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+			VirtualizingPanel.ScrollUnit="Pixel">
+			<!--  A band of the header color opens each group; the rows of a group keep the stripes of the grid (F1, decision 43).  -->
+			<DataGrid.GroupStyle>
+				<GroupStyle>
+					<GroupStyle.HeaderTemplate>
+						<DataTemplate>
+							<Border
+								Padding="6,4"
+								Background="{DynamicResource Brush_List_Header_Background}"
+								BorderBrush="{DynamicResource Brush_Border_Subtle}"
+								BorderThickness="0,0,0,1">
+								<TextBlock
+									FontWeight="SemiBold"
+									Foreground="{DynamicResource Brush_Text}"
+									Text="{Binding Name}" />
+							</Border>
+						</DataTemplate>
+					</GroupStyle.HeaderTemplate>
+				</GroupStyle>
+			</DataGrid.GroupStyle>
 			<DataGrid.Columns>
 				<DataGridTextColumn
-					Width="230"
+					Width="290"
 					Binding="{Binding Title}"
 					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Command}" />
 				<DataGridTextColumn
-					Width="150"
+					Width="170"
 					Binding="{Binding Shortcut}"
 					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Shortcut}" />
 				<DataGridTextColumn
-					Width="90"
+					Width="140"
 					Binding="{Binding Where}"
-					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Scope}" />
+					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Where}" />
 				<DataGridTemplateColumn Width="30" Header="*">
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate>

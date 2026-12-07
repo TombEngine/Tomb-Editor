@@ -50,7 +50,7 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly IShellPrompts _prompts;
 	private readonly Localizer _text;
 	private readonly IApplicationHost _host;
-	private readonly IShortcutBindings _bindings;
+	private readonly IShortcutEditor _shortcuts;
 	private readonly ExternalChangeReview _externalChanges;
 	private readonly ProjectRenameFlow _renameFlow;
 	private readonly ObservableCollection<ProjectSessionViewModel> _sessions = [];
@@ -74,7 +74,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <param name="titleBar">The region of the title bar.</param>
 	/// <param name="sidebar">The region of the sidebar.</param>
 	/// <param name="statusBar">The region of the status bar.</param>
-	/// <param name="bindings">The registry of the keyboard shortcuts.</param>
+	/// <param name="shortcuts">Opens the table of the keyboard shortcuts.</param>
 	/// <param name="externalChanges">Looks for projects that changed on the disk, when the window comes to the front.</param>
 	/// <param name="renameFlow">Renames a project through the Rename Project dialog.</param>
 	/// <param name="startPage">The host of the start pages.</param>
@@ -89,12 +89,12 @@ public sealed class ShellViewModel : ObservableObject
 		TitleBarViewModel titleBar,
 		SidebarViewModel sidebar,
 		StatusBarViewModel statusBar,
-		IShortcutBindings bindings,
+		IShortcutEditor shortcuts,
 		ExternalChangeReview externalChanges,
 		ProjectRenameFlow renameFlow,
 		StartPageHostViewModel startPage)
 	{
-		_bindings = bindings;
+		_shortcuts = shortcuts;
 		_externalChanges = externalChanges;
 		_renameFlow = renameFlow;
 
@@ -725,7 +725,7 @@ public sealed class ShellViewModel : ObservableObject
 	private async Task ShowShortcutsAsync()
 	{
 		if (Commands is { } commands)
-			_ = await _dialogs.ShowDialogAsync(this, new ShortcutsViewModel(commands, _bindings, _text), DialogOptions.Default);
+			await _shortcuts.ShowAsync(this, commands);
 	}
 
 	/// <summary>

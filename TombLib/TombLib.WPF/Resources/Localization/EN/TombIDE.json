@@ -860,6 +860,7 @@
 			"Shared": "In the Scripting Studio, \"{0}\" takes these keys first; \"{1}\" gets them when it cannot run.",
 			"Shortcut": "Shortcut",
 			"TakeOver": "Take over",
+			"Where": "Where",
 			"WhereEditor": "Script editor",
 			"WhereShell": "Outside the Studio",
 			"WhereStudio": "Scripting Studio"
@@ -1934,17 +1935,8 @@
 		},
 		"Shortcuts": {
 			"Title": "Keyboard Shortcuts",
-			"Close": "Close",
-			"Hint": "Type a shortcut such as Ctrl+Shift+P and press Enter or Set. Leave the box empty to remove the shortcut. Changes are kept for the next start.",
-			"ResetAll": "Reset All to Defaults",
-			"Set": "Set",
-			"Reset": "Reset",
-			"NotAShortcut": "This is not a shortcut. Use keys such as Ctrl+Alt+P or F4.",
-			"NotReady": "The shortcuts are still loading. Try again in a moment.",
-			"NotSaved": "The shortcut could not be saved.",
-			"Conflict": "Already used by {0}.",
-			"Filter": "Filter shortcuts",
-			"NoMatches": "No shortcut matches the filter."
+			"Accept": "OK",
+			"Cancel": "Cancel"
 		},
 		"Loading": {
 			"Title": "Opening {0}",

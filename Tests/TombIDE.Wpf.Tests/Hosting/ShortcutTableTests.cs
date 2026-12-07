@@ -1,10 +1,15 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.KeyBindings;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Tests.Infrastructure;
+using TombIDE.Wpf.Views;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services;
@@ -241,5 +246,45 @@ public class ShortcutTableTests
 			StringAssert.Contains(File.ReadAllText(Path.Combine(folder, "ScriptingStudioKeyBindings.json")), "edit.find");
 			Assert.IsFalse(File.ReadAllText(Path.Combine(folder, "ScriptingStudioKeyBindings.json")).Contains(ShellCommandIds.LaunchGame, StringComparison.Ordinal));
 		});
+	}
+
+	[TestMethod]
+	public void TheDialogOfTheHelpMenuShowsTheTableWithABandForEachGroupAndStripedRows()
+	{
+		using ShellParts parts = new();
+		string folder = NewFolder();
+
+		WpfTestHost.Run(() =>
+		{
+			ShortcutTableViewModel table = Table(WpfTestHost.Await(ShellAsync(parts, folder)), WpfTestHost.Await(StudioAsync(folder)));
+			var dialog = new ShortcutsDialogViewModel(table, parts.Text);
+			var view = new ShortcutsDialogView { DataContext = dialog };
+
+			_ = WpfTestHost.Render(view, 760, 560, "shortcut-table-dialog");
+
+			DataGrid grid = FindAll<DataGrid>(view).Single();
+			string[] bands = [.. FindAll<GroupItem>(view).Select(static item => ((CollectionViewGroup)item.DataContext).Name.ToString() ?? string.Empty)];
+
+			Assert.AreEqual(2, grid.AlternationCount, "The rows are striped.");
+			Assert.IsTrue(bands.Length >= 2, "Each category opens with a band.");
+			Assert.AreEqual(bands.Length, bands.Distinct().Count(), "A category has one band.");
+			Assert.AreEqual(table.AllRows[0].Category, bands[0], "The groups follow the order of the model: the groups of the shell first.");
+			Assert.IsNotNull(dialog.Title);
+		});
+	}
+
+	private static IEnumerable<T> FindAll<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, index);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T inner in FindAll<T>(child))
+				yield return inner;
+		}
 	}
 }

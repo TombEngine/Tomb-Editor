@@ -202,7 +202,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<ICommandContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
 		services.AddSingleton<IKeyBindingContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
 		services.AddSingleton<WpfShortcutBindings>();
-		services.AddSingleton<IShortcutBindings>(provider => provider.GetRequiredService<WpfShortcutBindings>());
+		services.AddSingleton<IShortcutEditor, ShortcutEditor>();
 		services.AddSingleton<IShortcutTexts>(provider => provider.GetRequiredService<WpfShortcutBindings>());
 		services.AddSingleton<IQuickPickRecentStore>(provider => JsonQuickPickRecentStore.Create(Path.Combine(provider.GetRequiredService<AppEnvironment>().ConfigDirectory, "CommandCenterRecents.json")));
 		services.AddSingleton<CommandCenterViewModel>();

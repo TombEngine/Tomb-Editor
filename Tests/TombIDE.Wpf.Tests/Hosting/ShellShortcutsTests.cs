@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.KeyBindings;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombLib.Workbench.Commands;
@@ -9,8 +10,8 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.Wpf.Tests.Hosting;
 
 /// <summary>
-/// The shortcuts of the shell over the real key bindings of the workbench (plan step 4.6): the declarations of the contributor are accepted without conflicts, the defaults resolve to the text that
-/// the design shows, and a rebind is kept in the file of the user and restored by a reset.
+/// The shortcuts of the shell over the real key bindings of the workbench (plan step 4.6, F47): the declarations of the contributor are accepted without conflicts, the defaults resolve to the text
+/// that the design shows, and a rebind through the source of the shortcut table is kept in the file of the user and restored by a reset.
 /// </summary>
 [TestClass]
 public class ShellShortcutsTests
@@ -20,7 +21,20 @@ public class ShellShortcutsTests
 		public bool IsEditorFocused => false;
 	}
 
-	private static async Task<(WorkbenchKeyBindings Keys, WpfShortcutBindings Registry, CommandHost Host)> StartAsync(ShellParts parts, string file, IKeyBindingOverrideStore? store = null)
+	// One start of the shell: the key bindings over the file, the texts that the views read, and the source that the shortcut table edits.
+	private sealed record Shell(WorkbenchKeyBindings Keys, WpfShortcutBindings Texts, WorkbenchShortcutSource Source, CommandHost Host)
+	{
+		public Task<KeyBindingOutcome> ChangeAsync(string commandId, string text)
+			=> Source.ApplyAsync(commandId, [Keys.Parser.TryParseChord(text, out KeyChord chord) ? chord : throw new AssertFailedException(text)], CancellationToken.None);
+
+		public Task<KeyBindingOutcome> ResetAsync(string commandId)
+			=> Source.ResetAsync(commandId, CancellationToken.None);
+
+		public bool IsCustomized(string commandId)
+			=> !Source.GetBindings(commandId).SequenceEqual(Source.GetDefaults(commandId));
+	}
+
+	private static async Task<Shell> StartAsync(ShellParts parts, string file, IKeyBindingOverrideStore? store = null)
 	{
 		var contributor = new ShellCommandContributor(parts.Shell, parts.Text);
 		var host = new CommandHost();
@@ -30,11 +44,11 @@ public class ShellShortcutsTests
 		WorkbenchKeyBindings keys = store is null
 			? await WorkbenchKeyBindings.CreateAsync(host, contributor.CreateKeyBindings(PrimaryModifierProfile.ForCurrentPlatform), file, new NoEditor())
 			: await WorkbenchKeyBindings.CreateAsync(host, contributor.CreateKeyBindings(PrimaryModifierProfile.ForCurrentPlatform), store, new NoEditor());
-		var registry = new WpfShortcutBindings(parts.Text);
+		var texts = new WpfShortcutBindings();
 
-		registry.Attach(keys);
+		texts.Attach(keys);
 
-		return (keys, registry, host);
+		return new Shell(keys, texts, ShellShortcutSource.Create(keys, parts.Shell.Commands), host);
 	}
 
 	private readonly List<string> _folders = [];
@@ -63,16 +77,16 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			(WorkbenchKeyBindings keys, WpfShortcutBindings registry, CommandHost host) = WpfTestHost.Await(StartAsync(parts, file));
+			Shell registry = WpfTestHost.Await(StartAsync(parts, file));
 
-			Assert.IsNull(keys.RejectionReason);
-			Assert.AreEqual(0, keys.FindUnknownCommands(host.Catalog).Count);
-			Assert.AreEqual("F4", registry.Get(ShellCommandIds.LaunchGame));
-			Assert.AreEqual("F3", registry.Get(ShellCommandIds.OpenProjectFolder));
-			Assert.AreEqual("Ctrl+Alt+P", registry.Get(ShellCommandIds.SwitchProject));
-			Assert.AreEqual("Ctrl+Shift+P / F1", registry.Get(ShellCommandIds.ShowAllCommands), "Both keys are shown.");
-			Assert.AreEqual("Alt+Left / Back Button", registry.Get(ShellCommandIds.NavigateBack), "The button of the mouse is a key of Back, shown next to Alt+Left.");
-			Assert.AreEqual("Alt+Right / Forward Button", registry.Get(ShellCommandIds.NavigateForward));
+			Assert.IsNull(registry.Keys.RejectionReason);
+			Assert.AreEqual(0, registry.Keys.FindUnknownCommands(registry.Host.Catalog).Count);
+			Assert.AreEqual("F4", registry.Texts.Get(ShellCommandIds.LaunchGame));
+			Assert.AreEqual("F3", registry.Texts.Get(ShellCommandIds.OpenProjectFolder));
+			Assert.AreEqual("Ctrl+Alt+P", registry.Texts.Get(ShellCommandIds.SwitchProject));
+			Assert.AreEqual("Ctrl+Shift+P / F1", registry.Texts.Get(ShellCommandIds.ShowAllCommands), "Both keys are shown.");
+			Assert.AreEqual("Alt+Left / Back Button", registry.Texts.Get(ShellCommandIds.NavigateBack), "The button of the mouse is a key of Back, shown next to Alt+Left.");
+			Assert.AreEqual("Alt+Right / Forward Button", registry.Texts.Get(ShellCommandIds.NavigateForward));
 			Assert.IsFalse(registry.IsCustomized(ShellCommandIds.LaunchGame));
 		});
 	}
@@ -84,7 +98,7 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			(_, _, CommandHost host) = WpfTestHost.Await(StartAsync(parts, NewFile()));
+			CommandHost host = WpfTestHost.Await(StartAsync(parts, NewFile())).Host;
 
 			foreach (ShellCommand command in parts.Shell.Commands.Commands)
 				Assert.IsTrue(host.Catalog.Descriptors.Any(descriptor => descriptor.Id == command.Id), command.Id);
@@ -99,20 +113,20 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			(_, WpfShortcutBindings registry, _) = WpfTestHost.Await(StartAsync(parts, file));
-			ShortcutChangeResult result = WpfTestHost.Await(registry.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6"));
+			Shell registry = WpfTestHost.Await(StartAsync(parts, file));
+			KeyBindingOutcome result = WpfTestHost.Await(registry.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6"));
 
-			Assert.IsTrue(result.IsApplied, result.Problem);
-			Assert.AreEqual("Ctrl+F6", registry.Get(ShellCommandIds.LaunchGame));
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, result);
+			Assert.AreEqual("Ctrl+F6", registry.Texts.Get(ShellCommandIds.LaunchGame));
 			Assert.IsTrue(registry.IsCustomized(ShellCommandIds.LaunchGame));
 
-			(_, WpfShortcutBindings second, _) = WpfTestHost.Await(StartAsync(parts, file));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file));
 
-			Assert.AreEqual("Ctrl+F6", second.Get(ShellCommandIds.LaunchGame), "The next start reads the file of the user.");
+			Assert.AreEqual("Ctrl+F6", second.Texts.Get(ShellCommandIds.LaunchGame), "The next start reads the file of the user.");
 
 			WpfTestHost.Await(second.ResetAsync(ShellCommandIds.LaunchGame).ContinueWith(static _ => true));
 
-			Assert.AreEqual("F4", second.Get(ShellCommandIds.LaunchGame));
+			Assert.AreEqual("F4", second.Texts.Get(ShellCommandIds.LaunchGame));
 			Assert.IsFalse(second.IsCustomized(ShellCommandIds.LaunchGame));
 		});
 	}
@@ -126,18 +140,18 @@ public class ShellShortcutsTests
 		WpfTestHost.Run(() =>
 		{
 			// Two TombIDE processes on one configuration folder: each starts, reads the file, and keeps its own picture of the shortcuts.
-			(_, WpfShortcutBindings first, _) = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
-			(_, WpfShortcutBindings second, _) = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
 
-			Assert.IsTrue(WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")).IsApplied);
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
 
 			// The second process has not read the file since: a store that wrote its own picture would take the first rebind back.
-			Assert.IsTrue(WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")).IsApplied);
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
 
-			(_, WpfShortcutBindings third, _) = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell third = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
 
-			Assert.AreEqual("Ctrl+F6", third.Get(ShellCommandIds.LaunchGame), "The rebind of the first process is still there.");
-			Assert.AreEqual("Ctrl+F7", third.Get(ShellCommandIds.OpenProjectFolder), "And the one of the second.");
+			Assert.AreEqual("Ctrl+F6", third.Texts.Get(ShellCommandIds.LaunchGame), "The rebind of the first process is still there.");
+			Assert.AreEqual("Ctrl+F7", third.Texts.Get(ShellCommandIds.OpenProjectFolder), "And the one of the second.");
 		});
 	}
 
@@ -149,18 +163,18 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			(_, WpfShortcutBindings first, _) = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
-			(_, WpfShortcutBindings second, _) = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
 
-			Assert.IsTrue(WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")).IsApplied);
-			Assert.IsTrue(WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")).IsApplied);
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
 
 			WpfTestHost.Await(first.ResetAsync(ShellCommandIds.LaunchGame).ContinueWith(static _ => true));
 
-			(_, WpfShortcutBindings third, _) = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell third = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
 
-			Assert.AreEqual("F4", third.Get(ShellCommandIds.LaunchGame), "The reset of the first process holds.");
-			Assert.AreEqual("Ctrl+F7", third.Get(ShellCommandIds.OpenProjectFolder), "The rebind of the second process is not taken back.");
+			Assert.AreEqual("F4", third.Texts.Get(ShellCommandIds.LaunchGame), "The reset of the first process holds.");
+			Assert.AreEqual("Ctrl+F7", third.Texts.Get(ShellCommandIds.OpenProjectFolder), "The rebind of the second process is not taken back.");
 		});
 	}
 
@@ -174,10 +188,10 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			(_, WpfShortcutBindings first, _) = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
-			(_, WpfShortcutBindings second, _) = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
 
-			Task<ShortcutChangeResult>[] changes =
+			Task<KeyBindingOutcome>[] changes =
 			[
 				.. firstKeys.Select(key => Task.Run(() => first.ChangeAsync(ShellCommandIds.LaunchGame, key))),
 				.. secondKeys.Select(key => Task.Run(() => second.ChangeAsync(ShellCommandIds.OpenProjectFolder, key)))
@@ -185,12 +199,12 @@ public class ShellShortcutsTests
 
 			WpfTestHost.Await(Task.WhenAll(changes));
 
-			(_, WpfShortcutBindings third, _) = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell third = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
 
 			Assert.IsTrue(third.IsCustomized(ShellCommandIds.LaunchGame), "A rebind of the first process is in the file.");
 			Assert.IsTrue(third.IsCustomized(ShellCommandIds.OpenProjectFolder), "A rebind of the second process is in the file.");
-			Assert.IsTrue(firstKeys.Contains(third.Get(ShellCommandIds.LaunchGame)));
-			Assert.IsTrue(secondKeys.Contains(third.Get(ShellCommandIds.OpenProjectFolder)));
+			Assert.IsTrue(firstKeys.Contains(third.Texts.Get(ShellCommandIds.LaunchGame)));
+			Assert.IsTrue(secondKeys.Contains(third.Texts.Get(ShellCommandIds.OpenProjectFolder)));
 		});
 	}
 
@@ -206,11 +220,11 @@ public class ShellShortcutsTests
 		WpfTestHost.Run(() =>
 		{
 			var store = new SharedKeyBindingOverrideStore(file);
-			(_, WpfShortcutBindings registry, _) = WpfTestHost.Await(StartAsync(parts, file, store));
+			Shell registry = WpfTestHost.Await(StartAsync(parts, file, store));
 
 			Assert.IsNotNull(store.RejectionReason);
-			Assert.AreEqual("F4", registry.Get(ShellCommandIds.LaunchGame), "The defaults apply.");
-			Assert.IsFalse(WpfTestHost.Await(registry.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")).IsApplied, "The save is refused.");
+			Assert.AreEqual("F4", registry.Texts.Get(ShellCommandIds.LaunchGame), "The defaults apply.");
+			Assert.AreNotEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(registry.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")), "The save is refused.");
 			Assert.AreEqual("this is not json", File.ReadAllText(file), "The file stays as the user wrote it.");
 		});
 	}
@@ -230,47 +244,16 @@ public class ShellShortcutsTests
 
 			using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
 			{
-				(_, WpfShortcutBindings registry, _) = WpfTestHost.Await(StartAsync(parts, file, store));
+				Shell registry = WpfTestHost.Await(StartAsync(parts, file, store));
 
 				Assert.IsNotNull(store.RejectionReason, "The store of the Toolkit throws the I/O error of a file it cannot open now, and the shell starts with the defaults.");
-				Assert.AreEqual("F4", registry.Get(ShellCommandIds.LaunchGame));
-				Assert.IsFalse(WpfTestHost.Await(registry.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")).IsApplied, "The save is refused.");
+				Assert.AreEqual("F4", registry.Texts.Get(ShellCommandIds.LaunchGame));
+				Assert.AreNotEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(registry.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")), "The save is refused.");
 			}
 
 			_ = WpfTestHost.Await(store.LoadAsync());
 
 			Assert.IsNull(store.RejectionReason, "A later load that reads the file lifts the refusal.");
-		});
-	}
-
-	[TestMethod]
-	public void AShortcutOfAnotherCommandIsRefusedAndNamesIt()
-	{
-		using ShellParts parts = new();
-
-		WpfTestHost.Run(() =>
-		{
-			(_, WpfShortcutBindings registry, _) = WpfTestHost.Await(StartAsync(parts, NewFile()));
-			ShortcutChangeResult result = WpfTestHost.Await(registry.ChangeAsync(ShellCommandIds.LaunchGame, "F3"));
-
-			Assert.IsFalse(result.IsApplied);
-			Assert.AreEqual(ShellCommandIds.OpenProjectFolder, result.ConflictingCommandId);
-			Assert.AreEqual("F4", registry.Get(ShellCommandIds.LaunchGame));
-		});
-	}
-
-	[TestMethod]
-	public void TextThatIsNotAShortcutIsRefused()
-	{
-		using ShellParts parts = new();
-
-		WpfTestHost.Run(() =>
-		{
-			(_, WpfShortcutBindings registry, _) = WpfTestHost.Await(StartAsync(parts, NewFile()));
-			ShortcutChangeResult result = WpfTestHost.Await(registry.ChangeAsync(ShellCommandIds.LaunchGame, "launch the game"));
-
-			Assert.IsFalse(result.IsApplied);
-			Assert.IsNotNull(result.Problem);
 		});
 	}
 }
