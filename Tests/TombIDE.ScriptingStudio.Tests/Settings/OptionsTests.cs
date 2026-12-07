@@ -1,20 +1,28 @@
+using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.KeyBindings;
-using System.IO;
 using Nickelony.Toolkit.MessageBox;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using TestSupport;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Theming.Wpf;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Options;
+using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Tests.Settings;
 
@@ -505,10 +513,10 @@ public class OptionsTests
 
 		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 		OptionsViewModel model = await CreateModelAsync(studio);
-		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
-		KeyboardRow save = page.AllRows.Single(static row => row.CommandId == "file.save");
-		KeyboardRow saveAll = page.AllRows.Single(static row => row.CommandId == "file.saveAll");
+		ShortcutRow save = page.AllRows.Single(static row => row.CommandId == "file.save");
+		ShortcutRow saveAll = page.AllRows.Single(static row => row.CommandId == "file.saveAll");
 		KeyChord saveChord = keys.Service.GetBindings("file.save")[0];
 
 		Assert.IsFalse(string.IsNullOrEmpty(save.Shortcut));
@@ -575,7 +583,7 @@ public class OptionsTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		OptionsViewModel model = await CreateModelAsync(studio);
-		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
 		string[] untitled = [.. page.AllRows.Where(static row => row.Title == row.CommandId).Select(static row => row.CommandId)];
 
@@ -589,7 +597,7 @@ public class OptionsTests
 
 		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 		OptionsViewModel model = await CreateModelAsync(studio);
-		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
 		string Show(string commandId)
 			=> page.AllRows.Single(row => row.CommandId == commandId).Shortcut;
@@ -618,7 +626,7 @@ public class OptionsTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		OptionsViewModel model = await CreateModelAsync(studio);
-		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
 		page.SelectedRow = page.AllRows.Single(static row => row.CommandId == "file.save");
 		page.Remove();
@@ -637,6 +645,145 @@ public class OptionsTests
 		Assert.IsFalse(page.Rows.Any(static row => row.CommandId == "file.open"));
 	});
 
+	[TestMethod]
+	public void TheKeyboardPage_ListsTheKeysOfTheHostBeforeTheKeysOfTheStudio_AndDisablesTheChoiceOfTheScope() => WpfTestHost.RunAsync(async () =>
+	{
+		var host = new HostShortcuts(Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"), "ShellKeyBindings.json"));
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IShortcutSourceProvider>(host));
+
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		host.Studio = StudioShortcutCommands.CreateSource(keys, studio.Services.GetRequiredService<ILocalizationService>());
+
+		OptionsViewModel model = await studio.Services.GetRequiredService<OptionsService>().CreateModelAsync(keys, CancellationToken.None);
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+
+		Assert.AreEqual("shell.openProjectFolder", page.AllRows[0].CommandId, "The one table lists the keys of the host (F47), its groups first.");
+		Assert.AreEqual("Outside the Studio", page.AllRows[0].Where);
+		Assert.AreEqual("Everywhere", page.AllRows.Single(static row => row.CommandId == "shell.launchGame").Where);
+		Assert.IsTrue(page.AllRows.Any(static row => row.CommandId == "file.save"), "And the keys of the studio.");
+
+		model.SelectedPage = model.Pages.Single(static page => page.Id == KeyboardOptionsPage.PageId);
+
+		Assert.IsFalse(model.CanChooseScope, "Keys are per user: the choice of User or This project does not apply to them.");
+
+		model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+
+		Assert.IsTrue(model.CanChooseScope);
+	});
+
+	[TestMethod]
+	public void TheKeyboardPage_ShowsTheOneTableWithBandsAndStripes_InDarkAndLight() => WpfTestHost.RunAsync(async () =>
+	{
+		var host = new HostShortcuts(Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"), "ShellKeyBindings.json"));
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IShortcutSourceProvider>(host));
+
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		host.Studio = StudioShortcutCommands.CreateSource(keys, studio.Services.GetRequiredService<ILocalizationService>());
+
+		try
+		{
+			foreach (Theme theme in new[] { Theme.Dark, Theme.Light })
+			{
+				ThemeManager.Apply(theme);
+
+				OptionsViewModel model = await studio.Services.GetRequiredService<OptionsService>().CreateModelAsync(keys, CancellationToken.None);
+				var window = new OptionsWindow(model, new Size(1000, 720), static _ => { }) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
+
+				try
+				{
+					window.Show();
+					model.SelectedPage = model.Pages.Single(static page => page.Id == KeyboardOptionsPage.PageId);
+					window.UpdateLayout();
+					WpfTestHost.Flush();
+
+					var content = (FrameworkElement)window.Content;
+
+					_ = ThemeTestKit.Render(content, content.ActualWidth, content.ActualHeight, "shortcut-table-studio-options", theme);
+
+					Assert.IsTrue(FindAll<GroupItem>(content).Count() >= 3, "The table opens each category with a band.");
+					Assert.AreEqual(2, FindAll<DataGrid>(content).Single().AlternationCount, "The rows are striped.");
+				}
+				finally
+				{
+					window.Close();
+					model.Dispose();
+				}
+			}
+		}
+		finally
+		{
+			ThemeManager.Apply(Theme.Dark);
+		}
+	});
+
+	private static IEnumerable<T> FindAll<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, index);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T inner in FindAll<T>(child))
+				yield return inner;
+		}
+	}
+	[TestMethod]
+	public void AStudioThatStandsAlone_HasACommandThatOpensTheShortcutTable() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(show: false);
+
+		CommandHost host = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.IsTrue(host.Catalog.Descriptors.Any(static descriptor => descriptor.Id == StudioCommandIds.OptionsKeyboardShortcuts), "The palette of a studio that stands alone reaches the shortcut table.");
+	});
+
+	// The table of a host with one command that works everywhere, and the keys of the studio that the test gives it.
+	private sealed class HostShortcuts(string file) : IShortcutSourceProvider
+	{
+		public IShortcutSource? Studio { get; set; }
+
+		private sealed class NoEditor : IEditorFocusProbe
+		{
+			public bool IsEditorFocused => false;
+		}
+
+		public async Task<IReadOnlyList<IShortcutSource>> GetSourcesAsync(CancellationToken cancellationToken)
+		{
+			WorkbenchKeyBinding[] declarations =
+			[
+				WorkbenchKeyBinding.Create("shell.openProjectFolder", KeyScope.Global, new KeyStroke(KeyCode.F3, KeyModifiers.None)),
+				WorkbenchKeyBinding.Create("shell.switchProject", KeyScope.Global, new KeyStroke(KeyCode.P, KeyModifiers.Control | KeyModifiers.Alt)),
+				new WorkbenchKeyBinding(
+					"shell.showAllCommands",
+					KeyScope.Global,
+					[new KeyChord(new KeyStroke(KeyCode.P, KeyModifiers.Control | KeyModifiers.Shift)), new KeyChord(new KeyStroke(KeyCode.F1, KeyModifiers.None))]),
+				WorkbenchKeyBinding.Create("shell.navigateBack", KeyScope.Global, new KeyStroke(KeyCode.Left, KeyModifiers.Alt)),
+				WorkbenchKeyBinding.Create("shell.launchGame", KeyScope.Global, new KeyStroke(KeyCode.F4, KeyModifiers.None))
+			];
+
+			WorkbenchKeyBindings keys = await WorkbenchKeyBindings.CreateAsync(new CommandHost(), declarations, file, new NoEditor(), cancellationToken: cancellationToken);
+
+			// The categories of the shell in their order (ShellCommandCategories): Project, Navigation, Game.
+			WorkbenchShortcutSource shell = new(
+				keys,
+				[
+					new ShortcutCommand("shell.openProjectFolder", "Open Project Folder", "Project", 0, ShortcutPlace.Shell),
+					new ShortcutCommand("shell.switchProject", "Switch Project", "Project", 0, ShortcutPlace.Everywhere),
+					new ShortcutCommand("shell.showAllCommands", "Show All Commands", "Navigation", 1, ShortcutPlace.Shell),
+					new ShortcutCommand("shell.navigateBack", "Go Back", "Navigation", 1, ShortcutPlace.Everywhere),
+					new ShortcutCommand("shell.launchGame", "Launch Game", "Game", 2, ShortcutPlace.Everywhere)
+				]);
+
+			return Studio is { } studio ? [shell, studio] : [shell];
+		}
+	}
 	[TestMethod]
 	public void AProfileFullOfOldConfigurationFiles_StartsWithTheDefaults_AndLeavesThemAsTheyWere() => WpfTestHost.RunAsync(async () =>
 	{

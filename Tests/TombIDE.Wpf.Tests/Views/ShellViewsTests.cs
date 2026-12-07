@@ -193,22 +193,6 @@ public class ShellViewsTests
 	}
 
 	[TestMethod]
-	public void TheListOfShortcutsShowsARowForEveryCommand()
-	{
-		using ShellParts parts = CreateParts();
-
-		WpfTestHost.Run(() =>
-		{
-			var list = new ShortcutsViewModel(parts.Shell.Commands, parts.Shortcuts, parts.Text);
-			var view = new ShortcutsView { DataContext = list };
-
-			_ = WpfTestHost.Render(view, 680, 600, "shortcuts");
-
-			Assert.AreEqual(list.Rows.Count + 1, FindAll<TextBox>(view).Count(), "Each command has a box for its shortcut, and the filter has one.");
-		});
-	}
-
-	[TestMethod]
 	public void TheLoadingSurfaceShowsTheStepsTheProgressAndCancel()
 	{
 		TaskCompletionSource gate = new();

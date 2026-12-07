@@ -11,6 +11,7 @@ using System.Windows;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
+using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Scripting;
 using TombLib.Scripting.Wpf.Editor;
@@ -41,7 +42,8 @@ internal sealed class OptionsService(
 	StudioSettingsOptions options,
 	ProjectScope scope,
 	ILogger<OptionsService> logger,
-	ILogger<KeyboardPageViewModel> keyboardLogger)
+	ILogger<ShortcutTableViewModel> keyboardLogger,
+	IShortcutSourceProvider? hostShortcuts = null)
 {
 	private const string TrngProfile = "trng";
 
@@ -51,12 +53,27 @@ internal sealed class OptionsService(
 	public bool IsOpen { get; private set; }
 
 	/// <summary>
+	/// Makes the model of the window, with the shortcut table of the host (the shell of TombIDE) on the page of the shortcuts when the host gives one.
+	/// </summary>
+	/// <param name="keys">The key bindings of the studio.</param>
+	/// <param name="cancellationToken">A token that cancels the wait for the key bindings of the host.</param>
+	/// <returns>The model.</returns>
+	public async Task<OptionsViewModel> CreateModelAsync(WorkbenchKeyBindings keys, CancellationToken cancellationToken)
+	{
+		IReadOnlyList<IShortcutSource>? shortcuts = hostShortcuts is null ? null : await hostShortcuts.GetSourcesAsync(cancellationToken).ConfigureAwait(true);
+
+		return CreateModel(keys, shortcuts);
+	}
+
+	/// <summary>
 	/// Makes the model of the window.
 	/// </summary>
-	/// <param name="keys">The key bindings, for the page of the shortcuts.</param>
+	/// <param name="keys">The key bindings of the studio, for the page of the shortcuts.</param>
+	/// <param name="shortcuts">The sources of the shortcut table that the host gives, or <see langword="null"/> for the keys of this studio alone.</param>
 	/// <returns>The model.</returns>
-	public OptionsViewModel CreateModel(WorkbenchKeyBindings keys)
+	public OptionsViewModel CreateModel(WorkbenchKeyBindings keys, IReadOnlyList<IShortcutSource>? shortcuts = null)
 	{
+		IReadOnlyList<IShortcutSource> sources = shortcuts ?? [StudioShortcutCommands.CreateSource(keys, localization)];
 		OptionsViewModel? model = null;
 
 		ScriptEditorSettings Draft()
@@ -71,10 +88,10 @@ internal sealed class OptionsService(
 			new OptionsViewModelOptions
 			{
 				Labels = CreateLabels(),
-				ConfirmReset = title => messages.ConfirmAsync(localization.Format("~TombIDE.Options.ResetPageConfirm", title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
+				ConfirmReset = title => messages.ConfirmAsync(DescribeReset(title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
 				PageOrder = PageOrderOf,
 				IsPageAvailable = static page => !string.Equals(page, FindWidgetSettings.PageId, StringComparison.Ordinal),
-				CustomPages = [themePage, new KeyboardOptionsPage(keys, localization, KeyboardClassicPreset.Create(keys), keyboardLogger)],
+				CustomPages = [themePage, new KeyboardOptionsPage(sources, localization, KeyboardClassicPreset.Keys, keyboardLogger)],
 				GetAvailability = GetAvailability,
 				CreatePagePreview = (pageId, owner) => CreatePreview(pageId, owner)
 			},
@@ -87,14 +104,18 @@ internal sealed class OptionsService(
 	/// Shows the window and waits until it is closed.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the wait for the key bindings.</param>
+	/// <param name="pageId">The page that the window opens on, or <see langword="null"/> for the first.</param>
 	/// <returns>A task that completes when the window closed.</returns>
-	public async Task ShowAsync(CancellationToken cancellationToken)
+	public async Task ShowAsync(CancellationToken cancellationToken, string? pageId = null)
 	{
 		if (IsOpen)
 			return;
 
 		WorkbenchKeyBindings keys = await keysFactory.GetAsync(cancellationToken).ConfigureAwait(true);
-		OptionsViewModel model = CreateModel(keys);
+		OptionsViewModel model = await CreateModelAsync(keys, cancellationToken).ConfigureAwait(true);
+
+		if (pageId is not null && model.Pages.FirstOrDefault(page => string.Equals(page.Id, pageId, StringComparison.Ordinal)) is { } page)
+			model.SelectedPage = page;
 
 		IsOpen = true;
 
@@ -112,6 +133,15 @@ internal sealed class OptionsService(
 			IsOpen = false;
 			model.Dispose();
 		}
+	}
+
+	// The keyboard page of a studio in TombIDE holds the keys of the shell too, and its reset puts those back as well.
+	private string DescribeReset(string title)
+	{
+		if (hostShortcuts is not null && string.Equals(title, localization["~TombIDE.Settings.Page.Keyboard"], StringComparison.Ordinal))
+			return localization["~TombIDE.Options.ResetKeysConfirm"];
+
+		return localization.Format("~TombIDE.Options.ResetPageConfirm", title);
 	}
 
 	private static int PageOrderOf(string page)

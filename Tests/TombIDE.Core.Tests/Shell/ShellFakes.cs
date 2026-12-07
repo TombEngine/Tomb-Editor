@@ -162,8 +162,6 @@ internal sealed class FakeDialogService : IDialogService
 
 	public List<CloseProjectsReviewViewModel> Reviews { get; } = [];
 
-	public List<ShortcutsViewModel> ShortcutLists { get; } = [];
-
 	/// <summary>The Rename Project dialogs that were shown, in order.</summary>
 	public List<ProjectRenameDialogViewModel> RenameDialogs { get; } = [];
 
@@ -227,12 +225,6 @@ internal sealed class FakeDialogService : IDialogService
 			return Task.FromResult((TResult)(object)accepted);
 		}
 
-		if (viewModel is ShortcutsViewModel shortcuts)
-		{
-			ShortcutLists.Add(shortcuts);
-
-			return Task.FromResult(default(TResult)!);
-		}
 
 		throw new NotSupportedException("The test did not expect this dialog: " + viewModel.GetType().Name);
 	}
@@ -932,52 +924,24 @@ internal sealed class FakeGameProbe : IGameProcessProbe
 		=> [.. Running];
 }
 
-/// <summary>The registry of shortcuts without a file or a keyboard: the defaults, changes kept in memory, and the refusal of a shortcut that another command has.</summary>
-internal sealed class InMemoryShortcutBindings : IShortcutBindings
+/// <summary>The shortcuts without a file or a keyboard: the default texts, and the shortcut table that records each time it was opened.</summary>
+internal sealed class InMemoryShortcutBindings : IShortcutTexts, IShortcutEditor
 {
-	private readonly Dictionary<string, string> _changed = new(StringComparer.Ordinal);
+	public event EventHandler? Changed
+	{
+		add { }
+		remove { }
+	}
 
-	public event EventHandler? Changed;
+	/// <summary>The owner of each opening of the shortcut table, in order.</summary>
+	public List<INotifyPropertyChanged> Opened { get; } = [];
 
 	public string Get(string commandId)
-		=> _changed.TryGetValue(commandId, out string? text) ? text : GetDefault(commandId);
-
-	public string GetDefault(string commandId)
 		=> ShellShortcuts.GetDefaultText(commandId);
 
-	public bool IsCustomized(string commandId)
-		=> _changed.ContainsKey(commandId);
-
-	public Task<ShortcutChangeResult> ChangeAsync(string commandId, string text)
+	public Task ShowAsync(INotifyPropertyChanged owner)
 	{
-		text = text.Trim();
-
-		if (text.Length > 0 && text.Contains(' ', StringComparison.Ordinal))
-			return Task.FromResult(new ShortcutChangeResult(false, "not a shortcut"));
-
-		string? other = ShellShortcuts.Defaults.Keys.FirstOrDefault(id => id != commandId && text.Length > 0 && string.Equals(Get(id), text, StringComparison.OrdinalIgnoreCase));
-
-		if (other is not null)
-			return Task.FromResult(new ShortcutChangeResult(false, null, other));
-
-		_changed[commandId] = text;
-		Changed?.Invoke(this, EventArgs.Empty);
-
-		return Task.FromResult(ShortcutChangeResult.Applied);
-	}
-
-	public Task ResetAsync(string commandId)
-	{
-		_ = _changed.Remove(commandId);
-		Changed?.Invoke(this, EventArgs.Empty);
-
-		return Task.CompletedTask;
-	}
-
-	public Task ResetAllAsync()
-	{
-		_changed.Clear();
-		Changed?.Invoke(this, EventArgs.Empty);
+		Opened.Add(owner);
 
 		return Task.CompletedTask;
 	}

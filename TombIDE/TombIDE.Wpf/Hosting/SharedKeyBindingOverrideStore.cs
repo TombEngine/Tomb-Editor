@@ -16,7 +16,7 @@ namespace TombIDE.Wpf.Hosting;
 /// <summary>
 /// The store of the shortcut overrides of the shell (<c>ShellKeyBindings.json</c>) that two TombIDE processes can write. A save takes the turn on the file (<see cref="CrossProcessFileLock"/>),
 /// reads the file as it is then, applies only what this process changed since it last read or wrote the overrides to that content, and writes the result, so a shortcut that the other process
-/// rebound meanwhile is not taken back. The service of the key bindings keeps its own picture of the overrides; it learns of the other process's change at the next start.
+/// rebound meanwhile is not taken back. A load takes the turn as well. The service of the key bindings keeps its own picture of the overrides; it learns of the other process's change when it loads the file again (the shortcut table does so when it opens).
 /// </summary>
 /// <remarks>
 /// A file that cannot be read at all (not JSON, or of a version that is not read), or that cannot be opened now (another program holds it), leaves the default shortcuts in force and is left as it
@@ -45,6 +45,8 @@ public sealed class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
 	{
 		try
 		{
+			// The read takes the turn on the file as a save does, so it never meets the file of another process half written.
+			using IDisposable turn = await CrossProcessFileLock.AcquireAsync(_path, cancellationToken: cancellationToken).ConfigureAwait(false);
 			KeyBindingOverrides loaded = await JsonKeyBindingOverrideStore.Create(_path).LoadAsync(cancellationToken).ConfigureAwait(false);
 
 			_baseline = loaded.Clone();

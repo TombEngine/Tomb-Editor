@@ -112,6 +112,9 @@ public static class StudioCommandIds
 	/// <summary>Opens the settings of the text editor.</summary>
 	public const string OptionsOpen = "options.open";
 
+	/// <summary>Opens the Options window on the shortcut table, in a studio that stands alone.</summary>
+	public const string OptionsKeyboardShortcuts = "options.keyboardShortcuts";
+
 	/// <summary>Shows the About dialog.</summary>
 	public const string HelpAbout = "help.about";
 

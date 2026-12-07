@@ -129,7 +129,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #D4D4D4 | #262626 | #000000 | 67 |
 | `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 9 |
-| `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #888888 | 21 |
+| `Color_Border_Subtle` | border | - | - | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #888888 | 22 |
 | `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 26 |
 | `Color_Accent` | border | - | `tab.activeBorderTop`, `activityBarBadge.background` | `@Color_Focus` | #72AFEB | #005FB8 | #007ACC | #000080 | 0 |
 
@@ -137,9 +137,9 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 90 |
+| `Color_Text` | text | - | `foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 91 |
 | `Color_Text_Muted` | text | - | `descriptionForeground` | - | #A9A9A9 | #646464 | #8C8C8C | #303030 | 46 |
-| `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 17 |
+| `Color_Text_Error` | text | - | `errorForeground` | - | #FF6B6B | #C02A0C | #F48771 | #700000 | 16 |
 | `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 14 |
 | `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 10 |
 | `Color_Text_Highlight` | text | - | `list.highlightForeground` | `@Color_Focus` | #FFFF00 | #0066BF | #2AAAFF | #000080 | 3 |
@@ -222,7 +222,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_List_Background_Alternate` | surface | `Color_Surface` | `tree.tableOddRowsBackground` | `@Color_Surface` | #393C3E | #F1F1F1 | #151515 | #989898 | 4 |
-| `Color_List_Header_Background` | surface | `Color_Surface` | - | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #C0C0C0 | 1 |
+| `Color_List_Header_Background` | surface | `Color_Surface` | - | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #0D0D0D | #C0C0C0 | 2 |
 | `Color_List_GridLine` | border | - | `tree.tableColumnsBorder` | `@Color_Border_Subtle` | #313335 | #20616161 | #20CCCCCC | #888888 | 1 |
 | `Color_List_Overlay_Hover` | overlay | - | `list.hoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #E8E8E8 | #0FFFFFFF | #4DFFFFFF | 6 |
 

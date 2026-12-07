@@ -148,6 +148,11 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
     public bool HasProjectScope => _settings.HasProjectScope;
 
     /// <summary>
+    /// Gets a value indicating whether the scope can be chosen for the page in front: a page whose values belong to the user (the keyboard shortcuts) keeps the choice disabled.
+    /// </summary>
+    public bool CanChooseScope => SelectedPage?.Custom is not { IsPerUser: true };
+
+    /// <summary>
     /// Gets or sets a value indicating whether the window edits the user file.
     /// </summary>
     public bool IsUserScope
@@ -575,7 +580,10 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
     }
 
     partial void OnSelectedPageChanged(OptionsPageViewModel? value)
-        => ResetPageCommand.NotifyCanExecuteChanged();
+    {
+        ResetPageCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanChooseScope));
+    }
 
     // The search keeps the settings whose title, description or id contain every word, and the pages that hold one (or whose title or keywords match); the project scope
     // lists only the settings that allow it.

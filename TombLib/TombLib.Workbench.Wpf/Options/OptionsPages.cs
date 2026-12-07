@@ -112,6 +112,12 @@ public interface IOptionsCustomPage
     bool HasChanges { get; }
 
     /// <summary>
+    /// Gets a value indicating whether what the page holds belongs to the user in every project (the keyboard shortcuts), so the window disables the choice of the scope while it is in front.
+    /// </summary>
+    bool IsPerUser
+        => false;
+
+    /// <summary>
     /// Gets the ids of the settings that the page owns: a generated page shows or hides them, but never resets them, because the reset of this page does (the theme belongs to the
     /// page of the themes, not to the page of the editor).
     /// </summary>

@@ -1,0 +1,165 @@
+<UserControl
+	x:Class="TombIDE.ScriptingStudio.Shortcuts.ShortcutTableView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:shortcuts="clr-namespace:TombIDE.ScriptingStudio.Shortcuts"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	d:DataContext="{d:DesignInstance Type=shortcuts:ShortcutTableViewModel}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+		<!--  The rows in groups by category (F1): the order of the groups and of the rows is the order of the model.  -->
+		<CollectionViewSource x:Key="GroupedRows" Source="{Binding Rows}">
+			<CollectionViewSource.GroupDescriptions>
+				<PropertyGroupDescription PropertyName="Category" />
+			</CollectionViewSource.GroupDescriptions>
+		</CollectionViewSource>
+	</UserControl.Resources>
+
+	<DockPanel>
+		<!--  The keys belong to the user, in every project: the scope of the Options window does not apply to them.  -->
+		<TextBlock
+			Margin="0,0,0,6"
+			DockPanel.Dock="Top"
+			Foreground="{DynamicResource Brush_Text_Muted}"
+			Text="{tombLib:Localize ~TombIDE.Settings.Keys.PerUser}"
+			TextWrapping="Wrap" />
+
+		<!--  The recording box and the buttons  -->
+		<Grid Margin="0,8,0,0" DockPanel.Dock="Bottom">
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="Auto" />
+			</Grid.RowDefinitions>
+
+			<DockPanel>
+				<TextBlock
+					Margin="0,0,8,0"
+					VerticalAlignment="Center"
+					DockPanel.Dock="Left"
+					Text="{tombLib:Localize ~TombIDE.Settings.Keys.PressKeys}" />
+				<TextBox
+					x:Name="Recorder"
+					IsReadOnly="True"
+					IsReadOnlyCaretVisible="False"
+					Text="{Binding RecordedText, Mode=OneWay}"
+					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.PressKeysTip}" />
+			</DockPanel>
+
+			<TextBlock
+				Grid.Row="1"
+				Margin="0,4,0,0"
+				Foreground="{DynamicResource Brush_Text_Info}"
+				Text="{Binding Note}"
+				TextWrapping="Wrap"
+				Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+
+			<WrapPanel Grid.Row="2" Margin="0,6,0,0">
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding AssignRecordedCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Assign}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding AddRecordedCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Add}"
+					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.AddTip}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding TakeOverCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.TakeOver}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding RemoveCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Remove}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding ResetCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Reset}" />
+				<Button
+					Margin="0,0,6,0"
+					Padding="10,2"
+					Command="{Binding ResetAllCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.ResetAll}" />
+				<Button
+					Padding="10,2"
+					Command="{Binding UseClassicPresetCommand}"
+					Content="{tombLib:Localize ~TombIDE.Settings.Keys.Classic}"
+					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.ClassicTip}" />
+			</WrapPanel>
+		</Grid>
+
+		<DataGrid
+			x:Name="Commands"
+			AutoGenerateColumns="False"
+			CanUserAddRows="False"
+			EnableRowVirtualization="True"
+			GridLinesVisibility="None"
+			HeadersVisibility="Column"
+			IsReadOnly="True"
+			ItemsSource="{Binding Source={StaticResource GroupedRows}}"
+			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+			SelectionMode="Single"
+			VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+			VirtualizingPanel.ScrollUnit="Pixel">
+			<!--  A band of the header color opens each group; the rows of a group keep the stripes of the grid (F1, decision 43).  -->
+			<DataGrid.GroupStyle>
+				<GroupStyle>
+					<GroupStyle.HeaderTemplate>
+						<DataTemplate>
+							<Border
+								Padding="6,4"
+								Background="{DynamicResource Brush_List_Header_Background}"
+								BorderBrush="{DynamicResource Brush_Border_Subtle}"
+								BorderThickness="0,0,0,1">
+								<TextBlock
+									FontWeight="SemiBold"
+									Foreground="{DynamicResource Brush_Text}"
+									Text="{Binding Name}" />
+							</Border>
+						</DataTemplate>
+					</GroupStyle.HeaderTemplate>
+				</GroupStyle>
+			</DataGrid.GroupStyle>
+			<DataGrid.Columns>
+				<DataGridTextColumn
+					Width="*"
+					MinWidth="200"
+					Binding="{Binding Title}"
+					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Command}" />
+				<!--  A shortcut that differs from the default is drawn in semibold, with a tip that says so.  -->
+				<DataGridTextColumn
+					Width="Auto"
+					MinWidth="120"
+					Binding="{Binding Shortcut}"
+					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Shortcut}">
+					<DataGridTextColumn.CellStyle>
+						<Style BasedOn="{StaticResource {x:Type DataGridCell}}" TargetType="DataGridCell">
+							<Setter Property="ToolTip" Value="{Binding ChangeNote}" />
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding IsChanged}" Value="True">
+									<Setter Property="FontWeight" Value="SemiBold" />
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</DataGridTextColumn.CellStyle>
+				</DataGridTextColumn>
+				<DataGridTextColumn
+					Width="Auto"
+					MinWidth="110"
+					Binding="{Binding Where}"
+					Header="{tombLib:Localize ~TombIDE.Settings.Keys.Where}" />
+			</DataGrid.Columns>
+		</DataGrid>
+	</DockPanel>
+</UserControl>
