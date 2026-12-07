@@ -2,6 +2,8 @@ using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
 using System.Collections;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DarkUI.WPF;
 using DarkUI.WPF.Theming;
@@ -78,6 +80,30 @@ public class ThemeBridgeCoverageTests
         "TreeListRowElementBorderBrush"
     ];
 
+    // The keys that Toolkit 1.0 added (BREAKS-10.9, "New theme keys") and that apply to WPF, with the palette token or metric of DarkUI that each one follows. The Avalonia-only style
+    // classes (ChangeReviewPanelButtonStyleClass, ChangeReviewPanelListRowStyleClass) have no WPF key.
+    private static readonly (object Key, string Name, string Token)[] s_newBrushKeys =
+    [
+        (TreeListResourceKeys.TreeListRowElementBackgroundHover, "TreeListRowElementBackgroundHover", "Color_List_Overlay_Hover"),
+        (LanguageFeaturesResourceKeys.CompletionPresenterRowBackgroundHover, "CompletionPresenterRowBackgroundHover", "Color_List_Overlay_Hover"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelListRowBackgroundHover, "ChangeReviewPanelListRowBackgroundHover", "Color_List_Overlay_Hover"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelButtonBackgroundPressed, "ChangeReviewPanelButtonBackgroundPressed", "Color_Button_Overlay_Pressed"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelButtonForegroundPressed, "ChangeReviewPanelButtonForegroundPressed", "Color_Button_Text")
+    ];
+
+    private static readonly (object Key, string Name, string Metric)[] s_newRadiusKeys =
+    [
+        (EditorResourceKeys.EditorSurfaceScrollBarThumbCornerRadius, "EditorSurfaceScrollBarThumbCornerRadius", "Metric_CornerRadius_ScrollThumb"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelButtonCornerRadius, "ChangeReviewPanelButtonCornerRadius", "Metric_CornerRadius_Control")
+    ];
+
+    // The new keys that the bridge leaves to the package on purpose, with the reason. The package styles read the brush and radius keys above, so the DarkUI colours and radii reach them.
+    private static readonly (object Key, string Name, string Reason)[] s_newKeysLeftToThePackage =
+    [
+        (DocumentViewsResourceKeys.ChangeReviewPanelButtonStyle, "ChangeReviewPanelButtonStyle", "the style of the package reads the button keys and the radius key that the bridge maps"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelListRowStyle, "ChangeReviewPanelListRowStyle", "the style of the package reads the row keys that the bridge maps, hover included")
+    ];
+
     // Each pair reads on its background. A background that is translucent is mixed over the backdrop named last.
     private static readonly (object Foreground, object Background, object? Backdrop, string Name)[] s_pairs =
     [
@@ -87,6 +113,7 @@ public class ThemeBridgeCoverageTests
 
         (TreeListResourceKeys.TreeListRowElementForeground, TreeListResourceKeys.TreeListViewBackground, null, "TreeList row"),
         (TreeListResourceKeys.TreeListRowElementMutedForeground, TreeListResourceKeys.TreeListViewBackground, null, "TreeList muted text"),
+        (TreeListResourceKeys.TreeListRowElementForeground, TreeListResourceKeys.TreeListRowElementBackgroundHover, TreeListResourceKeys.TreeListViewBackground, "TreeList hovered row"),
         (TreeListResourceKeys.TreeListRowElementForegroundSelected, TreeListResourceKeys.TreeListRowElementBackgroundSelected, null, "TreeList selected row"),
         (TreeListResourceKeys.TreeListRowElementForegroundSelected, TreeListResourceKeys.TreeListRowElementBackgroundSelectedInactive, null, "TreeList selected row without focus"),
         (TreeListResourceKeys.TreeListViewEditForeground, TreeListResourceKeys.TreeListViewEditBackground, null, "TreeList rename box"),
@@ -113,6 +140,7 @@ public class ThemeBridgeCoverageTests
         (EditorResourceKeys.FindBarSummaryForegroundProblem, EditorResourceKeys.FindBarBackground, null, "FindBar no-match summary"),
 
         (LanguageFeaturesResourceKeys.CompletionPresenterPopupForeground, LanguageFeaturesResourceKeys.CompletionPresenterPopupBackground, null, "Completion popup"),
+        (LanguageFeaturesResourceKeys.CompletionPresenterPopupForeground, LanguageFeaturesResourceKeys.CompletionPresenterRowBackgroundHover, LanguageFeaturesResourceKeys.CompletionPresenterPopupBackground, "Completion popup hovered row"),
         (LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, null, "Completion tooltip"),
         (LanguageFeaturesResourceKeys.CodeActionPresenterMenuForeground, LanguageFeaturesResourceKeys.CodeActionPresenterMenuBackground, null, "Code action menu"),
         (LanguageFeaturesResourceKeys.FeaturePopupChromeForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, null, "Hover and signature popup"),
@@ -128,7 +156,9 @@ public class ThemeBridgeCoverageTests
         (DocumentViewsResourceKeys.ChangeReviewPanelForeground, DocumentViewsResourceKeys.ChangeReviewPanelBackground, null, "Review panel"),
         (DocumentViewsResourceKeys.ChangeReviewPanelButtonForeground, DocumentViewsResourceKeys.ChangeReviewPanelButtonBackground, null, "Review panel button"),
         (DocumentViewsResourceKeys.ChangeReviewPanelButtonForegroundHover, DocumentViewsResourceKeys.ChangeReviewPanelButtonBackgroundHover, null, "Review panel hovered button"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelButtonForegroundPressed, DocumentViewsResourceKeys.ChangeReviewPanelButtonBackgroundPressed, DocumentViewsResourceKeys.ChangeReviewPanelBackground, "Review panel pressed button"),
         (DocumentViewsResourceKeys.ChangeReviewPanelListForeground, DocumentViewsResourceKeys.ChangeReviewPanelListBackground, null, "Review panel list"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelListForeground, DocumentViewsResourceKeys.ChangeReviewPanelListRowBackgroundHover, DocumentViewsResourceKeys.ChangeReviewPanelListBackground, "Review panel hovered row"),
         (DocumentViewsResourceKeys.ChangeReviewPanelListRowForegroundSelected, DocumentViewsResourceKeys.ChangeReviewPanelListRowBackgroundSelected, null, "Review panel selected row"),
 
         (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForeground, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackground, null, "Dock tab"),
@@ -297,6 +327,51 @@ public class ThemeBridgeCoverageTests
         });
     }
 
+    [TestMethod]
+    public void EveryNewKeyOfToolkit10_IsMappedToATokenOnEveryTheme_OrLeftToThePackageWithAReason()
+    {
+        WpfTestHost.Run(() =>
+        {
+            try
+            {
+                foreach (Theme theme in ThemeTestKit.Themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    foreach ((object key, string name, string token) in s_newBrushKeys)
+                    {
+                        Assert.IsTrue(IsMapped(key), $"{name} is not in the bridge dictionary.");
+
+                        var brush = (SolidColorBrush)Application.Current.FindResource(key);
+
+                        Assert.AreEqual((Color)Application.Current.FindResource(token), brush.Color, $"{theme}: {name} should follow {token}.");
+                    }
+
+                    foreach ((object key, string name, string metric) in s_newRadiusKeys)
+                    {
+                        Assert.AreEqual(Application.Current.FindResource(metric), Application.Current.FindResource(key), $"{theme}: {name} should follow {metric}.");
+                    }
+
+                    var menuButton = Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonStyle) as Style;
+
+                    Assert.IsNotNull(menuButton, $"{theme}: the tab list button of the docking presenter has no style.");
+                    Assert.AreEqual(typeof(ToggleButton), menuButton.TargetType, $"{theme}: the tab list button style.");
+                    Assert.AreSame(Application.Current.FindResource(ToolBar.ToggleButtonStyleKey), menuButton.BasedOn, $"{theme}: the tab list button is not based on the DarkUI toggle style.");
+
+                    foreach ((object key, string name, string reason) in s_newKeysLeftToThePackage)
+                    {
+                        Assert.IsFalse(IsMapped(key), $"{name} is mapped now; take it off the list of keys that are left to the package ({reason}).");
+                        Assert.IsInstanceOfType(Application.Current.TryFindResource(key), typeof(Style), $"{theme}: the package has no style under {name}.");
+                    }
+                }
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
     // The hover fill lies over the surface that is hovered, so it is an overlay of the palette that paints something and leaves the text readable. The studio used the opaque brush
     // of DarkUI for it (Brush_HoverHighlight is solid white on Dark), which painted a hovered row white with the text of the row unreadable on it.
     [TestMethod]
@@ -314,7 +389,14 @@ public class ThemeBridgeCoverageTests
 
                     Color surface = ThemeTestKit.Resolve("Brush_Background");
 
-                    foreach (object key in new object[] { QuickPickResourceKeys.QuickPickBoxRowBackgroundHover, EditorResourceKeys.FindBarButtonBackgroundHover })
+                    foreach (object key in new object[]
+                    {
+                        QuickPickResourceKeys.QuickPickBoxRowBackgroundHover,
+                        EditorResourceKeys.FindBarButtonBackgroundHover,
+                        TreeListResourceKeys.TreeListRowElementBackgroundHover,
+                        LanguageFeaturesResourceKeys.CompletionPresenterRowBackgroundHover,
+                        DocumentViewsResourceKeys.ChangeReviewPanelListRowBackgroundHover
+                    })
                     {
                         var brush = (SolidColorBrush)Application.Current.FindResource(key);
                         double alpha = brush.Color.A / 255.0 * brush.Opacity;

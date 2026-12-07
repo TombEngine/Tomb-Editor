@@ -43,6 +43,7 @@
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementMutedForeground}" Color="{DynamicResource Color_Text_Muted}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForegroundDimmed}" Color="{DynamicResource Color_Text}" Opacity="{DynamicResource Opacity_DisabledContent}" />
+	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementBackgroundHover}" Color="{DynamicResource Color_List_Overlay_Hover}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementBackgroundSelected}" Color="{DynamicResource Color_Selection}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementBackgroundSelectedInactive}" Color="{DynamicResource Color_Selection_Inactive}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForegroundSelected}" Color="{DynamicResource Color_Selection_Text}" />
@@ -99,6 +100,7 @@
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterPopupBackground}" Color="{DynamicResource Color_Surface}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterPopupForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterPopupBorderBrush}" Color="{DynamicResource Color_Border}" />
+	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterRowBackgroundHover}" Color="{DynamicResource Color_List_Overlay_Hover}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground}" Color="{DynamicResource Color_Surface}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipBorderBrush}" Color="{DynamicResource Color_Border}" />
@@ -135,9 +137,13 @@
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonBorderBrush}" Color="{DynamicResource Color_Border}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonBackgroundHover}" Color="{DynamicResource Color_Surface_Raised}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonForegroundHover}" Color="{DynamicResource Color_Text}" />
+	<!-- Pressed is the pressed overlay of the DarkUI buttons over the panel, with the text of the buttons. -->
+	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonBackgroundPressed}" Color="{DynamicResource Color_Button_Overlay_Pressed}" />
+	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelButtonForegroundPressed}" Color="{DynamicResource Color_Button_Text}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelListBackground}" Color="{DynamicResource Color_Surface}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelListForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelListBorderBrush}" Color="{DynamicResource Color_Border}" />
+	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelListRowBackgroundHover}" Color="{DynamicResource Color_List_Overlay_Hover}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelListRowBackgroundSelected}" Color="{DynamicResource Color_Selection}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelListRowForegroundSelected}" Color="{DynamicResource Color_Selection_Text}" />
 

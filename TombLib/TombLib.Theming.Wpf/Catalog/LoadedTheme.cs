@@ -30,7 +30,7 @@ internal sealed class LoadedTheme
         Length = length;
 
         _section = new Lazy<DarkUiSection>(() => DarkUiSectionReader.Read(text));
-        _workbenchColors = new Lazy<IReadOnlyDictionary<string, Color>>(() => CodeKitThemeSeam.WorkbenchColors(theme, text));
+        _workbenchColors = new Lazy<IReadOnlyDictionary<string, Color>>(() => CodeKitThemeSeam.WorkbenchColors(theme));
     }
 
     /// <summary>

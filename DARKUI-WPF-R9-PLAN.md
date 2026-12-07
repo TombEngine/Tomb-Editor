@@ -43,6 +43,8 @@ Excluded (another lane): the `HostCSharpColour` per-file allow-list and the two 
 | Finding 4 | Checked, nothing to fix: the real Options windows of Tomb Editor, Wad Tool, Sound Tool and the Scripting Studio use `CustomWindowStyle`, and the title bar follows the theme on Black, Dark, Dark (Original), Classic, Light, a user theme and the HC theme (the `*-options.png` images of the V1 folder). The plain host window of lane E was not a real window of the apps. |
 | V1 | Done 2026-12-07 (final pass; images in `scratchpad\r9-final\v1`, named `<app>-<theme or step>-<main or options>.png`). A copy of `BuildRelease (x64)\net10.0-windows` was driven with UI Automation and `PrintWindow` (`TombIDE.Wpf.exe` with `--config-dir` in the scratch folder; no `user.config` was left). **Per app** (TE, WT, ST, TIW; the stored id set in the settings of the app before the start): the main window on `darkui.light`, `darkui.classic`, `darkui.black`, `darkui.dark-original` (TIW the start page); a sparse user theme with `textRendering: aliased` (aliased text; VS Code defaults for every key it leaves out, so the status bar is VS Code's blue), a `.vsix` (Plum Night) and `vscode.dark-high-contrast` previewed live from Options (the main window and the Options window recolour at once); the broken file listed in the issues box with `3:46`; Cancel puts the stored theme back (the settings file unchanged), OK stores it, a restart keeps it; the applied file removed gives Dark at the next start with the `<id> (missing)` line, and put back while the app runs it applies again; editing the applied file while the app runs recolours it; brightness changes Dark live and the row is disabled on Light, Black, Classic, Dark (Original), the HC theme and the user themes. TIW (a copy of a Tomb Engine project): the Colour theme page on Dark, Light, a user file, the `.vsix` and HC; Enter in Options stores `colorTheme` in `IdeSettings.json`; the context menu and the find bar of the editor on the HC theme match the chrome (black surface, the HC border). TI (WinForms): started with a stored `darkui.light`; its start window stays on the WinForms dark colours, as decided. **Fixed:** the Tomb Editor Options picker row clipped the Reload link (`3330bd783`: the label sits above the picker, as in Wad Tool; the ST and WT layouts needed nothing). **Left open:** (a) the change markers of the preview editor (finding 9); (b) the HC window title: the title bar is filled with `window.activeBorder`, which is the contrast border (`#6FC3DF`) on `vscode.dark-high-contrast`, and the title text is white on it (about 1.9:1); the `Window` template of DarkUI fills the title bar from `Color_Window_Frame` for every theme, so a fix is a title bar text token for HC (R10); (c) the Tomb Editor window has Windows Forms panels (the Items list and the like) that keep the WinForms colours under every theme, as documented; (d) TI could not open the copied project (".trproj file is invalid", an older project format), so the studio inside the WinForms TombIDE was not driven; (e) not driven: the dropdown popup of the picker as part of the window image (it is a separate window, captured on its own for ST), "Open themes folder" (not clicked, to avoid opening Explorer) and TIW with the code colour override (lane SS did it). |
 | D1 | Done 2026-12-07 (final pass, `22a4f140b`). `TombLib.Theming.Wpf/Themes/README.md` is a user document now: where each picker is, the user folder of each app (`Configs\Themes` beside the program for TE, WT, ST and the WinForms TombIDE; `Themes` in the configuration folder of `TombIDE.Wpf`), the `.json` and `.vsix` files that are read and their ids, what the colours do (VS Code keys, the defaults of the kind, the kind rule), the `darkui` object and `textRendering`, the issues (listed or not, `(missing)`), brightness for Dark only, and the WinForms scope; the notes on the bundled folder moved under "For maintainers". The status of `DARKUI-WPF-REWORK-PLAN.md` has the R9 row. |
+| X1 | Done 2026-12-07 (lane X, commit `038360b28`): `CodeKitThemeSeam.WorkbenchColors(ColorTheme)` returns `theme.WorkbenchColors` converted to `Color` (alpha kept, ordinal keys); the `topFileText` parameter is gone (`LoadedTheme` was its only caller); the class doc and section 3 of this plan no longer speak of 82.1; `DarkUiSectionReader.ReadWorkbenchColors` stays for `BuiltInTheme` and the tests. The three `[Ignore]` tests run and pass; the test that pinned the 82.1 limit is deleted. Deviations: the Dark Modern test asserted more than 50 `ThemeKey` tokens, which the chain does not give (39 resolve from keys, 152 colours are in the map), so it now compares the resolve of the whole chain with a resolve from the top file alone (the chain gives more colours and more keyed tokens); `Themes/README.md` (user document) no longer says that included window colours are ignored. |
+| X2 | Done 2026-12-07 (lane X, commit `906d478e8`, plus the regenerated token consumers in the status commit): `NickelonyThemeBridge.xaml` maps `TreeListRowElementBackgroundHover`, `CompletionPresenterRowBackgroundHover` and `ChangeReviewPanelListRowBackgroundHover` to `Color_List_Overlay_Hover`, `ChangeReviewPanelButtonBackgroundPressed` to `Color_Button_Overlay_Pressed` and `ChangeReviewPanelButtonForegroundPressed` to `Color_Button_Text`; `Contribute` writes `EditorSurfaceScrollBarThumbCornerRadius` (from `Metric_CornerRadius_ScrollThumb`), `ChangeReviewPanelButtonCornerRadius` (from `Metric_CornerRadius_Control`) and `EditorAvalonDockPresenterMenuButtonStyle` (based on `ToolBar.ToggleButtonStyleKey`) into the fresh bridge dictionary of each apply, so a theme switch rewrites them. `ChangeReviewPanelButtonStyle` and `ChangeReviewPanelListRowStyle` are left to the package (its styles read the mapped keys); the two Avalonia style classes have no WPF key. `ThemeBridgeCoverageTests`: the lists `s_newBrushKeys`, `s_newRadiusKeys`, `s_newKeysLeftToThePackage` (with the reason) and the test `EveryNewKeyOfToolkit10_IsMappedToATokenOnEveryTheme_OrLeftToThePackageWithAReason`; the hover keys join the hover-overlay test and the pressed and hovered pairs join the contrast pairs. `Color_Button_Text` and `Color_Button_Overlay_Pressed` gained the bridge as a consumer in `darkui-tokens.json` and `DARKUI-WPF-TOKEN-TABLE.md` (regenerated). |
 
 ## Review 7 decisions (Opus, before the lanes; these override the sections below)
 
@@ -327,28 +329,25 @@ author sees the edit without reopening the picker.
 
 ## 3. The 10.9 seam
 
-All the code that differs between preview 82.1 and the 10.9 preview is in one internal file, `TTW/CodeKit/CodeKitThemeSeam.cs`:
+All the code that reads what the CodeKit package version offers about the colours of a theme is in one internal file, `TTW/CodeKit/CodeKitThemeSeam.cs`
+(the build is on Toolkit 1.0.0-preview.83.3 since the merge of `Nickelony/TombIDE-Rewrite`; slice X1 is done, so this section is history for the
+82.1 limit that it had):
 
 ```csharp
 internal static class CodeKitThemeSeam
 {
-    // 82.1: theme.Colors. After the merge of Nickelony/TombIDE-Rewrite (CV-N4): theme.EditorColors.
+    // theme.EditorColors (CV-N4; it was theme.Colors on 82.1).
     public static IReadOnlyDictionary<string, ArgbColor> EditorColors(ColorTheme theme);
 
-    // 82.1: DarkUiSectionReader.ReadWorkbenchColors(topFileText) (the top file only, no includes).
-    // 10.9 (I554): theme.WorkbenchColors, each ArgbColor converted to a System.Windows.Media.Color.
-    public static IReadOnlyDictionary<string, Color> WorkbenchColors(ColorTheme theme, string topFileText);
+    // theme.WorkbenchColors (I554), each ArgbColor converted to a System.Windows.Media.Color; CodeKit resolves the includes.
+    public static IReadOnlyDictionary<string, Color> WorkbenchColors(ColorTheme theme);
 }
 ```
 
-Every other R9 file reads editor colours through `ThemeContribution.EditorColors` or `AppThemeService.GetEditorColors`, never `ColorTheme.Colors`,
-so CV-N4 touches only this file. On 82.1 everything builds and runs:
-- the built-in files have no `include`;
-- a user file that keeps its `colors` in the top file resolves completely;
-- a theme whose `colors` sit in an included file (bundled Dark+ and Dark Modern, many `.vsix` themes) resolves its chrome from VS Code's
-  defaults of its kind until 10.9. The resolver needs no change for that, and it is correct, only less faithful.
-
-Tests that need includes carry `[Ignore("Waits for CodeKit ColorTheme.WorkbenchColors (I554), slice X1")]`.
+Every other R9 file reads editor colours through `ThemeContribution.EditorColors` or `AppThemeService.GetEditorColors`, never `ColorTheme.EditorColors`,
+so a change of the CodeKit shape touches only this file. A theme whose `colors` sit in an included file (bundled Dark+ and Dark Modern, many `.vsix`
+themes) now resolves its chrome from the included colours. `DarkUiSectionReader.ReadWorkbenchColors` stays for the built-in embedded files
+(`BuiltInTheme`), which have no `include`.
 
 **When the preview lands** (the coordinator merges `Nickelony/TombIDE-Rewrite`, which carries the package bump and the CV-N4 rename of every
 host file, into `Nickelony/DarkUI-rework` first):

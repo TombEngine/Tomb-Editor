@@ -193,11 +193,11 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Button_Background` | surface | `Color_Surface` | `button.secondaryBackground` | `@Color_Control_Background` | #45494A | #E5E5E5 | #1F1F1F | #989898 | 2 |
-| `Color_Button_Text` | text | - | `button.secondaryForeground` | `@Color_Text` | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 3 |
+| `Color_Button_Text` | text | - | `button.secondaryForeground` | `@Color_Text` | #DCDCDC | #3B3B3B | #D6D6D6 | #000000 | 4 |
 | `Color_Button_Border` | border | - | `button.secondaryBorder` | `@Color_Border` | #4F5355 | #CECECE | #262626 | #000000 | 2 |
 | `Color_Button_Border_Checked` | border | - | `inputOption.activeBorder` | `@Color_Focus` | #4B6EAF | #005FB8 | #007ACC | #000000 | 2 |
 | `Color_Button_Overlay_Hover` | overlay | - | `button.secondaryHoverBackground` | `@Color_Overlay_Hover` | #1AFFFFFF | #CCCCCC | #0FFFFFFF | #4DFFFFFF | 2 |
-| `Color_Button_Overlay_Pressed` | overlay | - | - | `@Color_Overlay_Pressed` | #80000000 | #40000000 | #80000000 | #FF7C7C7C | 3 |
+| `Color_Button_Overlay_Pressed` | overlay | - | - | `@Color_Overlay_Pressed` | #80000000 | #40000000 | #80000000 | #FF7C7C7C | 4 |
 | `Color_Button_Overlay_Checked` | overlay | - | `inputOption.activeBackground` | `@Color_Overlay_Checked` | #404B6EAF | #BED6ED | #663B82F6 | #FF7C7C7C | 3 |
 | `Color_Button_Overlay_CheckedHover` | overlay | - | - | `@Color_Button_Overlay_Checked` | #404B6EAF | #BED6ED | #663B82F6 | #FF7C7C7C | 1 |
 | `Color_Button_Default_Background` | surface | `Color_Surface` | `button.background` | `@Color_Control_Background` | #343942 | #005FB8 | #2F6FD1 | #646464 | 1 |

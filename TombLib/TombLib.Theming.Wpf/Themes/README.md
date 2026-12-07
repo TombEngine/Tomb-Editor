@@ -34,8 +34,8 @@ Drop files in the folder, not in its subfolders. The folder is created when a to
 Two kinds of file are read:
 
 - **`.json`**: a VS Code colour theme file (the format of the files in VS Code's `themes` folders). Its id is `user.<file name>` in lower case, and its label
-  is the `name` in the file, or the file name when there is none. A file that has an `include` takes the code colours of the included file, but the
-  colours of the windows are taken from the file itself only for now: put the `colors` you want in the file.
+  is the `name` in the file, or the file name when there is none. A file that has an `include` takes the colours of the included file too (the colours of the code and of the
+  windows); the including file wins a key. Only the `darkui` section is read from the file itself, not from an included file.
 - **`.vsix`**: a VS Code extension package. Every theme that its `package.json` lists under `contributes.themes` is added, with the id
   `user.<file name>.<theme name>` (lower case, the theme name as a slug); an entry needs a `path` and a `uiTheme` of `vs`, `vs-dark`, `hc-black` or `hc-light`. The package is unpacked beside the themes folder, in `Cache\ThemeExtensions` (at most 64 MB and 2000 files);
   deleting the package removes its cache.

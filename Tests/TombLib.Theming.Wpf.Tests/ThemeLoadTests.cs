@@ -139,24 +139,6 @@ public class ThemeLoadTests
     }
 
     [TestMethod]
-    public void AFile_WhoseColorsSitInAnIncludedFile_ResolvesItsChromeFromTheDefaultsOfItsKind_On821()
-    {
-        using var folder = new TempFolder();
-
-        folder.Write("child.json", """{ "name": "Child", "type": "dark", "include": "./parent.txt.json" }""");
-        folder.Write("parent.txt.json", """{ "colors": { "sideBar.background": "#102030" } }""");
-
-        var user = new ThemeFileLoader().ReadUser(folder.Path, folder.ExtractionPath);
-        ThemeCatalogEntry child = user.Entries.Single(static entry => entry.Label == "Child");
-        ThemeDefinition definition = ThemeLoad.Resolve(child.Label, child.Loaded.Required());
-        ThemeDefinition defaults = ThemeResolver.Resolve("Child", VsCodeThemeKind.Dark, new Dictionary<string, Color>(), new Dictionary<string, Color>());
-
-        // The documented limit of preview 82.1 (R9 plan, section 3): the top file only. X1 turns this into the included colour.
-        Assert.AreEqual(defaults.Colors[Surface], definition.Colors[Surface]);
-    }
-
-    [TestMethod]
-    [Ignore("Waits for CodeKit ColorTheme.WorkbenchColors (I554), slice X1")]
     public void AFile_WhoseColorsSitInAnIncludedFile_ResolvesTheIncludedColors()
     {
         using var folder = new TempFolder();
@@ -171,18 +153,23 @@ public class ThemeLoadTests
     }
 
     [TestMethod]
-    [Ignore("Waits for CodeKit ColorTheme.WorkbenchColors (I554), slice X1")]
     public void TheBundledDarkModern_ResolvesTheColorsOfItsIncludeChain()
     {
         // Dark Modern includes Dark+ and Dark VS; the chrome keys that only the bases define must reach the definition, not the defaults.
         ThemeCatalogEntry entry = new ThemeFileLoader().ReadBundled(AppThemeOptions.DefaultBundledFolder).Entries.Single(static entry => entry.Id == "vscode.dark-modern");
-        ThemeDefinition definition = ThemeLoad.Resolve(entry.Label, entry.Loaded.Required());
+        LoadedTheme loaded = entry.Loaded.Required();
+        ThemeDefinition definition = ThemeLoad.Resolve(entry.Label, loaded);
+        var topFile = DarkUiSectionReader.ReadWorkbenchColors(loaded.Text);
+        ThemeDefinition topFileOnly = ThemeResolver.Resolve(entry.Label, ThemeKinds.ToVsCode(loaded.Theme.Kind), topFile, loaded.Section);
 
-        Assert.IsTrue(definition.Sources.Values.Count(static source => source == TokenSource.ThemeKey) > 50, "the colours of the whole chain are used");
+        int keyed = definition.Sources.Values.Count(static source => source == TokenSource.ThemeKey);
+        int keyedByTopFile = topFileOnly.Sources.Values.Count(static source => source == TokenSource.ThemeKey);
+
+        Assert.IsTrue(loaded.WorkbenchColors.Count > topFile.Count, "the colours of the included files are part of the map");
+        Assert.IsTrue(keyed > keyedByTopFile, $"the included colours reach the definition: {keyed} keyed tokens against {keyedByTopFile} from the top file alone");
     }
 
     [TestMethod]
-    [Ignore("Waits for CodeKit ColorTheme.WorkbenchColors (I554), slice X1")]
     public void AVsixTheme_WithAnInclude_ResolvesTheIncludedColors()
     {
         using var folder = new TempFolder();
@@ -232,11 +219,11 @@ public class ThemeLoadTests
             }
         }
 
-        Assert.AreEqual(0, offenders.Count, "Only CodeKitThemeSeam.cs reads ColorTheme.Colors, so the move to 10.9 is one word there:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
+        Assert.AreEqual(0, offenders.Count, "Only CodeKitThemeSeam.cs reads ColorTheme.Colors, so a change of the CodeKit shape is one place:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
     [TestMethod]
-    public void TheSeam_GivesTheEditorColorsOfTheTheme_AndTheWorkbenchColorsOfTheTopFile()
+    public void TheSeam_GivesTheEditorColorsAndTheWorkbenchColorsOfTheTheme()
     {
         using var folder = new TempFolder();
 
@@ -246,7 +233,7 @@ public class ThemeLoadTests
         LoadedTheme loaded = entry.Loaded.Required();
 
         Assert.AreEqual(ArgbColorOf(0x11, 0x22, 0x33), CodeKitThemeSeam.EditorColors(loaded.Theme)["EditorSurfaceBackground"]);
-        Assert.AreEqual(Color.FromRgb(0x44, 0x55, 0x66), CodeKitThemeSeam.WorkbenchColors(loaded.Theme, loaded.Text)["sideBar.background"]);
+        Assert.AreEqual(Color.FromRgb(0x44, 0x55, 0x66), CodeKitThemeSeam.WorkbenchColors(loaded.Theme)["sideBar.background"]);
         Assert.AreEqual(Color.FromRgb(0x44, 0x55, 0x66), loaded.WorkbenchColors["sideBar.background"]);
     }
 
