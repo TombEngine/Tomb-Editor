@@ -180,6 +180,7 @@
     "Color_Dock_Tab_Background_Inactive": "#DEDEDE",
     "Color_Overlay_Marquee": "#005FB820",
     "Color_Border_Subtle": "#E7E7E7",
+    "Color_StatusBar_Border": "#D4D4D4",
     "Color_Button_Border": "#CECECE",
     "Color_CheckBox_Background": "#00000000",
     "Color_CheckBox_Border": "#6A6A6A",

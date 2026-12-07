@@ -39,7 +39,7 @@
 				Padding="6,0"
 				AutomationProperties.AutomationId="EngineItem"
 				Command="{Binding EngineCommand}"
-				Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+				Style="{StaticResource StatusBarButton}"
 				ToolTip="{Binding EngineTooltip}">
 				<!--  The engine and its installed version, then the state: a tick and "Latest", or the warning icon and what needs the user (design V09).  -->
 				<StackPanel Orientation="Horizontal">
@@ -80,7 +80,7 @@
 					Text="{Binding Message}"
 					TextTrimming="CharacterEllipsis" />
 
-				<!--  The one action that a message offers (Undo of a change, Undo of Remove from List): a link button in the accent colour with the undo glyph (an underline and a fill on hover, a pressed and a focus state), as high as the bar so that the bar does not grow and the hit target is the whole height; an outline would crowd the text in 22 px.  -->
+				<!--  The one action that a message offers (Undo of a change, Undo of Remove from List): a link button in the text colour of the bar with the undo glyph (an underline and a fill on hover, a pressed and a focus state), as high as the bar so that the bar does not grow and the hit target is the whole height; an outline would crowd the text in 22 px.  -->
 				<Button
 					Height="22"
 					Margin="8,0,0,0"
@@ -88,7 +88,7 @@
 					AutomationProperties.AutomationId="StatusAction"
 					Command="{Binding ActionCommand}"
 					Content="{Binding ActionText}"
-					Style="{StaticResource ButtonLink}"
+					Style="{StaticResource StatusBarLink}"
 					Visibility="{Binding HasAction, Converter={StaticResource VisibleIfTrue}}">
 					<Button.ContentTemplate>
 						<DataTemplate>
@@ -129,7 +129,6 @@
 					<TextBlock
 						Margin="4,0,0,0"
 						AutomationProperties.AutomationId="StatusProblem"
-						Foreground="{DynamicResource Brush_Text_Error}"
 						Text="{Binding ProblemText}" />
 				</StackPanel>
 				<Button
@@ -137,7 +136,7 @@
 					VerticalAlignment="Center"
 					AutomationProperties.AutomationId="StatusPageProblems"
 					Command="{Binding PageProblemCommand}"
-					Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+					Style="{StaticResource StatusBarButton}"
 					Visibility="{Binding HasPageProblems, Converter={StaticResource VisibleIfTrue}}">
 					<StackPanel Orientation="Horizontal">
 						<Image

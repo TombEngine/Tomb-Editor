@@ -89,6 +89,7 @@
         "TombIDE/TombIDE.ScriptingStudio/Agent/AgentChangeReviewWindow.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/WorkbenchView.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
@@ -444,7 +445,6 @@
         "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
-        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
@@ -463,6 +463,8 @@
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelineView.xaml",
         "TombEditor/Features/Map2D/DepthBar.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/SectionSeparatorRenderer.cs",
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml",
         "TombIDE/TombIDE.Wpf/Controls/ColorField.xaml",
         "TombIDE/TombIDE.Wpf/Views/GameIconSectionView.xaml",
         "TombIDE/TombIDE.Wpf/Views/GamePageView.xaml",
@@ -683,6 +685,7 @@
         "TombEditor/Features/Toolbar/EditorToolbarView.xaml.cs",
         "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/Panes/PlaceholderPaneView.cs",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
@@ -821,7 +824,6 @@
         "TombIDE/TombIDE.Wpf/Views/RenameDialogView.xaml",
         "TombIDE/TombIDE.Wpf/Views/SetupPageResources.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShortcutsView.xaml",
-        "TombIDE/TombIDE.Wpf/Views/StatusBarView.xaml",
         "TombIDE/TombIDE.Wpf/Views/UpdateEngineView.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
@@ -881,7 +883,6 @@
         "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Settings/KeyboardOptionsView.xaml",
-        "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
         "TombIDE/TombIDE.Wpf/Views/StartPageView.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
@@ -925,6 +926,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
+        "TombIDE/TombIDE.Wpf/Views/NewProjectView.xaml",
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml"
       ],
       "notes": "ButtonLink text. Its built-in values are Color_Highlight's (ButtonLink reads Brush_FocusHighlight today), which differ from the bridge's link colour (Color_Text_Info)."
@@ -2266,6 +2268,42 @@
         "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml"
       ],
       "notes": ""
+    },
+    {
+      "name": "Color_StatusBar_Border",
+      "kind": "border",
+      "vscode": [
+        "statusBar.border"
+      ],
+      "rule": "@Color_StatusBar_Background",
+      "values": {
+        "Dark": "#4F5355",
+        "Light": "#D4D4D4",
+        "Black": "#262626",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml"
+      ],
+      "notes": "The top edge of a status bar. VS Code draws none unless the theme sets statusBar.border, so the rule is the bar's own colour (no line); the built-in Light and Black pin the edge they always had."
+    },
+    {
+      "name": "Color_StatusBar_Item_Overlay_Hover",
+      "kind": "overlay",
+      "vscode": [
+        "statusBarItem.hoverBackground"
+      ],
+      "rule": "transparent(@Color_StatusBar_Text, 0.15)",
+      "values": {
+        "Dark": "#1FFFFFFF",
+        "Light": "#111F1F1F",
+        "Black": "#1FFFFFFF",
+        "Classic": "#4DFFFFFF"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml"
+      ],
+      "notes": "The hover fill of a button or link on a status bar (StatusBarButton, StatusBarLink). Read on the bar's own colour, which is why it is not the list or button hover."
     },
     {
       "name": "Color_Window_Frame",

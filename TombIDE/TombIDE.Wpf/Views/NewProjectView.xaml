@@ -407,7 +407,7 @@
 									<Hyperlink
 										AutomationProperties.AutomationId="NewMusicLink"
 										Command="{Binding OpenMusicLinkCommand}"
-										Foreground="{DynamicResource Brush_Text_Info}">
+										Foreground="{DynamicResource Brush_Text_Link}">
 										<Run Text="{loc:Localize ~TombIDE.Shell.NewProject.Music.Link}" />
 									</Hyperlink>
 								</TextBlock>

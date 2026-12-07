@@ -4,8 +4,17 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-	<!-- The status bar in three zones: left (position and counts), centre (the argument hint), right (states, encoding, zoom). One strip of 22 pixels; every item is a text or a flat button of the same padding (StatusBarItems). -->
-	<StatusBar Height="22" Padding="0">
+	<!--
+		The status bar in three zones: left (position and counts), centre (the argument hint), right (states, encoding, zoom). One strip of 22 pixels; every item is a text or a flat button of the same padding (StatusBarItems).
+		It shows the state of the document, above the shell's bar that shows the state of the application, so it takes the panel surface with the normal text and a top edge of the panel border; the colours of the
+		theme's status bar (statusBar.background, which a theme can make blue) are the shell's bar below it.
+	-->
+	<StatusBar
+		Height="22"
+		Padding="0"
+		Background="{DynamicResource Brush_Surface}"
+		BorderBrush="{DynamicResource Brush_Border}"
+		Foreground="{DynamicResource Brush_Text}">
 		<StatusBar.ItemsPanel>
 			<ItemsPanelTemplate>
 				<Grid>

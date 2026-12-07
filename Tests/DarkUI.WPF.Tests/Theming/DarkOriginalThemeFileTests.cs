@@ -25,6 +25,7 @@ public class DarkOriginalThemeFileTests
         ("Color_Menu_Separator", "#5C5C5C", "#4F5355"),
         ("Color_ScrollBar_Thumb", "#5C5C5C", "#4F5355"),
         ("Color_Toolbar_Border_Overlay_Hover", "#FF5C5C5C", "#FF4F5355"),
+        ("Color_StatusBar_Border", "#5C5C5C", "#4F5355"),
         ("Color_Overlay_Hover", "#26FFFFFF", "#1AFFFFFF"),
         ("Color_Button_Overlay_Hover", "#26FFFFFF", "#1AFFFFFF"),
         ("Color_Button_Default_Overlay_Hover", "#26FFFFFF", "#1AFFFFFF"),
