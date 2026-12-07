@@ -6,6 +6,10 @@ namespace TombIDE.Core.Tests.Settings;
 /// <summary>
 /// What the settings store of the IDE makes of the ways a save can end that the Toolkit tells apart: a replace that raised an error of unknown effect is settled by reading the file.
 /// </summary>
+/// <remarks>
+/// The tests call the confirm step directly. The switch arm of UpdateAsync that hands a PublishStateUnknown save to it is reached by no test, because the public JsonSettingsStore has no seam
+/// that makes a real publish fail that way (only its internal constructor takes the writer).
+/// </remarks>
 [TestClass]
 public class IdeSettingsPublishTests
 {

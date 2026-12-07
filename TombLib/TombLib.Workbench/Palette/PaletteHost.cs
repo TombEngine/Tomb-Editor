@@ -100,10 +100,13 @@ public sealed class PaletteHost : IDisposable
     /// </summary>
     /// <param name="mode">The row of <see cref="PaletteModes"/>.</param>
     /// <param name="provider">The provider of the mode.</param>
-    /// <returns>The handle that takes the mode away again when it is disposed. The host does not dispose the provider.</returns>
+    /// <returns>
+    /// The handle that takes the mode away again when it is disposed, which belongs to the thread of the controller (the UI thread, as every member of the host). The host does not dispose the provider.
+    /// </returns>
     /// <exception cref="ArgumentException">
     /// The mode is not a row of the table, is reserved, or is taken, or the provider serves another mode.
     /// </exception>
+    /// <exception cref="InvalidOperationException">The controller exists and the caller is not on its thread.</exception>
     public IDisposable AddMode(PaletteMode mode, IQuickPickProvider provider)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
