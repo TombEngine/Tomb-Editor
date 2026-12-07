@@ -8,6 +8,7 @@ using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Palette;
 
 namespace TombIDE.ScriptingStudio.Editing;
 
@@ -26,8 +27,8 @@ public interface IStudioEditorMenus
 }
 
 /// <summary>
-/// The context menu of the text editors (plan T47e, parity inventory 1c): cut, copy and paste, the comment commands and the bookmark for every script
-/// language, then the groups that the module of the language of the file added.
+/// The context menu of the text editors (plan T47e, parity inventory 1c; the order of Visual Studio Code, owner feedback O21): the navigation of the language, rename and format, cut, copy and
+/// paste, the comment commands, the bookmark and the lookup in the catalog, the groups that the module of the language of the file added, and the command palette.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -38,9 +39,14 @@ public interface IStudioEditorMenus
 /// </remarks>
 internal sealed class EditorContextMenus(DocumentSession documents) : IStudioEditorMenus, IDisposable
 {
+	// The order of Visual Studio Code. A command that the language of the file can never run (Go to Type Definition for a script that has none) is hidden by the menu, with its divider,
+	// so the one list serves every language.
+	private static readonly string[] s_navigation = [StudioCommandIds.EditGoToDefinition, StudioCommandIds.EditGoToTypeDefinition, StudioCommandIds.EditGoToImplementation, StudioCommandIds.EditFindReferences];
+	private static readonly string[] s_refactor = [StudioCommandIds.EditRename, StudioCommandIds.DocumentReindent];
 	private static readonly string[] s_clipboard = [StudioCommandIds.EditCut, StudioCommandIds.EditCopy, StudioCommandIds.EditPaste];
 	private static readonly string[] s_comments = [StudioCommandIds.DocumentCommentLines, StudioCommandIds.DocumentUncommentLines];
-	private static readonly string[] s_bookmark = [StudioCommandIds.EditToggleBookmark];
+	private static readonly string[] s_bookmark = [StudioCommandIds.EditToggleBookmark, StudioCommandIds.EditLookUpInCatalog];
+	private static readonly string[] s_palette = [PaletteModes.Commands.CommandId];
 
 	private readonly List<Group> _groups = [];
 
@@ -85,13 +91,10 @@ internal sealed class EditorContextMenus(DocumentSession documents) : IStudioEdi
 	/// <returns>The ids of the commands in order, with <see langword="null"/> for a separator between the groups.</returns>
 	public IReadOnlyList<string?> CommandIdsOf(ScriptEditorView view)
 	{
-		var sections = new List<IReadOnlyList<string>> { s_clipboard };
+		var sections = new List<IReadOnlyList<string>> { s_navigation, s_refactor, s_clipboard, s_comments, s_bookmark };
 
-		if (view.ScriptLanguage is not PlainTextLanguage)
-			sections.Add(s_comments);
-
-		sections.Add(s_bookmark);
 		sections.AddRange(_groups.Where(group => group.Language == view.ScriptLanguage.Id).Select(static group => group.CommandIds));
+		sections.Add(s_palette);
 
 		var ids = new List<string?>();
 

@@ -73,7 +73,7 @@ public class HelpAndViewParityTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var settings = studio.Services.GetRequiredService<ISettings>();
-		MenuItem item = MenuNamed(studio, "View").Items.OfType<MenuItem>().Single(static entry => MenuHeader.Of(entry.Header) == "Status Bar");
+		MenuItem item = MenuHeader.ShownDeep(MenuNamed(studio, "View")).Single(static entry => MenuHeader.Of(entry.Header) == "Status Bar");
 		var bar = (ContentPresenter)studio.View.FindName("StatusBarHost");
 
 		Assert.IsTrue(item.IsChecked, "The status bar is on by default.");

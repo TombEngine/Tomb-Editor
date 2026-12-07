@@ -24,7 +24,6 @@ namespace TombIDE.ScriptingStudio.Languages.GameFlow;
 /// </remarks>
 internal sealed class GameFlowCommands(IFileShell shell, IScriptResourceLocator resources, IMessageBoxService messages, ILocalizationService localization, ILogger<GameFlowCommands> logger)
 {
-	private const string HelpMenu = "Help";
 
 	/// <summary>
 	/// Creates the command descriptors.
@@ -34,12 +33,10 @@ internal sealed class GameFlowCommands(IFileShell shell, IScriptResourceLocator 
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(GameFlowCommandIds.OpenManual, CommandKind.Action, (_, _) => OpenManualAsync("TRGameflow.pdf"))
-			.WithMenuPlacement(HelpMenu)
 			.WithIcon("General/help");
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(GameFlowCommandIds.OpenExtraCommandsManual, CommandKind.Action, (_, _) => OpenManualAsync("TRGameflow extra commands.pdf"))
-			.WithMenuPlacement(HelpMenu)
 			.WithIcon("General/help");
 	}
 

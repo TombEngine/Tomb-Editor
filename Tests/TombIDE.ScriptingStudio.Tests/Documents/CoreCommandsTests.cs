@@ -9,7 +9,9 @@ using System.IO;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Scripting.Languages;
@@ -31,36 +33,87 @@ public class CoreCommandsTests
 		=> (await Commands(studio).RunAsync(new CommandRunRequest(id))).Outcome;
 
 	private static string[] Headers(ItemsControl menu)
-		=> [.. menu.Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header))];
+		=> [.. MenuHeader.Shown(menu).Select(static item => MenuHeader.Of(item.Header))];
 
 	private static MenuItem MenuNamed(StudioHarness studio, string header)
 		=> studio.View.Menu.Items.OfType<MenuItem>().Single(item => MenuHeader.Of(item.Header) == header);
 
 	[TestMethod]
-	public void TheMenusFollowWinForms_FileEditDocumentOptionsView() => WpfTestHost.RunAsync(async () =>
+	public void TheMenusFollowVsCode_FileEditSelectionViewGoBuildHelp_AndHideWhatTheLanguageCanNeverDo() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		CollectionAssert.AreEqual(new[] { "File", "Edit", "Document", "Options", "Build", "View", "Help" }, Headers(studio.View.Menu));
+		CollectionAssert.AreEqual(new[] { "File", "Edit", "Selection", "View", "Go", "Build", "Help" }, Headers(studio.View.Menu), "Document and Options are gone.");
 
 		CollectionAssert.AreEqual(
-			new[] { "New File...", "Open File...", "Save", "Save As...", "Save All", "Close", "Close All", "Exit" },
+			new[] { "New File...", "Open File...", "Save", "Save As...", "Save All", "Preferences", "Close", "Close All", "Exit" },
 			Headers(MenuNamed(studio, "File")));
-
-		string[] edit = Headers(MenuNamed(studio, "Edit"));
+		CollectionAssert.AreEqual(new[] { "Text Editor Settings..." }, Headers(MenuHeader.Shown(MenuNamed(studio, "File")).Single(static item => MenuHeader.Of(item.Header) == "Preferences")));
 
 		CollectionAssert.AreEqual(
-			new[] { "Undo", "Redo", "Cut", "Copy", "Paste", "Find", "Replace", "Find Next", "Find Previous", "Find All", "Select All", "Expand Selection", "Shrink Selection", "Go to Definition", "Go to Type Definition", "Go to Implementation", "Open Link" },
-			edit[..17]);
+			new[] { "Undo", "Redo", "Cut", "Copy", "Paste", "Find", "Replace", "Find Next", "Find Previous", "Find in Files", "Replace in Files", "Comment Out Lines", "Uncomment Lines", "Format Document", "Trim Trailing Whitespace" },
+			Headers(MenuNamed(studio, "Edit")));
 
-		// A project of the default harness is a TR4 project: its IrisScript module adds its commands to the Document menu, and the manual to a Help menu.
-		CollectionAssert.AreEqual(new[] { "Reindent Code", "Trim Ending Whitespace", "Comment out Selected Lines", "Uncomment Selected Lines", "Toggle Bookmark", "Previous Bookmark", "Next Bookmark", "Clear Bookmarks", "Indent Using Spaces", "Indent Using Tabs", "Change Tab Size", "Detect Indentation from Content", "Convert Indentation to Spaces", "Convert Indentation to Tabs", "Type First Available ID", "New File at Caret Position...", "View Code", "View as String Table" }, Headers(MenuNamed(studio, "Document")));
-		CollectionAssert.AreEqual(new[] { "Text Editor Settings..." }, Headers(MenuNamed(studio, "Options")));
+		// A project of the default harness is a TR4 project, and its IrisScript has no selection ranges, type definitions, implementations, references or rename: those commands are hidden.
+		CollectionAssert.AreEqual(
+			new[] { "Select All", "Duplicate Line Up", "Duplicate Line Down", "Move Line Up", "Move Line Down", "Insert Line Above", "Insert Line Below", "Delete Line", "Join Lines", "Change Case", "Transform Lines" },
+			Headers(MenuNamed(studio, "Selection")));
 
 		string[] view = Headers(MenuNamed(studio, "View"));
 
-		CollectionAssert.AreEqual(new[] { "Toolbar", "Status Bar", "Zoom In", "Zoom Out", "Reset Zoom" }, view[..5]);
-		CollectionAssert.IsSubsetOf(new[] { "File Explorer", "Problems", "Compiler Output", "Find in Files" }, view);
+		CollectionAssert.AreEqual(new[] { "Command Palette...", "Appearance", "File Explorer", "Outline", "Script Catalog", "Problems", "Compiler Output", "Find in Files", "References", "Layout", "Word Wrap" }, view, "View Code and View as String Table show for a language file or a string table only.");
+		CollectionAssert.AreEqual(new[] { "Toolbar", "Status Bar", "Minimap", "Scroll Map", "Render Whitespace", "Indentation Guides", "Zoom In", "Zoom Out", "Reset Zoom" }, Headers(MenuHeader.Shown(MenuNamed(studio, "View")).Single(static item => MenuHeader.Of(item.Header) == "Appearance")));
+
+		CollectionAssert.AreEqual(
+			new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location", "Go to File...", "Go to Symbol in Editor...", "Go to Symbol in Workspace...", "Go to Line...", "Go to Definition", "Go to Bracket", "Open Link", "Go to Next Search Result", "Go to Previous Search Result", "Look Up in Script Catalog", "Bookmarks" },
+			Headers(MenuNamed(studio, "Go")));
+		CollectionAssert.AreEqual(new[] { "Toggle Bookmark", "Next Bookmark", "Previous Bookmark", "Clear Bookmarks" }, Headers(MenuHeader.Shown(MenuNamed(studio, "Go")).Single(static item => MenuHeader.Of(item.Header) == "Bookmarks")));
+
+		CollectionAssert.AreEqual(new[] { "Build Script" }, Headers(MenuNamed(studio, "Build")));
+		CollectionAssert.AreEqual(new[] { "Scripting Documentation...", "About..." }, Headers(MenuNamed(studio, "Help")));
+	});
+
+	[TestMethod]
+	public void TheCommandsThatNoMenuNames_ArePlacedInNoMenu_AndEveryRowOfTheTableIsACommandOfTheStudio() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		CommandDescriptor[] descriptors = [.. Commands(studio).Catalog.Descriptors];
+
+		// A command is in a menu only through the table, so the ones that Visual Studio Code keeps out of its menus are in none.
+		foreach (string id in new[] { StudioCommandIds.ViewFocusNextPart, StudioCommandIds.ViewFocusPreviousPart, StudioCommandIds.EditFindAll, StudioCommandIds.EditRename, EditorCommandIds.DocumentIndentUsingSpaces, EditorCommandIds.DocumentIndentUsingTabs, EditorCommandIds.DocumentChangeTabSize, EditorCommandIds.DocumentDetectIndentation, EditorCommandIds.DocumentConvertIndentationToSpaces, EditorCommandIds.DocumentConvertIndentationToTabs, IrisScriptCommandIds.TypeFirstAvailableId, IrisScriptCommandIds.NewInclude })
+		{
+			CommandDescriptor? command = descriptors.SingleOrDefault(descriptor => descriptor.Id == id);
+
+			Assert.IsNotNull(command, id + " is a command of the catalog (palette and keys reach it).");
+			Assert.IsNull(command.MenuPlacement, id + " is in no menu.");
+		}
+
+		foreach (CommandDescriptor descriptor in descriptors.Where(static descriptor => descriptor.MenuPlacement is not null))
+			Assert.IsNotNull(StudioMenuTable.Layout.Find(descriptor.Id), descriptor.Id + " is in a menu that the table does not name.");
+
+		var ids = new HashSet<string>(descriptors.Select(static descriptor => descriptor.Id), StringComparer.Ordinal);
+
+		// Rows of ids that no engine registers on this project are fine (a family, the navigation of the shell, a module's own manual); the ones the core registers must exist.
+		foreach (MenuEntry row in StudioMenuTable.Entries.Where(static row => !row.CommandId.EndsWith('*') && !row.CommandId.StartsWith("gameFlow.", StringComparison.Ordinal) && !row.CommandId.StartsWith("help.luaBasics", StringComparison.Ordinal) && !row.CommandId.StartsWith("view.pane.scriptCatalog", StringComparison.Ordinal)))
+			Assert.IsTrue(ids.Contains(row.CommandId), row.CommandId + " is a row of the menu table and no command.");
+	});
+
+	[TestMethod]
+	public void ATombEngineProject_ShowsTheLuaCommands_AndHidesTheIrisScriptOnes() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static studio => File.WriteAllText(Path.Combine(studio.ScriptFolder, "Gameflow.lua"), "-- gameflow\r\n"),
+			gameVersion: TRVersion.Game.TombEngine,
+			mainScriptName: "Gameflow.lua",
+			hasLanguageFile: false);
+
+		string[] selection = Headers(MenuNamed(studio, "Selection"));
+		string[] go = Headers(MenuNamed(studio, "Go"));
+
+		CollectionAssert.AreEqual(new[] { "Select All", "Expand Selection", "Shrink Selection" }, selection[..3], "Lua has selection ranges.");
+		CollectionAssert.IsSubsetOf(new[] { "Go to Definition", "Go to Type Definition", "Go to Implementation", "Find All References" }, go);
+		CollectionAssert.DoesNotContain(go, "Look Up in Script Catalog", "TombEngine has no script catalog to look a word up in.");
 	});
 
 	[TestMethod]

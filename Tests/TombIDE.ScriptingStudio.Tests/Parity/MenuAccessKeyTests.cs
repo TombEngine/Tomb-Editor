@@ -57,11 +57,11 @@ public class MenuAccessKeyTests
 			MenuItem[] menus = [.. studio.View.Menu.Items.OfType<MenuItem>()];
 			string[] names = [.. menus.Select(static menu => MenuHeader.Of(menu.Header))];
 
-			CollectionAssert.AreEqual(new[] { "File", "Edit", "Document", "Options", "Build", "View", "Help" }, names, engine.Name);
+			CollectionAssert.AreEqual(new[] { "File", "Edit", "Selection", "View", "Go", "Build", "Help" }, names, engine.Name);
 
 			char[] keys = [.. menus.Select(static menu => MenuHeader.KeyOf(menu.Header) ?? '?')];
 
-			CollectionAssert.AreEqual(new[] { 'F', 'E', 'D', 'O', 'B', 'V', 'H' }, keys, engine.Name + ": " + string.Join(", ", menus.Select(static menu => menu.Header)));
+			CollectionAssert.AreEqual(new[] { 'F', 'E', 'S', 'V', 'G', 'B', 'H' }, keys, engine.Name + ": " + string.Join(", ", menus.Select(static menu => menu.Header)));
 			Assert.AreEqual(keys.Length, keys.Select(char.ToUpperInvariant).Distinct().Count(), engine.Name + ": two menus share an access key.");
 
 			foreach (MenuItem menu in menus)
@@ -151,7 +151,7 @@ public class MenuAccessKeyTests
 
 		// A header that the template shows as plain text would show the underscore itself. The activation by Alt and the letter is the work of WPF on a window that is active, and is
 		// checked in the real executable (decision log of phase 10 part C), where the window is hosted in a WinForms form.
-		CollectionAssert.AreEqual(new[] { "_File", "_Edit", "_Document", "_Options", "_Build", "_View", "_Help" }, texts, "Each top-level header is an access text with its mark.");
+		CollectionAssert.AreEqual(new[] { "_File", "_Edit", "_Selection", "_View", "_Go", "_Build", "_Help" }, texts, "Each top-level header is an access text with its mark.");
 	});
 
 	[TestMethod]
@@ -160,7 +160,7 @@ public class MenuAccessKeyTests
 		await using StudioHarness studio = await StartAsync(s_engines[1]);
 
 		var keys = await studio.Services.GetRequiredService<TombLib.Workbench.Keys.WorkbenchKeyBindingsFactory>().GetAsync();
-		string[] menuLetters = ["F", "E", "D", "O", "B", "V", "H"];
+		string[] menuLetters = ["F", "E", "S", "V", "G", "B", "H"];
 
 		foreach (CommandDescriptor descriptor in studio.Provider.GetRequiredService<CommandHost>().Catalog.Descriptors)
 		{

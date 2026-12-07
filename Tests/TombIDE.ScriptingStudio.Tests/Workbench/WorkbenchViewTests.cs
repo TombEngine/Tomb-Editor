@@ -37,7 +37,7 @@ public class WorkbenchViewTests
 
 		var viewMenu = view.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "View");
 
-		Assert.IsTrue(viewMenu.Items.OfType<MenuItem>().Any(static item => MenuHeader.Of(item.Header) == "Toolbar"), "View > Toolbar is listed.");
+		Assert.IsTrue(MenuHeader.ShownDeep(viewMenu).Any(static item => MenuHeader.Of(item.Header) == "Toolbar"), "View > Appearance > Toolbar is listed.");
 	});
 
 	[TestMethod]

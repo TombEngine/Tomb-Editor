@@ -58,15 +58,15 @@
 		},
 		"document": {
 			"changeTabSize": "Change Tab Size",
-			"commentLines": "Comment out Selected Lines",
+			"commentLines": "Comment Out Lines",
 			"convertIndentationToSpaces": "Convert Indentation to Spaces",
 			"convertIndentationToTabs": "Convert Indentation to Tabs",
 			"detectIndentation": "Detect Indentation from Content",
 			"indentUsingSpaces": "Indent Using Spaces",
 			"indentUsingTabs": "Indent Using Tabs",
-			"reindent": "Reindent Code",
-			"trimTrailingWhitespace": "Trim Ending Whitespace",
-			"uncommentLines": "Uncomment Selected Lines"
+			"reindent": "Format Document",
+			"trimTrailingWhitespace": "Trim Trailing Whitespace",
+			"uncommentLines": "Uncomment Lines"
 		},
 		"edit": {
 			"copy": "Copy",
@@ -159,8 +159,8 @@
 			"expandAll": "Expand All Outline Items"
 		},
 		"palette": {
-			"commands": "Show All Commands",
-			"documentSymbols": "Symbols in Editor...",
+			"commands": "Command Palette...",
+			"documentSymbols": "Go to Symbol in Editor...",
 			"documentSymbolsByKind": "Symbols in Editor by Kind...",
 			"files": "Go to File...",
 			"line": "Go to Line...",
@@ -168,7 +168,7 @@
 			"openEditors": "Open Editors...",
 			"scriptCatalog": "Script Catalog...",
 			"tabSize": "Tab Size...",
-			"workspaceSymbols": "Symbols in Workspace..."
+			"workspaceSymbols": "Go to Symbol in Workspace..."
 		},
 		"problems": {
 			"showErrors": "Show Errors",
@@ -525,20 +525,31 @@
 		"SaveAsPrompt": "Name of the layout:"
 	},
 	"Menus": {
+		"Appearance": "Appearance",
+		"Bookmarks": "Bookmarks",
 		"Build": "Build",
 		"Edit": "Edit",
+		"File": "File",
+		"Go": "Go",
 		"Help": "Help",
 		"Layout": "Layout",
+		"Preferences": "Preferences",
+		"Selection": "Selection",
+		"Transform Lines": "Transform Lines",
 		"View": "View"
 	},
 	"MenuKeys": {
+		"Appearance": "A",
+		"Bookmarks": "B",
 		"Build": "B",
-		"Document": "D",
 		"Edit": "E",
 		"File": "F",
+		"Go": "G",
 		"Help": "H",
 		"Layout": "y",
-		"Options": "O",
+		"Preferences": "P",
+		"Selection": "S",
+		"Transform Lines": "T",
 		"View": "V"
 	},
 	"Agent": {
@@ -1287,7 +1298,7 @@
 	},
 	"CommandCenter": {
 		"Placeholder": "Go to file or command",
-		"Tooltip": "Go to File ({0}), Show All Commands ({1})"
+		"Tooltip": "Go to File ({0}), Command Palette ({1})"
 	},
 	"StringTable": {
 		"AddDescription": "Add string",

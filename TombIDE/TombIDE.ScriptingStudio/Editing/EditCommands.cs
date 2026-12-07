@@ -20,8 +20,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// The Edit and Document menus (plan T47f, T47b, T47e; parity inventory 1a and 1b): undo, redo, cut, copy, paste, select all, find, replace, expand and
-/// shrink selection, go to type definition, go to implementation, and trim ending whitespace.
+/// The commands of the Edit, Selection and Go menus (plan T47f, T47b, T47e; parity inventory 1a and 1b): undo, redo, cut, copy, paste, select all, find, replace, expand and
+/// shrink selection, go to definition, type definition and implementation, format, comment and trim trailing whitespace. The menus are the rows of <see cref="StudioMenuTable"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -32,17 +32,15 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// </para>
 /// <para>
 /// A command that needs a language feature is unavailable, with the reason, while the language of the active document has no provider for it (a plain text
-/// file has none; the language modules of phase 6 bring them). Every command acts on the active editor and says so when there is none.
+/// file has none; the language modules of phase 6 bring them); the menus hide it for such a document (<c>WithSupport</c>) and dim it only for what is wrong now. Every command acts on the active editor and says so when there is none.
 /// </para>
 /// <para>
 /// A project-scoped slice: a startup step that registers its commands and disposes the handle with the scope. The keys are declared up front by
-/// <see cref="CoreKeyBindings"/>. The Edit menu holds these commands before the navigation commands of the history, because this slice registers first.
+/// <see cref="CoreKeyBindings"/>.
 /// </para>
 /// </remarks>
 internal sealed class EditCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, IEnumerable<IDefinitionFallback> fallbacks, EditorAvailability availability, ReferencesViewModel references) : IStudioStartupStep, IDisposable
 {
-	private const string EditMenu = "Edit";
-	private const string DocumentMenu = "Document";
 	private const string MainToolbar = "Main";
 	private const string DocumentToolbar = "Document";
 
@@ -119,148 +117,135 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditUndo, CommandKind.Action, (_, _) => UndoAsync())
-			.WithMenuPlacement(EditMenu)
 			.WithToolbarPlacement(MainToolbar, beginsGroup: true)
 			.WithIcon("General/undo")
 			.WithAvailability(() => NoDocumentReason() ?? (_history is { CanUndo: true } ? null : localization["~TombIDE.Edit.NothingToUndo"]));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditRedo, CommandKind.Action, (_, _) => RedoAsync())
-			.WithMenuPlacement(EditMenu)
 			.WithToolbarPlacement(MainToolbar)
 			.WithIcon("General/redo")
 			.WithAvailability(() => NoDocumentReason() ?? (_history is { CanRedo: true } ? null : localization["~TombIDE.Edit.NothingToRedo"]));
 
-		yield return Clipboard(StudioCommandIds.EditCut, ApplicationCommands.Cut, beginsGroup: true).WithToolbarPlacement(MainToolbar, beginsGroup: true).WithIcon("Actions/cut");
-		yield return Clipboard(StudioCommandIds.EditCopy, ApplicationCommands.Copy, beginsGroup: false).WithToolbarPlacement(MainToolbar).WithIcon("General/copy");
-		yield return Clipboard(StudioCommandIds.EditPaste, ApplicationCommands.Paste, beginsGroup: false).WithToolbarPlacement(MainToolbar).WithIcon("General/paste");
+		yield return Clipboard(StudioCommandIds.EditCut, ApplicationCommands.Cut).WithToolbarPlacement(MainToolbar, beginsGroup: true).WithIcon("Actions/cut");
+		yield return Clipboard(StudioCommandIds.EditCopy, ApplicationCommands.Copy).WithToolbarPlacement(MainToolbar).WithIcon("General/copy");
+		yield return Clipboard(StudioCommandIds.EditPaste, ApplicationCommands.Paste).WithToolbarPlacement(MainToolbar).WithIcon("General/paste");
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFind, CommandKind.Action, (_, _) => Run(static view => view.OpenFindBar(showReplace: false)))
-			.WithMenuPlacement(EditMenu, beginsGroup: true)
 			.WithIcon("General/search")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditReplace, CommandKind.Action, (_, _) => Run(static view => view.OpenFindBar(showReplace: true)))
-			.WithMenuPlacement(EditMenu)
 			.WithIcon("General/Find-and-replace")
 			.WithAvailability(NoEditorReason);
 
 		// F3 with the bar closed opens it (there is no search to repeat yet).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFindNext, CommandKind.Action, (_, _) => RunAsync(static view => FindStepAsync(view, forward: true)))
-			.WithMenuPlacement(EditMenu)
 			.WithIcon("General/ArrowDown")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFindPrevious, CommandKind.Action, (_, _) => RunAsync(static view => FindStepAsync(view, forward: false)))
-			.WithMenuPlacement(EditMenu)
 			.WithIcon("General/ArrowUp")
 			.WithAvailability(NoEditorReason);
 
 		// Lists the matches of the scope of the find widget in the Find in Files pane (Alt+Enter; the widget opens when it is closed, seeded as Ctrl+F seeds it).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFindAll, CommandKind.Action, (_, _) => RunAsync(static view => view.FindBar.FindAllAsync()))
-			.WithMenuPlacement(EditMenu)
 			.WithAvailability(NoEditorReason);
 
-		yield return Clipboard(StudioCommandIds.EditSelectAll, ApplicationCommands.SelectAll, beginsGroup: true);
+		yield return Clipboard(StudioCommandIds.EditSelectAll, ApplicationCommands.SelectAll);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditExpandSelection, CommandKind.Action, (_, _) => RunAsync(static view => view.ExpandSelectionAsync()))
-			.WithMenuPlacement(EditMenu, beginsGroup: true)
+			.WithSupport(() => Supports(static features => features.SelectionRanges is not null))
 			.WithAvailability(() => FeatureReason(static features => features.SelectionRanges is not null));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditShrinkSelection, CommandKind.Action, (_, _) => Run(static view => _ = view.ShrinkSelection()))
-			.WithMenuPlacement(EditMenu)
+			.WithSupport(() => Supports(static features => features.SelectionRanges is not null))
 			.WithAvailability(() => FeatureReason(static features => features.SelectionRanges is not null));
 
 		// F12: the definition when the language has one at the caret, else what a fallback of a slice offers (the Script Catalog entry of an IrisScript command).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditGoToDefinition, CommandKind.Action, (_, _) => RunAsync(GoToDefinitionAsync))
-			.WithMenuPlacement(EditMenu)
+			.WithSupport(SupportsGoToDefinition)
 			.WithAvailability(GoToDefinitionReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditGoToTypeDefinition, CommandKind.Action, (_, _) => RunAsync(static view => view.GoToTypeDefinitionAsync()))
-			.WithMenuPlacement(EditMenu)
+			.WithSupport(() => Supports(static features => features.TypeDefinitions is not null))
 			.WithAvailability(() => FeatureReason(static features => features.TypeDefinitions is not null));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditGoToImplementation, CommandKind.Action, (_, _) => RunAsync(GoToImplementationAsync))
-			.WithMenuPlacement(EditMenu)
+			.WithSupport(() => Supports(static features => features.Implementations is not null))
 			.WithAvailability(() => FeatureReason(static features => features.Implementations is not null));
 
 		// The include of an IrisScript line, the require of a Lua line: whatever the document link provider of the language answers (F5 in WinForms).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditOpenLink, CommandKind.Action, (_, _) => RunAsync(static view => view.OpenLinkAtCaretAsync()))
-			.WithMenuPlacement(EditMenu)
+			.WithSupport(() => Supports(static features => features.DocumentLinks is not null))
 			.WithAvailability(() => FeatureReason(static features => features.DocumentLinks is not null));
 
 		// Reindent is the formatting provider of the language, so a language that has none (plain text) has no such command (T47e). It changes the text, so a read-only editor and the
 		// find box refuse it (EditorAvailability).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentReindent, CommandKind.Action, (_, _) => RunAsync(static view => view.FormatDocumentAsync()))
-			.WithMenuPlacement(DocumentMenu)
+			.WithSupport(() => Supports(static features => features.Formatting is not null))
 			.WithAvailability(() => availability.Edit() ?? FeatureReason(static features => features.Formatting is not null));
 
 		// The whitespace at the end of the lines goes in every language, as WinForms did (T47e); the editor makes it one undo step. A read-only editor keeps its text.
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentTrimTrailingWhitespace, CommandKind.Action, (_, _) => Run(static view => view.TrimTrailingWhitespace()))
-			.WithMenuPlacement(DocumentMenu)
 			.WithAvailability(availability.Edit);
 
 		// The line comment of the language configuration; a plain text file has none, so the commands say so (WinForms listed them for the script languages only).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentCommentLines, CommandKind.Action, (_, _) => Run(static view => view.CommentLines()))
-			.WithMenuPlacement(DocumentMenu, beginsGroup: true)
+			.WithSupport(SupportsComments)
 			.WithToolbarPlacement(DocumentToolbar, beginsGroup: true)
 			.WithIcon("Misc/script-comment")
 			.WithAvailability(CommentReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentUncommentLines, CommandKind.Action, (_, _) => Run(static view => view.UncommentLines()))
-			.WithMenuPlacement(DocumentMenu)
+			.WithSupport(SupportsComments)
 			.WithToolbarPlacement(DocumentToolbar)
 			.WithIcon("Misc/script-uncomment")
 			.WithAvailability(CommentReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditToggleBookmark, CommandKind.Action, (_, _) => Run(static view => view.ToggleBookmark()))
-			.WithMenuPlacement(DocumentMenu, beginsGroup: true)
 			.WithToolbarPlacement(DocumentToolbar, beginsGroup: true)
 			.WithIcon("Misc/script-bookmark")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditPreviousBookmark, CommandKind.Action, (_, _) => Run(static view => _ = view.GoToPreviousBookmark()))
-			.WithMenuPlacement(DocumentMenu)
 			.WithToolbarPlacement(DocumentToolbar)
 			.WithIcon("Misc/script-prevbookmark")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditNextBookmark, CommandKind.Action, (_, _) => Run(static view => _ = view.GoToNextBookmark()))
-			.WithMenuPlacement(DocumentMenu)
 			.WithToolbarPlacement(DocumentToolbar)
 			.WithIcon("Misc/script-nextbookmark")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditClearBookmarks, CommandKind.Action, (_, _) => RunAsync(static view => view.ClearBookmarksAsync()))
-			.WithMenuPlacement(DocumentMenu)
 			.WithToolbarPlacement(DocumentToolbar)
 			.WithIcon("Misc/script-clearbookmarks")
 			.WithAvailability(NoEditorReason);
 	}
 
-	private CommandDescriptor Clipboard(string id, RoutedUICommand command, bool beginsGroup)
+	private CommandDescriptor Clipboard(string id, RoutedUICommand command)
 		=> CommandDescriptor
 			.CreateWithoutResult(id, CommandKind.Action, (_, _) => RunClipboard(command))
-			.WithMenuPlacement(EditMenu, beginsGroup)
 			.WithAvailability(NoDocumentReason);
 
 	// The undo of the text area goes through its own engine (the recorder of the session routes it to the history); the undo of any other editor, and of a
@@ -356,6 +341,16 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 	// The commands that every editor has (undo, redo, the clipboard): unavailable while a box of the editor takes the keys, so the box keeps its own.
 	private string? NoDocumentReason()
 		=> documents.ActiveEditor is not { } editor ? localization["~TombIDE.Edit.NoEditor"] : editor.IsTextInputActive ? localization["~TombIDE.Edit.CellEditing"] : null;
+
+	// What the language of the active document can never do is hidden from the menus; with no script editor open (none, or a string table) nothing is hidden, and the commands are dimmed with their reason.
+	private bool Supports(Func<TombLib.Scripting.Languages.LanguageFeatures, bool> has)
+		=> documents.ActiveView is not { } view || (view.Features is { } features && has(features));
+
+	private bool SupportsGoToDefinition()
+		=> documents.ActiveView is not { } view || view.Features?.Definitions is not null || fallbacks.Any(fallback => fallback.CanServe(view));
+
+	private bool SupportsComments()
+		=> documents.ActiveView?.ScriptLanguage is not PlainTextLanguage;
 
 	private string? CommentReason()
 		=> NoEditorReason() ?? (documents.ActiveView?.ScriptLanguage is PlainTextLanguage ? localization["~TombIDE.Edit.NoLanguageFeature"] : null);

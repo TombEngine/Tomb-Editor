@@ -71,28 +71,23 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings, Documen
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewToolbar, CommandKind.Action, ToggleToolbarAsync)
-			.WithMenuPlacement("View")
 			.WithChecked(() => settings.Get(StudioSettings.WorkbenchToolbarVisible));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewStatusBar, CommandKind.Action, ToggleStatusBarAsync)
-			.WithMenuPlacement("View")
 			.WithChecked(() => settings.Get(StudioSettings.WorkbenchStatusBarVisible));
 
 		// The zoom of the active editor (the status bar shows it and resets it; Ctrl+wheel zooms too).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewZoomIn, CommandKind.Action, (_, _) => Zoom(static view => view.ZoomIn()))
-			.WithMenuPlacement("View")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewZoomOut, CommandKind.Action, (_, _) => Zoom(static view => view.ZoomOut()))
-			.WithMenuPlacement("View")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewZoomReset, CommandKind.Action, (_, _) => Zoom(static view => view.ResetZoom()))
-			.WithMenuPlacement("View")
 			.WithAvailability(NoEditorReason);
 	}
 

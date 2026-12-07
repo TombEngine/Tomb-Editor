@@ -41,7 +41,6 @@ internal sealed class OptionsCommands(CommandHost host, OptionsService options) 
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.OptionsOpen, CommandKind.Interactive, (_, cancellationToken) => options.ShowAsync(cancellationToken))
-			.WithMenuPlacement("Options")
 			.WithIcon("General/options");
 	}
 }

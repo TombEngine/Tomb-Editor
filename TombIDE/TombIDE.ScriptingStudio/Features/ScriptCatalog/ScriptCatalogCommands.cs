@@ -44,9 +44,13 @@ internal sealed class ScriptCatalogCommands(CommandHost host, ReferenceDescripti
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditLookUpInCatalog, CommandKind.Action, (_, _) => documents.ActiveView is { } view ? descriptions.LookupAsync(view) : Task.CompletedTask)
-			.WithMenuPlacement("Edit")
+			.WithSupport(Supports)
 			.WithAvailability(Reason);
 	}
+
+	// Only a language that the catalog of the engine serves can look a word up; the menus hide the command for the others, and dim it with no editor open.
+	private bool Supports()
+		=> documents.ActiveView is not { } view || (view.Features?.Hover is not null && descriptions.HasCatalogFor(documents.BindingOf(view)));
 
 	private string? Reason()
 	{

@@ -22,7 +22,6 @@ namespace TombIDE.ScriptingStudio.Languages.Lua;
 /// </remarks>
 internal sealed class LuaCommands(IReadOnlyList<ActiveBinding> bindings, DocumentSession documents, ILocalizationService localization, ILogger<LuaCommands> logger)
 {
-	private const string OptionsMenu = "Options";
 
 	/// <summary>
 	/// Creates the command descriptors.
@@ -32,7 +31,6 @@ internal sealed class LuaCommands(IReadOnlyList<ActiveBinding> bindings, Documen
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(LuaCommandIds.RestartServer, CommandKind.Action, (_, cancellationToken) => RestartAsync(cancellationToken))
-			.WithMenuPlacement(OptionsMenu, beginsGroup: true)
 			.WithIcon("Actions/refresh")
 			.WithAvailability(() => bindings.Any(static binding => binding.HasFeatures) ? null : localization["~TombIDE.Lua.NoServerRunning"]);
 	}

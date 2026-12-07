@@ -57,7 +57,6 @@ internal sealed class HelpCommands(CommandHost host, IAboutDialog about, IFileSh
 
 					return Task.CompletedTask;
 				})
-				.WithMenuPlacement("Help")
 				.WithIcon("General/help");
 		}
 
@@ -68,7 +67,6 @@ internal sealed class HelpCommands(CommandHost host, IAboutDialog about, IFileSh
 
 				return Task.CompletedTask;
 			})
-			.WithMenuPlacement("Help", beginsGroup: true)
 			.WithIcon("General/AboutIcon");
 	}
 }

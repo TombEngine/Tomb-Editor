@@ -50,15 +50,19 @@ internal sealed class ReferencesCommands(CommandHost host, ReferencesViewModel r
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFindReferences, CommandKind.Action, (_, _) => documents.ActiveView is { } view ? references.FindAsync(view) : Task.CompletedTask)
-			.WithMenuPlacement("Edit")
+			.WithSupport(() => Supports(static features => features.References is not null))
 			.WithAvailability(() => Reason(static features => features.References is not null));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditRename, CommandKind.Interactive, (_, _) => documents.ActiveView is { } view ? references.RenameAsync(view) : Task.CompletedTask)
-			.WithMenuPlacement("Edit")
+			.WithSupport(() => Supports(static features => features.Rename is not null))
 			.WithIcon("General/edit")
 			.WithAvailability(() => Reason(static features => features.Rename is not null));
 	}
+
+	// A language that has no such provider can never run the command, so the menus hide it; with no editor open it is dimmed.
+	private bool Supports(Func<TombLib.Scripting.Languages.LanguageFeatures, bool> offers)
+		=> documents.ActiveView is not { } view || (view.Features is { } features && offers(features));
 
 	private string? Reason(Func<TombLib.Scripting.Languages.LanguageFeatures, bool> offers)
 	{

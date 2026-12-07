@@ -36,22 +36,49 @@ public class EditorContextMenuTests
 		var menus = studio.Services.GetRequiredService<EditorContextMenus>();
 		ScriptEditorView script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
 
+		// The order of Visual Studio Code: the navigation, rename and format, the clipboard, the comments, the bookmark and the lookup, what the language adds, the command palette.
 		CollectionAssert.AreEqual(
-			new[] { "edit.cut", "edit.copy", "edit.paste", "-", "document.commentLines", "document.uncommentLines", "-", "edit.toggleBookmark", "-", "irisScript.typeFirstAvailableId", "irisScript.newInclude" },
+			new[]
+			{
+				"edit.goToDefinition", "edit.goToTypeDefinition", "edit.goToImplementation", "edit.findReferences", "-",
+				"edit.rename", "document.reindent", "-",
+				"edit.cut", "edit.copy", "edit.paste", "-",
+				"document.commentLines", "document.uncommentLines", "-",
+				"edit.toggleBookmark", "edit.lookUpInCatalog", "-",
+				"irisScript.typeFirstAvailableId", "irisScript.newInclude", "-",
+				"palette.commands"
+			},
 			Ids(menus.CommandIdsOf(script)));
 		Assert.IsInstanceOfType(script.Editor.ContextMenu, typeof(ContextMenu), "The editor shows the menu of the surface.");
 	});
 
 	[TestMethod]
-	public void APlainTextEditor_ShowsNoCommentCommands_AndNoLanguageEntries() => WpfTestHost.RunAsync(async () =>
+	public void APlainTextEditor_HidesWhatItsLanguageCanNeverDo_AndHasNoLanguageEntries() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var menus = studio.Services.GetRequiredService<EditorContextMenus>();
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
 		EditorTab notes = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.md")))!;
 
-		CollectionAssert.AreEqual(new[] { "edit.cut", "edit.copy", "edit.paste", "-", "edit.toggleBookmark" }, Ids(menus.CommandIdsOf(DocumentSession.GetView(notes)!)));
+		// One list serves every language; the menu hides the commands that the language cannot run, and the separators around them.
+		Assert.IsFalse(Ids(menus.CommandIdsOf(DocumentSession.GetView(notes)!)).Any(static id => id.StartsWith("irisScript.", StringComparison.Ordinal)), "No entry of another language.");
+
+		foreach (string id in new[] { "edit.goToDefinition", "edit.goToTypeDefinition", "edit.goToImplementation", "edit.findReferences", "edit.rename", "document.reindent", "document.commentLines", "document.uncommentLines", "edit.lookUpInCatalog" })
+			Assert.IsFalse(commands.Runner.IsSupported(id), $"{id} is hidden for a plain text file.");
+
+		foreach (string id in new[] { "edit.cut", "edit.copy", "edit.paste", "edit.toggleBookmark", "palette.commands" })
+			Assert.IsTrue(commands.Runner.IsSupported(id), $"{id} is in every menu.");
+
+		// The same commands are supported by the IrisScript file of the project.
+		documents.Layout.Activate(documents.Layout.Groups.SelectMany(static group => group.Tabs).First(static tab => DocumentSession.GetTitle(tab) == "Script.txt"));
+
+		foreach (string id in new[] { "edit.goToDefinition", "document.reindent", "document.commentLines", "edit.lookUpInCatalog" })
+			Assert.IsTrue(commands.Runner.IsSupported(id), $"{id} is shown for an IrisScript file.");
+
+		foreach (string id in new[] { "edit.goToTypeDefinition", "edit.findReferences", "edit.rename" })
+			Assert.IsFalse(commands.Runner.IsSupported(id), $"{id} is hidden for an IrisScript file, which has no such provider.");
 	});
 
 	[TestMethod]

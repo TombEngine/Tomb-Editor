@@ -41,7 +41,6 @@ internal sealed class EditorViewCommands(
 	ILocalizationService localization,
 	ILogger<EditorViewCommands> logger) : IStudioStartupStep, IDisposable
 {
-	private const string ViewMenu = "View";
 
 	private readonly List<IDisposable> _subscriptions = [];
 
@@ -82,7 +81,7 @@ internal sealed class EditorViewCommands(
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
-		yield return Toggle(EditorCommandIds.ViewToggleWordWrap, [EditorSettings.WordWrap], beginsGroup: true);
+		yield return Toggle(EditorCommandIds.ViewToggleWordWrap, [EditorSettings.WordWrap]);
 		yield return Toggle(EditorCommandIds.ViewToggleRenderWhitespace, [EditorSettings.VisualSpaces, EditorSettings.VisualTabs]);
 		yield return Toggle(EditorCommandIds.ViewToggleIndentationGuides, [EditorSettings.IndentationGuides]);
 		yield return Toggle(EditorCommandIds.ViewToggleScrollMap, [EditorSettings.OverviewRuler]);
@@ -90,10 +89,9 @@ internal sealed class EditorViewCommands(
 	}
 
 	// A toggle of a view option: on when any of its settings is on, and every one of them takes the new value. Switching it on also switches on the settings that it needs.
-	private CommandDescriptor Toggle(string id, SettingDescriptor<bool>[] descriptors, SettingDescriptor<bool>[]? needs = null, bool beginsGroup = false)
+	private CommandDescriptor Toggle(string id, SettingDescriptor<bool>[] descriptors, SettingDescriptor<bool>[]? needs = null)
 		=> CommandDescriptor
 			.CreateWithoutResult(id, CommandKind.Action, (_, cancellationToken) => ToggleAsync(descriptors, needs ?? [], cancellationToken))
-			.WithMenuPlacement(ViewMenu, beginsGroup)
 			.WithChecked(() => IsOn(descriptors));
 
 	private bool IsOn(SettingDescriptor<bool>[] descriptors)

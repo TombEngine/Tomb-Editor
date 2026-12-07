@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
 
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
@@ -17,6 +19,22 @@ internal static partial class MenuHeader
 	/// <returns>The plain text.</returns>
 	public static string Of(object? header)
 		=> header is string text ? Mark().Replace(text, "$1") : string.Empty;
+
+	/// <summary>
+	/// Lists the items of a menu that show: a command that its document cannot run is written as an item too, and hidden.
+	/// </summary>
+	/// <param name="menu">The menu bar or a menu item.</param>
+	/// <returns>The visible menu items, in order, without the separators.</returns>
+	public static IEnumerable<MenuItem> Shown(ItemsControl menu)
+		=> menu.Items.OfType<MenuItem>().Where(static item => item.Visibility == Visibility.Visible);
+
+	/// <summary>
+	/// Lists the visible items of a menu and of its submenus, whatever the depth.
+	/// </summary>
+	/// <param name="menu">The menu bar or a menu item.</param>
+	/// <returns>The visible menu items.</returns>
+	public static IEnumerable<MenuItem> ShownDeep(ItemsControl menu)
+		=> Shown(menu).SelectMany(static item => ShownDeep(item).Prepend(item));
 
 	/// <summary>
 	/// Gets the access key that the header marks, or <see langword="null"/> when it marks none.

@@ -41,8 +41,6 @@ internal sealed class IrisScriptCommands(
 	ILocalizationService localization,
 	ILogger<IrisScriptCommands> logger)
 {
-	private const string DocumentMenu = "Document";
-	private const string HelpMenu = "Help";
 
 	// The answer of FindStringTableDocument for the last text that was asked about (the availability is queried on every state change, and the check copies the document).
 	private (ScriptEditorView View, string Path, ITextSourceVersion Version, bool IsTable)? _stringTableAnswer;
@@ -55,29 +53,26 @@ internal sealed class IrisScriptCommands(
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(IrisScriptCommandIds.TypeFirstAvailableId, CommandKind.Action, (_, _) => TypeFirstAvailableId())
-			.WithMenuPlacement(DocumentMenu, beginsGroup: true)
 			.WithAvailability(NotIrisScriptReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(IrisScriptCommandIds.NewInclude, CommandKind.Interactive, (_, cancellationToken) => NewIncludeAsync(cancellationToken))
-			.WithMenuPlacement(DocumentMenu)
 			.WithIcon("General/create_new")
 			.WithAvailability(NotIrisScriptReason);
 
 		// The two views of a language file: the string table and the text, each beside the other, on one document.
 		yield return CommandDescriptor
 			.CreateWithoutResult(IrisScriptCommandIds.ViewCode, CommandKind.Action, (_, _) => ViewCodeAsync())
-			.WithMenuPlacement(DocumentMenu, beginsGroup: true)
+			.WithSupport(() => documents.ActiveEditor is StringTableEditor)
 			.WithAvailability(() => documents.ActiveEditor is StringTableEditor ? null : localization["~TombIDE.IrisScript.NotAStringTable"]);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(IrisScriptCommandIds.OpenStringTable, CommandKind.Action, (_, _) => OpenStringTableAsync())
-			.WithMenuPlacement(DocumentMenu)
+			.WithSupport(() => FindStringTableDocument() is not null)
 			.WithAvailability(() => FindStringTableDocument() is null ? localization["~TombIDE.IrisScript.NotAStringTable"] : null);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(IrisScriptCommandIds.OpenManual, CommandKind.Action, (_, _) => OpenManual())
-			.WithMenuPlacement(HelpMenu)
 			.WithIcon("General/help");
 	}
 

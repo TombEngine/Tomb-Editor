@@ -33,6 +33,6 @@ public static class StudioCommandsServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		return services.AddWorkbenchCommands(provider => new CommandHostOptions { Dispatcher = provider.GetService<IUiDispatcher>(), GetAccessKey = StudioAccessKeys.Of });
+		return services.AddWorkbenchCommands(provider => new CommandHostOptions { Dispatcher = provider.GetService<IUiDispatcher>(), GetAccessKey = StudioAccessKeys.Of, MenuLayout = StudioMenuTable.Layout });
 	}
 }

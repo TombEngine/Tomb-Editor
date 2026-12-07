@@ -10,8 +10,7 @@ namespace TombIDE.ScriptingStudio.Commands;
 /// <remarks>
 /// <para>
 /// A key is a character of the title of the command, which the menu marks at its first occurrence, so the letters are those of the English titles; a title of another language that lacks
-/// the letter shows no mark. No two items of one menu share a letter, and a test checks that and that every id and every letter exists. The common items have keys, the long tail of
-/// the Edit and Document menus has none (a menu of fifty items cannot give every item a distinct letter).
+/// the letter shows no mark. No two items of one menu share a letter, and a test checks that and that every id and every letter exists. Every item of the menus has one.
 /// </para>
 /// <para>
 /// The keys of the menu bar itself are strings of the string table (<c>MenuKeys</c> in <c>TombIDE.json</c>), because a title of another language needs another letter.
@@ -31,6 +30,9 @@ internal static class StudioAccessKeys
 		["file.closeAll"] = 'e',
 		["file.exit"] = 'x',
 
+		// File > Preferences
+		["options.open"] = 'T',
+
 		// Edit
 		["edit.undo"] = 'U',
 		["edit.redo"] = 'R',
@@ -41,46 +43,56 @@ internal static class StudioAccessKeys
 		["edit.replace"] = 'e',
 		["edit.findNext"] = 'N',
 		["edit.findPrevious"] = 'v',
-		["edit.findAll"] = 'l',
+		["search.findInFiles"] = 'i',
+		["search.replaceInFiles"] = 'l',
+		["document.commentLines"] = 'm',
+		["document.uncommentLines"] = 'o',
+		["document.reindent"] = 'D',
+		["document.trimTrailingWhitespace"] = 'W',
+
+		// Selection
 		["edit.selectAll"] = 'A',
-		["edit.goToDefinition"] = 'D',
+		["edit.expandSelection"] = 'E',
+		["edit.shrinkSelection"] = 'k',
+		["edit.duplicateLineUp"] = 'U',
+		["edit.duplicateLineDown"] = 'D',
+		["edit.moveLineUp"] = 'M',
+		["edit.moveLineDown"] = 'v',
+		["edit.insertLineAbove"] = 'b',
+		["edit.insertLineBelow"] = 'w',
+		["edit.deleteLine"] = 'l',
+		["edit.joinLines"] = 'J',
+		["edit.toggleCase"] = 'C',
 
-		// Document
-		["document.reindent"] = 'R',
-		["document.trimTrailingWhitespace"] = 'T',
-		["document.commentLines"] = 'C',
-		["document.uncommentLines"] = 'U',
-		["edit.toggleBookmark"] = 'B',
-		["edit.previousBookmark"] = 'P',
-		["edit.nextBookmark"] = 'N',
-		["edit.clearBookmarks"] = 'l',
-		["document.indentUsingSpaces"] = 's',
-		["document.indentUsingTabs"] = 'a',
-		["document.changeTabSize"] = 'z',
-		["document.detectIndentation"] = 'D',
-
-		// Options and Build
-		["options.open"] = 'T',
-		["lua.restartServer"] = 'R',
-		["build.run"] = 'B',
+		// Selection > Transform Lines
+		["edit.sortLinesAscending"] = 'A',
+		["edit.sortLinesDescending"] = 'D',
+		["edit.reverseLines"] = 'R',
+		["edit.removeDuplicateLines"] = 'm',
 
 		// View
-		["view.toolbar"] = 'T',
-		["view.statusBar"] = 'S',
-		["view.zoomIn"] = 'I',
-		["view.zoomOut"] = 'u',
-		["view.zoomReset"] = 'R',
-		["view.toggleWordWrap"] = 'W',
-		["view.toggleRenderWhitespace"] = 'h',
-		["view.toggleIndentationGuides"] = 'G',
+		["palette.commands"] = 'C',
 		["view.pane.explorer"] = 'E',
 		["view.pane.outline"] = 'O',
-		["view.pane.scriptCatalog"] = 'C',
+		["view.pane.scriptCatalog"] = 'S',
 		["view.pane.problems"] = 'P',
 		["view.pane.output"] = 'l',
 		["view.pane.findInFiles"] = 'F',
-		["view.focusNextPart"] = 'N',
-		["view.focusPreviousPart"] = 'v',
+		["view.pane.references"] = 'R',
+		["view.toggleWordWrap"] = 'W',
+		["irisScript.viewCode"] = 'd',
+		["irisScript.openStringTable"] = 'T',
+
+		// View > Appearance
+		["view.toolbar"] = 'T',
+		["view.statusBar"] = 'S',
+		["view.toggleMinimap"] = 'M',
+		["view.toggleScrollMap"] = 'c',
+		["view.toggleRenderWhitespace"] = 'h',
+		["view.toggleIndentationGuides"] = 'G',
+		["view.zoomIn"] = 'I',
+		["view.zoomOut"] = 'u',
+		["view.zoomReset"] = 'R',
 
 		// View > Layout
 		["view.layout.default"] = 'D',
@@ -89,6 +101,33 @@ internal static class StudioAccessKeys
 		["view.layout.save"] = 'S',
 		["view.layout.delete"] = 'e',
 
+		// Go
+		["navigation.back"] = 'k',
+		["navigation.forward"] = 'F',
+		["navigation.lastEdit"] = 'L',
+		["palette.files"] = 'o',
+		["palette.documentSymbols"] = 'E',
+		["palette.workspaceSymbols"] = 'W',
+		["palette.line"] = 'n',
+		["edit.goToDefinition"] = 'D',
+		["edit.goToTypeDefinition"] = 'T',
+		["edit.goToImplementation"] = 'I',
+		["edit.findReferences"] = 'A',
+		["edit.goToBracket"] = 'r',
+		["edit.openLink"] = 'p',
+		["search.nextResult"] = 'x',
+		["search.previousResult"] = 'v',
+		["edit.lookUpInCatalog"] = 'u',
+
+		// Go > Bookmarks
+		["edit.toggleBookmark"] = 'T',
+		["edit.nextBookmark"] = 'N',
+		["edit.previousBookmark"] = 'P',
+		["edit.clearBookmarks"] = 'l',
+
+		// Build
+		["build.run"] = 'B',
+
 		// Help
 		["irisScript.openManual"] = 'S',
 		["gameFlow.openManual"] = 'S',
@@ -96,6 +135,7 @@ internal static class StudioAccessKeys
 		["help.luaBasics"] = 'L',
 		["help.about"] = 'A'
 	};
+
 
 	/// <summary>
 	/// Gets every command id that has a key, with the key.
