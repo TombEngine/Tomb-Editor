@@ -1,7 +1,13 @@
 using Nickelony.CodeKit.ColorThemes;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
@@ -34,8 +40,28 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 		var services = new ScriptEditorServices { IdentityPolicy = documents.IdentityPolicy };
 		var view = new ScriptEditorView("preview-" + language.Id.Value, language, workspace.Resources, services, settings);
 
-		view.Editor.Text = PreviewSamples.For(language.Id.Value);
-		view.Attach(DocumentUri.Untitled("preview-" + language.Id.Value), LanguageFeatures.None, language);
+		var uri = DocumentUri.Untitled("preview-" + language.Id.Value);
+
+		// The sample is opened as the saved text of the view, so that the change markers see an unmodified file.
+		var snapshot = new DocumentSnapshot(
+			new DocumentKey(Guid.NewGuid()),
+			uri,
+			"preview",
+			Version: 0,
+			SavedVersion: 0,
+			IsDirty: false,
+			new StringTextSnapshot(PreviewSamples.For(language.Id.Value)),
+			DocumentFormats.NewText,
+			FileStamp.Missing);
+
+		// Opening a snapshot that is already in memory completes at once; the factory is synchronous and runs on the UI thread, so it never
+		// blocks on a pending open, which could wait for this very thread.
+		ValueTask<DocumentViewOpenResult> opening = view.DocumentView.OpenAsync(snapshot);
+
+		if (!opening.IsCompletedSuccessfully || opening.Result.Outcome != DocumentViewOpenOutcome.Opened)
+			throw new InvalidOperationException("The preview document did not open at once as a new file; the preview factory cannot wait for it on the UI thread.");
+
+		view.Attach(uri, LanguageFeatures.None, language);
 		view.Editor.IsReadOnly = true;
 		view.Theme = theme;
 

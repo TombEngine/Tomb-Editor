@@ -72,4 +72,22 @@ public class ThemePreviewTests
 			view.Dispose();
 		}
 	});
+
+	[TestMethod]
+	public void EveryPreview_ShowsAnUnmodifiedFile_WithNoChangedLines() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var factory = studio.Services.GetRequiredService<EditorPreviewFactory>();
+
+		Assert.IsTrue(factory.Languages.Count > 0);
+
+		foreach (var language in factory.Languages)
+		{
+			using ScriptEditorView preview = factory.Create(language, new ScriptEditorSettings(), theme: null);
+
+			Assert.IsTrue(preview.Editor.Document.LineCount > 1, language.Id.Value + " shows its sample.");
+			Assert.AreEqual(0, preview.ChangedLines.Count, language.Id.Value + " preview marks no line as changed.");
+		}
+	});
 }
