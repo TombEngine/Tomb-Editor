@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
+    <ProjectReference Include="..\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
   </ItemGroup>
 
   <!-- The bundled colour themes with their licence files (the README stays in the repository) live in TombLib.Theming.Wpf now. Until the

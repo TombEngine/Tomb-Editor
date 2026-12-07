@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.Toolkit.LocalPaths;
@@ -12,8 +11,6 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.State;
-using TombLib.Scripting.Resources;
-using TombLib.Scripting.Wpf.Theming;
 using TombLib.Workbench.DependencyInjection;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -43,11 +40,6 @@ public static class StudioDocumentsServiceCollectionExtensions
 		// The bookmarks of every file of the project live in one state file (a renamed file takes its bookmarks along, the Explorer sees to that).
 		services.AddScoped<IBookmarkStore>(static provider => new BookmarkWorkspaceStore(provider.GetRequiredService<ProjectStateService>().Store));
 		services.AddScoped(static provider => new NavigationHistory(new NavigationHistoryOptions { IdentityPolicy = provider.GetRequiredService<DocumentIdentityPolicy>() }));
-
-		services.AddScoped(static provider => new ScriptThemeService(
-			provider.GetRequiredService<IScriptResourceLocator>(),
-			provider.GetRequiredService<StudioSettingsOptions>().ThemesFolder,
-			logger: provider.GetRequiredService<ILoggerFactory>().CreateLogger<ScriptThemeService>()));
 
 		services.AddScoped<EditorThemeService>();
 		services.AddScoped<EditorSettingsService>();

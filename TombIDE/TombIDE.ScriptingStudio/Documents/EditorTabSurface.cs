@@ -1,32 +1,34 @@
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
 using System;
-using System.Windows;
-using TombLib.WPF.Theming;
+using TombLib.Theming.Wpf;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
 /// Gives the selected document tab the surface of the editor that it shows (the owner's choice D of the visual pass): the library maps no <c>tab.*</c> key of a theme, so the studio
-/// writes the two selected colours of the tab from the background and the text of the editor theme that it applied.
+/// writes the two selected colours of the tab from the background and the text of the editor colours that the theme carries.
 /// </summary>
-internal static class EditorTabSurface
+internal sealed class EditorTabSurface : IThemeContributor
 {
 	/// <summary>
-	/// Writes the selected tab colours from the editor surface colours that the resources hold now.
+	/// The position of the contributor: right after the editor colours (300), whose surface keys it reads.
 	/// </summary>
-	/// <param name="resources">The resources of the application.</param>
-	/// <returns>A handle that puts back what the write replaced.</returns>
-	public static IDisposable Apply(ResourceDictionary resources)
+	public const int ContributorOrder = 310;
+
+	/// <inheritdoc/>
+	public int Order => ContributorOrder;
+
+	/// <inheritdoc/>
+	public void Contribute(ThemeContribution contribution)
 	{
-		var lease = new ResourceLease(resources);
+		ArgumentNullException.ThrowIfNull(contribution);
 
-		if (resources[EditorResourceKeys.EditorSurfaceBackground] is { } background)
-			lease.Set(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected, background);
+		// The editor colours are own keys of the dictionary by now; a theme without them leaves the key to the merged package files, which the indexer finds too.
+		if (contribution.Resources[EditorResourceKeys.EditorSurfaceBackground] is { } background)
+			contribution.Resources[EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected] = background;
 
-		if (resources[EditorResourceKeys.EditorSurfaceForeground] is { } foreground)
-			lease.Set(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected, foreground);
-
-		return lease;
+		if (contribution.Resources[EditorResourceKeys.EditorSurfaceForeground] is { } foreground)
+			contribution.Resources[EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected] = foreground;
 	}
 }

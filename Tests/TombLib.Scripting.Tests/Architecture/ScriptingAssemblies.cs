@@ -16,6 +16,13 @@ internal static class ScriptingAssemblies
 	/// <summary>The Layer B editor host (created in phase 3); it is WPF by design and not governed by the Layer A rules.</summary>
 	public const string EditorHost = "TombLib.Scripting.Wpf";
 
+	/// <summary>
+	/// The application theme project (<c>TombLib/TombLib.Theming.Wpf</c>): the one project beside the core that the editor host may reference, because the editor colours
+	/// contributor of the host (<c>EditorColorsContributor</c>) is a part of the window theme and Tomb Editor will host the editor without the studio (R9 decision D22).
+	/// It knows no editor and no studio.
+	/// </summary>
+	public const string Theming = "TombLib.Theming.Wpf";
+
 	/// <summary>The tests project of the editor host (below <c>Tests/</c>); new code under the same rules as the host.</summary>
 	public const string EditorHostTests = "TombLib.Scripting.Wpf.Tests";
 

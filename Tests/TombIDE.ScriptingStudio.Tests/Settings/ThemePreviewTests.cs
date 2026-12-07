@@ -8,7 +8,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Wpf.Editor;
-using TombLib.Scripting.Wpf.Theming;
+using TombLib.Theming.Wpf;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Options;
 
@@ -21,11 +21,11 @@ namespace TombIDE.ScriptingStudio.Tests.Settings;
 public class ThemePreviewTests
 {
 	// The colour that a theme gives a key, as the editor of the application would see it.
-	private static Color ColorOf(ScriptTheme theme, object key)
+	private static Color ColorOf(AppThemeService themes, ThemeCatalogEntry theme, object key)
 	{
 		var resources = new ResourceDictionary();
 
-		using IDisposable lease = EditorThemeColorApplier.Apply(resources, theme.Theme.Colors);
+		using IDisposable lease = EditorThemeColorApplier.Apply(resources, themes.GetEditorColors(theme)!);
 
 		return ((SolidColorBrush)resources[key]).Color;
 	}
@@ -44,28 +44,28 @@ public class ThemePreviewTests
 
 		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 		OptionsViewModel model = studio.Services.GetRequiredService<OptionsService>().CreateModel(keys);
-		var themes = studio.Services.GetRequiredService<EditorThemeService>();
+		var themes = studio.Services.GetRequiredService<AppThemeService>();
 		ThemeOptionsPage page = model.AllPages.Select(static page => page.Custom).OfType<ThemeOptionsPage>().Single();
 
-		ScriptTheme dark = themes.Catalog.GetDefault(true)!;
-		ScriptTheme light = themes.Catalog.GetDefault(false)!;
+		ThemeCatalogEntry dark = themes.Catalog.Find("tombide.vs15")!;
+		ThemeCatalogEntry light = themes.Catalog.Find("vscode.light-modern")!;
 		object key = EditorResourceKeys.EditorSurfaceBackground;
 
-		Assert.AreNotEqual(ColorOf(dark, key), ColorOf(light, key), "The two themes differ in the background.");
+		Assert.AreNotEqual(ColorOf(themes, dark, key), ColorOf(themes, light, key), "The two themes differ in the background.");
 
 		var view = (ThemeOptionsView)page.CreateContent(model);
 
 		try
 		{
-			foreach (ScriptTheme theme in new[] { dark, light, dark })
+			foreach (ThemeCatalogEntry theme in new[] { dark, light, dark })
 			{
 				page.Model.SelectedEntry = page.Model.Entries.Single(entry => string.Equals(entry.Id, theme.Id, StringComparison.OrdinalIgnoreCase));
 
-				Assert.AreEqual(ColorOf(theme, key), PreviewColorOf(view, key), "The preview shows the background of " + theme.Id + ".");
+				Assert.AreEqual(ColorOf(themes, theme, key), PreviewColorOf(view, key), "The preview shows the background of " + theme.Id + ".");
 			}
 
-			// The editors of the application keep the theme that is applied: the preview is a draft.
-			Assert.AreEqual(ColorOf(themes.Current!, key), ((SolidColorBrush)Application.Current.Resources[key]).Color);
+			// The editors of the application keep the colours of the window theme that is applied: the preview is a draft.
+			Assert.AreEqual(ColorOf(themes, themes.Current, key), ((SolidColorBrush)Application.Current.Resources[key]).Color);
 		}
 		finally
 		{

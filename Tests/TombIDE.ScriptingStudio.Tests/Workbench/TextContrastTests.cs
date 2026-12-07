@@ -8,7 +8,7 @@ using TestSupport;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
-using TombLib.Scripting.Wpf.Theming;
+using TombLib.Theming.Wpf;
 using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
@@ -36,13 +36,11 @@ public class TextContrastTests
 				await using StudioHarness studio = await StudioHarness.StartAsync();
 
 				var themes = studio.Services.GetRequiredService<EditorThemeService>();
-				var settings = studio.Services.GetRequiredService<ISettings>();
 				var resources = Application.Current.Resources;
 
-				foreach (ScriptTheme theme in themes.Catalog.Themes)
+				foreach (ThemeCatalogEntry theme in themes.ChoosableThemes)
 				{
-					_ = await settings.SetAsync(StudioSettings.EditorTheme, theme.Id);
-					await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, theme.Id, StringComparison.OrdinalIgnoreCase), "the theme " + theme.Id + " is on");
+					await studio.ChooseCodeColoursAsync(theme.Id);
 
 					(string Pair, object Text, object Surface, double Needed)[] pairs =
 					[

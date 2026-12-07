@@ -10,7 +10,7 @@ using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Scripting.Wpf.Editor;
-using TombLib.Scripting.Wpf.Theming;
+using TombLib.Theming.Wpf;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
@@ -25,6 +25,10 @@ namespace TombIDE.ScriptingStudio.Tests.Settings;
 [TestClass]
 public class OptionsTests
 {
+	// Code colours that are bundled: the ones the editors took before the window theme carried them (VS15 on a dark window, Light Modern on a light one).
+	private const string DarkCodeColours = "tombide.vs15";
+	private const string LightCodeColours = "vscode.light-modern";
+
 	private static async Task<OptionsViewModel> CreateModelAsync(StudioHarness studio)
 	{
 		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
@@ -269,30 +273,32 @@ public class OptionsTests
 
 		OptionsViewModel model = await CreateModelAsync(studio);
 		var themes = studio.Services.GetRequiredService<EditorThemeService>();
+		var appThemes = studio.Services.GetRequiredService<AppThemeService>();
 		ThemeOptionsPage page = model.AllPages.Select(static page => page.Custom).OfType<ThemeOptionsPage>().Single();
 		ThemePageViewModel pageModel = page.Model;
 
 		Assert.AreEqual(string.Empty, pageModel.Entries[0].Id, "The automatic line comes first.");
 		Assert.IsTrue(pageModel.Entries.Count > 4, "The bundled themes are listed.");
 		Assert.IsTrue(pageModel.Entries.Skip(1).Select(static entry => entry.Origin).Distinct().Count() > 1, "They are grouped by origin.");
+		Assert.IsFalse(pageModel.Entries.Any(static entry => entry.Entry?.Source == ThemeSource.BuiltIn && entry.Id.Length > 0), "The built-in themes of the window are not listed as code colours.");
 
-		ThemeEntry chosen = pageModel.Entries.First(entry => entry.Id.Length > 0 && !string.Equals(entry.Id, themes.Current?.Id, StringComparison.OrdinalIgnoreCase));
+		ThemeEntry chosen = pageModel.Entries.First(entry => entry.Id.Length > 0 && !ReferenceEquals(themes.CodeTheme, appThemes.GetCodeTheme(entry.Entry!)));
 
 		pageModel.SelectedEntry = chosen;
 
 		Assert.IsTrue(page.HasChanges);
-		Assert.AreEqual(chosen.Theme, pageModel.PreviewTheme);
-		Assert.AreNotEqual(chosen.Id, themes.Current?.Id, "Nothing is applied before Apply.");
+		Assert.AreSame(appThemes.GetCodeTheme(chosen.Entry!), pageModel.PreviewTheme);
+		Assert.AreNotSame(pageModel.PreviewTheme, themes.CodeTheme, "Nothing is applied before Apply.");
 
 		Assert.IsTrue(await model.ApplyAsync());
 
 		Assert.AreEqual(chosen.Id, studio.Services.GetRequiredService<ISettings>().Get(StudioSettings.EditorTheme));
-		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, chosen.Id, StringComparison.OrdinalIgnoreCase), "the editors take the chosen theme");
+		await WpfTestHost.WaitUntilAsync(() => ReferenceEquals(themes.CodeTheme, appThemes.GetCodeTheme(chosen.Entry!)), "the editors take the chosen theme");
 
 		pageModel.SelectedEntry = pageModel.Entries[0];
 
 		Assert.IsTrue(await model.ApplyAsync());
-		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, themes.DefaultTheme?.Id, StringComparison.OrdinalIgnoreCase), "the automatic line goes back to the theme of the palette");
+		await WpfTestHost.WaitUntilAsync(() => ReferenceEquals(themes.CodeTheme, appThemes.GetCodeTheme(appThemes.Current)), "the automatic line goes back to the code colours of the window theme");
 		Assert.IsFalse(File.ReadAllText(Path.Combine(studio.UserFolder, "settings.json")).Contains("editor.theme", StringComparison.Ordinal), "The automatic choice leaves no entry in the file.");
 	});
 
@@ -368,7 +374,10 @@ public class OptionsTests
 				System.Windows.Application.Current.Resources[Nickelony.Toolkit.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected]);
 		}
 
-		Assert.IsFalse(System.Windows.Application.Current.Resources.Keys.Cast<object>().Contains(Nickelony.Toolkit.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected), "The colour goes when the studio stops (the bridge keeps its own, merged below).");
+		Assert.AreNotSame(
+			before,
+			System.Windows.Application.Current.Resources[Nickelony.Toolkit.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected],
+			"The colour goes when the studio stops (the bridge keeps its own, merged below).");
 	});
 
 	[TestMethod]
@@ -379,11 +388,7 @@ public class OptionsTests
 
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		var themes = studio.Services.GetRequiredService<EditorThemeService>();
-		ScriptTheme light = themes.Catalog.GetDefault(false)!;
-
-		_ = await studio.Services.GetRequiredService<ISettings>().SetAsync(StudioSettings.EditorTheme, light.Id);
-		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, light.Id, StringComparison.OrdinalIgnoreCase), "the light theme is on");
+		await studio.ChooseCodeColoursAsync(LightCodeColours);
 
 		var resources = System.Windows.Application.Current.Resources;
 
@@ -402,11 +407,7 @@ public class OptionsTests
 
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		var themes = studio.Services.GetRequiredService<EditorThemeService>();
-		ScriptTheme dark = themes.Catalog.GetDefault(true)!;
-
-		_ = await studio.Services.GetRequiredService<ISettings>().SetAsync(StudioSettings.EditorTheme, dark.Id);
-		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, dark.Id, StringComparison.OrdinalIgnoreCase), "the dark theme is on");
+		await studio.ChooseCodeColoursAsync(DarkCodeColours);
 
 		var resources = System.Windows.Application.Current.Resources;
 
@@ -426,18 +427,12 @@ public class OptionsTests
 
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		var themes = studio.Services.GetRequiredService<EditorThemeService>();
-		var settings = studio.Services.GetRequiredService<ISettings>();
 		var resources = System.Windows.Application.Current.Resources;
 
-		ScriptTheme light = themes.Catalog.GetDefault(false)!;
-		ScriptTheme dark = themes.Catalog.GetDefault(true)!;
-
 		// Apply an editor theme and change it twice, on the dark palette.
-		foreach (ScriptTheme theme in new[] { light, dark, light })
+		foreach (string theme in new[] { LightCodeColours, DarkCodeColours, LightCodeColours })
 		{
-			_ = await settings.SetAsync(StudioSettings.EditorTheme, theme.Id);
-			await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, theme.Id, StringComparison.OrdinalIgnoreCase), "the theme " + theme.Id + " is on");
+			await studio.ChooseCodeColoursAsync(theme);
 
 		ReportPopupContrast(resources);
 		}
@@ -450,8 +445,7 @@ public class OptionsTests
 		ReportPopupContrast(resources);
 
 		// Change the editor theme while the palette is light, then switch back.
-		_ = await settings.SetAsync(StudioSettings.EditorTheme, dark.Id);
-		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, dark.Id, StringComparison.OrdinalIgnoreCase), "the dark theme is on the light palette");
+		await studio.ChooseCodeColoursAsync(DarkCodeColours);
 		ReportPopupContrast(resources);
 
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
@@ -465,21 +459,15 @@ public class OptionsTests
 		// Preview.69 writes a popup surface only when the theme names its own keys; a theme with an editor background alone must leave every popup, the breadcrumb and the Markdown to the palette.
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
 
-		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
-		{
-			string folder = Path.Combine(studio.UserFolder, "Themes");
+		using var files = new UserThemeFiles();
 
-			_ = Directory.CreateDirectory(folder);
-			File.WriteAllText(Path.Combine(folder, "minimal.json"), """{ "name": "Minimal Light", "type": "light", "colors": { "editor.background": "#FAFAFA", "editor.foreground": "#101010" }, "tokenColors": [] }""");
-		});
+		files.Add("minimal.json", """{ "name": "Minimal Light", "type": "light", "colors": { "editor.background": "#FAFAFA", "editor.foreground": "#101010" }, "tokenColors": [] }""");
 
-		var themes = studio.Services.GetRequiredService<EditorThemeService>();
-		var settings = studio.Services.GetRequiredService<ISettings>();
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
 		var resources = System.Windows.Application.Current.Resources;
-		ScriptTheme minimal = themes.Catalog.Themes.Single(static theme => theme.Id.Contains("minimal", StringComparison.OrdinalIgnoreCase));
 
-		_ = await settings.SetAsync(StudioSettings.EditorTheme, minimal.Id);
-		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, minimal.Id, StringComparison.OrdinalIgnoreCase), "the minimal theme is on");
+		await studio.ChooseCodeColoursAsync("user.minimal");
 
 		AssertPopupsFollowThePalette(resources);
 
@@ -529,13 +517,11 @@ public class OptionsTests
 	[TestMethod]
 	public void ATheme_ThatTheUserDropsInTheFolder_AppearsInTheList_AndABrokenOneShowsItsProblem() => WpfTestHost.RunAsync(async () =>
 	{
-		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
-		{
-			string folder = Path.Combine(studio.UserFolder, "Themes");
+		using var files = new UserThemeFiles();
 
-			_ = Directory.CreateDirectory(folder);
-			File.WriteAllText(Path.Combine(folder, "broken.json"), "{ this is not json");
-		});
+		files.Add("broken.json", "{ this is not json");
+
+		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		OptionsViewModel model = await CreateModelAsync(studio);
 		ThemePageViewModel pageModel = model.AllPages.Select(static page => page.Custom).OfType<ThemeOptionsPage>().Single().Model;
@@ -546,9 +532,9 @@ public class OptionsTests
 		// A valid theme that is dropped while the window is open appears in the list at once (review of phase 8, finding 7).
 		int before = pageModel.Entries.Count;
 
-		File.WriteAllText(Path.Combine(studio.UserFolder, "Themes", "dropped.json"), """{ "name": "Dropped In", "type": "dark", "colors": { "editor.background": "#101010", "editor.foreground": "#EEEEEE" }, "tokenColors": [] }""");
+		files.Add("dropped.json", """{ "name": "Dropped In", "type": "dark", "colors": { "editor.background": "#101010", "editor.foreground": "#EEEEEE" }, "tokenColors": [] }""");
 
-		await WpfTestHost.WaitUntilAsync(() => pageModel.Entries.Count > before, "the dropped theme is listed", 20000);
+		await WpfTestHost.WaitUntilAsync(() => pageModel.Entries.Count > before, "the dropped theme is listed");
 
 		Assert.IsTrue(pageModel.Entries.Any(static entry => entry.Label.Contains("Dropped In", StringComparison.OrdinalIgnoreCase)));
 	});

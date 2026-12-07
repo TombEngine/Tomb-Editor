@@ -4,8 +4,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using TombIDE.ScriptingStudio.Documents;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Theming.Wpf;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Options;
 using TombLib.WPF.Services.Abstract;
@@ -18,7 +18,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 /// </summary>
 internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 {
-	private readonly EditorThemeService _themes;
+	private readonly AppThemeService _appThemes;
 	private readonly ISettings _settings;
 	private readonly ILocalizationService _localization;
 	private readonly EditorPreviewFactory _previews;
@@ -29,14 +29,14 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ThemeOptionsPage"/> class.
 	/// </summary>
-	/// <param name="themes">The themes.</param>
+	/// <param name="appThemes">The themes of the application: the catalog and the window theme.</param>
 	/// <param name="settings">The settings.</param>
 	/// <param name="localization">The texts.</param>
 	/// <param name="previews">Makes the preview editors.</param>
 	/// <param name="editorSettings">Gives the settings of the editor as the window holds them, so the preview shows the font that is being chosen.</param>
-	public ThemeOptionsPage(EditorThemeService themes, ISettings settings, ILocalizationService localization, EditorPreviewFactory previews, Func<ScriptEditorSettings> editorSettings)
+	public ThemeOptionsPage(AppThemeService appThemes, ISettings settings, ILocalizationService localization, EditorPreviewFactory previews, Func<ScriptEditorSettings> editorSettings)
 	{
-		_themes = themes;
+		_appThemes = appThemes;
 		_settings = settings;
 		_localization = localization;
 		_previews = previews;
@@ -120,17 +120,22 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 
 	/// <inheritdoc/>
 	public void Dispose()
-		=> _themes.Changed -= HandleThemesChanged;
+	{
+		_appThemes.CatalogChanged -= HandleThemesChanged;
+		_appThemes.CurrentChanged -= HandleThemesChanged;
+	}
 
-	// A theme file that is dropped in the folder, or removed, while the window is open shows in the list at once (the service raises this on the UI thread).
+	// A theme file that is dropped in the folder, or removed, while the window is open shows in the list at once (the service raises this on the UI thread), and the
+	// automatic line follows the window theme.
 	private void HandleThemesChanged(object? sender, EventArgs e)
 		=> _model?.Reload();
 
 	private ThemePageViewModel CreateModel()
 	{
-		var model = new ThemePageViewModel(() => _themes.Catalog, _themes.DefaultTheme, _settings.Get(StudioSettings.EditorTheme), _localization);
+		var model = new ThemePageViewModel(_appThemes, () => _appThemes.Current, _settings.Get(StudioSettings.EditorTheme), _localization);
 
-		_themes.Changed += HandleThemesChanged;
+		_appThemes.CatalogChanged += HandleThemesChanged;
+		_appThemes.CurrentChanged += HandleThemesChanged;
 
 		return model;
 	}

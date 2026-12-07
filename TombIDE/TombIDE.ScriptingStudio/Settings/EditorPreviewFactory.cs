@@ -1,3 +1,4 @@
+using Nickelony.CodeKit.ColorThemes;
 using Nickelony.Toolkit.LocalPaths;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,7 +7,6 @@ using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
-using TombLib.Scripting.Wpf.Theming;
 
 namespace TombIDE.ScriptingStudio.Settings;
 
@@ -29,7 +29,7 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 	/// <param name="settings">The settings the preview starts with.</param>
 	/// <param name="theme">The theme the preview starts with, or <see langword="null"/> for the colours of the editor.</param>
 	/// <returns>The view, which the caller disposes.</returns>
-	public ScriptEditorView Create(IScriptLanguage language, ScriptEditorSettings settings, ScriptTheme? theme)
+	public ScriptEditorView Create(IScriptLanguage language, ScriptEditorSettings settings, ColorTheme? theme)
 	{
 		var services = new ScriptEditorServices { IdentityPolicy = documents.IdentityPolicy };
 		var view = new ScriptEditorView("preview-" + language.Id.Value, language, workspace.Resources, services, settings);
@@ -37,7 +37,7 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 		view.Editor.Text = PreviewSamples.For(language.Id.Value);
 		view.Attach(DocumentUri.Untitled("preview-" + language.Id.Value), LanguageFeatures.None, language);
 		view.Editor.IsReadOnly = true;
-		view.Theme = theme?.Theme;
+		view.Theme = theme;
 
 		return view;
 	}
