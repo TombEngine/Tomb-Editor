@@ -312,6 +312,21 @@ public class WorkbenchSurfaceEmitterTests
     }
 
     [TestMethod]
+    public void CreateToolbarTray_DrawsADividerBeforeEveryToolbarAfterTheFirst()
+    {
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
+        {
+            ToolBarTray tray = emitter.CreateToolbarTray("Main", "Other", "Third");
+
+            Assert.AreEqual(new Thickness(0.0), tray.ToolBars[0].BorderThickness, "No divider before the first toolbar.");
+            Assert.AreEqual(1.0, tray.ToolBars[1].BorderThickness.Left, "A divider before the second toolbar.");
+            Assert.AreEqual(1.0, tray.ToolBars[2].BorderThickness.Left, "and before the third.");
+            Assert.AreEqual(0.0, tray.ToolBars[1].BorderThickness.Top + tray.ToolBars[1].BorderThickness.Right + tray.ToolBars[1].BorderThickness.Bottom);
+            Assert.IsNotNull(tray.ToolBars[1].BorderBrush, "The divider takes the border color of the theme.");
+        }));
+    }
+
+    [TestMethod]
     public void CreateContextMenu_TakesTheImplicitDarkUiStyleAndListsTheEntriesWhenItOpens()
     {
         WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
