@@ -167,17 +167,12 @@
             </DockPanel>
         </DataTemplate>
 
-        <!--  The theme picker of the window: a label, and the shared picker indented past it so that its list of problems uses the whole row; the picker owns its own state (the window view model holds it)  -->
+        <!--  The picker needs the width of the page (a combo box, two links and a list of problems), so its label sits above it; the picker owns its own state (the window view model holds it).  -->
         <DataTemplate x:Key="ThemePickerTemplate">
-            <Grid Margin="0,3">
-                <TextBlock
-                    Width="260"
-                    Margin="0,4,0,0"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Top"
-                    Text="{Binding Label}" />
-                <theming:ThemePickerView ControlIndent="260" DataContext="{Binding DataContext.ThemePicker, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
-            </Grid>
+            <controls:SpacedStack Margin="0,3" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                <TextBlock Text="{Binding Label}" />
+                <theming:ThemePickerView DataContext="{Binding DataContext.ThemePicker, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
+            </controls:SpacedStack>
         </DataTemplate>
 
         <local:OptionTemplateSelector
