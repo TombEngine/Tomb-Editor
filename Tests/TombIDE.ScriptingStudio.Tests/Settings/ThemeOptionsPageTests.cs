@@ -35,16 +35,30 @@ public class ThemeOptionsPageTests
 		return (model, model.AllPages.Select(static page => page.Custom).OfType<ThemeOptionsPage>().Single());
 	}
 
+	private static ThemeCatalogEntry Entry(AppThemeService themes, string id)
+	{
+		ThemeCatalogEntry? entry = themes.Catalog.Find(id);
+
+		Assert.IsNotNull(entry, id);
+
+		return entry;
+	}
+
 	private static Color SurfaceOf(AppThemeService themes, string id)
 	{
-		ArgbColor color = themes.GetEditorColors(themes.Catalog.Find(id)!)!["EditorSurfaceBackground"];
+		IReadOnlyDictionary<string, ArgbColor>? colors = themes.GetEditorColors(Entry(themes, id));
+
+		Assert.IsNotNull(colors, id);
+
+		ArgbColor color = colors["EditorSurfaceBackground"];
 
 		return Color.FromArgb(color.A, color.R, color.G, color.B);
 	}
 
 	private static Color PreviewSurface(ThemeOptionsView view)
 	{
-		var preview = (ScriptEditorView)((TabItem)view.PreviewTabs.Items[0]!).Content;
+		if (view.PreviewTabs.Items[0] is not TabItem { Content: ScriptEditorView preview })
+			throw new AssertFailedException("The first preview tab holds an editor.");
 
 		return ((SolidColorBrush)preview.Editor.FindResource(EditorResourceKeys.EditorSurfaceBackground)).Color;
 	}
@@ -107,7 +121,7 @@ public class ThemeOptionsPageTests
 				pageModel.Picker.SelectedItem = Item(pageModel.Picker, id);
 
 				Assert.AreEqual(SurfaceOf(themes, id), PreviewSurface(view), id);
-				Assert.AreSame(themes.GetCodeTheme(themes.Catalog.Find(id)!), pageModel.PreviewTheme, id);
+				Assert.AreSame(themes.GetCodeTheme(Entry(themes, id)), pageModel.PreviewTheme, id);
 			}
 		}
 		finally
@@ -228,7 +242,7 @@ public class ThemeOptionsPageTests
 		{
 			await themes.SelectAsync(BuiltInThemes.Light.Id);
 
-			Assert.AreSame(themes.GetCodeTheme(themes.Catalog.Find(BuiltInThemes.Light.Id)!), editors.CodeTheme);
+			Assert.AreSame(themes.GetCodeTheme(Entry(themes, BuiltInThemes.Light.Id)), editors.CodeTheme);
 			Assert.AreEqual(SurfaceOf(themes, BuiltInThemes.Light.Id), ((SolidColorBrush)Application.Current.Resources[EditorResourceKeys.EditorSurfaceBackground]).Color);
 		}
 		finally

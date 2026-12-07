@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using DarkUI.WPF.Theming;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.LanguageFeatures.Wpf;
 using Nickelony.CodeKit.Markdown.Wpf;
@@ -25,6 +26,7 @@ public class TextContrastTests
 	public void ThePopupDocumentation_IsMeasuredAgainstFourPointFiveToOne_ForEveryTheme() => WpfTestHost.RunAsync(async () =>
 	{
 		var failures = new List<string>();
+		var surfaces = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase);
 		int measured = 0;
 		AppThemeService themes = WpfTestHost.Themes;
 
@@ -38,6 +40,8 @@ public class TextContrastTests
 			foreach (ThemeCatalogEntry theme in themes.Catalog.Entries)
 			{
 				await studio.ShowThemeAsync(theme.Id);
+
+				surfaces[theme.Id] = ((SolidColorBrush)resources[LanguageFeaturesResourceKeys.FeaturePopupChromeBackground]).Color;
 
 				(string Pair, object Text, object Surface, double Needed)[] pairs =
 				[
@@ -73,7 +77,10 @@ public class TextContrastTests
 			themes.ApplyStored();
 		}
 
+		// The five DarkUI themes, the seven TombIDE themes and the six VS Code themes at least; a catalog that lost its bundled themes would pass the loop above.
+		Assert.IsTrue(themes.Catalog.Entries.Count >= 18, $"The catalog has the bundled themes ({themes.Catalog.Entries.Count} entries).");
 		Assert.AreEqual(8 * themes.Catalog.Entries.Count, measured, "Every theme of the catalog was measured.");
+		Assert.AreNotEqual(surfaces[BuiltInThemes.Dark.Id], surfaces[BuiltInThemes.Light.Id], "Each theme was shown: Dark and Light do not share the popup surface.");
 		Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
 	});
 }

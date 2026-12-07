@@ -1,3 +1,4 @@
+using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using System;
 using System.Collections.Generic;
@@ -67,8 +68,10 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 	{
 		ApplyColors();
 
+		ColorTheme? theme = _model.PreviewTheme;
+
 		foreach (ScriptEditorView view in _previews)
-			view.Theme = _model.PreviewTheme;
+			view.Theme = theme;
 	}
 
 	// The view of a theme sets the colours of the text (Theme), and the colours of the editor itself (background, selection, margins) come from the resources: the application's

@@ -54,9 +54,6 @@ public static class ThemeResolver
     /// </param>
     public static ThemeDefinition Resolve(string name, VsCodeThemeKind kind, IReadOnlyDictionary<string, Color> workbenchColors, DarkUiSection section)
     {
-        ArgumentNullException.ThrowIfNull(workbenchColors);
-        ArgumentNullException.ThrowIfNull(section);
-
         TokenTable table = TokenTable.Instance;
         IReadOnlyDictionary<string, Color> colors = workbenchColors;
         IReadOnlyDictionary<string, Color> overrides = section.Overrides;
