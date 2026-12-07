@@ -32,8 +32,13 @@ internal sealed class KeyboardOptionsPage : IOptionsResettablePage
 		_model = new ShortcutTableViewModel(sources, localization, classic, logger);
 	}
 
+	/// <summary>
+	/// Gets the id of the page.
+	/// </summary>
+	public const string PageId = "Keyboard";
+
 	/// <inheritdoc/>
-	public string Id => "Keyboard";
+	public string Id => PageId;
 
 	/// <inheritdoc/>
 	public string Title => _localization["~TombIDE.Settings.Page.Keyboard"];
@@ -46,6 +51,9 @@ internal sealed class KeyboardOptionsPage : IOptionsResettablePage
 
 	/// <inheritdoc/>
 	public bool HasChanges => _model.HasChanges;
+
+	/// <inheritdoc/>
+	public bool IsPerUser => true;
 
 	/// <summary>
 	/// Gets the model of the table.

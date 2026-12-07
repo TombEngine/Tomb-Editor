@@ -13,7 +13,6 @@ public interface IShortcutEditor
 	/// Shows the table as a dialog and waits until it is closed.
 	/// </summary>
 	/// <param name="owner">The view model of the window that owns the dialog.</param>
-	/// <param name="commands">The commands of the shell, with their titles and groups.</param>
 	/// <returns>A task that ends when the dialog closed.</returns>
-	Task ShowAsync(INotifyPropertyChanged owner, ShellCommandCatalog commands);
+	Task ShowAsync(INotifyPropertyChanged owner);
 }

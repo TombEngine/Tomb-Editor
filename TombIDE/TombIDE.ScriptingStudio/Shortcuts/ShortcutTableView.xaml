@@ -21,6 +21,14 @@
 	</UserControl.Resources>
 
 	<DockPanel>
+		<!--  The keys belong to the user, in every project: the scope of the Options window does not apply to them.  -->
+		<TextBlock
+			Margin="0,0,0,6"
+			DockPanel.Dock="Top"
+			Foreground="{DynamicResource Brush_Text_Muted}"
+			Text="{tombLib:Localize ~TombIDE.Settings.Keys.PerUser}"
+			TextWrapping="Wrap" />
+
 		<!--  The recording box and the buttons  -->
 		<Grid Margin="0,8,0,0" DockPanel.Dock="Bottom">
 			<Grid.RowDefinitions>

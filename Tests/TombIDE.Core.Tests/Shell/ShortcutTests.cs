@@ -56,11 +56,11 @@ public class ShortcutTests
 	}
 
 	[TestMethod]
-	public async Task TheShortcutsCommandOpensTheOneShortcutTableWithTheCommandsOfTheShell()
+	public async Task TheShortcutsCommandOpensTheOneShortcutTable()
 	{
 		await _parts.Shell.ShowShortcutsCommand.ExecuteAsync(null);
 
-		Assert.AreSame(_parts.Shell.Commands, _parts.Shortcuts.Opened.Single(), "Help > Keyboard Shortcuts opens the shared table (F47), with every command of the shell.");
+		Assert.AreSame(_parts.Shell, _parts.Shortcuts.Opened.Single(), "Help > Keyboard Shortcuts opens the shared table (F47), owned by the shell.");
 	}
 
 	[TestMethod]

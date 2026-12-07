@@ -722,11 +722,8 @@ public sealed class ShellViewModel : ObservableObject
 		}
 	}
 
-	private async Task ShowShortcutsAsync()
-	{
-		if (Commands is { } commands)
-			await _shortcuts.ShowAsync(this, commands);
-	}
+	private Task ShowShortcutsAsync()
+		=> _shortcuts.ShowAsync(this);
 
 	/// <summary>
 	/// Gets the command of the registry that the page in front answers (the commands of the list of levels): it runs the page's command, and cannot run when the page in front has none.

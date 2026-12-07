@@ -231,6 +231,7 @@
             <StackPanel
                 Margin="10,0,0,0"
                 DockPanel.Dock="Right"
+                IsEnabled="{Binding CanChooseScope}"
                 Orientation="Horizontal"
                 ToolTip="{Binding Labels.ScopeTip}"
                 Visibility="{Binding HasProjectScope, Converter={StaticResource BoolToVis}}">

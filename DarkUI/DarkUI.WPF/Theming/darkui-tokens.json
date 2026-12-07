@@ -751,6 +751,7 @@
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",

@@ -924,7 +924,7 @@ internal sealed class FakeGameProbe : IGameProcessProbe
 		=> [.. Running];
 }
 
-/// <summary>The shortcuts without a file or a keyboard: the default texts, and the shortcut table that records each time it was opened, with the commands it was given.</summary>
+/// <summary>The shortcuts without a file or a keyboard: the default texts, and the shortcut table that records each time it was opened.</summary>
 internal sealed class InMemoryShortcutBindings : IShortcutTexts, IShortcutEditor
 {
 	public event EventHandler? Changed
@@ -933,15 +933,15 @@ internal sealed class InMemoryShortcutBindings : IShortcutTexts, IShortcutEditor
 		remove { }
 	}
 
-	/// <summary>The commands that each opening of the shortcut table was given, in order.</summary>
-	public List<ShellCommandCatalog> Opened { get; } = [];
+	/// <summary>The owner of each opening of the shortcut table, in order.</summary>
+	public List<INotifyPropertyChanged> Opened { get; } = [];
 
 	public string Get(string commandId)
 		=> ShellShortcuts.GetDefaultText(commandId);
 
-	public Task ShowAsync(INotifyPropertyChanged owner, ShellCommandCatalog commands)
+	public Task ShowAsync(INotifyPropertyChanged owner)
 	{
-		Opened.Add(commands);
+		Opened.Add(owner);
 
 		return Task.CompletedTask;
 	}

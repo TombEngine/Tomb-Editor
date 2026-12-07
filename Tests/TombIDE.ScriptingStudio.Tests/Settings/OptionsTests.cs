@@ -12,6 +12,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Theming.Wpf;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
@@ -679,6 +680,56 @@ public class OptionsTests
 		Assert.IsFalse(page.Rows.Any(static row => row.CommandId == "file.open"));
 	});
 
+	[TestMethod]
+	public void TheKeyboardPage_ListsTheKeysOfTheHostBeforeTheKeysOfTheStudio_AndDisablesTheChoiceOfTheScope() => WpfTestHost.RunAsync(async () =>
+	{
+		var host = new HostShortcuts(Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"), "ShellKeyBindings.json"));
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IShortcutSourceProvider>(host));
+
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+		OptionsViewModel model = await studio.Services.GetRequiredService<OptionsService>().CreateModelAsync(keys, CancellationToken.None);
+		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+
+		Assert.AreEqual("shell.launchGame", page.AllRows[0].CommandId, "The one table lists the keys of the host (F47), its groups first.");
+		Assert.AreEqual("Everywhere", page.AllRows[0].Where);
+		Assert.IsTrue(page.AllRows.Any(static row => row.CommandId == "file.save"), "And the keys of the studio.");
+
+		model.SelectedPage = model.Pages.Single(static page => page.Id == KeyboardOptionsPage.PageId);
+
+		Assert.IsFalse(model.CanChooseScope, "Keys are per user: the choice of User or This project does not apply to them.");
+
+		model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+
+		Assert.IsTrue(model.CanChooseScope);
+	});
+
+	[TestMethod]
+	public void AStudioThatStandsAlone_HasACommandThatOpensTheShortcutTable() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(show: false);
+
+		CommandHost host = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.IsTrue(host.Catalog.Descriptors.Any(static descriptor => descriptor.Id == StudioCommandIds.OptionsKeyboardShortcuts), "The palette of a studio that stands alone reaches the shortcut table.");
+	});
+
+	// The keys of a host with one command that works everywhere.
+	private sealed class HostShortcuts(string file) : IShortcutSourceProvider
+	{
+		private sealed class NoEditor : IEditorFocusProbe
+		{
+			public bool IsEditorFocused => false;
+		}
+
+		public async Task<IReadOnlyList<IShortcutSource>> GetSourcesAsync(CancellationToken cancellationToken)
+		{
+			WorkbenchKeyBinding[] declarations = [WorkbenchKeyBinding.Create("shell.launchGame", KeyScope.Global, new KeyStroke(KeyCode.F4, KeyModifiers.None))];
+			WorkbenchKeyBindings keys = await WorkbenchKeyBindings.CreateAsync(new CommandHost(), declarations, file, new NoEditor(), cancellationToken: cancellationToken);
+
+			return [new WorkbenchShortcutSource(keys, [new ShortcutCommand("shell.launchGame", "Launch Game", "Game", 0, ShortcutPlace.Everywhere)])];
+		}
+	}
 	[TestMethod]
 	public void AProfileFullOfOldConfigurationFiles_StartsWithTheDefaults_AndLeavesThemAsTheyWere() => WpfTestHost.RunAsync(async () =>
 	{

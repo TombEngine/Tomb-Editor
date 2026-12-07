@@ -8,6 +8,7 @@ using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.Wpf.Studio;
 using TombLib.Theming.Wpf;
@@ -65,6 +66,8 @@ public static class StudioServiceCollectionExtensions
 			// The studios of all projects share the one theme service of the application: the bridge of the Workbench registers itself with it.
 			studio.AddSingleton(provider.GetRequiredService<AppThemeService>());
 			studio.AddSingleton(provider.GetRequiredService<IUiDispatcher>());
+			// The keyboard page of the Options window lists the one shortcut table of TombIDE (F47); it is asked for when a studio opens its Options, after the shell exists.
+			studio.AddSingleton<IShortcutSourceProvider>(_ => provider.GetRequiredService<ShellShortcutSources>());
 			_ = studio.AddStudioLogging();
 		}));
 

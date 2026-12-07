@@ -152,6 +152,7 @@
 			"lastEdit": "Go to Last Edit Location"
 		},
 		"options": {
+			"keyboardShortcuts": "Keyboard Shortcuts...",
 			"open": "Text Editor Settings..."
 		},
 		"outline": {
@@ -845,6 +846,7 @@
 			"InUse": "These keys are used by \"{0}\" ({1}). Take over removes them from it.",
 			"Keywords": "keyboard shortcut key binding hotkey chord",
 			"NotApplied": "The shortcut of \"{0}\" was not saved.",
+			"PerUser": "Shortcuts are kept for you and work in every project.",
 			"Prefix": "These keys start a chord of \"{0}\".",
 			"PressKeys": "Press the keys:",
 			"PressKeysTip": "Click here and press the shortcut, then choose Assign. Escape clears the box.",
