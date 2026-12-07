@@ -1,4 +1,7 @@
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using DarkUI.WPF;
 using DarkUI.WPF.Extensions;
 using TombLib.Test;
 using TombLib.WPF;
@@ -30,6 +33,41 @@ public class ComboBoxWheelHandlerTests
             ComboBoxWheelHandler.SetIsEnabled(box, true);
 
             Assert.IsTrue(ComboBoxWheel.GetIsEnabled(box), "and on again");
+        });
+    }
+
+    [TestMethod]
+    public void TheOptOut_StillWins_WhenTheAppTurnsWheelOnHoverOn()
+    {
+        StaTest.Run(() =>
+        {
+            bool before = WheelBehavior.RequireFocus;
+
+            try
+            {
+                WheelBehavior.RequireFocus = false;
+
+                var box = new ComboBox();
+
+                box.Items.Add("a");
+                box.Items.Add("b");
+                box.SelectedIndex = 0;
+
+                // The node editor opts its combo boxes out; the app-wide hover setting of Tomb Editor does not bring the wheel back.
+                ComboBoxWheel.SetIsEnabled(box, true);
+                ComboBoxWheelHandler.SetIsEnabled(box, false);
+
+                var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent, Source = box };
+
+                box.RaiseEvent(args);
+
+                Assert.IsFalse(args.Handled);
+                Assert.AreEqual(0, box.SelectedIndex);
+            }
+            finally
+            {
+                WheelBehavior.RequireFocus = before;
+            }
         });
     }
 

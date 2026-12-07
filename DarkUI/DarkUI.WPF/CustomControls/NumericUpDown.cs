@@ -107,9 +107,9 @@ public class NumericUpDown : Control
 
 		RequireFocusForMouseWheelProperty = DependencyProperty.Register(
 			nameof(RequireFocusForMouseWheel),
-			typeof(bool),
+			typeof(bool?),
 			typeof(NumericUpDown),
-			new FrameworkPropertyMetadata(false));
+			new FrameworkPropertyMetadata(null));
 
 		RepeatDelayProperty = DependencyProperty.Register(
 			nameof(RepeatDelay),
@@ -186,9 +186,13 @@ public class NumericUpDown : Control
 		set => SetValue(ChangeValueOnMouseWheelProperty, value);
 	}
 
-	public bool RequireFocusForMouseWheel
+	/// <summary>
+	/// Gets or sets whether the wheel changes the value only while the control has the keyboard focus. The default is <see langword="null"/>, which follows <see cref="WheelBehavior.RequireFocus"/>
+	/// (focus required unless the app turned that off); a value that is set wins.
+	/// </summary>
+	public bool? RequireFocusForMouseWheel
 	{
-		get => (bool)GetValue(RequireFocusForMouseWheelProperty);
+		get => (bool?)GetValue(RequireFocusForMouseWheelProperty);
 		set => SetValue(RequireFocusForMouseWheelProperty, value);
 	}
 
@@ -319,7 +323,7 @@ public class NumericUpDown : Control
 	{
 		base.OnPreviewMouseWheel(e);
 
-		if (e.Handled || !ChangeValueOnMouseWheel || (RequireFocusForMouseWheel && !IsKeyboardFocusWithin))
+		if (e.Handled || !ChangeValueOnMouseWheel || ((RequireFocusForMouseWheel ?? WheelBehavior.RequireFocus) && !IsKeyboardFocusWithin))
 			return;
 
 		CommitText();

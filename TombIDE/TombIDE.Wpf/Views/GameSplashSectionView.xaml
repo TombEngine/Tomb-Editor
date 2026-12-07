@@ -81,7 +81,6 @@
 							LargeIncrement="16"
 							Maximum="255"
 							Minimum="0"
-							RequireFocusForMouseWheel="False"
 							Value="{Binding StartAlpha, Mode=TwoWay}" />
 
 						<TextBlock
@@ -107,7 +106,6 @@
 							LargeIncrement="16"
 							Maximum="255"
 							Minimum="0"
-							RequireFocusForMouseWheel="False"
 							Value="{Binding EndAlpha, Mode=TwoWay}" />
 					</Grid>
 				</StackPanel>
@@ -333,7 +331,6 @@
 							LargeIncrement="0.5"
 							Maximum="5"
 							Minimum="1"
-							RequireFocusForMouseWheel="False"
 							Value="{Binding DisplayTimeSeconds, Mode=TwoWay}" />
 						<TextBlock
 							Margin="8,0,0,0"
