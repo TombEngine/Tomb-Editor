@@ -138,12 +138,14 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	{
 		string folder = _source.ScriptFolder;
 
-		if (string.IsNullOrWhiteSpace(folder) || !System.IO.Directory.Exists(folder))
+		if (string.IsNullOrWhiteSpace(folder))
 		{
-			_logger.LogWarning("The script folder {Folder} does not exist, so changes of its files on disk are not followed.", folder);
+			_logger.LogWarning("The project has no script folder, so changes of its files on disk are not followed.");
 
 			return;
 		}
+
+		// A folder that is missing, at the start or later, is reported once by the supervisor (RootUnavailable), so no check of the folder is made here.
 
 		_supervisor = new FileWatchSupervisor(
 			new FileWatchSupervisorRequest(

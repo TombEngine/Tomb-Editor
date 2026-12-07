@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.LanguageFeatures.Synchronization;
@@ -58,6 +59,21 @@ public class ReloadTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		Assert.IsTrue(studio.Services.GetRequiredService<DocumentReloadService>().IsWatching);
+	});
+
+	[TestMethod]
+	public void AScriptFolderThatIsMissingAtTheStart_IsReportedByTheSupervisorWithItsCode() => WpfTestHost.RunAsync(async () =>
+	{
+		var capture = new CapturingLoggerProvider();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			configure: services => services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(capture)),
+			beforeSteps: harness => Directory.Delete(harness.ScriptFolder, recursive: true));
+
+		Assert.IsFalse(studio.Services.GetRequiredService<DocumentReloadService>().IsWatching);
+		Assert.IsTrue(
+			capture.Entries.Any(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("RootUnavailable", StringComparison.Ordinal)),
+			"The supervisor names the code: " + string.Join(" | ", capture.Entries.Where(static entry => entry.Level >= LogLevel.Warning).Select(static entry => entry.Message)));
 	});
 
 	[TestMethod]
