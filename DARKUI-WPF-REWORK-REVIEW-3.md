@@ -9,7 +9,7 @@ spot checks), plus merge `a42baec20`.
 
 **Verdict: ready for R8 with fixes.** The core holds up. The resolver order, surface composition, frozen code-built
 dictionary with one swap, `ControlChrome` measure, arrange, render and DPI snapping, and the design-time dictionary
-isolation are correct and well tested. The Animation Editor merge keeps NEW-WPF's behaviour. Three things must be done
+isolation are correct and well tested. The Animation Editor merge keeps NEW-WPF's behavior. Three things must be done
 before R8 touches an app. DataGrid rows do not follow a runtime theme switch (probe-confirmed). DarkUI's own templates
 do not read most family tokens, so many VS Code keys do nothing, and R8 would copy that pattern into every app. The
 status table says everything before R8 is done when R4, R6 and review 1 items are still open.
@@ -52,7 +52,7 @@ status table says everything before R8 is done when R4, R6 and review 1 items ar
   - A VS Code theme that sets `button.secondaryBackground`, `input.border`, `statusBar.background`, `tab.activeForeground`
     or `editorHoverWidget.background` changes nothing in DarkUI. That breaks the plan's claim ("Templates read `Brush_*`
     component tokens only", plan line 118) and R9's promise.
-  - On built-in Light today, text boxes, combo boxes, spinners and the colour picker draw `#E5E5E5` borders (`Color_Border`)
+  - On built-in Light today, text boxes, combo boxes, spinners and the color picker draw `#E5E5E5` borders (`Color_Border`)
     on `#F8F8F8`. The Light file gives inputs `#CECECE`. It is the same faint-frame defect fixed for Button in pre-R8
     item 1, and `ToggleButton.xaml:20` still has it next to the fixed Button.
   - On Black, popups, tool tips and the status bar paint `#0D0D0D` where their tokens give `#141414` and `#080808`.
@@ -115,7 +115,7 @@ The owner rule is "R8 does not start before everything before it is finished" (p
 
 ### S2. The exporter writes every token into `darkui`, so edits to an exported theme's `colors` do nothing
 
-- `VsCodeThemeWriter.cs:76-79` writes all 88 token and legacy colours into the `darkui` object. Step a then also writes
+- `VsCodeThemeWriter.cs:76-79` writes all 88 token and legacy colors into the `darkui` object. Step a then also writes
   each override over its primary key. A user who copies the bundled `darkui-dark-color-theme.json` (or the 0.0.3 VSIX
   themes) and edits `colors` in VS Code sees the change in VS Code, but DarkUI ignores it.
 - That is the R9 "user VS Code themes" path. The round-trip test passes by construction (override wins).
@@ -164,7 +164,7 @@ The owner rule is "R8 does not start before everything before it is finished" (p
 - Light and Black are sources (`BuiltInThemeValuesTests` writes the table from them). Dark is an export of the table
   (`Themes/README.txt`). Classic exists only as a column of `darkui-tokens.json`.
 - R9's catalog ("one Apply", "the theme file is one VS Code theme for both", plan lines 264-267) cannot list the
-  built-ins as files. Built-in Light and Black give the script editor no code colours.
+  built-ins as files. Built-in Light and Black give the script editor no code colors.
 - Fix: decide one source of truth per built-in before R9, add `tokenColors` to Light and Black (R4's own leftover), and
   give Classic a file or record that Classic stays enum-only.
 
@@ -176,10 +176,10 @@ The owner rule is "R8 does not start before everything before it is finished" (p
   dictionaries that `Theme.xaml` merges.
 - Pre-R8 item 2 deleted the Classic dock copy from `ClassicColors.xaml`, but the same values still ship in `compat`.
 - The local brushes are built from `Color_Background_Low` and similar aliases, so `tab.*` keys of a VS Code theme do not
-  colour dock tabs.
-- `Theme.xaml:295, 387, 457, 2436, 2445` use `SystemColors` for disabled text and a background: Windows colours, not the
+  color dock tabs.
+- `Theme.xaml:295, 387, 457, 2436, 2445` use `SystemColors` for disabled text and a background: Windows colors, not the
   theme's.
-- The `dockprobe` shows that element-level brushes with `DynamicResource` colours do follow a swap, so this is not a
+- The `dockprobe` shows that element-level brushes with `DynamicResource` colors do follow a swap, so this is not a
   staleness bug. It is dead data, plus unthemed tabs.
 - Fix: point the local brushes at `Brush_Tab_*` and `Brush_Dock_*` tokens and replace `SystemColors` with
   `Brush_Text_Muted`. Then delete the dead `[ResourceKeys.*]` aliases and compat entries.
@@ -209,7 +209,7 @@ The owner rule is "R8 does not start before everything before it is finished" (p
 - Production C# under `Theming/**`, `ControlChrome.cs` and `ThemeManager.cs` is clean: CRLF, ASCII, no `!`, XML docs on
   the public surface, guards only on public entry points.
 
-### S9. Animation Editor merge: two small hardening points (behaviour is kept, see Confirmed)
+### S9. Animation Editor merge: two small hardening points (behavior is kept, see Confirmed)
 
 - If `DialogHost` cannot resolve the owner, a tool falls back to the main native owner (`TombLib/TombLib.WPF/Dialogs/DialogHost.cs:186`).
   The tool then outlives the Animation Editor, and the next editor's `FindTool` returns a view model bound to the closed
@@ -239,7 +239,7 @@ The owner rule is "R8 does not start before everything before it is finished" (p
 - `LegacyToken.Base` (`TokenRecords.cs:254`) is documented as "the token that the legacy token follows in user themes",
   but `ThemeResolver.ResolveLegacy` never reads it. Every legacy token has a rule today. Drop the field, or use it as the
   fallback.
-- The 20 Dark and Classic-only compat colours (`GreyBackgroundColor` and the rest) have no reader outside tests and the
+- The 20 Dark and Classic-only compat colors (`GreyBackgroundColor` and the rest) have no reader outside tests and the
   palette files. Delete them in R10.
 - `DarkUI.WPF.Demo/App.xaml(.cs):11-19` still merges and swaps `DarkColors.xaml` and `LightColors.xaml` by `Source`. The
   demo shows the pre-R7 palettes, and it does not follow a theme switch the way the apps do. Move it to
@@ -259,7 +259,7 @@ The owner rule is "R8 does not start before everything before it is finished" (p
   composed over their parent, and roots over the base value (probe: `editor.background #10203080` gives
   `Color_Surface #262F38`). An empty `dark` theme resolves every token without the base step.
 - Theme switching: `ThemeManager.Swap` replaces one detached dictionary of frozen brushes in place. Aliases are second
-  keys on the same instance. App-level brushes no longer depend on `DynamicResource` colours. Element-level dock brushes
+  keys on the same instance. App-level brushes no longer depend on `DynamicResource` colors. Element-level dock brushes
   follow a swap (probe). Brightness applies only to the built-in Dark and matches the old code-behind.
 - `DesignTime.xaml`:
   - generated from the same builder and drift-tested;
@@ -272,7 +272,7 @@ The owner rule is "R8 does not start before everything before it is finished" (p
   - The outline is above the content, and dashes are pixel-aligned.
   - A zero duration switches at once, and the fade test's 3 s budget for a 60 ms fade is not flaky.
 - Templates:
-  - no colour is read with `StaticResource`;
+  - no color is read with `StaticResource`;
   - no `{x:Static Defaults.*}` remains;
   - every style file that reads a `Metric_` key merges `Metrics.xaml` itself;
   - every `DynamicResource` key resolves on all four themes, except AvalonDock's own geometry and size keys, which come

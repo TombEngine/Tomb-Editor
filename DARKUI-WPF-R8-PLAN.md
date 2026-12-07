@@ -21,7 +21,7 @@ nits; all are applied in four commits (2026-12-06), see "Review 4: status of eve
 |---|---|---|
 | L1 theme identity (`ThemeDefinition.IsDark`, `ThemeManager.Reapply`) | Done | `66d298621` |
 | L2 the seven `Host*Tests`, `host-ratchets.json`, `host-allowlists.json`, `Tests/Shared/DarkUiTestApplication.cs`, the design-time `Metrics.xaml` merges | Done | `0fb95fd23` |
-| L3 C1: 8 status tokens, `StatusSeverity`, `Status.Severity`, validation style, `InfoBar` severity colours, `InfoBarBand`, TombIDE.Wpf converter | Done | `79cf3a4cc` |
+| L3 C1: 8 status tokens, `StatusSeverity`, `Status.Severity`, validation style, `InfoBar` severity colors, `InfoBarBand`, TombIDE.Wpf converter | Done | `79cf3a4cc` |
 | L4 C2: `ButtonFlat`, `ToggleButtonFlat`, shared `ButtonFlatTemplate`, tool bar radio | Done | `bc7168e0c` |
 | L5 C3: `SearchBox` | Done | `57610b30c` |
 | L6 C4: `EmptyState`, `MutedText`, `CaptionText`, `Metric_CaptionFontSize` | Done | `bd0a6f8e5` |
@@ -52,7 +52,7 @@ nits; all are applied in four commits (2026-12-06), see "Review 4: status of eve
 | T2c `WadTreeView` `EmptyState` and `Status.Severity` search flash | Done (PORT) | `7c05e302b`, test `f29a6e0c1` |
 | T2d `AnimationTrackBar` token palette, `TextureMapBase` `Patterns` checkerboard | Done (PORT) | `4d1d281bd`, test `36dff8126` |
 | T4 six dialog footers on `DialogFooter` | Done (PORT: one commit each for `InputBoxWindow`, `AnimatedTexturesWindow`, `MaterialEditorWindow`) | `3e94d4e80`, `edec82b3f`, `014440cc8`, `7f51cc9ed`, test `6c37ac1b2` |
-| T6 colour picker host migration | Done 2026-12-07 as R9 slice X3 (lane Y, merged `5c95bc2a4`); TombIDE's `ColorField` migrated too, DarkUI's `ColorPicker` deleted | `5c95bc2a4` |
+| T6 color picker host migration | Done 2026-12-07 as R9 slice X3 (lane Y, merged `5c95bc2a4`); TombIDE's `ColorField` migrated too, DarkUI's `ColorPicker` deleted | `5c95bc2a4` |
 | T7 alias rename and `Defaults` codemod in TLW | Done 2026-12-06 (codemod, `--write`): 17 alias reads and 25 `Defaults` uses rewritten, 0 refused, 5 xmlns removed, 11 files; the 2 files without NEW-WPF work in one commit, the 9 PORT files in the other | `2e956a188`, `809db620e` (PORT) |
 | Lane I, slices I1 to I10 (TombIDE studio, TombIDE.Wpf, TombIDE, Workbench) | Done on `Nickelony/DarkUI-rework-r8-ide`, see "Lane I status" below; I11 and I12 done 2026-12-06 (codemod, `--write`), see "Lane I status" | `05416bd09` to `6262eb02c` |
 | Lane merges | Done 2026-12-06: W and S `eb7f05f66`, E `ae0ec439c`, T `f6bc510f6`, the codemod `6c29530ef`, I `b2167bb6c`; the codemods E12, W8, T7, I11 and I12 ran after the merges (`--write`) | see above |
@@ -62,9 +62,9 @@ nits; all are applied in four commits (2026-12-06), see "Review 4: status of eve
 | Text rendering for WPF content in a WinForms `ElementHost` (2026-12-06): `HostedThemeRoots.Register` sets `Text_RenderingMode`, `Text_FormattingMode` and `Text_FontFamily` on the hosted root; the auto-hide tab follows `Text_FormattingMode` instead of a local `Display` | Done | (this commit) |
 
 Lane T notes (what differs from the slice text, and the visible changes):
-- **Deviations.** T1 keeps the icon inversion and DialogsThemeBridge on ThemeChanged (they read ThemeManager.Current.IsDark inside) instead of moving them to ThemeDefinitionChanged (review 6 B1 moved them, see "Review 6: status of every item"): the subscribers that reload icons and merge the Workbench package files run on ThemeChanged and need the inversion flag and the dialogs copies first (moved to ThemeDefinitionChanged, TheBridgeKeepsOneCopyOfEachPackageFileAcrossPaletteSwaps and IconFactory_ReloadsAnIconInAWindowWhenTheThemeInvertsTheGlyphs failed). They move to ThemeDefinitionChanged together with the Workbench subscribers in slice I1; HostedThemeRoots is on ThemeDefinitionChanged already. T2c keeps the whole empty panel clickable instead of moving the click to a `ButtonLink` (the origin behaviour; the message is the `EmptyState` message). The state change range tint of `AnimationTrackBar` is neutral (`Color_Border_Strong` at alpha 30) instead of the pink it had. `LuaPropertyGridControl`'s `FieldLabelStyle` (size 11, text colour) was not changed: the slice text does not list it and `CaptionText` would mute the labels. T5 changes the grid that lays out `GeometryIOSettingsWindow`: in a layout dump at 400 px the package grid collapsed the second column to 8 px while the DarkUI grid gives two equal columns; the window was not run in the editor. The T4 buttons are 80 px wide through the footer (the Material editor had MinWidth 84); `InputDialog` and `ComboPickerDialog` keep their 12 px top margin.
+- **Deviations.** T1 keeps the icon inversion and DialogsThemeBridge on ThemeChanged (they read ThemeManager.Current.IsDark inside) instead of moving them to ThemeDefinitionChanged (review 6 B1 moved them, see "Review 6: status of every item"): the subscribers that reload icons and merge the Workbench package files run on ThemeChanged and need the inversion flag and the dialogs copies first (moved to ThemeDefinitionChanged, TheBridgeKeepsOneCopyOfEachPackageFileAcrossPaletteSwaps and IconFactory_ReloadsAnIconInAWindowWhenTheThemeInvertsTheGlyphs failed). They move to ThemeDefinitionChanged together with the Workbench subscribers in slice I1; HostedThemeRoots is on ThemeDefinitionChanged already. T2c keeps the whole empty panel clickable instead of moving the click to a `ButtonLink` (the origin behavior; the message is the `EmptyState` message). The state change range tint of `AnimationTrackBar` is neutral (`Color_Border_Strong` at alpha 30) instead of the pink it had. `LuaPropertyGridControl`'s `FieldLabelStyle` (size 11, text color) was not changed: the slice text does not list it and `CaptionText` would mute the labels. T5 changes the grid that lays out `GeometryIOSettingsWindow`: in a layout dump at 400 px the package grid collapsed the second column to 8 px while the DarkUI grid gives two equal columns; the window was not run in the editor. The T4 buttons are 80 px wide through the footer (the Material editor had MinWidth 84); `InputDialog` and `ComboPickerDialog` keep their 12 px top margin.
 - **Visible changes on Dark.** `PopUpInfo` titles use the status text tokens (#FFB200, #FF6B6B, #72AFEB; were #FFC080, #FF8080, #C0C0FF); the Reset button of `TriggerParameterView` is the status error face (#6C2121 with a #BE1100 frame; was #8B0000); the `LuaPropertyGridControl` header and empty text are muted (#A9A9A9; was #B2B2B2); the `AboutWindow` links are `Brush_Text_Link` (#6897BB; was #B8A3E9) and its header band is #313335 (was #202020); the failed search of `WadTreeView` shows the status error face. `AnimationTrackBar` values against the old literals are listed in the T2d commit body.
-- **Tests.** New in `TombEditor.Tests`: `TombLibWpfViewTests` (loads every public TombLib.WPF dialog view and control; the property grid, About, WadTreeView, AnimationTrackBar theme and lifetime, and dialog footer checks) and `UiThread` (one STA thread and one `Application` for the view tests of the project; `DialogViewTests` uses it). Ceilings in `host-ratchets.json` were lowered by regeneration in each slice (TLW: alias reads 28 to 17, C# colours 43 to 26, chrome literals 4 to 1, theme identity reads 9 to 3, Defaults reads 31 to 25).
+- **Tests.** New in `TombEditor.Tests`: `TombLibWpfViewTests` (loads every public TombLib.WPF dialog view and control; the property grid, About, WadTreeView, AnimationTrackBar theme and lifetime, and dialog footer checks) and `UiThread` (one STA thread and one `Application` for the view tests of the project; `DialogViewTests` uses it). Ceilings in `host-ratchets.json` were lowered by regeneration in each slice (TLW: alias reads 28 to 17, C# colors 43 to 26, chrome literals 4 to 1, theme identity reads 9 to 3, Defaults reads 31 to 25).
 
 Library state after lane L: 94 tokens (was 83: 8 status, 2 badge, 1 marquee); DarkUI.WPF.Tests 320 (was 231); the pixel sheets grew from 2144 to 3518 px (every
 old cell byte-identical except the two `TabControl.Sidebar` cells that L10 names), and `primitive-sizes.json` only gained entries. The `ControlChrome` template
@@ -84,7 +84,7 @@ Where the lane differed from this plan, and what the app lanes must know:
 - **InfoBar (L3).** `InfoBarSeverity` is gone; `InfoBar.Severity` is `StatusSeverity`, and `InfoBarTests.ASeverityHasItsOwnGlyph...` expects 4 glyphs.
 - **Flat family (L4).** The default toggle template is now the keyed `ToggleButtonTemplate` (the tool bar radio button uses it through `DynamicResource`);
   the flat toggle draws the tool bar overlays, the radio button the button overlays, as the tool bar toggle does.
-- **Muted text on Light (L6).** `descriptionForeground` of Light Modern is the text colour, so `MutedText` would not have been muted: the Light theme file now sets
+- **Muted text on Light (L6).** `descriptionForeground` of Light Modern is the text color, so `MutedText` would not have been muted: the Light theme file now sets
   `Color_Text_Muted` to #717171 (VS Code's own light default, 4.7:1 on the Light surface). Classic keeps #303030 against #000000, which is barely muted; the owner
   may want a lighter value there.
 - **Sidebar tab (L10).** The selected sidebar tab is `Brush_Selection_Inactive` at rest and `Brush_Selection` with `Brush_Selection_Text` while
@@ -96,14 +96,14 @@ Where the lane differed from this plan, and what the app lanes must know:
 - **Commit bodies.** Each slice commit lists the golden cells it re-recorded; the check used was a byte comparison of the old region of each sheet.
 - **Lanes W and S (2026-12-06, worktree `tomb-gate4-r8-wt`).** W8 (alias and `Defaults` codemod) was not done in that lane; it is done on the merged branch (2026-12-06): 23 alias reads and 76 `Defaults` uses rewritten, 0 refused, 12 xmlns removed, 16 files, one commit per folder (`68e3cc84f` first, the Animation Editor `ddcd885cd` last; all `W8:` commits). NEW-WPF was not merged first (rule 0.1 needs a fetch, which the lane workers may not run); the orchestrator merges it.
   - W1: `OnClosed` closes the two tools (`DialogHost.CloseTool`) before it saves, so the save keeps coming after the tools closed and their `RevertIfNotConfirmed` ran (Q16). `AnimationEditorToolsTests` hosts two uninitialized tool view models in a real `DialogHost` and a test view; the save itself is not covered (it needs a wad).
-  - W2: the two group box styles are now `BasedOn="{StaticResource SectionGroupBoxFlat}"` (implicit style kept). The main window bands keep their layout (`Padding="0"` on the `SectionHeader`, the text keeps its own margin); the active band is `Brush_Overlay_Checked` instead of `Brush_WindowBorder`, and the explicit `Foreground` of the two header texts is gone so that the active text takes the selection text colour. The main window has no view test (it needs the GPU device); the Animation, Skeleton and Mesh editor windows are covered by `SectionStyleTests`.
-  - W3: the buttons keep their local 26 x 22, padding 0 and 16 px images; only the style is added. The `StateChangesEditorWindow` grey column text (`#7A7A7A`) is now a `MutedText` element style, which also covers the W7 item "implicit `StateChangesEditorWindow.xaml:148`".
+  - W2: the two group box styles are now `BasedOn="{StaticResource SectionGroupBoxFlat}"` (implicit style kept). The main window bands keep their layout (`Padding="0"` on the `SectionHeader`, the text keeps its own margin); the active band is `Brush_Overlay_Checked` instead of `Brush_WindowBorder`, and the explicit `Foreground` of the two header texts is gone so that the active text takes the selection text color. The main window has no view test (it needs the GPU device); the Animation, Skeleton and Mesh editor windows are covered by `SectionStyleTests`.
+  - W3: the buttons keep their local 26 x 22, padding 0 and 16 px images; only the style is added. The `StateChangesEditorWindow` gray column text (`#7A7A7A`) is now a `MutedText` element style, which also covers the W7 item "implicit `StateChangesEditorWindow.xaml:148`".
   - W4: `TbSep` stays as a keyed style per file (margins 3,2 and 3,3) but targets `Separator` on the DarkUI separator; `ToolBarSeparatorTests` pins the 1 px width plus margins (7 px).
   - W5: `BezierCurveEditor` reads `Color_Surface`, `Color_Control_Background_Disabled` and `Color_Border_Strong` (the three aliases; `Color_Border` and `Color_Text_Muted` were tokens already). It listens to `ThemeManager.ThemeDefinitionChanged` only between `Loaded` and `Unloaded`, so the static event does not keep it alive (`BezierCurveEditorThemeTests`: redraw, stop after unload, garbage collected). `PanelTextureMap` draws its missing-file band with `Brush_Status_Error_Background` (the `Brushes.DarkRed` fallback stays, so the `HostCSharpColour` count is unchanged).
-  - W6 library gap for lane L: `ColorPickerButton` paints its swatch only when `SelectedColor` changes, so a swatch whose first colour is White (the default) shows the button face. The Mesh Editor vertex colour starts White, so its swatch also binds `Background` to the brush for the first paint (a comment in the XAML says so); `MeshEditorSwatchTests` pins both. Painting in `OnInitialized` or a coerce callback would fix it for every host.
+  - W6 library gap for lane L: `ColorPickerButton` paints its swatch only when `SelectedColor` changes, so a swatch whose first color is White (the default) shows the button face. The Mesh Editor vertex color starts White, so its swatch also binds `Background` to the brush for the first paint (a comment in the XAML says so); `MeshEditorSwatchTests` pins both. Painting in `OnInitialized` or a coerce callback would fix it for every host.
   - W6: the swatch binding is `SelectedColor="{Binding VertexColorBrush.(SolidColorBrush.Color), Mode=OneWay}"`, so no converter and no view model change was needed.
   - W7 skipped item: `MainWindow.xaml:256` (`lblRefLevel`, opacity 0.6). `MainWindow.xaml.cs:277-285` switches `Opacity` between 1.0 and 0.6 for the loaded and not loaded project, and the label is a `Label`, not a `TextBlock`, so `MutedText` cannot be applied without a code-behind change in a PORT file outside this slice. It stays on the opacity.
-  - S2: `SearchBox` keeps the neighbouring search button and the Enter behaviour (`SubmitCommand`), sets `IsSearchIconVisible="False"` so the box does not show a second search glyph next to the button, and has no watermark (the origin has none). The "3 alias reads" are two in `MainWindow.xaml` and one in `Views/OptionsWindow.xaml` (its own commit).
+  - S2: `SearchBox` keeps the neighboring search button and the Enter behavior (`SubmitCommand`), sets `IsSearchIconVisible="False"` so the box does not show a second search glyph next to the button, and has no watermark (the origin has none). The "3 alias reads" are two in `MainWindow.xaml` and one in `Views/OptionsWindow.xaml` (its own commit).
   - Tests: WadTool.Tests 43 (was 20) and SoundTool.Tests 15 (was 13). SoundTool.Tests got its own `StaTestHost` and `MainWindowStyleTests`; the S1 change has no test (`ApplyOptions` saves the configuration).
 
 ### Lane E status (2026-12-06, branch `Nickelony/DarkUI-rework-r8-te`, base `28a3fb10e`)
@@ -122,19 +122,19 @@ Where the lane differed from this plan, and what the app lanes must know:
 | E11 toolbox on `ToolBar.RadioButtonStyleKey` and `Separator` | Done | `f567fcdc4`, `82a160dbb` |
 | E7 content browser | Done | `32b62b138`, `a75922d0f` |
 | E8 node editor | Done | `a2053e453`, `fb79f1cd5` |
-| E4 swatches to `ColorPickerButton` | Done after the library fix of the default swatch colour (a swatch bound to white painted nothing); one commit per file | `bda4b4b49`, `7a755ecf4`, `442e45976` |
+| E4 swatches to `ColorPickerButton` | Done after the library fix of the default swatch color (a swatch bound to white painted nothing); one commit per file | `bda4b4b49`, `7a755ecf4`, `442e45976` |
 | E12 alias rename and `Defaults` codemod | Done 2026-12-06 (codemod, `--write`): 62 alias reads and 249 `Defaults` uses rewritten, 39 xmlns removed, 53 files, one commit per feature folder (folders without NEW-WPF work first, the hottest last: `bbd617afd` first, `c1e2b4772` EventSetEditor last; all `E12:` commits). The one refusal, the C# read `PaletteView.xaml.cs:36` (`Defaults.SmallThicknessWidth`), is a hand edit: `TryFindResource("Metric_SmallThicknessWidth") is double metric ? metric : 4.0` (same 4 as before when the metric is missing, the metric when it is merged) | `bbd617afd` to `c1e2b4772`, hand edit `d47843161` |
 
 Deviations and notes:
 - **No `git fetch`.** The PORT re-check of rule 1 (NEW-WPF commits since the base) was not done in this lane: the lane brief forbids fetching. The orchestrating merge must check the PORT files (LevelSettingsWindow, Options window, KeyboardLayoutWindow, ImportedGeometryWindow, OperationDialogWindow(ViewModel), TextureRemapWindow, FunctionListWindow, StatisticsBarView, ContentBrowserView, NodeEditorView(.cs), ToolboxView) against origin.
-- **E9 DepthBar** was a fixed light bar (face 245, outline 80), not a Dark one. It follows the theme now: on Dark and Black the bar is dark, which is the plan's change; the room colours of the configuration are unchanged. FlybyTimeline keeps the Dark look (values in the commit body).
+- **E9 DepthBar** was a fixed light bar (face 245, outline 80), not a Dark one. It follows the theme now: on Dark and Black the bar is dark, which is the plan's change; the room colors of the configuration are unchanged. FlybyTimeline keeps the Dark look (values in the commit body).
 - **E10** the Dark band is `Brush_StatusBar_Background` (#3C3F41), was `Brush_Background_Low` (#313335). The texts inherit `Brush_StatusBar_Text`; E6 therefore changed only the font size of `StatusText` (to `Metric_CaptionFontSize`) and left it without `BasedOn`, because the implicit TextBlock style would override the inherited foreground.
-- **E1** the other selected rows of the Level Settings window (data grids, combo popups) used the grey override too; they use the theme selection now.
+- **E1** the other selected rows of the Level Settings window (data grids, combo popups) used the gray override too; they use the theme selection now.
 - **E3** also converted the third browse button of Level Settings (the sound-source grid), which has the same shape as the two the plan names.
 - **E2c** the list of the operation dialog has no default face of its own any more (`#2D2D30` literal removed): it is the list face of the theme.
 - **E7** `ContentBrowserView` search is a `SearchBox` without `ClearButtonToolTip` (the old clear mark had none). `ClearSearchCommand` of the view model has no XAML reader left.
 - **E4** `ArgumentViewModel.ColorBrush` has no reader left; it stays.
-- **Tests.** `WpfTestHost` (one STA thread and one `Application` for the process) is new in `Tests/TombEditor.Tests`; `DialogViewTests` uses it. New view tests: `TimelineThemeTests`, `StatusBarViewThemeTests`, `OperationDialogThemeTests`, `EditorViewsThemeTests`. Ratchets: TE chrome literals in XAML 17 to 1, C# colour literals 116 to 87, alias reads 66 to 62, corner radii 4 to 0, the TextureRemap local template left `host-allowlists.json`.
+- **Tests.** `WpfTestHost` (one STA thread and one `Application` for the process) is new in `Tests/TombEditor.Tests`; `DialogViewTests` uses it. New view tests: `TimelineThemeTests`, `StatusBarViewThemeTests`, `OperationDialogThemeTests`, `EditorViewsThemeTests`. Ratchets: TE chrome literals in XAML 17 to 1, C# color literals 116 to 87, alias reads 66 to 62, corner radii 4 to 0, the TextureRemap local template left `host-allowlists.json`.
 
 ### Review 4: status of every finding (2026-12-06)
 
@@ -147,16 +147,16 @@ S10), D `88f1d2ab7` (nits). The golden cells that each commit re-recorded are in
 | B2 `HostScanTests` on a fixture | Done (A). Every scan takes the files as a parameter; the fixture holds each form once, the live-tree tests remain only for parsing and project folders | `HostScanTests`, `HostScans` |
 | B3 `SearchBox` binding and clear | Done (A). `TextProperty` metadata: two-way, `PropertyChanged`; clear through `SetCurrentValue` | `SearchBox.cs`, `SearchBoxTests` |
 | B4 one XAML namespace, `StatusSeverity` beside `Status` | Done (A). URI `http://schemas.darkui.wpf/xaml`, prefix `darkUI`, over `DarkUI.WPF`, `.CustomControls`, `.Extensions` and `.Converters`; `StatusSeverity` is in `DarkUI.WPF` (two using lines changed); existing `clr-namespace` prefixes keep working | `AssemblyInfo.cs`, `XamlNamespaceTests` |
-| S1 active section header text | Done (B). The three active triggers set `Brush_Selection_Text`; the header presenters of the framed and flat section inherit the text colour; the active header text on Dark and Black is now white | `SectionHeader.xaml`, `GroupBox.xaml`, `SectionFamilyTests` |
+| S1 active section header text | Done (B). The three active triggers set `Brush_Selection_Text`; the header presenters of the framed and flat section inherit the text color; the active header text on Dark and Black is now white | `SectionHeader.xaml`, `GroupBox.xaml`, `SectionFamilyTests` |
 | S2 `SearchBox` glyphs on Classic | Done (B). Search glyph and clear mark stroke `Brush_Text_Muted`; test: 3:1 over the input face on all four themes | `SearchBox.xaml` |
 | S3 `MutedText` inside `TextBlockForeground.Inherit` | Done (B). `MutedText` sets `Inherit` to False | `TextBlock.xaml` |
 | S4 default button with a status | Done (B). The four status triggers set `Brush_Button_Text`; the test runs on the four themes with a 4.5:1 check | `Button.xaml`, `StatusSeverityTests` |
 | S5 `GroupHeaderToggle` keyboard focus (owner choice) | Done (B), as recommended: `Brush_Focus` outline on `IsKeyboardFocused` | `SectionHeader.xaml` |
 | S6 validation details | Done (C). Tool tip path `(Validation.Errors)/ErrorContent` in the four inputs and `AutoCompleteBox`; `AutoCompleteBox` has the empty error template and the `HasError` trigger; `Status` documents the local-value and flat-button limits. The binding error itself is not caught by a test (a trace listener on the data binding source received nothing in the test host), so a test pins the path text | `Status.cs`, `AutoCompleteBox.xaml` |
-| S7 guard gaps | Done (C). Per-file ceilings in the `Files` section of `host-ratchets.json` (a file without a ceiling has 0; regeneration never adds a file); the colour literal allow-list is by file, value, element and count; new ratchet `HostCSharpColour` (`Color.FromRgb`, `Color.FromArgb`, `Colors.X`, `Brushes.X`, hex strings in C# files that use `System.Windows.Media` or DarkUI.WPF; Transparent excluded); `\.BaseTheme\b` in the theme identity scan; `RuntimeThemeSwitchTests` case for `Badge` and the marquee | `HostRatchets.cs`, `HostScans.cs`, `HostCSharpColourTests.cs` |
+| S7 guard gaps | Done (C). Per-file ceilings in the `Files` section of `host-ratchets.json` (a file without a ceiling has 0; regeneration never adds a file); the color literal allow-list is by file, value, element and count; new ratchet `HostCSharpColour` (`Color.FromRgb`, `Color.FromArgb`, `Colors.X`, `Brushes.X`, hex strings in C# files that use `System.Windows.Media` or DarkUI.WPF; Transparent excluded); `\.BaseTheme\b` in the theme identity scan; `RuntimeThemeSwitchTests` case for `Badge` and the marquee | `HostRatchets.cs`, `HostScans.cs`, `HostCSharpColourTests.cs` |
 | S8 status tokens under their VS Code keys | Done (C). The seven Light entries are deleted (they equal VS Code's light defaults; the token values are unchanged); Black's seven are in `colors` under `inputValidation.*` and `testing.iconPassed`; only `Color_Status_Success_Background` and `Color_Overlay_Marquee` stay in `darkui` | `Themes/*.json`, `Themes/README.txt` |
 | S9 token values (owner items) | Done (C), taken on the recommendation of the review; the owner may veto (see below) | `darkui-light-color-theme.json`, `darkui-tokens.json` |
-| S10 `ButtonFlatTemplate` alignment | Done (C). The presenter binds both content alignments; the implicit style centres, so the flat icon cells are unchanged | `Button.xaml`, `FlatButtonStateTests` |
+| S10 `ButtonFlatTemplate` alignment | Done (C). The presenter binds both content alignments; the implicit style centers, so the flat icon cells are unchanged | `Button.xaml`, `FlatButtonStateTests` |
 | Nit: `DialogFooter.LeadingContent` logical child | Done (D) | `DialogFooter.cs` |
 | Nit: footer implicit button style | Done (D), written in the class remarks | `DialogFooter.cs` |
 | Nit: `ComboBoxWheel` ancestor check | Done (D), the line is deleted (a closed combo box can only be the source or its ancestor) | `ComboBoxWheel.cs` |
@@ -179,7 +179,7 @@ Owner decisions taken on the recommendation of review 4 (the owner vetoes; none 
 - **S9, Light `Color_Text_Muted` `#717171` stays (superseded on 2026-12-06 by the Light contrast pass: `#646464`, see below).** It is VS Code's own light default (4.60:1 on the surface, 4.88:1 on inputs). Scope, so that the owner can veto with the
   facts: the token has 45 reader files (most of TombIDE.Wpf, ScriptingStudio, the Workbench bridge, the dock's disabled text), so all their secondary text lightens on Light
   and not only `MutedText`; the golden cells are text-free and cannot show it.
-- **S9, Classic `Color_Text_Muted` `#303030` stays.** On the Classic surface `#989898` it is 4.58:1, and every lighter grey fails 4.5:1; if captions should look secondary on
+- **S9, Classic `Color_Text_Muted` `#303030` stays.** On the Classic surface `#989898` it is 4.58:1, and every lighter gray fails 4.5:1; if captions should look secondary on
   Classic, use the smaller size.
 - **S9, Dark badge face `#45494A` stays.** It is the origin look of the ScriptingStudio counts (origin wins in R8); revisit in R9 with the theme picker.
 - **Light contrast pass (owner, 2026-12-06).** The owner found Light flat (no two-tone dock, low contrast) in the real apps. An Opus pass compared two
@@ -192,11 +192,11 @@ Owner decisions taken on the recommendation of review 4 (the owner vetoes; none 
 | Slice | State | Commit |
 |---|---|---|
 | I1 theme identity | Done: `EditorThemeService`, the package theme file choice of `NickelonyThemeBridge` (a new `GetPackageThemeUris(ThemeDefinition)` picks by `IsDark`; the `Theme` overload stays), `GameIconSectionView` (Classic now starts on the light icon surface) and the 7 invalidate-only subscribers read `IsDark` and `ThemeDefinitionChanged`. `HostThemeIdentity` SS 20, TIW 2, WB 11 to 0 | `05416bd09` |
-| I2 bridge off old keys | Done: 11, 6, 5, 3, 2 and 1 alias reads and the four overlay pairs (find bar checked on Light reads the highlight colour now). Coordination with the 10.9 host lane: the edit is the keys of the slice only | `76b30e280` |
+| I2 bridge off old keys | Done: 11, 6, 5, 3, 2 and 1 alias reads and the four overlay pairs (find bar checked on Light reads the highlight color now). Coordination with the 10.9 host lane: the edit is the keys of the slice only | `76b30e280` |
 | I3 flat buttons | Done: 25 uses and `StatusBarItems.cs`; `FlatControls.xaml` stayed until I8 | `a44569aea` |
 | I4 result lists | Done: `Studio_ResultListItem` on the DarkUI row (the list sets `AlternationCount` 0), `ResultGroupHeader` on `GroupHeaderToggle` with a `Badge`; `HoverFillTests` reads overlays. The Problems `GroupItem` needed no change (it hosts the header) | `f00f1cc87` |
 | I5 search boxes | Done: Find in Files (the three toggles inline, the details switch outside), Problems, Explorer, Outline filter, String Table filter, Script Catalog (Escape and arrows stay with the view model, `ClearsOnEscape` False), Options search, TIW Level and Plugin Manager (`ListSearchBox` deleted, tests read `StatusText`, the two count automation ids are gone; `SearchBox` mirrors `StatusText` into `AutomationProperties.ItemStatus` since review 5, S4). New text `TombIDE.Search.Clear`, `OptionsLabels.ClearSearch` | `f0cf8f92d` |
-| I6 empty, muted, caption, D16 | Done: `EmptyState` on 9 IDE sites and the Options window; `MutedText` on the opacity greys that sit on a plain surface; `CaptionText` on the String Table count; `BasedOn` on 5 keyed TIW styles and 24 inline TIW `TextBlock` styles (their text is 11 instead of the inherited 12). Left on purpose: String Table `TextCellStyle` and `IdCellStyle` (the cells follow the editor font by inheritance, which the implicit style size would override), the muted line numbers, folder text and group parts of the result rows (they must follow the row colour on a selection), the four labels of the icon preview surface in `GameIconSectionView` (that surface decides their colour) and the chevron opacity of `SubPageHeadingView` (an image) | `07508b8d1` |
+| I6 empty, muted, caption, D16 | Done: `EmptyState` on 9 IDE sites and the Options window; `MutedText` on the opacity grays that sit on a plain surface; `CaptionText` on the String Table count; `BasedOn` on 5 keyed TIW styles and 24 inline TIW `TextBlock` styles (their text is 11 instead of the inherited 12). Left on purpose: String Table `TextCellStyle` and `IdCellStyle` (the cells follow the editor font by inheritance, which the implicit style size would override), the muted line numbers, folder text and group parts of the result rows (they must follow the row color on a selection), the four labels of the icon preview surface in `GameIconSectionView` (that surface decides their color) and the chevron opacity of `SubPageHeadingView` (an image) | `07508b8d1` |
 | I7 `ControlChrome` templates, chips | Done: `CommandCenterBox`, the 4 TIW shell templates and the Game page jump bar item are `ControlChrome` with overlay tokens (the tile press reads `Brush_Button_Overlay_Checked`, because `Brush_Overlay_Checked` is opaque black on Classic); 4 chips are `ChipBadge`; the shape chip scrim keeps its literal with `Metric_CornerRadius_Chip`. `HostOverlayPair` is at 0 | `6df8d1222` |
 | I8 delete `FlatControls` | Done: file, `FlatControlsUri` and its merge are gone; no key, merge or reader of it is left in any project (only prose of the plan documents and the note of `Legacy_Overlay_Hover_Opaque` name it); `FlatControlsTests` is `FlatStylesTests` | `9e5b0859d` |
 | I9 status faces and footers | Done: String Table `InfoBarBand` (the rows went back to translucent tints in `0a95ff4e2`, see review 5 below), Agent review tints and footer, Options footer and the `Brush_Selection` override deleted, `EngineHelpWindow` footer | `c190cbc7b` |
@@ -225,7 +225,7 @@ Notes for the merge and for later lanes:
 - `host-ratchets.json`, the consumers column and the token table were regenerated by I2 and I10 (and I6); the intermediate commits I7 to I9 leave the ceilings they free for the I10 commit, so those three commits report "lower it" from `HostRatchets` until I10. On a merge conflict, take either side and regenerate (rule 6).
 - Ceilings at the end of the lane: SS alias 6, WB alias 8, TIW alias 49, TI alias 0; Defaults uses TIW 165, TI 27, WB 3; overlay pairs 0 everywhere; theme identity SS, TIW and WB 0.
 - The local template allow-list keeps the TIW shell templates and the jump bar item (now `ControlChrome` based, reasons updated); the ResultStyles and FlatControls entries are gone.
-- Visible changes beyond the plan: the Find in Files and Script Catalog toolbars changed their buttons to the flat styles (checked toggle text stays the text colour), the Agent review lines use opaque status faces, the Level and Plugin Manager search boxes gained a clear button, and the Options search gained a watermark.
+- Visible changes beyond the plan: the Find in Files and Script Catalog toolbars changed their buttons to the flat styles (checked toggle text stays the text color), the Agent review lines use opaque status faces, the Level and Plugin Manager search boxes gained a clear button, and the Options search gained a watermark.
 
 ### Review 6 (RV-R8, `DARKUI-WPF-REWORK-REVIEW-6.md`): status of every item (2026-12-06, branch `Nickelony/DarkUI-rework`)
 
@@ -234,16 +234,16 @@ All items are applied; the four owner items were taken as the review recommends 
 | Item | State | Commit |
 |---|---|---|
 | B1 TLW `ThemeChanged` reads | Done: the icon inversion and `DialogsThemeBridge` listen to `ThemeDefinitionChanged` (subscription order kept); `HostThemeIdentity` TLW 3 to 1 (the `Theme.Dark` default of `InitializeWPF`, which goes with `TE/Configuration.cs` in R9) | `5a3888c8f` |
-| B2 chrome literals | Done: the Material editor path box uses `Status.Severity` (PORT, with a view test); the content browser initials and the two squiggle colours of the bridge are allow-listed (O4 as recommended); `HostChromeLiteral` is 0 in every project | `3b9d9148e`, `40ad9339e` |
+| B2 chrome literals | Done: the Material editor path box uses `Status.Severity` (PORT, with a view test); the content browser initials and the two squiggle colors of the bridge are allow-listed (O4 as recommended); `HostChromeLiteral` is 0 in every project | `3b9d9148e`, `40ad9339e` |
 | S5 status sections | Done (this section, the table above, the lane merges and the status rows of `DARKUI-WPF-REWORK-PLAN.md`) | `8fa413f2b` and the final status commit |
 | S1 node editor grid | Done: the lines are `Color_Border_Strong` at a quarter of its strength over the canvas (`Color_Border_Subtle` equals the canvas on Dark, Light and Black, and `Color_Border` is 1.19:1 on Light), frozen, no literal fallback; `EditorViewsThemeTests` checks 1.3:1 or better on Dark, Light, Black and Classic. `TombEditor` exposes its internals to `TombEditor.Tests` for it. Light is not changed. Not seen in the app (needs a level with event sets) | `c75747b66` |
-| S2 muted text in selected rows (O2) | Done in the library: the list box item, data grid row and tree view item styles set the inherited `TextBlockForeground.InSelectedItem` while the item is selected and `False` otherwise (so a nested item decides for itself), and `MutedText` takes the foreground of its nearest control while it is `True`. The review proposed two data triggers with `Brush_Selection_Text`; the item foreground is the same colour while the selection is active and the right one (`Brush_Text`) while it is not, and there is no binding that logs when no list item is above the text. `SelectedTextColourTests` covers the three families on four themes, active and inactive. Per-site workarounds removed: Start page, Level list, Plugin list and Setup page muted lines (TIW), the result list folder and line number (SS). The State changes grid of WadTool needed nothing. The rule is in the C4 text | `5fa8321cc`, `a79bc05b3`, `54c158abe`, `83ad59ef6` |
-| S4 `ThemeTokens` (O3) | Done: `DarkUI.WPF/ThemeTokens.cs` next to `ThemeManager` (`Color`, `Brush`, `Pen`: a colour or a brush key, an optional element scope, frozen, opacity factor, one fallback: Transparent plus a debug line; `WhenChanged`: Loaded to Unloaded, disposable, optionally deferred through the dispatcher for the icon classes). The seven lookups and nine subscriptions moved: `TokenBrushes` deleted, flyby timeline and 2D map (TE), node editor, animation track bar, rendering error panel (TLW), Bezier editor and panel texture map (WT), the three icon images, the output view and the argument hint box (SS), the themed menu icon (WB). Left on purpose: `ThemedTreeIcons` keeps a weak-reference follower, and the static subscribers (bridges, `EditorThemeService`, `StudioIcons`) are once per process. PORT files in their own commits | library `2f61bb064`, `db7a11fb8` (deferred), `1e8ec2c17` and `df3b8f39c` (an `IsLoaded` guard tried and taken out again); TE `e33cea56d`, `f4beae076` (PORT); TLW `5f0018d4d` (PORT), `776260d75`; WT `0f1c17f28` (PORT), `a83b6c777`; WB `165d5c04c`; SS `131fc1bce` |
+| S2 muted text in selected rows (O2) | Done in the library: the list box item, data grid row and tree view item styles set the inherited `TextBlockForeground.InSelectedItem` while the item is selected and `False` otherwise (so a nested item decides for itself), and `MutedText` takes the foreground of its nearest control while it is `True`. The review proposed two data triggers with `Brush_Selection_Text`; the item foreground is the same color while the selection is active and the right one (`Brush_Text`) while it is not, and there is no binding that logs when no list item is above the text. `SelectedTextColourTests` covers the three families on four themes, active and inactive. Per-site workarounds removed: Start page, Level list, Plugin list and Setup page muted lines (TIW), the result list folder and line number (SS). The State changes grid of WadTool needed nothing. The rule is in the C4 text | `5fa8321cc`, `a79bc05b3`, `54c158abe`, `83ad59ef6` |
+| S4 `ThemeTokens` (O3) | Done: `DarkUI.WPF/ThemeTokens.cs` next to `ThemeManager` (`Color`, `Brush`, `Pen`: a color or a brush key, an optional element scope, frozen, opacity factor, one fallback: Transparent plus a debug line; `WhenChanged`: Loaded to Unloaded, disposable, optionally deferred through the dispatcher for the icon classes). The seven lookups and nine subscriptions moved: `TokenBrushes` deleted, flyby timeline and 2D map (TE), node editor, animation track bar, rendering error panel (TLW), Bezier editor and panel texture map (WT), the three icon images, the output view and the argument hint box (SS), the themed menu icon (WB). Left on purpose: `ThemedTreeIcons` keeps a weak-reference follower, and the static subscribers (bridges, `EditorThemeService`, `StudioIcons`) are once per process. PORT files in their own commits | library `2f61bb064`, `db7a11fb8` (deferred), `1e8ec2c17` and `df3b8f39c` (an `IsLoaded` guard tried and taken out again); TE `e33cea56d`, `f4beae076` (PORT); TLW `5f0018d4d` (PORT), `776260d75`; WT `0f1c17f28` (PORT), `a83b6c777`; WB `165d5c04c`; SS `131fc1bce` |
 | S3 test hosts | Done: `Tests/Shared/StaUiThread.cs` (linked) replaces `UiThread` and the two `StaTestHost` classes; the dispatcher comes through a `TaskCompletionSource`, so there is no `!` and a failing start surfaces | `ab05d235e` |
 | Nit: content browser | Done (PORT): `EmptyState`, `Metric_SmallFontSize` for the three status texts | `2e2fc2329` |
 | Nit: XAML prefixes | Not changed; written into the rework plan as an R10 codemod. The Material editor uses `darkUI:` in place of its clr prefix, so no file got a second prefix | |
 | Nit: redundant `#nullable enable` | Done in the ten new `WadTool.Tests` files (`StaTestHost` is gone), and the `!` of `TimelineThemeTests` | `ab05d235e` |
-| Nit: `HostCSharpColour` counts derived colours | Done (O1): only `FromRgb` and `FromArgb` with constant arguments, `Colors.X`, `Brushes.X` and hex strings count; the ratchet stays a ratchet in R8 and the R9 allow-list is an open item | `40ad9339e` |
+| Nit: `HostCSharpColour` counts derived colors | Done (O1): only `FromRgb` and `FromArgb` with constant arguments, `Colors.X`, `Brushes.X` and hex strings count; the ratchet stays a ratchet in R8 and the R9 allow-list is an open item | `40ad9339e` |
 | Nit: W6 swatch workaround | Done (PORT): the `Background` binding and its comment are gone from `MeshEditorWindow.xaml`; `MeshEditorSwatchTests` checks the library path | `5202fe925` |
 | Nit: design-time metrics | Not changed; the note and the options are in the rework plan (R10) | |
 | Nit: English in XAML | Done (PORT): `WadTreeView` message is `TombLib.WadTree.EmptyMessage` | `20583e6a3` |
@@ -259,7 +259,7 @@ Ratchets after review 6 (`HostCSharpColour` 147 reads in 34 files: Demo 37, TE 5
 1. **Merge first.** Before the first slice of each app lane: `git fetch origin`, then `git rev-list --count HEAD..origin/Nickelony/NEW-WPF`.
    If it is not 0, merge it (own commit), run DarkUI.WPF.Tests, TombLib.Workbench.Tests, TombIDE.Wpf.Tests and TombEditor.Tests, and
    record it in the status table of the rework plan. Re-check before every slice that touches a file marked **PORT** below.
-2. **Origin wins in app code.** In TE, WT, ST and TLW, the NEW-WPF behaviour and layout are kept; a slice changes only what the
+2. **Origin wins in app code.** In TE, WT, ST and TLW, the NEW-WPF behavior and layout are kept; a slice changes only what the
    theme needs (keys, tokens, a generic control with the same look). The exception is a form that the Toolkit dialog swap
    (`adbd7434d`, `TombLib.WPF/Dialogs/DialogHost.cs`, `DialogView.cs`) already forces.
 3. **Aliases stay.** No old key (`Brush_Background`, `Brush_HoverHighlight`, `Defaults.*`, `ThemeManager.ThemeChanged`,
@@ -299,15 +299,15 @@ press or check, outline; one radius token per template; the focus visual of its 
   must show every old cell byte-identical);
 - the `ControlChromeTemplateTests` floor raised by its templates;
 - a `RuntimeThemeSwitchTests` case when it reads a new token;
-- its own behaviour tests (listed per control).
+- its own behavior tests (listed per control).
 
 New tokens follow the token rules (a component token exists only when a VS Code key targets it or a built-in theme needs a value that
 differs from its semantic default). Adding one means: an entry in `darkui-tokens.json` with kind, parent, VS Code chain and rule; explicit
 values in the Light and Black source files (`Themes/darkui-light-color-theme.json`, `darkui-black-color-theme.json`; no token takes its
-colour from the base theme); regenerated Dark and Classic exports, `DesignTime.xaml`, the token table and the palette snapshot; a reader
+color from the base theme); regenerated Dark and Classic exports, `DesignTime.xaml`, the token table and the palette snapshot; a reader
 (`TokenReaderTests`).
 
-### C1. Status colours and `Status.Severity` (the status backgrounds and the `Validation.IsInvalid` style)
+### C1. Status colors and `Status.Severity` (the status backgrounds and the `Validation.IsInvalid` style)
 
 **Enum** `StatusSeverity { None, Information, Success, Warning, Error }` (`CustomControls/StatusSeverity.cs`). `InfoBar.Severity` changes
 type from `InfoBarSeverity` (`CustomControls/InfoBar.cs:12-23`, values Information, Warning, Error) to `StatusSeverity`, default
@@ -442,13 +442,13 @@ WithText, Disabled.
 ### C4. `EmptyState`, `MutedText`, `CaptionText`
 
 - `EmptyState : ContentControl`. DPs: `Message` (`string?`, null), `Icon` (`object?`, null). `Content` is an optional action under the
-  message (a `ButtonLink`). Template: centred stack, margin `Metric_LargeThickness`, icon (24 px, `Brush_Glyph`), message wrapped and centred
-  in `Brush_Text_Muted`, then the content. Default alignment centre; a caller sets `VerticalAlignment` Top for lists that grow. Visibility
+  message (a `ButtonLink`). Template: centered stack, margin `Metric_LargeThickness`, icon (24 px, `Brush_Glyph`), message wrapped and centered
+  in `Brush_Text_Muted`, then the content. Default alignment center; a caller sets `VerticalAlignment` Top for lists that grow. Visibility
   stays the caller's binding. No new token.
 - `MutedText` (TextBlock, BasedOn the implicit TextBlock style): `Foreground` `Brush_Text_Muted`. `CaptionText` (BasedOn `MutedText`):
   `FontSize` new `Metric_CaptionFontSize` 11 (the 11 used by status texts, field labels and counts; `Metric_SmallFontSize` is 10).
 - Selection rule (review 6 S2, owner item O2 taken as recommended): inside a selected list box item, data grid row or tree view item, `MutedText` (and so `CaptionText`)
-  takes the foreground of the item like the rest of the row, because the muted colour is chosen for the surface and is unreadable on the selection fill. The three item
+  takes the foreground of the item like the rest of the row, because the muted color is chosen for the surface and is unreadable on the selection fill. The three item
   styles set the inherited `TextBlockForeground.InSelectedItem` to `True` while the item is selected and to `False` on every item (so a nested item decides for itself);
   `MutedText` reads it. A later lane puts `MutedText` on the muted parts of a row and writes no selection workaround of its own.
 - Keyed TextBlock styles without `BasedOn` (D16) get `BasedOn="{StaticResource {x:Type TextBlock}}"` in their lane.
@@ -461,8 +461,8 @@ WithText, Disabled.
   ThemeOptionsView:29, WB OptionsWindow:30-33 `DimText`, OutlinePaneContributor:31, PlaceholderPaneView:28); TIW 5 (GameIconSectionView:43,
   :53, :75, :89, SubPageHeadingView:77); TE and WT about 15 (StatisticsBarView:14-16 `StatTextBrush`, LevelScriptView:99, NodeEditorView:477,
   :521, :530, ContentBrowserView:46, :50, :224, :255, :374, :402, :420, :429; WT MainWindow:256); TLW LuaPropertyGridControl:221-228 (border
-  colour used as text). Caption sites: StringTableEditorView:124, TE StatusBarView:12-27, LuaPropertyGridControl:28, ResultStyles:33-41.
-- Visible change, on purpose: four different opacity greys become `Brush_Text_Muted` (owner question Q3).
+  color used as text). Caption sites: StringTableEditorView:124, TE StatusBarView:12-27, LuaPropertyGridControl:28, ResultStyles:33-41.
+- Visible change, on purpose: four different opacity grays become `Brush_Text_Muted` (owner question Q3).
 - Tests: `EmptyStateTests` (message, icon, content, alignment), pixel cells, a `MutedText` foreground test on four themes.
 
 ### C5. `Badge` (count badge and chip)
@@ -522,21 +522,21 @@ WithText, Disabled.
   :371-381 (the browse and preview buttons; :703 keeps its local Height 26); `Features/Dialogs/ImportedGeometryEditor/ImportedGeometryWindow.xaml:131-137`.
   All **PORT** except ImportedGeometry (1 port commit since November).
 - **Sidebar tab selection (D8).** `Styles/SidebarTabControl.xaml:55` sets the selected tab to `Brush_Selection`; four windows override
-  `Brush_Selection` locally to grey: TE `LevelSettingsWindow.xaml:24`, TE `Features/Dialogs/Options/OptionsWindow.xaml:24`, WT
+  `Brush_Selection` locally to gray: TE `LevelSettingsWindow.xaml:24`, TE `Features/Dialogs/Options/OptionsWindow.xaml:24`, WT
   `Features/Dialogs/Options/OptionsWindow.xaml:24` (all `#5C5C5C`) and WB `Options/OptionsWindow.xaml:27` (`Color_Selection_LostFocus`). The
   selected tab reads `Brush_Selection_Inactive` at rest and `Brush_Selection` with `Brush_Selection_Text` while the tab control has keyboard
   focus within (the list rule). Dark is pixel-identical (its inactive selection is #5C5C5C); Light, Black and Classic get their own
-  inactive selection instead of a dark grey (Q6). The four overrides are deleted in their lanes. `SidebarTabControl.xaml` had 3 NEW-WPF commits
+  inactive selection instead of a dark gray (Q6). The four overrides are deleted in their lanes. `SidebarTabControl.xaml` had 3 NEW-WPF commits
   in November ("Sidebar tab pages fill the width"): keep this change to the one trigger.
 - **Checkerboard.** `Dictionaries/Patterns.xaml` with `Pattern_Checkerboard` (renamed from `Brush_Checkerboard` by review 4: it is not a token) (a frozen `DrawingBrush`, 8 px cells #666666 and #999999: a domain
-  pattern, not a theme colour), and the same from C# as `DarkUI.WPF.Patterns.CreateCheckerboard(double cellSize)` for drawn controls.
+  pattern, not a theme color), and the same from C# as `DarkUI.WPF.Patterns.CreateCheckerboard(double cellSize)` for drawn controls.
   Replaces WT `Features/Dialogs/SpriteSequenceEditor/SpriteSequenceEditorWindow.xaml:24-40` **PORT** and TLW `Controls/TextureMapBase.cs:52`,
   :804-836 **PORT**.
 - **Marquee.** Token `Color_Overlay_Marquee` (overlay, DarkUI-only, rule `withOpacity(@Color_Focus, 0.125)`; Dark #20 over the focus
   blue) with the border in `Brush_Focus`. Replaces TE `ContentBrowserView.xaml:347-353` (`#20007ACC`, `#FF007ACC`) and
   `Features/Dialogs/EventSetEditor/NodeEditorView.xaml:377-380` (`#804B6EAF`) **PORT** (Q11).
 
-### C9. Combo box wheel behaviour
+### C9. Combo box wheel behavior
 
 - Today: `TLW/ComboBoxWheelHandler.cs` is a class handler on every `ComboBox` of the process, installed by `TLW/WPFInitializer.cs:51`, with
   the attached opt-out `ComboBoxWheelHandler.IsEnabled` (default true), used by TE `NodeEditorView.xaml:86,229`.
@@ -557,17 +557,17 @@ WithText, Disabled.
   user definition through `Apply(ThemeDefinition)`). It replaces `ThemeManager.Apply(Defaults.CurrentTheme)` in ST, which drops a user theme.
 - `ThemeManager.cs` had 1 NEW-WPF commit in November; this is additive.
 
-### C11. Colour picker (old plan 3.11), the decision as it stands today
+### C11. Color picker (old plan 3.11), the decision as it stands today
 
 The decision holds: the lookless Toolkit picker (`LS8/Toolkit/ColorPicker/Nickelony.Toolkit.ColorPicker.Wpf`) replaces the DarkUI `ColorPicker`
 UserControl (`DUI/CustomControls/ColorPicker.xaml`, 31 + 173 lines); DarkUI's `ColorPickerButton` stays. Checked against LS8 today:
 
 | # | Item | State in LS8 (`toolkit/1.0-naming`, `c18e0213a`) | Still needed |
 |---|---|---|---|
-| P1 | a bindable live colour | `LiveColor` is a read-only DP (`ColorPicker.cs:108-132`); `Color` changes only on commit. A read-only DP cannot be bound, so a view model cannot follow the drag | yes: an `UpdatesColorLive` DP (default false; when true, `Color` follows every live change and binds two-way). Upstream item U5 |
+| P1 | a bindable live color | `LiveColor` is a read-only DP (`ColorPicker.cs:108-132`); `Color` changes only on commit. A read-only DP cannot be bound, so a view model cannot follow the drag | yes: an `UpdatesColorLive` DP (default false; when true, `Color` follows every live change and binds two-way). Upstream item U5 |
 | P2 | stepping channel fields | `PART_RedField` and the others are plain `TextBox`es (`Themes/ColorPicker.xaml:144-178`) typed as `TextBox` in `ColorPickerSeam.cs:220,256` | yes: Up, Down, PageUp, PageDown and the wheel step R, G, B, A and the intensity field, clamped. Upstream item U5 |
 | P3 | always expanded | `IsExpanded` exists | no: the host sets it |
-| P4 | assign the live colour to a slot | `ColorPalette.SetSlot(int, ArgbColor?)` is public (`Nickelony.Toolkit.ColorPicker/ColorPalette.cs:65`), and Ctrl+click assigns | no: with P1, the host's "save custom colour" command calls `SetSlot` |
+| P4 | assign the live color to a slot | `ColorPalette.SetSlot(int, ArgbColor?)` is public (`Nickelony.Toolkit.ColorPicker/ColorPalette.cs:65`), and Ctrl+click assigns | no: with P1, the host's "save custom colour" command calls `SetSlot` |
 | P5 | six hex digits without `#` | `ArgbColor.TryParse` with the `IsInvalid` border | check in slice T6 (one test); an upstream fix only if it fails |
 | P6, P7 | sizes, persistence | template and `ColorPalette.Changed` | no: host style and settings |
 
@@ -589,7 +589,7 @@ view model change.
 
 ### C12. Not generic controls (stay in the app, on tokens)
 
-- TIW shell templates with overlay pairs: `Views/ShellStyles.xaml:64` (command-centre button), :159 (tile button, checked overlay :171-173),
+- TIW shell templates with overlay pairs: `Views/ShellStyles.xaml:64` (command-center button), :159 (tile button, checked overlay :171-173),
   :304 (menu list item, hover :316-318), :375 (row close button, :386-394); `Views/GamePageView.xaml:29` (jump bar item, hover :40-42). They
   move onto `ControlChrome` with `OverlayBrush` tokens (`Brush_Overlay_Hover`, `_Pressed`, `_Checked`, `Brush_List_Overlay_Hover`) and join
   the local-template allow-list with a reason.
@@ -638,8 +638,8 @@ All in `Tests/DarkUI.WPF.Tests` (they scan files on disk, as `KeyExistenceTests`
   and a ratchet of other literal radii (today: ResultStyles 8, TIW 3 x4, ContentBrowser 4) that the badge, chip and tile metrics bring to 0.
 - `HostLocalTemplateTests`: a local `ControlTemplate` for a primitive fails unless it is in the allow-list with a reason (seeded with the 14
   of 2.1; entries go as their slices land).
-- `HostChromeLiteralTests`: a ratchet of hex and named colour literals in host XAML, with a domain allow-list file (the icon preview
-  surfaces of `TIW/Views/GameIconSectionView.xaml:160-165`, the `GameSlotView` scrim, the content browser type colours of
+- `HostChromeLiteralTests`: a ratchet of hex and named color literals in host XAML, with a domain allow-list file (the icon preview
+  surfaces of `TIW/Views/GameIconSectionView.xaml:160-165`, the `GameSlotView` scrim, the content browser type colors of
   `AssetItemViewModel.cs:84-86`, the texture map selection pens).
 
 L2 also fixes the test hosts: `StaticResource Metric_*` throws at load where `{x:Static}` did not, and TombIDE.Wpf.Tests and
@@ -658,7 +658,7 @@ TombLib.Tests (`ColorPickerViewModelTests`), TombEditor.Tests, WadTool.Tests; TE
 |---|---|---|---|---|
 | L1 | C10 theme identity API (`IsDark`, `Reapply`), tests | `Theming/ThemeDefinition.cs`, `ThemeManager.cs` (PORT, additive) | S | Sonnet medium |
 | L2 | 2.2 guard tests, `host-ratchets.json`, the test-host helper, design-time `Metrics.xaml` merges | `Tests/DarkUI.WPF.Tests/Host*Tests.cs`, `Tests/Shared`, the test projects' fixtures, 3 `DesignTimeResources.xaml` | M | Sonnet high |
-| L3 | C1 status tokens, `StatusSeverity`, `Status.Severity` in 9 templates, `Validation` style, InfoBar severity colours and `InfoBarBand`; the TIW converter | tokens, theme files, `Styles/TextBox.xaml`, `NumericUpDown.xaml` (PORT: NEW-WPF edits `NumericUpDown.cs`, not the XAML), `ComboBox.xaml`, `SearchableComboBox.xaml`, `AutoCompleteBox.xaml`, `Button.xaml`, `DataGrid.xaml`, `ListBox.xaml`, `InfoBar.xaml`, `CustomControls/InfoBar.cs`, `TIW/Converters/SeverityToInfoBarConverter.cs` | M | Sonnet high |
+| L3 | C1 status tokens, `StatusSeverity`, `Status.Severity` in 9 templates, `Validation` style, InfoBar severity colors and `InfoBarBand`; the TIW converter | tokens, theme files, `Styles/TextBox.xaml`, `NumericUpDown.xaml` (PORT: NEW-WPF edits `NumericUpDown.cs`, not the XAML), `ComboBox.xaml`, `SearchableComboBox.xaml`, `AutoCompleteBox.xaml`, `Button.xaml`, `DataGrid.xaml`, `ListBox.xaml`, `InfoBar.xaml`, `CustomControls/InfoBar.cs`, `TIW/Converters/SeverityToInfoBarConverter.cs` | M | Sonnet high |
 | L4 | C2 flat family, tool bar radio | `Styles/Button.xaml`, `ToggleButton.xaml`, `RadioButton.xaml`, `Metrics.xaml` | S | Sonnet high |
 | L5 | C3 `SearchBox` | new `SearchBox.cs`, `Styles/SearchBox.xaml`, `Generic.xaml` | M | Sonnet high |
 | L6 | C4 `EmptyState`, `MutedText`, `CaptionText`, `Metric_CaptionFontSize` | new files, `Styles/TextBlock.xaml` | S | Sonnet high |
@@ -700,11 +700,11 @@ then I11, I12. I1 and I2 can run in parallel with each other and with I10. Opus 
 | T2a | Literals: `PopUpInfo.cs:22-24,279,306` (C1), `TriggerParameterView.xaml:74` (C1), `DialogsThemeBridge.xaml` (7 brushes) to tokens | `PopUpInfo.cs`, `CustomControls/TriggerParameterView.xaml`, `Theming/DialogsThemeBridge.xaml` | no | S |
 | T2b | `Features/About/AboutWindow.xaml`: `#B8A3E9` (:30) to `Brush_Text_Link`, header `#FF202020` (:39) to `Brush_Surface_Sunken`, 5 literal font sizes to metrics, footer to `DialogFooter` | `AboutWindow.xaml` | yes (2) | S |
 | T2c | `CustomControls/WadTreeView.xaml:131-142` to `EmptyState`, `.xaml.cs:468-470` flash to the status token | `WadTreeView.xaml(.cs)` | yes (5) | S |
-| T2d | `CustomControls/AnimationTrackBar.cs:27-56` (about 14 Dark-only literals) to brushes resolved from tokens on load and on `ThemeDefinitionChanged`; `Controls/TextureMapBase.cs:52,804-836` checkerboard to `Patterns` (the yellow and red selection pens at :43-48 are domain and stay, allow-listed); `Features/AnimatedTextures/AnimatedTextureSetsPainter.cs:21-24` (Violet, grey pens: domain, allow-listed) | `AnimationTrackBar.cs`, `TextureMapBase.cs` | yes (3, 1) | M |
+| T2d | `CustomControls/AnimationTrackBar.cs:27-56` (about 14 Dark-only literals) to brushes resolved from tokens on load and on `ThemeDefinitionChanged`; `Controls/TextureMapBase.cs:52,804-836` checkerboard to `Patterns` (the yellow and red selection pens at :43-48 are domain and stay, allow-listed); `Features/AnimatedTextures/AnimatedTextureSetsPainter.cs:21-24` (Violet, gray pens: domain, allow-listed) | `AnimationTrackBar.cs`, `TextureMapBase.cs` | yes (3, 1) | M |
 | T3 | `Views/LuaPropertyGridControl.xaml`: header band (:221-235, :276-279) to `SectionHeader`, `Brush_Border_High` as text to `CaptionText`, empty state (:260-266) to `EmptyState`, `CornerRadius 0` style (:237-245) kept | `LuaPropertyGridControl.xaml` | no | S |
 | T4 | Footers to `DialogFooter`: `InputDialog.xaml`, `InputBoxWindow.xaml`, `Features/Pickers/ComboPickerDialog.xaml`, `AnimatedTexturesWindow.xaml`, `Views/MaterialEditorWindow.xaml`, `GeometryIOSettingsWindow.xaml` | those files | InputBoxWindow (1), AnimatedTexturesWindow (4), MaterialEditorWindow (3): one commit each | S |
 | T5 | `Views/GeometryIOSettingsWindow.xaml:10` and its 10 `sg:SpacedGrid` to the DarkUI `SpacedGrid`; drop `SpacedGrid-WPF` from `DUI/DarkUI.WPF.csproj:18` (the only reader) | `GeometryIOSettingsWindow.xaml`, `DarkUI.WPF.csproj` | GeometryIOSettings view model had 1 commit; the XAML none | S |
-| T6 | C11 colour picker host migration (after the 10.9 preview with U5) | `Features/ColorPicker/*`, new `Theming/ToolkitColorPickerStyle.xaml`, `TombLib.WPF.csproj`, `DUI/CustomControls/ColorPicker.xaml(.cs)` deleted | no (0) | M |
+| T6 | C11 color picker host migration (after the 10.9 preview with U5) | `Features/ColorPicker/*`, new `Theming/ToolkitColorPickerStyle.xaml`, `TombLib.WPF.csproj`, `DUI/CustomControls/ColorPicker.xaml(.cs)` deleted | no (0) | M |
 | T7 | Alias rename (23 XAML + 3 C#) and `Defaults` codemod (30) | remaining TLW files | PORT files in their own commit | S |
 
 Order: T1 after L11 (both edit WPFInitializer); T2a, T3, T5 in parallel with anything outside TLW; T2b, T2c, T2d, T4 one at a time;
@@ -722,7 +722,7 @@ T6 when U5 ships; T7 last.
 | E4 | Swatches to `ColorPickerButton` (C11) | `Options/OptionsWindow.xaml:86-95`, `ImportedGeometryWindow.xaml:80`, `NodeEditorView.xaml:136-143` | yes (9, 1, 25) | S |
 | E5 | `TextureRemapWindow.xaml:23-37` to `SectionGroupBoxFlat`; `FunctionListWindow.xaml:70` to `SectionHeader` | those | yes (2) | S |
 | E6 | Muted and caption text, D16 `BasedOn`: `StatisticsBarView.xaml:14-16`, `StatusBar/StatusBarView.xaml:12-27`, `LevelScriptView.xaml:99`, `LevelSettingsWindow.xaml:30`, the implicit TextBlock styles `NodeEditorView.xaml:445`, `ContentBrowserView.xaml:281` | those | StatisticsBar (1), LevelSettings (8), NodeEditor (25) | S |
-| E7 | Content browser: tile radii (:35 is 2, :70, :80, :91 are 3) to `Metric_CornerRadius_Tile` (Q14), shadows (:72-77, :94-99) to `Color_Shadow` and `Opacity_Shadow`, initials `White` (:107) stays on the type colours (allow-listed), opacity texts to `MutedText`, search (:212-255) to `SearchBox`, marquee (:347-353) to C8 | `ContentBrowserView.xaml` | yes (2) | M |
+| E7 | Content browser: tile radii (:35 is 2, :70, :80, :91 are 3) to `Metric_CornerRadius_Tile` (Q14), shadows (:72-77, :94-99) to `Color_Shadow` and `Opacity_Shadow`, initials `White` (:107) stays on the type colors (allow-listed), opacity texts to `MutedText`, search (:212-255) to `SearchBox`, marquee (:347-353) to C8 | `ContentBrowserView.xaml` | yes (2) | M |
 | E8 | Node editor: dot grid `#20FFFFFF` (:24-39) and grid pen `#4D7A8084` (:42-57) to `Brush_Border` and `Brush_Border_Subtle` (white dots vanish on Light today), hover `#33FFFFFF` (:66) to `Brush_Overlay_Hover`, marquee (:377-380), `Orange` (:481) to `Brush_Text_Warning`, muted texts (:477, :521, :530); C# `NodeEditorView.xaml.cs:91` to `Color_Surface_Sunken` with a `ThemeDefinitionChanged` refresh | `NodeEditorView.xaml(.cs)` | yes (25, the hottest TE file): last in lane E, smallest possible diff | M |
 | E9 | `Features/FlybyTimeline/UI/FlybyTimelineControl.cs:21-39` (18 Dark-only literals) to token brushes refreshed on `ThemeDefinitionChanged`; the light-only values of `Features/Map2D/DepthBar.cs:86-97` likewise | those | no (0) | M |
 | E10 | `StatusBar/StatusBarView.xaml:12-60` hand-made bar (`Brush_Background_Low` band) to the DarkUI `StatusBar` (implicit style, `Color_StatusBar_*`) | that file | no | S |
@@ -777,9 +777,9 @@ Checked against LS8 (`C:\ls8`, `toolkit/1.0-naming`, `c18e0213a`). Host version 
 | U2 | Editor scroll thumb radius literal 3 (`CodeKit/Editor/Nickelony.CodeKit.Editor.Wpf/Themes/EditorSurface.xaml:64`) as a key | accepted: I558 (lane C1) | yes | no |
 | U3 | AvalonDock pane menu button: `StaticResource {x:Static ToolBar.ToggleButtonStyleKey}` (`Toolkit/Docking/Nickelony.Toolkit.Docking.AvalonDock.Wpf/Templates/EditorDock.xaml:46`) resolves the OS style, so it shows the OS blue hover (D12); a `DynamicResource` key `EditorDockPaneMenuButtonStyle` with the package style as default | accepted: I559 (lane T4) | yes | no |
 | U4 | Row hover keys: TreeList rows (`Toolkit/TreeList/.../TreeListRowElement.xaml`, no `IsMouseOver` trigger) and completion rows (`CodeKit/LanguageFeatures/.../CompletionPresenter.xaml`, none) | accepted: I560 TreeList (lane T4), I560b completion (lane C2) | yes | no |
-| U5 | Colour picker P1 (`UpdatesColorLive`) and P2 (stepping channel fields) | accepted: I561 (lane T4, after the other picker items) | yes | yes: the picker's 10.9 items (I048 to I057, I060) land first; T6 waits for both |
+| U5 | Color picker P1 (`UpdatesColorLive`) and P2 (stepping channel fields) | accepted: I561 (lane T4, after the other picker items) | yes | yes: the picker's 10.9 items (I048 to I057, I060) land first; T6 waits for both |
 | U6 | Markdown inline code radius `MarkdownLayout.cs:13` (`internal const double InlineCodeCornerRadius = 2.0`) configurable | declined by the 10.9 lane, as recommended: a code-chip radius, which the rule allows | optional (recommend: drop from R8) | no |
-| I554 | `ColorTheme.WorkbenchColors` (raw workbench colours after `include`, VS Code keys, alpha kept) | queued in 10.9 (`api-10.9/apply/items/C1-w2a.md:231-236`) | R9 consumes it (`TombLib.Theming.Wpf`); R8 only adopts the preview | yes: comes with the 10.9 preview pack |
+| I554 | `ColorTheme.WorkbenchColors` (raw workbench colors after `include`, VS Code keys, alpha kept) | queued in 10.9 (`api-10.9/apply/items/C1-w2a.md:231-236`) | R9 consumes it (`TombLib.Theming.Wpf`); R8 only adopts the preview | yes: comes with the 10.9 preview pack |
 | U7 | Host: adopt the preview, map the new keys of U1 to U4 in `NickelonyThemeBridge.xaml` (radius keys to `Metric_CornerRadius_Control` and `_ScrollThumb`, hover keys to `Color_List_Overlay_Hover`, the dock menu button key to `ToolBar.ToggleButtonStyleKey`), extend `ThemeBridgeCoverageTests` | after U1 to U5 ship | yes | the rewire after 10.9 is one step (the 10.9 host lane, `api-10.9/final/TOMBIDE.md`) |
 
 The 10.9 lane accepted U1 to U5 on 2026-12-06 (owner calls A11 and A12 in `C:\ls8\temp\release-1-0\api-10.9\apply\OWNER-CALLS.md`, for the owner's veto). Every new key keeps today's value as its package default. The lanes choose the final key names under the repository's key rules and send them with the preview version; U7 maps them then.
@@ -792,17 +792,17 @@ coverage passes on four themes; P1 and P2 ship in a package the host references.
 
 - **Q1. One severity enum.** Replace `InfoBarSeverity` by `StatusSeverity` (None, Information, Success, Warning, Error) for the InfoBar
   and the new `Status.Severity`. Recommendation: yes; its only consumer is TIW's converter, and two enums for one idea would drift.
-- **Q2. A success colour without a VS Code validation key.** `Color_Status_Success_Border` maps to `testing.iconPassed`, the background is
+- **Q2. A success color without a VS Code validation key.** `Color_Status_Success_Border` maps to `testing.iconPassed`, the background is
   DarkUI-only by rule. Recommendation: yes; Level Settings and the Operation dialog need a success state, and their Dark values are kept.
-- **Q3. Muted text greys change.** The faked greys (opacity 0.55 to 0.8 of the text colour) become `Brush_Text_Muted` (visible on every
-  theme). Recommendation: accept; it is D15's purpose, and on Light and Classic the opacity greys are the low-contrast ones.
+- **Q3. Muted text grays change.** The faked grays (opacity 0.55 to 0.8 of the text color) become `Brush_Text_Muted` (visible on every
+  theme). Recommendation: accept; it is D15's purpose, and on Light and Classic the opacity grays are the low-contrast ones.
 - **Q4. The codemods in the port's files now, the dialog footers later.** The `Defaults` and alias codemods run in TE and WT in R8,
   re-runnable after each NEW-WPF merge (section 2.9); the 39 TE and WT dialog footers wait until the port merges. Recommendation: yes;
   the codemods are mechanical and their conflicts are free to redo, while 39 hand edits of footers in active files are not, for no pixel.
 - **Q5. Combo wheel.** Move it into DarkUI as described in C9 and keep origin's rule (a closed combo under the cursor takes the wheel even
-  inside a scrolling panel). Recommendation: yes, keep the rule; the old open question "step only when focused" changes origin behaviour.
+  inside a scrolling panel). Recommendation: yes, keep the rule; the old open question "step only when focused" changes origin behavior.
 - **Q6. Sidebar selection.** Inactive selection at rest, active selection while the tab list has focus. Recommendation: yes; Dark is
-  unchanged and Light, Black and Classic lose a hard-coded dark grey.
+  unchanged and Light, Black and Classic lose a hard-coded dark gray.
 - **Q7. Where U1 to U5 land.** Append them to 10.9 wave 2 as additive items (as I554 was), so that the host rewires once and T6 runs on
   that preview. Recommendation: yes; otherwise they wait for a preview after 10.9, and T6 and U7 wait with them.
 - **Q8. Radii.** Package primitive radii become keys with today's defaults and the bridge squares them; the D14 sections gain the
@@ -812,8 +812,8 @@ coverage passes on four themes; P1 and P2 ship in a package the host references.
 - **Q10. Out of R8:** the options page templates into TLW, one input dialog instead of two, the merged item and imported geometry
   browsers (old plan 3.4 "moves into TombLib.WPF") and the bordered transport button. Recommendation: drop from R8 (not theming; the
   transport buttons are flat in NEW-WPF); list them in the backlog.
-- **Q11. One marquee.** Content browser and node editor draw the same selection rectangle (`Color_Overlay_Marquee`, the focus colour at
-  12.5 percent, with a focus-colour border). Recommendation: yes; the node editor's fill becomes lighter.
+- **Q11. One marquee.** Content browser and node editor draw the same selection rectangle (`Color_Overlay_Marquee`, the focus color at
+  12.5 percent, with a focus-color border). Recommendation: yes; the node editor's fill becomes lighter.
 - **Q12. `ThemeChanged` and `Defaults.CurrentTheme`.** Every consumer moves off them in R8, but they are neither removed nor marked
   `[Obsolete]` until R10 (the port compiles against them). Recommendation: yes.
 - **Q13. The tool bar menu built in C#** (`EditorToolbarView.xaml.cs:86-129`) stays. Recommendation: leave it; it is a PORT file and
@@ -866,5 +866,5 @@ also edits DarkUI.WPF itself (`Styles/Window.xaml`, `CustomControls/NumericUpDow
 `Styles/AvalonDock/Theme.xaml`, `CustomControls/FloatingToolbox.cs`, `ThemeManager.cs`); lane L keeps its edits there minimal.
 
 Exit of R8: every `Host*Tests` ratchet at 0 except the allow-lists; the existing size goldens unchanged; Dark pixel cells unchanged except
-the cells listed by C1 to C8; the D-items D1, D3, D4, D5, D8, D9, D13 (host side), D14, D15, D16, D17, D18, D19, D20 closed; the colour
+the cells listed by C1 to C8; the D-items D1, D3, D4, D5, D8, D9, D13 (host side), D14, D15, D16, D17, D18, D19, D20 closed; the color
 picker window keeps its size golden; all suites pass and the solution builds.

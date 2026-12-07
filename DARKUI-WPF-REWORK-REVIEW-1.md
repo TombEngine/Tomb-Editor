@@ -10,12 +10,12 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
 
 ## Blocking
 
-### B1. A shared `Brushes.xaml` with `DynamicResource` colours does not follow a theme switch
+### B1. A shared `Brushes.xaml` with `DynamicResource` colors does not follow a theme switch
 
 - Plan: "Applier ... writes `Color_*` values into one `ResourceDictionary`. `Brushes.xaml` (shared,
-  static, `DynamicResource` colours) does not change at runtime" (plan lines 91-93); `Compat.xaml` aliases.
+  static, `DynamicResource` colors) does not change at runtime" (plan lines 91-93); `Compat.xaml` aliases.
 - Evidence, probe 1: `SolidColorBrush Color="{DynamicResource C}"` in an application-level merged
-  dictionary, element bound with `DynamicResource B`. After swapping the colour dictionary: brush still
+  dictionary, element bound with `DynamicResource B`. After swapping the color dictionary: brush still
   red. After writing `dict["C"]` in place: still red. Only merging a fresh copy of the brush dictionary
   updated the element.
 - The repository already knows this: `NickelonyThemeBridge.cs:37` and `DialogsThemeBridge.cs:17` ("a brush
@@ -29,7 +29,7 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
   `Color_*`, a **frozen** `SolidColorBrush` per `Brush_*`, and every Compat alias as a second key on the
   same brush instance, then swaps it in with one `MergedDictionaries` replace. No `Brushes.xaml` or
   `Compat.xaml` at runtime; aliases are flattened by the resolver. Frozen brushes are also cheaper than
-  today's unfrozen ones. `DesignTime.xaml` is generated from the same code (colours, brushes, aliases)
+  today's unfrozen ones. `DesignTime.xaml` is generated from the same code (colors, brushes, aliases)
   and merged as a design-time resource (`ContainsDesignTimeResources`). Add to R1 a runtime-switch test:
   Dark to Light to Dark on a live window, checking a primitive, an old alias key, a bridge key and an
   ElementHost root (`HostedThemeRoots`). Never write keys one by one into a merged dictionary: each write
@@ -45,10 +45,10 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
   hover to pressed is an instant brush swap. Also, opacity fades work equally for opaque per-state
   layers, so the animation argument does not decide translucent against opaque; per-surface reuse
   (inventory section 5.1, 5.2) is the argument that holds.
-- The claim "WPF cannot animate the colour of a shared `DynamicResource` brush" is imprecise. Probe 3: a
+- The claim "WPF cannot animate the color of a shared `DynamicResource` brush" is imprecise. Probe 3: a
   template-local brush with a `ColorAnimation To="{DynamicResource Hover}"` in a `VisualState` works per
   instance (the other instance is untouched). The real defect: after a runtime theme switch the animated
-  instance kept both its old rest colour and the old `To` colour, while the non-animated instance updated.
+  instance kept both its old rest color and the old `To` color, while the non-animated instance updated.
   Opacity-only animation avoids that, so the conclusion stands for a better reason.
 - Recommendation: specify the layer as `Opacity=0` at rest with its brush still set (default
   `Overlay_Hover`); states set the brush and `Opacity=1`. Write it that way in R6 now, so animations later
@@ -78,9 +78,9 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
 - The old map lists several keys per token ("first VS Code key that is present wins"). After
   `VsCodeColorResolver.Resolve` every key with a default is present (`VsCodeColorResolver.cs:37-41`), so
   the chain always takes the first key. "Present" must mean "the theme defines it".
-- Step 3 for keys whose default is a literal is not derivation from the theme's colours:
+- Step 3 for keys whose default is a literal is not derivation from the theme's colors:
   `sideBar.background` #252526, `input.background` #3C3C3C, `tab.inactiveBackground` #2D2D2D,
-  `list.hoverBackground` #2A2D2E are VS Code's own greys. A sparse theme then looks as it does in VS Code
+  `list.hoverBackground` #2A2D2E are VS Code's own grays. A sparse theme then looks as it does in VS Code
   (faithful), not "like itself" as the plan says. Step 4 is reached only for DarkUI-only tokens and for
   the `hcDark` nulls (`list.activeSelectionBackground`, `tab.inactiveBackground`, `statusBar.background`).
 - Recommendation: resolve in VS Code key space first. Input = the theme's `colors` plus the `darkui`
@@ -93,7 +93,7 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
 ### S4. The vocabulary is not written yet, and its rules contradict each other
 
 - R3 starts from "about 90" tokens that no table lists. The naming example `Color_Button_Background_Hover`
-  (plan line 105) is an opaque per-state colour, which the state model forbids; states should exist only
+  (plan line 105) is an opaque per-state color, which the state model forbids; states should exist only
   as `_Overlay_<State>`. The priority list names checked-hover (plan line 271), but only Hover, Pressed
   and Checked tokens exist.
 - VS Code distinguishes variants the families do not: `button.hoverBackground` (primary, default
@@ -121,7 +121,7 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
 - Recommendation: in R1, pump the dispatcher (`ApplicationIdle`) after `Layout` and after `ForceState`,
   re-record the goldens once with the changed cells listed, then switch `TabControl.xaml:481-527` to
   `Metric_BorderThickness_LeftTopRight`. Other cells with `RelativeSource AncestorType` trigger bindings
-  may carry the same artefact; the re-record shows which.
+  may carry the same artifact; the re-record shows which.
 
 ### S6. Tolerance 1 should be a one-commit allowance, not the new rule
 
@@ -146,7 +146,7 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
    scripting stack into WadTool and SoundTool, the reason given against `DarkUI.AvalonEdit`.
    Recommendation: `TombLib.Theming.Wpf` holds the catalog, selection, persistence, watching and the
    chrome apply (DarkUI.WPF and CodeKit.ColorThemes only) and an `IThemeContributor` seam. The editor
-   colours (TombLib.Scripting.Wpf) and the package bridge (TombLib.Workbench.Wpf) register as
+   colors (TombLib.Scripting.Wpf) and the package bridge (TombLib.Workbench.Wpf) register as
    contributors that write into the same detached dictionary before the single swap (B1). That also
    removes the 3 to 4 extra invalidation walks of today's re-merging bridges.
 2. **`Theme` enum consumers (before R4).** About 10 product files branch on `Theme` or
@@ -156,7 +156,7 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
    sites to the kind; persist a theme id string.
 3. **Corner radius rule (R6).** "Padding at least the radius" is stricter than needed: a rectangle inset by
    P clears an arc of radius r when P >= r(1 - 1/sqrt 2), about 0.3r. Enforcing P >= r would change sizes,
-   which is a hard gate. WPF's `CornerRadius` is the radius of the stroke centre line, so a layer inset by
+   which is a hard gate. WPF's `CornerRadius` is the radius of the stroke center line, so a layer inset by
    the border thickness t needs r - t/2, not r; use a sibling layer with the same `BorderThickness`
    (transparent brush) so it fills exactly the background geometry. The focus visual is one global
    adorner style (`FocusVisualStyle.xaml:9-20`, a `Rectangle`), so it cannot share each family's token;
@@ -169,20 +169,20 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
    likely keeps the old brush after a runtime switch; include it in B1's switch test, and prefer triggers
    or the state layer.
 6. **Built-in files and VS Code (R4).** With empty `colors`, the built-in files load in VS Code as VS Code's
-   defaults, and CodeKit (which reads only `colors`) gets no editor colours from them. Generate the
+   defaults, and CodeKit (which reads only `colors`) gets no editor colors from them. Generate the
    `colors` of each built-in file from its `darkui` tokens through the reverse map, with a sync test.
 7. **Kind handling for high contrast (R4).** CodeKit fills missing keys of an `hc` file from its dark or
    light kind (`ColorThemeKind.cs` remarks); DarkUI's resolver uses `hcDark` defaults. Editor and chrome
    then disagree under HC themes; pick one rule for both.
 8. **Startup (R4).** The built-in path must not touch `VsCodeColorDefaults` (3,247-line JSON). It is lazy
    today (`VsCodeColorDefaults.cs:191`); add a test that applying a built-in theme does not load it.
-9. **WinForms scope (R9).** TombIDE's WinForms shell and `TombLib.Forms` use the WinForms DarkUI colours and
-   will not follow a VS Code theme. State the scope; optionally feed the 17 brightness-map colours from
+9. **WinForms scope (R9).** TombIDE's WinForms shell and `TombLib.Forms` use the WinForms DarkUI colors and
+   will not follow a VS Code theme. State the scope; optionally feed the 17 brightness-map colors from
    the resolved definition.
 10. **The WPF port (R3 to R10).** Its XAML keys are strings, so nothing fails at compile time. Ship a
     machine-readable old-to-new key map with R3 and make `KeyExistenceTests` runnable as a script against
     another tree.
-11. **Animations (when lifted).** Honour `Nickelony.Toolkit.Theming.Wpf.MotionPreference` and the OS
+11. **Animations (when lifted).** Honor `Nickelony.Toolkit.Theming.Wpf.MotionPreference` and the OS
     "show animations" setting.
 
 ## Open points from the R5 row
@@ -190,13 +190,13 @@ text before R3, because R3 freezes the vocabulary and the overlay tokens that R6
 - **Per-file `Metrics.xaml` merges (+5.3 ms):** accept. A shared-dictionary cache class or
   relying on application-level fallback for `StaticResource` is fragile in the designer, in tests and
   in ElementHost roots, and metrics are not theme values.
-- **TabControl Disabled opacity:** the golden is a harness artefact, not intended behaviour (S5).
+- **TabControl Disabled opacity:** the golden is a harness artifact, not intended behavior (S5).
 
 ## Confirmed
 
 - Semantic plus component tokens, one generated per-theme dictionary, Compat aliases kept until the port
   merges (mechanism per B1).
-- Translucent overlay tokens with alpha in the colour, one token per family and state: the inventory's
+- Translucent overlay tokens with alpha in the color, one token per family and state: the inventory's
   per-surface numbers justify it, and opacity-only animation avoids the staleness probe 3 showed.
 - Disabled stays `Opacity_DisabledContent` on the content; a disabled element reports no `IsMouseOver`.
 - The Classic bevel fits: the layer sits inside the border thickness, as Classic's `pressRect` does today

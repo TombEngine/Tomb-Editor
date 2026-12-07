@@ -31,10 +31,10 @@ E8 on Light and Black.
 | Criterion | Result | Evidence |
 |---|---|---|
 | Every `Host*Tests` ratchet at 0 except the allow-lists | **Not met** | `HostAliasRead`, `HostDefaultsStatic`, `HostOverlayPair`, `HostCornerRadiusPrimitive`, `HostCornerRadiusOther` are 0 in every project; `HostLocalTemplate` holds only allow-listed templates. Open: `HostThemeIdentity` TLW 3 (B1; TE 1 is the persisted setting the plan allows, Demo 3 was allowed by L2), `HostChromeLiteral` TE 1, TLW 1, WB 2 (B2), `HostCSharpColour` 212 in 48 files (O1). |
-| The existing size goldens unchanged | Met | `primitive-sizes.json`: 287 lines added, none removed or changed since `112af06a0`; this includes the colour picker window. |
+| The existing size goldens unchanged | Met | `primitive-sizes.json`: 287 lines added, none removed or changed since `112af06a0`; this includes the color picker window. |
 | Dark pixel cells unchanged except the cells of C1 to C8 | Met | In the old region of all four sheets only x 9 to 222, y 1453 to 1470 differ: the two `TabControl.Sidebar` cells that L10 lists. Every new cell is below y 2144. |
 | D1, D3, D4, D5, D8, D9, D13 (host side), D14 to D20 closed | Met except D13, which is **blocked** | D1 (I7), D3 and D4 (I3, I4, I8), D5 (I4), D8 (E1, W6: no `Brush_Selection` key left in host XAML), D9 (E7: tile metric, `Color_Shadow`, `Opacity_Shadow`), D14 (E5, W2, T3), D15 (only the documented exceptions keep an opacity: `WT/MainWindow.xaml:255`, `ResultListView.xaml:35`, `ResultStyles.xaml:40`, `SubPageHeadingView.xaml:76`), D16, D17 (E2c, E9, T2a, T2b, T2d, I9), D18 (E8, W5), D19 and D20 (I10 and the review 5 nits). D13: the QuickPick row hover is mapped (I2); the TreeList, completion and ChangeReview rows wait for U4 and U7. See S1 for a new D17-type defect that E8 introduced. |
-| The colour picker window keeps its size golden | Met | As above. |
+| The color picker window keeps its size golden | Met | As above. |
 | All suites pass and the solution builds | Met, with one environmental failure | Release x64 builds with 0 errors. `TombIDE.Core.Tests` `ProjectCreationTests.TheShippedPackagesInstallAProjectThatOpens (trng,True)` fails because Windows Defender quarantined the TRNG `tomb4.exe` while the fixture copied it ("the file contains a virus or potentially unwanted software"); it failed twice the same way. R8 changes no file of `TombIDE.Core` or its tests. |
 | T6 and U7 | Blocked (known) | They wait for the Toolkit 10.9 preview with U1 to U5. |
 
@@ -60,15 +60,15 @@ E8 on Light and Black.
 ### B2. Four chrome literals are neither migrated nor allow-listed
 
 - `TombLib/TombLib.WPF/Views/MaterialEditorWindow.xaml:54-64`: the path box draws its error with `BorderBrush="IndianRed"` (:62) and its valid state
-  with `Brush_Surface_Sunken` as a border colour (:59). This is a C1 site that the plan's list missed: it is a validation state on an input. It also
+  with `Brush_Surface_Sunken` as a border color (:59). This is a C1 site that the plan's list missed: it is a validation state on an input. It also
   replaces the frame of the DarkUI text box, so the box has no hover or focus outline. Fix: drop both setters and set `darkUI:Status.Severity` to
   `Error` by a `DataTrigger` on `Error` not empty (or bind through a converter), keep the tool tip; own commit (PORT, 3 NEW-WPF commits). TLW chrome
   literals go to 0.
 - `TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml:100` (`Foreground="White"` of the tile initials): the plan (E7) says
-  "initials `White` stays on the type colours (allow-listed)", but `host-allowlists.json` has no such entry; it sits in the TE ceiling instead. Fix: add
-  the allow-list entry (file, value `White`, element `TextBlock`, count 1, reason: text on the type colours of `AssetItemViewModel`), TE to 0.
+  "initials `White` stays on the type colors (allow-listed)", but `host-allowlists.json` has no such entry; it sits in the TE ceiling instead. Fix: add
+  the allow-list entry (file, value `White`, element `TextBlock`, count 1, reason: text on the type colors of `AssetItemViewModel`), TE to 0.
 - `TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml:74-75` (`DiagnosticsRendererErrorBrush` `#FFE5534B`, `...WarningBrush` `#FFD9A441`):
-  the squiggle colours of the editor surface, which the editor theme paints, not the app theme (the review 5 B1 lesson). Owner item O4; recommended:
+  the squiggle colors of the editor surface, which the editor theme paints, not the app theme (the review 5 B1 lesson). Owner item O4; recommended:
   allow-list both with that reason, WB to 0.
 - Then regenerate `host-ratchets.json` (the `Files` entries of the three files go).
 
@@ -77,12 +77,12 @@ E8 on Light and Black.
 ### S1. Node editor: the grid lines vanish on Light and Black (E8)
 
 - Evidence: `TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml.cs:117-118` paints the canvas with `Color_Surface_Sunken` and the grid
-  lines with that colour brightened by 15 percent (`Brighten`, :139-140). Light: `#F8F8F8` becomes `#FFFFFF` (1.06:1, invisible). Black: `#0D0D0D`
+  lines with that color brightened by 15 percent (`Brighten`, :139-140). Light: `#F8F8F8` becomes `#FFFFFF` (1.06:1, invisible). Black: `#0D0D0D`
   becomes `#0E0E0E` (invisible). Classic `#7C7C7C` to `#8E8E8E` and Dark `#313335` to `#383A3D` are as before. Before E8 the view read the legacy
   `Color_Background_Low`, which Light and Black did not define, so they fell back to the dark `#2B2B2B` canvas with visible lines (D18); E8 fixed the
   canvas and lost the grid. `EditorViewsThemeTests` checks the grip dots and the hatch, not this grid.
 - Fix: draw the lines with a token, for example `Color_Border_Subtle` (or `Color_Border` at the old 15 percent step on Dark), resolved with the
-  canvas colour on `ThemeDefinitionChanged`; freeze the two brushes; add the grid pen to `EditorViewsThemeTests` with a 1.3:1 or better check against the
+  canvas color on `ThemeDefinitionChanged`; freeze the two brushes; add the grid pen to `EditorViewsThemeTests` with a 1.3:1 or better check against the
   canvas on the four themes. Not seen in the app: the node editor needs a TombEngine level with event sets, which the smoke run did not build.
 
 ### S2. Muted text inside a selected row does not follow the selection (W3, and one TIW site)
@@ -147,11 +147,11 @@ E8 on Light and Black.
   `MeshEditorSwatchTests.cs`, `OptionsWindowSwatchTests.cs`, `SectionStyleTests.cs`, `SpriteSequenceEditorStyleTests.cs`, `TextBlockStyleTests.cs`,
   `ToolBarSeparatorTests.cs`, `ToolWindowStyleTests.cs`) and `StaTestHost.cs` carry it, while `WadTool.Tests.csproj` enables nullable (AGENTS.md). The
   SoundTool tests of the same lane do not. `TimelineThemeTests.cs:137` ends in `!`.
-- **`HostCSharpColour` counts computed colours.** `Color.FromArgb(a, c.R, c.G, c.B)` derivations of token colours count as literals
+- **`HostCSharpColour` counts computed colors.** `Color.FromArgb(a, c.R, c.G, c.B)` derivations of token colors count as literals
   (`DepthBar.cs:463,469,493`, `AnimationTrackBar.cs:45-48,544,591`). Count only `FromRgb` and `FromArgb` with constant arguments, `Colors.X`, `Brushes.X`
   and hex strings; regenerate.
 - **The W6 swatch workaround outlived its reason.** `WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml:250-251` still binds `Background` to paint
-  the first white, with the comment; `dbd0088d7` paints the default colour in the `ColorPickerButton` constructor. Drop the binding and the comment, and
+  the first white, with the comment; `dbd0088d7` paints the default color in the `ColorPickerButton` constructor. Drop the binding and the comment, and
   let `MeshEditorSwatchTests` check the library path.
 - **Design-time metrics.** Only TE, TI and TombLib.Forms have a `DesignTimeResources.xaml` that merges `Metrics.xaml`. After the codemods, the XAML
   designer of WT, TLW, TIW, SS and WB cannot resolve `{StaticResource Metric_*}` (the `x:Static` it replaced resolved there). The three TIW dictionaries
@@ -171,7 +171,7 @@ E8 on Light and Black.
 | Empty states | SS, WB, TLW use `EmptyState` (C# too: `OutlinePaneContributor`, `PlaceholderPaneView`); TE content browser uses a muted `TextBlock`. | Nit. |
 | Footers | `DialogFooter` in TLW (6), WB Options, TI `EngineHelpWindow`, SS Agent review; TE and WT footers wait (Q4). | As planned. |
 | Section headers | `SectionHeader` and `SectionGroupBoxFlat` in TE (2), WT (4), TLW (1), TIW and SS (`GroupHeaderToggle`). | Consistent. |
-| Muted text | `MutedText` everywhere; lane I kept row parts on the row colour, lane W put `MutedText` in a selectable grid. | S2. |
+| Muted text | `MutedText` everywhere; lane I kept row parts on the row color, lane W put `MutedText` in a selectable grid. | S2. |
 | Status | `Status.Severity` in TE Level Settings, Keyboard Layout, Operation dialog, ST samples, SS String Table band; TLW Material editor keeps a literal. | B2. |
 | Test hosts | `DarkUiTestApplication` in TE; copies in WT and ST. | S3. |
 | Generic helpers in an app | `TokenBrushes` in TombEditor (belongs in DarkUI.WPF); `TombLibWpfViewTests` lives in TombEditor.Tests because TombLib.Tests has no DarkUI resources (accepted in `ff7550a13`). | S4; the test placement is fine. |
@@ -187,9 +187,9 @@ any run. Each exe was started with `SetErrorMode(0x8003)` and stdout and stderr 
 
 | App and theme | What was opened | Result | Captures |
 |---|---|---|---|
-| Tomb Editor, Dark | Main window; Level Settings (Game, Texture Files, Sound Sample Paths, Path Placeholders); Options (General, User interface, 3D window, Node editor); Keyboard Layout | No exception, no missing resource. Status error faces on the four invalid paths, readable (white on `#6C2121` with the red frame). The sidebar selection is the inactive grey at rest and the accent while the tab strip has focus (L10). The `ColorPickerButton` swatches paint white and grey (E4 with `dbd0088d7`). Statistics bar, status bar (E10), flyby timeline (E9), content browser search and empty state (E7) look right. | `te-dark-main.png`, `te-dark-levelsettings.png`, `te-dark-levelsettings-soundsamplepaths.png`, `te-dark-options-userinterface.png`, `te-dark-keyboardlayout.png` |
+| Tomb Editor, Dark | Main window; Level Settings (Game, Texture Files, Sound Sample Paths, Path Placeholders); Options (General, User interface, 3D window, Node editor); Keyboard Layout | No exception, no missing resource. Status error faces on the four invalid paths, readable (white on `#6C2121` with the red frame). The sidebar selection is the inactive gray at rest and the accent while the tab strip has focus (L10). The `ColorPickerButton` swatches paint white and gray (E4 with `dbd0088d7`). Statistics bar, status bar (E10), flyby timeline (E9), content browser search and empty state (E7) look right. | `te-dark-main.png`, `te-dark-levelsettings.png`, `te-dark-levelsettings-soundsamplepaths.png`, `te-dark-options-userinterface.png`, `te-dark-keyboardlayout.png` |
 | Tomb Editor, Light | Main window; Level Settings; Options (User interface) | No exception. Status faces light pink with a red frame; text readable everywhere; timeline and status bar follow the theme. | `te-light-main.png`, `te-light-levelsettings.png`, `te-light-options-userinterface.png` |
-| Tomb Editor, Classic | Main window; Level Settings; Keyboard Layout | No exception. Grey Classic chrome; checked tool bar buttons darker; status faces pink without a frame (known, review 4 nit). | `te-classic-main.png`, `te-classic-levelsettings.png`, `te-classic-keyboardlayout.png` |
+| Tomb Editor, Classic | Main window; Level Settings; Keyboard Layout | No exception. Gray Classic chrome; checked tool bar buttons darker; status faces pink without a frame (known, review 4 nit). | `te-classic-main.png`, `te-classic-levelsettings.png`, `te-classic-keyboardlayout.png` |
 | WadTool, Dark | Main window with `TombEngine.wad2`; Animation Editor for LARA with State changes and Anim commands; closed the editor; Options; Mesh editor; the save prompt | No exception. W1 verified in the app: closing the Animation Editor closed both tool windows. The active `Destination` band (W2, `#3E495A`) and the plain `Source` band; Bezier blending curve (W5) and the timeline (T2d) are fine. One defect: S2 (muted state names on the selected row). | `wt-dark-main.png`, `wt-dark-animationeditor.png`, `wt-dark-statechanges.png`, `wt-dark-animcommands.png`, `wt-dark-mesheditor.png`, `wt-dark-options.png`, `wt-dark-confirm.png` |
 | SoundTool, Dark | Main window empty and with `Sounds.tr4.xml` (360 sounds); Options | No exception. `SearchBox` beside the search button (S2 of lane S). The `[not found]` error row was not exercised (no reference project, so no sample resolves). | `st-dark-main.png`, `st-dark-options.png` |
 | TombIDE.Wpf, Dark | Start page; New Project steps 1 and 2; Create (with `--config-dir` in the scratchpad) | No exception from the UI. The command center box (I7), tiles, the empty start page and the wizard are fine; the creation error shows as readable error text. Create fails because the build output has no `TombIDE\Assets` folder (not R8, see below). | `tide-wpf-dark-start.png`, `tide-wpf-dark-newproject.png`, `tide-wpf-dark-newproject-step2.png`, `tide-wpf-dark-project.png` |
@@ -200,7 +200,7 @@ sets), and the TIW switcher and help menus (their popups did not open under UI A
 Their R8 changes are covered by the suites above, not by this run.
 
 Observed in the apps but not caused by R8 (for the backlog, no action in R8):
-- Light: the sector-option buttons of Tomb Editor that sit on a colour face invert their glyph like every icon, so the black "wall" button is black on
+- Light: the sector-option buttons of Tomb Editor that sit on a color face invert their glyph like every icon, so the black "wall" button is black on
   black and the dark-blue one nearly so (`zoom-te-light-sector.png` against `zoom-te-dark-sector.png`). The inversion predates R8 (T1 only re-keyed it).
 - Level Settings, Sound Sample Paths: the origin browse button (`LevelSettingsWindow.xaml:697`, `Height="26"` in `RowHeight="30"`) is clipped at the
   bottom by the cell (`zoom-te-ls-browse.png`). The line is origin's (2026-10-30); E3 converted the other three browse buttons, not this one.
@@ -215,16 +215,16 @@ Observed in the apps but not caused by R8 (for the backlog, no action in R8):
 ## Owner items (each with a recommendation; the owner vetoes)
 
 - **O1. `HostCSharpColour` and the exit criterion.** The ratchet came with review 4 S7, after section 5 was written, and has no allow-list; 212 reads in
-  48 files remain, most of them domain palettes (2D map, texture maps, room colours of the depth bar, splash and picture previews, the Demo comparison
-  form) plus derived colours (nit) and literal fallbacks (S4). Recommendation: treat it as a ratchet only for R8 (it may not rise), fix the scan, and give
+  48 files remain, most of them domain palettes (2D map, texture maps, room colors of the depth bar, splash and picture previews, the Demo comparison
+  form) plus derived colors (nit) and literal fallbacks (S4). Recommendation: treat it as a ratchet only for R8 (it may not rise), fix the scan, and give
   it a per-file allow-list with reasons in R9, when the 2D map and texture map palettes get their tokens.
 - **O2. Muted text in selected rows.** Library rule (`MutedText` follows the selection text inside a selected cell or list item) or per site.
   Recommendation: the library rule; every list that shows muted parts needs it and lane I already wrote it down as a rule.
 - **O3. Where the shared token helper lives.** DarkUI.WPF (all hosts can use it, the Workbench and the studio included) or TombLib.WPF.
   Recommendation: DarkUI.WPF, next to `ThemeManager`.
-- **O4. The squiggle colours of the bridge.** Allow-list them as editor-surface colours or map them to `Color_Status_Error_Border` and
+- **O4. The squiggle colors of the bridge.** Allow-list them as editor-surface colors or map them to `Color_Status_Error_Border` and
   `Color_Status_Warning_Border`. Recommendation: allow-list; the editor theme decides that surface, and a light editor theme under a dark app would get
-  app colours otherwise.
+  app colors otherwise.
 
 ## Order
 

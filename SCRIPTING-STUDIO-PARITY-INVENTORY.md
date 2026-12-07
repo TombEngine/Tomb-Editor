@@ -38,13 +38,13 @@ Everything is read from `origin/develop` using `git show` and `git grep`. Nothin
 - `ReindentOnSave` is in `IDEConfiguration`, `UICommand` and `Localization`, but no menu XML contains it and no code reads it. There is no reindent-on-save.
 - `UIKeys.Reindent` (Ctrl+R), `TrimWhitespace` (Ctrl+Shift+R), `CommentOut` (Ctrl+Shift+C), `Uncomment` (Ctrl+Shift+U) and `Replace` (Ctrl+H) are defined but never assigned via `Keys=` in any XML. Only the editors' own key handlers (below) apply.
 - `GameFlowScriptStudio` sets `EditorTabControl.PlainTextTypeOverride = typeof(GameFlowScriptStudio)`. This looks like a bug and is effectively inert, because TR2/TR3 `.txt` always maps to `GameFlowEditor`.
-- `Tomb1MainSettingsControl` saves new colour schemes through `FormSaveSchemeAs(ColorSchemeType.GameFlowScript)`. They are written as `.gflsch` into the GameFlow scheme folder, although the control lists `*.t1msch`. This is an existing bug.
-- Lua: `ScriptPresenceCheck` is hard-coded `ScriptDefined = true // TEMP`. The Lua Content Explorer provider is null (TODO), the colour-scheme group is disabled ("Not implemented yet"), and the autocomplete checkbox is disabled with text "-".
+- `Tomb1MainSettingsControl` saves new color schemes through `FormSaveSchemeAs(ColorSchemeType.GameFlowScript)`. They are written as `.gflsch` into the GameFlow scheme folder, although the control lists `*.t1msch`. This is an existing bug.
+- Lua: `ScriptPresenceCheck` is hard-coded `ScriptDefined = true // TEMP`. The Lua Content Explorer provider is null (TODO), the color-scheme group is disabled ("Not implemented yet"), and the autocomplete checkbox is disabled with text "-".
 - The Settings dialog's "Global" tab (`tabPage_Global`) is empty and has no tree node.
 
 ## 1. Menus
 
-Display text is the English localisation. "KD" = `KeysDisplay` string only (the editor itself handles the key). Labels that are not in the localisation file fall back to the key, e.g. "Find".
+Display text is the English localization. "KD" = `KeysDisplay` string only (the editor itself handles the key). Labels that are not in the localization file fall back to the key, e.g. "Find".
 
 ### 1a. File, Edit, Options, View, Help (StudioMode XML in `S/UI/StudioModePresets/MenuStrips/{ClassicScript,GameFlowScript,Lua,Tomb1Main}.xml`)
 
@@ -96,7 +96,7 @@ Notes:
 
 ### 1b. Document menu (DocumentMode XML in `S/UI/DocumentModePresets/MenuStrips/*.xml`)
 
-The menu is inserted at position 2 when the active tab's editor type is recognised. DocumentMode comes from `FileHelper.GetDocumentModeOfEditor`:
+The menu is inserted at position 2 when the active tab's editor type is recognized. DocumentMode comes from `FileHelper.GetDocumentModeOfEditor`:
 
 | Editor type | DocumentMode |
 |---|---|
@@ -152,7 +152,7 @@ The menu is inserted at position 2 when the active tab's editor type is recognis
 
 ## 2. Toolbar (`S/UI/StudioModePresets/ToolStrips/*.xml` then `S/UI/DocumentModePresets/ToolStrips/*.xml`)
 
-All buttons are icon-only `ToolStripButton`, with the localised text as the tooltip. The exception is Build, a `ToolStripDropDownButton` showing icon and text with no arrow.
+All buttons are icon-only `ToolStripButton`, with the localized text as the tooltip. The exception is Build, a `ToolStripDropDownButton` showing icon and text with no arrow.
 
 ### 2a. Studio part
 
@@ -180,7 +180,7 @@ All buttons are icon-only `ToolStripButton`, with the localised text as the tool
 | PlainText |  - , the four bookmark buttons only |
 | Strings |  - , Prev Section (Left_16), Next Section (Right_16),  - , Clear String (Eraser_16),  - , Remove Last String (Trash_16) |
 
-Toolbar tooltip texts are the English localisation strings from section 1.
+Toolbar tooltip texts are the English localization strings from section 1.
 
 ## 3. Keyboard shortcuts
 
@@ -206,7 +206,7 @@ Toolbar tooltip texts are the English localisation strings from section 1.
 
 ### 3b. Editor-level handlers written in the repo
 
-| Where | Shortcut | Behaviour |
+| Where | Shortcut | Behavior |
 |---|---|---|
 | `S/Bases/StudioBase.cs` `TextEditor_KeyDown` | Ctrl+F and Ctrl+H (both) | Open Find and Replace with the selected text |
 | `ClassicScriptEditor.TextEditor_KeyDown` | F12 | Definition lookup. If a hover tooltip is open, uses the hovered word. Otherwise uses the word at the caret. Directive words starting `#` map to Directive; numerics map to Decimal |
@@ -230,12 +230,12 @@ Toolbar tooltip texts are the English localisation strings from section 1.
 
 ### 3c. Inherited from AvalonEdit
 
-These are inherited from `ICSharpCode.AvalonEdit 6.0.1.278` (`Libs/ICSharpCode.AvalonEdit.dll`) and are not defined in the repo, so the list is an unverified recap of the library's behaviour. The editors are subclasses of `TextEditor` and also inherit Undo/Redo, clipboard and Select All, indent/dedent on Tab/Shift+Tab, word-wise navigation, Home/End, Ctrl+Home/End, Insert overwrite, mouse selection, drag/drop text and the standard AvalonEdit key bindings. The CompletionWindow supplies Up/Down/Enter/Tab/Esc.
+These are inherited from `ICSharpCode.AvalonEdit 6.0.1.278` (`Libs/ICSharpCode.AvalonEdit.dll`) and are not defined in the repo, so the list is an unverified recap of the library's behavior. The editors are subclasses of `TextEditor` and also inherit Undo/Redo, clipboard and Select All, indent/dedent on Tab/Shift+Tab, word-wise navigation, Home/End, Ctrl+Home/End, Insert overwrite, mouse selection, drag/drop text and the standard AvalonEdit key bindings. The CompletionWindow supplies Up/Down/Enter/Tab/Esc.
 
 ## 4. Panes and tool windows (`S/ToolWindows/*`; layouts in `SH/DefaultLayouts.cs`)
 
 The docking framework is `DarkUI.Docking.DarkDockPanel`:
-- Dragging (message filters `DockContentDragFilter` and `DockResizeFilter`), splitter resize, tab groups and a close "x" are DarkUI behaviours.
+- Dragging (message filters `DockContentDragFilter` and `DockResizeFilter`), splitter resize, tab groups and a close "x" are DarkUI behaviors.
 - The dock layout is saved per studio into `TombIDEConfiguration.xml` on `ProgramClosingEvent`: `CS_DockPanelState`, `GFL_DockPanelState`, `T1M_DockPanelState`, `Lua_DockPanelState` (`SH/IDEConfiguration.cs`).
 - Toggling via View adds the pane (to its `DefaultDockArea`) or removes it.
 
@@ -245,7 +245,7 @@ The docking framework is `DarkUI.Docking.DarkDockPanel`:
 | `ContentExplorer` | Outline tree with a search box "Search Content..." (section 5) | Left | Left region 250x300 | Y | Y | N (menu item absent, layout absent) | Y |
 | `FileExplorer` | Script-folder tree (section 6) | Right | Right region 250x300 | Y | Y | Y | Y |
 | `ReferenceBrowser` | CS reference data tables | Bottom | Bottom region 300x200, tab group `[ReferenceBrowser, CompilerLogs, SearchResults]`, visible `ReferenceBrowser` | Y | N | N | N |
-| `CompilerLogs` | Read-only RichTextBox of build output. "ERROR:" is coloured red and "Completed compilation" light green; auto-scrolls to the bottom | Bottom (size 400x200) | In the CS bottom group | Y | Y (toggle only) | N | N |
+| `CompilerLogs` | Read-only RichTextBox of build output. "ERROR:" is colored red and "Completed compilation" light green; auto-scrolls to the bottom | Bottom (size 400x200) | In the CS bottom group | Y | Y (toggle only) | N | N |
 | `SearchResults` | Find All results tree | Bottom (size 400x200) | In the CS bottom group | Y | Y (not in layout, auto-added) | Y (not in layout) | Y (not in layout) |
 
 Layout summary:
@@ -254,7 +254,7 @@ Layout summary:
 - GF View menu lacks Reference Browser. T1M and Lua View menus lack Compiler Logs and Reference Browser.
 - `SearchResults` is auto-added to Bottom and made visible when Find All runs (`FormFindReplace_FindAllPerformed`).
 - `CompilerLogs` is auto-added to Bottom when a build finishes, subject to the section 8 rules.
-- `DummyLayout` (Document, Left ContentExplorer, Right FileExplorer, Bottom SearchResults) is used internally to initialise the dock panel before applying the saved layout.
+- `DummyLayout` (Document, Left ContentExplorer, Right FileExplorer, Bottom SearchResults) is used internally to initialize the dock panel before applying the saved layout.
 
 **ContentExplorer** (`S/ToolWindows/ContentExplorer.cs`):
 - Rebuilt on every content-changed worker run. The `ContentNodesProviderBase` background worker takes the filter text from a `SearchTextBox`.
@@ -301,7 +301,7 @@ Layout summary:
 
 ## 5. Editor features per language
 
-Base class `TL/TombLib.Scripting/Bases/TextEditorBase.cs` is an AvalonEdit `TextEditor` subclass used by all four. Common behaviours:
+Base class `TL/TombLib.Scripting/Bases/TextEditorBase.cs` is an AvalonEdit `TextEditor` subclass used by all four. Common behaviors:
 - Content-changed worker (300 ms debounce) compares the editor against the file and sets `IsContentChanged`, which drives the `*` on the tab and enabling Save.
 - Backup file `<file>.backup` is written while dirty and deleted on save, on equality, or on dispose. It is used for session restore (section 12).
 - Bookmarks are a tinted line highlight (`BookmarkRenderer`, ARGB(40,128,128,255) full-width) and are persisted as line numbers in `<file>.bkmrk`. The sidecar is deleted when no bookmarks remain, and restored on load.
@@ -312,7 +312,7 @@ Base class `TL/TombLib.Scripting/Bases/TextEditorBase.cs` is an AvalonEdit `Text
 - Comment out/uncomment uses a per-language `CommentPrefix` and preserves leading whitespace; blank lines are left alone.
 - "Convert" uses tab width 4.
 - `TidyCode` base = trim trailing whitespace.
-- Syntax highlighting and colour schemes are per language. Scheme groups (what the settings page exposes):
+- Syntax highlighting and color schemes are per language. Scheme groups (what the settings page exposes):
 
 | Language | Scheme groups |
 |---|---|
@@ -326,7 +326,7 @@ Base class `TL/TombLib.Scripting/Bases/TextEditorBase.cs` is an AvalonEdit `Text
 | Editor class, ext, comment | `ClassicScriptEditor`, `.txt`, `;` | `GameFlowEditor`, `.txt`, `//` | `LuaEditor`, `.lua`, `--` | `Tomb1MainEditor`, `.json5`, `//` |
 | Completion triggers | New line: when the line has exactly one typed char, list = all old commands + new commands (`Name=`), sections (`[Name]`), `#INCLUDE `, `#DEFINE `, `#FIRST_ID `. After space following `=`, `,`, `_`, `+`, `-`, `*`, `/`: argument values (mnemonic constants matching the `(prefix_...)` hint, or ENABLED/DISABLED). On typing `_` or Ctrl+Space with no context: mnemonic constants starting with the word. On `"` in an `#INCLUDE` line: file picker listing all `*.txt` under the script folder except the current one. Ctrl+Space forces. Suppressed while `SuppressAutocomplete` | New line with 1 typed char, or Ctrl+Space: all section keywords + special properties + properties (each inserted as `KEY: `) + constants | None (`Autocomplete` is an empty TODO class) | On `"`, or on an empty line with 1 letter, or on `""`, or Ctrl+Space: JSON-schema-driven (`gameflow.schema.json`) properties/definitions plus `true`/`false`/`null`. Filtering: prefix with quote, prefix, then contains; the list closes itself when no matches remain |
 | Hover / tooltips | Hovering a command, section header, `#directive`, mnemonic constant, hex or decimal value: "For more information about the "X" {type}, Press F12." For constants with a flag context: `{name}\n{hex}\n{decimal}` plus the F12 hint. Hover is suppressed on lines that have an error | Error tooltip only | Error tooltip only | Schema property hover: `"name"\nType: ...\n\n<description>` (from the JSON schema) |
-| Signature / argument hint | Status-bar `SyntaxPreview`: shows the command syntax (from `CommandParser.GetCommandSyntax`, with Customize/Parameters subcommand handling) with the current argument bold and underlined. Syntax-colour matches the CS scheme | None | None | None |
+| Signature / argument hint | Status-bar `SyntaxPreview`: shows the command syntax (from `CommandParser.GetCommandSyntax`, with Customize/Parameters subcommand handling) with the current argument bold and underlined. Syntax-color matches the CS scheme | None | None | None |
 | Go to definition / info | F12 opens `FormReferenceInfo` (see section 4). Include opening via F5 or Ctrl+double-click | None | None | None |
 | Find references | None | None | None | None |
 | Error detection | Live, 500 ms idle (toggle `LiveErrorUnderlining`): invalid section name; NG string without index (message "NG string must start with an index.\n\nExample:\n0: First String\n1: Second String"); invalid command; command in wrong section; misplaced `>`; invalid argument count; empty arguments. Skipped inside Strings sections; ExtraNG lines checked for the `N:` prefix | None | None | Live, only when engine version is 4.8 or later: properties and constants removed in a later version produce an error naming the version |
@@ -335,11 +335,11 @@ Base class `TL/TombLib.Scripting/Bases/TextEditorBase.cs` is an AvalonEdit `Text
 | Folding | None found on this branch | None | None | None |
 | Tidy / reformat | Reindent: `CodeCleaner`, which applies pre/post `=` spacing, pre/post `,` spacing and optional space reduction per the `Tidy_*` settings, then trims trailing whitespace; Trim only: trims | Trim only (Reindent absent from the menu) | Reindent = trim (`BasicCleaner`) | Trim only |
 | Bookmarks, zoom, comment/uncomment | Yes (shared base) | Yes | Yes | Yes |
-| Section separators | `SectionRenderer` draws a 0.5px grey line above each `[Section]` header, toggle `ShowSectionSeparators` | None | None | None |
+| Section separators | `SectionRenderer` draws a 0.5px gray line above each `[Section]` header, toggle `ShowSectionSeparators` | None | None | None |
 | Content-explorer navigation | `GoToObject` (scroll and select the line) | Same | None | Same (by level title) |
 | IDE hooks | `TryAddNewPluginEntry` etc. (section 10) | rename + presence | language file only | rename + presence |
 
-CS vs TRNG editor behaviour is identical. Only the build differs (section 8).
+CS vs TRNG editor behavior is identical. Only the build differs (section 8).
 
 Other editor details:
 - The CS editor ignores errors for text with no `[Section]` header, in that it skips the wrong-section check.
@@ -360,7 +360,7 @@ Other editor details:
 | T1M | `*.json5` | `//` | none |
 | TEN | `*.lua` | `--` | `Scripts\Engine` (suffix-matched; also ignored by Open, Changed, Created, Deleted, Renamed handlers and by the Save As and New File dialogs) |
 
-**Open behaviour:**
+**Open behavior:**
 - Double-click or Enter opens the file. Folders do nothing on open (`ExpandOnDoubleClick` is false).
 - The extension must match the filter.
 
@@ -432,7 +432,7 @@ The dialog is a single, modeless, fixed-size "Find & Replace" window. It is hidd
 - "Mode" group: Normal (default) / Regular Expressions.
 - "Options" group: Case Sensitive, Match Whole Words.
 - "Where To Look" group: Current Document (default) / All Opened Tabs.
-- A coloured status label.
+- A colored status label.
 
 **Semantics:**
 - Search is regex-based. Normal mode escapes the pattern. Case-insensitive unless Case Sensitive is ticked. Whole words wraps in `\b...\b`.
@@ -458,14 +458,14 @@ The dialog is a single, modeless, fixed-size "Find & Replace" window. It is hidd
 - Double-click on a child selects the Text-type tab of that file, selects the matching segment (re-matched within the line), and scrolls to the line. The root node ignores double-click.
 - It is cleared on each Find All. There is no "Replace in results".
 
-## 8. Build / compile behaviour
+## 8. Build / compile behavior
 
 All studios first run Save All.
 
-| Game | Studio behaviour |
+| Game | Studio behavior |
 |---|---|
-| TR4 | `TR4Compiler.Compile(scriptRoot, engineRoot)` (`TL/TombLib.Scripting.ClassicScript/Utils/TR4Compiler.cs`). Copies all non-`.backup` files from the script folder to `TIDE/DOS/TR4` (dir tree preserved; `.txt` files are normalised by stripping ` =` space-before-equals, trailing whitespace trimmed, written as Windows-1252). Runs `DOSBox.exe` (from `TIDE/DOS`, `-noconsole`) with `mount C 'TIDE/DOS/TR4'`, `C:`, `script script.txt >> logs.txt`, `exit`, and waits. Reads `logs.txt` as the log text. Copies `Script.dat` and `English.dat` (if produced) into the project engine folder, overwriting. Then deletes everything in the DOS TR4 folder except `SCRIPT.EXE` and `DOS4GW.EXE`. Throws if the compiler path contains `'`. Logs go to CompilerLogs; the pane is auto-shown (bottom, made visible) if `ShowCompilerLogsAfterBuild` is true. Exceptions show an error box |
-| TRNG | `NGCompiler.Compile(scriptRoot, engineRoot, UseNewIncludeMethod)`. Requires the Windows libraries (`mscomctl`, `richtx32`, `picformat32`, `comdlg32`); if missing, runs the library-registration executable and fails with "The required libraries are not registered." if that cannot run. Copies the script folder to `TIDE/NGC/VGE/Script` (after deleting the old copy, same `.txt` normalisation, `.backup` skipped). If `UseNewIncludeMethod` is on, `#include "file"` lines in `Script.txt` are expanded recursively, with `; // // // // <FILE> // // // //` marker comments and loop guards, before compiling. Runs `NG_Center.exe "...\Script.txt" -Log -NoMsgBox -NoWait -Concise` and waits. Fixes the log: replaces the VGE path with the project engine path and the typo "ERROR: unknonw " with "unknown". Success is "no `ERROR:` in the log". Copies `Script.dat` and `English.dat` to the project engine folder. Reads `VGE/LastCompilerLog.txt` into CompilerLogs. On failure shows the message box "Script compilation yielded an error. Please check the logs." and force-shows CompilerLogs even if the option is off |
+| TR4 | `TR4Compiler.Compile(scriptRoot, engineRoot)` (`TL/TombLib.Scripting.ClassicScript/Utils/TR4Compiler.cs`). Copies all non-`.backup` files from the script folder to `TIDE/DOS/TR4` (dir tree preserved; `.txt` files are normalized by stripping ` =` space-before-equals, trailing whitespace trimmed, written as Windows-1252). Runs `DOSBox.exe` (from `TIDE/DOS`, `-noconsole`) with `mount C 'TIDE/DOS/TR4'`, `C:`, `script script.txt >> logs.txt`, `exit`, and waits. Reads `logs.txt` as the log text. Copies `Script.dat` and `English.dat` (if produced) into the project engine folder, overwriting. Then deletes everything in the DOS TR4 folder except `SCRIPT.EXE` and `DOS4GW.EXE`. Throws if the compiler path contains `'`. Logs go to CompilerLogs; the pane is auto-shown (bottom, made visible) if `ShowCompilerLogsAfterBuild` is true. Exceptions show an error box |
+| TRNG | `NGCompiler.Compile(scriptRoot, engineRoot, UseNewIncludeMethod)`. Requires the Windows libraries (`mscomctl`, `richtx32`, `picformat32`, `comdlg32`); if missing, runs the library-registration executable and fails with "The required libraries are not registered." if that cannot run. Copies the script folder to `TIDE/NGC/VGE/Script` (after deleting the old copy, same `.txt` normalization, `.backup` skipped). If `UseNewIncludeMethod` is on, `#include "file"` lines in `Script.txt` are expanded recursively, with `; // // // // <FILE> // // // //` marker comments and loop guards, before compiling. Runs `NG_Center.exe "...\Script.txt" -Log -NoMsgBox -NoWait -Concise` and waits. Fixes the log: replaces the VGE path with the project engine path and the typo "ERROR: unknonw " with "unknown". Success is "no `ERROR:` in the log". Copies `Script.dat` and `English.dat` to the project engine folder. Reads `VGE/LastCompilerLog.txt` into CompilerLogs. On failure shows the message box "Script compilation yielded an error. Please check the logs." and force-shows CompilerLogs even if the option is off |
 | TR2 (classic) and TR3 (below 2.0) | `ScriptCompiler.ClassicCompile(scriptRoot, engineRoot\data, isTR3, pause = ShowLogsAfterBuild)`. Copies all non-`.backup` files into `TIDE/GFL`. Writes `compile.bat` with `gameflow -Game 2|3` plus `@pause` when the option is on. Runs the batch (a visible console that pauses), and waits. If `tombpc.dat` exists, copies it to `engineRoot\data\tombpc.dat` (success). Cleans the folder except `gameFlow.exe`. UI log text: "Script compiled successfully!" or "ERROR: Couldn't compile script.", placed in the CompilerLogs pane; the pane is not auto-shown here |
 | TR3 with engine EXE product version at least 2.0.0.0 | `ScriptCompiler.CompileTR3Version2Plus(scriptRoot, engineRoot\data, pause)`. Same pattern in `TIDE/GF3` with `TRGameFlow Script.txt`. It reads `Script.dat` and copies it as `tombpc.dat`. Cleans the folder except `TRGameFlow.exe` |
 | TombEngine | No build (menu item absent; `Build()` is a no-op) |
@@ -479,7 +479,7 @@ All studios first run Save All.
 
 **Storage locations** (`GlobalPaths.cs`, `ConfigurationBase.cs`):
 - Per-language editor config: `<ProgramDir>/Configs/TextEditors/<name>.xml` where name is `ClassicScriptConfiguration.xml`, `GameFlowScriptConfiguration.xml`, `LuaConfiguration.xml`, `Tomb1MainConfiguration.xml`.
-- Colour schemes: `<ProgramDir>/Configs/TextEditors/ColorSchemes/<Lang>/<name><ext>` where Lang is ClassicScript, GameFlowScript, Lua, Tomb1Main with extensions `.cssch`, `.gflsch`, `.luasch`, `.t1msch` (shipped: Monokai, NG_Center, Obsidian, VS15 for CS, GF and T1M; Lua ships only `Default.xml`).
+- Color schemes: `<ProgramDir>/Configs/TextEditors/ColorSchemes/<Lang>/<name><ext>` where Lang is ClassicScript, GameFlowScript, Lua, Tomb1Main with extensions `.cssch`, `.gflsch`, `.luasch`, `.t1msch` (shipped: Monokai, NG_Center, Obsidian, VS15 for CS, GF and T1M; Lua ships only `Default.xml`).
 - Global IDE config: `<ProgramDir>/Configs/TombIDEConfiguration.xml` (`SH/IDEConfiguration.cs`).
 - Config load falls back to a fresh default object on any exception.
 
@@ -520,9 +520,9 @@ The StringEditor reuses the CS config for font, family and undo size. `StringEdi
 
 **Settings dialog (`FormTextEditorSettings`, "Text Editor Settings"):**
 - Left tree with 4 nodes: "TR4 / TRNG Script", "TR2 / TR3 Script", "TR1X / TR2X Script", "Lua". The node matching the active studio is pre-selected.
-- Right pane: one settings page per language, each with a live read-only preview editor containing sample text, plus a colour-scheme editor.
-- Colour scheme editor:
-  - Per-group colour button (a colour dialog), with a right-click context menu for Bold and Italic.
+- Right pane: one settings page per language, each with a live read-only preview editor containing sample text, plus a color-scheme editor.
+- Color scheme editor:
+  - Per-group color button (a color dialog), with a right-click context menu for Bold and Italic.
   - A schemes combo, "~UNTITLED" for unsaved edits, and a Save button (prompts a scheme name, validates no duplicate, writes the scheme file).
   - Delete scheme moves it to the recycle bin and is disallowed for the last scheme.
   - Import scheme (OpenFileDialog filter e.g. "Classic Script Scheme|*.cssch") copies it into the schemes folder.
@@ -575,7 +575,7 @@ Script file lookup (`SH/SharedClasses/PathHelper.cs`):
 - A tab per `[Section]` (Strings, PSXStrings, PCStrings, ExtraNG, plus any section found), each a dark `StringDataGridView`.
 - Columns: ID (read-only), Hex (read-only), and a string column named after the section.
 - IDs are numbered continuously across the non-ExtraNG sections (running offset). Hex is `GetShortHex(id, 4)` for normal sections and 3 digits for ExtraNG.
-- Cell mode is single-cell select with wrap on and `NULL` strings in grey, others in LightSalmon. Rows auto-height to their line count.
+- Cell mode is single-cell select with wrap on and `NULL` strings in gray, others in LightSalmon. Rows auto-height to their line count.
 - Row/column sorting and resizing are off. ID and Hex columns are fixed width (measured from `"00000000"` in the current font).
 
 **Editing:**
@@ -607,9 +607,9 @@ Script file lookup (`SH/SharedClasses/PathHelper.cs`):
 - Ctrl+wheel zoom (25% to 400%, step 15) rescales fonts and row heights.
 - The settings (font size, family, undo size) come from the CS settings (`UpdateSettings(ConfigurationBase)` takes `ClassicScriptEditorConfiguration`).
 - Context menu: Cut, Copy, Paste.
-- It can be opened as a second tab of a file already open as text. The two tabs stay synchronised (section 6).
+- It can be opened as a second tab of a file already open as text. The two tabs stay synchronized (section 6).
 
-## 12. Other user-visible behaviour
+## 12. Other user-visible behavior
 
 **Status bar** (`S/ToolStrips/StudioStatusStrip.cs`). Only visible items are shown (left to right):
 
@@ -653,7 +653,7 @@ Script file lookup (`SH/SharedClasses/PathHelper.cs`):
 - Bugs or oddities to preserve or consciously drop:
   - the Tomb1Main scheme saved as `.gflsch`;
   - the `GameFlowScriptStudio` `PlainTextTypeOverride` typo;
-  - the "Find" menu item's fallback label (no `Find` localisation key);
+  - the "Find" menu item's fallback label (no `Find` localization key);
   - the Lua `ScriptPresenceCheck` that always answers true;
   - the "Apply" button also closing the Settings dialog.
 - The Tomb1Main editor has a schema JSON (`TL/TombLib.Scripting.Tomb1Main/Resources/TRX/gameflow.schema.json`) driving completion, hover and highlighting. Its resolved path at runtime is `<Resources>/TRX/gameflow.schema.json`.

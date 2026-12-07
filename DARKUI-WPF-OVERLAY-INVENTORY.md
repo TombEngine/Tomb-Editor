@@ -10,7 +10,7 @@ Palette values used (Dark / Light / Black):
 - Color_Background_Low: #313335 / #DEDEDE / #0A0A0A
 - Color_WindowBorder: #424D5F / #BCD4E6 / #141A25
 - Color_Selection: #4B6EAF / #B0C9E4 / #192F71
-- Overlay colour hover / press / checked: Dark White, Black, Selection #4B6EAF. Light Black, Black, Color_Highlight #3355AA
+- Overlay color hover / press / checked: Dark White, Black, Selection #4B6EAF. Light Black, Black, Color_Highlight #3355AA
   (Light Brush_CheckedHighlight maps to Color_Highlight, not Selection). Black palette White, Black, Selection #192F71.
 - Opacity hover / press / checked: Dark and Black 0.15 / 0.5 / 0.25; Light 0.15 / 0.25 / 0.2; Classic 0.3 / 1.0 / 1.0.
 - Color_Tab_Unselected: Dark Black, Light Black, Black-palette White, Classic Black.
@@ -26,7 +26,7 @@ Stack column: which overlays can be visible together in the same template.
 | 2 | Styles/Button.xaml:55-56 | Button pressed (pressRect) | Element | none | same as 1 |
 | 3 | Styles/ToggleButton.xaml:49-50 | ToggleButton hover | Element | none (needs IsChecked False and IsPressed False) | Brush_Background_ClickableControl |
 | 4 | Styles/ToggleButton.xaml:55-56 | ToggleButton checked and pressed (same checkedRect for both) | Element | none (hover hidden while checked or pressed) | Brush_Background_ClickableControl |
-| 5 | Styles/ToggleButton.xaml:87 | ToggleButton checked border colour (BorderBrush = Brush_CheckedHighlight, opaque colour, no overlay) | none | n/a | n/a |
+| 5 | Styles/ToggleButton.xaml:87 | ToggleButton checked border color (BorderBrush = Brush_CheckedHighlight, opaque color, no overlay) | none | n/a | n/a |
 | 6 | Styles/NumericUpDown.xaml:33-34 | NumericUpDown spinner RepeatButton hover | Element | none | Brush_Background_ClickableControl |
 | 7 | Styles/NumericUpDown.xaml:39-40 | NumericUpDown spinner pressed | Element | none | Brush_Background_ClickableControl |
 | 8 | Styles/ToolBar.xaml:97-98 | ToolBar vertical overflow ToggleButton hover (hoverRect also shown when IsChecked) | Element | none (single rect for hover and checked) | Transparent (style Background setter line 53); host is ToolBar, whose Background is Transparent (line 226) |
@@ -38,13 +38,13 @@ Stack column: which overlays can be visible together in the same template.
 | 14 | Styles/Menu.xaml:286-287 | MenuItem top-level item, IsPressed | Element | stacks over 13 | Brush_Background |
 | 15 | Styles/Menu.xaml:338-339 | MenuItem submenu item, IsHighlighted (hover) | Element | YES with 16 (checked item that is hovered: checkFill drawn after the hover border) | Brush_Background |
 | 16 | Styles/Menu.xaml:351-352 | MenuItem submenu item, checkable and checked (checkFill inside checkBorder) | Element | stacks over 15 | hover layer 15 if highlighted, else Brush_Background |
-| 17 | Styles/Menu.xaml:406 | submenu item check border colour (BorderBrush = Brush_CheckedHighlight, opaque) | none | n/a | n/a |
+| 17 | Styles/Menu.xaml:406 | submenu item check border color (BorderBrush = Brush_CheckedHighlight, opaque) | none | n/a | n/a |
 | 18 | Styles/Menu.xaml:434-435 | MenuItem submenu header, IsHighlighted (hover) | Element | none | Brush_Background |
 | 19 | Styles/AvalonDock/Theme.xaml:164-165 | AvalonDockThemeVs2013ToolButtonStyle (ToggleButton) hover | Element | YES with 20 (hover, then checked rect drawn over it) | Transparent (style Background and Grid Background); host varies (tool window caption, tab strip) |
 | 20 | Styles/AvalonDock/Theme.xaml:169 | same style, checked and pressed (checkedRect) | NONE: Fill Brush_CheckedHighlight at full opacity (opaque Color_Selection) | covers 19 completely | Transparent |
 | 21 | Styles/AvalonDock/Theme.xaml:206-207 | AvalonDockThemeVs2013ButtonStyle (Button) hover | Element | YES with 22 (IsMouseOver stays true while pressed, so hover + press both visible) | Transparent; host varies (document tab, tool caption, pin buttons) |
 | 22 | Styles/AvalonDock/Theme.xaml:211-212 | same style, pressed | Element | stacks over 21 | Transparent |
-| 23 | Styles/AvalonDock/Theme.xaml:63,64 | DocumentWellTabButtonSelectedActiveHovered Background and Border brushes | Brush | n/a (colour keys) | tab Header Border = Color_Selection (DocumentWellTabSelectedActiveBackground, line 59) |
+| 23 | Styles/AvalonDock/Theme.xaml:63,64 | DocumentWellTabButtonSelectedActiveHovered Background and Border brushes | Brush | n/a (color keys) | tab Header Border = Color_Selection (DocumentWellTabSelectedActiveBackground, line 59) |
 | 24 | Styles/AvalonDock/Theme.xaml:66,67 | DocumentWellTabButtonSelectedActivePressed Background and Border | Brush | n/a | Color_Selection |
 | 25 | Styles/AvalonDock/Theme.xaml:70,71 | DocumentWellTabButtonSelectedInactiveHovered Background and Border | Brush | n/a | not set in Theme.xaml (AvalonDock default for the inactive tab; unverified) |
 | 26 | Styles/AvalonDock/Theme.xaml:73,74 | DocumentWellTabButtonSelectedInactivePressed Background and Border | Brush | n/a | same as 25 |
@@ -53,10 +53,10 @@ Stack column: which overlays can be visible together in the same template.
 | 29 | Styles/AvalonDock/Theme.xaml:105,106 | ToolWindowCaptionButtonActiveHovered Background and Border | Brush | n/a | ToolWindowCaptionActiveBackground = Color_WindowBorder |
 | 30 | Styles/AvalonDock/Theme.xaml:108,109 | ToolWindowCaptionButtonActivePressed Background and Border | Brush | n/a | Color_WindowBorder |
 | 31 | Styles/AvalonDock/Theme.xaml:112,113 | ToolWindowCaptionButtonInactiveHovered Background and Border | Brush | n/a | ToolWindowCaptionInactiveBackground = Color_Background_Alternative |
-| 32 | Styles/AvalonDock/Theme.xaml:124 | ToolWindowTabUnselectedBackground: Color_Tab_Unselected at literal Opacity 0.12 (not tokenised) | Brush | n/a | Dock_TabStrip = Color_Background_Low (HeaderPanel Background line 386, Theme.xaml:497) |
+| 32 | Styles/AvalonDock/Theme.xaml:124 | ToolWindowTabUnselectedBackground: Color_Tab_Unselected at literal Opacity 0.12 (not tokenized) | Brush | n/a | Dock_TabStrip = Color_Background_Low (HeaderPanel Background line 386, Theme.xaml:497) |
 | 33 | ClassicRoomEdit/Button.xaml:51 | Classic Button pressed: Fill Brush_Background_Low (NOT Brush_PressHighlight) at Opacity_PressedHighlight (1.0 in Classic) | Element | none | Brush_Background_ClickableControl |
 | 34 | ClassicRoomEdit/ToggleButton.xaml:51 | Classic ToggleButton checked/pressed: Fill Brush_Background_Low at Opacity_CheckedHighlight (1.0 in Classic) | Element | none | Brush_Background_ClickableControl |
-| 35 | ClassicRoomEdit/ToggleButton.xaml:72 | Classic ToggleButton checked border colour (Brush_CheckedHighlight, opaque) | none | n/a | n/a |
+| 35 | ClassicRoomEdit/ToggleButton.xaml:72 | Classic ToggleButton checked border color (Brush_CheckedHighlight, opaque) | none | n/a | n/a |
 
 Notes on rows 23-31: the keys are consumed through the Background/BorderBrush of AvalonDock buttons
 (Theme.xaml lines 1512-1974, 2208-2331: DocumentCloseButton, PART_PinClose, PART_PinMaximize, PART_PinRestore,
@@ -67,7 +67,7 @@ does read Background was not verified.
 
 Counts (35 rows): 21 Rectangle/Border overlays drawn with element Opacity (rows 1-4, 6-16, 18, 19, 21, 22, 33, 34),
 1 opaque Rectangle (row 20, no Opacity), 19 translucent SolidColorBrush keys using Brush.Opacity (rows 23-31 = 18 keys,
-row 32 = 1 key), 3 opaque BorderBrush colour uses (rows 5, 17, 35) that need no change.
+row 32 = 1 key), 3 opaque BorderBrush color uses (rows 5, 17, 35) that need no change.
 
 ## 2. Uses outside DarkUI.WPF (file:line only)
 
@@ -81,7 +81,7 @@ row 32 = 1 key), 3 opaque BorderBrush colour uses (rows 5, 17, 35) that need no 
 No use of Color_Tab_Unselected outside DarkUI.WPF. No ListBoxItem, TreeViewItem, DataGrid row or ComboBox template in
 DarkUI.WPF uses any of these tokens (grep over all xaml/cs); the "List" family is only the MenuItem templates.
 
-## 3. Computed colours (source-over, per channel, rounded)
+## 3. Computed colors (source-over, per channel, rounded)
 
 Surface codes: CTL = Color_Background_Control, BG = Color_Background, ALT = Color_Background_Alternative,
 LOW = Color_Background_Low, WB = Color_WindowBorder, SEL = Color_Selection.
@@ -94,7 +94,7 @@ LOW = Color_Background_Low, WB = Color_WindowBorder, SEL = Color_Selection.
 | ALT | #393C3E | #57595B | #1D1E1F | #3E495A | #2C2D2E | #545E70 |
 | LOW | #313335 | #505253 | #191A1B | #384254 | #28292A | #4F596A |
 | WB | #424D5F | #5E6877 | #212730 | #445573 | #2F343C | #596A85 |
-| SEL | #4B6EAF | #6684BB | #263758 | #4B6EAF (same colour) | #33425E | #5F7FB8 |
+| SEL | #4B6EAF | #6684BB | #263758 | #4B6EAF (same color) | #33425E | #5F7FB8 |
 
 Tab: ToolWindowTabUnselected, Black at 0.12 over LOW #313335 gives Dark #2B2D2F.
 
@@ -138,12 +138,12 @@ Classic palette (opacity 0.3 hover, 1.0 press and checked) not computed: its pre
 | Color_Other_DockTab_Pressed | button on selected-active document tab, press | SEL | #263758 | 24 |
 | Color_Other_DockButton_Hover | AvalonDock plain Button/ToggleButton over unknown host | transparent | none (see anomalies) | 19, 21 |
 
-Rows 25-28 (selected-inactive and unselected document tabs) need the beneath surface of AvalonDock's default tab colour;
+Rows 25-28 (selected-inactive and unselected document tabs) need the beneath surface of AvalonDock's default tab color;
 if those tabs sit on LOW (#313335) the values are hover #505253 and press #191A1B, same as LOW in section 3.
 
 ## 5. Anomalies and flags
 
-1. Same family and state with two colours (surfaces differ). Hover: Control #616465 (CTL) versus List #595C5E (BG) versus
+1. Same family and state with two colors (surfaces differ). Hover: Control #616465 (CTL) versus List #595C5E (BG) versus
    Toolbar #595C5E. Pressed: Control #232525 versus List #1E2021. Checked: Control #475263 versus List #404B5D.
    One token per family-state will shift one of the two by a few levels (about 8 to 9 per channel for hover); either keep
    separate Control and List tokens (as proposed) or accept the shift.
@@ -161,7 +161,7 @@ if those tabs sit on LOW (#313335) the values are hover #505253 and press #191A1
    Brush.Opacity; ToolWindowTabUnselectedBackground uses a hard-coded 0.12 not tied to any Opacity_ token.
 7. AvalonDock document close/pin Background and Border keys (rows 23-31) appear inert for DocumentCloseButton because
    AvalonDockThemeVs2013ButtonStyle never reads Background or BorderBrush; also the Border keys duplicate the Background
-   colour. Verify the other consumers before converting.
+   color. Verify the other consumers before converting.
 8. Menu.xaml hoverIndicatingBorder/pressIndicatingBorder use Margin="{TemplateBinding BorderBrush}" (lines 204, 209,
    278, 284, 336, 432): a Brush bound to a Thickness, so the Margin binding does not apply (likely a typo for a thickness).
 9. Palette-dependent differences: Light Brush_CheckedHighlight maps to Color_Highlight (#3355AA), Dark and Black map to

@@ -10,7 +10,7 @@ Status: seed for a future plan, not a plan. Written 2026-11-20 next to `SCRIPTIN
 - The game project model in `TombIDE/TombIDE.Shared/NewStructure` (about 2.3k lines) has one class per engine
   (`TR1XGameProject`, `TR2GameProject`, `TR2XGameProject`, `TR3GameProject`, `TR3XGameProject`,
   `TR4GameProject`, `TRNGGameProject`, `TENGameProject`) that mixes project data (folders, levels, languages)
-  with engine behaviour (executables, script paths, plugin support).
+  with engine behavior (executables, script paths, plugin support).
 - Files: the live `.trproj` format is XML 1.0 (`LegacyTrprojFile`, `[XmlRoot("Project")]`); `GameProjectBase.Save`
   writes it. A 2.0 format (`TrprojFile`, `[XmlRoot("GameProject")]`) exists in code but never shipped: nobody
   has 2.0 files, so its classes and the 2.0 branches can be deleted rather than migrated (owner, 2026-11-21).
@@ -20,7 +20,7 @@ Status: seed for a future plan, not a plan. Written 2026-11-20 next to `SCRIPTIN
     37 MB, TR3 25 MB, TR1 24 MB, TR2 19 MB, TEN 7 MB, TRNG 2 MB, TR4 0.4 MB.
   - `Shared/` (PLAY.exe, `TEN External DLLs.zip`, `TEN Resources.zip`, splash.xml), `Extras/FLEP.zip`,
     `Sounds/`, `Defaults/` (game icons, TR4 resources).
-- Behaviour is spread over `TRVersion.Game` switches: the new-project wizard
+- Behavior is spread over `TRVersion.Game` switches: the new-project wizard
   (`TombIDE/TombIDE/Forms/FormProjectSetup.cs`, 665 lines, one `Install<Engine>Engine` method per engine),
   engine updates (`TombIDE.ProjectMaster/Services/EngineUpdate`: `TombEngineUpdateService`,
   `TRXUpdateService`), archive creation and the ProjectMaster settings services.
@@ -93,7 +93,7 @@ Rules for the breakup:
 ## Ideas to evaluate
 
 - Engine package format: a folder or ZIP with an `engine.json` manifest; a small bundled set plus download and
-  update (generalising the current engine update services); cached in user data.
+  update (generalizing the current engine update services); cached in user data.
 - Project file: keep the `.trproj` extension with a v3 JSON format, or a new extension; schema-validated.
 - Level projects: keep per-level files next to the `.prj2`, or list levels in the project file.
 - TRNG plugins as package references in the project file.

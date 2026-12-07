@@ -22,7 +22,7 @@ geometry wrong once corners are rounded. Both are small now and expensive after 
   `BorderThickness` in DIPs. `Border` rounds its thickness to device pixels when `UseLayoutRounding` is set; the
   bevel path does not, and pushes no guidelines.
 - Probe (`VisualTreeHelper.SetRootDpi` on a 40x20 element, `RenderTargetBitmap` at the matching DPI, count of
-  pixels that are neither the edge colours nor the face):
+  pixels that are neither the edge colors nor the face):
 
   | Scale | Old stacked Borders (Classic copy) | BevelBorder | Plain Border | BevelBorder, no edges |
   |---|---|---|---|---|
@@ -65,7 +65,7 @@ would carry all four:
 3. **A Border cannot dash.** VS Code distinguishes the list states in high contrast by line style, all at
    `outline-offset: -1px`: hover `1px dashed` (`listHoverOutline`), selection `1px dotted` (`listSelectionOutline`),
    inactive focus `1px dotted`, focus and focus-plus-selection `1px solid`. In `hc` themes all of them resolve to the
-   same colour (`contrastActiveBorder` defaults to `focusBorder`), and a selected row has no background there, so
+   same color (`contrastActiveBorder` defaults to `focusBorder`), and a selected row has no background there, so
    with solid-only outlines a hovered row and a selected row look identical. That is the gap the plan's R4 row
    names, half closed.
 4. **Inset geometry under a radius.** The state layer is inset with `Margin="{TemplateBinding BorderThickness}"`
@@ -139,7 +139,7 @@ style, radius), and accept the measured element cost for lists. That fixes 2 to 
 ### S3. Settle the `VisualStateManager` shape now, not after 15 copies
 
 - The plan's section is right that only `Opacity` may move and that brushes must not be keyframed. With one layer
-  whose brush a trigger swaps, a fade out of Pressed (release outside the button) shows the hover colour, because the
+  whose brush a trigger swaps, a fade out of Pressed (release outside the button) shows the hover color, because the
   trigger reverts the brush at the start of the fade. The plan's remedy, a `HoverLayer` and a `PressedLayer`, adds
   one element per template (two for ToggleButton with Checked and CheckedHover).
 - With M2 the same is two `double` properties on the chrome and no extra element. Either way, write the chosen form
@@ -202,10 +202,10 @@ Recommendation: **keep both cells as they are; change the mechanism of the first
 |---|---|
 | 3. Radius rule (0.3 r), sibling layer with the same `BorderThickness`, per-family focus | Not applied: the layer uses `Margin` (M2 point 4), the plan text still says padding at least the radius, one focus style for all (S5) |
 | 4. Element cost: nest without a Grid, per row not per cell, measure a 5,000-node tree | Not applied: Grid used, no measurement recorded; measured here for ListBoxItem (M2 point 1) |
-| 5. No brushes in `VisualState` keyframes | Honoured in the plan text; DataGrid still has them and is not migrated yet |
-| 11. Motion preference for transitions | Honoured in the plan text |
-| S1 of review 1: layer at `Opacity` 0 with its brush set | Honoured |
-| S7 of review 1: no hover tint on a selected row | Honoured (see Low for the focused row) |
+| 5. No brushes in `VisualState` keyframes | Honored in the plan text; DataGrid still has them and is not migrated yet |
+| 11. Motion preference for transitions | Honored in the plan text |
+| S1 of review 1: layer at `Opacity` 0 with its brush set | Honored |
+| S7 of review 1: no hover tint on a selected row | Honored (see Low for the focused row) |
 
 ## Confirmed
 
