@@ -63,7 +63,7 @@ internal static class Program
 
     private static void Run(Configuration configuration, string? archive, string? referenceLevel)
     {
-        ThemeManager.DarkBrightness = configuration.UI_FormColor_Brightness / 100.0;
+        configuration.MigrateLegacyBrightness();
 
         // Like Tomb Editor, this tool keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;

@@ -14,7 +14,6 @@ namespace SoundTool.ViewModels;
 public partial class OptionsViewModel : DialogViewModel
 {
     [ObservableProperty] private bool _allowMultipleInstances;
-    [ObservableProperty] private float _brightness;
 
     public OptionsViewModel(Configuration configuration, ThemePickerViewModel themePicker)
     {
@@ -24,7 +23,6 @@ public partial class OptionsViewModel : DialogViewModel
         Title = Localizer.Instance["SoundTool.Options.Options"];
         ThemePicker = themePicker;
         _allowMultipleInstances = configuration.SoundTool_AllowMultipleInstances;
-        _brightness = configuration.UI_FormColor_Brightness;
     }
 
     /// <summary>Gets the picker of the colour theme. Choosing a theme previews it; Apply and OK store it, and Cancel or closing the window shows the stored one again.</summary>
@@ -61,7 +59,6 @@ public partial class OptionsViewModel : DialogViewModel
     {
         var defaults = new Configuration();
         AllowMultipleInstances = defaults.SoundTool_AllowMultipleInstances;
-        Brightness = defaults.UI_FormColor_Brightness;
         ThemePicker.SelectDefault();
     }
 }

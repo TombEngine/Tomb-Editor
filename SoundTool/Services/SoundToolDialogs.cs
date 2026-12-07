@@ -1,6 +1,5 @@
 #nullable enable
 
-using DarkUI.WPF;
 using Microsoft.Win32;
 using SoundTool.ViewModels;
 using System;
@@ -71,8 +70,6 @@ public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationServic
     private static void ApplyOptions(Configuration configuration, OptionsViewModel viewModel)
     {
         configuration.SoundTool_AllowMultipleInstances = viewModel.AllowMultipleInstances;
-        configuration.UI_FormColor_Brightness = viewModel.Brightness;
-        ThemeManager.DarkBrightness = viewModel.Brightness / 100.0;
         configuration.SaveTry();
     }
 
