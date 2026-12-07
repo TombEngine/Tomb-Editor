@@ -32,7 +32,7 @@
 				<Setter Property="Margin" Value="8,0,0,0" />
 			</Style>
 
-			<!--  A resource of the Resources tab: its picture, the file name, and the folder it comes from, or "File not found" in the error colour.  -->
+			<!--  A resource of the Resources tab: its picture, the file name, and the folder it comes from, or "File not found" in the error color.  -->
 			<HierarchicalDataTemplate
 				DataType="{x:Type levels:LevelResourceGroupViewModel}"
 				ItemsSource="{Binding Items}">

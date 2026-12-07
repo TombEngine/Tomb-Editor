@@ -259,7 +259,7 @@
 			WindowChrome.IsHitTestVisibleInChrome="True">
 			<StackPanel Orientation="Horizontal">
 				<Grid Width="48" Height="40">
-					<!--  The picture of the logo has more transparent margin at its left than at its right (centred, its visible shape sat 1.5 px right of the axis of the sidebar icons), so a margin of 2 px at the right moves it left by 1 px onto that axis.  -->
+					<!--  The picture of the logo has more transparent margin at its left than at its right (centered, its visible shape sat 1.5 px right of the axis of the sidebar icons), so a margin of 2 px at the right moves it left by 1 px onto that axis.  -->
 					<Image
 						Width="26"
 						Height="26"

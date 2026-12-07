@@ -24,7 +24,7 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type controls:SearchBox}">
-					<!--  One element draws the background, the sunken bevel (Classic only), the frame and the outline; the frame takes the focus colour while the box has the keyboard focus.  -->
+					<!--  One element draws the background, the sunken bevel (Classic only), the frame and the outline; the frame takes the focus color while the box has the keyboard focus.  -->
 					<controls:ControlChrome
 						x:Name="Chrome"
 						Padding="{TemplateBinding Padding}"

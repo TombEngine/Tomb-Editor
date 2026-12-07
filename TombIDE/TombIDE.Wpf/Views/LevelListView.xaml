@@ -429,7 +429,7 @@
 					</ListBox.ItemContainerStyle>
 				</ListBox>
 
-				<!--  The insertion marker of a drag: a 2 px bar in the Highlight colour.  -->
+				<!--  The insertion marker of a drag: a 2 px bar in the Highlight color.  -->
 				<Border
 					x:Name="InsertionMarker"
 					Height="2"

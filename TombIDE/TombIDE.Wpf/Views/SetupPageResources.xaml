@@ -22,7 +22,7 @@
 		FalseValue="1"
 		TrueValue="0.5" />
 
-	<!--  A label of the form (the 148 px column): normal text, centred on the first line of its value.  -->
+	<!--  A label of the form (the 148 px column): normal text, centered on the first line of its value.  -->
 	<Style
 		x:Key="FormLabel"
 		BasedOn="{StaticResource {x:Type TextBlock}}"
@@ -33,7 +33,7 @@
 		<Setter Property="Margin" Value="0,0,8,12" />
 	</Style>
 
-	<!--  A value of the form: plain text for what is read only, centred on the line of a 24 px box.  -->
+	<!--  A value of the form: plain text for what is read only, centered on the line of a 24 px box.  -->
 	<Style
 		x:Key="FormValue"
 		BasedOn="{StaticResource {x:Type TextBlock}}"
@@ -43,7 +43,7 @@
 		<Setter Property="Margin" Value="0,0,0,12" />
 	</Style>
 
-	<!--  The summary line over the footer: a 14 px icon and the text. An error is in the error colour.  -->
+	<!--  The summary line over the footer: a 14 px icon and the text. An error is in the error color.  -->
 	<DataTemplate
 		x:Key="SetupSummary"
 		DataType="{x:Type pages:OperationPageViewModelBase}">
@@ -98,7 +98,7 @@
 		</Grid>
 	</DataTemplate>
 
-	<!--  A problem with a field: the error icon and the text in the error colour, 8 px under the field.  -->
+	<!--  A problem with a field: the error icon and the text in the error color, 8 px under the field.  -->
 	<DataTemplate x:Key="FieldError">
 		<StackPanel Orientation="Horizontal">
 			<StackPanel.Margin>
@@ -259,7 +259,7 @@
 		</Border>
 	</DataTemplate>
 
-	<!--  The line under the music pack box: muted while it only says what to do or that the file is valid, in the error colour for a file that cannot be used.  -->
+	<!--  The line under the music pack box: muted while it only says what to do or that the file is valid, in the error color for a file that cannot be used.  -->
 	<DataTemplate
 		x:Key="MusicStatus"
 		DataType="{x:Type setup:NewProjectOptionsViewModel}">

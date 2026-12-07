@@ -1272,7 +1272,7 @@
     </Style>
 
     <!--  LayoutGridResizerControl  -->
-    <!--  Grid splitters: the gap between docks, filled with the dock tab colour. The hit area is set by
+    <!--  Grid splitters: the gap between docks, filled with the dock tab color. The hit area is set by
           DockingManager.GridSplitterWidth / GridSplitterHeight in MainWindow.xaml, and AvalonDock picks these
           styles through DockingManager.GridSplitterVerticalStyle / GridSplitterHorizontalStyle.  -->
 

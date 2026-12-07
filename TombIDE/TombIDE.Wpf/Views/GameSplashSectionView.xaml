@@ -20,7 +20,7 @@
 				<ResourceDictionary Source="GameResources.xaml" />
 			</ResourceDictionary.MergedDictionaries>
 
-			<!--  A bar of the splash screen: its title, the direction of the gradient, and the start and end colour, each with its own opacity from 0 to 255.  -->
+			<!--  A bar of the splash screen: its title, the direction of the gradient, and the start and end color, each with its own opacity from 0 to 255.  -->
 			<DataTemplate DataType="{x:Type game:SplashBarViewModel}">
 				<StackPanel Margin="0,0,0,16">
 					<TextBlock

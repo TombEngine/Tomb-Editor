@@ -168,7 +168,7 @@
 					MinWidth="320" />
 			</Grid.ColumnDefinitions>
 
-			<!--  The list spans the page while it is empty: the empty state is centred, with no details pane beside it.  -->
+			<!--  The list spans the page while it is empty: the empty state is centered, with no details pane beside it.  -->
 			<views:LevelListView DataContext="{Binding List}">
 				<views:LevelListView.Style>
 					<Style TargetType="{x:Type views:LevelListView}">

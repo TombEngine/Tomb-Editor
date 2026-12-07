@@ -34,7 +34,7 @@
 
 	<Color x:Key="Color_HoveredHighlight">White</Color>
 	<Color x:Key="Color_PressedHighlight">Black</Color>
-	<!--  The unselected tab of a dock group is a veil over the colour behind it; on black a black veil shows nothing, so it is a white one.  -->
+	<!--  The unselected tab of a dock group is a veil over the color behind it; on black a black veil shows nothing, so it is a white one.  -->
 	<Color x:Key="Color_Tab_Unselected">White</Color>
 
 	<Color x:Key="Color_WindowBorder">#141A25</Color>

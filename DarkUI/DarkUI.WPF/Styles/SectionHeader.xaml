@@ -54,7 +54,7 @@
 					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
-						<!--  The checked overlay is opaque on Classic, so the text takes the selection text colour with it  -->
+						<!--  The checked overlay is opaque on Classic, so the text takes the selection text color with it  -->
 						<Trigger Property="IsActive" Value="True">
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
 							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Checked}" />
@@ -150,7 +150,7 @@
 							</Setter>
 						</Trigger>
 
-						<!--  Hover fill, then the outline of the keyboard focus, in the focus colour: the row has no focus visual and no selection to show it  -->
+						<!--  Hover fill, then the outline of the keyboard focus, in the focus color: the row has no focus visual and no selection to show it  -->
 						<Trigger Property="IsMouseOver" Value="True">
 							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_List_Overlay_Hover}" />
 						</Trigger>

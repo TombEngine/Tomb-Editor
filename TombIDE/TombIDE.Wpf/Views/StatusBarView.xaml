@@ -80,7 +80,7 @@
 					Text="{Binding Message}"
 					TextTrimming="CharacterEllipsis" />
 
-				<!--  The one action that a message offers (Undo of a change, Undo of Remove from List): a link button in the text colour of the bar with the undo glyph (an underline and a fill on hover, a pressed and a focus state), as high as the bar so that the bar does not grow and the hit target is the whole height; an outline would crowd the text in 22 px.  -->
+				<!--  The one action that a message offers (Undo of a change, Undo of Remove from List): a link button in the text color of the bar with the undo glyph (an underline and a fill on hover, a pressed and a focus state), as high as the bar so that the bar does not grow and the hit target is the whole height; an outline would crowd the text in 22 px.  -->
 				<Button
 					Height="22"
 					Margin="8,0,0,0"

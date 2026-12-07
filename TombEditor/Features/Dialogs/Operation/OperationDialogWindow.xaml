@@ -20,7 +20,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-        <!--  The list takes the status colour of the whole operation (green when it succeeded, red when it failed)  -->
+        <!--  The list takes the status color of the whole operation (green when it succeeded, red when it failed)  -->
         <Style x:Key="LogList" BasedOn="{StaticResource {x:Type ListBox}}" TargetType="ListBox">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding LogSeverity}" Value="Success">
@@ -32,7 +32,7 @@
             </Style.Triggers>
         </Style>
 
-        <!--  Every row reports the severity of its entry; the row draws the status colour and keeps its selection colour  -->
+        <!--  Every row reports the severity of its entry; the row draws the status color and keeps its selection color  -->
         <Style x:Key="LogRow" BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
             <Setter Property="darkUI:Status.Severity" Value="{Binding Severity}" />
         </Style>

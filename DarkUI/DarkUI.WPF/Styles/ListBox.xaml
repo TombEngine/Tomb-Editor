@@ -167,7 +167,7 @@
 							<Setter TargetName="contentPresenter" Property="local:TextBlockForeground.Inherit" Value="True" />
 						</MultiTrigger>
 
-						<!--  Hover fill: not on a selected item, which keeps its selection colour  -->
+						<!--  Hover fill: not on a selected item, which keeps its selection color  -->
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
 								<Condition Property="IsMouseOver" Value="True" />

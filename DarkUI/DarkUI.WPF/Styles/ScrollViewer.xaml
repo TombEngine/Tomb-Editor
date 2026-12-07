@@ -98,7 +98,7 @@
 						Width="{TemplateBinding Width}"
 						Height="{TemplateBinding Height}"
 						Background="{TemplateBinding Background}">
-						<!--  The thumb is one element: its colour is the background and its hover and drag colours are the state fill  -->
+						<!--  The thumb is one element: its color is the background and its hover and drag colors are the state fill  -->
 						<controls:ControlChrome
 							x:Name="Chrome"
 							Margin="{TemplateBinding Padding}"
@@ -139,7 +139,7 @@
 						Width="{TemplateBinding Width}"
 						Height="{TemplateBinding Height}"
 						Background="{TemplateBinding Background}">
-						<!--  The thumb is one element: its colour is the background and its hover and drag colours are the state fill  -->
+						<!--  The thumb is one element: its color is the background and its hover and drag colors are the state fill  -->
 						<controls:ControlChrome
 							x:Name="Chrome"
 							Margin="{TemplateBinding Padding}"

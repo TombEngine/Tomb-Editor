@@ -145,7 +145,7 @@
 					</Border>
 
 					<ControlTemplate.Triggers>
-						<!--  The checked overlay is opaque on Classic, so the header text takes the selection text colour with it  -->
+						<!--  The checked overlay is opaque on Classic, so the header text takes the selection text color with it  -->
 						<Trigger Property="IsKeyboardFocusWithin" Value="True">
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
 							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Checked}" />
@@ -194,7 +194,7 @@
 					</DockPanel>
 
 					<ControlTemplate.Triggers>
-						<!--  The checked overlay is opaque on Classic, so the header text takes the selection text colour with it  -->
+						<!--  The checked overlay is opaque on Classic, so the header text takes the selection text color with it  -->
 						<Trigger Property="IsKeyboardFocusWithin" Value="True">
 							<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
 							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_Overlay_Checked}" />

@@ -22,7 +22,7 @@
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSliderBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSliderBorderBrushFocused}" Color="{DynamicResource Color_Focus}" />
 
-    <!-- ColorSwatchGrid: the current swatch is ringed in the text colour, which reads on the border of every palette. -->
+    <!-- ColorSwatchGrid: the current swatch is ringed in the text color, which reads on the border of every palette. -->
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchBorderBrush}" Color="{DynamicResource Color_Input_Border}" />
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchBorderBrushSelected}" Color="{DynamicResource Color_Focus}" />
     <SolidColorBrush x:Key="{x:Static picker:ColorPickerResourceKeys.ColorSwatchGridSwatchBorderBrushCurrent}" Color="{DynamicResource Color_Text}" />
