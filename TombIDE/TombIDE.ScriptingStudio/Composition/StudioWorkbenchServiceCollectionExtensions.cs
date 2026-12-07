@@ -51,7 +51,7 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		services.TryAddSingleton(options);
 		// A host that has a quick pick and a history of its own registers its hosting before the slice; without one the studio stands alone.
 		services.TryAddSingleton(StudioShellHosting.Standalone);
-		services.AddWorkbenchKeyBindings(options.KeyBindingsFile);
+		services.AddWorkbenchKeyBindings(options.KeyBindingsFile, options.KeyBindingsStore is { } store ? _ => store(options.KeyBindingsFile) : null);
 		services.AddWorkbenchPalette();
 		services.AddScoped<ShellPaletteLink>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ShellPaletteLink>());

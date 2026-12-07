@@ -236,29 +236,41 @@ public sealed partial class ShortcutTableViewModel : ObservableObject
 	/// <returns>The reason that a key was refused, or <see langword="null"/>.</returns>
 	public async Task<string?> ApplyAsync(CancellationToken cancellationToken)
 	{
-		// The keys that were taken away from a command are written first, so no chord has two owners at any step.
-		foreach ((string commandId, IReadOnlyList<KeyChord> chords) in _staged.OrderBy(static pair => pair.Value.Count).ToArray())
+		var written = new HashSet<IShortcutSource>();
+
+		try
 		{
-			ShortcutRow row = _rowsById[commandId];
-
-			// A command whose keys are the default again leaves the file: only what the user chose is written.
-			KeyBindingOutcome outcome = chords.SequenceEqual(row.Source.GetDefaults(commandId))
-				? await row.Source.ResetAsync(commandId, cancellationToken).ConfigureAwait(true)
-				: await row.Source.ApplyAsync(commandId, chords, cancellationToken).ConfigureAwait(true);
-
-			if (outcome != KeyBindingOutcome.Succeeded)
+			// The keys that were taken away from a command are written first, so no chord has two owners at any step.
+			foreach ((string commandId, IReadOnlyList<KeyChord> chords) in _staged.OrderBy(static pair => pair.Value.Count).ToArray())
 			{
-				_logger.LogWarning("The shortcut of {Command} was not saved: {Outcome}", commandId, outcome);
+				ShortcutRow row = _rowsById[commandId];
 
-				return _localization.Format("~TombIDE.Settings.Keys.NotApplied", row.Title);
+				// A command whose keys are the default again leaves the file: only what the user chose is written.
+				KeyBindingOutcome outcome = chords.SequenceEqual(row.Source.GetDefaults(commandId))
+					? await row.Source.ResetAsync(commandId, cancellationToken).ConfigureAwait(true)
+					: await row.Source.ApplyAsync(commandId, chords, cancellationToken).ConfigureAwait(true);
+
+				if (outcome != KeyBindingOutcome.Succeeded)
+				{
+					_logger.LogWarning("The shortcut of {Command} was not saved: {Outcome}", commandId, outcome);
+
+					return _localization.Format("~TombIDE.Settings.Keys.NotApplied", row.Title);
+				}
+
+				_ = written.Add(row.Source);
+				_ = _staged.Remove(commandId);
 			}
 
-			_ = _staged.Remove(commandId);
+			return null;
 		}
+		finally
+		{
+			// What was written reaches the other users of the file, the open studios, even when a later key was refused.
+			foreach (IShortcutSource source in written)
+				await source.NotifyAppliedAsync(cancellationToken).ConfigureAwait(true);
 
-		OnPropertyChanged(nameof(HasChanges));
-
-		return null;
+			OnPropertyChanged(nameof(HasChanges));
+		}
 	}
 
 	/// <summary>

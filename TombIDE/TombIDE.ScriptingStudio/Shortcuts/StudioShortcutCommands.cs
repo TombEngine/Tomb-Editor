@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
@@ -23,9 +25,10 @@ public static class StudioShortcutCommands
 	/// </summary>
 	/// <param name="keys">The key bindings of the Studio.</param>
 	/// <param name="localization">The texts.</param>
+	/// <param name="applied">Passes a written change on to the open studios, or <see langword="null"/> when the key bindings are the only user of the file.</param>
 	/// <returns>The source.</returns>
-	public static WorkbenchShortcutSource CreateSource(WorkbenchKeyBindings keys, ILocalizationService localization)
-		=> new(keys, Describe(keys, localization));
+	public static WorkbenchShortcutSource CreateSource(WorkbenchKeyBindings keys, ILocalizationService localization, Func<CancellationToken, Task>? applied = null)
+		=> new(keys, Describe(keys, localization), applied);
 
 	/// <summary>
 	/// Names every command of the key bindings of the Studio.

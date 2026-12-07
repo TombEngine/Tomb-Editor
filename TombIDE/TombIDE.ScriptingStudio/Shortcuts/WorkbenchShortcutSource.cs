@@ -16,15 +16,18 @@ public sealed class WorkbenchShortcutSource : IShortcutSource
 {
 	private readonly WorkbenchKeyBindings _keys;
 	private readonly Dictionary<string, IReadOnlyList<KeyChord>> _defaults;
+	private readonly Func<CancellationToken, Task>? _applied;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="WorkbenchShortcutSource"/> class.
 	/// </summary>
 	/// <param name="keys">The key bindings.</param>
 	/// <param name="commands">The commands of the key bindings, with their titles and places.</param>
-	public WorkbenchShortcutSource(WorkbenchKeyBindings keys, IReadOnlyList<ShortcutCommand> commands)
+	/// <param name="applied">Passes a written change on to the other users of the file, or <see langword="null"/> when the key bindings are the only one.</param>
+	public WorkbenchShortcutSource(WorkbenchKeyBindings keys, IReadOnlyList<ShortcutCommand> commands, Func<CancellationToken, Task>? applied = null)
 	{
 		_keys = keys;
+		_applied = applied;
 		_defaults = keys.Descriptors.ToDictionary(static descriptor => descriptor.CommandId, static descriptor => descriptor.DefaultBindings, StringComparer.Ordinal);
 
 		Commands = commands;
@@ -56,4 +59,8 @@ public sealed class WorkbenchShortcutSource : IShortcutSource
 	/// <inheritdoc/>
 	public Task<KeyBindingOutcome> ResetAsync(string commandId, CancellationToken cancellationToken)
 		=> _keys.Service.ResetAsync(commandId, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task NotifyAppliedAsync(CancellationToken cancellationToken)
+		=> _applied?.Invoke(cancellationToken) ?? Task.CompletedTask;
 }

@@ -46,9 +46,13 @@ public static class StudioServiceCollectionExtensions
 		var settings = new StudioSettingsOptions(
 			Path.Combine(configs, StudioSettingsOptions.UserFileName),
 			AccountSettingsFile: Path.Combine(configs, StudioSettingsOptions.AccountFileName));
+		// The studios of all projects and the shortcut table (F47) write the one file of the Studio's keys, as two TombIDE processes may: each takes the lock and merges.
 		var workbench = new StudioWorkbenchOptions(
 			Path.Combine(configs, StudioWorkbenchOptions.KeyBindingsFileName),
-			Path.Combine(configs, StudioWorkbenchOptions.LayoutsFileName));
+			Path.Combine(configs, StudioWorkbenchOptions.LayoutsFileName))
+		{
+			KeyBindingsStore = static path => new SharedKeyBindingOverrideStore(path)
+		};
 		var documents = new StudioDocumentOptions(Path.Combine(configs, "drafts"), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2.0), TimeSpan.FromMilliseconds(250));
 
 		// The window is a WPF window of the shell, so a floating pane gets its keyboard from it and no WinForms host has to be told about the pane.

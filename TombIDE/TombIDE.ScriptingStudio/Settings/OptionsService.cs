@@ -53,27 +53,27 @@ internal sealed class OptionsService(
 	public bool IsOpen { get; private set; }
 
 	/// <summary>
-	/// Makes the model of the window, with the shortcut sources of the host (the shell of TombIDE) on the page of the shortcuts when the host gives them.
+	/// Makes the model of the window, with the shortcut table of the host (the shell of TombIDE) on the page of the shortcuts when the host gives one.
 	/// </summary>
 	/// <param name="keys">The key bindings of the studio.</param>
 	/// <param name="cancellationToken">A token that cancels the wait for the key bindings of the host.</param>
 	/// <returns>The model.</returns>
 	public async Task<OptionsViewModel> CreateModelAsync(WorkbenchKeyBindings keys, CancellationToken cancellationToken)
 	{
-		IReadOnlyList<IShortcutSource> host = hostShortcuts is null ? [] : await hostShortcuts.GetSourcesAsync(cancellationToken).ConfigureAwait(true);
+		IReadOnlyList<IShortcutSource>? shortcuts = hostShortcuts is null ? null : await hostShortcuts.GetSourcesAsync(cancellationToken).ConfigureAwait(true);
 
-		return CreateModel(keys, host);
+		return CreateModel(keys, shortcuts);
 	}
 
 	/// <summary>
 	/// Makes the model of the window.
 	/// </summary>
 	/// <param name="keys">The key bindings of the studio, for the page of the shortcuts.</param>
-	/// <param name="hostSources">The shortcut sources of the host, listed before the keys of the studio, or <see langword="null"/> for none.</param>
+	/// <param name="shortcuts">The sources of the shortcut table that the host gives, or <see langword="null"/> for the keys of this studio alone.</param>
 	/// <returns>The model.</returns>
-	public OptionsViewModel CreateModel(WorkbenchKeyBindings keys, IReadOnlyList<IShortcutSource>? hostSources = null)
+	public OptionsViewModel CreateModel(WorkbenchKeyBindings keys, IReadOnlyList<IShortcutSource>? shortcuts = null)
 	{
-		IShortcutSource[] shortcuts = [.. hostSources ?? [], StudioShortcutCommands.CreateSource(keys, localization)];
+		IReadOnlyList<IShortcutSource> sources = shortcuts ?? [StudioShortcutCommands.CreateSource(keys, localization)];
 		OptionsViewModel? model = null;
 
 		ScriptEditorSettings Draft()
@@ -91,7 +91,7 @@ internal sealed class OptionsService(
 				ConfirmReset = title => messages.ConfirmAsync(localization.Format("~TombIDE.Options.ResetPageConfirm", title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
 				PageOrder = PageOrderOf,
 				IsPageAvailable = static page => !string.Equals(page, FindWidgetSettings.PageId, StringComparison.Ordinal),
-				CustomPages = [themePage, new KeyboardOptionsPage(shortcuts, localization, KeyboardClassicPreset.Keys, keyboardLogger)],
+				CustomPages = [themePage, new KeyboardOptionsPage(sources, localization, KeyboardClassicPreset.Keys, keyboardLogger)],
 				GetAvailability = GetAvailability,
 				CreatePagePreview = (pageId, owner) => CreatePreview(pageId, owner)
 			},

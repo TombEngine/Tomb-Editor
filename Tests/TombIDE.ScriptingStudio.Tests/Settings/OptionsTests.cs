@@ -1,7 +1,11 @@
+using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.KeyBindings;
-using System.IO;
 using Nickelony.Toolkit.MessageBox;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using TestSupport;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
@@ -17,6 +21,8 @@ using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Options;
+using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Tests.Settings;
 
@@ -688,6 +694,9 @@ public class OptionsTests
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IShortcutSourceProvider>(host));
 
 		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		host.Studio = StudioShortcutCommands.CreateSource(keys, studio.Services.GetRequiredService<ILocalizationService>());
+
 		OptionsViewModel model = await studio.Services.GetRequiredService<OptionsService>().CreateModelAsync(keys, CancellationToken.None);
 		ShortcutTableViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
 
@@ -705,6 +714,67 @@ public class OptionsTests
 	});
 
 	[TestMethod]
+	public void TheKeyboardPage_ShowsTheOneTableWithBandsAndStripes_InDarkAndLight() => WpfTestHost.RunAsync(async () =>
+	{
+		var host = new HostShortcuts(Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"), "ShellKeyBindings.json"));
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IShortcutSourceProvider>(host));
+
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		host.Studio = StudioShortcutCommands.CreateSource(keys, studio.Services.GetRequiredService<ILocalizationService>());
+
+		try
+		{
+			foreach (Theme theme in new[] { Theme.Dark, Theme.Light })
+			{
+				ThemeManager.Apply(theme);
+
+				OptionsViewModel model = await studio.Services.GetRequiredService<OptionsService>().CreateModelAsync(keys, CancellationToken.None);
+				var window = new OptionsWindow(model, new Size(1000, 720), static _ => { }) { ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000 };
+
+				try
+				{
+					window.Show();
+					model.SelectedPage = model.Pages.Single(static page => page.Id == KeyboardOptionsPage.PageId);
+					window.UpdateLayout();
+					WpfTestHost.Flush();
+
+					var content = (FrameworkElement)window.Content;
+
+					_ = ThemeTestKit.Render(content, content.ActualWidth, content.ActualHeight, "shortcut-table-studio-options", theme);
+
+					Assert.IsTrue(FindAll<GroupItem>(content).Count() >= 3, "The table opens each category with a band.");
+					Assert.AreEqual(2, FindAll<DataGrid>(content).Single().AlternationCount, "The rows are striped.");
+				}
+				finally
+				{
+					window.Close();
+					model.Dispose();
+				}
+			}
+		}
+		finally
+		{
+			ThemeManager.Apply(Theme.Dark);
+		}
+	});
+
+	private static IEnumerable<T> FindAll<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, index);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T inner in FindAll<T>(child))
+				yield return inner;
+		}
+	}
+	[TestMethod]
 	public void AStudioThatStandsAlone_HasACommandThatOpensTheShortcutTable() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(show: false);
@@ -714,9 +784,11 @@ public class OptionsTests
 		Assert.IsTrue(host.Catalog.Descriptors.Any(static descriptor => descriptor.Id == StudioCommandIds.OptionsKeyboardShortcuts), "The palette of a studio that stands alone reaches the shortcut table.");
 	});
 
-	// The keys of a host with one command that works everywhere.
+	// The table of a host with one command that works everywhere, and the keys of the studio that the test gives it.
 	private sealed class HostShortcuts(string file) : IShortcutSourceProvider
 	{
+		public IShortcutSource? Studio { get; set; }
+
 		private sealed class NoEditor : IEditorFocusProbe
 		{
 			public bool IsEditorFocused => false;
@@ -724,10 +796,24 @@ public class OptionsTests
 
 		public async Task<IReadOnlyList<IShortcutSource>> GetSourcesAsync(CancellationToken cancellationToken)
 		{
-			WorkbenchKeyBinding[] declarations = [WorkbenchKeyBinding.Create("shell.launchGame", KeyScope.Global, new KeyStroke(KeyCode.F4, KeyModifiers.None))];
+			WorkbenchKeyBinding[] declarations =
+			[
+				WorkbenchKeyBinding.Create("shell.launchGame", KeyScope.Global, new KeyStroke(KeyCode.F4, KeyModifiers.None)),
+				WorkbenchKeyBinding.Create("shell.switchProject", KeyScope.Global, new KeyStroke(KeyCode.P, KeyModifiers.Control | KeyModifiers.Alt)),
+				WorkbenchKeyBinding.Create("shell.openProjectFolder", KeyScope.Global, new KeyStroke(KeyCode.F3, KeyModifiers.None))
+			];
+
 			WorkbenchKeyBindings keys = await WorkbenchKeyBindings.CreateAsync(new CommandHost(), declarations, file, new NoEditor(), cancellationToken: cancellationToken);
 
-			return [new WorkbenchShortcutSource(keys, [new ShortcutCommand("shell.launchGame", "Launch Game", "Game", 0, ShortcutPlace.Everywhere)])];
+			WorkbenchShortcutSource shell = new(
+				keys,
+				[
+					new ShortcutCommand("shell.launchGame", "Launch Game", "Game", 0, ShortcutPlace.Everywhere),
+					new ShortcutCommand("shell.switchProject", "Switch Project", "Project", 1, ShortcutPlace.Everywhere),
+					new ShortcutCommand("shell.openProjectFolder", "Open Project Folder", "Project", 1, ShortcutPlace.Shell)
+				]);
+
+			return Studio is { } studio ? [shell, studio] : [shell];
 		}
 	}
 	[TestMethod]

@@ -43,6 +43,7 @@ using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Presentation.StartPage;
+using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Wpf.Views;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -51,6 +52,7 @@ using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.Workbench.Wpf.Dialogs;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.Wpf.Hosting;
 
@@ -203,7 +205,11 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IKeyBindingContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
 		services.AddSingleton<WpfShortcutBindings>();
 		// One shortcut table (F47) for Help > Keyboard Shortcuts and the keyboard page of the Studio's Options window; the shell's own parts are read when it opens.
-		services.AddSingleton(static provider => new ShellShortcutSources(() => provider.GetRequiredService<WorkbenchKeyBindingsFactory>(), () => provider.GetRequiredService<ShellViewModel>().Commands));
+		services.AddSingleton(static provider => new ShellShortcutSources(
+			() => provider.GetRequiredService<WorkbenchKeyBindingsFactory>(),
+			() => provider.GetRequiredService<ShellViewModel>().Commands,
+			() => provider.GetService<StudioContainers>(),
+			provider.GetRequiredService<ILocalizationService>()));
 		services.AddSingleton<IShortcutEditor, ShortcutEditor>();
 		services.AddSingleton<IShortcutTexts>(provider => provider.GetRequiredService<WpfShortcutBindings>());
 		services.AddSingleton<IQuickPickRecentStore>(provider => JsonQuickPickRecentStore.Create(Path.Combine(provider.GetRequiredService<AppEnvironment>().ConfigDirectory, "CommandCenterRecents.json")));

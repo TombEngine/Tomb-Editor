@@ -61,4 +61,11 @@ public interface IShortcutSource
 	/// <param name="cancellationToken">A token that cancels the write.</param>
 	/// <returns>The outcome.</returns>
 	Task<KeyBindingOutcome> ResetAsync(string commandId, CancellationToken cancellationToken);
+
+	/// <summary>
+	/// Tells the source that the table wrote its changes, so the other users of its file read it again (every open Scripting Studio, for the source of the Studio).
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the wait.</param>
+	/// <returns>A task that ends when the change was passed on.</returns>
+	Task NotifyAppliedAsync(CancellationToken cancellationToken);
 }
