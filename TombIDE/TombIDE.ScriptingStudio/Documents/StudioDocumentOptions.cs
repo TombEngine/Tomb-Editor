@@ -16,6 +16,12 @@ namespace TombIDE.ScriptingStudio.Documents;
 public sealed record StudioDocumentOptions(string DraftsFolder, TimeSpan DraftDelay, TimeSpan AutosaveDelay, TimeSpan WatchDebounce)
 {
 	/// <summary>
+	/// Gets how often the start of the watcher is tried again while the script folder does not exist, so a folder that comes back (a rename and a rename back, a checkout) is followed again;
+	/// defaults to five seconds.
+	/// </summary>
+	public TimeSpan WatchRootRetry { get; init; } = TimeSpan.FromSeconds(5.0);
+
+	/// <summary>
 	/// Gets the options of the application: <c>%LocalAppData%\TombIDE\drafts</c>, a draft half a second after the typing paused, an autosave two seconds after, file changes collected for a quarter of a second.
 	/// </summary>
 	public static StudioDocumentOptions Default { get; } = new(

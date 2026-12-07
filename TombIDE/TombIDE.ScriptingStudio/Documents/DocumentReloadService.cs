@@ -60,6 +60,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	private bool _isMainWindowFocused = true;
 	private int _restoredDraftQuestionsOpen;
 	private volatile bool _isStopped;
+	private volatile bool _hasReportedFailure;
 	private bool _isDisposed;
 
 	/// <summary>
@@ -154,14 +155,18 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 				WatchSpecifications: s_everything,
 				FileWatcherFactory: null,
 				FileSnapshotTrackerFactory: null,
-				RootRetryInterval: null,
+				RootRetryInterval: _options.WatchRootRetry,
 				TimeProvider: null,
 				WatcherOptions: new FileWatcherOptions { DispatchDebounceDelay = _options.WatchDebounce, MaxLockedFileWait = TimeSpan.FromSeconds(2) }),
 			new FileWatchSupervisorHooks
 			{
 				IsEnabled = () => true,
 				IsDisposed = () => _isStopped,
-				ReportFailure = failure => _logger.LogWarning("The script folder {Folder} is not watched ({Code}), so changes of its files on disk are not followed.", failure.RootFolderPath, failure.Code),
+				ReportFailure = failure =>
+				{
+					_hasReportedFailure = true;
+					_logger.LogWarning("The script folder {Folder} is not watched ({Code}), so changes of its files on disk are not followed.", failure.RootFolderPath, failure.Code);
+				},
 				DispatchAsync = DispatchAsync,
 				ObserveBackgroundTask = (task, description) => _ = TaskFaultObserver.ObserveAsync(task, exception => _logger.LogWarning(exception, "The file watcher task {Description} failed.", description))
 			},
@@ -172,7 +177,8 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 
 		await _supervisor.EnsureWatcherStartedAsync(starting.Token).ConfigureAwait(true);
 
-		if (!_supervisor.IsWatcherActive)
+		// A watcher that did not start and was reported by the supervisor is told once; one that failed without a report is told here.
+		if (!_supervisor.IsWatcherActive && !_hasReportedFailure)
 			_logger.LogWarning("The script folder {Folder} could not be watched, so changes of its files on disk are not followed.", folder);
 	}
 

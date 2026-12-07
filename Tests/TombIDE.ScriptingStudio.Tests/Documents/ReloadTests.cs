@@ -70,10 +70,20 @@ public class ReloadTests
 			configure: services => services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(capture)),
 			beforeSteps: harness => Directory.Delete(harness.ScriptFolder, recursive: true));
 
-		Assert.IsFalse(studio.Services.GetRequiredService<DocumentReloadService>().IsWatching);
-		Assert.IsTrue(
-			capture.Entries.Any(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("RootUnavailable", StringComparison.Ordinal)),
-			"The supervisor names the code: " + string.Join(" | ", capture.Entries.Where(static entry => entry.Level >= LogLevel.Warning).Select(static entry => entry.Message)));
+		var reload = studio.Services.GetRequiredService<DocumentReloadService>();
+
+		Assert.IsFalse(reload.IsWatching);
+		Assert.AreEqual(
+			1,
+			capture.Entries.Count(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("is not watched", StringComparison.Ordinal)),
+			"The supervisor names the code once: " + string.Join(" | ", capture.Entries.Where(static entry => entry.Level >= LogLevel.Warning).Select(static entry => entry.Message)));
+		Assert.IsTrue(capture.Entries.Any(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("RootUnavailable", StringComparison.Ordinal)));
+		Assert.IsFalse(capture.Entries.Any(static entry => entry.Message.Contains("could not be watched", StringComparison.Ordinal)), "The same failure is not told a second time.");
+
+		// The folder comes back: the supervisor tries again on its interval and the studio follows it.
+		_ = Directory.CreateDirectory(studio.ScriptFolder);
+
+		await WpfTestHost.WaitUntilAsync(() => reload.IsWatching, "the folder that came back is watched", 15000);
 	});
 
 	[TestMethod]
