@@ -89,7 +89,4 @@ internal sealed class FakeProcessRunner : IProcessRunner
 
 	public Task<ProcessRunResult> RunAsync(ProcessRunRequest request, CancellationToken cancellationToken = default)
 		=> Task.FromResult(Run(request, cancellationToken));
-
-	public IProcessHandle Start(ProcessRunRequest request)
-		=> throw new NotSupportedException("The fake runner only supports Run.");
 }
