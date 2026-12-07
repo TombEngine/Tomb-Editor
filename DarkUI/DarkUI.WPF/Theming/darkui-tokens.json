@@ -803,7 +803,6 @@
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/Settings/ThemeOptionsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelListView.xaml",
