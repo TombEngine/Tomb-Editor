@@ -276,6 +276,11 @@ public class PaletteHostTests
             WpfTestHost.WaitUntil(() => ItemsOf(palette).Count == 1, "the items of the extra mode");
             palette.Dismiss();
 
+            Assert.IsTrue(palette.Open(PaletteModes.Modes));
+            WaitForRows(palette);
+            CollectionAssert.Contains(ItemsOf(palette).Values.Select(static item => item.Label).ToArray(), "Go to Line", "The controller lists the mode while it is registered.");
+            palette.Dismiss();
+
             handle.Dispose();
             handle.Dispose();
 
@@ -283,6 +288,11 @@ public class PaletteHostTests
             Assert.IsFalse(palette.IsAvailable(PaletteModes.Line));
             Assert.IsFalse(palette.Open(PaletteModes.Line));
             CollectionAssert.AreEqual(new[] { PaletteModes.Commands, PaletteModes.Modes }, palette.Modes.ToArray());
+
+            // The controller itself, not only the host, has lost the mode: its next session lists the modes without it.
+            Assert.IsTrue(palette.Open(PaletteModes.Modes));
+            WaitForRows(palette);
+            CollectionAssert.DoesNotContain(ItemsOf(palette).Values.Select(static item => item.Label).ToArray(), "Go to Line");
         });
     }
 
