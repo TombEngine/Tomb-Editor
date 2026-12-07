@@ -149,7 +149,6 @@ internal sealed class FindScopeService(
 		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		bool truncated = false;
 		int filesTimedOut = 0;
-		int total = 0;
 
 		foreach (ScriptEditorView view in views)
 		{
@@ -170,9 +169,9 @@ internal sealed class FindScopeService(
 				continue;
 			}
 
-			// A list that reaches the limit of the query may have been cut there, and the limit counts across the scope as it does for the pane.
-			total += matches.Count;
-			truncated |= matches.Count >= query.MaxMatches || total >= query.MaxMatches;
+			// A list that reaches the limit of the query may have been cut there. The limit belongs to the list of one document: the scope does not cut its own list, so a scope of
+			// several documents that together hold more matches than the limit is complete, and no replacement over it is refused.
+			truncated |= matches.Count >= query.MaxMatches;
 
 			if (range is { } limit)
 				matches = [.. matches.Where(match => match.Offset >= limit.Offset && match.Offset + match.Length <= limit.EndOffset)];
