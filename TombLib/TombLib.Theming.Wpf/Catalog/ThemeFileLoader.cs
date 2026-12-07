@@ -550,7 +550,7 @@ internal sealed partial class ThemeFileLoader
 
     private void AddIssue(List<ThemeFileIssue> issues, ThemeFileIssue issue)
     {
-        _logger.LogWarning("A colour theme was skipped: {Issue}", issue);
+        _logger.LogWarning("A color theme was skipped: {Issue}", issue);
         issues.Add(issue);
     }
 

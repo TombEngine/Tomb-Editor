@@ -199,7 +199,7 @@ public static class DarkUiSectionReader
             if (text is not null && TryParseColor(text, out var color))
                 overrides[member.Name] = color;
             else
-                issues.Add(new ThemeIssue(ThemeIssueKind.InvalidColor, member.Name, $"'{text ?? member.Value.ToString()}' is not a colour of the form #RRGGBB or #RRGGBBAA."));
+                issues.Add(new ThemeIssue(ThemeIssueKind.InvalidColor, member.Name, $"'{text ?? member.Value.ToString()}' is not a color of the form #RRGGBB or #RRGGBBAA."));
         }
 
         return (textRendering, baseTheme);
@@ -217,7 +217,7 @@ public static class DarkUiSectionReader
         issues.Add(new ThemeIssue(
             ThemeIssueKind.UnknownBase,
             BaseName,
-            $"'{text ?? value.ToString()}' is not a built-in theme ({ids}); the colours that the file leaves out take VS Code's defaults."));
+            $"'{text ?? value.ToString()}' is not a built-in theme ({ids}); the colors that the file leaves out take VS Code's defaults."));
 
         return null;
     }

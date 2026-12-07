@@ -84,7 +84,7 @@ public sealed class TokenTable
     public static Color ParseColor(string text)
     {
         if (text.Length is not (7 or 9) || text[0] != '#' || !uint.TryParse(text.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint value))
-            throw new InvalidDataException($"'{text}' is not a colour of the form #RRGGBB or #AARRGGBB.");
+            throw new InvalidDataException($"'{text}' is not a color of the form #RRGGBB or #AARRGGBB.");
 
         byte alpha = text.Length == 9 ? (byte)(value >> 24) : (byte)0xFF;
 
@@ -97,7 +97,7 @@ public sealed class TokenTable
         string resourceName = assembly.GetManifestResourceNames().Single(static name => name.EndsWith(ResourceSuffix, StringComparison.Ordinal));
 
         using var stream = assembly.GetManifestResourceStream(resourceName)
-            ?? throw new FileNotFoundException("The embedded colour token table is missing.", resourceName);
+            ?? throw new FileNotFoundException("The embedded color token table is missing.", resourceName);
 
         return Parse(stream);
     }

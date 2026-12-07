@@ -216,7 +216,7 @@ internal sealed class ThemeCatalogWatcher : IDisposable
 
             ThemeFileIssue issue = new(entry.FilePath ?? entry.Id, $"The theme id '{entry.Id}' is used twice, so the theme '{entry.Label}' cannot be selected.");
 
-            _logger.LogWarning("A colour theme was skipped: {Issue}", issue);
+            _logger.LogWarning("A color theme was skipped: {Issue}", issue);
             issues.Add(issue);
         }
 

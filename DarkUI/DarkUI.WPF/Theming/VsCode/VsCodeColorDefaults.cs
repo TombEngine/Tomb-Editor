@@ -58,7 +58,7 @@ public sealed class VsCodeColorDefaults
         string resourceName = assembly.GetManifestResourceNames().Single(name => name.EndsWith("vscode-color-defaults.json", StringComparison.Ordinal));
 
         using var stream = assembly.GetManifestResourceStream(resourceName)
-            ?? throw new FileNotFoundException("The embedded VS Code colour defaults are missing.", resourceName);
+            ?? throw new FileNotFoundException("The embedded VS Code color defaults are missing.", resourceName);
         using var document = JsonDocument.Parse(stream);
 
         string[] kindNames = ["dark", "light", "hcDark", "hcLight"];
