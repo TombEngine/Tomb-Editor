@@ -54,7 +54,11 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
     /// Initializes a new instance of the <see cref="ThemePickerViewModel"/> class, with the line of the stored theme selected.
     /// </summary>
     /// <param name="themes">The theme service of the application.</param>
-    /// <param name="localization">The localization service; the picker takes its keys from <c>ThemePicker</c> of <c>TombLib.json</c>.</param>
+    /// <param name="localization">
+    /// An instance of the localization service for the picker alone (the service is registered as transient): the picker keys it to
+    /// <c>ThemePicker</c> of <c>TombLib.json</c> through <see cref="ILocalizationService.WithKeysFor"/>, which changes the instance it is given,
+    /// so an instance that the options window also uses would lose the keys of the window.
+    /// </param>
     /// <param name="openFolder">Opens a folder for the user. <see langword="null"/> opens it in the file explorer.</param>
     public ThemePickerViewModel(AppThemeService themes, ILocalizationService localization, Action<string>? openFolder = null)
     {
