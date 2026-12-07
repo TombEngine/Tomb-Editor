@@ -840,16 +840,16 @@ namespace TombEditor
         public bool HiddenSelection { get; private set; } = false;
 
         // Last used palette color
-        public class LastUsedPaletteColourChangedEvent : IEditorEvent
+        public class LastUsedPaletteColorChangedEvent : IEditorEvent
         {
-            public ColorC Colour { get; set; }
+            public ColorC Color { get; set; }
         }
-        public void LastUsedPaletteColourChange(ColorC color)
+        public void LastUsedPaletteColorChange(ColorC color)
         {
-            LastUsedPaletteColour = color;
-            RaiseEvent(new LastUsedPaletteColourChangedEvent { Colour = color });
+            LastUsedPaletteColor = color;
+            RaiseEvent(new LastUsedPaletteColorChangedEvent { Color = color });
         }
-        public ColorC LastUsedPaletteColour { get; private set; } = new ColorC(128, 128, 128);
+        public ColorC LastUsedPaletteColor { get; private set; } = new ColorC(128, 128, 128);
 
         // For resetting global palette to default
         public class ResetPaletteEvent : IEditorEvent { }
