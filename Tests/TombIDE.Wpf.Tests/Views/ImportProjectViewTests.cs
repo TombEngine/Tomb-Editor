@@ -106,7 +106,7 @@ public class ImportProjectViewTests
 			Assert.AreEqual(Visibility.Visible, notice.Visibility);
 			StringAssert.Contains(notice.Message, "TombIDE.Shell.ImportProject.Notice.Body");
 			Assert.AreEqual("TombIDE.Shell.ImportProject.Notice.Title", notice.Title);
-			Assert.AreEqual(12, notice.Padding.Left, "The notice has 12 px padding.");
+			Assert.AreEqual(8, notice.Padding.Left, "The notice has 8 px padding at the left.");
 			Assert.IsTrue(notice.ActualHeight > 40);
 			Assert.IsFalse(page.CanEditProject);
 			Assert.AreEqual("TombIDE.Shell.ImportProject.OpenButton(Tomb Engine)", FindAll<Button>(view).Single(static button => AutomationId(button) == "ImportRun").Content);

@@ -49,7 +49,7 @@ public class InfoBarTests
 		=> rect.Top + (rect.Height / 2);
 
 	[TestMethod]
-	public void TheFrameIsOnePixelOfHighlightWithTwelvePixelsOfPadding()
+	public void TheFrameIsOnePixelOfHighlightAndTheGlyphIsEightPixelsFromItOnEverySide()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -58,12 +58,75 @@ public class InfoBarTests
 			_ = WpfTestHost.Render(bar, 900, 80, "infobar-frame");
 
 			Assert.AreEqual(new Thickness(1), bar.BorderThickness);
-			Assert.AreEqual(new Thickness(12), bar.Padding);
+			Assert.AreEqual(new Thickness(8, 4, 8, 4), bar.Padding);
 			Assert.AreEqual(Application.Current.FindResource("Brush_FocusHighlight"), bar.BorderBrush);
-			Assert.AreEqual(1 + 12 + 24 + 12 + 1, bar.DesiredSize.Height, 0.5, "A notice of one line is its 24 px band inside the padding.");
+			Assert.AreEqual(1 + 4 + 24 + 4 + 1, bar.DesiredSize.Height, 0.5, "A notice of one line is its 24 px band inside the padding.");
 		});
 	}
 
+	[TestMethod]
+	public void TheGlyphIsTheSameDistanceFromTheFrameAboveBelowAndAtTheLeft()
+	{
+		WpfTestHost.Run(() =>
+		{
+			InfoBar bar = Create(withAction: false);
+
+			_ = WpfTestHost.Render(bar, 600, 60, "infobar-balance");
+
+			Rect glyph = BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar);
+
+			Assert.AreEqual(1 + 8, glyph.Left, 0.5, "8 px of padding inside the 1 px frame.");
+			Assert.AreEqual(glyph.Left, glyph.Top, 0.5, "The same above the glyph (4 px of padding and 4 px of the band).");
+			Assert.AreEqual(glyph.Left, bar.DesiredSize.Height - glyph.Bottom, 0.5, "And below it.");
+		});
+	}
+
+	[TestMethod]
+	public void TheContentAndTheFooterStartInTheColumnOfTheText()
+	{
+		WpfTestHost.Run(() =>
+		{
+			InfoBar bar = Create(withAction: false);
+
+			bar.Content = new TextBlock { Text = "A row of problems", Height = 20 };
+			bar.Footer = new Button { Content = "Fix Both and Use", Height = 24 };
+
+			_ = WpfTestHost.Render(bar, 600, 160, "infobar-text-column");
+
+			double textLeft = BoundsOf(Part<TextBlock>(bar, "MessageText"), bar).Left;
+
+			Assert.AreEqual(textLeft, BoundsOf(Part<FrameworkElement>(bar, "PART_Content"), bar).Left, 0.5, "The rows of problems are under the text, not under the glyph.");
+			Assert.AreEqual(textLeft, BoundsOf(Part<FrameworkElement>(bar, "FooterBorder"), bar).Left, 0.5, "So is the footer with its hairline.");
+			Assert.AreEqual(8, bar.DesiredSize.Height - 1 - BoundsOf(Part<FrameworkElement>(bar, "FooterBorder"), bar).Bottom, 0.5, "8 px stay under the footer.");
+		});
+	}
+
+	[TestMethod]
+	public void TheRingAndTheMarksOfTheGlyphsAreCentredOnTheMiddleOfTheSquare()
+	{
+		WpfTestHost.Run(() =>
+		{
+			foreach (StatusSeverity severity in Enum.GetValues<StatusSeverity>().Where(static severity => severity != StatusSeverity.None))
+			{
+				InfoBar bar = Create(severity + " notice", withAction: false);
+
+				bar.Severity = severity;
+
+				_ = WpfTestHost.Render(bar, 500, 60, "infobar-grid-" + severity.ToString().ToLowerInvariant());
+
+				var ring = Part<System.Windows.Shapes.Ellipse>(bar, "GlyphRing");
+				Rect mark = Part<System.Windows.Shapes.Path>(bar, "GlyphMark").Data.Bounds;
+
+				// A ring of 14 px with a stroke of 1 px covers the whole pixels 1 to 14, so its middle is the middle of the 16 px square.
+				Assert.AreEqual(1, Canvas.GetLeft(ring), severity + ": the ring starts on pixel 1.");
+				Assert.AreEqual(1, Canvas.GetTop(ring), severity + ": the ring starts on pixel 1.");
+				Assert.AreEqual(14, ring.Width, severity + ": the ring is 14 px wide.");
+				Assert.AreEqual(14, ring.Height, severity + ": the ring is 14 px high.");
+				Assert.AreEqual(8, mark.X + (mark.Width / 2), 0.001, severity + ": the mark is centred across.");
+				Assert.AreEqual(8, mark.Y + (mark.Height / 2), 0.001, severity + ": the mark is centred down.");
+			}
+		});
+	}
 	[TestMethod]
 	public void TheGlyphTheFirstLineAndTheActionShareOneBandSoAOneLineNoticeIsCentredOnItsGlyph()
 	{
@@ -85,7 +148,7 @@ public class InfoBarTests
 			Assert.AreEqual(Centre(glyphBounds), Centre(new Rect(messageBounds.X, messageBounds.Y, 1, 16)) + 0, 1.0, "The glyph is centred on the first line.");
 			Assert.AreEqual(Centre(glyphBounds), Centre(actionBounds), 1.0, "So is the action.");
 			Assert.AreEqual(8, messageBounds.Left - glyphBounds.Right, 1.0, "The text is 8 px from the glyph.");
-			Assert.IsTrue(actionBounds.Left - messageBounds.Left > 0 && actionBounds.Right <= bar.ActualWidth - 12, "The action is at the right edge of the band.");
+			Assert.IsTrue(actionBounds.Left - messageBounds.Left > 0 && actionBounds.Right <= bar.ActualWidth - 8, "The action is at the right edge of the band.");
 		});
 	}
 
@@ -148,7 +211,7 @@ public class InfoBarTests
 
 			Assert.IsTrue(BoundsOf(action, bar).Top >= BoundsOf(message, bar).Bottom - 1, "The actions are under the text.");
 			Assert.AreEqual(Centre(BoundsOf(message, bar)), Centre(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "The glyph is centred on the text, not on the text and the actions.");
-			Assert.AreEqual(bar.ActualWidth - 12 - 1, BoundsOf(action, bar).Right, 1.0, "They are right-aligned.");
+			Assert.AreEqual(bar.ActualWidth - 8 - 1, BoundsOf(action, bar).Right, 1.0, "They are right-aligned.");
 		});
 	}
 
@@ -188,7 +251,7 @@ public class InfoBarTests
 
 			Assert.IsTrue(BoundsOf(wideAction, wide).Top < 24, "At 700 px the action is in the band.");
 			Assert.IsTrue(BoundsOf(narrowAction, narrow).Top >= BoundsOf(narrowMessage, narrow).Bottom - 1, "At 360 px it is under the text.");
-			Assert.AreEqual(narrow.ActualWidth - 12 - 1, BoundsOf(narrowAction, narrow).Right, 1.0, "It is right-aligned.");
+			Assert.AreEqual(narrow.ActualWidth - 8 - 1, BoundsOf(narrowAction, narrow).Right, 1.0, "It is right-aligned.");
 		});
 	}
 
@@ -212,8 +275,8 @@ public class InfoBarTests
 			Rect actions = BoundsOf((FrameworkElement)bar.Actions, bar);
 
 			Assert.IsTrue(actions.Top >= BoundsOf(message, bar).Bottom - 1, "The actions are under the text.");
-			Assert.IsTrue(actions.Right <= bar.ActualWidth - 12, "They stay inside the notice.");
-			Assert.IsTrue(BoundsOf(message, bar).Right <= bar.ActualWidth - 12, "So does the text, which has the whole width.");
+			Assert.IsTrue(actions.Right <= bar.ActualWidth - 8, "They stay inside the notice.");
+			Assert.IsTrue(BoundsOf(message, bar).Right <= bar.ActualWidth - 8, "So does the text, which has the whole width.");
 			Assert.IsTrue(message.ActualWidth > 200, "The text takes the width that the actions gave up: " + message.ActualWidth);
 		});
 	}
@@ -284,7 +347,7 @@ public class InfoBarTests
 			Assert.AreEqual(Visibility.Collapsed, Part<FrameworkElement>(plain, "PART_Content").Visibility);
 			Assert.AreEqual(Visibility.Collapsed, Part<FrameworkElement>(plain, "FooterBorder").Visibility);
 			Assert.AreEqual(Visibility.Visible, Part<FrameworkElement>(full, "FooterBorder").Visibility);
-			Assert.IsTrue(full.DesiredSize.Height > plain.DesiredSize.Height + 20 + 8 + 12 + 12 + 24 - 1, "The content is 8 px under the band and the footer 12 px over its hairline with 12 px of padding.");
+			Assert.IsTrue(full.DesiredSize.Height > plain.DesiredSize.Height + 20 + 2 + 12 + 12 + 24 + 4 - 1, "The content is 2 px under the band, the footer 12 px over its hairline with 12 px of padding, and 4 px more stay under the last row.");
 		});
 	}
 
