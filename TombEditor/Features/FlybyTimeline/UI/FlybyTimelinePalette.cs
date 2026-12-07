@@ -9,8 +9,8 @@ namespace TombEditor.Features.FlybyTimeline.UI;
 /// The brushes and pens that <see cref="FlybyTimelineControl"/> draws with, resolved from the DarkUI.WPF tokens.
 /// </summary>
 /// <remarks>
-/// The translucent values keep the look of the former Dark literals: the opacity of each is chosen so that it over the track gives the grey that the
-/// literal gave, with the token colour in place of the literal grey.
+/// The translucent values keep the look of the former Dark literals: the opacity of each is chosen so that it over the track gives the gray that the
+/// literal gave, with the token color in place of the literal gray.
 /// </remarks>
 public sealed class FlybyTimelinePalette
 {

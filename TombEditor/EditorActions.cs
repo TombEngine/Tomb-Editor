@@ -153,7 +153,7 @@ namespace TombEditor
                 bool[] corners = new bool[4] { true, true, true, true };
 
                 // Adjust editing area to exclude the side on which the arrow starts
-                // This is a superset of the behaviour of the old editor to smooth edit a single edge or side.
+                // This is a superset of the behavior of the old editor to smooth edit a single edge or side.
                 switch (arrow)
                 {
                     case ArrowType.EdgeE:

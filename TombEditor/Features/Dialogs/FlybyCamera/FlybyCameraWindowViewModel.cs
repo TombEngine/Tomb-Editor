@@ -193,7 +193,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
     /// <summary>
     /// Engages the camera preview if it is not already running for some other reason
-    /// (flyby timeline, fly-mode). Mirrors the original FormFlybyCamera_Load behaviour.
+    /// (flyby timeline, fly-mode). Mirrors the original FormFlybyCamera_Load behavior.
     /// </summary>
     public void BeginPreview()
     {

@@ -644,7 +644,7 @@ namespace TombEditor.Controls.Panel3D
                 if (_editor.SelectedObject == instance)
                     selectedIndex = i;
 
-                // Switch colours
+                // Switch colors
                 if (i == selectedIndex && selectedIndex >= 0)
                 {
                     effect.Parameters["Color"].SetValue(selectColor);
@@ -723,7 +723,7 @@ namespace TombEditor.Controls.Panel3D
                 SolidVertex[] vtxs = _ghostBlockVertices;
                 Array.Clear(vtxs, 0, vtxs.Length);
 
-                // Derive base sector colours
+                // Derive base sector colors
                 var p1c = new Vector4(baseColor.To3() * (selected ? 0.8f : 0.4f), selected ? 0.7f : 0.5f);
                 var p2c = new Vector4(baseColor.To3() * (selected ? 0.5f : 0.2f), selected ? 0.7f : 0.5f);
 
@@ -929,7 +929,7 @@ namespace TombEditor.Controls.Panel3D
 
                 color = instance.Enabled ? normalColor : disabledNormalColor;
 
-                // Switch colours
+                // Switch colors
                 if (i == selectedIndex && selectedIndex >= 0)
                 {
                     color = instance.Enabled ? selectColor : disabledSelectColor;
@@ -963,7 +963,7 @@ namespace TombEditor.Controls.Panel3D
                     var instance = volumesToDraw[i];
                     var shape = instance.Shape();
 
-                    // Switch colours
+                    // Switch colors
                     if (_highlightedObjects.Contains(instance))
                         color = instance.Enabled ? selectColor : disabledSelectColor;
                     else

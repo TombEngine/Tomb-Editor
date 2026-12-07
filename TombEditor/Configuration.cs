@@ -206,7 +206,7 @@ namespace TombEditor
         /// <summary>The UI brightness of the earlier versions in percent, read once by <see cref="MigrateLegacyBrightness"/> and never written back.</summary>
         public string? UI_FormColor_Brightness { get; set; }
 
-        /// <summary>The id of the colour theme (<c>darkui.dark</c>, a bundled theme or a file of the user themes folder); <see langword="null"/> until a theme is chosen, which means Dark.</summary>
+        /// <summary>The id of the color theme (<c>darkui.dark</c>, a bundled theme or a file of the user themes folder); <see langword="null"/> until a theme is chosen, which means Dark.</summary>
         public string? UI_ColorTheme { get; set; }
 
         /// <summary>The theme of the earlier versions (the name of the DarkUI palette), read once by <see cref="MigrateLegacyColorTheme"/> and never written back.</summary>

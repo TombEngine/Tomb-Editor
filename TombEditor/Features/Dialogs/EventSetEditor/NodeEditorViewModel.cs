@@ -410,7 +410,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             SyncRootsAndRebuild();
         }
 
-        /// <summary>Detaches a node from its neighbours (children become roots) and removes it from the event.</summary>
+        /// <summary>Detaches a node from its neighbors (children become roots) and removes it from the event.</summary>
         private void RemoveFromGraph(TriggerNode node)
         {
             if (node.Previous is not null)

@@ -24,7 +24,7 @@ public sealed class MainTextureMapView : WpfTextureMapView
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         // Right-button-up with negligible travel opens the context menu instead of
-        // committing a pan, matching the previous TextureMapContextMenu behaviour.
+        // committing a pan, matching the previous TextureMapContextMenu behavior.
         if (e.ChangedButton == MouseButton.Right && _startPos.HasValue)
         {
             Point current = e.GetPosition(this);

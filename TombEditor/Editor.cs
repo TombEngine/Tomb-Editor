@@ -839,7 +839,7 @@ namespace TombEditor
         }
         public bool HiddenSelection { get; private set; } = false;
 
-        // Last used palette colour
+        // Last used palette color
         public class LastUsedPaletteColourChangedEvent : IEditorEvent
         {
             public ColorC Colour { get; set; }

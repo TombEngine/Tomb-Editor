@@ -74,7 +74,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             LayoutItems = [this, .. Arguments];
         }
 
-        /// <summary>Gets the color a new node starts with: the grey background tinted green for conditions and blue for actions.</summary>
+        /// <summary>Gets the color a new node starts with: the gray background tinted green for conditions and blue for actions.</summary>
         public static Vector3 GetDefaultColor(bool condition) => GreyBackground * (condition ? ConditionTint : ActionTint);
 
         public bool IsCondition => Node is TriggerNodeCondition;

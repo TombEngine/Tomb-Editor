@@ -10,7 +10,7 @@ namespace TombEditor.Controls;
 
 /// <summary>
 /// WPF texture-map view backed by the global editor's configuration. Mirrors the previous
-/// <c>PanelTextureMap</c> contract so per-dialog subclasses only override behavioural hooks.
+/// <c>PanelTextureMap</c> contract so per-dialog subclasses only override behavioral hooks.
 /// </summary>
 public class WpfTextureMapView : TextureMapBase
 {
@@ -48,7 +48,7 @@ public class WpfTextureMapView : TextureMapBase
 
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
-        // Mirror the previous PanelTextureMap "click to load" behaviour: when there is no
+        // Mirror the previous PanelTextureMap "click to load" behavior: when there is no
         // valid texture, a left-click triggers the same load/reload dialog the toolbar uses
         // instead of falling through to selection input.
         if (!(base.VisibleTexture is { IsAvailable: true }))

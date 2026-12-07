@@ -62,8 +62,8 @@
             Style="{StaticResource LogList}">
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <!--  The row is a full-width coloured bar (red = error, yellow = warning): HorizontalContentAlignment=Stretch
-                        on the ListBox lets the item fill the whole row, and Status.Severity colours it.  -->
+                    <!--  The row is a full-width colored bar (red = error, yellow = warning): HorizontalContentAlignment=Stretch
+                        on the ListBox lets the item fill the whole row, and Status.Severity colors it.  -->
                     <TextBlock
                         Margin="2,0"
                         Foreground="{DynamicResource Brush_Text}"

@@ -16,7 +16,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>All selected nodes in selection order.</summary>
         public IReadOnlyList<NodeViewModel> SelectedNodes => _selectedNodes;
 
-        /// <summary>The last selected node, target of single-node actions (rename, colour).</summary>
+        /// <summary>The last selected node, target of single-node actions (rename, color).</summary>
         public NodeViewModel? SelectedNode => _selectedNodes.Count > 0 ? _selectedNodes[^1] : null;
 
         public bool HasSelectedNode => _selectedNodes.Count > 0;

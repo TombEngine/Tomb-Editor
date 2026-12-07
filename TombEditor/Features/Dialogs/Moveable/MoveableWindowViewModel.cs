@@ -66,7 +66,7 @@ public partial class MoveableWindowViewModel : DialogViewModel
         _invisible = moveable.Invisible;
         _clearBody = moveable.ClearBody;
 
-        // Display swatch shows the colour halved to match the historical FormMoveable behaviour.
+        // Display swatch shows the color halved to match the historical FormMoveable behavior.
         _displayColor = Vector3ToColor(moveable.Color * 0.5f);
     }
 

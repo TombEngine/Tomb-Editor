@@ -33,8 +33,8 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
     {
         public string Text { get; init; } = string.Empty;
 
-        // The view draws the full-width row in the status colour of the severity, so warnings and errors
-        // read as solid coloured rows rather than partial-width "striped" highlights.
+        // The view draws the full-width row in the status color of the severity, so warnings and errors
+        // read as solid colored rows rather than partial-width "striped" highlights.
         public StatusSeverity Severity { get; init; } = StatusSeverity.None;
     }
 

@@ -24,7 +24,7 @@ public partial class WadPreviewWindowViewModel : ObservableObject
     /// <summary>
     /// The object the preview panel should render: for moveables, substitutes the
     /// game-version skin's meshes into the dummy meshes (mirroring the previous
-    /// <c>FormPreviewWad</c> behaviour); all other objects pass through unchanged.
+    /// <c>FormPreviewWad</c> behavior); all other objects pass through unchanged.
     /// </summary>
     public IWadObject? ObjectToRender
     {

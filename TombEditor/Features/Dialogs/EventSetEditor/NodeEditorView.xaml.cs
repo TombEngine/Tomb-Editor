@@ -92,8 +92,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         /// <summary>
-        /// Draws the canvas with the lowest surface of the palette and the grid lines one cell apart, over the grid area only. A line is the strong border colour at a quarter
-        /// of its strength over the canvas: a step of the canvas colour itself does not separate from it on every theme (Light and Black), the border colour does.
+        /// Draws the canvas with the lowest surface of the palette and the grid lines one cell apart, over the grid area only. A line is the strong border color at a quarter
+        /// of its strength over the canvas: a step of the canvas color itself does not separate from it on every theme (Light and Black), the border color does.
         /// </summary>
         /// <param name="step">The distance of two grid lines.</param>
         internal void UpdateGridBrush(double step)
