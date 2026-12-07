@@ -404,6 +404,39 @@ public class ScriptEditorMarginTests
 	});
 
 	[TestMethod]
+	public void Attach_WhenTheStoreCannotLoad_LogsAWarning_AndTheEditorStaysWithoutBookmarks() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		FakeBookmarkStore store = new() { LoadFails = true };
+		WarningCounter logger = new();
+
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { IdentityPolicy = new(), BookmarkStore = store, Logger = logger });
+
+		await WpfTest.WaitUntilAsync(() => logger.Warnings > 0, because: "the failed load is reported like a failed save");
+
+		Assert.AreEqual(0, view.BookmarkedLines.Count);
+	});
+
+	private sealed class WarningCounter : Microsoft.Extensions.Logging.ILogger
+	{
+		private int _warnings;
+
+		public int Warnings => Volatile.Read(ref _warnings);
+
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull
+			=> null;
+
+		public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+		public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+		{
+			if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning)
+				_ = Interlocked.Increment(ref _warnings);
+		}
+	}
+
+	[TestMethod]
 	public void TheStateFolderStore_KeepsTheBookmarksOfTheDocumentAcrossViews() => WpfTest.Run(async () =>
 	{
 		using ScriptEditorFixture fixture = new();
@@ -525,6 +558,8 @@ public class ScriptEditorMarginTests
 
 		public bool Throws { get; init; }
 
+		public bool LoadFails { get; init; }
+
 		public int[] Stored(DocumentUri uri)
 		{
 			lock (_lock)
@@ -566,7 +601,7 @@ public class ScriptEditorMarginTests
 			if (LoadGate is { } gate)
 				await gate.Task;
 
-			return new BookmarkLoadResult(Succeeded: true, Stored(documentUri));
+			return new BookmarkLoadResult(Succeeded: !LoadFails, Stored(documentUri));
 		}
 	}
 }

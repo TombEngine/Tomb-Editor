@@ -154,7 +154,15 @@ internal sealed class BookmarkFeature : IDisposable
 			&& ReferenceEquals(document, _editor.Document)
 			&& _documentUri == documentUri;
 
-		if (!loaded.Succeeded || !isCurrent)
+		if (!loaded.Succeeded)
+		{
+			// The save side says so when a store refuses; the load side said nothing, so a document without its bookmarks looked like a document with none.
+			_logger?.LogWarning("The bookmarks of {Document} could not be loaded.", documentUri);
+
+			return;
+		}
+
+		if (!isCurrent)
 			return;
 
 		_isRestoring = true;
