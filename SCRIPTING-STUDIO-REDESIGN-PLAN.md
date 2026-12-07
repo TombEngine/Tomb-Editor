@@ -397,7 +397,7 @@ Public surface that matters to us:
 Consequences for the plan:
 
 - ClassicScript on TRNG projects gets an in-process "fake LSP": an `IDiagnosticsSource` over
-  `CompilationHost` that analyses the whole project on a short debounce after each edit, with open buffers
+  `CompilationHost` that analyzes the whole project on a short debounce after each edit, with open buffers
   from the document store as the overlay, and publishes per-file diagnostics to the squiggles and the
   Problems list. It replaces the regex `ClassicScriptDiagnosticsProvider` (was `ErrorDetector`) for TRNG projects (one answerer per language). TR4
   projects keep the TombLib provider.
@@ -4242,7 +4242,7 @@ Its design, decided so far:
 - NG_Scripter.NET diagnostics: `LineNumber` is 1-based and may be null (a project-level diagnostic: show it in
   Problems without a squiggle); `Column` and `Length` are 0-based UTF-16 within the physical source line;
   map through `CodeKit.Text` line maps, never by string search.
-- `CompilationHost` analyses the whole project; key `dirtyFiles` by full path exactly as the store does, and
+- `CompilationHost` analyzes the whole project; key `dirtyFiles` by full path exactly as the store does, and
   drop results whose `Generation` is older than the last applied one or whose `IsCanceled` is set.
 - `TRNGCompiler.Compile` writes into the engine folder and replaces outputs only on success. Build on save must
   never leave a half-written `Script.dat`; rely on the compiler's publication rules, do not copy files
