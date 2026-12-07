@@ -7,8 +7,7 @@ using TombLib.Workbench.Palette;
 namespace TombLib.Workbench.Wpf.Palette;
 
 /// <summary>
-/// Shows the palette of a <see cref="PaletteHost"/> in a popup near the top of a window and follows the host when it replaces its
-/// controller (the set of modes changed).
+/// Shows the palette of a <see cref="PaletteHost"/> in a popup near the top of a window.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,11 +20,8 @@ namespace TombLib.Workbench.Wpf.Palette;
 /// </remarks>
 public sealed class WorkbenchPalettePresenter : IDisposable
 {
-    private readonly PaletteHost _host;
-    private readonly UIElement _placementTarget;
-    private readonly QuickPickPresenterHooks? _hooks;
+    private readonly QuickPickPresenter _presenter;
 
-    private QuickPickPresenter _presenter;
     private bool _isDisposed;
 
     /// <summary>
@@ -36,12 +32,7 @@ public sealed class WorkbenchPalettePresenter : IDisposable
     /// <param name="hooks">The icon resolver and fault callback of the popup, or <see langword="null"/> for none.</param>
     public WorkbenchPalettePresenter(PaletteHost host, UIElement placementTarget, QuickPickPresenterHooks? hooks = null)
     {
-        _host = host;
-        _placementTarget = placementTarget;
-        _hooks = hooks;
         _presenter = new QuickPickPresenter(placementTarget, host.Controller, hooks);
-
-        host.ControllerChanged += HandleControllerChanged;
     }
 
     /// <summary>Gets the box of the popup, for a host that sets its row height or the number of visible rows.</summary>
@@ -57,13 +48,6 @@ public sealed class WorkbenchPalettePresenter : IDisposable
             return;
 
         _isDisposed = true;
-        _host.ControllerChanged -= HandleControllerChanged;
         _presenter.Dispose();
-    }
-
-    private void HandleControllerChanged(object? sender, EventArgs e)
-    {
-        _presenter.Dispose();
-        _presenter = new QuickPickPresenter(_placementTarget, _host.Controller, _hooks);
     }
 }

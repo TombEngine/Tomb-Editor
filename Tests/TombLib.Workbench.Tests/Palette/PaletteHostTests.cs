@@ -153,15 +153,12 @@ public class PaletteHostTests
     }
 
     [TestMethod]
-    public void AddMode_WhileThePaletteIsOpenWaitsForItToClose()
+    public void AddMode_WhileThePaletteIsOpenKeepsTheSessionAndTheControllerAndTheNextSessionHasTheMode()
     {
         WpfTestHost.Run(() =>
         {
             using CommandHost commands = CreateCommands(out _);
             using var palette = new PaletteHost(commands);
-            int replaced = 0;
-
-            palette.ControllerChanged += (_, _) => replaced++;
 
             palette.Open(PaletteModes.Commands);
             WaitForRows(palette);
@@ -171,14 +168,13 @@ public class PaletteHostTests
             using IDisposable handle = palette.AddMode(PaletteModes.Line, new ListProvider(":", "Go to Line", ["10"]));
 
             Assert.IsTrue(palette.IsOpen, "A module that activates under an open palette does not close it.");
-            Assert.AreSame(open, palette.Controller);
-            Assert.AreEqual(0, replaced);
+            Assert.AreSame(open, palette.Controller, "The controller takes the new set of modes; it is not replaced.");
             Assert.IsTrue(palette.IsAvailable(PaletteModes.Line), "The registration is current at once.");
 
             palette.Dismiss();
-            WpfTestHost.WaitUntil(() => replaced == 1, "the controller to be replaced after the palette closed");
 
-            Assert.AreNotSame(open, palette.Controller);
+            Assert.IsFalse(palette.IsOpen);
+            Assert.AreSame(open, palette.Controller);
             Assert.IsTrue(palette.Open(PaletteModes.Line));
             WpfTestHost.WaitUntil(() => ItemsOf(palette).Count == 1, "the items of the mode that waited");
         });
@@ -218,7 +214,7 @@ public class PaletteHostTests
 
             using IDisposable handle = palette.AddMode(PaletteModes.Line, new ListProvider(":", "Go to Line", ["10"]));
 
-            Assert.AreNotSame(first, palette.Controller, "The palette was closed, so the change applied at once.");
+            Assert.AreSame(first, palette.Controller, "The controller takes the new set of modes; it is not replaced.");
 
             palette.Open(PaletteModes.Commands);
             WpfTestHost.WaitUntil(
@@ -266,27 +262,27 @@ public class PaletteHostTests
     }
 
     [TestMethod]
-    public void DisposingTheHandleRemovesTheModeAndReplacesTheController()
+    public void DisposingTheHandleRemovesTheModeFromTheNextSessionOfTheSameController()
     {
         WpfTestHost.Run(() =>
         {
             using CommandHost commands = CreateCommands(out _);
             using var palette = new PaletteHost(commands);
-            int changes = 0;
-
-            palette.ControllerChanged += (_, _) => changes++;
 
             QuickPickController first = palette.Controller;
-            IDisposable handle = palette.AddMode(PaletteModes.Line, new ListProvider(":", "Go to Line", []));
+            IDisposable handle = palette.AddMode(PaletteModes.Line, new ListProvider(":", "Go to Line", ["10"]));
 
-            Assert.AreEqual(1, changes);
-            Assert.AreNotSame(first, palette.Controller);
+            Assert.IsTrue(palette.Open(PaletteModes.Line));
+            WpfTestHost.WaitUntil(() => ItemsOf(palette).Count == 1, "the items of the extra mode");
+            palette.Dismiss();
 
             handle.Dispose();
             handle.Dispose();
 
-            Assert.AreEqual(2, changes, "Disposing the handle twice replaces the controller once.");
+            Assert.AreSame(first, palette.Controller, "Removing a mode does not replace the controller.");
             Assert.IsFalse(palette.IsAvailable(PaletteModes.Line));
+            Assert.IsFalse(palette.Open(PaletteModes.Line));
+            CollectionAssert.AreEqual(new[] { PaletteModes.Commands, PaletteModes.Modes }, palette.Modes.ToArray());
         });
     }
 
