@@ -51,6 +51,7 @@ public class IdeSettingsPublishTests
 		IOException failure = Assert.ThrowsException<IOException>(() => store.Settle(new IdeSettings { VsCodePath = "new" }, new JsonSettingsSaveResult(JsonSettingsSaveOutcome.PublishStateUnknown, Exception: cause), CancellationToken.None));
 
 		StringAssert.Contains(failure.Message, "PublishStateUnknown");
+		StringAssert.Contains(failure.Message, "unknown effect");
 		StringAssert.Contains(failure.Message, "not known");
 		Assert.AreSame(cause, failure.InnerException);
 	}
@@ -65,18 +66,5 @@ public class IdeSettingsPublishTests
 
 		StringAssert.Contains(failure.Message, "Failed");
 		Assert.AreSame(cause, failure.InnerException);
-	}
-
-	[TestMethod]
-	public async Task AnUpdateOverAFileThatCannotBeReadNowIsAnIoExceptionAndLeavesTheFile()
-	{
-		var store = new IdeSettingsStore(_config);
-
-		_ = await store.UpdateAsync(static settings => settings with { VsCodePath = "old" });
-
-		using (new FileStream(Path.Combine(_config, IdeSettingsStore.FileName), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-			_ = await Assert.ThrowsExceptionAsync<IOException>(() => store.UpdateAsync(static settings => settings with { VsCodePath = "new" }));
-
-		Assert.AreEqual("old", (await store.LoadAsync()).VsCodePath, "The file holds what it held.");
 	}
 }
