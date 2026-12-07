@@ -27,7 +27,10 @@ internal interface IRecycleBin
 	/// Moves a file or a folder with its content into the recycle bin.
 	/// </summary>
 	/// <param name="path">The full path of an existing file or folder.</param>
-	/// <exception cref="IOException">The item could not be moved (it is in use, the volume has no recycle bin, the user cancelled a system dialog).</exception>
+	/// <exception cref="IOException">
+	/// The item could not be moved (it is in use, the volume has no recycle bin, the user cancelled a system dialog), and it is where it was; the exception that the shell
+	/// raised is its inner exception when it is no <see cref="IOException"/> itself. An item that the shell moved without telling where is not an error here: it is most likely in the bin.
+	/// </exception>
 	/// <exception cref="UnauthorizedAccessException">The user may not delete the item.</exception>
 	void Move(string path);
 }
@@ -72,8 +75,8 @@ internal sealed class WindowsRecycleBin : IRecycleBin
 /// moved: the stamp is checked first, as the store's conflict guarantee requires, and the result is <see cref="FileDeleteOutcome.ExternalFileConflict"/>.
 /// </para>
 /// <para>
-/// The shell call blocks, so it runs on a pool thread. A failure comes back as <see cref="FileDeleteOutcome.DeleteFailed"/> with the reason and the file
-/// as it was, never as an exception.
+/// The shell call blocks, so it runs on a pool thread. A refusal or a failure comes back as <see cref="FileDeleteOutcome.DeleteFailed"/> with the reason and the file
+/// where it was, never as an exception; an item that the shell moved without a readable place in the bin (it may be there, or gone for good) counts as deleted.
 /// </para>
 /// </remarks>
 internal sealed class RecycleBinDocumentFileSystem(IDocumentFileSystem inner, IRecycleBin recycleBin) : DocumentFileSystemDecorator(inner)
