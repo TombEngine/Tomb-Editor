@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -16,9 +18,14 @@ namespace TombIDE.Shared
 		public bool IDE_OpenMaximized { get; set; } = false;
 		public Size IDE_WindowSize { get; set; } = new Size(1070, 640);
 
-		public string RememberedProject { get; set; }
+		public string? RememberedProject { get; set; }
 
 		public List<string> PinnedProgramPaths { get; set; } = new List<string>();
+
+		/// <summary>
+		/// The id of the colour theme of the studio and the other WPF windows (<c>darkui.dark</c>, <c>darkui.light</c>, <c>user.&lt;file&gt;</c> and so on, the ids of the theme catalog). Empty means the built-in Dark theme.
+		/// </summary>
+		public string ColorTheme { get; set; } = string.Empty;
 
 		/* ProjectMaster */
 
