@@ -24,6 +24,7 @@ using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.LanguageFeatures.Synchronization;
 using Nickelony.CodeKit.LanguageFeatures.WorkspaceSymbols;
 using Nickelony.CodeKit.Text;
+using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
 
 namespace TombLib.Scripting.Tests;
@@ -70,11 +71,11 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 	public virtual IReadOnlyDictionary<DocumentUri, IReadOnlyList<WorkspaceDiagnostic>> GetWorkspaceDiagnostics()
 		=> new Dictionary<DocumentUri, IReadOnlyList<WorkspaceDiagnostic>>();
 
-	public virtual Task<bool> AddWorkspaceFolderAsync(string folderPath, CancellationToken cancellationToken = default)
-		=> Task.FromResult(true);
+	public virtual Task<WorkspaceFolderChangeOutcome> AddWorkspaceFolderAsync(string folderPath, CancellationToken cancellationToken = default)
+		=> Task.FromResult(WorkspaceFolderChangeOutcome.Applied);
 
-	public virtual Task<bool> RemoveWorkspaceFolderAsync(string folderPath, CancellationToken cancellationToken = default)
-		=> Task.FromResult(true);
+	public virtual Task<WorkspaceFolderChangeOutcome> RemoveWorkspaceFolderAsync(string folderPath, CancellationToken cancellationToken = default)
+		=> Task.FromResult(WorkspaceFolderChangeOutcome.Applied);
 
 	public virtual Task<WorkspaceEdit?> WillSaveDocumentAsync(DocumentUri documentUri, string documentText, DocumentSaveReason kind, CancellationToken cancellationToken = default)
 		=> Task.FromResult<WorkspaceEdit?>(null);
@@ -85,7 +86,7 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 	public virtual Task DidRunFileOperationAsync(FileOperationKind kind, IReadOnlyList<FileOperationDescriptor> files, CancellationToken cancellationToken = default)
 		=> Task.CompletedTask;
 
-	public virtual Task RequestSemanticTokensForRangeAsync(DocumentUri documentUri, int startOffset, int endOffset, CancellationToken cancellationToken = default)
+	public virtual Task RequestSemanticTokensForRangeAsync(DocumentUri documentUri, TextRange range, CancellationToken cancellationToken = default)
 		=> Task.CompletedTask;
 
 	public virtual Task WaitUntilLoadedAsync(CancellationToken cancellationToken = default)
@@ -118,23 +119,23 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 	public virtual Task<IReadOnlyList<ReferenceLocation>> GetReferencesAsync(ReferenceRequest request, CancellationToken cancellationToken = default)
 		=> Task.FromResult<IReadOnlyList<ReferenceLocation>>([]);
 
-	public virtual Task<WorkspaceEdit?> GetRenameEditsAsync(RenameRequest request, CancellationToken cancellationToken = default)
-		=> Task.FromResult<WorkspaceEdit?>(null);
+	public virtual Task<RenameResult> GetRenameEditsAsync(RenameRequest request, CancellationToken cancellationToken = default)
+		=> Task.FromResult(RenameResult.NothingToChange());
 
-	public virtual Task<WorkspaceEdit?> GetFormattingEditsAsync(FormattingRequest request, CancellationToken cancellationToken = default)
-		=> Task.FromResult<WorkspaceEdit?>(null);
+	public virtual Task<IReadOnlyList<TextEdit>?> GetFormattingEditsAsync(FormattingRequest request, CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<TextEdit>?>(null);
 
-	public virtual Task<WorkspaceEdit?> GetRangeFormattingEditsAsync(RangeFormattingRequest request, CancellationToken cancellationToken = default)
-		=> Task.FromResult<WorkspaceEdit?>(null);
+	public virtual Task<IReadOnlyList<TextEdit>?> GetRangeFormattingEditsAsync(RangeFormattingRequest request, CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<TextEdit>?>(null);
 
-	public virtual Task<WorkspaceEdit?> GetOnTypeFormattingEditsAsync(OnTypeFormattingRequest request, CancellationToken cancellationToken = default)
-		=> Task.FromResult<WorkspaceEdit?>(null);
+	public virtual Task<IReadOnlyList<TextEdit>?> GetOnTypeFormattingEditsAsync(OnTypeFormattingRequest request, CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<TextEdit>?>(null);
 
 	public virtual Task<IReadOnlyList<FoldingRange>?> GetFoldingRangesAsync(FoldingRangeRequest request, CancellationToken cancellationToken = default)
 		=> Task.FromResult<IReadOnlyList<FoldingRange>?>([]);
 
-	public virtual Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
-		=> Task.FromResult<IReadOnlyList<DocumentSymbol>>([]);
+	public virtual Task<IReadOnlyList<DocumentSymbol>?> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<DocumentSymbol>?>([]);
 
 	public virtual Task<IReadOnlyList<WorkspaceSymbol>> GetWorkspaceSymbolsAsync(WorkspaceSymbolRequest request, CancellationToken cancellationToken = default)
 		=> Task.FromResult<IReadOnlyList<WorkspaceSymbol>>([]);
