@@ -18,8 +18,8 @@ namespace TombIDE.ScriptingStudio.Commands;
 /// <remarks>
 /// <para>
 /// The places that declare a command say nothing about the menus, so a change of a menu is a row of this table. The host gives a command the menu and the group of its row when the command is
-/// registered, and lists the menus in the order of the rows (<see cref="CommandMenuLayout"/>). A command that no row names is in no menu: it is reached by its key, the palette or a context menu
-/// (Focus Next Part and Focus Previous Part, which VS Code puts in no menu either; Find All; the five indentation commands, which the status bar offers; Rename Symbol, which the context menu of
+/// registered, with the order of the row, so the menus follow the rows whatever order the commands register in (<see cref="CommandMenuLayout"/>). A command that no row names is in no menu: it is reached by its key, the palette or a context menu
+/// (Focus Next Part and Focus Previous Part, which VS Code puts in no menu either; Find All; the six indentation commands, which the status bar offers; Rename Symbol, which the context menu of
 /// the editor offers; Restart Lua Language Server). Command ids and keys do not change with the menus, so the stored key files load as they did.
 /// </para>
 /// <para>

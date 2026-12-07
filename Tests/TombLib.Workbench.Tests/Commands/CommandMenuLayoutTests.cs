@@ -32,15 +32,20 @@ public class CommandMenuLayoutTests
     {
         var layout = new CommandMenuLayout(s_rows);
 
-        Assert.AreEqual("File", layout.Place(Command("file.new")).MenuPlacement?.Container);
-        Assert.IsFalse(layout.Place(Command("file.new")).MenuPlacement!.BeginsGroup, "The first row of a menu begins no group.");
-        Assert.IsTrue(layout.Place(Command("file.save")).MenuPlacement!.BeginsGroup, "The group changes from 1 to 2.");
-        Assert.IsFalse(layout.Place(Command("file.saveAll")).MenuPlacement!.BeginsGroup, "The same group continues.");
-        Assert.IsTrue(layout.Place(Command("file.prefs")).MenuPlacement!.BeginsGroup, "The first row of a submenu begins the group that the submenu stands in.");
-        Assert.IsTrue(layout.Place(Command("file.close")).MenuPlacement!.BeginsGroup, "The group changes after the submenu.");
-        Assert.IsFalse(layout.Place(Command("edit.undo")).MenuPlacement!.BeginsGroup, "Each top-level menu counts its own groups.");
-        Assert.AreEqual(4, layout.Place(Command("file.close")).MenuPlacement!.Order, "The order of a command is the place of its row.");
-        Assert.AreEqual("View/Layout", layout.Place(Command("view.layout.user.7")).MenuPlacement?.Container, "A family row takes the commands that start with its prefix.");
+        CommandPlacement Placement(string id)
+            => layout.Place(Command(id)).MenuPlacement ?? throw new AssertFailedException($"{id} has no menu placement.");
+
+        CommandPlacement first = Placement("file.new");
+
+        Assert.AreEqual("File", first.Container);
+        Assert.IsFalse(first.BeginsGroup, "The first row of a menu begins no group.");
+        Assert.IsTrue(Placement("file.save").BeginsGroup, "The group changes from 1 to 2.");
+        Assert.IsFalse(Placement("file.saveAll").BeginsGroup, "The same group continues.");
+        Assert.IsTrue(Placement("file.prefs").BeginsGroup, "The first row of a submenu begins the group that the submenu stands in.");
+        Assert.IsTrue(Placement("file.close").BeginsGroup, "The group changes after the submenu.");
+        Assert.IsFalse(Placement("edit.undo").BeginsGroup, "Each top-level menu counts its own groups.");
+        Assert.AreEqual(4, Placement("file.close").Order, "The order of a command is the place of its row.");
+        Assert.AreEqual("View/Layout", Placement("view.layout.user.7").Container, "A family row takes the commands that start with its prefix.");
         Assert.IsNull(layout.Place(Command("tools.other")).MenuPlacement, "A command that no row names has no menu.");
     }
 

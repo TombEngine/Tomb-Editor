@@ -78,7 +78,7 @@ public sealed class CommandMenuLayout
     /// Gives a command the menu placement of its row.
     /// </summary>
     /// <param name="descriptor">The command.</param>
-    /// <returns>The command with its menu and its group, or the command itself when the table has no row for it and it declares no menu.</returns>
+    /// <returns>The command with its menu, its place (the order of its row) and its group, or the command itself when the table has no row for it and it declares no menu.</returns>
     /// <exception cref="InvalidOperationException">
     /// The table has no row for the command, and the command declares a menu of its own. The table is the one source of the menus, and a placement cannot be taken off a command, so
     /// the command is refused instead of showing in a menu that the table does not know.

@@ -24,6 +24,10 @@ public sealed class CommandCenterViewModel : ObservableObject
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
+	// The commands of the studio that the shell offers under its own key, so the one list shows each once and the shell's row wins: the studio's Keyboard Shortcuts opens the same table as
+	// ShellCommandIds.ShowShortcuts. The studio's ids are strings here because the shell does not reference the studio.
+	private static readonly HashSet<string> s_offeredByTheShell = new(StringComparer.Ordinal) { "options.keyboardShortcuts" };
+
 	private readonly Localizer _text;
 	private readonly IShortcutTexts _shortcuts;
 	private readonly IRecentProjectsStore _recentProjects;
@@ -133,7 +137,7 @@ public sealed class CommandCenterViewModel : ObservableObject
 		QuickPickMode? firstFiles = isScriptInFront ? studioFiles : null;
 
 		var shellCommands = new ShellCommandsQuickPickProvider(shell.Commands, _shortcuts, _text);
-		IQuickPickProvider commands = studioCommands is null ? shellCommands : new CompositeQuickPickProvider([shellCommands, Studio(session, studioCommands.Provider)]);
+		IQuickPickProvider commands = studioCommands is null ? shellCommands : new CompositeQuickPickProvider([shellCommands, Studio(session, studioCommands.Provider, s_offeredByTheShell)]);
 
 		var modes = new List<QuickPickMode>
 		{
@@ -192,8 +196,8 @@ public sealed class CommandCenterViewModel : ObservableObject
 	}
 
 	// A mode of the studio acts on the documents of its session, which the Script page shows: the page comes to the front first.
-	private static IQuickPickProvider Studio(ProjectSessionViewModel? session, IQuickPickProvider provider)
-		=> session is null ? provider : new StudioQuickPickProvider(provider, session.ShowScriptPage);
+	private static IQuickPickProvider Studio(ProjectSessionViewModel? session, IQuickPickProvider provider, IReadOnlySet<string>? leftOut = null)
+		=> session is null ? provider : new StudioQuickPickProvider(provider, session.ShowScriptPage, leftOut);
 
 	private QuickPickController CreateController()
 	{

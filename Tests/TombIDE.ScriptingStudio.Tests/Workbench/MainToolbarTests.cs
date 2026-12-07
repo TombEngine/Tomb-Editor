@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands.Surface;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TombIDE.ScriptingStudio.Commands;
@@ -46,6 +47,35 @@ public class MainToolbarTests
 
 		foreach (string id in s_navigationCommands.Concat(s_mainCommands).Concat(s_documentCommands))
 			Assert.IsTrue(host.Catalog.Descriptors.Any(descriptor => descriptor.Id == id), id + " is in the catalog (so the palette and the key table list it).");
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void TheMainAndTheDocumentToolbar_ListTheirButtonsInOrder_WithTheirDividers() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var host = studio.Services.GetRequiredService<CommandHost>();
+		using var surface = new CommandSurface(host.Runner, new CommandSurfaceHooks(), reportFault: null);
+
+		string[] Order(string name)
+			=> [.. surface.Toolbars.Single(toolbar => toolbar.Name == name).Entries.Where(static entry => entry.IsVisible).Select(static entry => entry is SurfaceCommand command ? command.CommandId : "-")];
+
+		CollectionAssert.AreEqual(
+			new[]
+			{
+				"navigation.back", "navigation.forward", "-",
+				"file.new", "-", "file.save", "file.saveAll", "-",
+				"edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "-",
+				"build.run"
+			},
+			Order("Main"));
+
+		// The old WinForms presets: the comments, then the bookmarks as toggle, previous, next, clear.
+		CollectionAssert.AreEqual(
+			new[] { "document.commentLines", "document.uncommentLines", "-", "edit.toggleBookmark", "edit.previousBookmark", "edit.nextBookmark", "edit.clearBookmarks" },
+			Order("Document"));
 
 		await Task.CompletedTask;
 	});
