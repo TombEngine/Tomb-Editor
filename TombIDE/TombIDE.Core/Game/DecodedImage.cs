@@ -35,7 +35,7 @@ public enum ImageFileFormat
 /// <param name="Pixels">The pixels, red, green, blue and alpha with straight alpha, row by row from the top.</param>
 /// <param name="Format">The type of the file.</param>
 /// <param name="BitsPerPixel">The depth that the file stores (24 for a bitmap without alpha, 32 with it, 8 for a palette).</param>
-/// <param name="FileHasAlpha">Whether the file stores transparency: an alpha channel, or a transparent colour.</param>
+/// <param name="FileHasAlpha">Whether the file stores transparency: an alpha channel, or a transparent color.</param>
 public sealed record DecodedImage(RasterImage Pixels, ImageFileFormat Format, int BitsPerPixel, bool FileHasAlpha)
 {
 	/// <summary>The width in pixels.</summary>

@@ -14,7 +14,7 @@ internal sealed class PlaceholderPaneView : UserControl
 	/// <param name="message">The text of the empty state.</param>
 	public PlaceholderPaneView(string message)
 	{
-		// The panes inherit the text colour of the dock, but the control must name it: a UserControl has no colour of its own.
+		// The panes inherit the text color of the dock, but the control must name it: a UserControl has no color of its own.
 		SetResourceReference(ForegroundProperty, "Brush_Text");
 
 		Content = new EmptyState { Message = message };

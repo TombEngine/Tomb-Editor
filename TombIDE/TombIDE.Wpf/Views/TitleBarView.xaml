@@ -230,7 +230,7 @@
 
 	<!--
 		The title bar is 40 px tall and spans the window, under the caption buttons of the DarkUI window style, which sit on its right edge. The first and the last column share one width, so the
-		centre of the bar (the Command Center) stays on the axis of the window whatever the two sides hold. Empty parts drag the window; every control sets IsHitTestVisibleInChrome.
+		center of the bar (the Command Center) stays on the axis of the window whatever the two sides hold. Empty parts drag the window; every control sets IsHitTestVisibleInChrome.
 	-->
 	<Grid
 		x:Name="Root"
@@ -309,7 +309,7 @@
 		</ToggleButton>
 
 		<!--
-			The middle of the bar: the Command Center box, at most 360 px wide and centred on the axis of the bar (the two outer columns have one width), with Back and Forward hanging at its left (design
+			The middle of the bar: the Command Center box, at most 360 px wide and centered on the axis of the bar (the two outer columns have one width), with Back and Forward hanging at its left (design
 			R7, V07b): two flat 28 px buttons, 2 px apart and 8 px from the box. Nothing is clipped, so they take clicks over the empty part of the left column.
 		-->
 		<Grid

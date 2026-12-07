@@ -5,7 +5,7 @@ namespace TombIDE.Core.Engines;
 
 /// <summary>
 /// The data of the built-in engines. Each value has its source in the legacy code. The item numbers in the comments are the rows of the inventory of the
-/// per-engine behaviours that the rewrite plan was made from.
+/// per-engine behaviors that the rewrite plan was made from.
 /// </summary>
 public static class BuiltInEngines
 {

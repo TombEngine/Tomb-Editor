@@ -213,7 +213,7 @@ public sealed class ImageCandidate
 
 	/// <summary>
 	/// Makes the raw picture that the logo of the classic engines is stored as: three bytes (red, green, blue) for each pixel, a transparent pixel black, and an opaque pixel that is
-	/// black made <c>#010101</c>, because black is the transparent colour.
+	/// black made <c>#010101</c>, because black is the transparent color.
 	/// </summary>
 	/// <returns>The raw image.</returns>
 	/// <exception cref="InvalidOperationException">The candidate cannot be read, or its size is not the size of the logo.</exception>

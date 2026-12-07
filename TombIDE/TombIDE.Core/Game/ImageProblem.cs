@@ -38,7 +38,7 @@ public enum ImageFixKind
 	/// <summary>Scale down to fit inside the size, and fill the rest with transparency (a logo) or black.</summary>
 	Fit,
 
-	/// <summary>Crop the centre to the shape of the size and scale it down to the size.</summary>
+	/// <summary>Crop the center to the shape of the size and scale it down to the size.</summary>
 	Fill,
 
 	/// <summary>Scale down to the size, which has the shape of the picture.</summary>
@@ -47,7 +47,7 @@ public enum ImageFixKind
 	/// <summary>Make every pixel transparent or opaque (alpha 128 and more is opaque).</summary>
 	RoundAlpha,
 
-	/// <summary>Crop the centre to the shape of the version's folder.</summary>
+	/// <summary>Crop the center to the shape of the version's folder.</summary>
 	CropToShape,
 
 	/// <summary>Save the picture, its versions and the name in the script as PNG files.</summary>
@@ -62,7 +62,7 @@ public enum ImageFixKind
 /// </summary>
 public enum ImageNote
 {
-	/// <summary>The game takes black as transparent, and the picture has black or near-black colours.</summary>
+	/// <summary>The game takes black as transparent, and the picture has black or near-black colors.</summary>
 	BlackIsTransparent
 }
 

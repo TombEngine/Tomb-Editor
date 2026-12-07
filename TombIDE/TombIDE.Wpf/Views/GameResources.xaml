@@ -5,7 +5,7 @@
 	xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging">
 
 	<!--
-		What the sections of the Game page share (design U01, U20): the converters of the pictures and colours, the settings row of the setup pages (272 px of text, 24 px, the controls), and the toolbar
+		What the sections of the Game page share (design U01, U20): the converters of the pictures and colors, the settings row of the setup pages (272 px of text, 24 px, the controls), and the toolbar
 		button that fills a column and ends a long label with an ellipsis, as the slot actions do (a label never wraps; its tooltip has it whole).
 	-->
 	<ResourceDictionary.MergedDictionaries>

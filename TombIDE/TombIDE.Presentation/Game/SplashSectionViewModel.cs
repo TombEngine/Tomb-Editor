@@ -127,7 +127,7 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	/// <summary>Gets the settings of the splash screen as they are now, which the preview draws.</summary>
 	public SplashSettings Settings => _settings;
 
-	/// <summary>Gets or sets the colour of the text.</summary>
+	/// <summary>Gets or sets the color of the text.</summary>
 	public SplashColor FontColor
 	{
 		get => _settings.FontColor;

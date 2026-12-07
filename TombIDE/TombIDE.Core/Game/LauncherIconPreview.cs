@@ -12,22 +12,22 @@ namespace TombIDE.Core.Game;
 /// <param name="Size">The edge of the slot in pixels.</param>
 /// <param name="Source">The image that fills the slot; <see langword="null"/> when the icon has no image at all.</param>
 /// <param name="SourceSize">The edge of that image in pixels, or 0 when there is none.</param>
-/// <param name="DrawnSize">The edge at which the image is drawn, centred in the slot: the slot's own size, or the size of the image when it is smaller than the slot (nothing larger exists).</param>
+/// <param name="DrawnSize">The edge at which the image is drawn, centered in the slot: the slot's own size, or the size of the image when it is smaller than the slot (nothing larger exists).</param>
 /// <param name="IsFallback">Whether the icon lacks this size, so that the slot shows what Windows draws instead (or nothing, when the icon has no image).</param>
 public sealed record IconSlotPreview(int Size, RasterImage? Source, int SourceSize, int DrawnSize, bool IsFallback);
 
 /// <summary>
-/// What the tile of the mosaic shows: the 256 px image scaled down to the size that the Large icons view of Explorer draws, or, when the icon has none of 256 px, the largest image as it is, centred in the cell.
+/// What the tile of the mosaic shows: the 256 px image scaled down to the size that the Large icons view of Explorer draws, or, when the icon has none of 256 px, the largest image as it is, centered in the cell.
 /// </summary>
 /// <param name="Source">The image.</param>
 /// <param name="SourceSize">The edge of the image in pixels.</param>
-/// <param name="DrawnSize">The edge at which the image is drawn, centred in the tile cell: the size of the tile, or the size of the image when it is smaller (an image is never enlarged).</param>
-/// <param name="IsFallback">Whether the icon has no 256 px image, so that the tile shows the largest image as Windows does, as it is and centred.</param>
+/// <param name="DrawnSize">The edge at which the image is drawn, centered in the tile cell: the size of the tile, or the size of the image when it is smaller (an image is never enlarged).</param>
+/// <param name="IsFallback">Whether the icon has no 256 px image, so that the tile shows the largest image as Windows does, as it is and centered.</param>
 public sealed record IconTilePreview(RasterImage Source, int SourceSize, int DrawnSize, bool IsFallback);
 
 /// <summary>
 /// Works out the slots of the icon mosaic as Windows would draw the icon: a size that the icon holds is shown as it is; a size that it lacks shows the nearest larger image scaled down to the
-/// slot, or, when nothing larger exists, the largest image at its own size, centred in the slot (as the Extra large icons view of Explorer and the old WinForms page do).
+/// slot, or, when nothing larger exists, the largest image at its own size, centered in the slot (as the Extra large icons view of Explorer and the old WinForms page do).
 /// </summary>
 public static class LauncherIconPreview
 {
@@ -61,7 +61,7 @@ public static class LauncherIconPreview
 		if (source?.Pixels is not { } pixels)
 			return null;
 
-		// A larger image is scaled down into the cell; a smaller one is never enlarged, only centred.
+		// A larger image is scaled down into the cell; a smaller one is never enlarged, only centered.
 		return new IconTilePreview(pixels, source.Width, Math.Min(LauncherIconSizes.LargeIconsView, source.Width), source.Width != LauncherIconSizes.Largest);
 	}
 

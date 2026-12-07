@@ -8,7 +8,7 @@ namespace TombIDE.Wpf.Controls;
 
 /// <summary>
 /// The preview of the splash screen (design U04): the picture of the splash screen at 512 px, with the two bars of <c>splash.xml</c> drawn above and below it as gradients between their two
-/// colours, each at its own opacity, and the message in the colour of the text. It redraws on every change of a setting, so the user sees what the launcher will draw; Live Preview runs the real
+/// colors, each at its own opacity, and the message in the color of the text. It redraws on every change of a setting, so the user sees what the launcher will draw; Live Preview runs the real
 /// launcher.
 /// </summary>
 /// <remarks>
@@ -124,7 +124,7 @@ public sealed class SplashPreview : FrameworkElement
 				Trimming = TextTrimming.CharacterEllipsis
 			};
 
-			// The launcher centres its message in the bottom bar, in both directions.
+			// The launcher centers its message in the bottom bar, in both directions.
 			drawingContext.DrawText(text, new Point(12 * scale, bottom.Top + ((bottom.Height - text.Height) / 2)));
 		}
 	}

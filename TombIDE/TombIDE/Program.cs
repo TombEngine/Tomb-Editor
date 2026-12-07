@@ -57,7 +57,7 @@ namespace TombIDE
 			// everything that follows, the composition included, can log.
 			using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: 0, initialEvents: []);
 
-			// The theme is the one that the user chose in the studio, kept in TombIDEConfiguration.xml. The WinForms frame stays on the DarkUI colours of WinForms, so the picker shows its scope note.
+			// The theme is the one that the user chose in the studio, kept in TombIDEConfiguration.xml. The WinForms frame stays on the DarkUI colors of WinForms, so the picker shows its scope note.
 			var ideConfiguration = IDEConfiguration.Load();
 			var themeOptions = new AppThemeOptions(
 				ThemeSelectionStore.FromDelegates(() => ideConfiguration.ColorTheme, (id, _) => SaveColorTheme(ideConfiguration, id)),

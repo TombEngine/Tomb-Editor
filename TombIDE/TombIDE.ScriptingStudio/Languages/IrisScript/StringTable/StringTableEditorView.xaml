@@ -10,7 +10,7 @@
 	Focusable="False">
 
 	<!-- The string table (plan phase 6, redesigned in owner feedback 1): the sections are a list on the left, the strings of the selected section a grid on the right with a filter box
-		and, for ExtraNG, the Add and Remove buttons of a toolbar. The grid takes the font of the editors and the colours of the editor theme (dynamic resources, so a change shows at once).
+		and, for ExtraNG, the Add and Remove buttons of a toolbar. The grid takes the font of the editors and the colors of the editor theme (dynamic resources, so a change shows at once).
 		The view holds no logic: the view model owns the rows and the commands; the code behind wires the keys and the clipboard. -->
 	<UserControl.Resources>
 		<SolidColorBrush x:Key="ErrorTint" Color="{DynamicResource Color_Text_Error}" Opacity="0.16" />
@@ -54,7 +54,7 @@
 			</Style.Triggers>
 		</Style>
 
-		<!-- The grid is painted by the editor theme, not by the app theme, so the row stays off the DarkUI row (its faces and hover fill are opaque app colours). A row with a diagnostic shows a
+		<!-- The grid is painted by the editor theme, not by the app theme, so the row stays off the DarkUI row (its faces and hover fill are opaque app colors). A row with a diagnostic shows a
 			translucent tint of its severity, which reads on a dark and on a light editor surface; the error comes last, so it wins when a row has both. -->
 		<Style x:Key="RowStyle" TargetType="DataGridRow">
 			<Setter Property="Background" Value="Transparent" />

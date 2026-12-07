@@ -33,19 +33,19 @@ public sealed record IconImageViewModel(int Size, RasterImage? Pixels, bool IsOp
 }
 
 /// <summary>
-/// The tile that imitates the Large icons view of Explorer (owner decision 2026-11-29): the 256 px image scaled down to the size that Explorer draws, labelled as scaled so that it does not read as a
+/// The tile that imitates the Large icons view of Explorer (owner decision 2026-11-29): the 256 px image scaled down to the size that Explorer draws, labeled as scaled so that it does not read as a
 /// real image of the icon. It sits at the top of the right column of the mosaic, beside the 256 px image.
 /// </summary>
 /// <param name="Pixels">The 256 px image.</param>
 /// <param name="Size">The edge of the tile cell in pixels.</param>
-/// <param name="DrawnSize">The edge at which the image is drawn, centred in the cell.</param>
+/// <param name="DrawnSize">The edge at which the image is drawn, centered in the cell.</param>
 /// <param name="IsFallback">Whether the icon has no 256 px image, so that the tile shows the largest image as it is, with a dashed frame.</param>
 /// <param name="Label">The text under the tile (<c>Scaled from 256 to 96 px</c>).</param>
 /// <param name="Tooltip">What the tile imitates.</param>
 public sealed record IconTileViewModel(RasterImage Pixels, int Size, int DrawnSize, bool IsFallback, string Label, string Tooltip);
 
 /// <summary>
-/// A slot of the icon mosaic: the image that fills it and the size it is drawn at (centred in the slot), and whether it is the fallback that Windows draws because the icon lacks the size.
+/// A slot of the icon mosaic: the image that fills it and the size it is drawn at (centered in the slot), and whether it is the fallback that Windows draws because the icon lacks the size.
 /// </summary>
 /// <param name="Size">The edge of the slot in pixels.</param>
 /// <param name="Pixels">The image, or <see langword="null"/> for an empty slot.</param>

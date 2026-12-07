@@ -16,7 +16,7 @@ namespace TombIDE.ScriptingStudio.Languages.Trx;
 /// </summary>
 /// <remarks>
 /// <para>
-/// It is a behaviour of one language, so it is not in <c>ScriptEditorSettings</c>: the module replaces the pairs of the configuration of each TRX view through
+/// It is a behavior of one language, so it is not in <c>ScriptEditorSettings</c>: the module replaces the pairs of the configuration of each TRX view through
 /// <c>ScriptEditingBehaviors.Apply</c>, and puts the configuration of the language back when the setting goes off. A view keeps the configuration it had before, so a
 /// change of the setting works on the views that are open.
 /// </para>

@@ -28,7 +28,7 @@ public sealed record IdeSettings
 	public ScreenShape? GamePreviewShape { get; init; }
 
 	/// <summary>
-	/// The id of the colour theme of the window (<c>darkui.dark</c>, <c>darkui.light</c>, <c>user.&lt;file&gt;</c> and so on, the ids of the theme catalog), or <see langword="null"/> when the user never chose one: the window then
+	/// The id of the color theme of the window (<c>darkui.dark</c>, <c>darkui.light</c>, <c>user.&lt;file&gt;</c> and so on, the ids of the theme catalog), or <see langword="null"/> when the user never chose one: the window then
 	/// shows the built-in Dark theme. It is one choice for the IDE and the same for every project.
 	/// </summary>
 	public string? ColorTheme { get; init; }

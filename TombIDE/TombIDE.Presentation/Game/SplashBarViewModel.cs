@@ -13,7 +13,7 @@ namespace TombIDE.Presentation.Game;
 public sealed record SplashChoice<T>(T Value, string Label);
 
 /// <summary>
-/// One bar of the splash screen as the page edits it (design U04): the direction of the gradient, and the start and end colour, each with its own opacity from 0 to 255. A change goes to the
+/// One bar of the splash screen as the page edits it (design U04): the direction of the gradient, and the start and end color, each with its own opacity from 0 to 255. A change goes to the
 /// settings of the splash screen, which are saved as they change.
 /// </summary>
 public sealed class SplashBarViewModel : ObservableObject
@@ -40,35 +40,35 @@ public sealed class SplashBarViewModel : ObservableObject
 	/// <summary>Gets the title of the bar.</summary>
 	public string Title { get; }
 
-	/// <summary>Gets or sets the direction in which the colour of the bar changes.</summary>
+	/// <summary>Gets or sets the direction in which the color of the bar changes.</summary>
 	public SplashGradientFlow Flow
 	{
 		get => _flow;
 		set => Set(ref _flow, value, static (bar, flow) => bar with { Flow = flow });
 	}
 
-	/// <summary>Gets or sets the colour at the start of the bar.</summary>
+	/// <summary>Gets or sets the color at the start of the bar.</summary>
 	public SplashColor StartColor
 	{
 		get => _startColor;
 		set => Set(ref _startColor, value, static (bar, color) => bar with { StartColor = color });
 	}
 
-	/// <summary>Gets or sets the opacity of the colour at the start, from 0 to 255.</summary>
+	/// <summary>Gets or sets the opacity of the color at the start, from 0 to 255.</summary>
 	public int StartAlpha
 	{
 		get => _startAlpha;
 		set => Set(ref _startAlpha, Math.Clamp(value, SplashSettings.MinAlpha, SplashSettings.MaxAlpha), static (bar, alpha) => bar with { StartAlpha = alpha });
 	}
 
-	/// <summary>Gets or sets the colour at the end of the bar.</summary>
+	/// <summary>Gets or sets the color at the end of the bar.</summary>
 	public SplashColor EndColor
 	{
 		get => _endColor;
 		set => Set(ref _endColor, value, static (bar, color) => bar with { EndColor = color });
 	}
 
-	/// <summary>Gets or sets the opacity of the colour at the end, from 0 to 255.</summary>
+	/// <summary>Gets or sets the opacity of the color at the end, from 0 to 255.</summary>
 	public int EndAlpha
 	{
 		get => _endAlpha;

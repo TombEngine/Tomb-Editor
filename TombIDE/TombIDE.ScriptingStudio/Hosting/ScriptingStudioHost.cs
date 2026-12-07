@@ -449,7 +449,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		if (_projectScope.Content is not { } content)
 			return;
 
-		// No window is above the content of a WinForms host, so the palette and the colours of the editors reach it through the registration only; a WPF host has its window, and the
+		// No window is above the content of a WinForms host, so the palette and the colors of the editors reach it through the registration only; a WPF host has its window, and the
 		// registration does no harm there.
 		if (content is FrameworkElement root)
 		{

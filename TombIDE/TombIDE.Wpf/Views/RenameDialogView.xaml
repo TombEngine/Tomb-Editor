@@ -129,7 +129,7 @@
 
 	<!--
 		The shared rename dialog (design R9, V06, V15): the content of a framed dialog, 520 px wide with 16 px padding. The name box has the only focus ring; the line under it is the muted help
-		and becomes the error (a 14 px error icon and the text in the error colour) without changing the height of the dialog. The frame adds the title and the Cancel and OK buttons.
+		and becomes the error (a 14 px error icon and the text in the error color) without changing the height of the dialog. The frame adds the title and the Cancel and OK buttons.
 	-->
 	<StackPanel Margin="{StaticResource Metric_LargeThickness}">
 		<TextBlock Text="{Binding NameLabel}" />

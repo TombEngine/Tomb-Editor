@@ -45,7 +45,7 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 	/// <summary>Gets a value indicating whether the project is the one in front: the row shows a tick and the "Active" mark.</summary>
 	public bool IsActive => Session.IsActive;
 
-	/// <summary>Gets a value indicating whether the project has unsaved documents: the row shows the dot of the state legend (never colour alone: the second line says it too).</summary>
+	/// <summary>Gets a value indicating whether the project has unsaved documents: the row shows the dot of the state legend (never color alone: the second line says it too).</summary>
 	public bool HasUnsavedWork => Session.HasUnsavedWork;
 
 	/// <summary>Gets the second line of the row: what is going on in the project (unsaved documents), or its folder.</summary>

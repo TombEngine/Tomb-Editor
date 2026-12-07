@@ -12,7 +12,7 @@ namespace TombIDE.Core.PluginManager;
 /// <summary>
 /// Deploys the plugins of a project: the library of every plugin is copied into the engine folder, where the game finds it, and the script files of every plugin are copied into the folder of
 /// the plugin mnemonics of the IDE, where the Scripting Studio reads them. The mnemonics folder belongs to the IDE and is shared by all the projects: the script files of the plugins that are not
-/// in this project are removed from it first (the legacy behaviour; the studio reads one set of plugin mnemonics).
+/// in this project are removed from it first (the legacy behavior; the studio reads one set of plugin mnemonics).
 /// </summary>
 internal sealed class PluginDeployer
 {

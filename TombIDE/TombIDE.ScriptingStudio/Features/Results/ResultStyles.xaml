@@ -7,7 +7,7 @@
 
 	<!--
 		The look that the lists of results share (owner feedback 18): the group header of Problems, Find in Files and References, and the row of a list of matches.
-		Every colour is a palette key, so the lists follow a change of palette. A view that shows a header or a row merges this dictionary.
+		Every color is a palette key, so the lists follow a change of palette. A view that shows a header or a row merges this dictionary.
 	-->
 
 	<local:FilePathPartConverter x:Key="Studio_FilePathPart" />

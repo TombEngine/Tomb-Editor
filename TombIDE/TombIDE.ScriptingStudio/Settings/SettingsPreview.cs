@@ -25,7 +25,7 @@ internal sealed class SettingsPreview : TabControl, IDisposable
 	/// <param name="previews">Makes the editors.</param>
 	/// <param name="languages">The languages to show, one tab for each.</param>
 	/// <param name="owner">The model of the window, whose drafts the preview follows.</param>
-	/// <param name="theme">The colour theme of the editors now.</param>
+	/// <param name="theme">The color theme of the editors now.</param>
 	public SettingsPreview(EditorPreviewFactory previews, IReadOnlyList<IScriptLanguage> languages, OptionsViewModel owner, ColorTheme? theme)
 	{
 		_owner = owner;

@@ -4,7 +4,7 @@ namespace TombIDE.Core.Engines;
 
 /// <summary>
 /// Everything that is data about an engine: names, folders, executables, script layout, features and rules. One record exists for each built-in engine (see
-/// <see cref="BuiltInEngines"/>). The few behaviours that are code (the TRX version mapping, telling the TRX games apart) are services in this folder.
+/// <see cref="BuiltInEngines"/>). The few behaviors that are code (the TRX version mapping, telling the TRX games apart) are services in this folder.
 /// </summary>
 public sealed record EngineDefinition
 {

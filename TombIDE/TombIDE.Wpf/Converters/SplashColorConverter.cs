@@ -7,7 +7,7 @@ using TombIDE.Core.Game;
 namespace TombIDE.Wpf.Converters;
 
 /// <summary>
-/// Converts the colour of the splash screen of the view models (red, green and blue, with no WPF type) to the colour of a colour button and back.
+/// Converts the color of the splash screen of the view models (red, green and blue, with no WPF type) to the color of a color button and back.
 /// </summary>
 public sealed class SplashColorConverter : IValueConverter
 {

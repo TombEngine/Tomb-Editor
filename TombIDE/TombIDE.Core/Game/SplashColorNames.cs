@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace TombIDE.Core.Game;
 
 /// <summary>
-/// The named colours that a settings file of the splash screen can hold (plan step 8.2c): the 140 HTML and CSS colour names, which are the ones that the old page wrote and the launcher
-/// read through the colour translator of System.Drawing (<c>White</c>, <c>Red</c>); Core does not use System.Drawing, so the table is its own. The lookup ignores case. The names of
-/// the colours of the system (<c>ControlText</c>) and <c>Transparent</c> are not colours of a splash screen and are not here.
+/// The named colors that a settings file of the splash screen can hold (plan step 8.2c): the 140 HTML and CSS color names, which are the ones that the old page wrote and the launcher
+/// read through the color translator of System.Drawing (<c>White</c>, <c>Red</c>); Core does not use System.Drawing, so the table is its own. The lookup ignores case. The names of
+/// the colors of the system (<c>ControlText</c>) and <c>Transparent</c> are not colors of a splash screen and are not here.
 /// </summary>
 internal static class SplashColorNames
 {
@@ -162,11 +162,11 @@ internal static class SplashColorNames
 	};
 
 	/// <summary>
-	/// Finds a colour by its name.
+	/// Finds a color by its name.
 	/// </summary>
 	/// <param name="name">The name, in any case.</param>
-	/// <param name="color">The colour.</param>
-	/// <returns><see langword="true"/> when the name is one of the colour names.</returns>
+	/// <param name="color">The color.</param>
+	/// <returns><see langword="true"/> when the name is one of the color names.</returns>
 	public static bool TryGet(string name, out SplashColor color)
 		=> s_colors.TryGetValue(name, out color);
 }

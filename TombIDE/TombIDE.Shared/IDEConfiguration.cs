@@ -23,7 +23,7 @@ namespace TombIDE.Shared
 		public List<string> PinnedProgramPaths { get; set; } = new List<string>();
 
 		/// <summary>
-		/// The id of the colour theme of the studio and the other WPF windows (<c>darkui.dark</c>, <c>darkui.light</c>, <c>user.&lt;file&gt;</c> and so on, the ids of the theme catalog). Empty means the built-in Dark theme.
+		/// The id of the color theme of the studio and the other WPF windows (<c>darkui.dark</c>, <c>darkui.light</c>, <c>user.&lt;file&gt;</c> and so on, the ids of the theme catalog). Empty means the built-in Dark theme.
 		/// </summary>
 		public string ColorTheme { get; set; } = string.Empty;
 

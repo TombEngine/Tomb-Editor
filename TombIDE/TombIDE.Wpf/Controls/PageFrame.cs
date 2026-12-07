@@ -4,7 +4,7 @@ using System.Windows.Controls;
 namespace TombIDE.Wpf.Controls;
 
 /// <summary>
-/// The frame of a page that sets something up (design R8, R9: New Project, Import Project, and the sub-pages of the Level Manager): the heading with its Back over a rule, the body in a centred
+/// The frame of a page that sets something up (design R8, R9: New Project, Import Project, and the sub-pages of the Level Manager): the heading with its Back over a rule, the body in a centered
 /// column of 872 px, the summary line over a rule, and the footer with its buttons. The content of the control is the body; the style <c>ShellPageFrame</c> in <c>ShellStyles.xaml</c> is its
 /// template. The control only has the places; the page puts a view in each.
 /// </summary>

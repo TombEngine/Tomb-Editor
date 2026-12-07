@@ -26,7 +26,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// Builds and shows the Options window of the studio (plan phase 8): the generated pages of every declared setting, the pages of the colour themes and the keyboard shortcuts,
+/// Builds and shows the Options window of the studio (plan phase 8): the generated pages of every declared setting, the pages of the color themes and the keyboard shortcuts,
 /// the live previews, and the rules of the switches that depend on each other.
 /// </summary>
 internal sealed class OptionsService(

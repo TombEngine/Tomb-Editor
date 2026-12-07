@@ -11,7 +11,7 @@ namespace TombIDE.Core.Hosting;
 /// or log at once.
 /// </summary>
 /// <remarks>
-/// The old IDE's <c>ApplicationRelaunch</c>, which the new one reads for its behaviour: the arguments are a list (a path with spaces or a trailing backslash needs no quoting), the
+/// The old IDE's <c>ApplicationRelaunch</c>, which the new one reads for its behavior: the arguments are a list (a path with spaces or a trailing backslash needs no quoting), the
 /// wait is for the process id and, when it is known, the start time of that process (an id can be reused), and a process that does not exist counts as exited.
 /// </remarks>
 public static class ApplicationRelaunch

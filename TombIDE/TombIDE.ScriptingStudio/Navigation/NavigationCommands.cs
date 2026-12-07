@@ -24,7 +24,7 @@ namespace TombIDE.ScriptingStudio.Navigation;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Availability comes from the history: a command is unavailable (its button grey, its key falling through to the control) while the history has
+/// Availability comes from the history: a command is unavailable (its button gray, its key falling through to the control) while the history has
 /// nothing to go to, and the state is raised whenever the history reports a change. A place stays valid across tab switches, and a closed
 /// file is opened again to show it; a place whose file is gone is forgotten and the step tries the next place, so a deleted file never leaves back
 /// stuck. A step changes the history only when it completes.

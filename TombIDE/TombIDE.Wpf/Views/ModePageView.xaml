@@ -20,7 +20,7 @@
 
 	<!--
 		A mode page before its slice is built: the mode heading (design owner 2, R6, R7: the 20 px picture of the mode, the 20 px semibold title, the muted context on the same line, all on one
-		centre line, 52 px tall and 4 px to the content), over the empty state (13 px semibold title, one muted line). The page margin is 16 px, as the panes of the Level Manager have it.
+		center line, 52 px tall and 4 px to the content), over the empty state (13 px semibold title, one muted line). The page margin is 16 px, as the panes of the Level Manager have it.
 		The Scripting Studio fills the area and has no heading (design V07): its placeholder hides the band and keeps the empty state, so that it already looks like the page that step 8.1 mounts.
 	-->
 	<Grid>

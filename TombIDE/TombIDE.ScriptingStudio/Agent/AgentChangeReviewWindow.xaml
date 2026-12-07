@@ -16,7 +16,7 @@
 	Style="{DynamicResource CustomWindowStyle}"
 	WindowStartupLocation="CenterOwner">
 
-	<!-- The review of a change that an agent proposes (plan phase 10): every changed line of every hunk, a choice for each hunk, and the description of the agent last, labelled as its own.
+	<!-- The review of a change that an agent proposes (plan phase 10): every changed line of every hunk, a choice for each hunk, and the description of the agent last, labeled as its own.
 	     The document headers, hunk headers and lines are one flat list that the panel virtualizes, so a rewrite of a large script does not make tens of thousands of elements; nothing is cut. -->
 	<Window.Resources>
 		<DataTemplate DataType="{x:Type agent:AgentDocumentChange}">

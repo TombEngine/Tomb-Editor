@@ -13,12 +13,12 @@ namespace TombIDE.ScriptingStudio.Features.Output;
 
 /// <summary>
 /// Keeps the document of a read-only editor in step with the lines of the output: the row of the document at index <c>n</c> is the line <c>n</c> of the list, so a row
-/// finds its severity and its link by its number. It also colours the rows, from the keys of the editor theme.
+/// finds its severity and its link by its number. It also colors the rows, from the keys of the editor theme.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A line that is added is appended, the lines that the cap drops are cut off the top in one edit, and a clear empties the document. Any other change reads the whole list again.
-/// The colours are read from the resources each time a row is drawn, so a palette change shows after a redraw of the text view, which <see cref="Refresh"/> asks for.
+/// The colors are read from the resources each time a row is drawn, so a palette change shows after a redraw of the text view, which <see cref="Refresh"/> asks for.
 /// </para>
 /// <para>
 /// The surface is read-only for undo too: the document keeps no undo history (it would hold every line ever written, and an undo would take a row out of the document that the

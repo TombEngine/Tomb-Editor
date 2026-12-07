@@ -10,7 +10,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// window of the dialogs.
 /// </summary>
 /// <remarks>
-/// The composition root creates one DI scope per opened project (plan 2.5, T40) and the host factory initialises this object first, so
+/// The composition root creates one DI scope per opened project (plan 2.5, T40) and the host factory initializes this object first, so
 /// every scoped service can take the project source from the container. It is the only place that holds the source.
 /// </remarks>
 internal sealed class ProjectScope
@@ -79,7 +79,7 @@ internal sealed class ProjectScope
 	/// Sets the project source. Called once by the host factory.
 	/// </summary>
 	/// <param name="source">The project source.</param>
-	/// <exception cref="InvalidOperationException">The scope was initialised before.</exception>
+	/// <exception cref="InvalidOperationException">The scope was initialized before.</exception>
 	public void Initialize(IScriptingStudioProjectSource source)
 	{
 		ArgumentNullException.ThrowIfNull(source);

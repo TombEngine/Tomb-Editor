@@ -6,7 +6,7 @@ using System.Windows.Documents;
 namespace TombIDE.ScriptingStudio.Features.Results;
 
 /// <summary>
-/// The text of a match row: the line with the match drawn in the find-match colour of the editor theme, which follows a change of palette.
+/// The text of a match row: the line with the match drawn in the find-match color of the editor theme, which follows a change of palette.
 /// </summary>
 internal sealed class HighlightedTextBlock : TextBlock
 {

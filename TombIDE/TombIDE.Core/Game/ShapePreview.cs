@@ -15,7 +15,7 @@ public enum PreviewMode
 	/// <summary>The picture is stretched to the screen, and is a little distorted.</summary>
 	Stretched,
 
-	/// <summary>The picture keeps its shape and is centred with bars at its sides.</summary>
+	/// <summary>The picture keeps its shape and is centered with bars at its sides.</summary>
 	SideBars,
 
 	/// <summary>The picture fills the screen and its sides are cut off.</summary>
@@ -145,7 +145,7 @@ public static class ShapePreview
 				if (Math.Abs(relative - 1d) <= StretchTolerance + Epsilon)
 					return new ShapeLayout(sameShape ? PreviewMode.Fills : PreviewMode.Stretched, FractionRect.Whole, FractionRect.Whole);
 
-				// A picture that is narrower than the screen keeps its height and is centred with bars; a wider one keeps its height and its middle is shown.
+				// A picture that is narrower than the screen keeps its height and is centered with bars; a wider one keeps its height and its middle is shown.
 				return relative < 1d ? SideBars(relative) : CroppedAtSides(relative);
 
 			default:

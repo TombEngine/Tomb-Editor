@@ -103,10 +103,10 @@ public sealed class ImageDecoder : IImageDecoder
 		return new DecodedImage(pixels, ImageFileFormat.Pcx, bytes[65] == 1 ? 8 : 24, FileHasAlpha: false);
 	}
 
-	// The depth and the transparency that a PNG file stores, from its header and the chunks that tell about transparency (a palette picture with a tRNS chunk has transparent colours).
+	// The depth and the transparency that a PNG file stores, from its header and the chunks that tell about transparency (a palette picture with a tRNS chunk has transparent colors).
 	private static int ReadPngDepth(ReadOnlySpan<byte> png, out bool hasAlpha)
 	{
-		// The header chunk follows the signature: length, "IHDR", width, height, bit depth, colour type.
+		// The header chunk follows the signature: length, "IHDR", width, height, bit depth, color type.
 		int bitDepth = png.Length > 24 ? png[24] : 8;
 		int colourType = png.Length > 25 ? png[25] : 6;
 		int channels = colourType switch { 0 => 1, 2 => 3, 3 => 1, 4 => 2, _ => 4 };
@@ -189,7 +189,7 @@ public sealed class ImageDecoder : IImageDecoder
 	private static int ReadBitmapDepth(ReadOnlySpan<byte> bitmap)
 		=> bitmap.Length >= 30 ? BinaryPrimitives.ReadUInt16LittleEndian(bitmap[28..]) : 24;
 
-	// The headers that have an alpha mask are the later ones (V4 and V5, 108 and 124 bytes): a bitmap with the colour masks of BI_BITFIELDS and a mask for alpha.
+	// The headers that have an alpha mask are the later ones (V4 and V5, 108 and 124 bytes): a bitmap with the color masks of BI_BITFIELDS and a mask for alpha.
 	private static bool BitmapHasAlphaMask(ReadOnlySpan<byte> bitmap)
 	{
 		if (bitmap.Length < 14 + 4)

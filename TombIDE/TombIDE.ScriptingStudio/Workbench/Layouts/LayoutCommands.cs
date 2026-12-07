@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 
 /// <summary>
-/// The View > Layout menu (modelled on Tomb Editor's): one entry for each named layout, then Reset Layout, Save Layout As and Delete Layout.
+/// The View > Layout menu (modeled on Tomb Editor's): one entry for each named layout, then Reset Layout, Save Layout As and Delete Layout.
 /// </summary>
 /// <remarks>
 /// <para>

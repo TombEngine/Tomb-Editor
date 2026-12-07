@@ -76,7 +76,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// <summary>Gets the key of the icon of the state of the engine item.</summary>
 	public string EngineStateIconKey => _engineStatus?.ItemIconKey ?? string.Empty;
 
-	/// <summary>Gets a value indicating whether the state of the engine item needs the user (the warning colour).</summary>
+	/// <summary>Gets a value indicating whether the state of the engine item needs the user (the warning color).</summary>
 	public bool IsEngineStateWarning => _engineStatus?.ItemTone == EngineItemTone.Warning;
 
 	/// <summary>Gets how far the operation of the project in front is (a running build), from 0 to 1.</summary>

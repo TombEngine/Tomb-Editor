@@ -52,7 +52,7 @@ public sealed record ImageRules
 	/// <summary>What the game does with transparency.</summary>
 	public AlphaRule Alpha { get; init; } = AlphaRule.Any;
 
-	/// <summary>Whether the game takes black (<c>#000000</c>) as transparent, so a picture with near-black colours gets the note that says so.</summary>
+	/// <summary>Whether the game takes black (<c>#000000</c>) as transparent, so a picture with near-black colors gets the note that says so.</summary>
 	public bool BlackIsTransparent { get; init; }
 
 	/// <summary>

@@ -11,7 +11,7 @@
 
 	<!--
 		The compiler output (owner feedback 18, in the style of the Output view of VS Code): a read-only editor in the font and the theme of the code editors, error and warning
-		colours of the editor theme, file links that a click follows, and a toolbar. A build starts with a line that carries its time.
+		colors of the editor theme, file links that a click follows, and a toolbar. A build starts with a line that carries its time.
 	-->
 	<Grid>
 		<Grid.RowDefinitions>

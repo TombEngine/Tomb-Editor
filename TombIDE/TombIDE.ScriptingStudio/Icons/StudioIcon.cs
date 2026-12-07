@@ -1,7 +1,7 @@
 namespace TombIDE.ScriptingStudio.Icons;
 
 /// <summary>
-/// The vector icons that the studio draws itself, in the colours of the palette: the severities of a problem and the kinds of a symbol.
+/// The vector icons that the studio draws itself, in the colors of the palette: the severities of a problem and the kinds of a symbol.
 /// </summary>
 internal enum StudioIcon
 {

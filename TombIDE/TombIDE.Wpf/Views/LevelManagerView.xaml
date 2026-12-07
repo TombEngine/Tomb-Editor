@@ -32,7 +32,7 @@
 	</UserControl.Resources>
 
 	<!--
-		The Level Manager (design V09 to V12): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 levels", all on one centre line, 52 px tall) with the project-wide commands on
+		The Level Manager (design V09 to V12): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 levels", all on one center line, 52 px tall) with the project-wide commands on
 		its right as ToolBar buttons (Re-build All Levels, a separator, Publish...), the notice that the project file was converted, then the list on the left and the details of the selected level on
 		the right with a draggable splitter between them. The list has a minimum width of 480 px. With no levels the details pane and the splitter are hidden and the list's empty state fills the page.
 		The page margin is 16 px. Under them the Output pane of the build, with a splitter (the grip of the design) that the user drags to give the list and the details or the output more room: the pane has

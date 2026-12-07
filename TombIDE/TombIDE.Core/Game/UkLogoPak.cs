@@ -9,7 +9,7 @@ namespace TombIDE.Core.Game;
 /// <summary>
 /// The logo of the classic engines, <c>data/uklogo.pak</c> (plan step 8.2b, ported from the old Utilities page). The file is the size of the raw picture as a 32-bit number, then the
 /// raw picture compressed with zlib. The raw picture is three bytes (red, green, blue) for each pixel of 512 by 256 pixels, row by row from the top; black (<c>#000000</c>) is the
-/// colour that the game does not draw.
+/// color that the game does not draw.
 /// </summary>
 public static class UkLogoPak
 {
