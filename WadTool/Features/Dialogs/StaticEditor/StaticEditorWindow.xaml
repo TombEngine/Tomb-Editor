@@ -214,7 +214,7 @@
                                 DockPanel.Dock="Right"
                                 Command="{Binding PlaySoundCommand}"
                                 IsEnabled="{Binding PlayEnabled}">
-                                <Image Width="16" Height="16" Source="{tomb:Icon Actions/Transport/Play}" />
+                                <Image Width="16" Height="16" Source="{tomb:Icon Actions/play}" />
                             </Button>
                             <Button Width="23" Height="23" Margin="4,0,4,0" Padding="0" Click="ShatterSearch_Click" DockPanel.Dock="Right" IsEnabled="{Binding SoundEnabled}" ToolTip="{tombLib:Localize ~WadTool.StaticEditor.Search}"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
                             <controls:SearchableComboBox x:Name="shatterSoundCombo"

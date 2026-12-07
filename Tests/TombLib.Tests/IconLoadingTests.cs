@@ -103,7 +103,7 @@ public class IconLoadingTests
     [TestMethod]
     public void BitmapRemainsReadableAndSaveableAfterResourceStreamCloses()
     {
-        var bitmap = IconBitmaps.Load("Misc/action_stop");
+        var bitmap = IconBitmaps.Load("General/folder");
         var pixel = bitmap.GetPixel(0, 0);
         using var output = new MemoryStream();
         bitmap.Save(output, ImageFormat.Png);
@@ -112,8 +112,8 @@ public class IconLoadingTests
 
         Assert.AreEqual(bitmap.Size, copy.Size);
         Assert.AreEqual(pixel, copy.GetPixel(0, 0));
-        Assert.AreEqual(IconId.Parse("Misc/action_stop"), bitmap.Tag);
-        Assert.AreSame(bitmap, IconBitmaps.Load(@"Misc\action_stop"));
+        Assert.AreEqual(IconId.Parse("General/folder"), bitmap.Tag);
+        Assert.AreSame(bitmap, IconBitmaps.Load(@"General\folder"));
     }
 
     [DataTestMethod]
@@ -123,7 +123,7 @@ public class IconLoadingTests
     [DataRow(4, 64)]
     public void BitmapBucketsKeepTheirExpectedDimensions(int bucket, int size)
     {
-        var bitmap = IconBitmaps.LoadBucket(IconId.Parse("Misc/action_stop"), bucket);
+        var bitmap = IconBitmaps.LoadBucket(IconId.Parse("General/folder"), bucket);
 
         Assert.AreEqual(size, bitmap.Width);
         Assert.AreEqual(size, bitmap.Height);
@@ -134,6 +134,6 @@ public class IconLoadingTests
     [DataRow(5)]
     public void BitmapRejectsInvalidBuckets(int bucket)
     {
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => IconBitmaps.LoadBucket(IconId.Parse("Misc/action_stop"), bucket));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => IconBitmaps.LoadBucket(IconId.Parse("General/folder"), bucket));
     }
 }

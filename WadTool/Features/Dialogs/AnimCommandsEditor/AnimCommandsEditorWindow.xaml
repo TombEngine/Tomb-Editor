@@ -85,7 +85,7 @@
 						Padding="0"
 						Command="{Binding CopyToAllCommand}"
 						ToolTip="{tombLib:Localize CopyToAllTooltip}">
-						<Image Width="16" Height="16" Source="{tomb:Icon Misc/copy-to-all}" />
+						<Image Width="16" Height="16" Source="{tomb:Icon General/copy_comments}" />
 					</Button>
 					<Button
 						Style="{StaticResource ButtonWithIconOnly}"

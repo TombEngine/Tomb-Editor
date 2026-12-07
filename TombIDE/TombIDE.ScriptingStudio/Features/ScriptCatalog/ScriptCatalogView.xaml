@@ -68,7 +68,7 @@
 				IsEnabled="{Binding CanShowDescription}"
 				ToolTip="{Binding DescriptionTip}"
 				AutomationProperties.Name="{Binding DescriptionTip}">
-				<icons:SvgIconImage Icon="Misc/document_16xLG" />
+				<icons:SvgIconImage Icon="Misc/file" />
 			</ToggleButton>
 
 			<Button
