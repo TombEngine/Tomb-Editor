@@ -181,7 +181,12 @@ public static class Program
         try
         {
             var mainWindow = new MainWindow(editor);
-            mainWindow.ContentRendered += (_, _) => OpenStartupLevel(mainWindow, editor, startFile);
+            mainWindow.ContentRendered += (_, _) =>
+            {
+                // The themes folder is watched from here on, so a theme file that the user drops in or edits shows without a restart.
+                ServiceLocator.ResolveService<AppThemeService>().StartWatching();
+                OpenStartupLevel(mainWindow, editor, startFile);
+            };
             application.Run(mainWindow);
         }
         catch (Exception exception)
