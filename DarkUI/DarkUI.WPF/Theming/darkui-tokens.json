@@ -535,7 +535,6 @@
         "Classic": "#888888"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/CustomControls/ColorPicker.xaml",
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/EmbeddedTabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
@@ -751,7 +750,6 @@
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
-        "TombIDE/TombIDE.Wpf/Controls/ColorField.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
         "TombIDE/TombIDE.Wpf/Views/EmptySessionPageView.xaml",
