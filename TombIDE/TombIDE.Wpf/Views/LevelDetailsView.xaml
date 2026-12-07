@@ -96,7 +96,7 @@
 										<Setter Property="Source" Value="{Binding Source=Misc/wad_file, Converter={StaticResource IconImage}}" />
 									</DataTrigger>
 									<DataTrigger Binding="{Binding Kind}" Value="Geometry">
-										<Setter Property="Source" Value="{Binding Source=Misc/obj_file, Converter={StaticResource IconImage}}" />
+										<Setter Property="Source" Value="{Binding Source=Objects/custom-geometry, Converter={StaticResource IconImage}}" />
 									</DataTrigger>
 								</Style.Triggers>
 							</Style>
