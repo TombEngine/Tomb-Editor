@@ -108,9 +108,9 @@ public sealed record ScriptEditorSettings
 	public bool InlayHints { get; init; }
 
 	/// <summary>
-	/// Gets a value indicating whether code lenses (reference counts) are asked for and drawn above declarations.
+	/// Gets a value indicating whether code lenses (reference counts) are asked for and drawn above declarations. On by default.
 	/// </summary>
-	public bool CodeLenses { get; init; }
+	public bool CodeLenses { get; init; } = true;
 
 	/// <summary>
 	/// Gets a value indicating whether inline completions are asked for and drawn as faded text after the caret.

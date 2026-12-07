@@ -181,7 +181,7 @@ public class OptionsTests
 			(EditorSettings.PasteReindent, false, static s => s.PasteReindent),
 			(EditorSettings.StickyScroll, false, static s => s.StickyScroll),
 			(EditorSettings.InlayHints, true, static s => s.InlayHints),
-			(EditorSettings.CodeLenses, true, static s => s.CodeLenses)
+			(EditorSettings.CodeLenses, false, static s => s.CodeLenses)
 		];
 
 		foreach ((SettingDescriptor descriptor, object value, Func<ScriptEditorSettings, object> read) in cases)

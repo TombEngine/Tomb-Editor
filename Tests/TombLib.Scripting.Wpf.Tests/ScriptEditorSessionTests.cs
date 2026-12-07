@@ -271,7 +271,7 @@ public class ScriptEditorSessionTests
 	});
 
 	[TestMethod]
-	public void CodeLenses_AreNotAskedForUntilTheSettingIsOn() => WpfTest.Run(async () =>
+	public void CodeLenses_SwitchedOff_AreNotAskedForUntilTheSettingIsOn() => WpfTest.Run(async () =>
 	{
 		Mock<ICodeLensProvider> provider = new();
 
@@ -287,7 +287,7 @@ public class ScriptEditorSessionTests
 		CodeLensController controller = view.RequireSession().CodeLenses.Required();
 
 		provider.Verify(static lenses => lenses.GetCodeLensesAsync(It.IsAny<CodeLensRequest>(), It.IsAny<CancellationToken>()), Times.Never);
-		Assert.IsFalse(controller.IsEnabled, "off by default");
+		Assert.IsFalse(controller.IsEnabled, "off while the setting is off");
 
 		view.ApplySettings(new ScriptEditorSettings { CodeLenses = true });
 
