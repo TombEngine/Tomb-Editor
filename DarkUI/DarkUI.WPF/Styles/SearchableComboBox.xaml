@@ -176,6 +176,16 @@
 						<Trigger Property="HasItems" Value="False">
 							<Setter TargetName="itemsPresenterBorder" Property="Height" Value="{StaticResource Metric_ComboBox_Popup_NoItemsHeight}" />
 						</Trigger>
+
+						<!--  A grouped list scrolls by pixel, as the ListBox does: scrolling by item would move a whole group per wheel notch  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsGrouping" Value="True" />
+								<Condition Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
