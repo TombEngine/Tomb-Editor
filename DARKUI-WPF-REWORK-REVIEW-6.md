@@ -30,7 +30,7 @@ E8 on Light and Black.
 
 | Criterion | Result | Evidence |
 |---|---|---|
-| Every `Host*Tests` ratchet at 0 except the allow-lists | **Not met** | `HostAliasRead`, `HostDefaultsStatic`, `HostOverlayPair`, `HostCornerRadiusPrimitive`, `HostCornerRadiusOther` are 0 in every project; `HostLocalTemplate` holds only allow-listed templates. Open: `HostThemeIdentity` TLW 3 (B1; TE 1 is the persisted setting the plan allows, Demo 3 was allowed by L2), `HostChromeLiteral` TE 1, TLW 1, WB 2 (B2), `HostCSharpColour` 212 in 48 files (O1). |
+| Every `Host*Tests` ratchet at 0 except the allow-lists | **Not met** | `HostAliasRead`, `HostDefaultsStatic`, `HostOverlayPair`, `HostCornerRadiusPrimitive`, `HostCornerRadiusOther` are 0 in every project; `HostLocalTemplate` holds only allow-listed templates. Open: `HostThemeIdentity` TLW 3 (B1; TE 1 is the persisted setting the plan allows, Demo 3 was allowed by L2), `HostChromeLiteral` TE 1, TLW 1, WB 2 (B2), `HostCSharpColor` 212 in 48 files (O1). |
 | The existing size goldens unchanged | Met | `primitive-sizes.json`: 287 lines added, none removed or changed since `112af06a0`; this includes the color picker window. |
 | Dark pixel cells unchanged except the cells of C1 to C8 | Met | In the old region of all four sheets only x 9 to 222, y 1453 to 1470 differ: the two `TabControl.Sidebar` cells that L10 lists. Every new cell is below y 2144. |
 | D1, D3, D4, D5, D8, D9, D13 (host side), D14 to D20 closed | Met except D13, which is **blocked** | D1 (I7), D3 and D4 (I3, I4, I8), D5 (I4), D8 (E1, W6: no `Brush_Selection` key left in host XAML), D9 (E7: tile metric, `Color_Shadow`, `Opacity_Shadow`), D14 (E5, W2, T3), D15 (only the documented exceptions keep an opacity: `WT/MainWindow.xaml:255`, `ResultListView.xaml:35`, `ResultStyles.xaml:40`, `SubPageHeadingView.xaml:76`), D16, D17 (E2c, E9, T2a, T2b, T2d, I9), D18 (E8, W5), D19 and D20 (I10 and the review 5 nits). D13: the QuickPick row hover is mapped (I2); the TreeList, completion and ChangeReview rows wait for U4 and U7. See S1 for a new D17-type defect that E8 introduced. |
@@ -117,7 +117,7 @@ E8 on Light and Black.
   `TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml.cs:117` (inline, `#2B2B2B` fallback),
   `TombIDE/TombIDE.ScriptingStudio/Icons/StudioIcons.cs:54` (Gray), `StatusBar/ArgumentHintBox.cs:132` (Black), `WadTool/Controls/PanelTextureMap.cs:42,52`
   and `TombLib/TombLib.WPF/Controls/Rendering/RenderingPanel.Errors.cs:53-54` (named brushes). Six different fallbacks for "the token is not there", and
-  the literal fallbacks are a good part of the `HostCSharpColour` count (O1).
+  the literal fallbacks are a good part of the `HostCSharpColor` count (O1).
 - The "subscribe on Loaded, unsubscribe on Unloaded" block for `ThemeManager.ThemeDefinitionChanged` is repeated in `NodeEditorView.xaml.cs:64-75`,
   `Panel2DMap.cs:140-156`, `FlybyTimelineControl.Viewport.cs:16-28`, `AnimationTrackBar.cs:85-92`, `BezierCurveEditor.cs:45-51` and four SS and WB icon
   classes. All of them unsubscribe correctly (no leak found); the duplication is the issue.
@@ -147,7 +147,7 @@ E8 on Light and Black.
   `MeshEditorSwatchTests.cs`, `OptionsWindowSwatchTests.cs`, `SectionStyleTests.cs`, `SpriteSequenceEditorStyleTests.cs`, `TextBlockStyleTests.cs`,
   `ToolBarSeparatorTests.cs`, `ToolWindowStyleTests.cs`) and `StaTestHost.cs` carry it, while `WadTool.Tests.csproj` enables nullable (AGENTS.md). The
   SoundTool tests of the same lane do not. `TimelineThemeTests.cs:137` ends in `!`.
-- **`HostCSharpColour` counts computed colors.** `Color.FromArgb(a, c.R, c.G, c.B)` derivations of token colors count as literals
+- **`HostCSharpColor` counts computed colors.** `Color.FromArgb(a, c.R, c.G, c.B)` derivations of token colors count as literals
   (`DepthBar.cs:463,469,493`, `AnimationTrackBar.cs:45-48,544,591`). Count only `FromRgb` and `FromArgb` with constant arguments, `Colors.X`, `Brushes.X`
   and hex strings; regenerate.
 - **The W6 swatch workaround outlived its reason.** `WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml:250-251` still binds `Background` to paint
@@ -214,7 +214,7 @@ Observed in the apps but not caused by R8 (for the backlog, no action in R8):
 
 ## Owner items (each with a recommendation; the owner vetoes)
 
-- **O1. `HostCSharpColour` and the exit criterion.** The ratchet came with review 4 S7, after section 5 was written, and has no allow-list; 212 reads in
+- **O1. `HostCSharpColor` and the exit criterion.** The ratchet came with review 4 S7, after section 5 was written, and has no allow-list; 212 reads in
   48 files remain, most of them domain palettes (2D map, texture maps, room colors of the depth bar, splash and picture previews, the Demo comparison
   form) plus derived colors (nit) and literal fallbacks (S4). Recommendation: treat it as a ratchet only for R8 (it may not rise), fix the scan, and give
   it a per-file allow-list with reasons in R9, when the 2D map and texture map palettes get their tokens.

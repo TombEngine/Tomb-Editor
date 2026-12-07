@@ -11,13 +11,13 @@ namespace DarkUI.WPF.Tests;
 public class HostChromeLiteralTests
 {
     [TestMethod]
-    public void TheColourLiteralsOfTheHosts_StayWithinTheCeilingOfEachProject()
+    public void TheColorLiteralsOfTheHosts_StayWithinTheCeilingOfEachProject()
     {
         var allowed = HostAllowList.Literals();
         var table = HostProjects.NewTable();
         var used = new Dictionary<HostAllowList.LiteralEntry, int>();
 
-        foreach (HostScans.ColourLiteral literal in HostScans.ColourLiterals())
+        foreach (HostScans.ColorLiteral literal in HostScans.ColorLiterals())
         {
             var entry = allowed.FirstOrDefault(entry => Covers(entry, literal) && used.GetValueOrDefault(entry) < entry.Count);
 
@@ -45,15 +45,15 @@ public class HostChromeLiteralTests
     {
         var entry = new HostAllowList.LiteralEntry("A.xaml", "#CC000000", "Border", 2, "reason");
 
-        Assert.IsTrue(Covers(entry, new HostScans.ColourLiteral("TE", "A.xaml", 10, "#cc000000", "Border")), "the same literal, whatever the line and the case");
-        Assert.IsTrue(Covers(entry, new HostScans.ColourLiteral("TE", "A.xaml", 900, "#CC000000", "Border")), "a merge that moves the line");
-        Assert.IsFalse(Covers(entry, new HostScans.ColourLiteral("TE", "A.xaml", 10, "#CC000001", "Border")), "another value");
-        Assert.IsFalse(Covers(entry, new HostScans.ColourLiteral("TE", "A.xaml", 10, "#CC000000", "TextBlock")), "another element");
-        Assert.IsFalse(Covers(entry, new HostScans.ColourLiteral("TE", "B.xaml", 10, "#CC000000", "Border")), "another file");
-        Assert.IsTrue(Covers(entry with { Element = null }, new HostScans.ColourLiteral("TE", "A.xaml", 10, "#CC000000", "TextBlock")), "no element means any");
+        Assert.IsTrue(Covers(entry, new HostScans.ColorLiteral("TE", "A.xaml", 10, "#cc000000", "Border")), "the same literal, whatever the line and the case");
+        Assert.IsTrue(Covers(entry, new HostScans.ColorLiteral("TE", "A.xaml", 900, "#CC000000", "Border")), "a merge that moves the line");
+        Assert.IsFalse(Covers(entry, new HostScans.ColorLiteral("TE", "A.xaml", 10, "#CC000001", "Border")), "another value");
+        Assert.IsFalse(Covers(entry, new HostScans.ColorLiteral("TE", "A.xaml", 10, "#CC000000", "TextBlock")), "another element");
+        Assert.IsFalse(Covers(entry, new HostScans.ColorLiteral("TE", "B.xaml", 10, "#CC000000", "Border")), "another file");
+        Assert.IsTrue(Covers(entry with { Element = null }, new HostScans.ColorLiteral("TE", "A.xaml", 10, "#CC000000", "TextBlock")), "no element means any");
     }
 
-    private static bool Covers(HostAllowList.LiteralEntry entry, HostScans.ColourLiteral literal)
+    private static bool Covers(HostAllowList.LiteralEntry entry, HostScans.ColorLiteral literal)
         => string.Equals(entry.File, literal.File, StringComparison.Ordinal)
             && string.Equals(entry.Value, literal.Value, StringComparison.OrdinalIgnoreCase)
             && (entry.Element is null || string.Equals(entry.Element, literal.Element, StringComparison.Ordinal));

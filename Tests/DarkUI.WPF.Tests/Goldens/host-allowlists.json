@@ -105,7 +105,7 @@
       "reason": "The warning squiggle of the editor surface: the editor theme paints that surface, not the app theme, and a theme of the editor writes the key over this default (review 6, O4)."
     }
   ],
-  "HostCSharpColour": [
+  "HostCSharpColor": [
     {
       "file": "DarkUI/DarkUI.WPF.Demo/OriginalComparison.Designer.cs",
       "reason": "The Demo comparison form shows the original WinForms DarkUI beside the WPF controls, so it keeps the original System.Drawing colours on purpose."
