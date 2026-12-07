@@ -500,6 +500,10 @@ public class OneSpellingTests
 		}
 	}
 
+	// The crafted drafts name the folder through the junction (the alias, which the workspace uses); the real path is the same folder without the suffix of the junction.
+	private static string RealPathOf(string uri)
+		=> uri.Replace("-alias/", "/", StringComparison.Ordinal);
+
 	private static string CaseVariantOf(string uri)
 		=> uri.Replace("Script.txt", "SCRIPT.TXT", StringComparison.Ordinal);
 
@@ -538,6 +542,28 @@ public class OneSpellingTests
 
 			Assert.AreEqual(1, Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length, "One draft is left for the document.");
 			StringAssert.Contains(ReadDraft(current), "CASEVAR", StringComparison.Ordinal);
+		}));
+
+	// A spelling that the identity policy keeps apart (the real path of the folder that the workspace spells through a junction) has a file of its own that the write of the restore leaves, so the
+	// rule differs from the one of the case variants: the draft of the workspace spelling is restored even when it is the older one, and the newer text stays on disk for the question of which wins.
+	[TestMethod]
+	public void TwoDraftsWithDifferentText_WhenTheNewerOneIsOfTheRealPath_RestoreTheOlderOneOfTheWorkspace_AndLeaveTheNewerOneAlone() => WpfTestHost.RunAsync(() => WithCraftedDraftsAsync(
+		workspace => [(workspace, "OLDERW", 1), (RealPathOf(workspace), "NEWERR", 2)],
+		async (studio, folder) =>
+		{
+			string workspace = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Script", "Script.txt")).ToString();
+			string realFile = Path.Combine(folder, EarlierDraftFileNameOf(RealPathOf(workspace)));
+			string current = Path.Combine(folder, DraftFileNameOf(studio, workspace));
+
+			StringAssert.EndsWith(EditorTextOf(studio), "OLDERW", "The draft of the spelling of the workspace is the one that was restored.", StringComparison.Ordinal);
+
+			await WpfTestHost.WaitUntilAsync(() => File.Exists(current), "the restored draft is written under the current name");
+
+			Assert.IsTrue(File.Exists(realFile), "The newer draft of the real path is left where it is.");
+			StringAssert.Contains(ReadDraft(realFile), "NEWERR", StringComparison.Ordinal);
+			Assert.IsFalse(ReadDraft(realFile).Contains("OLDERW", StringComparison.Ordinal), "The newer draft keeps its own text.");
+			StringAssert.Contains(ReadDraft(current), "OLDERW", StringComparison.Ordinal);
+			Assert.IsFalse(ReadDraft(current).Contains("NEWERR", StringComparison.Ordinal), "The draft of the workspace spelling was not overwritten with the newer text.");
 		}));
 
 	[TestMethod]
