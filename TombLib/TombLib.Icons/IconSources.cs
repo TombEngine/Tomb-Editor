@@ -27,6 +27,7 @@ public static class IconSources
     private static readonly Assembly Assembly = typeof(IconSources).Assembly;
     private const string TokenAttribute = "data-token";
     private static readonly ConcurrentDictionary<(IconId Id, bool Inverted), DrawingImage> Cache = new();
+    private static readonly ConcurrentDictionary<(IconId Id, bool Inverted), DrawingImage> ThemedCache = new();
     private static readonly object s_themeLock = new();
     private static int s_generation;
     private static int s_version;
@@ -71,16 +72,20 @@ public static class IconSources
         var inverted = InvertColors;
         var cacheKey = (normalizedId, inverted);
 
-        if (Cache.TryGetValue(cacheKey, out var cached))
+        if (Cache.TryGetValue(cacheKey, out var cached) || ThemedCache.TryGetValue(cacheKey, out cached))
             return cached;
 
-        var image = Create(cacheKey, out var isComplete);
+        var image = Create(cacheKey, out var isComplete, out var isThemed);
 
         // An icon whose palette tokens could not be read (off the UI thread, or before the application exists) shows the colors of the file and is not kept.
-        return isComplete ? Cache.GetOrAdd(cacheKey, image) : image;
+        if (!isComplete)
+            return image;
+
+        // An icon that takes palette colors is kept only until the theme changes; the others depend on nothing but the inversion and are kept for good.
+        return isThemed ? ThemedCache.GetOrAdd(cacheKey, image) : Cache.GetOrAdd(cacheKey, image);
     }
 
-    // The palette of the theme that is applied is read when an icon is loaded, so the cache is dropped when the theme changed since the last load.
+    // The palette of the theme that is applied is read when a themed icon is loaded, so those icons are dropped when the theme changed since the last load.
     private static void DropCacheOnThemeChange()
     {
         var theme = ThemeManager.Current;
@@ -94,17 +99,17 @@ public static class IconSources
             s_theme = theme;
             s_seenGeneration = generation;
             s_version++;
-            Cache.Clear();
+            ThemedCache.Clear();
         }
     }
 
-    private static DrawingImage Create((IconId Id, bool Inverted) key, out bool isComplete)
+    private static DrawingImage Create((IconId Id, bool Inverted) key, out bool isComplete, out bool isThemed)
     {
         var resourceName = $"{AssemblyPrefix}{key.Id.ResourcePath}.svg";
         using var stream = Assembly.GetManifestResourceStream(resourceName)
                            ?? throw new FileNotFoundException($"Embedded SVG not found: {resourceName}");
         using var buffer = new MemoryStream();
-        isComplete = WriteSvg(stream, buffer, key.Inverted);
+        isComplete = WriteSvg(stream, buffer, key.Inverted, out isThemed);
         buffer.Position = 0;
         var size = ReadViewportSize(buffer);
         buffer.Position = 0;
@@ -140,13 +145,15 @@ public static class IconSources
     /// <summary>
     /// Copies an SVG, inverting its hex colors when asked and taking the colors of its themed elements from the palette.
     /// </summary>
-    private static bool WriteSvg(Stream source, Stream destination, bool inverted)
+    private static bool WriteSvg(Stream source, Stream destination, bool inverted, out bool isThemed)
     {
         using var reader = new StreamReader(source);
         var svg = reader.ReadToEnd();
 
         if (inverted)
             svg = HexColor.Replace(svg, InvertColor);
+
+        isThemed = svg.Contains(TokenAttribute, StringComparison.Ordinal);
 
         var bytes = Encoding.UTF8.GetBytes(ApplyThemeColors(svg, out var isComplete));
         destination.Write(bytes, 0, bytes.Length);
