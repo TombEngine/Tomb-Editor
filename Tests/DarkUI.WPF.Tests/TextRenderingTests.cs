@@ -234,7 +234,7 @@ public class TextRenderingTests
             name);
     }
 
-    // Draws a line of black text on a white face inside a window of the applied theme and counts the colours inside the face.
+    // Draws a line of black text on a white face inside a window of the applied theme and counts the colors inside the face.
     private static int CountColours()
     {
         var text = new TextBlock { Text = "Classic text 1234 gjpqy", Foreground = Brushes.Black, Margin = new Thickness(4) };

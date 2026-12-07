@@ -313,7 +313,7 @@ public class StatusBarTests
 	[TestMethod]
 	public void TheHintBox_ColoursTheSyntaxWithTheTokenTheme_AndKeepsFourPointFiveToOneOnEveryPalette() => WpfTestHost.Run(() =>
 	{
-		// A theme colour made for the editor background (dark blue, pale yellow) is moved until it reads on the bar of each palette; a colour that already reads stays.
+		// A theme color made for the editor background (dark blue, pale yellow) is moved until it reads on the bar of each palette; a color that already reads stays.
 		static IReadOnlyList<ScriptTextColor> Colorize(string text)
 			=> [new ScriptTextColor(0, 6, Color.FromRgb(0x1E, 0x1E, 0x78)), new ScriptTextColor(7, 4, Color.FromRgb(0xF0, 0xF0, 0xA0)), new ScriptTextColor(13, 4, Color.FromRgb(0xFF, 0x80, 0x00))];
 

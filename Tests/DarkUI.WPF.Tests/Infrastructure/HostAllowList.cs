@@ -5,7 +5,7 @@ namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
 /// The allow-lists of the host guard tests, kept in <c>Goldens/host-allowlists.json</c> and edited by hand: every entry carries the reason that the
-/// form stays (a domain colour, a template that waits for its slice). An entry goes in the commit of the slice that removes the form. A colour literal
+/// form stays (a domain color, a template that waits for its slice). An entry goes in the commit of the slice that removes the form. A color literal
 /// is allowed by its file and value (and the element that carries it), never by its line.
 /// </summary>
 internal static class HostAllowList
@@ -14,13 +14,13 @@ internal static class HostAllowList
     public sealed record TemplateEntry(string File, string Target, int Count, string Reason);
 
     /// <summary>
-    /// Colour literals that are allowed: the file, the value of the literal, the name of the element that carries it (<see langword="null"/> for any) and how
+    /// Color literals that are allowed: the file, the value of the literal, the name of the element that carries it (<see langword="null"/> for any) and how
     /// many literals of that value the entry covers. The entry is anchored by what the literal says, not by its line, so a merge that moves the
     /// lines neither makes it stale nor lets another literal in.
     /// </summary>
     public sealed record LiteralEntry(string File, string Value, string? Element, int Count, string Reason);
 
-    /// <summary>A C# file that may read colours: a domain palette or a colour with no token yet, and why.</summary>
+    /// <summary>A C# file that may read colors: a domain palette or a color with no token yet, and why.</summary>
     public sealed record CSharpColourEntry(string File, string Reason);
 
     private static readonly Lazy<JsonDocument> s_document = new(static () => JsonDocument.Parse(File.ReadAllText(FilePath)));
@@ -36,7 +36,7 @@ internal static class HostAllowList
             entry.GetProperty("count").GetInt32(),
             entry.GetProperty("reason").GetString() ?? string.Empty))];
 
-    /// <summary>The colour literals that are allowed.</summary>
+    /// <summary>The color literals that are allowed.</summary>
     public static IReadOnlyList<LiteralEntry> Literals()
         => [.. Entries("HostChromeLiteral").Select(static entry => new LiteralEntry(
             entry.GetProperty("file").GetString() ?? string.Empty,
@@ -45,7 +45,7 @@ internal static class HostAllowList
             entry.GetProperty("count").GetInt32(),
             entry.GetProperty("reason").GetString() ?? string.Empty))];
 
-    /// <summary>The host C# files that may read colours (<c>HostCSharpColourTests</c>).</summary>
+    /// <summary>The host C# files that may read colors (<c>HostCSharpColourTests</c>).</summary>
     public static IReadOnlyList<CSharpColourEntry> CSharpColourFiles()
         => [.. Entries("HostCSharpColour").Select(static entry => new CSharpColourEntry(
             entry.GetProperty("file").GetString() ?? string.Empty,

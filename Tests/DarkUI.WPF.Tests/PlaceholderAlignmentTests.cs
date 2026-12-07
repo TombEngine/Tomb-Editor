@@ -10,7 +10,7 @@ namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// The placeholder of a search box and of a text box with <see cref="WatermarkService"/> starts where the typed text starts, so the caret of an empty box is on the first letter of the placeholder.
-/// The test draws the box with the placeholder and with the same word typed, and finds the first drawn column and the horizontal centre of the glyphs in each picture.
+/// The test draws the box with the placeholder and with the same word typed, and finds the first drawn column and the horizontal center of the glyphs in each picture.
 /// </summary>
 [TestClass]
 public class PlaceholderAlignmentTests
@@ -124,7 +124,7 @@ public class PlaceholderAlignmentTests
         return bitmap;
     }
 
-    // The first column that differs from the blank box, and the centre of the difference, in the columns between from and to and the rows inside the frame.
+    // The first column that differs from the blank box, and the center of the difference, in the columns between from and to and the rows inside the frame.
     private static (double FirstColumn, double Centre) Measure(BitmapSource picture, BitmapSource blank, double from, double to, Rect bounds)
     {
         byte[] drawn = ImageFiles.ReadPixels(picture);

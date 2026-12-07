@@ -10,7 +10,7 @@ using TombLib.WPF.Theming;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// The colour keys of the colour picker of the Toolkit (R9 slice X3, T6): <c>ToolkitColorPickerStyle.xaml</c> maps each key onto a palette token or the key is left
+/// The color keys of the color picker of the Toolkit (R9 slice X3, T6): <c>ToolkitColorPickerStyle.xaml</c> maps each key onto a palette token or the key is left
 /// to the package on purpose, as <c>ThemeBridgeCoverageTests</c> of the Workbench does for the other packages.
 /// </summary>
 [TestClass]

@@ -5,7 +5,7 @@ namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
 /// The <c>consumers</c> column of <c>darkui-tokens.json</c>: for each token and legacy token, the files of the product that read one of its keys
-/// (its colour and brush keys, and the old alias keys that point to it). The scan is the one of <see cref="ResourceKeyReads"/>; the tests of
+/// (its color and brush keys, and the old alias keys that point to it). The scan is the one of <see cref="ResourceKeyReads"/>; the tests of
 /// <c>TokenConsumersTests</c> compare the file with it and rewrite it when regenerating.
 /// </summary>
 internal static partial class TokenConsumers

@@ -30,7 +30,7 @@ public class ScriptSemanticColoursTests
 	{
 		using Harness harness = new();
 
-		// The grammar colours the text first; the semantic tokens of the service are on top: a command it knows as an NG command, and a mnemonic.
+		// The grammar colors the text first; the semantic tokens of the service are on top: a command it knows as an NG command, and a mnemonic.
 		harness.View.Theme = ThemeProbe.GetTheme("tombide.vs15");
 
 		await harness.WaitForAsync(() => harness.ColorAt("Customize") == "#00FF7F", "the semantic token of the NG command to be painted (VS15)");

@@ -7,7 +7,7 @@ namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
 /// The startup path of a built-in theme (rework plan, review 1 later item 8): <c>ThemeManager.Apply(Theme)</c> must not read the embedded VS Code
-/// colour defaults, a 3,247-line JSON file that only a user theme needs. Other tests of the process may have loaded the file already, so the check
+/// color defaults, a 3,247-line JSON file that only a user theme needs. Other tests of the process may have loaded the file already, so the check
 /// counts the reads of <see cref="VsCodeColorDefaults.Instance"/> instead of asking whether the file is loaded.
 /// </summary>
 [TestClass]

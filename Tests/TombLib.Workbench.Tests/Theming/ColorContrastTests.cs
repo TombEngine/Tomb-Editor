@@ -20,7 +20,7 @@ public class ColorContrastTests
     [TestMethod]
     public void AKnownPair_HasTheContrastOfTheWcagFormula()
     {
-        // #767676 on white is the usual lowest grey that passes 4.5:1 (4.54).
+        // #767676 on white is the usual lowest gray that passes 4.5:1 (4.54).
         Assert.AreEqual(4.54, ColorContrast.GetRatio(Color.FromRgb(0x76, 0x76, 0x76), Colors.White), 0.01);
         Assert.AreEqual(0.0, ColorContrast.GetLuminance(Colors.Black), 0.0001);
         Assert.AreEqual(1.0, ColorContrast.GetLuminance(Colors.White), 0.0001);

@@ -21,7 +21,7 @@ namespace TombLib.Scripting.Wpf.Tests;
 /// A window to try the editor host by hand: one tab for each of the four languages, each with a sample script, the real language
 /// object and its features. It opens only when <c>TOMBLIB_SCRIPTING_HARNESS=1</c> is set, and the test ends when the window is closed,
 /// so it never runs with the rest. Lua shows what the language gives without a language server (highlighting and the editing
-/// behaviours), because the server is not part of the test output.
+/// behaviors), because the server is not part of the test output.
 /// </summary>
 [TestClass]
 public class ScriptEditorHarness

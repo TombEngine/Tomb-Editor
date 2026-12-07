@@ -36,7 +36,7 @@ public class VisualPassTests
 		}
 	}
 
-	// The colour behind the text of a rectangle: the one that most of its pixels have.
+	// The color behind the text of a rectangle: the one that most of its pixels have.
 	private static Color BackgroundOf(BitmapSource bitmap, Rect bounds, double scale)
 	{
 		var region = new Int32Rect((int)(bounds.X * scale), (int)(bounds.Y * scale), Math.Max(1, (int)(bounds.Width * scale)), Math.Max(1, (int)(bounds.Height * scale)));

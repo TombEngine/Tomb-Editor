@@ -13,7 +13,7 @@ using TombLib.Scripting.TRX;
 namespace TombLib.Scripting.Tests.Languages;
 
 /// <summary>
-/// The <c>language-configuration.json</c> that each language ships: the editor behaviours that come from it (comments,
+/// The <c>language-configuration.json</c> that each language ships: the editor behaviors that come from it (comments,
 /// auto-closing pairs, indentation) are what the user types against, so the files are read from the build output exactly as the
 /// editor host reads them.
 /// </summary>

@@ -40,7 +40,7 @@ public class WindowsLauncherFilesTests
 		return string.Empty;
 	}
 
-	// The images of the icon of a program: the size, the colour depth and the bytes of each.
+	// The images of the icon of a program: the size, the color depth and the bytes of each.
 	private static string[] Images(IconImageSet icon)
 		=> [.. icon.Select(static image => image.Width + "x" + image.Height + "@" + image.BitsPerPixel + ":" + Convert.ToHexString(image.Data.Span))];
 

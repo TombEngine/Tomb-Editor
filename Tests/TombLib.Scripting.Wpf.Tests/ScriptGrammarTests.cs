@@ -12,7 +12,7 @@ namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
 /// The grammar files that the languages ship: they read, they tag text with the scopes of the token scope table of the themes
-/// (<c>Themes/README.md</c>), never with a colour, and they colour while the user types (an unfinished string or comment does not
+/// (<c>Themes/README.md</c>), never with a color, and they color while the user types (an unfinished string or comment does not
 /// swallow the rest of the file).
 /// </summary>
 [TestClass]
@@ -25,7 +25,7 @@ public class ScriptGrammarTests
 		["trx"] = ".trx"
 	};
 
-	// The scope roots of the table, plus the generic ones a theme colours without a language suffix of its own.
+	// The scope roots of the table, plus the generic ones a theme colors without a language suffix of its own.
 	private static readonly string[] s_tableRoots =
 	[
 		"entity.name.tag.section",

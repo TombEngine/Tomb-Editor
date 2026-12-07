@@ -7,7 +7,7 @@ namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// The UI must not feel different after the modernization (plan, section 3.10): no new storyboard, animation, visual transition or popup
-/// animation, and no colour fade. State changes are instant trigger setters. The scan counts every animation construct in the XAML and
+/// animation, and no color fade. State changes are instant trigger setters. The scan counts every animation construct in the XAML and
 /// the C# of the product against the allow-list of the plan, so an existing animation stays exactly as it is and a new one fails.
 /// </summary>
 [TestClass]

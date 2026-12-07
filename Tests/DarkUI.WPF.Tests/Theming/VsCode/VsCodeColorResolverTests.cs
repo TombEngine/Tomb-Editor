@@ -4,7 +4,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming.VsCode;
 
 /// <summary>
-/// The VS Code colour defaults parse, resolve without cycles, let theme values flow into their dependants, and the colour functions give
+/// The VS Code color defaults parse, resolve without cycles, let theme values flow into their dependants, and the color functions give
 /// the numbers that VS Code's formulas (base/common/color.ts, platform/theme/common/colorUtils.ts) give. The expected values of the
 /// functions are worked out by hand in the comments.
 /// </summary>
@@ -141,7 +141,7 @@ public class VsCodeColorResolverTests
         // truncated by "| 0" to 126 (not rounded to 127); b the same.
         Assert.AreEqual(Color.FromRgb(255, 126, 126), Eval("opaque(#FF000080, #FFFFFF)"));
 
-        // Over a background that is not opaque the colour is returned as it is.
+        // Over a background that is not opaque the color is returned as it is.
         Assert.AreEqual(Color.FromArgb(0x80, 0xFF, 0, 0), Eval("opaque(#FF000080, #FFFFFF80)"));
     }
 
@@ -160,7 +160,7 @@ public class VsCodeColorResolverTests
     {
         var theme = new Dictionary<string, Color> { ["x"] = Color.FromRgb(0x11, 0x22, 0x33) };
 
-        // The first candidate that has a colour: @missing has none, @x is set by the theme.
+        // The first candidate that has a color: @missing has none, @x is set by the theme.
         Assert.AreEqual(Color.FromRgb(0x11, 0x22, 0x33), Eval("oneOf(@missing, @x, #FF0000)", theme));
         Assert.AreEqual(Color.FromRgb(0xFF, 0, 0), Eval("oneOf(@missing, @x, #FF0000)"));
         Assert.IsNull(Eval("oneOf(@missing, @other)"));
@@ -181,7 +181,7 @@ public class VsCodeColorResolverTests
     public void LessProminentOverADarkerBackground()
     {
         // from = white is not darker than #204080, so getDarkerColor: factor = 0.5 * (1 - 0.0553) / 1 = 0.47235; darken white (l = 1, s = 0):
-        // l = 1 - 0.47235 = 0.52765 -> 0.528 (three decimals); grey: 0.528 * 255 = 134.64 -> 135. Alpha 0.6 -> 153.
+        // l = 1 - 0.47235 = 0.52765 -> 0.528 (three decimals); gray: 0.528 * 255 = 134.64 -> 135. Alpha 0.6 -> 153.
         Assert.AreEqual(Color.FromArgb(153, 135, 135, 135), Eval("lessProminent(#FFFFFF, #204080, 0.5, 0.6)"));
     }
 

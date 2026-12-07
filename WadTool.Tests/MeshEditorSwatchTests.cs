@@ -9,7 +9,7 @@ using WadTool.Features.Dialogs.MeshEditor;
 
 namespace WadTool.Tests;
 
-/// <summary>Checks that the vertex colour swatch of the Mesh Editor is a DarkUI colour picker button that shows the brush of its view model.</summary>
+/// <summary>Checks that the vertex color swatch of the Mesh Editor is a DarkUI color picker button that shows the brush of its view model.</summary>
 [TestClass]
 [DoNotParallelize]
 public partial class MeshEditorSwatchTests

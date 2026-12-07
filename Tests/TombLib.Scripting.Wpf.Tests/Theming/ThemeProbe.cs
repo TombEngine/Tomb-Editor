@@ -11,13 +11,13 @@ using TombLib.Theming.Wpf;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// Reads the colour that a theme gives a token: the TextMate rules for the scopes of a grammar token, and the semantic token styles
+/// Reads the color that a theme gives a token: the TextMate rules for the scopes of a grammar token, and the semantic token styles
 /// of the host for a semantic token.
 /// </summary>
 internal static class ThemeProbe
 {
 	/// <summary>
-	/// The colour and the traits that a token gets.
+	/// The color and the traits that a token gets.
 	/// </summary>
 	/// <param name="Color">The foreground as <c>#RRGGBB</c>, or <see langword="null"/> when no rule styles the token.</param>
 	/// <param name="IsBold">Whether the text is bold.</param>
@@ -44,7 +44,7 @@ internal static class ThemeProbe
 		=> s_bundled.Value.Themes.TryGetValue(id, out ColorTheme? theme) ? theme : throw new AssertFailedException($"The theme '{id}' is not bundled.");
 
 	/// <summary>
-	/// Gets the colour of the editor's plain text.
+	/// Gets the color of the editor's plain text.
 	/// </summary>
 	public static string GetForeground(ColorTheme theme)
 		=> theme.EditorColors.TryGetValue("EditorSurfaceForeground", out ArgbColor color) ? Hex(color) : throw new AssertFailedException($"{theme.Name} has no foreground.");

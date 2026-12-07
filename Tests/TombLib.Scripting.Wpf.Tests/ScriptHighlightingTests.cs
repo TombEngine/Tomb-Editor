@@ -15,8 +15,8 @@ using TombLib.Scripting.Wpf.Highlighting;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The syntax highlighting of the editor host, on the grammar that the IrisScript language ships: the colours of the theme reach
-/// the text, a loaded document is never on show as plain text, and typing is coloured in the first frame.
+/// The syntax highlighting of the editor host, on the grammar that the IrisScript language ships: the colors of the theme reach
+/// the text, a loaded document is never on show as plain text, and typing is colored in the first frame.
 /// </summary>
 [TestClass]
 public class ScriptHighlightingTests
@@ -206,7 +206,7 @@ public class ScriptHighlightingTests
 		TypingResult result = await harness.TypeAsync(lineNumber: 2500, "Customize= CUST_KEEP_LARA_HP, 4, 248, 2195\nAddEffect= 12, ADD_SMOKE, FADD_NONE, 7\n; a comment about the effect\n");
 
 		// The tokenizer finishes the line in under a millisecond, long before the next frame; a loaded machine may lose a frame now
-		// and then, so the check allows a few letters, and the whole text must be coloured once the tokenizer has caught up.
+		// and then, so the check allows a few letters, and the whole text must be colored once the tokenizer has caught up.
 		Assert.IsTrue(result.Letters > 60, "the test typed letters");
 		Assert.IsTrue(result.ColouredInFirstFrame >= result.Letters * 0.9, $"{result.ColouredInFirstFrame} of {result.Letters} typed letters were coloured in the first frame");
 		Assert.IsTrue(result.AllColouredAtTheEnd, "every typed letter is coloured once the tokenizer has caught up");
@@ -410,8 +410,8 @@ public class ScriptHighlightingTests
 	}
 
 	/// <summary>
-	/// An IrisScript editor in a window outside the screen with a theme of known colours, and a count of the frames that showed
-	/// text before its colours.
+	/// An IrisScript editor in a window outside the screen with a theme of known colors, and a count of the frames that showed
+	/// text before its colors.
 	/// </summary>
 	private sealed class Harness : IDisposable
 	{
@@ -444,12 +444,12 @@ public class ScriptHighlightingTests
 
 		public ScriptEditorView View { get; }
 
-		/// <summary>Gets the frames that were drawn while the editor was shown and a line on show was not coloured yet.</summary>
+		/// <summary>Gets the frames that were drawn while the editor was shown and a line on show was not colored yet.</summary>
 		public int UnhighlightedFrames { get; private set; }
 
 		public List<string> Diagnostics { get; } = [];
 
-		/// <summary>Gets the frames that were drawn after the editor was shown, with every line coloured.</summary>
+		/// <summary>Gets the frames that were drawn after the editor was shown, with every line colored.</summary>
 		public int FramesAfterReveal => _revealedFrames;
 
 		public static ColorTheme CreateTheme(string sectionColor = SectionColor)
@@ -464,7 +464,7 @@ public class ScriptHighlightingTests
 		public Task WaitForColoursAsync()
 			=> WpfTest.WaitUntilAsync(AllNonBlankLinesColoured, TimeSpan.FromSeconds(20), "the lines on show to be coloured");
 
-		/// <summary>Gets the colour, as #RRGGBB, of the character where a piece of text starts, or <c>none</c> when it is not on show.</summary>
+		/// <summary>Gets the color, as #RRGGBB, of the character where a piece of text starts, or <c>none</c> when it is not on show.</summary>
 		public string ColorAt(string piece)
 		{
 			int offset = View.Editor.Text.IndexOf(piece, StringComparison.Ordinal);
@@ -495,7 +495,7 @@ public class ScriptHighlightingTests
 			=> Inspect() is { Valid: true, Uncoloured: 0, NonBlank: > 0 };
 
 		/// <summary>
-		/// Types a text one character at a time and counts the letters that are coloured in the first frame after their keystroke.
+		/// Types a text one character at a time and counts the letters that are colored in the first frame after their keystroke.
 		/// </summary>
 		public async Task<TypingResult> TypeAsync(int lineNumber, string text)
 		{

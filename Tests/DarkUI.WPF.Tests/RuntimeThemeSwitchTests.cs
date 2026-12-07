@@ -14,9 +14,9 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// A theme switch reaches live elements: the colours that are drawn follow Dark, then Light, then Dark again (review 1, finding B1). It
+/// A theme switch reaches live elements: the colors that are drawn follow Dark, then Light, then Dark again (review 1, finding B1). It
 /// guards the applier of phase R3c, which replaces the palette files by one detached dictionary: a brush that is merged once is not
-/// re-evaluated when only its colour changes, so the test reads the brushes that the visual tree draws with, not the resource lookup.
+/// re-evaluated when only its color changes, so the test reads the brushes that the visual tree draws with, not the resource lookup.
 /// </summary>
 /// <remarks>
 /// The DataGrid rows (alternation, selection) and the AvalonDock palette follow a switch through <see cref="ThemeManager.Apply(ThemeDefinition)"/> as
@@ -199,7 +199,7 @@ public class RuntimeThemeSwitchTests
             {
                 window.Show();
 
-                // Dark, then a theme of another kind with its own colours, then Dark again, then each built-in theme through its definition.
+                // Dark, then a theme of another kind with its own colors, then Dark again, then each built-in theme through its definition.
                 var steps = new List<(string Name, Action Apply)>
                 {
                     ("Dark", () => ThemeManager.Apply(Theme.Dark)),

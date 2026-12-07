@@ -85,14 +85,14 @@ internal static partial class HostScans
         return table;
     }
 
-    /// <summary>A colour read of a host C# file: where it is and what it says.</summary>
+    /// <summary>A color read of a host C# file: where it is and what it says.</summary>
     public sealed record CSharpColourRead(string Project, string File, int Line, string Text);
 
     /// <summary>
-    /// The colour reads of the host C# files that draw with WPF colours: <c>Color.FromRgb</c> and <c>Color.FromArgb</c> with constant arguments (not a colour
-    /// derived from a token), <c>Colors.X</c> and <c>Brushes.X</c> with the name of a colour, and hex strings, except the transparent ones
+    /// The color reads of the host C# files that draw with WPF colors: <c>Color.FromRgb</c> and <c>Color.FromArgb</c> with constant arguments (not a color
+    /// derived from a token), <c>Colors.X</c> and <c>Brushes.X</c> with the name of a color, and hex strings, except the transparent ones
     /// (<c>HostCSharpColourTests</c>). A file is one of those when it uses <c>System.Windows.Media</c> or DarkUI.WPF, so the WinForms code with
-    /// <c>System.Drawing</c> colours is not counted.
+    /// <c>System.Drawing</c> colors is not counted.
     /// </summary>
     public static List<CSharpColourRead> CSharpColourReads(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
@@ -113,7 +113,7 @@ internal static partial class HostScans
         return found;
     }
 
-    /// <summary>The colour reads of the host C# files by project and file (see <see cref="CSharpColourReads"/>).</summary>
+    /// <summary>The color reads of the host C# files by project and file (see <see cref="CSharpColourReads"/>).</summary>
     public static SortedDictionary<string, SortedDictionary<string, int>> CSharpColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var table = HostProjects.NewTable();
@@ -124,7 +124,7 @@ internal static partial class HostScans
         return table;
     }
 
-    // Colors.X and Brushes.X count only when X is the name of a colour: Colors.Brightness of the form colours of the editor is not one.
+    // Colors.X and Brushes.X count only when X is the name of a color: Colors.Brightness of the form colors of the editor is not one.
     private static bool IsColourRead(string text)
     {
         int dot = text.IndexOf('.', StringComparison.Ordinal);
@@ -170,10 +170,10 @@ internal static partial class HostScans
         return found;
     }
 
-    /// <summary>A colour literal of a host XAML file: where it is, its value and the name of the element that carries it.</summary>
+    /// <summary>A color literal of a host XAML file: where it is, its value and the name of the element that carries it.</summary>
     public sealed record ColourLiteral(string Project, string File, int Line, string Value, string Element);
 
-    /// <summary>The colour literals of the host XAML: the hex values and the named colours, with their lines (<c>HostChromeLiteralTests</c>).</summary>
+    /// <summary>The color literals of the host XAML: the hex values and the named colors, with their lines (<c>HostChromeLiteralTests</c>).</summary>
     public static List<ColourLiteral> ColourLiterals(IEnumerable<(string Project, SourceFile File)>? files = null)
     {
         var found = new List<ColourLiteral>();
@@ -354,7 +354,7 @@ internal static partial class HostScans
     [GeneratedRegex(@"\bDefaults\.CurrentTheme\b|\bThemeManager\.ThemeChanged\b|\bTheme\.(?:Dark|Black|Light|WinRoomEdit)\b|\.BaseTheme\b")]
     private static partial Regex ThemeIdentityRead();
 
-    // A FromRgb or FromArgb counts only with constant arguments: a colour derived from a token (an alpha over the channels of a token colour) is not a literal.
+    // A FromRgb or FromArgb counts only with constant arguments: a color derived from a token (an alpha over the channels of a token color) is not a literal.
     [GeneratedRegex(@"\bColor\.From(?:Rgb|Argb|ScRgb)\(\s*(?:\(byte\)\s*)?[-+]?(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?f?)\s*(?:,\s*(?:\(byte\)\s*)?[-+]?(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?f?)\s*)*\)|\b(?:Colors|Brushes)\.(?!Transparent\b)[A-Z]\w*|""#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})""")]
     private static partial Regex CSharpColourLiteral();
 

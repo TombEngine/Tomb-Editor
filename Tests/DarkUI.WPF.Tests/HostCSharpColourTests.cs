@@ -3,10 +3,10 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The host C# code takes its colours from the tokens too: a <c>Color.FromRgb</c>, <c>Color.FromArgb</c>, <c>Colors.X</c>, <c>Brushes.X</c> or hex string
-/// in a file that draws with WPF colours is a colour that no theme can change (R8 plan, section 2.2). The XAML literals have their own ratchet
-/// (<c>HostChromeLiteralTests</c>). A file may read colours only when <c>Goldens/host-allowlists.json</c> names it with the reason: a domain palette
-/// (a map, a texture, a swatch: the data decides, not the theme) or a chrome colour that waits for its token. A read in another file fails with
+/// The host C# code takes its colors from the tokens too: a <c>Color.FromRgb</c>, <c>Color.FromArgb</c>, <c>Colors.X</c>, <c>Brushes.X</c> or hex string
+/// in a file that draws with WPF colors is a color that no theme can change (R8 plan, section 2.2). The XAML literals have their own ratchet
+/// (<c>HostChromeLiteralTests</c>). A file may read colors only when <c>Goldens/host-allowlists.json</c> names it with the reason: a domain palette
+/// (a map, a texture, a swatch: the data decides, not the theme) or a chrome color that waits for its token. A read in another file fails with
 /// its line, and an entry whose file has no reads any more is stale and fails.
 /// </summary>
 [TestClass]

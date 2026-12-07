@@ -7,7 +7,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The pane edges of a theme that comes from a file (round 3, F46): <c>Color_Border_Subtle</c> takes the border key of the theme or mixes the text colour into the sunken tone, and the
+/// The pane edges of a theme that comes from a file (round 3, F46): <c>Color_Border_Subtle</c> takes the border key of the theme or mixes the text color into the sunken tone, and the
 /// separators keep a contrast of 1.2:1 over the surface unless the theme is a high contrast one or sets the token itself.
 /// </summary>
 [TestClass]

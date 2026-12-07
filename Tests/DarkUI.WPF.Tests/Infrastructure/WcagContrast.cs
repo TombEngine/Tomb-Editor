@@ -3,15 +3,15 @@ using System.Windows.Media;
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// The WCAG 2 contrast ratio of two opaque colours, the same arithmetic as <c>TombLib.WPF.Theming.ColorContrast</c> (DarkUI.WPF.Tests does not
+/// The WCAG 2 contrast ratio of two opaque colors, the same arithmetic as <c>TombLib.WPF.Theming.ColorContrast</c> (DarkUI.WPF.Tests does not
 /// reference TombLib).
 /// </summary>
 internal static class WcagContrast
 {
-    /// <summary>Gets the contrast ratio of two opaque colours, from 1.0 to 21.0.</summary>
-    /// <param name="first">The first colour.</param>
-    /// <param name="second">The second colour.</param>
-    /// <returns>The ratio of the lighter to the darker colour.</returns>
+    /// <summary>Gets the contrast ratio of two opaque colors, from 1.0 to 21.0.</summary>
+    /// <param name="first">The first color.</param>
+    /// <param name="second">The second color.</param>
+    /// <returns>The ratio of the lighter to the darker color.</returns>
     public static double Ratio(Color first, Color second)
     {
         double a = Luminance(first);

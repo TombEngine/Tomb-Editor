@@ -5,15 +5,15 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// Every colour, brush, opacity, flag and metric key that the XAML and the C# of the product refer to exists on every theme (plan,
-/// section 3.1). A key that no palette defines resolves to nothing: the brush is null, so a text is drawn in the inherited colour and a
+/// Every color, brush, opacity, flag and metric key that the XAML and the C# of the product refer to exists on every theme (plan,
+/// section 3.1). A key that no palette defines resolves to nothing: the brush is null, so a text is drawn in the inherited color and a
 /// border is not drawn (the phantom keys of findings D6 and D7). The scan compares the references with what the four palettes define,
 /// plus the keys that a source file defines for itself with <c>x:Key</c>.
 /// </summary>
 [TestClass]
 public class KeyExistenceTests
 {
-    // The legacy WinForms-era colours that only Dark and Classic define (plan, section 2.2). Their names have no prefix, so they are listed.
+    // The legacy WinForms-era colors that only Dark and Classic define (plan, section 2.2). Their names have no prefix, so they are listed.
     private static readonly string[] s_legacyKeys =
     [
         "ActiveControlColor", "ActiveTabTextColor", "BlueBackgroundColor", "BlueHighlightColor", "BlueSelectionColor", "DarkBackgroundColor",
@@ -140,7 +140,7 @@ public class KeyExistenceTests
     [TestMethod]
     public void ThePalettes_DefineTheSameKeys_SoAKeyIsEitherOnEveryThemeOrNone()
     {
-        // The legacy colours are the one known exception: Black and Light lack them (plan, section 2.2). They are deleted in phase 2a.
+        // The legacy colors are the one known exception: Black and Light lack them (plan, section 2.2). They are deleted in phase 2a.
         HashSet<string> union = ReadKeysDefinedOnAnyTheme();
         HashSet<string> everywhere = ReadKeysDefinedOnEveryTheme();
         string[] partial = [.. union.Except(everywhere).Except(s_legacyKeys).Where(static key => !key.StartsWith("Color_TitleBar", StringComparison.Ordinal)).Order(StringComparer.Ordinal)];

@@ -11,7 +11,7 @@ namespace TombLib.Workbench.Tests.Theming;
 
 /// <summary>
 /// The flat button and the flat toggle of the workbench bars (Problems severity toggles, status bar items, find in files tools) are the DarkUI styles ButtonFlat and ToggleButtonFlat:
-/// they are square like every other primitive of the suite, the template honours the border thickness and the background of the style, a checked toggle shows another border than
+/// they are square like every other primitive of the suite, the template honors the border thickness and the background of the style, a checked toggle shows another border than
 /// a focused one (the focus is the focus visual, not a border), and the disabled state dims with the opacity token of the DarkUI styles. They replace the styles of the old
 /// FlatControls dictionary of the workbench.
 /// </summary>

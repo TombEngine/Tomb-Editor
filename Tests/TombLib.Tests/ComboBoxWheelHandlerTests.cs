@@ -9,7 +9,7 @@ using TombLib.WPF;
 namespace TombLib.Tests;
 
 /// <summary>
-/// <c>ComboBoxWheelHandler</c> of TombLib.WPF is only a forwarder since the wheel behaviour moved into DarkUI.WPF (R8 plan, C9): its attached property writes the DarkUI property of the same
+/// <c>ComboBoxWheelHandler</c> of TombLib.WPF is only a forwarder since the wheel behavior moved into DarkUI.WPF (R8 plan, C9): its attached property writes the DarkUI property of the same
 /// combo box, so the node editor that opts out with it keeps working, and <c>Install</c> does nothing.
 /// </summary>
 [TestClass]

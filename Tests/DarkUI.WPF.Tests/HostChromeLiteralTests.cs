@@ -3,8 +3,8 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// Host XAML takes its colours from the tokens, not from hex and named colour literals (R8 plan, section 2.2). The ceiling of each project is the
-/// number of literals today, without the literals that <c>Goldens/host-allowlists.json</c> names by file and value, which are domain colours (a picture
+/// Host XAML takes its colors from the tokens, not from hex and named color literals (R8 plan, section 2.2). The ceiling of each project is the
+/// number of literals today, without the literals that <c>Goldens/host-allowlists.json</c> names by file and value, which are domain colors (a picture
 /// decides, not the theme); an entry that matches fewer literals than it says is stale and fails.
 /// </summary>
 [TestClass]

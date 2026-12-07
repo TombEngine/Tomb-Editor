@@ -145,7 +145,7 @@ public class ThemeFileLoaderTests
         Assert.AreEqual("#00AA00", Hex(resolver.Resolve(["mid.scope"])), "the rule of the middle file");
         Assert.AreEqual("#0000AA", Hex(resolver.Resolve(["base.scope"])), "the rule of the base");
 
-        // The editor colours follow the same chain, and are read through the seam: no other file reads ColorTheme.Colors.
+        // The editor colors follow the same chain, and are read through the seam: no other file reads ColorTheme.Colors.
         IReadOnlyDictionary<string, ArgbColor> editorColors = CodeKitThemeSeam.EditorColors(theme);
 
         Assert.AreEqual(Rgb(0x11, 0x11, 0x11), editorColors["EditorSurfaceBackground"], "the colour of the including file");

@@ -9,7 +9,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The VS Code exporter (rework step R4, "one theme for the chrome and the code editors") writes the built-in Dark theme as a VS Code colour
+/// The VS Code exporter (rework step R4, "one theme for the chrome and the code editors") writes the built-in Dark theme as a VS Code color
 /// theme. The round trip reads the file back with the resolver: with the <c>darkui</c> object it must give the built-in values exactly, and
 /// that object holds only what the VS Code keys cannot carry, so an edit of <c>colors</c> takes effect. The result is also committed as
 /// <c>darkui-dark-color-theme.json</c> for VS Code.
@@ -52,7 +52,7 @@ public class VsCodeThemeWriterTests
     public void EveryBuiltInExport_ResolvesToExactlyTheBuiltInValues_WithTheDarkUiSection(Theme theme)
     {
         // Light and Black are sourced from their theme files (R7), so their exports are not committed: the file in Themes is the source.
-        // The exporter still round-trips them, with and without the code colours of the script theme. Classic (WinRoomEdit) has no file at all.
+        // The exporter still round-trips them, with and without the code colors of the script theme. Classic (WinRoomEdit) has no file at all.
         var builtIn = ThemeDefinition.FromBuiltIn(theme);
 
         foreach (VsCodeCodeColors? codeColors in new[] { null, VsCodeCodeColors.Read(DefaultDarkScriptThemePath()) })
@@ -199,7 +199,7 @@ public class VsCodeThemeWriterTests
                 $"  {conflict.Key}: {conflict.Winner} {VsCodeThemeWriter.FormatColor(conflict.WinnerColor)} kept, {conflict.Loser} {VsCodeThemeWriter.FormatColor(conflict.LoserColor)} skipped");
         }
 
-        // Every key holds a colour that some token of its chain has.
+        // Every key holds a color that some token of its chain has.
         var builtIn = ThemeDefinition.FromBuiltIn(Theme.Dark);
 
         foreach (var token in TokenTable.Instance.Tokens.Where(static token => token.VsCodeKeys.Count > 0))
@@ -293,7 +293,7 @@ public class VsCodeThemeWriterTests
     private static VsCodeThemeExport ExportDark()
         => VsCodeThemeWriter.Write(ThemeDefinition.FromBuiltIn(Theme.Dark), VsCodeCodeColors.Read(DefaultDarkScriptThemePath()));
 
-    // Classic is a light theme, so its code colours come from the default light script theme.
+    // Classic is a light theme, so its code colors come from the default light script theme.
     private static VsCodeThemeExport ExportClassic()
         => VsCodeThemeWriter.Write(ThemeDefinition.FromBuiltIn(Theme.WinRoomEdit), VsCodeCodeColors.Read(DefaultScriptThemePath("light")));
 

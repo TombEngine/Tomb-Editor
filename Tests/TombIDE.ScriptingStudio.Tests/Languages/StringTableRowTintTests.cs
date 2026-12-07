@@ -18,7 +18,7 @@ namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
 /// The rows of the string table grid are painted by the editor theme, not by the app theme (review 5, B1): the row stays off the DarkUI row (whose faces and hover fill are opaque app
-/// colours) and shows translucent tints for its diagnostics, so the text of the editor theme reads on them under every dark and light theme.
+/// colors) and shows translucent tints for its diagnostics, so the text of the editor theme reads on them under every dark and light theme.
 /// </summary>
 [TestClass]
 public class StringTableRowTintTests

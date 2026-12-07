@@ -14,8 +14,8 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The fenced code of the Markdown in the popups (the hover, the signature help and the documentation of a completion item) is coloured by the highlighter of the editor: the grammar of the
-/// language that the fence names, the grammar of the document for an untagged fence, and the colours of the colour theme of the editor.
+/// The fenced code of the Markdown in the popups (the hover, the signature help and the documentation of a completion item) is colored by the highlighter of the editor: the grammar of the
+/// language that the fence names, the grammar of the document for an untagged fence, and the colors of the color theme of the editor.
 /// </summary>
 [TestClass]
 public class PopupHighlightingTests
@@ -27,7 +27,7 @@ public class PopupHighlightingTests
 	private static string IrisScriptGrammar()
 		=> new IrisScriptLanguage().Assets.ResolveGrammar(s_resources) ?? throw new AssertFailedException("IrisScript has no grammar.");
 
-	// A view of the IrisScript language with the colour theme of the tests, which a popup renders its Markdown for.
+	// A view of the IrisScript language with the color theme of the tests, which a popup renders its Markdown for.
 	private static ScriptEditorView CreateView(ScriptEditorServices? services = null)
 	{
 		var view = new ScriptEditorView("popup.txt #1", new IrisScriptLanguage(), s_resources, services);
@@ -73,7 +73,7 @@ public class PopupHighlightingTests
 		return null;
 	}
 
-	// The colour, as #RRGGBB, of the first character of a piece of the text of the code block, or none while it is not coloured.
+	// The color, as #RRGGBB, of the first character of a piece of the text of the code block, or none while it is not colored.
 	private static string ColorAt(TextEditor editor, string piece)
 	{
 		int offset = editor.Text.IndexOf(piece, StringComparison.Ordinal);
@@ -166,7 +166,7 @@ public class PopupHighlightingTests
 
 		try
 		{
-			// The tokenizer needs no time to answer for a grammar that is not used, so a moment of waiting shows that it never colours the text.
+			// The tokenizer needs no time to answer for a grammar that is not used, so a moment of waiting shows that it never colors the text.
 			await Task.Delay(1000);
 
 			Assert.AreNotEqual(ScriptHighlightingTestsTheme.SectionColor, ColorAt(block, "[Level]"));

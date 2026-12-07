@@ -52,7 +52,7 @@ public class WorkbenchThemeTests
 
 				ContrastReport.Record("WorkbenchTheme", "ink of the find bar", theme.ToString(), "ink of the render", contrast, ContrastReport.Secondary);
 
-				// The text of the editor reads too: its theme colours come from the VS Code theme of the palette's kind.
+				// The text of the editor reads too: its theme colors come from the VS Code theme of the palette's kind.
 				Rect text = editor.Editor.TransformToAncestor(studio.View).TransformBounds(new Rect(0, 0, 300, 30));
 				double editorContrast = ThemeTestKit.InkContrast(bitmap, new Int32Rect((int)text.X + 40, (int)text.Y + 2, 240, 24));
 

@@ -34,7 +34,7 @@ public class GeometryIOSettingsWindowViewModelTests
 		_mockMessageService = new Mock<IMessageService>();
 		_mockLocalizationService = new Mock<ILocalizationService>();
 
-		// Setup default behaviour for preset service
+		// Setup default behavior for preset service
 		_mockPresetIOService.Setup(x => x.LoadPresets(It.IsAny<string>()))
 			.Returns([]);
 

@@ -7,7 +7,7 @@ namespace TombIDE.Characterization.Tests.Projects;
 /// <summary>
 /// Project rename of the legacy code (<c>IGameProject.Rename</c> followed by <c>Save</c>, as the rename form does it). The project file keeps the name of the
 /// engine executable whatever the project is called (research item 16); the rewrite names it after the project (plan section 2, flagged in section 6), so this
-/// is the expected value of the legacy behaviour. Plan step 0.4.
+/// is the expected value of the legacy behavior. Plan step 0.4.
 /// </summary>
 [TestClass]
 public class ProjectRenameTests

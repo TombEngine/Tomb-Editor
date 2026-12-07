@@ -413,7 +413,7 @@ public class ProjectMigrationTests
 	[DataRow(@"sub\", null)]
 	public async Task AStartupFileWithAFolderInItIsReducedToItsFileNameAndTheFileThatIsWrittenIsValid(string specificFile, string? expected)
 	{
-		// The startup file of the new format is a file in the level folder, so a hand-edited V1 value with a folder in it is normalised, and it is announced.
+		// The startup file of the new format is a file in the level folder, so a hand-edited V1 value with a folder in it is normalized, and it is announced.
 		using var workspace = new FixtureWorkspace();
 		string path = WriteV1(workspace, $"<Project><Name>X</Name><GameVersion>TR4</GameVersion><Levels><ProjectLevel><Name>L</Name><FolderPath>$(ProjectDirectory)\\Levels\\L</FolderPath><SpecificFile>{specificFile}</SpecificFile></ProjectLevel></Levels></Project>");
 

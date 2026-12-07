@@ -16,7 +16,7 @@ using TombLib.Workbench.Keys;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The behaviour of the tabs (plan T47f): the close rules through the closer, pinned tabs, Ctrl+Tab in the order of use, and the tab menu.
+/// The behavior of the tabs (plan T47f): the close rules through the closer, pinned tabs, Ctrl+Tab in the order of use, and the tab menu.
 /// </summary>
 [TestClass]
 public class TabTests

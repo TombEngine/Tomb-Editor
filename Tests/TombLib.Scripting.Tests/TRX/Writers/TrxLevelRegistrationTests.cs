@@ -68,8 +68,8 @@ public class TrxLevelRegistrationTests
 
 		string inserted = AssertSingleInsert(Template, result);
 
-		// The path of the level with the extension of the neighbour, the music track of the level (the ambient sound id of the user), the outfit, the three steps of
-		// the template for a regular level, and no injections: the neighbour gave the indentation, the line endings and the spelling of the path key.
+		// The path of the level with the extension of the neighbor, the music track of the level (the ambient sound id of the user), the outfit, the three steps of
+		// the template for a regular level, and no injections: the neighbor gave the indentation, the line endings and the spelling of the path key.
 		Assert.AreEqual(
 			"\n        // Level 2: Temple\n"
 			+ "        {\n"

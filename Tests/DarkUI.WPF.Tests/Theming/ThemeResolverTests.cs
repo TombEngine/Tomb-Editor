@@ -8,7 +8,7 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The theme resolver (rework step R4, review 1 S2 and S3) gives every token a colour: a sparse theme resolves in VS Code's key space without the
+/// The theme resolver (rework step R4, review 1 S2 and S3) gives every token a color: a sparse theme resolves in VS Code's key space without the
 /// base theme, an override of a mapped token reaches the keys that depend on it, a DarkUI-only override reaches the rules that read it, and
 /// surfaces are composed while the other kinds keep their alpha.
 /// </summary>

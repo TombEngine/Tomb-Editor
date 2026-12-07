@@ -19,12 +19,12 @@ namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
 /// The typing latency check for decision D2: keystrokes in the middle of a 5k-line IrisScript on the real host, with the generic
-/// grammar and the semantic tokens of the language service on top, measured from the keystroke to the final colours.
+/// grammar and the semantic tokens of the language service on top, measured from the keystroke to the final colors.
 /// </summary>
 /// <remarks>
 /// The measurement is slow (about a minute) and depends on the load of the machine, so it runs only when the environment variable
 /// <c>TOMBLIB_SCRIPTING_PERF</c> is set to <c>1</c>; <c>TOMBLIB_SCRIPTING_PERF_OUT</c> names a file that gets the figures. The pass
-/// criterion is the one of the plan: no keystroke above 250 ms to the final colours. A short variant always runs (20 keystrokes, a
+/// criterion is the one of the plan: no keystroke above 250 ms to the final colors. A short variant always runs (20 keystrokes, a
 /// limit of one second), which is too generous to flake on a loaded machine and still catches a whole-document re-tokenize of a 5k-line
 /// script, an order of magnitude over the figures of the plan.
 /// </remarks>

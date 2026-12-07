@@ -20,7 +20,7 @@ namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
 /// The code scroll map of an editor (owner feedback 2, Q4): the strip sits beside the text, follows its settings, marks the diagnostics, the selection, the
-/// bookmarks and the changed lines, takes its colours from the theme keys, and shows the minimap in front of it when it is asked for.
+/// bookmarks and the changed lines, takes its colors from the theme keys, and shows the minimap in front of it when it is asked for.
 /// </summary>
 [TestClass]
 public class ScriptEditorOverviewTests
@@ -69,7 +69,7 @@ public class ScriptEditorOverviewTests
 		return pixels;
 	}
 
-	// Whether a pixel of the colour is in the rows between two fractions of the height.
+	// Whether a pixel of the color is in the rows between two fractions of the height.
 	private static bool HasColor(byte[] pixels, int width, int height, Color color, double from, double to)
 	{
 		for (int y = (int)(height * from); y < (int)(height * to); y++)
@@ -205,7 +205,7 @@ public class ScriptEditorOverviewTests
 
 		await LetItRenderAsync();
 
-		// The fallback of the ruler for an error, the colour it draws when the theme gives none.
+		// The fallback of the ruler for an error, the color it draws when the theme gives none.
 		Color error = Color.FromRgb(0xDC, 0x4C, 0x3C);
 		byte[] before = Capture(view, out int width, out int height);
 

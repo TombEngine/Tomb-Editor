@@ -11,7 +11,7 @@ namespace DarkUI.WPF.Tests;
 /// <summary>
 /// The text of a selected row of the list families (review 3, S3, second half): <c>ListBoxItem</c>, <c>TreeViewItem</c> and <c>DataGridRow</c> draw it
 /// with <c>Brush_Selection_Text</c> while the selection is active and with <c>Brush_Text</c> while it is not, on every built-in theme. Classic has a
-/// black selection and a black text colour, so the row used to show black on black.
+/// black selection and a black text color, so the row used to show black on black.
 /// </summary>
 [TestClass]
 public class SelectedTextColourTests
@@ -83,7 +83,7 @@ public class SelectedTextColourTests
     [TestMethod]
     public void TheSelectionText_IsReadableOnTheSelection_OnEveryBuiltInTheme()
     {
-        // The pairs that a selected row draws: the selection text on the selection while active, the text colour on the inactive selection.
+        // The pairs that a selected row draws: the selection text on the selection while active, the text color on the inactive selection.
         foreach (Theme theme in DarkUiTestHost.Themes)
         {
             DarkUiTestHost.WithTheme(theme, () =>

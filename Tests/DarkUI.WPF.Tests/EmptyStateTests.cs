@@ -10,7 +10,7 @@ namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// <see cref="EmptyState"/>, <c>MutedText</c> and <c>CaptionText</c> (R8 plan, C4): the message, the icon, the action under the message, the alignment, and the
-/// muted text colour on every theme.
+/// muted text color on every theme.
 /// </summary>
 [TestClass]
 public class EmptyStateTests

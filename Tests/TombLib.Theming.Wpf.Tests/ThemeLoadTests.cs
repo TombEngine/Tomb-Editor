@@ -7,7 +7,7 @@ using System.Windows.Media;
 namespace TombLib.Theming.Wpf.Tests;
 
 /// <summary>
-/// One theme file to a <see cref="ThemeDefinition"/> (slice B3): the colours of the file, its <c>darkui</c> section and its text
+/// One theme file to a <see cref="ThemeDefinition"/> (slice B3): the colors of the file, its <c>darkui</c> section and its text
 /// rendering reach the chrome, the kind is the one of CodeKit, the problems of the file and of the section are listed, and the seam is
 /// the only reader of what differs between the CodeKit packages.
 /// </summary>

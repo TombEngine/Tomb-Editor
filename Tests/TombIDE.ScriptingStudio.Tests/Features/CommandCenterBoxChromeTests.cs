@@ -12,7 +12,7 @@ namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
 /// The command center box looks like a text box, and a text box of the suite is square. It is drawn by one chrome with the input tokens, and its press is the pressed overlay of
-/// the button of the palette (translucent on Dark, Light and Black, a grey on Classic), and not a solid block of the palette brush.
+/// the button of the palette (translucent on Dark, Light and Black, a gray on Classic), and not a solid block of the palette brush.
 /// </summary>
 [TestClass]
 public class CommandCenterBoxChromeTests
@@ -41,7 +41,7 @@ public class CommandCenterBoxChromeTests
 				Assert.AreEqual("Brush_Overlay_Hover", OverlayKey(box, UIElement.IsMouseOverProperty), $"{palette}: the hover fill.");
 				Assert.AreEqual("Brush_Button_Overlay_Pressed", OverlayKey(box, ButtonBase.IsPressedProperty), $"{palette}: the press fill.");
 
-				// The press of Classic is the grey of the button press, not opaque black, so the muted text and the glyphs of the box read on it.
+				// The press of Classic is the gray of the button press, not opaque black, so the muted text and the glyphs of the box read on it.
 				var press = (SolidColorBrush)Application.Current.FindResource("Brush_Button_Overlay_Pressed");
 				var surface = ((SolidColorBrush)Application.Current.FindResource("Brush_Input_Background")).Color;
 				var muted = ((SolidColorBrush)Application.Current.FindResource("Brush_Text_Muted")).Color;

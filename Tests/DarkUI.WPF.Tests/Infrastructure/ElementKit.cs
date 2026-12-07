@@ -86,7 +86,7 @@ internal static class ElementKit
         where T : DependencyObject
         => Descendants(root).OfType<T>().FirstOrDefault(item => predicate is null || predicate(item));
 
-    /// <summary>Reads the colour of a solid brush, and fails the test when the brush is missing or is not a solid one.</summary>
+    /// <summary>Reads the color of a solid brush, and fails the test when the brush is missing or is not a solid one.</summary>
     public static Color ColorOf(Brush? brush)
         => brush is SolidColorBrush solid ? solid.Color : throw new AssertFailedException($"Expected a solid brush, found {brush?.GetType().Name ?? "null"}.");
 

@@ -8,7 +8,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="Badge"/> (R8 plan, C5): the count badge is a pill in the badge colours, the chip (<c>ChipBadge</c>) is a framed label with a small radius, and the text of both takes the
+/// <see cref="Badge"/> (R8 plan, C5): the count badge is a pill in the badge colors, the chip (<c>ChipBadge</c>) is a framed label with a small radius, and the text of both takes the
 /// foreground of the badge.
 /// </summary>
 [TestClass]

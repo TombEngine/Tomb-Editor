@@ -9,7 +9,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The section family (R8 plan, C6): <c>SectionGroupBoxFlat</c>, <see cref="SectionHeader"/> and <c>GroupHeaderToggle</c>. The band is the header colour with a hairline under it, the
+/// The section family (R8 plan, C6): <c>SectionGroupBoxFlat</c>, <see cref="SectionHeader"/> and <c>GroupHeaderToggle</c>. The band is the header color with a hairline under it, the
 /// section takes the checked overlay while it is active, and the group header is a row of the list family with a chevron that turns.
 /// </summary>
 [TestClass]
@@ -319,7 +319,7 @@ public class SectionFamilyTests
     private static ControlChrome Chrome(FrameworkElement owner)
         => ElementKit.FindRequiredPart<ControlChrome>(owner, "Chrome");
 
-    // The colour that a (partly transparent) top colour gives over an opaque bottom colour.
+    // The color that a (partly transparent) top color gives over an opaque bottom color.
     private static Color Over(Color top, Color bottom)
     {
         double alpha = top.A / 255.0;

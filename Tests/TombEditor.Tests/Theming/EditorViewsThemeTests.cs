@@ -62,7 +62,7 @@ public class EditorViewsThemeTests
                     // The message of an empty browser is the DarkUI empty state, not a text of its own.
                     Assert.AreEqual(1, Descendants<EmptyState>(contentBrowser).Count(), theme + " empty state");
 
-                    // The textures of the node editor take the border colours of the theme, so they show on a light surface too.
+                    // The textures of the node editor take the border colors of the theme, so they show on a light surface too.
                     Assert.AreEqual(TokenColor("Brush_Border"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["GripStripBrush"]).Drawing).Brush).Color, theme + " grip dots");
                     Assert.AreEqual(TokenColor("Brush_Border_Subtle"), ((SolidColorBrush)((GeometryDrawing)((DrawingBrush)nodeEditor.Resources["LockedHatchBrush"]).Drawing).Pen.Brush).Color, theme + " locked hatch");
 
@@ -80,7 +80,7 @@ public class EditorViewsThemeTests
         });
     }
 
-    // A grid line (the strong border colour at its opacity) over the canvas is a colour that a person tells from the canvas, which a lighter step of the canvas colour is not on Light and Black.
+    // A grid line (the strong border color at its opacity) over the canvas is a color that a person tells from the canvas, which a lighter step of the canvas color is not on Light and Black.
     private static void AssertTheGridLinesShowOnTheCanvas(NodeEditorView nodeEditor, Theme theme)
     {
         nodeEditor.UpdateGridBrush(16.0);

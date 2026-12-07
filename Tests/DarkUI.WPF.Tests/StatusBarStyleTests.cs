@@ -8,7 +8,7 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The status bar (round 3, F45): its top edge is the status bar border of the theme, and the plain text, the buttons and the links on it take the text colour of the bar they sit on, so a theme that
+/// The status bar (round 3, F45): its top edge is the status bar border of the theme, and the plain text, the buttons and the links on it take the text color of the bar they sit on, so a theme that
 /// paints the bar blue does not leave a blue link on it. The hover of a button or a link is the status bar item fill.
 /// </summary>
 [TestClass]

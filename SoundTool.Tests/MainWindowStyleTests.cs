@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Tests;
 
-/// <summary>Checks that the main window uses the DarkUI search box and the status severity instead of a plain text box and a colour of its own.</summary>
+/// <summary>Checks that the main window uses the DarkUI search box and the status severity instead of a plain text box and a color of its own.</summary>
 [TestClass]
 [DoNotParallelize]
 public class MainWindowStyleTests

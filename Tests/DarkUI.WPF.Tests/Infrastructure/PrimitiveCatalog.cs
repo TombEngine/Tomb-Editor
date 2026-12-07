@@ -568,7 +568,7 @@ internal static class PrimitiveCatalog
                 States = [PrimitiveState.Hover, PrimitiveState.Checked, PrimitiveState.Disabled]
             },
 
-            // The dialog footer (R8, C7): one button and the leading content fit a cell; the behaviour test lays out the usual three buttons.
+            // The dialog footer (R8, C7): one button and the leading content fit a cell; the behavior test lays out the usual three buttons.
             new Primitive
             {
                 Name = "DialogFooter",

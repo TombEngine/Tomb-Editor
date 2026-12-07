@@ -6,7 +6,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
 /// <summary>
-/// The fenced code of the Markdown in a popup names a language of the workspace, and the editors colour it with the grammar of that language.
+/// The fenced code of the Markdown in a popup names a language of the workspace, and the editors color it with the grammar of that language.
 /// </summary>
 [TestClass]
 public class FenceGrammarTests

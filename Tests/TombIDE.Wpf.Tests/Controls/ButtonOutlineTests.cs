@@ -44,7 +44,7 @@ public class ButtonOutlineTests
 		return new Button { Content = content, Style = OutlineStyle };
 	}
 
-	// The button on a coloured surface, so that "no fill" shows as the colour of the surface.
+	// The button on a colored surface, so that "no fill" shows as the color of the surface.
 	private static Border OnSurface(UIElement child)
 		=> new() { Background = new SolidColorBrush(s_surface), Padding = new Thickness(0), Child = child, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
 

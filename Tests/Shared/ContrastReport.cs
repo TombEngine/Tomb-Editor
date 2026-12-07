@@ -32,7 +32,7 @@ internal static class ContrastReport
     /// <param name="source">The test or area that measured it, such as <c>ThemeBridgeCoverage</c>.</param>
     /// <param name="pair">The name of the pair, such as <c>QuickPick selected row</c>.</param>
     /// <param name="theme">The theme or palette, or a combination such as <c>Light + tokyo-night</c>.</param>
-    /// <param name="detail">What was measured, such as the two colours.</param>
+    /// <param name="detail">What was measured, such as the two colors.</param>
     /// <param name="ratio">The WCAG contrast ratio.</param>
     /// <param name="target">The guidance target, <see cref="BodyText"/>, <see cref="Secondary"/> or <see cref="OnBlack"/>.</param>
     public static void Record(string source, string pair, string theme, string detail, double ratio, double target)

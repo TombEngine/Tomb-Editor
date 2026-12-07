@@ -16,7 +16,7 @@ using TombLib.Scripting.Wpf.Features;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// What the editor draws over the text for the reader of code (owner feedback 2, Q5): the indentation guides, the bracket colours and the pair at the caret, the boxes of the
+/// What the editor draws over the text for the reader of code (owner feedback 2, Q5): the indentation guides, the bracket colors and the pair at the caret, the boxes of the
 /// invisible characters, and the marks of the word at the caret where the language has no provider of its own. Each one follows its setting at once.
 /// </summary>
 [TestClass]
@@ -124,7 +124,7 @@ public class ScriptEditorAdornmentsTests
 
 		Assert.AreSame(view.Adornments.Brackets, transformers[^1], "After the attach the colorizer is the last one.");
 
-		// A grammar that starts again (a rename to another language) adds a colorizer of its own; the bracket colours stay on top.
+		// A grammar that starts again (a rename to another language) adds a colorizer of its own; the bracket colors stay on top.
 		view.Attach(view.DocumentUri!, new LanguageFeatures(), fixture.CreateLanguage("again", ScriptEditorFixture.DefaultConfiguration));
 
 		Assert.AreSame(view.Adornments.Brackets, transformers[^1]);

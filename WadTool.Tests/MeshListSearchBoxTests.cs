@@ -8,7 +8,7 @@ using WadTool.Features.Dialogs.MeshEditor;
 
 namespace WadTool.Tests;
 
-/// <summary>Checks that the search of the mesh list is the DarkUI search box, with the behaviour of the text box that it replaced.</summary>
+/// <summary>Checks that the search of the mesh list is the DarkUI search box, with the behavior of the text box that it replaced.</summary>
 [TestClass]
 [DoNotParallelize]
 public class MeshListSearchBoxTests

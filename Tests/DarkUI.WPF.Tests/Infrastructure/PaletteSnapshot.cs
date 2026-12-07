@@ -9,12 +9,12 @@ using System.Windows.Media;
 namespace DarkUI.WPF.Tests.Infrastructure;
 
 /// <summary>
-/// Reads the palette of the active theme into text: every colour, opacity, flag and brush that <see cref="ThemeManager"/> applied, for the
-/// keys of the committed snapshot, and the resource key that each brush reads its colour from.
+/// Reads the palette of the active theme into text: every color, opacity, flag and brush that <see cref="ThemeManager"/> applied, for the
+/// keys of the committed snapshot, and the resource key that each brush reads its color from.
 /// </summary>
 /// <remarks>
 /// The code-built dictionary has more keys than the snapshot (the tokens) and its frozen brushes hold no binding, so the snapshot decides
-/// which keys are read and which colour key a brush is said to read; the values are always those of the applied dictionary. A new key is
+/// which keys are read and which color key a brush is said to read; the values are always those of the applied dictionary. A new key is
 /// therefore not picked up by regenerating the golden: it needs its own test.
 /// </remarks>
 internal static class PaletteSnapshot
@@ -37,7 +37,7 @@ internal static class PaletteSnapshot
             if (!applied.TryGetValue(key, out string? line))
                 continue;
 
-            // A frozen brush holds no binding: the snapshot names the colour key that the brush stood for.
+            // A frozen brush holds no binding: the snapshot names the color key that the brush stood for.
             const string Arrow = "brush <- ";
 
             if (line.StartsWith("brush #", StringComparison.Ordinal) && expected.StartsWith(Arrow, StringComparison.Ordinal))

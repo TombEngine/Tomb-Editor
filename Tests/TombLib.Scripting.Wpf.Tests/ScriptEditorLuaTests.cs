@@ -20,8 +20,8 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The Lua editor through the generic host: the semantic tokens of the language server are coloured by the theme (the old
-/// <c>LuaEditor</c> colourizer) and the signature help opens on the trigger characters of the server and follows the active parameter.
+/// The Lua editor through the generic host: the semantic tokens of the language server are colored by the theme (the old
+/// <c>LuaEditor</c> colorizer) and the signature help opens on the trigger characters of the server and follows the active parameter.
 /// The language server is a fake provider that answers what the editor asks about one document.
 /// </summary>
 [TestClass]

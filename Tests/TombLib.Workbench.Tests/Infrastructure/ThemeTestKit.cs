@@ -8,7 +8,7 @@ using TombLib.WPF.Theming;
 namespace TombLib.Workbench.Tests.Infrastructure;
 
 /// <summary>
-/// Colour arithmetic and offscreen rendering for the theme tests. Contrast is guidance (decision O3): measure it with <see cref="ContrastRatio"/> or
+/// Color arithmetic and offscreen rendering for the theme tests. Contrast is guidance (decision O3): measure it with <see cref="ContrastRatio"/> or
 /// <see cref="InkContrast"/> and record it with <c>TestSupport.ContrastReport</c>; no test gates on a ratio.
 /// </summary>
 internal static class ThemeTestKit
@@ -23,7 +23,7 @@ internal static class ThemeTestKit
         return ColorContrast.GetRatio(foreground, background);
     }
 
-    /// <summary>Resolves a resource key to the colour its brush paints, mixing the brush opacity and alpha over a backdrop; a control that paints the brush at an opacity of its own passes it as <paramref name="paintOpacity"/>.</summary>
+    /// <summary>Resolves a resource key to the color its brush paints, mixing the brush opacity and alpha over a backdrop; a control that paints the brush at an opacity of its own passes it as <paramref name="paintOpacity"/>.</summary>
     public static Color Resolve(object key, Color? backdrop = null, double paintOpacity = 1.0)
     {
         var brush = (SolidColorBrush)Application.Current.FindResource(key);
@@ -53,7 +53,7 @@ internal static class ThemeTestKit
         return bitmap;
     }
 
-    /// <summary>The greatest contrast between any pixel of a region and the colour at its corner, which is how readable ink on a background is.</summary>
+    /// <summary>The greatest contrast between any pixel of a region and the color at its corner, which is how readable ink on a background is.</summary>
     public static double InkContrast(BitmapSource bitmap, Int32Rect region)
     {
         var pixels = new byte[region.Width * region.Height * 4];

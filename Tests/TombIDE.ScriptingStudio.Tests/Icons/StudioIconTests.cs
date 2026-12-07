@@ -9,8 +9,8 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 namespace TombIDE.ScriptingStudio.Tests.Icons;
 
 /// <summary>
-/// The icons that the studio draws itself (visual pass 5): every one is a frozen 16 pixel image in the colours that the palette gives, never a fixed
-/// colour, and every severity and kind of a completion item or a symbol has one. The three severities are the shared icons of <c>TombLib.Icons</c>.
+/// The icons that the studio draws itself (visual pass 5): every one is a frozen 16 pixel image in the colors that the palette gives, never a fixed
+/// color, and every severity and kind of a completion item or a symbol has one. The three severities are the shared icons of <c>TombLib.Icons</c>.
 /// </summary>
 [TestClass]
 public class StudioIconTests

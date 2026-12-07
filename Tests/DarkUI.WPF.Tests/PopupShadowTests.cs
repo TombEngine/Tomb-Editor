@@ -9,8 +9,8 @@ using DarkUI.WPF.Theming.VsCode;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// The popup templates draw their drop shadow in the colour of Color_Shadow (review 3, S7), so a theme that sets <c>widget.shadow</c> reaches them. The
-/// effect ignores the alpha of its colour, so the strength is the alpha of the token as a fraction to two decimals (<c>Opacity_Shadow</c>, review 3, M2):
+/// The popup templates draw their drop shadow in the color of Color_Shadow (review 3, S7), so a theme that sets <c>widget.shadow</c> reaches them. The
+/// effect ignores the alpha of its color, so the strength is the alpha of the token as a fraction to two decimals (<c>Opacity_Shadow</c>, review 3, M2):
 /// Dark and Classic 0.3, Light 0.16, Black 0.36.
 /// </summary>
 [TestClass]

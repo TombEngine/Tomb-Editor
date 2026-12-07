@@ -41,7 +41,7 @@ internal static class ThemeTestKit
 		return bitmap;
 	}
 
-	/// <summary>The greatest contrast between any pixel of a region and the colour at its corner, which is how readable ink on a background is.</summary>
+	/// <summary>The greatest contrast between any pixel of a region and the color at its corner, which is how readable ink on a background is.</summary>
 	public static double InkContrast(BitmapSource bitmap, Int32Rect region)
 	{
 		var pixels = new byte[region.Width * region.Height * 4];

@@ -5,7 +5,7 @@ using DarkUI.WPF.Theming;
 namespace DarkUI.WPF.Tests.Theming;
 
 /// <summary>
-/// The embedded colour token table (rework step R3b) reads into records, and its rules hold: four built-in values per token, an existing
+/// The embedded color token table (rework step R3b) reads into records, and its rules hold: four built-in values per token, an existing
 /// target for every alias, and no alpha in a surface.
 /// </summary>
 [TestClass]

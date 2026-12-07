@@ -33,7 +33,7 @@ internal sealed class ScriptEditorFixture : IDisposable
 	}
 
 	/// <summary>
-	/// Gets the settings that the views of the tests start with: the defaults without the highlight of the caret line, a band of colour that
+	/// Gets the settings that the views of the tests start with: the defaults without the highlight of the caret line, a band of color that
 	/// would move the ink that the rendering tests measure.
 	/// </summary>
 	public static ScriptEditorSettings Settings { get; } = ScriptEditorSettings.Default with { HighlightCurrentLine = false };

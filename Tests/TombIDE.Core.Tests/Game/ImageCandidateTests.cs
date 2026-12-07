@@ -319,7 +319,7 @@ public class ImageCandidateTests
 		Assert.IsTrue(wrongType.ApplyFix(ImageFixKind.SaveBothAsPng).IsReady);
 		Assert.AreEqual(".png", wrongType.ApplyFix(ImageFixKind.SaveBothAsPng).Render(".webp").Extension, "Saved as PNG, whatever the picture was.");
 
-		// A version of the right type that is not near its shape: the crop to the shape, centred.
+		// A version of the right type that is not near its shape: the crop to the shape, centered.
 		ImageCandidate wrongShape = Candidate(slot, "legal.png", TestImages.Png(wide), new ImageCheckContext(VersionShape: ScreenShape.FourByThree, MainExtension: ".png"));
 		ImageProblem shape = wrongShape.Problems.Single();
 
