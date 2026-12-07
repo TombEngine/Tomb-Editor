@@ -358,7 +358,7 @@
     "DataGrid/Text.slot": "200x100",
     "DialogFooter/Rectangle.border": "0,0,0,0",
     "DialogFooter/Rectangle.content": "0,41 10x10",
-    "DialogFooter/Rectangle.desired": "98x32",
+    "DialogFooter/Rectangle.desired": "93x32",
     "DialogFooter/Rectangle.padding": "0,0,0,0",
     "DialogFooter/Rectangle.slot": "200x92",
     "DropDownButton/Empty.border": "0,0,0,0",

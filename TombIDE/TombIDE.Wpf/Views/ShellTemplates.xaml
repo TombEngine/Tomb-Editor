@@ -84,7 +84,7 @@
 			<ItemsControl.ItemTemplate>
 				<DataTemplate DataType="{x:Type notices:NoticeAction}">
 					<Button
-						MinWidth="75"
+						MinWidth="{StaticResource Metric_DialogButton_Width}"
 						AutomationProperties.AutomationId="{Binding AutomationId}"
 						Command="{Binding Command}"
 						Content="{Binding Label}"

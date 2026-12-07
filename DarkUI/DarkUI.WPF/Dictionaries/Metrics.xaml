@@ -39,7 +39,7 @@
 	<sys:Double x:Key="Metric_JumboThicknessWidth">32</sys:Double>
 
 	<sys:Double x:Key="Metric_StandardButtonWidth">75</sys:Double>
-	<sys:Double x:Key="Metric_DialogButton_Width">80</sys:Double>
+	<sys:Double x:Key="Metric_DialogButton_Width">75</sys:Double>
 	<sys:Double x:Key="Metric_DataGrid_CellButton_Height">20</sys:Double>
 	<sys:Double x:Key="Metric_EmptyState_IconSize">24</sys:Double>
 	<sys:Double x:Key="Metric_SearchBox_IconSize">14</sys:Double>
@@ -66,6 +66,9 @@
 	<sys:Double x:Key="Metric_InputControl_Height">24</sys:Double>
 	<sys:Double x:Key="Metric_InputControl_DefaultPaddingWidth">3</sys:Double>
 	<sys:Double x:Key="Metric_InputControl_LargePaddingWidth">6</sys:Double>
+	<!--  The text view of a text box draws its text this far inside the content area, after the padding. A placeholder starts at the same place, so that it sits where the caret is.  -->
+	<sys:Double x:Key="Metric_InputControl_TextInset">2</sys:Double>
+	<Thickness x:Key="Metric_InputControl_TextInset_Left">2,0,0,0</Thickness>
 	<Thickness x:Key="Metric_InputControl_DefaultPadding">3,3,3,3</Thickness>
 
 	<sys:Double x:Key="Metric_CheckBox_BoxWidth">13</sys:Double>

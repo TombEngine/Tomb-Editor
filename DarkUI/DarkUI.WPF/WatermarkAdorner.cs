@@ -11,6 +11,10 @@ namespace DarkUI.WPF;
 /// </summary>
 public class WatermarkAdorner : Adorner
 {
+	// The distance of a watermark from the edges of its control, and the inset of the text of a text box when the resources have no Metric_InputControl_TextInset.
+	private const double DefaultMargin = 3.0;
+	private const double DefaultTextInset = 2.0;
+
 	/// <summary>
 	/// <see cref="ContentPresenter"/> that holds the watermark.
 	/// </summary>
@@ -32,7 +36,7 @@ public class WatermarkAdorner : Adorner
 		contentPresenter = new ContentPresenter
 		{
 			Content = watermark,
-			Margin = new Thickness(3),
+			Margin = GetMargin(adornedElement),
 			Opacity = 0.5,
 			VerticalAlignment = VerticalAlignment.Center
 		};
@@ -48,6 +52,17 @@ public class WatermarkAdorner : Adorner
 		};
 
 		SetBinding(VisibilityProperty, binding);
+	}
+
+	// The watermark of a text box starts where its text starts: after the frame, the padding and the inset of the text view, so that it sits where the caret is.
+	private static Thickness GetMargin(UIElement adornedElement)
+	{
+		if (adornedElement is not TextBox textBox)
+			return new Thickness(DefaultMargin);
+
+		double inset = textBox.TryFindResource("Metric_InputControl_TextInset") is double metric ? metric : DefaultTextInset;
+
+		return new Thickness(textBox.BorderThickness.Left + textBox.Padding.Left + inset, DefaultMargin, DefaultMargin, DefaultMargin);
 	}
 
 	/// <summary>

@@ -59,7 +59,8 @@
 					<Button
 						AutomationProperties.AutomationId="LevelCancel"
 						Command="{Binding CancelCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}" />
+						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
+						IsCancel="True" />
 					<Button
 						Margin="8,0,0,0"
 						AutomationProperties.AutomationId="LevelCreate"

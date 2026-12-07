@@ -352,7 +352,7 @@
 							BorderThickness="0,1,0,0"
 							DockPanel.Dock="Bottom">
 							<Button
-								MinWidth="75"
+								MinWidth="{StaticResource Metric_DialogButton_Width}"
 								Margin="16,12"
 								HorizontalAlignment="Right"
 								AutomationProperties.AutomationId="OpenSelected"

@@ -9,7 +9,7 @@
 	</ResourceDictionary.MergedDictionaries>
 
 	<!--
-		The footer of a dialog: the buttons at the right, 8 px apart, each at least 80 px wide; the leading content at the left. No background, and a margin above it of 8 px.
+		The footer of a dialog: the buttons at the right, 8 px apart, each at least 75 px wide; the leading content at the left. No background, and a margin above it of 8 px.
 	-->
 	<Style TargetType="{x:Type controls:DialogFooter}">
 		<!--  Layout  -->
@@ -56,7 +56,7 @@
 			</Setter.Value>
 		</Setter>
 
-		<!--  The buttons of the footer are at least 80 px wide (a dialog button, not the 75 px of a standard one).  -->
+		<!--  The buttons of the footer are at least Metric_DialogButton_Width (75 px) wide.  -->
 		<Style.Resources>
 			<Style BasedOn="{StaticResource {x:Type Button}}" TargetType="{x:Type Button}">
 				<Setter Property="MinWidth" Value="{StaticResource Metric_DialogButton_Width}" />

@@ -415,7 +415,7 @@ public class TombLibWpfViewTests
 
                 Assert.AreEqual(1, buttons.Count(button => button.IsDefault), type.Name + " has no single default button.");
                 Assert.AreEqual(1, buttons.Count(button => button.IsCancel), type.Name + " has no single cancel button.");
-                Assert.IsTrue(buttons.All(button => button.ActualWidth >= 80.0), type.Name + " has a button under 80 px.");
+                Assert.IsTrue(buttons.All(button => button.ActualWidth >= 75.0), type.Name + " has a button under 75 px.");
                 Assert.IsTrue(footer.ActualWidth > 0.0 && footer.TransformToAncestor(view).Transform(new Point(footer.ActualWidth, 0)).X <= view.ActualWidth + 0.5, type.Name + " has a footer that leaves the dialog.");
             }
         });

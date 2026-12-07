@@ -98,7 +98,7 @@
 					Value="{Binding Progress, Mode=OneWay}" />
 				<Button
 					Grid.Column="1"
-					MinWidth="75"
+					MinWidth="{StaticResource Metric_DialogButton_Width}"
 					Margin="8,0,0,0"
 					Command="{Binding CancelCommand}"
 					Content="{loc:Localize ~TombIDE.Shell.Loading.Cancel}"

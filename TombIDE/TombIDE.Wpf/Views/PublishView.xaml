@@ -79,7 +79,8 @@
 						Margin="8,0,0,0"
 						AutomationProperties.AutomationId="PublishCancel"
 						Command="{Binding CancelCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}" />
+						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
+						IsCancel="True" />
 				</Grid>
 
 				<!--  Ready: the reminder, and Generate Archive.  -->
@@ -218,7 +219,7 @@
 						Text="{Binding ArchivePath, UpdateSourceTrigger=PropertyChanged}" />
 					<Button
 						Grid.Column="2"
-						MinWidth="75"
+						MinWidth="{StaticResource Metric_DialogButton_Width}"
 						AutomationProperties.AutomationId="PublishBrowse"
 						Command="{Binding BrowseCommand}"
 						Content="{loc:Localize ~TombIDE.Shell.Publish.Browse}" />

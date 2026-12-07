@@ -6,28 +6,28 @@ using DarkUI.WPF.Tests.Infrastructure;
 namespace DarkUI.WPF.Tests;
 
 /// <summary>
-/// <see cref="DialogFooter"/> (R8 plan, C7): the buttons sit at the right, 8 px apart and at least 80 px wide, the leading content at the left, the footer has no background and a margin above
+/// <see cref="DialogFooter"/> (R8 plan, C7): the buttons sit at the right, 8 px apart and at least 75 px wide, the leading content at the left, the footer has no background and a margin above
 /// it, and the dialog keeps <c>IsDefault</c>, <c>IsCancel</c> and the tab order of its buttons.
 /// </summary>
 [TestClass]
 public class DialogFooterTests
 {
     [TestMethod]
-    public void TheButtons_SitAtTheRight_EightPixelsApart_AndAtLeastEightyWide()
+    public void TheButtons_SitAtTheRight_EightPixelsApart_AndAtLeastSeventyFiveWide()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
             (DialogFooter footer, Button ok, Button cancel) = Build(withLeading: false);
 
-            Assert.AreEqual(80.0, ok.ActualWidth, "OK is 80 wide");
-            Assert.AreEqual(80.0, cancel.ActualWidth, "Cancel is 80 wide");
+            Assert.AreEqual(75.0, ok.ActualWidth, "OK is 75 wide");
+            Assert.AreEqual(75.0, cancel.ActualWidth, "Cancel is 75 wide");
             Assert.AreEqual(8.0, Left(cancel, footer) - (Left(ok, footer) + ok.ActualWidth), "8 px between the buttons");
             Assert.AreEqual(Width(footer), Left(cancel, footer) + cancel.ActualWidth, 0.5, "The last button is at the right edge.");
         });
     }
 
     [TestMethod]
-    public void AButtonWithALongText_GrowsPastEighty()
+    public void AButtonWithALongText_GrowsPastSeventyFive()
     {
         DarkUiTestHost.WithTheme(Theme.Dark, () =>
         {
@@ -37,7 +37,7 @@ public class DialogFooterTests
             footer.Items.Add(wide);
             Show(footer, 400);
 
-            Assert.IsTrue(wide.ActualWidth > 80.0);
+            Assert.IsTrue(wide.ActualWidth > 75.0);
         });
     }
 

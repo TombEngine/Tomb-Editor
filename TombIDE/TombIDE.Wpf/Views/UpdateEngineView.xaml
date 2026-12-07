@@ -108,6 +108,7 @@
 						AutomationProperties.AutomationId="UpdateCancel"
 						Command="{Binding CancelCommand}"
 						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
+						IsCancel="True"
 						Visibility="{Binding CanCancelUpdate, Converter={StaticResource VisibleIfTrue}}" />
 				</Grid>
 

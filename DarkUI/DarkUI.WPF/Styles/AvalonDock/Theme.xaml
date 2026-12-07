@@ -691,12 +691,14 @@
         states recolor it. Two things the stock look gets wrong: the VS2013 header template binds Foreground to
         the enclosing TabItem (a side tab has none, so the binding fails and the label is black on every
         palette), and the implicit TextBlock style of DarkUI sets Foreground, so plain inheritance does not work.
+        The padding is 8 px before and after the title (along the text, also on the sides where the tab is turned) and
+        6 px and 4 px across it (3 px and 7 px where the line of the tab is at the top).
     -->
     <ControlTemplate x:Key="AvalonDockThemeVs2013AnchorTemplate" TargetType="{x:Type avalonDockControls:LayoutAnchorControl}">
         <Border
             x:Name="Bd"
             Margin="0,0,12,0"
-            Padding="0,6,0,4"
+            Padding="8,6,8,4"
             Background="{DynamicResource Legacy_Brush_Background_Control}"
             BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="0,0,0,6"
@@ -710,12 +712,12 @@
         <ControlTemplate.Triggers>
             <Trigger Property="Side" Value="Right">
                 <Setter TargetName="Bd" Property="BorderThickness" Value="0,6,0,0" />
-                <Setter TargetName="Bd" Property="Padding" Value="0,3,0,7" />
+                <Setter TargetName="Bd" Property="Padding" Value="8,3,8,7" />
             </Trigger>
 
             <Trigger Property="Side" Value="Top">
                 <Setter TargetName="Bd" Property="BorderThickness" Value="0,6,0,0" />
-                <Setter TargetName="Bd" Property="Padding" Value="0,3,0,7" />
+                <Setter TargetName="Bd" Property="Padding" Value="8,3,8,7" />
             </Trigger>
 
             <Trigger Property="IsMouseOver" Value="True">
