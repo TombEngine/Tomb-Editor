@@ -403,6 +403,23 @@ public class EncodingTests
 	});
 
 	[TestMethod]
+	public void FindUnencodable_NamesTheControlCharactersThatAWindowsPageLeavesUndefined_AndAPairOfSurrogatesAsOneCharacter()
+	{
+		UnencodableCharacter? control = DocumentFormats.FindUnencodable("ab\n\u0081", TextEncoding.Windows1252);
+
+		Assert.IsNotNull(control, "U+0081 has no byte in Windows-1252, though a strict runtime encoder takes it.");
+		Assert.AreEqual(2, control.Line);
+		Assert.AreEqual(1, control.Column);
+
+		UnencodableCharacter? pair = DocumentFormats.FindUnencodable("x\uD83D\uDE00", TextEncoding.Windows1252);
+
+		Assert.IsNotNull(pair);
+		Assert.AreEqual(2, pair.Column);
+		Assert.AreEqual("\uD83D\uDE00", pair.Text);
+		Assert.IsNull(DocumentFormats.FindUnencodable("caf\u00E9", TextEncoding.Windows1252));
+	}
+
+	[TestMethod]
 	public void ACharacterAWindows1252FileCannotStore_CanBeKeptBySavingAsUtf8WithBom() => WpfTestHost.RunAsync(async () =>
 	{
 		var messages = new ScriptedMessageBox();

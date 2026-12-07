@@ -90,12 +90,12 @@ internal sealed class FindScopeService(
 		if (search.CreateScopeQuery(state.Query) is not { } query)
 			return;
 
-		(List<FileSearchFileMatch> files, bool truncated) = await CollectAsync(from, kind, query, range, cancellationToken).ConfigureAwait(true);
+		(List<FileSearchFileMatch> files, bool truncated, int filesTimedOut) = await CollectAsync(from, kind, query, range, cancellationToken).ConfigureAwait(true);
 
 		if (layouts.Dock is { } dock)
 			dock.ShowAndFocusPane(StudioPaneIds.FindInFiles);
 
-		search.ShowResults(state, files, truncated, focusResults: files.Count > 0);
+		search.ShowResults(state, files, truncated, filesTimedOut, focusResults: files.Count > 0);
 	}
 
 	/// <summary>
@@ -111,12 +111,12 @@ internal sealed class FindScopeService(
 		if (search.CreateScopeQuery(state.Query) is not { } query)
 			return 0;
 
-		(List<FileSearchFileMatch> files, bool truncated) = await CollectAsync(from, kind, query, range: null, cancellationToken).ConfigureAwait(true);
+		(List<FileSearchFileMatch> files, bool truncated, int filesTimedOut) = await CollectAsync(from, kind, query, range: null, cancellationToken).ConfigureAwait(true);
 
 		if (files.Count == 0)
 			return 0;
 
-		search.ShowResults(state, files, truncated, focusResults: false);
+		search.ShowResults(state, files, truncated, filesTimedOut, focusResults: false);
 
 		return await search.ReplaceListedAsync(state.PreserveCase).ConfigureAwait(true);
 	}
@@ -134,7 +134,7 @@ internal sealed class FindScopeService(
 	}
 
 	// The files of a scope that have a match, with the matches that the scope keeps: the open documents from their editors, the project from the search of the pane.
-	private async Task<(List<FileSearchFileMatch> Files, bool Truncated)> CollectAsync(
+	private async Task<ScopeSearchResult> CollectAsync(
 		ScriptEditorView from,
 		FindScopeKind kind,
 		FileSearchQuery query,
@@ -148,6 +148,8 @@ internal sealed class FindScopeService(
 		List<FileSearchFileMatch> found = [];
 		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		bool truncated = false;
+		int filesTimedOut = 0;
+		int total = 0;
 
 		foreach (ScriptEditorView view in views)
 		{
@@ -163,12 +165,14 @@ internal sealed class FindScopeService(
 			catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
 			{
 				logger.LogWarning("The search for {Text} in {Path} took too long.", query.Text, path);
+				filesTimedOut++;
 
 				continue;
 			}
 
-			// A list that reaches the limit of the query may have been cut there.
-			truncated |= matches.Count >= query.MaxMatches;
+			// A list that reaches the limit of the query may have been cut there, and the limit counts across the scope as it does for the pane.
+			total += matches.Count;
+			truncated |= matches.Count >= query.MaxMatches || total >= query.MaxMatches;
 
 			if (range is { } limit)
 				matches = [.. matches.Where(match => match.Offset >= limit.Offset && match.Offset + match.Length <= limit.EndOffset)];
@@ -177,6 +181,6 @@ internal sealed class FindScopeService(
 				found.Add(new FileSearchFileMatch(path, matches, FromUnsavedText: documents.IsModified(DocumentUri.FromLocalPath(path))));
 		}
 
-		return (found, truncated);
+		return new ScopeSearchResult(found, truncated, filesTimedOut);
 	}
 }

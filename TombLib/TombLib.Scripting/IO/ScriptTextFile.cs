@@ -1,7 +1,6 @@
 using Nickelony.Toolkit.TextFiles;
 using System;
 using System.IO;
-using System.Text;
 
 namespace TombLib.Scripting.IO;
 
@@ -11,8 +10,6 @@ namespace TombLib.Scripting.IO;
 public static class ScriptTextFile
 {
 	private static readonly TextEncoding[] s_noBomEncodings = [TextEncoding.Utf8, TextEncoding.Windows1252];
-
-	private static readonly Encoding s_strictWindows1252 = CreateStrictWindows1252();
 
 	/// <summary>
 	/// Reads a text file in its detected encoding: a byte-order mark decides (UTF-8, UTF-16), and a file without one is read as strict
@@ -38,19 +35,19 @@ public static class ScriptTextFile
 	/// </exception>
 	public static byte[] EncodeWindows1252(string text, string filePath)
 	{
-		try
-		{
-			return s_strictWindows1252.GetBytes(text);
-		}
-		catch (EncoderFallbackException exception)
-		{
-			throw CreateException(text, filePath, exception);
-		}
+		_ = ScriptEncodings.Windows1252;
+
+		// The codec finds the first character that its Encode refuses, which includes the ones that Windows-1252 leaves undefined (U+0080 to U+009F).
+		int index = TextFileCodec.IndexOfUnencodable(text, TextEncoding.Windows1252);
+
+		if (index >= 0)
+			throw CreateException(text, filePath, index);
+
+		return TextFileCodec.Encode(text, TextEncoding.Windows1252, hasBom: false);
 	}
 
-	private static ScriptEncodingException CreateException(string text, string filePath, EncoderFallbackException exception)
+	private static ScriptEncodingException CreateException(string text, string filePath, int index)
 	{
-		int index = exception.Index;
 		int line = 1;
 		int lineStart = 0;
 
@@ -63,17 +60,11 @@ public static class ScriptTextFile
 			}
 		}
 
-		string character = exception.IsUnknownSurrogate()
-			? char.ConvertFromUtf32(char.ConvertToUtf32(exception.CharUnknownHigh, exception.CharUnknownLow))
-			: exception.CharUnknown.ToString();
+		// A pair of surrogates that the encoding cannot store is one character, whose index is the one of its high surrogate.
+		string character = char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1])
+			? text.Substring(index, 2)
+			: text[index].ToString();
 
 		return new ScriptEncodingException(filePath, line, index - lineStart + 1, character);
-	}
-
-	private static Encoding CreateStrictWindows1252()
-	{
-		_ = ScriptEncodings.Windows1252;
-
-		return Encoding.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
 	}
 }

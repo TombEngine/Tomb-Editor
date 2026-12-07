@@ -72,4 +72,19 @@ public class DocumentAccessTests
 
 		Assert.IsTrue(snapshot!.GetText(0, snapshot.TextLength).StartsWith("typed ", StringComparison.Ordinal));
 	});
+
+	[TestMethod]
+	public void TheSnapshotOfAClosedFileThatNoEncodingDecodes_IsNothing_LikeAFileThatIsNotThere() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var access = studio.Services.GetRequiredService<DocumentAccess>();
+		string undecodable = Path.Combine(studio.ScriptFolder, "Broken.txt");
+
+		// 0x81 is no UTF-8 and no character of Windows-1252, so neither candidate takes the file.
+		await File.WriteAllBytesAsync(undecodable, [0x61, 0x81, 0x62]);
+
+		Assert.IsNull(await access.GetSnapshotAsync(undecodable), "Replace in Files treats the file as unreadable instead of failing.");
+		Assert.IsNull(await access.GetSnapshotAsync(Path.Combine(studio.ScriptFolder, "Missing.txt")));
+	});
 }

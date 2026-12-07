@@ -1013,11 +1013,13 @@
 		"ReplacePrompt": "Replace {0} results in {1} files?\n\n'{2}' becomes '{3}'. The files that no tab shows are written; the open ones stay unsaved, and one Undo takes it all back.",
 		"ReplaceTip": "What to replace it with",
 		"ReplaceTruncated": "The search stopped at its limit of {0} results or {1} files, so a replacement would miss files. Narrow the search with include globs.",
+		"ReplaceTimedOut": "{0} files took too long to search, so a replacement would miss them. Narrow the search with include globs or a simpler pattern.",
 		"Replaced": "Replaced {0} results in {1} files.",
 		"Summary": "{0} results in {1} files",
 		"SummaryOne": "1 result in 1 file",
 		"SummaryOneFile": "{0} results in 1 file",
 		"Truncated": "{0}; the search stopped at its limit",
+		"TimedOut": "{0}; {1} files took too long to search",
 		"Searching": "Searching for '{0}'...",
 		"UseRegex": "Use regular expression",
 		"ReplaceChanged": "The files changed since the search ({0} results were confirmed, {1} are there now), so nothing was replaced. Search again."
