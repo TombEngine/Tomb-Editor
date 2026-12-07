@@ -5,8 +5,7 @@
     "HostCornerRadiusOther": {},
     "HostCornerRadiusPrimitive": {},
     "HostDefaultsStatic": {},
-    "HostOverlayPair": {},
-    "HostThemeIdentity": {}
+    "HostOverlayPair": {}
   },
   "HostAliasRead": {
     "Demo": 0,
@@ -69,18 +68,6 @@
     "WT": 0
   },
   "HostOverlayPair": {
-    "Demo": 0,
-    "Other": 0,
-    "SS": 0,
-    "ST": 0,
-    "TE": 0,
-    "TI": 0,
-    "TIW": 0,
-    "TLW": 0,
-    "WB": 0,
-    "WT": 0
-  },
-  "HostThemeIdentity": {
     "Demo": 0,
     "Other": 0,
     "SS": 0,
