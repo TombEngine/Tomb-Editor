@@ -13,9 +13,9 @@ public class UpdateWorksetTests
 	[TestMethod]
 	[DataRow("   ", "empty path")]
 	[DataRow("Engine/bad\0name", "no path can hold")]
-	[DataRow("CON", "CON")]
-	[DataRow("Engine/aux.txt", "aux.txt")]
-	public void AnEntryThatNamesNoUsablePathIsInvalidData(string entryName, string namedInTheMessage)
+	[DataRow("CON", "reserves for a device")]
+	[DataRow("Engine/aux.txt", "reserves for a device")]
+	public void AnEntryThatNamesNoUsablePathIsInvalidData(string entryName, string reasonInTheMessage)
 	{
 		string root = Path.Combine(Path.GetTempPath(), "tide-workset-" + Guid.NewGuid().ToString("N"));
 
@@ -35,6 +35,6 @@ public class UpdateWorksetTests
 		InvalidDataException failure = Assert.ThrowsException<InvalidDataException>(() => UpdateWorkset.Create(root, [], [], archive.Entries, []));
 
 		// The message tells why the library refused the entry, so a refusal of another kind (containment) does not pass.
-		StringAssert.Contains(failure.Message, namedInTheMessage, StringComparison.OrdinalIgnoreCase);
+		StringAssert.Contains(failure.Message, reasonInTheMessage, StringComparison.OrdinalIgnoreCase);
 	}
 }
