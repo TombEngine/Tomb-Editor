@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Toolkit.Commands;
@@ -152,6 +153,47 @@ public class ExplorerOperationsTests
 		Assert.IsTrue(await explorer.Operations.ConfirmRenameAsync(Path.Combine(studio.ScriptFolder, "Extra.txt"), CancellationToken.None), "A file the engine does not need asks nothing.");
 		Assert.AreEqual(2, messages.Questions.Count);
 	});
+
+	[TestMethod]
+	public void ARenameAndADeleteThatLeaveBookmarksBehind_AreLoggedAsWarnings() => WpfTestHost.RunAsync(async () =>
+	{
+		var capture = new CapturingLoggerProvider();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static harness => File.WriteAllText(Path.Combine(harness.ScriptFolder, "Extra.txt"), "one" + (char)13 + (char)10 + "two" + (char)13 + (char)10),
+			configure: services =>
+			{
+				services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(capture));
+				services.AddScoped<IBookmarkStore>(static _ => new RefusingBookmarkStore());
+			});
+
+		ExplorerViewModel explorer = await ReadyAsync(studio);
+		string extra = Path.Combine(studio.ScriptFolder, "Extra.txt");
+
+		FileOperationResult renamed = await explorer.Operations.Service.RenameAsync(extra, "Renamed.txt", CancellationToken.None);
+
+		Assert.AreEqual(FileOperationOutcome.Completed, renamed.Outcome, renamed.Message);
+		await WpfTestHost.WaitUntilAsync(() => capture.Entries.Any(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("did not follow", StringComparison.Ordinal)), "the bookmarks that stayed behind are reported");
+
+		FileOperationResult deleted = await explorer.Operations.Service.DeleteAsync([Path.Combine(studio.ScriptFolder, "Renamed.txt")], CancellationToken.None);
+
+		Assert.AreEqual(FileOperationOutcome.Completed, deleted.Outcome, deleted.Message);
+		await WpfTestHost.WaitUntilAsync(() => capture.Entries.Any(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("could not be cleared", StringComparison.Ordinal)), "the bookmarks that could not be cleared are reported");
+	});
+
+	private sealed class RefusingBookmarkStore : IBookmarkStore
+	{
+		public bool TrySave(DocumentUri documentUri, IReadOnlyList<int> bookmarkLineNumbers) => false;
+
+		public bool TryLoad(DocumentUri documentUri, out IReadOnlyList<int> bookmarkLineNumbers)
+		{
+			bookmarkLineNumbers = [];
+
+			return true;
+		}
+
+		public bool TryRename(DocumentUri oldDocumentUri, DocumentUri newDocumentUri) => false;
+	}
 
 	[TestMethod]
 	public void ARenamedFile_KeepsItsBookmarks_AndTheTabFollows() => WpfTestHost.RunAsync(async () =>
