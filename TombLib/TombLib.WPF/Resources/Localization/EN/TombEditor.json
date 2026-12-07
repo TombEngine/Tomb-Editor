@@ -789,7 +789,6 @@
         "Centiseconds": "Centiseconds",
         "Rename": "Rename",
         "RenameTooltip": "Rename last selected node",
-        "Colour": "Color",
         "ColourTooltip": "Change color for last selected node",
         "Lock": "Lock",
         "LockTooltip": "Lock selected nodes from modifying",

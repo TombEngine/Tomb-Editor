@@ -196,7 +196,7 @@ public sealed record ThemeCatalogEntry(string Id, string Label, string Origin, T
 {
     public bool IsDark { get; }                              // Kind Dark or HighContrastDark
     internal BuiltInTheme? BuiltIn { get; init; }
-    internal LoadedTheme? Loaded { get; init; }              // the read file: CodeKit theme, darkui section, workbench colours, stamp
+    internal LoadedTheme? Loaded { get; init; }              // the read file: CodeKit theme, darkui section, workbench colors, stamp
 }
 
 public sealed record ThemeFileIssue(string File, string Message, int Line = 0, int Column = 0);   // from ScriptThemeIssue

@@ -1315,7 +1315,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
       LocalizedText Title,
       LocalizedText Description,      // shown under the control and searched
       SettingScopes Scopes,           // User, Project (project values override user values)
-      SettingEditorHint? Editor = null, // range, enum values, font, colour, file or folder path
+      SettingEditorHint? Editor = null, // range, enum values, font, color, file or folder path
       Func<T, string?>? Validate = null);
   ```
   Modules and languages contribute descriptors to an `ISettingsRegistry` (language pages appear for the
