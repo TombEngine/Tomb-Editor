@@ -3,6 +3,7 @@ using Nickelony.Toolkit.Commands.Surface;
 using Nickelony.Toolkit.Commands.Surface.Wpf;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -70,7 +71,7 @@ public sealed class WorkbenchSurfaceEmitter
         // The commands of a toolbar are fixed by the surface, so the toolbar has no gripper to drag (the DarkUI template collapses the thumb of a locked toolbar).
         ToolBarTray.SetIsLocked(toolbar, true);
 
-        toolbar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(ItemsControl.HasItems)) { Source = toolbar, Converter = new BooleanToVisibilityConverter() });
+        FollowVisibility(toolbar, name);
 
         return toolbar;
     }
@@ -100,6 +101,61 @@ public sealed class WorkbenchSurfaceEmitter
     /// <returns>The context menu, which a host assigns to the <c>ContextMenu</c> of a control.</returns>
     public ContextMenu CreateContextMenu(Func<IReadOnlyList<ContextMenuEntry>> getEntries)
         => CommandSurfaceEmitter.CreateContextMenu(_surface.Surface, getEntries, _icons.Create);
+
+    // A toolbar shows while it has a button and the surface says that one of its commands shows (a toolbar whose commands no document supports leaves no empty strip). The library hides and
+    // shows the band by the same answer; this decides it again after the library did, because the toolbar also hides while it has no button at all (the surface has no toolbar of that name
+    // then), which the library does not know.
+    private void FollowVisibility(ToolBar toolbar, string name)
+    {
+        CommandSurface surface = _surface.Surface;
+        SurfaceToolbar? watched = null;
+
+        void Apply()
+        {
+            SurfaceToolbar? bar = surface.Toolbars.FirstOrDefault(candidate => candidate.Name == name);
+
+            if (!ReferenceEquals(bar, watched))
+            {
+                if (watched is not null)
+                    watched.VisibilityChanged -= HandleVisibilityChanged;
+
+                watched = bar;
+
+                if (watched is not null)
+                    watched.VisibilityChanged += HandleVisibilityChanged;
+            }
+
+            toolbar.Visibility = toolbar.HasItems && bar is { IsVisible: true } ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void HandleVisibilityChanged(object? sender, EventArgs e)
+            => Apply();
+
+        void HandleRebuilt(object? sender, EventArgs e)
+            => Apply();
+
+        surface.Rebuilt += HandleRebuilt;
+
+        toolbar.Loaded += (_, _) =>
+        {
+            surface.Rebuilt -= HandleRebuilt;
+            surface.Rebuilt += HandleRebuilt;
+            Apply();
+        };
+
+        toolbar.Unloaded += (_, _) =>
+        {
+            surface.Rebuilt -= HandleRebuilt;
+
+            if (watched is not null)
+                watched.VisibilityChanged -= HandleVisibilityChanged;
+
+            watched = null;
+        };
+
+        // Before the toolbar is loaded the answer is the one of now; a toolbar that is never shown (a test) still reads it.
+        Apply();
+    }
 
     // The divider is the left edge of the toolbar, in the color of the separators inside a toolbar.
     private static void AddDivider(ToolBar toolbar)
