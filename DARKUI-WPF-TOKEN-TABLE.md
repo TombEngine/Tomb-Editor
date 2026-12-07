@@ -143,7 +143,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Text_Warning` | text | - | `editorWarning.foreground`, `list.warningForeground` | - | #FFB200 | #855B00 | #CCA700 | #5A3000 | 14 |
 | `Color_Text_Info` | text | - | `editorInfo.foreground` | - | #72AFEB | #0063D3 | #3794FF | #000080 | 10 |
 | `Color_Text_Highlight` | text | - | `list.highlightForeground` | `@Color_Focus` | #FFFF00 | #0066BF | #2AAAFF | #000080 | 3 |
-| `Color_Text_Link` | text | - | `textLink.foreground` | `@Color_Focus` | #6897BB | #005FB8 | #4C9AFF | #333333 | 2 |
+| `Color_Text_Link` | text | - | `textLink.foreground` | `@Color_Focus` | #6897BB | #005FB8 | #4C9AFF | #000080 | 2 |
 | `Color_Selection_Text` | text | - | `list.activeSelectionForeground` | `@Color_Text` | #FFFFFF | #000000 | #FFFFFF | #FFFFFF | 12 |
 | `Color_Glyph` | text | - | `icon.foreground` | `@Color_Border_Strong` | #B2B2B2 | #3B3B3B | #C5C5C5 | #FFFFFF | 3 |
 

@@ -44,7 +44,7 @@ public class OptionsThemePickerTests
             Assert.AreEqual("Color theme:", picker.Label);
             Assert.AreEqual(kinds.IndexOf(OptionKind.ThemePicker) + 1, userInterface.Items.FindIndex(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness)),
                 "the brightness row follows the picker row");
-            Assert.AreEqual("UI brightness:", userInterface.Items.Single(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness)).Label);
+            Assert.AreEqual("UI brightness (Dark theme only):", userInterface.Items.Single(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness)).Label);
             Assert.AreEqual(1, general.AllItems.Count(item => item.Kind == OptionKind.ThemePicker));
 
             viewModel.OnClosed();
@@ -163,7 +163,7 @@ public class OptionsThemePickerTests
     }
 
     [TestMethod]
-    public void TheBrightnessRow_IsEnabledOnDarkOnly_AndTheHintSaysWhy()
+    public void TheBrightnessRow_IsEnabledOnDarkOnly_AndTheLabelSaysWhy()
     {
         StaUiThread.Run(() =>
         {
@@ -172,7 +172,7 @@ public class OptionsThemePickerTests
             var brightness = viewModel.Tabs.SelectMany(tab => tab.AllItems).Single(item => item.ConfigName == nameof(Configuration.UI_FormColor_Brightness));
 
             Assert.IsTrue(brightness.IsEnabled);
-            Assert.AreEqual("Brightness changes the Dark theme only.", brightness.Hint);
+            StringAssert.Contains(brightness.Label, "Dark theme only");
 
             Select(viewModel, "darkui.light");
 

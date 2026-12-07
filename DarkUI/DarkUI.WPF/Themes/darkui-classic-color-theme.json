@@ -96,7 +96,7 @@
     "tab.inactiveBackground": "#7C7C7C",
     "tab.inactiveForeground": "#FFFFFF",
     "testing.iconPassed": "#004D00",
-    "textLink.foreground": "#333333",
+    "textLink.foreground": "#000080",
     "toolbar.activeBackground": "#7C7C7C",
     "toolbar.hoverBackground": "#FFFFFF",
     "toolbar.hoverOutline": "#00000000",

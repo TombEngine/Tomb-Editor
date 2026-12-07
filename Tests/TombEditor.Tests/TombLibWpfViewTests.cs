@@ -5,7 +5,9 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -90,11 +92,17 @@ public class TombLibWpfViewTests
             try
             {
                 ComboBox combo = Descendants<ComboBox>(view).Single();
-                List<Button> links = Descendants<Button>(view);
+                List<Button> buttons = Descendants<Button>(view);
 
-                // The texts come from the localization, not the keys.
-                Assert.IsTrue(links.Any(link => Equals(link.Content, "Open themes folder")), "the link that opens the themes folder");
-                Assert.IsTrue(links.Any(link => Equals(link.Content, "Reload")), "the link that reads the folder again");
+                // The texts come from the localization, not the keys, and the commands are normal buttons.
+                Assert.IsTrue(buttons.Any(button => Equals(button.Content, "Open themes folder")), "the button that opens the themes folder");
+                Assert.IsTrue(buttons.Any(button => Equals(button.Content, "Reload")), "the button that reads the folder again");
+                Assert.IsTrue(buttons.Where(button => button.Command is not null).All(button => button.Style == (Style)Application.Current.FindResource(typeof(Button))), "the normal button style");
+
+                // The items tell UI Automation their label (the binding of the container style), not the text of the record.
+                var nameSetter = combo.ItemContainerStyle.Setters.OfType<Setter>().Single(setter => setter.Property == AutomationProperties.NameProperty);
+
+                Assert.AreEqual("Label", ((Binding)nameSetter.Value).Path.Path);
 
                 foreach (BuiltInTheme theme in BuiltInThemes.All)
                 {
@@ -105,6 +113,35 @@ public class TombLibWpfViewTests
                     Assert.AreEqual(theme.Name, ThemeManager.Current.Name, "the selection is previewed");
                     Assert.AreEqual(Visibility.Collapsed, Descendants<InfoBar>(view).Single().Visibility, theme.Name + ": no problem to show");
                 }
+            }
+            finally
+            {
+                window.Close();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheThemePickerControlIndent_MovesTheComboAndTheButtons_ButNotTheProblems()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var themes = ThemingTestHost.Create();
+            using var picker = new ThemePickerViewModel(themes, new LocalizationService()) { PreviewDelay = TimeSpan.Zero };
+
+            var view = new ThemePickerView { DataContext = picker, ControlIndent = 200.0 };
+            var window = Host(view);
+
+            try
+            {
+                ComboBox combo = Descendants<ComboBox>(view).Single();
+                var controls = (FrameworkElement)VisualTreeHelper.GetParent(combo);
+                Button reload = Descendants<Button>(view).Single(button => Equals(button.Content, "Reload"));
+
+                Assert.AreEqual(200.0, combo.TranslatePoint(new Point(0.0, 0.0), view).X, 0.5, "the combo box starts in the value column");
+                Assert.IsTrue(reload.TranslatePoint(new Point(0.0, 0.0), view).X >= 200.0, "so do the buttons");
+                Assert.AreEqual(0, Descendants<InfoBar>(controls).Count, "the problems are outside the indent and use the whole width");
             }
             finally
             {

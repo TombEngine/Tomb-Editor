@@ -35,9 +35,6 @@ namespace WadTool.Features.Dialogs.Options
         public string Label { get; init; } = string.Empty;
         public string? Suffix { get; init; }
 
-        /// <summary>A note shown as the tooltip of the row, for an option that is sometimes disabled.</summary>
-        public string? Hint { get; init; }
-
         /// <summary>The picker that a <see cref="OptionKind.ThemePicker"/> row shows.</summary>
         public ThemePickerViewModel? Picker { get; init; }
 

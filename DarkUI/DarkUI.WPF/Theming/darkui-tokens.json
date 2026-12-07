@@ -910,7 +910,7 @@
         "Dark": "#6897BB",
         "Light": "#005FB8",
         "Black": "#4C9AFF",
-        "Classic": "#333333"
+        "Classic": "#000080"
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",

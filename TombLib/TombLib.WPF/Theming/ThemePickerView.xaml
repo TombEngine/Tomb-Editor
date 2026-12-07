@@ -22,35 +22,37 @@
     </UserControl.Resources>
 
     <controls:SpacedStack Spacing="{StaticResource Metric_SmallThicknessWidth}">
-        <ComboBox
-            AutomationProperties.Name="{tomb:Localize Theme}"
-            DisplayMemberPath="Label"
-            ItemsSource="{Binding Source={StaticResource ThemesView}}"
-            SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
-            <ComboBox.GroupStyle>
-                <GroupStyle>
-                    <GroupStyle.HeaderTemplate>
-                        <DataTemplate>
-                            <TextBlock
-                                Margin="4,6,0,2"
-                                FontWeight="SemiBold"
-                                Style="{StaticResource MutedText}"
-                                Text="{Binding Name}" />
-                        </DataTemplate>
-                    </GroupStyle.HeaderTemplate>
-                </GroupStyle>
-            </ComboBox.GroupStyle>
-        </ComboBox>
+        <!--  The combo box and the buttons are the controls of the picker; the host may indent them past its own label column, while the problems below use the whole width.  -->
+        <controls:SpacedStack x:Name="ControlsStack" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+            <ComboBox
+                AutomationProperties.Name="{tomb:Localize Theme}"
+                DisplayMemberPath="Label"
+                ItemsSource="{Binding Source={StaticResource ThemesView}}"
+                SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ComboBox.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource {x:Type ComboBoxItem}}" TargetType="ComboBoxItem">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+                <ComboBox.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock
+                                    Margin="4,6,0,2"
+                                    FontWeight="SemiBold"
+                                    Style="{StaticResource MutedText}"
+                                    Text="{Binding Name}" />
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ComboBox.GroupStyle>
+            </ComboBox>
 
-        <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
-            <Button
-                Command="{Binding OpenFolderCommand}"
-                Content="{tomb:Localize OpenFolder}"
-                Style="{StaticResource ButtonLink}" />
-            <Button
-                Command="{Binding ReloadCommand}"
-                Content="{tomb:Localize Reload}"
-                Style="{StaticResource ButtonLink}" />
+            <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                <Button Command="{Binding OpenFolderCommand}" Content="{tomb:Localize OpenFolder}" />
+                <Button Command="{Binding ReloadCommand}" Content="{tomb:Localize Reload}" />
+            </controls:SpacedStack>
         </controls:SpacedStack>
 
         <!--  The files of the themes folder that could not be used, and the theme that is missing; collapsed when there is nothing to say.  -->
