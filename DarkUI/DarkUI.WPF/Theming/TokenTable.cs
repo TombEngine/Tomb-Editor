@@ -112,7 +112,9 @@ public sealed class TokenTable
             ? keyElements.EnumerateArray().Select(static key => key.GetString() ?? string.Empty).ToArray()
             : [];
 
-        return new ColorToken(name, kind, parent, ReadValues(element.GetProperty("values")), keys, ReadRule(element));
+        double? minContrast = element.TryGetProperty("minContrast", out var contrastElement) && contrastElement.ValueKind == JsonValueKind.Number ? contrastElement.GetDouble() : null;
+
+        return new ColorToken(name, kind, parent, ReadValues(element.GetProperty("values")), keys, ReadRule(element), minContrast);
     }
 
     private static LegacyToken ReadLegacy(JsonElement element)

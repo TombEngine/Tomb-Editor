@@ -1,6 +1,8 @@
 #nullable enable
 
 using System;
+using System.Windows;
+using System.Windows.Data;
 using System.Windows.Markup;
 
 namespace TombLib.Icons;
@@ -30,6 +32,20 @@ public sealed class IconExtension : MarkupExtension
         Path = path;
     }
 
-    /// <inheritdoc />
-    public override object ProvideValue(IServiceProvider serviceProvider) => IconSources.Load(Path);
+    /// <summary>
+    /// Gives the image of the icon, which follows the theme (<see cref="IconSources.LoadLive(string)"/>).
+    /// </summary>
+    /// <param name="serviceProvider">The services of the XAML reader.</param>
+    /// <returns>
+    /// A binding (or its expression, as a binding markup gives it) to the image where the value is for a dependency property or a setter: a template or a style seals its values and freezes a <see cref="System.Windows.Freezable"/> that it holds
+    /// as a literal, and a frozen image cannot take the drawing of another theme, while the value of a binding is not held by it. The image itself for any other target.
+    /// </returns>
+    public override object ProvideValue(IServiceProvider serviceProvider)
+    {
+        var image = IconSources.LoadLive(Path);
+
+        return serviceProvider.GetService(typeof(IProvideValueTarget)) is IProvideValueTarget { TargetObject: Setter } or IProvideValueTarget { TargetProperty: DependencyProperty }
+            ? new Binding { Source = image, Mode = BindingMode.OneWay }.ProvideValue(serviceProvider)
+            : image;
+    }
 }

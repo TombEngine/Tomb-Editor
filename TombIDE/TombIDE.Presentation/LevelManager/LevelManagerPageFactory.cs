@@ -19,7 +19,7 @@ public sealed class LevelManagerPageFactory(LevelManagerServices services) : ISe
 	public string? SidebarLabelKey => "TombIDE.Shell.Modes.Levels.Label";
 
 	/// <inheritdoc/>
-	public string? IconKey => "ide-master-30";
+	public string? IconKey => "Misc/ide-levels";
 
 	/// <inheritdoc/>
 	public ShellPageViewModel Create(ProjectSessionViewModel session)

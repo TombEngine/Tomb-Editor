@@ -7,6 +7,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombLib.Workbench.Wpf.Options"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     Title="{Binding Labels.Title}"
     Width="780"
     Height="660"
@@ -152,14 +153,22 @@
 
                 <Button
                     Grid.Column="2"
-                    Width="22"
-                    Height="22"
+                    Width="{StaticResource Metric_InputControl_Height}"
+                    Height="{StaticResource Metric_InputControl_Height}"
                     Margin="8,0,0,0"
+                    Padding="0"
                     VerticalAlignment="Top"
+                    AutomationProperties.Name="{Binding DataContext.Labels.ResetTip, RelativeSource={RelativeSource AncestorType=Window}}"
                     Command="{Binding ResetCommand}"
-                    Content="&#x21BA;"
                     ToolTip="{Binding DataContext.Labels.ResetTip, RelativeSource={RelativeSource AncestorType=Window}}"
-                    Visibility="{Binding IsModified, Converter={StaticResource BoolToVis}}" />
+                    Visibility="{Binding IsModified, Converter={StaticResource BoolToVis}}">
+                    <Image
+                        Width="16"
+                        Height="16"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Source="{tomb:Icon Misc/general-reset}" />
+                </Button>
             </Grid>
         </DataTemplate>
 

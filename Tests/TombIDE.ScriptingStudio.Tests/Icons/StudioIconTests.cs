@@ -57,26 +57,27 @@ public class StudioIconTests
 	});
 
 	[TestMethod]
-	public void TheMessageBoxIcons_AreAssignedAgainAfterAThemeSwitch() => WpfTestHost.RunAsync(async () =>
+	public void TheMessageBoxIcons_FollowAThemeSwitch() => WpfTestHost.RunAsync(async () =>
 	{
 		await Task.CompletedTask;
 
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
 		WpfTestHost.Flush();
 
-		ImageSource dark = CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!;
+		ImageSource icon = CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!;
+		Color dark = Fill(icon);
 
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Light);
 		WpfTestHost.Flush();
 
-		ImageSource light = CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!;
+		// The override is an image that follows the theme, so it is the same image with another drawing.
+		Assert.AreEqual(Color.FromRgb(0xC0, 0x2A, 0x0C), Fill(CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!), "The error icon of a box opened on the Light palette has the error color of that palette.");
+		Assert.AreNotEqual(dark, Fill(icon), "The override changed with the theme.");
 
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
 		WpfTestHost.Flush();
 
-		Assert.AreNotSame(dark, light, "The override is assigned again when the theme changes.");
-		Assert.AreEqual(Fill(light), Color.FromRgb(0xC0, 0x2A, 0x0C), "The error icon of a box opened on the Light palette has the error color of that palette.");
-		Assert.AreEqual(Fill(CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!), Fill(dark), "and the Dark colors come back with the Dark palette.");
+		Assert.AreEqual(dark, Fill(CustomMessageBox.WPF.CMessageBox.ErrorIconOverride!), "and the Dark colors come back with the Dark palette.");
 	});
 
 	[TestMethod]

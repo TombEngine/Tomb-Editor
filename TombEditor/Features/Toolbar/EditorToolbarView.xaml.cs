@@ -106,7 +106,7 @@ public partial class EditorToolbarView : UserControl
                 Orientation = Orientation.Horizontal,
                 Children =
                 {
-                    new Image { Source = IconSources.Load("Actions/DrawObjects") },
+                    new Image { Source = IconSources.LoadLive("Actions/DrawObjects") },
                     arrow,
                 },
             },

@@ -142,12 +142,12 @@ public class ScriptEditorViewTests
 	}
 
 	[TestMethod]
-	public void Settings_AreOffByDefaultForTheFeaturesThatDrawBetweenTheText()
+	public void Settings_AreOffByDefaultForTheFeaturesThatDrawBetweenTheText_ExceptCodeLenses()
 	{
 		ScriptEditorSettings settings = ScriptEditorSettings.Default;
 
 		Assert.IsFalse(settings.InlayHints);
-		Assert.IsFalse(settings.CodeLenses);
+		Assert.IsTrue(settings.CodeLenses);
 		Assert.IsFalse(settings.InlineCompletions);
 		Assert.IsFalse(settings.LinkedEditing);
 		Assert.IsFalse(settings.InlineValues);

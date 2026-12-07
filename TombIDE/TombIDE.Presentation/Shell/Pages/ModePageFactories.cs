@@ -72,7 +72,7 @@ public sealed class ScriptPageFactory(Localizer text) : ModePageFactoryBase(text
 	public override string? SidebarLabelKey => "TombIDE.Shell.Modes.Script.Label";
 
 	/// <inheritdoc/>
-	public override string? IconKey => "ide-script-30";
+	public override string? IconKey => "Misc/ide-script";
 
 	/// <inheritdoc/>
 	public override ShellPageViewModel Create(ProjectSessionViewModel session)

@@ -96,7 +96,7 @@
 										<Setter Property="Source" Value="{Binding Source=Misc/wad_file, Converter={StaticResource IconImage}}" />
 									</DataTrigger>
 									<DataTrigger Binding="{Binding Kind}" Value="Geometry">
-										<Setter Property="Source" Value="{Binding Source=Misc/obj_file, Converter={StaticResource IconImage}}" />
+										<Setter Property="Source" Value="{Binding Source=Objects/custom-geometry, Converter={StaticResource IconImage}}" />
 									</DataTrigger>
 								</Style.Triggers>
 							</Style>
@@ -160,87 +160,99 @@
 				<TabItem
 					AutomationProperties.AutomationId="LevelSettingsTab"
 					Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.SettingsTab}">
-					<ScrollViewer
-						HorizontalScrollBarVisibility="Disabled"
-						VerticalScrollBarVisibility="Auto">
-						<StackPanel Margin="16,12,16,16">
-							<TextBlock
-								Foreground="{DynamicResource Brush_Text_Muted}"
-								Text="{loc:Localize ~TombIDE.Shell.LevelManager.Details.Intro}"
-								TextWrapping="Wrap" />
+					<Grid Margin="16,12,16,16">
+						<Grid.RowDefinitions>
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="*" />
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="Auto" />
+						</Grid.RowDefinitions>
 
-							<RadioButton
-								Margin="0,12,0,0"
-								AutomationProperties.AutomationId="LevelLatestFile"
-								Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.UseLatest}"
-								IsChecked="{Binding UseLatestFile, Mode=TwoWay}" />
-							<RadioButton
-								Margin="0,8,0,0"
-								AutomationProperties.AutomationId="LevelSpecificFile"
-								Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.UseSpecific}"
-								IsChecked="{Binding UseSpecificFile, Mode=TwoWay}" />
+						<TextBlock
+							Grid.Row="0"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Details.Intro}"
+							TextWrapping="Wrap" />
 
-							<!--  The grid is on the page tone inside the Low pane, with its own Border edge; its column header stays Low.  -->
-							<DataGrid
-								Height="132"
-								Margin="19,8,0,0"
-								AutoGenerateColumns="False"
-								AutomationProperties.AutomationId="LevelFiles"
-								Background="{DynamicResource Brush_Surface}"
-								BorderBrush="{DynamicResource Brush_Border}"
-								BorderThickness="{StaticResource Metric_BorderThickness}"
-								CanUserAddRows="False"
-								CanUserDeleteRows="False"
-								CanUserReorderColumns="False"
-								CanUserResizeColumns="False"
-								CanUserSortColumns="False"
-								GridLinesVisibility="None"
-								HeadersVisibility="Column"
-								IsEnabled="{Binding CanChooseFile}"
-								IsReadOnly="True"
-								ItemsSource="{Binding Files}"
-								SelectedItem="{Binding SelectedFile, Mode=TwoWay}"
-								SelectionMode="Single"
-								SelectionUnit="FullRow">
-								<DataGrid.Columns>
-									<DataGridTemplateColumn
-										Width="*"
-										Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.FileColumn}">
-										<DataGridTemplateColumn.CellTemplate>
-											<DataTemplate>
-												<StackPanel Orientation="Horizontal">
-													<TextBlock
-														VerticalAlignment="Center"
-														Text="{Binding Name}" />
-													<darkUI:Badge
-														Content="{Binding BackupText}"
-														Style="{StaticResource BackupChip}"
-														Visibility="{Binding IsBackup, Converter={StaticResource VisibleIfTrue}}" />
-												</StackPanel>
-											</DataTemplate>
-										</DataGridTemplateColumn.CellTemplate>
-									</DataGridTemplateColumn>
-									<DataGridTextColumn
-										Width="130"
-										Binding="{Binding ModifiedText}"
-										Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.ModifiedColumn}" />
-								</DataGrid.Columns>
-							</DataGrid>
+						<RadioButton
+							Grid.Row="1"
+							Margin="0,12,0,0"
+							AutomationProperties.AutomationId="LevelLatestFile"
+							Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.UseLatest}"
+							IsChecked="{Binding UseLatestFile, Mode=TwoWay}" />
+						<RadioButton
+							Grid.Row="2"
+							Margin="0,8,0,0"
+							AutomationProperties.AutomationId="LevelSpecificFile"
+							Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.UseSpecific}"
+							IsChecked="{Binding UseSpecificFile, Mode=TwoWay}" />
 
-							<CheckBox
-								Margin="19,8,0,0"
-								AutomationProperties.AutomationId="LevelShowAllFiles"
-								Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.ShowAll}"
-								IsChecked="{Binding ShowAllFiles, Mode=TwoWay}" />
+						<!--  The grid is on the page tone inside the Low pane, with its own Border edge; its column header stays Low. It takes the height that is left, down to the bottom of the pane, as the WinForms list anchored to the bottom did; 132 is its least.  -->
+						<DataGrid
+							Grid.Row="3"
+							MinHeight="132"
+							Margin="19,8,0,0"
+							AutoGenerateColumns="False"
+							AutomationProperties.AutomationId="LevelFiles"
+							Background="{DynamicResource Brush_Surface}"
+							BorderBrush="{DynamicResource Brush_Border}"
+							BorderThickness="{StaticResource Metric_BorderThickness}"
+							CanUserAddRows="False"
+							CanUserDeleteRows="False"
+							CanUserReorderColumns="False"
+							CanUserResizeColumns="False"
+							CanUserSortColumns="False"
+							GridLinesVisibility="None"
+							HeadersVisibility="Column"
+							IsEnabled="{Binding CanChooseFile}"
+							IsReadOnly="True"
+							ItemsSource="{Binding Files}"
+							SelectedItem="{Binding SelectedFile, Mode=TwoWay}"
+							SelectionMode="Single"
+							SelectionUnit="FullRow">
+							<DataGrid.Columns>
+								<DataGridTemplateColumn
+									Width="*"
+									MinWidth="120"
+									Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.FileColumn}">
+									<DataGridTemplateColumn.CellTemplate>
+										<DataTemplate>
+											<StackPanel Orientation="Horizontal">
+												<TextBlock
+													VerticalAlignment="Center"
+													Text="{Binding Name}" />
+												<darkUI:Badge
+													Content="{Binding BackupText}"
+													Style="{StaticResource BackupChip}"
+													Visibility="{Binding IsBackup, Converter={StaticResource VisibleIfTrue}}" />
+											</StackPanel>
+										</DataTemplate>
+									</DataGridTemplateColumn.CellTemplate>
+								</DataGridTemplateColumn>
+								<DataGridTextColumn
+									Width="130"
+									Binding="{Binding ModifiedText}"
+									Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.ModifiedColumn}" />
+							</DataGrid.Columns>
+						</DataGrid>
 
-							<TextBlock
-								Margin="0,12,0,0"
-								AutomationProperties.AutomationId="LevelOpensText"
-								Foreground="{DynamicResource Brush_Text_Muted}"
-								Text="{Binding OpensText}"
-								TextWrapping="Wrap" />
-						</StackPanel>
-					</ScrollViewer>
+						<CheckBox
+							Grid.Row="4"
+							Margin="19,8,0,0"
+							AutomationProperties.AutomationId="LevelShowAllFiles"
+							Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.ShowAll}"
+							IsChecked="{Binding ShowAllFiles, Mode=TwoWay}" />
+
+						<TextBlock
+							Grid.Row="5"
+							Margin="0,12,0,0"
+							AutomationProperties.AutomationId="LevelOpensText"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding OpensText}"
+							TextWrapping="Wrap" />
+					</Grid>
 				</TabItem>
 
 				<!--  Resources: the groups with their counts, in a tree that fills the tab; "Loading resources..." while the file is read.  -->

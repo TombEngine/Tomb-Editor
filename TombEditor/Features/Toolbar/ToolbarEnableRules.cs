@@ -50,7 +50,7 @@ internal static class ToolbarEnableRules
             case "Undo" when editorEvent is Editor.UndoStackChangedEvent undo:
                 button.IsEnabled = undo.UndoPossible;
                 if (button.Content is Image image)
-                    image.Source = IconSources.Load(undo.UndoPossible && !undo.UndoReversible ? "General/undo_irreversible" : "General/undo");
+                    image.Source = IconSources.LoadLive(undo.UndoPossible && !undo.UndoReversible ? "General/undo_irreversible" : "General/undo");
                 break;
 
             case "Redo" when editorEvent is Editor.UndoStackChangedEvent redo:

@@ -479,7 +479,7 @@ public partial class MainWindow : Window
                 ContentId = "itemProperties",
                 CanClose = false,
                 Title = "Item properties",
-                IconSource = TombLib.Icons.IconSources.Load("General/edit"),
+                IconSource = TombLib.Icons.IconSources.LoadLive("General/edit"),
                 Content = itemPropertiesView,
             }.AddToLayout(dockManager, AnchorableShowStrategy.Left | AnchorableShowStrategy.Most);
             ScheduleDockMinimums();
@@ -587,7 +587,7 @@ public partial class MainWindow : Window
                 ContentId = "flybyTimeline",
                 CanClose = false,
                 Title = "Flyby timeline",
-                IconSource = TombLib.Icons.IconSources.Load("Objects/movie_projector"),
+                IconSource = TombLib.Icons.IconSources.LoadLive("Objects/movie_projector"),
                 Content = flybyTimelineView,
             };
             anchorable.AddToLayout(dockManager, AnchorableShowStrategy.Bottom | AnchorableShowStrategy.Most);

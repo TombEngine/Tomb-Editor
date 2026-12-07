@@ -39,7 +39,7 @@ internal static class WpfContextMenuHelper
         ApplyImplicitStyle(item);
         if (iconPath != null)
         {
-            var image = new Image { Source = IconSources.Load(iconPath) };
+            var image = new Image { Source = IconSources.LoadLive(iconPath) };
             ApplyIconStyle(image);
             item.Icon = image;
         }

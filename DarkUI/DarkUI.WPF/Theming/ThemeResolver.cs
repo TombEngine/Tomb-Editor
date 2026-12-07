@@ -215,8 +215,67 @@ public static class ThemeResolver
             if (token.Kind == TokenKind.Surface && color.A < 255)
                 color = ComposeSurface(token, color);
 
+            if (token.MinContrast is { } minimum && source != TokenSource.Override && !IsHighContrast)
+                color = KeepMinimumContrast(color, minimum);
+
             return (color, source);
         }
+
+        private bool IsHighContrast
+            => _kind is VsCodeThemeKind.HighContrastDark or VsCodeThemeKind.HighContrastLight;
+
+        // A separator that a theme draws at about the colour of the surface under it is not seen (Tokyo Night draws its pane borders at 1.06:1, which VS Code can do because the
+        // panes sit on the editor). It is mixed toward the text colour until it reaches the least ratio over the surface; a fully transparent border stays, as the theme meant it.
+        private Color KeepMinimumContrast(Color color, double minimum)
+        {
+            if (color.A == 0 || Get("Color_Surface") is not { } surface || Get("Color_Text") is not { } text)
+                return color;
+
+            var seen = Over(color, surface);
+
+            if (Contrast(seen, surface) >= minimum)
+                return color;
+
+            // The text colour is the farthest reach; when even that is not enough the colour is left as it is.
+            var target = Over(text, surface);
+
+            if (Contrast(target, surface) < minimum)
+                return color;
+
+            double low = 0.0;
+            double high = 1.0;
+
+            for (int step = 0; step < 24; step++)
+            {
+                double middle = (low + high) / 2.0;
+
+                if (Contrast(Lerp(seen, target, middle), surface) >= minimum)
+                    high = middle;
+                else
+                    low = middle;
+            }
+
+            // The result is opaque: a translucent border becomes the colour that it was seen as, moved toward the text.
+            return Lerp(seen, target, high);
+        }
+
+        private static Color Lerp(Color from, Color to, double amount)
+            => Color.FromArgb(
+                from.A,
+                (byte)Math.Round(from.R + ((to.R - from.R) * amount), MidpointRounding.AwayFromZero),
+                (byte)Math.Round(from.G + ((to.G - from.G) * amount), MidpointRounding.AwayFromZero),
+                (byte)Math.Round(from.B + ((to.B - from.B) * amount), MidpointRounding.AwayFromZero));
+
+        private static double Contrast(Color first, Color second)
+        {
+            double a = Luminance(first);
+            double b = Luminance(second);
+
+            return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+        }
+
+        private static double Luminance(Color color)
+            => VsCodeColor.FromColor(color).GetRelativeLuminance();
 
         private (Color Color, TokenSource Source) ResolveLegacy(LegacyToken token)
             => ResolveUnmapped(token.Name, token.Rule);

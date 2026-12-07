@@ -201,6 +201,16 @@
 						<Trigger Property="HasItems" Value="False">
 							<Setter TargetName="dropDownBorder" Property="Height" Value="{StaticResource Metric_ComboBox_Popup_NoItemsHeight}" />
 						</Trigger>
+
+						<!--  A grouped list scrolls by pixel, as the ListBox does: scrolling by item would move a whole group per wheel notch  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsGrouping" Value="True" />
+								<Condition Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
@@ -258,9 +268,14 @@
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
-						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="ItemsControl.AlternationIndex" Value="1" />
+								<Condition Property="IsEnabled" Value="True" />
+							</MultiTrigger.Conditions>
+
 							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
-						</Trigger>
+						</MultiTrigger>
 
 						<Trigger Property="IsSelected" Value="True">
 							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection}" />

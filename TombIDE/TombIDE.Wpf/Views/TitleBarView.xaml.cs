@@ -41,7 +41,7 @@ public partial class TitleBarView : UserControl
 		if (_commandCenter is not null || DataContext is not TitleBarViewModel viewModel)
 			return;
 
-		_commandCenter = new QuickPickPresenter(Root, viewModel.CommandCenter.Controller, new QuickPickPresenterHooks { ResolveIcon = static key => ShellImageConverter.Load(key.StartsWith("ide-", System.StringComparison.Ordinal) ? ShellImageKind.Mode : ShellImageKind.Icon, key) });
+		_commandCenter = new QuickPickPresenter(Root, viewModel.CommandCenter.Controller, new QuickPickPresenterHooks { ResolveIcon = static key => ShellImageConverter.Load(ShellImageKind.Icon, key) });
 
 		_commandCenter.Box.TopOffset = CommandCenterTopOffset;
 		_commandCenter.Box.Width = CommandCenterWidth;

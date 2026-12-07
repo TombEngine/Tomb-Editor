@@ -88,6 +88,8 @@
 	<SolidColorBrush x:Key="Brush_Selection_Text" Color="#FFFFFFFF" />
 	<SolidColorBrush x:Key="Brush_Shadow" Color="#4D000000" />
 	<SolidColorBrush x:Key="Brush_StatusBar_Background" Color="#FF3C3F41" />
+	<SolidColorBrush x:Key="Brush_StatusBar_Border" Color="#FF4F5355" />
+	<SolidColorBrush x:Key="Brush_StatusBar_Item_Overlay_Hover" Color="#1FFFFFFF" />
 	<SolidColorBrush x:Key="Brush_StatusBar_Text" Color="#FFDCDCDC" />
 	<SolidColorBrush x:Key="Brush_Status_Error_Background" Color="#FF6C2121" />
 	<SolidColorBrush x:Key="Brush_Status_Error_Border" Color="#FFBE1100" />
@@ -199,6 +201,8 @@
 	<Color x:Key="Color_Selection_Text">#FFFFFFFF</Color>
 	<Color x:Key="Color_Shadow">#4D000000</Color>
 	<Color x:Key="Color_StatusBar_Background">#FF3C3F41</Color>
+	<Color x:Key="Color_StatusBar_Border">#FF4F5355</Color>
+	<Color x:Key="Color_StatusBar_Item_Overlay_Hover">#1FFFFFFF</Color>
 	<Color x:Key="Color_StatusBar_Text">#FFDCDCDC</Color>
 	<Color x:Key="Color_Status_Error_Background">#FF6C2121</Color>
 	<Color x:Key="Color_Status_Error_Border">#FFBE1100</Color>

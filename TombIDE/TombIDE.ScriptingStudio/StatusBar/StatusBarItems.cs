@@ -39,7 +39,7 @@ internal static class StatusBarItems
 			VerticalAlignment = VerticalAlignment.Stretch
 		};
 
-		button.SetResourceReference(FrameworkElement.StyleProperty, "ButtonFlat");
+		button.SetResourceReference(FrameworkElement.StyleProperty, "StatusBarButton");
 
 		return button;
 	}

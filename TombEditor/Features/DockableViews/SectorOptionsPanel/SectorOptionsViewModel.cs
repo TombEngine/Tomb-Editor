@@ -16,27 +16,27 @@ public partial class SectorOptionsViewModel : ObservableObject
 {
     private const float IconSwitchBrightnessThreshold = 0.8f;
 
-    private static readonly ImageSource FloorIcon = IconSources.Load("Sectortype/Floor_1");
-    private static readonly ImageSource FloorIconNegative = IconSources.Load("Sectortype/Floor_neg");
-    private static readonly ImageSource CeilingIcon = IconSources.Load("Sectortype/Roof");
-    private static readonly ImageSource CeilingIconNegative = IconSources.Load("Sectortype/Roof_neg");
-    private static readonly ImageSource BoxIcon = IconSources.Load("Sectortype/Box");
-    private static readonly ImageSource BoxIconNegative = IconSources.Load("Sectortype/Box_neg");
-    private static readonly ImageSource NotWalkableIcon = IconSources.Load("Sectortype/NotWalkable");
-    private static readonly ImageSource NotWalkableIconNegative = IconSources.Load("Sectortype/NotWalkable_neg");
-    private static readonly ImageSource MonkeyIcon = IconSources.Load("Sectortype/Monkey");
-    private static readonly ImageSource MonkeyIconNegative = IconSources.Load("Sectortype/Monkey_neg");
-    private static readonly ImageSource DeathIcon = IconSources.Load("Sectortype/Death");
-    private static readonly ImageSource DeathIconNegative = IconSources.Load("Sectortype/Death_neg");
-    private static readonly ImageSource PortalIcon = IconSources.Load("Sectortype/Portal");
-    private static readonly ImageSource PortalIconNegative = IconSources.Load("Sectortype/Portal_neg");
-    private static readonly ImageSource WallIcon = IconSources.Load("Sectortype/Wall_1");
-    private static readonly ImageSource WallIconNegative = IconSources.Load("Sectortype/Wall_neg");
+    private static readonly ImageSource FloorIcon = IconSources.LoadUninverted("Sectortype/Floor_1");
+    private static readonly ImageSource FloorIconNegative = IconSources.LoadUninverted("Sectortype/Floor_neg");
+    private static readonly ImageSource CeilingIcon = IconSources.LoadUninverted("Sectortype/Roof");
+    private static readonly ImageSource CeilingIconNegative = IconSources.LoadUninverted("Sectortype/Roof_neg");
+    private static readonly ImageSource BoxIcon = IconSources.LoadUninverted("Sectortype/Box");
+    private static readonly ImageSource BoxIconNegative = IconSources.LoadUninverted("Sectortype/Box_neg");
+    private static readonly ImageSource NotWalkableIcon = IconSources.LoadUninverted("Sectortype/NotWalkable");
+    private static readonly ImageSource NotWalkableIconNegative = IconSources.LoadUninverted("Sectortype/NotWalkable_neg");
+    private static readonly ImageSource MonkeyIcon = IconSources.LoadUninverted("Sectortype/Monkey");
+    private static readonly ImageSource MonkeyIconNegative = IconSources.LoadUninverted("Sectortype/Monkey_neg");
+    private static readonly ImageSource DeathIcon = IconSources.LoadUninverted("Sectortype/Death");
+    private static readonly ImageSource DeathIconNegative = IconSources.LoadUninverted("Sectortype/Death_neg");
+    private static readonly ImageSource PortalIcon = IconSources.LoadUninverted("Sectortype/Portal");
+    private static readonly ImageSource PortalIconNegative = IconSources.LoadUninverted("Sectortype/Portal_neg");
+    private static readonly ImageSource WallIcon = IconSources.LoadUninverted("Sectortype/Wall_1");
+    private static readonly ImageSource WallIconNegative = IconSources.LoadUninverted("Sectortype/Wall_neg");
 
-    private static readonly ImageSource TriggerTriggererIconTR4 = IconSources.Load("Sectortype/TriggerTriggerer");
-    private static readonly ImageSource TriggerTriggererIconTR3 = IconSources.Load("Sectortype/MinecartLeft");
-    private static readonly ImageSource BeetleIconTR4 = IconSources.Load("Sectortype/Beetle");
-    private static readonly ImageSource BeetleIconTR3 = IconSources.Load("Sectortype/MinecartRight");
+    private static readonly ImageSource TriggerTriggererIconTR4 = IconSources.LoadUninverted("Sectortype/TriggerTriggerer");
+    private static readonly ImageSource TriggerTriggererIconTR3 = IconSources.LoadUninverted("Sectortype/MinecartLeft");
+    private static readonly ImageSource BeetleIconTR4 = IconSources.LoadUninverted("Sectortype/Beetle");
+    private static readonly ImageSource BeetleIconTR3 = IconSources.LoadUninverted("Sectortype/MinecartRight");
 
     [ObservableProperty] private Vector4 floorColor;
     [ObservableProperty] private Vector4 boxColor;

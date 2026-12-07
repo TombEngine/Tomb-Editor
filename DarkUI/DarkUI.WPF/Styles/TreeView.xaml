@@ -217,9 +217,14 @@
 							<Setter TargetName="contentRoot" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
-						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="ItemsControl.AlternationIndex" Value="1" />
+								<Condition Property="IsEnabled" Value="True" />
+							</MultiTrigger.Conditions>
+
 							<Setter Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
-						</Trigger>
+						</MultiTrigger>
 
 						<Trigger Property="HasItems" Value="False">
 							<Setter TargetName="expander" Property="Visibility" Value="Hidden" />

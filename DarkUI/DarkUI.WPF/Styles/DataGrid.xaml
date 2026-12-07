@@ -253,7 +253,7 @@
 						OutlineThickness="{StaticResource Metric_OutlineThickness}"
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-						<SelectiveScrollingGrid>
+						<SelectiveScrollingGrid x:Name="rowContent">
 							<SelectiveScrollingGrid.RowDefinitions>
 								<RowDefinition />
 								<RowDefinition Height="Auto" />
@@ -269,9 +269,19 @@
 					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
-						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
-							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
+						<!--  A disabled row dims its content like a list row, and shows no stripe  -->
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="rowContent" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
+
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="ItemsControl.AlternationIndex" Value="1" />
+								<Condition Property="IsEnabled" Value="True" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
+						</MultiTrigger>
 
 						<!--  Status: the face of the severity, a variant like the alternation; the selection below still wins  -->
 						<Trigger Property="local:Status.Severity" Value="Information">

@@ -191,7 +191,7 @@ public static class EditorSettings
 			HoverDelay = hoverDelay > 0 ? TimeSpan.FromMilliseconds(hoverDelay) : null,
 			StickyScroll = (bool)(read(StickyScroll) ?? true),
 			InlayHints = (bool)(read(InlayHints) ?? false),
-			CodeLenses = (bool)(read(CodeLenses) ?? false)
+			CodeLenses = (bool)(read(CodeLenses) ?? CodeLenses.Default)
 		};
 	}
 

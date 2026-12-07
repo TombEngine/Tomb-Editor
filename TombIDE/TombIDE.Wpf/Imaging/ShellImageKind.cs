@@ -11,6 +11,6 @@ public enum ShellImageKind
 	/// <summary>The level badge of an engine (<c>TEN_LVL</c>), a small picture that follows the name of a project.</summary>
 	Badge,
 
-	/// <summary>The picture of a mode of the sidebar (<c>ide-master-30</c>).</summary>
+	/// <summary>The picture of a mode of the sidebar, an icon of <c>TombLib.Icons</c> (<c>Misc/ide-levels</c>) that follows the theme.</summary>
 	Mode
 }

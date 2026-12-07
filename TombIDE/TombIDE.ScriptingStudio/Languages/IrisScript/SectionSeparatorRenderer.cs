@@ -1,3 +1,4 @@
+using DarkUI.WPF;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using Microsoft.Extensions.Logging;
@@ -16,7 +17,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// Draws a thin grey line above each <c>[Section]</c> header of an IrisScript document (parity inventory section 5; plan phase 3 review).
+/// Draws a thin line, in the border colour of the theme, above each <c>[Section]</c> header of an IrisScript document (parity inventory section 5; plan phase 3 review).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,7 +34,9 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 	private readonly ScriptEditorView _view;
 	private readonly ILogger _logger;
 	private readonly DispatcherDebouncer _debouncer;
-	private readonly Pen _pen;
+	private readonly IDisposable _themeSubscription;
+
+	private Pen? _pen;
 
 	private CancellationTokenSource? _request;
 	private HashSet<int> _headerLines = [];
@@ -52,11 +55,8 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 		_logger = logger;
 		_isEnabled = isEnabled;
 
-		var brush = new SolidColorBrush(Color.FromArgb(0x90, 0x80, 0x80, 0x80));
-
-		brush.Freeze();
-		_pen = new Pen(brush, 0.5);
-		_pen.Freeze();
+		_pen = CreatePen(view);
+		_themeSubscription = ThemeTokens.WhenChanged(view, HandleThemeChanged);
 
 		_debouncer = new DispatcherDebouncer(s_settleDelay, UiDispatcher.From(view.Dispatcher));
 
@@ -160,6 +160,9 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 	/// <inheritdoc/>
 	public void Draw(TextView textView, DrawingContext drawingContext)
 	{
+		if (_pen is null)
+			return;
+
 		foreach (double top in GetSeparatorPositions(textView))
 		{
 			// A half pixel line sits between two pixel rows; the extra half step keeps it crisp.
@@ -177,6 +180,7 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 
 		_isDisposed = true;
 
+		_themeSubscription.Dispose();
 		_debouncer.Dispose();
 		_request?.Cancel();
 		_request?.Dispose();
@@ -199,6 +203,32 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 
 			Collect(symbol.Children, document, lines);
 		}
+	}
+
+	// The line is the border colour of the theme, thin.
+	private static Pen? CreatePen(ScriptEditorView view)
+	{
+		Color color = ThemeTokens.Color("Color_Border", view);
+
+		// A theme whose border has no colour draws no line.
+		if (color.A == 0)
+			return null;
+
+		var brush = new SolidColorBrush(color);
+
+		brush.Freeze();
+
+		var pen = new Pen(brush, 0.5);
+
+		pen.Freeze();
+
+		return pen;
+	}
+
+	private void HandleThemeChanged()
+	{
+		_pen = CreatePen(_view);
+		_view.Editor.TextArea.TextView.InvalidateLayer(Layer);
 	}
 
 	private void HandleTextChanged(object? sender, EventArgs e)

@@ -171,10 +171,6 @@
       "reason": "The 2D map: the room border, portal, grid and selection area colours are the palette of the map drawing, a domain palette."
     },
     {
-      "file": "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/SectionSeparatorRenderer.cs",
-      "reason": "chrome colour without a token, R10: the half-transparent grey of the section line in the script editor (the nearest token would change it in Dark)."
-    },
-    {
       "file": "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
       "reason": "White or black picked by contrast ratio against the computed background of the hint, and a brush that only measures text; neither is a theme colour."
     },

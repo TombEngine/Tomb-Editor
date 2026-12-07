@@ -69,9 +69,6 @@ public static class WPFInitializer
         MessageBoxEscapeHandler.Install();
         ApplyMessageBoxIcons();
 
-        // The icons take the colors of the palette, so a box opened after a theme switch gets them again. The handler is deferred, so IconSources has seen the change.
-        ThemeManager.ThemeDefinitionChanged += _ => wpfApp.Dispatcher.BeginInvoke(ApplyMessageBoxIcons);
-
         if (wpfApp.TryFindResource("Brush_Surface_Header") is SolidColorBrush brush)
             CMessageBox.DefaultButtonsPanelBackground = brush;
 
@@ -102,10 +99,10 @@ public static class WPFInitializer
 
     private static void ApplyMessageBoxIcons()
     {
-        CMessageBox.ErrorIconOverride = IconSources.Load("General/severity-error");
-        CMessageBox.InformationIconOverride = IconSources.Load("General/severity-info");
-        CMessageBox.QuestionIconOverride = IconSources.Load("General/severity-question");
-        CMessageBox.WarningIconOverride = IconSources.Load("General/severity-warning");
+        CMessageBox.ErrorIconOverride = IconSources.LoadLive("General/severity-error");
+        CMessageBox.InformationIconOverride = IconSources.LoadLive("General/severity-info");
+        CMessageBox.QuestionIconOverride = IconSources.LoadLive("General/severity-question");
+        CMessageBox.WarningIconOverride = IconSources.LoadLive("General/severity-warning");
     }
 
     // It subscribes first, and ThemeDefinitionChanged calls its handlers in subscription order: the subscribers that reload icons read the flag after it is set.
