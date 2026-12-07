@@ -63,7 +63,8 @@ namespace TombIDE
 				ThemeSelectionStore.FromDelegates(() => ideConfiguration.ColorTheme, (id, _) => SaveColorTheme(ideConfiguration, id)),
 				AppThemeOptions.ProgramUserFolder)
 			{
-				ShellFollowsTheme = false
+				ShellFollowsTheme = false,
+				Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.TombIDE)
 			};
 
 			var services = WPFInitializer.InitializeWPF(themeOptions);

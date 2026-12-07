@@ -42,6 +42,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition x:Name="ThemesRow" Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ThemesColumn" Width="*" />
@@ -99,6 +100,18 @@
                 <Button Command="{Binding OpenFolderCommand}" Content="{tomb:Localize OpenFolder}" />
                 <Button Command="{Binding ReloadCommand}" Content="{tomb:Localize Reload}" />
             </controls:SpacedStack>
+
+            <!--  The suite theme: the selected theme becomes the theme of every tool that has this box checked; collapsed in an application without a suite.  -->
+            <CheckBox
+                x:Name="UseInAllAppsBox"
+                Grid.Row="2"
+                Grid.ColumnSpan="2"
+                Margin="0,6,0,0"
+                HorizontalAlignment="Left"
+                Content="{tomb:Localize UseInAllApps}"
+                IsChecked="{Binding UseInAllApps, Mode=TwoWay}"
+                ToolTip="{tomb:Localize UseInAllAppsHint}"
+                Visibility="{Binding HasSuite, Converter={StaticResource BoolToVisConverter}}" />
         </Grid>
 
         <!--  The files of the themes folder that could not be used, and the theme that is missing; collapsed when there is nothing to say.  -->

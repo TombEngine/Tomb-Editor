@@ -70,7 +70,10 @@ internal static class Program
         using var logging = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, []);
 
         // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
-        var themeOptions = new AppThemeOptions(ConfigurationThemeStore.Create(configuration), AppThemeOptions.ProgramUserFolder);
+        var themeOptions = new AppThemeOptions(ConfigurationThemeStore.Create(configuration), AppThemeOptions.ProgramUserFolder)
+        {
+            Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.SoundTool)
+        };
         var services = WPFInitializer.InitializeWPF(themeOptions, catalog => catalog.Add<OptionsViewModel, OptionsWindow>());
         Localizer.Instance.LoadFile("SoundTool");
         services.AddSingleton(configuration);

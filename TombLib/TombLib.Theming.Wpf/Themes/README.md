@@ -14,12 +14,24 @@ Code. The same theme colours the windows and the script editors.
 | TombIDE | Scripting Studio: Options, page "Theme" (a list, with the code of each language shown in the selected theme beside it) |
 
 - Selecting a theme in the list shows it at once, in every window of the tool. **Cancel** (or closing the window) puts the stored theme back; **Apply**
-  or **OK** stores the choice, and the tool starts on it the next time. A tool keeps its own choice: Tomb Editor can be on Light while Sound Tool is on Dark.
+  or **OK** stores the choice, and the tool starts on it the next time. With **Use this theme in all apps** checked, the other tools follow (see below); unchecked, a tool keeps its own choice.
 - The list has the DarkUI themes (Dark, Light, Black, Classic, Dark (Original)), the bundled themes (TombIDE, VS Code, One Dark Pro, Tokyo Night,
   Ayu) and, under "Your themes", the files that you dropped in your themes folder.
 - **Open themes folder** opens the folder in Explorer. **Reload** reads it again (the tools watch the folder too, so a file that you drop there
   or edit shows up by itself, except on some network drives).
 - One theme colors everything: the panels, the controls, the script editors and the code. There is no separate setting for the code colors.
+
+## One theme for all the tools
+
+**Use this theme in all apps**, under each picker, gives Tomb Editor, Wad Tool, Sound Tool and TombIDE one theme. Apply a theme with the box checked
+and every tool that has the box checked shows it, the ones that are running too (within a second). Uncheck it in a tool to give that tool a theme of
+its own; the others keep the shared theme. The colors of the 3D and 2D views of Tomb Editor (tab "View colors") stay with Tomb Editor.
+
+The box is checked by default. The first time each tool starts after the update, it checks the box only when its theme is the shared theme (or when it
+is the first tool to start, whose theme becomes the shared one), so an update changes no theme. The shared theme is kept in
+`Configs\SuiteTheme.json` beside the programs (the new TombIDE, `TombIDE.Wpf.exe`, uses the same file unless it is started with its own
+configuration folder). A tool that does not have the shared theme (a theme file that only one tool has in its themes folder) shows the DarkUI theme
+that the theme is based on: its `darkui.base`, or Dark, Light or Black by its kind.
 
 ## Your themes folder
 

@@ -10,6 +10,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using TombIDE.Core;
 using TombIDE.Core.Hosting;
 using TombIDE.Core.Settings;
 using TombIDE.ScriptingStudio.Composition;
@@ -144,7 +145,10 @@ internal static class Program
 		// The settings of the IDE are read once before the application exists (no synchronization context yet, one small file): the theme that the user chose is applied by the first apply, and the
 		// same store serves the services of Core afterwards, so there is one reader and writer of the file in this process.
 		var settings = new IdeSettingsStore(environment.ConfigDirectory);
-		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, IdeSettingsThemeStore.ReadStoredId(settings)), Path.Combine(environment.ConfigDirectory, "Themes"));
+		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, IdeSettingsThemeStore.ReadStoredId(settings)), Path.Combine(environment.ConfigDirectory, "Themes"))
+		{
+			Suite = CreateSuiteTheme(environment)
+		};
 
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
 		ServiceCollection services = ShellApplication.Initialize(themeOptions, ShellDialogs.Register);
@@ -170,6 +174,18 @@ internal static class Program
 			// The studios have stopped, so nothing reads the theme service any more.
 			themes.Dispose();
 		}
+	}
+
+	// The suite theme (owner decision 58) is the file of the program folder, which Tomb Editor, Wad Tool, Sound Tool and the WinForms TombIDE beside this executable read
+	// too. A configuration folder that was named (the switch or the environment variable: a test or a second instance) keeps its own file, so it never changes the theme
+	// of the installed tools.
+	private static SuiteThemeOptions CreateSuiteTheme(AppEnvironment environment)
+	{
+		string file = FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder())
+			? Path.Combine(environment.ProgramDirectory, ConfigFolder.LegacyFolderName, SuiteThemeOptions.FileName)
+			: Path.Combine(environment.ConfigDirectory, SuiteThemeOptions.FileName);
+
+		return new SuiteThemeOptions(file, SuiteThemeOptions.TombIDE);
 	}
 
 	private static int RunWindow(ServiceProvider provider, CommandLineOptions options, StartupCommandGate commands, out ProcessStartInfo? relaunch)

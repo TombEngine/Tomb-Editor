@@ -48,7 +48,7 @@ internal static class Program
                 return ValueTask.CompletedTask;
             });
 
-        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, AppThemeOptions.ProgramUserFolder), WadToolDialogs.Register);
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, AppThemeOptions.ProgramUserFolder) { Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.WadTool) }, WadToolDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService, ColorPickerService>();
         using var provider = services.BuildServiceProvider();

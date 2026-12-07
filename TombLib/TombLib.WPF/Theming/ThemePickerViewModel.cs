@@ -50,6 +50,14 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
     private ThemePickerItem? _selectedItem;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the selected theme is the theme of every tool of the suite ("Use this theme in all apps"); it is stored
+    /// with the selection by <see cref="CommitAsync"/>. It has no effect when <see cref="HasSuite"/> is <see langword="false"/>.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChanges))]
+    private bool _useInAllApps;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="ThemePickerViewModel"/> class, with the line of the stored theme selected.
     /// </summary>
     /// <param name="themes">The theme service of the application.</param>
@@ -68,7 +76,10 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
         _localization = localization.WithKeysFor(this);
         _openFolder = openFolder ?? OpenInExplorer;
 
+        _useInAllApps = themes.UsesSuiteTheme;
+
         _themes.CatalogChanged += HandleCatalogChanged;
+        _themes.StoredChanged += HandleStoredChanged;
 
         RebuildItems();
         RefreshIssues();
@@ -101,7 +112,13 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
     /// Gets a value indicating whether the selected line is another theme than the stored one.
     /// </summary>
     public bool HasChanges
-        => !string.Equals(SelectedItem?.Id, GetStoredId(), StringComparison.OrdinalIgnoreCase);
+        => !string.Equals(SelectedItem?.Id, GetStoredId(), StringComparison.OrdinalIgnoreCase) || (HasSuite && UseInAllApps != _themes.UsesSuiteTheme);
+
+    /// <summary>
+    /// Gets a value indicating whether the application can share its theme with the other tools, so the picker shows <see cref="UseInAllApps"/>.
+    /// </summary>
+    public bool HasSuite
+        => _themes.HasSuite;
 
     /// <summary>
     /// Gets the note about what the theme does not reach, for an application whose window frame stays dark; <see langword="null"/> when the whole application follows.
@@ -116,8 +133,9 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
         => !_themes.ShellFollowsTheme;
 
     /// <summary>
-    /// Stores the selected theme, which is shown by then. A selection that is the stored theme already (the "missing" line included) stores nothing, and a selection
-    /// that no theme has any more (its file went away while the list was open) stores nothing and is listed in <see cref="Issues"/>.
+    /// Stores the selected theme, which is shown by then, and <see cref="UseInAllApps"/>. A selection that is the stored theme already (the "missing" line included)
+    /// with an unchanged <see cref="UseInAllApps"/> stores nothing, the "missing" line never stores, and a selection that no theme has any more (its file went away
+    /// while the list was open) stores nothing and is listed in <see cref="Issues"/>.
     /// </summary>
     /// <param name="cancellationToken">A token that cancels the store.</param>
     /// <returns>A task that completes when the choice is stored.</returns>
@@ -134,7 +152,7 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
 
         try
         {
-            await _themes.SelectAsync(item.Id, cancellationToken).ConfigureAwait(true);
+            await _themes.SelectAsync(item.Id, UseInAllApps, cancellationToken).ConfigureAwait(true);
         }
         catch (ArgumentException exception)
         {
@@ -151,11 +169,13 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Shows the stored theme again and selects its line, when something else was previewed since. Nothing is stored.
+    /// Shows the stored theme again and selects its line, when something else was previewed since, and sets <see cref="UseInAllApps"/> back. Nothing is stored.
     /// </summary>
     public void Revert()
     {
         StopPreviewTimer();
+
+        UseInAllApps = _themes.UsesSuiteTheme;
 
         if (_hasPreviewed)
         {
@@ -170,10 +190,14 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Selects the built-in Dark theme, the theme of an application whose choice was never made; it is previewed like any other selection.
+    /// Selects the built-in Dark theme, the theme of an application whose choice was never made, and checks <see cref="UseInAllApps"/> where there is a suite (its
+    /// default); the theme is previewed like any other selection.
     /// </summary>
     public void SelectDefault()
-        => SelectedItem = Items.FirstOrDefault(static item => string.Equals(item.Id, BuiltInThemes.Dark.Id, StringComparison.OrdinalIgnoreCase)) ?? SelectedItem;
+    {
+        UseInAllApps = HasSuite;
+        SelectedItem = Items.FirstOrDefault(static item => string.Equals(item.Id, BuiltInThemes.Dark.Id, StringComparison.OrdinalIgnoreCase)) ?? SelectedItem;
+    }
 
     /// <summary>
     /// Stops following the service. A theme that is previewed stays shown: call <see cref="Revert"/> first to show the stored one.
@@ -186,6 +210,7 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
         _isDisposed = true;
 
         _themes.CatalogChanged -= HandleCatalogChanged;
+        _themes.StoredChanged -= HandleStoredChanged;
         StopPreviewTimer();
     }
 
@@ -292,6 +317,16 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
         RefreshIssues();
     }
 
+    // Another tool of the suite stored a new shared theme, which is on screen now; a theme that the user previews here keeps its line until the preview ends.
+    private void HandleStoredChanged(object? sender, EventArgs e)
+    {
+        if (!_hasPreviewed)
+            SelectStored();
+
+        RebuildItems();
+        RefreshIssues();
+    }
+
     private void RebuildItems()
     {
         string? selectedId = SelectedItem?.Id;
@@ -389,7 +424,7 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
             Issues.Add(FormatIssue(issue));
 
         if (_themes.IsStoredMissing && catalog.Find(_themes.StoredId) is null)
-            Issues.Add(_localization.Format("MissingTheme", _themes.StoredId));
+            Issues.Add(_localization.Format("MissingTheme", _themes.StoredId, GetLabel(_themes.FallbackEntry)));
 
         if (_vanishedMessage is not null)
             Issues.Add(_vanishedMessage);

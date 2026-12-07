@@ -71,7 +71,7 @@ public static class Program
                 return ValueTask.CompletedTask;
             });
 
-        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, AppThemeOptions.ProgramUserFolder), EditorDialogs.Register);
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, AppThemeOptions.ProgramUserFolder) { Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.TombEditor) }, EditorDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
         ServiceLocator.Configure(services.BuildServiceProvider());
