@@ -56,7 +56,7 @@ public class BezierCurveEditor : FrameworkElement
     /// <summary>
     /// Screen positions of the four control points. For an exactly linear curve the handles sit
     /// on the corners, so they are displayed at 1/3 and 2/3 of the diagonal to stay grabbable
-    /// (same behaviour as the control).
+    /// (same behavior as the control).
     /// </summary>
     private Point[] GetScreenPoints()
     {

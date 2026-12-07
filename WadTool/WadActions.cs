@@ -953,7 +953,7 @@ namespace WadTool
                 return;
             }
 
-            // Choose behaviour
+            // Choose behavior
             if (wadObject is WadStatic)
             {
                 var staticViewModel = new StaticEditorWindowViewModel(tool, deviceManager, wad, (WadStatic)wadObject);

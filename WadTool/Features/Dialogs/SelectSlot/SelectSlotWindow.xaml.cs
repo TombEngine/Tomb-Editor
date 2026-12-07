@@ -16,7 +16,7 @@ public partial class SelectSlotWindow : DialogView
         Closed += OnClosed;
     }
 
-    // Match the legacy DarkListView.SelectItem() behaviour, which also ensured visibility:
+    // Match the legacy DarkListView.SelectItem() behavior, which also ensured visibility:
     // scroll the current selection into view on first show and on each selection change
     // (e.g. when the user types an ID into the numeric field).
     private void OnLoaded(object sender, RoutedEventArgs e)
