@@ -432,6 +432,7 @@
 	},
 	"Documents": {
 		"CancelSave": "Cancel",
+		"ClearBookmarksCaption": "Clear Bookmarks",
 		"ConfirmEditCaption": "Confirm changes",
 		"ConfirmEditPrompt": "A language service asks you to confirm these changes before they are applied:\n\n{0}\n\nApply them?",
 		"DecideLater": "Decide later",

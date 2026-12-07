@@ -171,6 +171,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			BookmarkStore = bookmarks,
 			ApplyEditAsync = async edit => (await ApplyEditAsync(edit).ConfigureAwait(true)).Succeeded,
 			ConfirmAsync = prompts.ConfirmAsync,
+			Labels = prompts.CreateEditorLabels(),
 			NavigateToLocationAsync = (location, cancellationToken) => Navigation?.NavigateToLocationAsync(location, cancellationToken) ?? Task.FromResult(false),
 			OpenLinkAsync = (target, cancellationToken) => Navigation?.OpenLinkAsync(target, cancellationToken) ?? Task.FromResult(false),
 			GetCompletionImage = static item => StudioIcons.Get(SymbolIcons.For(item.Kind)),

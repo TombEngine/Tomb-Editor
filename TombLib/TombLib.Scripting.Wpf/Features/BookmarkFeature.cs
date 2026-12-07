@@ -37,8 +37,9 @@ internal sealed class BookmarkFeature : IDisposable
 	private readonly BookmarkMargin _margin;
 	private readonly ISavedTextSource _savedText;
 	private readonly IBookmarkStore? _store;
-	private readonly Func<string, Task<bool>>? _confirmAsync;
+	private readonly Func<string, string, Task<bool>>? _confirmAsync;
 	private readonly string _clearPrompt;
+	private readonly string _clearCaption;
 	private readonly ILogger? _logger;
 
 	private DocumentUri? _documentUri;
@@ -50,8 +51,9 @@ internal sealed class BookmarkFeature : IDisposable
 		TextEditor editor,
 		ISavedTextSource savedText,
 		IBookmarkStore? store,
-		Func<string, Task<bool>>? confirmAsync,
+		Func<string, string, Task<bool>>? confirmAsync,
 		string clearPrompt,
+		string clearCaption,
 		ILogger? logger)
 	{
 		_editor = editor;
@@ -59,6 +61,7 @@ internal sealed class BookmarkFeature : IDisposable
 		_store = store;
 		_confirmAsync = confirmAsync;
 		_clearPrompt = clearPrompt;
+		_clearCaption = clearCaption;
 		_logger = logger;
 
 		_tracker = new BookmarkTracker(editor.TextArea);
@@ -179,7 +182,7 @@ internal sealed class BookmarkFeature : IDisposable
 	/// <returns><see langword="true"/> when the bookmarks were cleared.</returns>
 	public async Task<bool> ClearAsync()
 	{
-		if (_confirmAsync is null || !await _confirmAsync(_clearPrompt).ConfigureAwait(true) || _isDisposed)
+		if (_confirmAsync is null || !await _confirmAsync(_clearPrompt, _clearCaption).ConfigureAwait(true) || _isDisposed)
 			return false;
 
 		_tracker.ClearBookmarks();

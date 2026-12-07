@@ -161,13 +161,15 @@ public class ScriptEditorMarginTests
 	{
 		using ScriptEditorFixture fixture = new();
 		List<string> asked = [];
+		string? askedCaption = null;
 
 		ScriptEditorServices services = new()
 		{
 			IdentityPolicy = new(),
-			ConfirmAsync = question =>
+			ConfirmAsync = (question, caption) =>
 			{
 				asked.Add(question);
+				askedCaption = caption;
 
 				return Task.FromResult(false);
 			}
@@ -183,6 +185,7 @@ public class ScriptEditorMarginTests
 		Assert.IsFalse(cleared);
 		Assert.AreEqual(1, view.BookmarkedLines.Count, "the answer was no");
 		CollectionAssert.AreEqual(new[] { "Are you sure you want to clear all bookmarks from the current document?" }, asked);
+		Assert.AreEqual("Clear Bookmarks", askedCaption, "The box is titled with the command.");
 	});
 
 	[TestMethod]
@@ -194,7 +197,7 @@ public class ScriptEditorMarginTests
 		ScriptEditorServices services = new()
 		{
 			IdentityPolicy = new(),
-			ConfirmAsync = _ =>
+			ConfirmAsync = (_, _) =>
 			{
 				asked++;
 
@@ -233,14 +236,16 @@ public class ScriptEditorMarginTests
 	{
 		using ScriptEditorFixture fixture = new();
 		string? question = null;
+		string? caption = null;
 
 		ScriptEditorServices services = new()
 		{
 			IdentityPolicy = new(),
-			Labels = new ScriptEditorLabels { ClearBookmarksPrompt = "Alle Lesezeichen entfernen?" },
-			ConfirmAsync = text =>
+			Labels = new ScriptEditorLabels { ClearBookmarksPrompt = "Alle Lesezeichen entfernen?", ClearBookmarksCaption = "Lesezeichen entfernen" },
+			ConfirmAsync = (text, title) =>
 			{
 				question = text;
+				caption = title;
 
 				return Task.FromResult(false);
 			}
@@ -251,6 +256,7 @@ public class ScriptEditorMarginTests
 		await view.ClearBookmarksAsync();
 
 		Assert.AreEqual("Alle Lesezeichen entfernen?", question);
+		Assert.AreEqual("Lesezeichen entfernen", caption);
 	});
 
 	// The store.
@@ -281,7 +287,7 @@ public class ScriptEditorMarginTests
 		using ScriptEditorFixture fixture = new();
 		FakeBookmarkStore store = new();
 
-		ScriptEditorServices services = new() { IdentityPolicy = new(), BookmarkStore = store, ConfirmAsync = static _ => Task.FromResult(true) };
+		ScriptEditorServices services = new() { IdentityPolicy = new(), BookmarkStore = store, ConfirmAsync = static (_, _) => Task.FromResult(true) };
 
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), services);
 
