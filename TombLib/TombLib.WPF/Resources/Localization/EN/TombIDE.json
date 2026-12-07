@@ -181,6 +181,7 @@
 			"replaceInFiles": "Replace in Files"
 		},
 		"tab": {
+			"close": "Close",
 			"closeOthers": "Close Others",
 			"closeSaved": "Close Saved",
 			"closeToTheRight": "Close to the Right",
@@ -926,7 +927,8 @@
 		"NoOtherTab": "There is no other tab in this group.",
 		"NoTab": "No tab is open.",
 		"NotPinned": "The tab is not pinned.",
-		"NothingToTheRight": "There is no tab to the right."
+		"NothingToTheRight": "There is no tab to the right.",
+		"PinnedClose": "Unpin the tab to close it."
 	},
 	"StatusBar": {
 		"ChangeTabSize": "Change Tab Size",

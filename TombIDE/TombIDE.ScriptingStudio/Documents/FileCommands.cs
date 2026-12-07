@@ -116,7 +116,7 @@ internal sealed class FileCommands(
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileClose, CommandKind.Interactive, async (_, _) => await CloseActiveAsync().ConfigureAwait(true))
 			.WithMenuPlacement(Menu, beginsGroup: true)
-			.WithAvailability(NoTabReason);
+			.WithAvailability(CloseReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileCloseAll, CommandKind.Interactive, async (_, _) => _ = await documents.Closer.CloseAllAsync().ConfigureAwait(true))
@@ -166,9 +166,13 @@ internal sealed class FileCommands(
 
 	private async Task CloseActiveAsync()
 	{
-		if (documents.Layout.ActiveTab is { } tab)
+		// A pinned tab stays: the keyboard and the File menu do not close it (VS Code's preventPinnedEditorClose), the Close of the tab menu does.
+		if (documents.Layout.ActiveTab is { IsPinned: false } tab)
 			_ = await documents.Closer.CloseAsync(tab).ConfigureAwait(true);
 	}
+
+	private string? CloseReason()
+		=> documents.Layout.ActiveTab is { IsPinned: true } ? localization["~TombIDE.Tabs.PinnedClose"] : NoTabReason();
 
 	private string? SaveReason()
 		=> documents.ActiveEditor?.DocumentUri is { } documentUri && documents.IsModified(documentUri) ? null : localization["~TombIDE.Files.NothingToSave"];

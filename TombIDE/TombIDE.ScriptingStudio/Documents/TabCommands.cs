@@ -38,7 +38,7 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 	private static readonly string?[] s_menu =
 	[
 		StudioCommandIds.FileSave,
-		StudioCommandIds.FileClose,
+		StudioCommandIds.TabClose,
 		null,
 		StudioCommandIds.TabCloseOthers,
 		StudioCommandIds.TabCloseToTheRight,
@@ -94,6 +94,11 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
+		// The explicit Close of the tab menu closes a pinned tab too; Ctrl+W and File > Close (FileClose) leave it.
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabClose, CommandKind.Interactive, (_, cancellationToken) => CloseAsync(static (closer, tab) => closer.CloseAsync(tab)))
+			.WithAvailability(() => ActiveTabOrReason().Reason);
+
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabCloseOthers, CommandKind.Interactive, (_, cancellationToken) => CloseAsync(static (closer, tab) => closer.CloseOthersAsync(tab)))
 			.WithAvailability(() => NeedsSiblings());
