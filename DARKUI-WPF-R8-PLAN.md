@@ -567,7 +567,7 @@ UserControl (`DUI/CustomControls/ColorPicker.xaml`, 31 + 173 lines); DarkUI's `C
 | P1 | a bindable live color | `LiveColor` is a read-only DP (`ColorPicker.cs:108-132`); `Color` changes only on commit. A read-only DP cannot be bound, so a view model cannot follow the drag | yes: an `UpdatesColorLive` DP (default false; when true, `Color` follows every live change and binds two-way). Upstream item U5 |
 | P2 | stepping channel fields | `PART_RedField` and the others are plain `TextBox`es (`Themes/ColorPicker.xaml:144-178`) typed as `TextBox` in `ColorPickerSeam.cs:220,256` | yes: Up, Down, PageUp, PageDown and the wheel step R, G, B, A and the intensity field, clamped. Upstream item U5 |
 | P3 | always expanded | `IsExpanded` exists | no: the host sets it |
-| P4 | assign the live color to a slot | `ColorPalette.SetSlot(int, ArgbColor?)` is public (`Nickelony.Toolkit.ColorPicker/ColorPalette.cs:65`), and Ctrl+click assigns | no: with P1, the host's "save custom colour" command calls `SetSlot` |
+| P4 | assign the live color to a slot | `ColorPalette.SetSlot(int, ArgbColor?)` is public (`Nickelony.Toolkit.ColorPicker/ColorPalette.cs:65`), and Ctrl+click assigns | no: with P1, the host's "save custom color" command calls `SetSlot` |
 | P5 | six hex digits without `#` | `ArgbColor.TryParse` with the `IsInvalid` border | check in slice T6 (one test); an upstream fix only if it fails |
 | P6, P7 | sizes, persistence | template and `ColorPalette.Changed` | no: host style and settings |
 

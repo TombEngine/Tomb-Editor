@@ -91,7 +91,7 @@ E8 on Light and Black.
   `ElementStyle`. In the app the selected first row shows `#A9A9A9` on the inactive selection `#5C5C5C` (2.85:1) while the other cells of the row turn
   white (capture `wt-dark-statechanges.png`, zoom `zoom-wt-statechanges.png`); on the active selection `#4B6EAF` it is 2.2:1, and on Classic `#303030` on
   `#000000` 1.5:1. W3 improved it (the old `#7A7A7A` was 1.6:1 on the inactive selection), but lane I had the rule for this case: I6 left the muted parts
-  of result rows alone because "they must follow the row colour on a selection", and review 4 S3 made `MutedText` set `TextBlockForeground.Inherit` to
+  of result rows alone because "they must follow the row color on a selection", and review 4 S3 made `MutedText` set `TextBlockForeground.Inherit` to
   False, so it never follows. The TIW engine list of the New Project page shows the same in the app ("Bundled" stays muted on the selected row,
   `tide-wpf-dark-newproject.png`), with a direct `Brush_Text_Muted`.
 - Fix (library, recommended, owner item O2): in `Styles/TextBlock.xaml`, give `MutedText` two `DataTrigger`s that set `Brush_Selection_Text` when the

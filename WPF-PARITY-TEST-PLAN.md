@@ -23,7 +23,7 @@ Goal: every window and every main-window feature of Tomb Editor, WadTool and Sou
 - D8 Data result: the level/wad/catalog data produced is identical (see method 5).
 - D9 DPI: sharp text and icons at 100%, 125%, 150%, 200% (needs permission to change the Windows scale; not run so far).
 
-Legend in the tables: `-` not run, `P` pass, `F` fixed, `D` difference open, `n/a`. A cell holding `V` means "look already compared side by side in an earlier session, behaviour not yet" and counts as NOT RUN for D3-D8.
+Legend in the tables: `-` not run, `P` pass, `F` fixed, `D` difference open, `n/a`. A cell holding `V` means "look already compared side by side in an earlier session, behavior not yet" and counts as NOT RUN for D3-D8.
 
 ## Wave 1 - Tomb Editor main window (highest use)
 

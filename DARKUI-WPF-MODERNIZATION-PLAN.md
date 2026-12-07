@@ -897,7 +897,7 @@ are upstream items to add before the migration (phase 5):
 | P1 | `SelectedColor` is a two-way `System.Windows.Media.Color` that updates live while the user drags (`DUI/CustomControls/ColorPicker.xaml.cs:13-15`), and the window binds it (`TLW/Features/ColorPicker/ColorPickerWindow.xaml:9`) | `Color` (`ArgbColor`) changes only on `Commit`; `LiveColor` is read-only (`ColorPicker.cs:107-132,155-163`) | A bindable live color: a `LiveColorChanged` event or a two-way `LiveColor` mode. The host adds an `ArgbColor` to `Color` converter. |
 | P2 | R, G and B are DarkUI `NumericUpDown`s: spin buttons, mouse wheel and arrow-key steps, clamped to 0-255 (`ColorPicker.xaml:22-26`) | Plain `TextBox` parts `PART_RedField` and the others (`Themes/ColorPicker.xaml:144-178`) | Arrow-key and wheel steps on the channel fields, or field parts typed loosely enough for a template to supply a numeric up-down |
 | P3 | The square, the hue slider and the fields are always visible | Shown only when `IsExpanded` is true | None: the host sets `IsExpanded="True"` |
-| P4 | An explicit "Save custom colour" button stores the color in the selected slot, and choosing a slot loads it (`TLW/.../ColorPickerViewModel.cs:27-43`) | An editable palette takes the live color on Ctrl and click or Ctrl and Enter (`ColorSwatchActionKind.Assign`) | A public method or command to assign the live color to a slot, so a host button can do it |
+| P4 | An explicit "Save custom color" button stores the color in the selected slot, and choosing a slot loads it (`TLW/.../ColorPickerViewModel.cs:27-43`) | An editable palette takes the live color on Ctrl and click or Ctrl and Enter (`ColorSwatchActionKind.Assign`) | A public method or command to assign the live color to a slot, so a host button can do it |
 | P5 | The hex field accepts six digits with or without `#` and reverts invalid text on lost focus (`ColorPicker.xaml.cs:62-73`) | `ArgbColor.TryParse` with an `IsInvalid` error border | Check that six digits without `#` parse; the error border is better than a silent revert |
 | P6 | A 190 px square with a 10 px ring marker (`ColorPicker.xaml:7-15`) | Template-defined | None: the DarkUI style sets the sizes |
 | P7 | The custom slots persist through the TombLib configuration | `ColorPalette` plus a host save on `Changed` | None: the host wires `Changed` to its settings |
@@ -1385,7 +1385,7 @@ fine today and may be refined too.
 - [ ] Add icon inversion by kind.
 - [ ] Add the mapper of section 3.5, next to `ScriptThemeCatalog`. It builds a `ThemeDefinition` from
       the base theme of the kind, the mapped keys and an optional `darkui` section.
-- [ ] Add a TombIDE option "Also colour the window" under Options, Editor, Theme. Default off. Its
+- [ ] Add a TombIDE option "Also color the window" under Options, Editor, Theme. Default off. Its
       label is localized.
 - [ ] Tests:
   - all 18 bundled theme files map, and their contrast pairs go to the report;

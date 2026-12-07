@@ -75,7 +75,7 @@ public partial class ColorField : UserControl
 		set => SetValue(SelectedColorProperty, value);
 	}
 
-	/// <summary>Gets or sets the name that a screen reader gives the field ("Start colour of the top bar").</summary>
+	/// <summary>Gets or sets the name that a screen reader gives the field ("Start color of the top bar").</summary>
 	public string AutomationName
 	{
 		get => (string)GetValue(AutomationNameProperty);
