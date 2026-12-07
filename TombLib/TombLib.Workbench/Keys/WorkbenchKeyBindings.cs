@@ -27,9 +27,12 @@ namespace TombLib.Workbench.Keys;
 /// service starts on US QWERTY because it is created before any window exists.
 /// </para>
 /// <para>
-/// A file the store cannot read, or one the service rejects, leaves the default bindings in force and the file untouched:
-/// <see cref="RejectionReason"/> says why (the studio writes the sentence for the user, T3), and a rebinding is refused until the
-/// user fixes the file.
+/// A file the service rejects (one of another schema version, or with two commands on one chord), or one that is not valid JSON, leaves
+/// the default bindings in force and the file untouched: <see cref="RejectionReason"/> says why (the studio writes the sentence for
+/// the user, T3), and a rebinding is refused until the user fixes the file. A file that cannot be opened now (in use, access denied)
+/// leaves the default bindings in force too, but the store is not rejected by the host: <see cref="RejectionReason"/> names the I/O
+/// error and a rebinding is refused only until a load reads the file (<see cref="KeyBindingService.ReloadAsync"/>), which clears
+/// the reason, and then it is saved.
 /// </para>
 /// <para>
 /// One chord belongs to one command, in both tiers: there is a single catalog of the default bindings of the whole application, so
@@ -246,8 +249,10 @@ public sealed partial class WorkbenchKeyBindings
         return new WorkbenchKeyBindings(catalog, service, formatter, layout, chain, jsonStore, bindings.ToDictionary(static binding => binding.CommandId, static binding => binding.Scope, StringComparer.Ordinal));
     }
 
-    // A file the store cannot read or the service rejects, such as one of another schema version or with two commands on one chord,
-    // leaves the catalog defaults in force. The store then refuses every save, so the file stays as the user wrote it.
+    // A file the service rejects, such as one of another schema version or with two commands on one chord, or that is not valid JSON, leaves
+    // the catalog defaults in force. The store is rejected then and refuses every save, so the file stays as the user wrote it. A file that
+    // cannot be opened now is no refused document: the defaults apply over an empty document, the store is not rejected, and it refuses
+    // the saves only until a load reads the file (the I/O error of a transient lock does not outlive it).
     private static async Task<KeyBindingService> CreateServiceAsync(
         KeyBindingCatalog catalog,
         IKeyBindingOverrideStore store,
@@ -260,7 +265,7 @@ public sealed partial class WorkbenchKeyBindings
         {
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (jsonStore is not null && exception is InvalidDataException or IOException or UnauthorizedAccessException)
+        catch (InvalidDataException exception) when (jsonStore is not null)
         {
             if (logger is not null)
                 LogOverridesRejected(logger, exception);
@@ -269,10 +274,20 @@ public sealed partial class WorkbenchKeyBindings
 
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            if (logger is not null)
+                LogOverridesUnreadable(logger, exception);
+
+            return KeyBindingService.Create(catalog, store, new KeyBindingOverrides(), serviceOptions, logger);
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The key bindings file was rejected, so the default key bindings apply.")]
     private static partial void LogOverridesRejected(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The key bindings file cannot be read now, so the default key bindings apply until it can be.")]
+    private static partial void LogOverridesUnreadable(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A handler of the keyboard layout change failed.")]
     private static partial void LogLayoutHandlerFailed(ILogger logger, Exception exception);
