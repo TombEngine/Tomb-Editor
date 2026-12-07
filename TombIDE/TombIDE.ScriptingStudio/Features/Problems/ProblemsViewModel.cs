@@ -228,8 +228,7 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 		// The build repeats what the analysis already reported for the same place: one row for the same file, place, severity and text.
 		_all =
 		[
-			.. Flatten(_service.Tracker.Groups)
-				.DistinctBy(static entry => (entry.DocumentUri, entry.Range, entry.Severity, entry.Message))
+			.. _service.GetDistinctEntries()
 				.Select(ToRow)
 				.OrderBy(static row => row.Entry.Severity)
 				.ThenBy(static row => row.File, StringComparer.OrdinalIgnoreCase)
@@ -324,18 +323,6 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 
 	partial void OnMessageCountChanged(int value)
 		=> OnPropertyChanged(nameof(MessagesText));
-
-	private static IEnumerable<ProblemEntry> Flatten(IReadOnlyList<ProblemGroup> groups)
-	{
-		foreach (ProblemGroup group in groups)
-		{
-			foreach (ProblemEntry entry in group.Entries)
-				yield return entry;
-
-			foreach (ProblemEntry entry in Flatten(group.Children))
-				yield return entry;
-		}
-	}
 
 	private static bool IsMessage(DiagnosticSeverity severity)
 		=> severity is not (DiagnosticSeverity.Error or DiagnosticSeverity.Warning);

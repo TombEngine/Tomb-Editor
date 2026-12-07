@@ -60,6 +60,7 @@ internal sealed class AgentCommands(
 	private readonly Dictionary<ScriptEditorView, EditorContextDocument> _contextDocuments = [];
 
 	private EditorContextService? _context;
+	private ProblemsContextDiagnostics? _contextDiagnostics;
 	private IDisposable? _registration;
 
 	/// <inheritdoc/>
@@ -68,7 +69,9 @@ internal sealed class AgentCommands(
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
-		_context = new EditorContextService(dispatcher);
+		// The context carries the diagnostics of the open documents, as the Problems list holds them.
+		_contextDiagnostics = new ProblemsContextDiagnostics(problems);
+		_context = new EditorContextService(dispatcher, _contextDiagnostics);
 
 		documents.ViewOpened += HandleViewsChanged;
 		documents.ViewClosing += HandleViewClosing;
@@ -95,6 +98,7 @@ internal sealed class AgentCommands(
 
 		_contextDocuments.Clear();
 		_context?.Dispose();
+		_contextDiagnostics?.Dispose();
 	}
 
 	private List<CommandDescriptor> CreateCommands()
@@ -311,24 +315,9 @@ internal sealed class AgentCommands(
 	private DocumentDiagnostics Describe(DocumentUri uri, long? version, IEnumerable<ProblemEntry> entries)
 		=> new(uri, documents.Layout.FindTab(uri) is not null, version, [.. entries.Select(static entry => new ContextDiagnostic(entry.Severity, entry.Message, entry.Code, entry.Source, entry.Range))]);
 
-	// The Problems list groups its entries by the choices of its view; the agent reads them all, flat.
-	private List<ProblemEntry> CollectProblems()
-	{
-		var entries = new List<ProblemEntry>();
-
-		Collect(problems.Tracker.Groups);
-
-		return entries;
-
-		void Collect(IReadOnlyList<ProblemGroup> groups)
-		{
-			foreach (ProblemGroup group in groups)
-			{
-				entries.AddRange(group.Entries);
-				Collect(group.Children);
-			}
-		}
-	}
+	// The agent reads what the Problems list shows: every problem once, flat.
+	private IReadOnlyList<ProblemEntry> CollectProblems()
+		=> problems.GetDistinctEntries();
 
 	private CommandDescriptor CreateBuildCommand()
 		=> CommandDescriptor

@@ -88,7 +88,7 @@ internal sealed class ExplorerProblemBadges : ITreeListDecorationSource<string>,
 
 		Dictionary<string, (int Errors, int Warnings)> counts = new(StringComparer.OrdinalIgnoreCase);
 
-		foreach (ProblemEntry entry in Flatten(_problems.Tracker.Groups).DistinctBy(static entry => (entry.DocumentUri, entry.Range, entry.Severity, entry.Message)))
+		foreach (ProblemEntry entry in _problems.GetDistinctEntries())
 		{
 			if (entry.DocumentUri.LocalPath is not { } path || entry.Severity is not (DiagnosticSeverity.Error or DiagnosticSeverity.Warning))
 				continue;
@@ -103,17 +103,5 @@ internal sealed class ExplorerProblemBadges : ITreeListDecorationSource<string>,
 		}
 
 		_counts = counts;
-	}
-
-	private static IEnumerable<ProblemEntry> Flatten(IReadOnlyList<ProblemGroup> groups)
-	{
-		foreach (ProblemGroup group in groups)
-		{
-			foreach (ProblemEntry entry in group.Entries)
-				yield return entry;
-
-			foreach (ProblemEntry entry in Flatten(group.Children))
-				yield return entry;
-		}
 	}
 }
