@@ -35,9 +35,15 @@ public sealed class ShellFolderRecycler : IFolderRecycler
 	// (LocationUnknown) is most likely in the bin, so it counts as recycled.
 	private static void RecycleOrThrow(string path)
 	{
-		RecycleResult result = ShellRecycleBin.Recycle(path);
+		ThrowIfNotRecycled(ShellRecycleBin.Recycle(path), path);
+	}
 
-		if (result.Outcome is not (RecycleOutcome.Recycled or RecycleOutcome.LocationUnknown))
-			throw result.Failure ?? new IOException("The item " + path + " could not be sent to the recycle bin (" + result.Outcome + ").");
+	// The failure of a result can be the raw error of the shell (a COMException, an ArgumentException), which is no IOException, so it goes inside one.
+	internal static void ThrowIfNotRecycled(RecycleResult result, string path)
+	{
+		if (result.Outcome is RecycleOutcome.Recycled or RecycleOutcome.LocationUnknown)
+			return;
+
+		throw result.Failure as IOException ?? new IOException("The item " + path + " could not be sent to the recycle bin (" + result.Outcome + ").", result.Failure);
 	}
 }

@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.RecycleBin;
 using TombIDE.Core.LevelManager;
 
 namespace TombIDE.Core.Tests.LevelManager;
@@ -9,6 +10,28 @@ namespace TombIDE.Core.Tests.LevelManager;
 public class ShellFolderRecyclerTests
 {
 	private readonly ShellFolderRecycler _recycler = new();
+
+	[TestMethod]
+	public void AFailureThatIsNoIoExceptionComesBackInsideOne()
+	{
+		var raw = new ArgumentException("The shell refused the path.");
+
+		IOException error = Assert.ThrowsException<IOException>(() => ShellFolderRecycler.ThrowIfNotRecycled(new RecycleResult(RecycleOutcome.Failed, Failure: raw), "item"));
+
+		Assert.AreSame(raw, error.InnerException);
+		StringAssert.Contains(error.Message, "Failed");
+	}
+
+	[TestMethod]
+	public void AnIoFailureKeepsItsTypeAndTheOutcomesThatLeftTheItemInTheBinPass()
+	{
+		var failure = new FileNotFoundException("gone");
+
+		Assert.AreSame(failure, Assert.ThrowsException<FileNotFoundException>(() => ShellFolderRecycler.ThrowIfNotRecycled(new RecycleResult(RecycleOutcome.Failed, Failure: failure), "item")));
+
+		ShellFolderRecycler.ThrowIfNotRecycled(new RecycleResult(RecycleOutcome.Recycled), "item");
+		ShellFolderRecycler.ThrowIfNotRecycled(new RecycleResult(RecycleOutcome.LocationUnknown), "item");
+	}
 
 	[TestMethod]
 	public void AFolderThatIsNotThereIsRefused()
