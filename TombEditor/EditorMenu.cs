@@ -97,6 +97,6 @@ public static class EditorMenu
         if (d is not MenuItem menuItem || e.NewValue is not string iconPath || string.IsNullOrWhiteSpace(iconPath))
             return;
 
-        menuItem.Icon = new Image { Source = IconSources.Load(iconPath) };
+        menuItem.Icon = new Image { Source = IconSources.LoadLive(iconPath) };
     }
 }

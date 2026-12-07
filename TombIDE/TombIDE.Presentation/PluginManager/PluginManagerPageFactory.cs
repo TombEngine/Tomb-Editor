@@ -19,7 +19,7 @@ public sealed class PluginManagerPageFactory(PluginManagerServices services) : I
 	public string? SidebarLabelKey => "TombIDE.Shell.Modes.Plugins.Label";
 
 	/// <inheritdoc/>
-	public string? IconKey => "ide-plugin-30";
+	public string? IconKey => "Misc/ide-plugins";
 
 	/// <inheritdoc/>
 	public bool IsAvailableFor(ProjectSessionViewModel session)

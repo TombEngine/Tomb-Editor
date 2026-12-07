@@ -58,11 +58,6 @@
     <Resource Include="..\TombIDE\Resources\TR2_LVL.png" Link="Resources\Badges\TR2_LVL.png" />
     <Resource Include="..\TombIDE\Resources\TR3_LVL.png" Link="Resources\Badges\TR3_LVL.png" />
     <Resource Include="..\TombIDE\Resources\TR4_LVL.png" Link="Resources\Badges\TR4_LVL.png" />
-    <Resource Include="..\TombIDE\Resources\ide-master-30.png" Link="Resources\Modes\ide-master-30.png" />
-    <Resource Include="..\TombIDE\Resources\ide-script-30.png" Link="Resources\Modes\ide-script-30.png" />
-    <Resource Include="..\TombIDE\Resources\ide-vscode-30.png" Link="Resources\Modes\ide-vscode-30.png" />
-    <Resource Include="..\TombIDE\Resources\ide-plugin-30.png" Link="Resources\Modes\ide-plugin-30.png" />
-    <Resource Include="..\TombIDE\Resources\ide_projectmanager.png" Link="Resources\Modes\ide-projectmanager.png" />
   </ItemGroup>
 
 </Project>

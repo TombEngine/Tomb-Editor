@@ -112,7 +112,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 	public Task Loaded { get; }
 
 	/// <summary>Gets the key of the picture of the mode.</summary>
-	public string IconKey => "ide-master-30";
+	public string IconKey => "Misc/ide-levels";
 
 	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
 	public ConversionNoticeViewModel? Notice => Session.Notice;

@@ -179,7 +179,7 @@ public class StatusBarAndPagesTests
 
 		Assert.IsNotNull(page);
 		Assert.AreEqual("TombIDE.Shell.Modes.Levels.Title", page.Title);
-		Assert.AreEqual("ide-master-30", page.IconKey);
+		Assert.AreEqual("Misc/ide-levels", page.IconKey);
 		Assert.AreEqual("TombIDE.Shell.Modes.Levels.Context(3)", page.Context, "The fixture project lists three levels.");
 
 		await page.Loaded;

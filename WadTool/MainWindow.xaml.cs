@@ -164,7 +164,7 @@ public partial class MainWindow : Window
 
     private static MenuItem NewContextMenuItem(string text, string iconId, RoutedEventHandler onClick)
     {
-        var item = new MenuItem { Header = text, Icon = new Image { Source = IconSources.Load(iconId) } };
+        var item = new MenuItem { Header = text, Icon = new Image { Source = IconSources.LoadLive(iconId) } };
         item.Click += onClick;
         return item;
     }

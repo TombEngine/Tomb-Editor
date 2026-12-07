@@ -249,7 +249,7 @@ public sealed class SidebarViewModel : ObservableObject
 			CodeEditorModeId,
 			_text["TombIDE.Shell.Modes.CodeEditor.Label"],
 			_text["TombIDE.Shell.Modes.CodeEditor.Tooltip"],
-			"ide-vscode-30",
+			"Misc/ide-vscode",
 			new AsyncRelayCommand(() => _shell is null ? Task.CompletedTask : _codeEditor.OpenFolderAsync(_shell, session.Session.Project.ScriptDirectory)));
 
 	private void SelectCurrentMode()

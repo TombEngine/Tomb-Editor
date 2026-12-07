@@ -102,10 +102,10 @@ public static class WPFInitializer
 
     private static void ApplyMessageBoxIcons()
     {
-        CMessageBox.ErrorIconOverride = IconSources.Load("General/severity-error");
-        CMessageBox.InformationIconOverride = IconSources.Load("General/severity-info");
-        CMessageBox.QuestionIconOverride = IconSources.Load("General/severity-question");
-        CMessageBox.WarningIconOverride = IconSources.Load("General/severity-warning");
+        CMessageBox.ErrorIconOverride = IconSources.LoadLive("General/severity-error");
+        CMessageBox.InformationIconOverride = IconSources.LoadLive("General/severity-info");
+        CMessageBox.QuestionIconOverride = IconSources.LoadLive("General/severity-question");
+        CMessageBox.WarningIconOverride = IconSources.LoadLive("General/severity-warning");
     }
 
     // It subscribes first, and ThemeDefinitionChanged calls its handlers in subscription order: the subscribers that reload icons read the flag after it is set.

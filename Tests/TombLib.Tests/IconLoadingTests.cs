@@ -39,6 +39,50 @@ public class IconLoadingTests
     }
 
     [TestMethod]
+    public void TheInversionForLightPalettes_TurnsGreyColorsOnly_AndLeavesAColorWithAHueAlone()
+    {
+        var whiteOnDark = ColorsOf(IconSources.Load("Misc/file").Drawing);
+        var blueOnDark = ColorsOf(IconSources.Load("General/NodeAction").Drawing);
+
+        IconSources.InvertColors = true;
+
+        try
+        {
+            var whiteOnLight = ColorsOf(IconSources.Load("Misc/file").Drawing);
+            var blueOnLight = ColorsOf(IconSources.Load("General/NodeAction").Drawing);
+
+            CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0xFF, 0xFF, 0xFF) }, whiteOnDark.ToArray(), "the glyph is white");
+            CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0x00, 0x00, 0x00) }, whiteOnLight.ToArray(), "white turns black on a light palette");
+            CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0xBD, 0xD3, 0xFF) }, blueOnDark.ToArray(), "a light blue");
+
+            Color light = blueOnLight.Single();
+
+            Assert.IsTrue(light.B > light.R && light.B > light.G, "the blue stays blue (it used to turn brown): " + light);
+            Assert.IsTrue(light.R < 0x40 && light.G < 0x60, "and is dark enough to be seen on white: " + light);
+
+            var strong = ColorsOf(IconSources.Load("Misc/Array").Drawing);
+
+            CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0x40, 0x90, 0xC0) }, strong.ToArray(), "a color that is not light is left as it is");
+        }
+        finally
+        {
+            IconSources.InvertColors = false;
+        }
+    }
+
+    [TestMethod]
+    public void ALiveImage_IsTheSameImageForTheSameIcon_AndHoldsTheDrawingOfTheLoad() => RunOnOwnThread(() =>
+    {
+        var live = IconSources.LoadLive("General/undo");
+
+        Assert.AreSame(live, IconSources.LoadLive("General/undo"));
+        Assert.AreSame(live, IconSources.LoadLive(@"General\undo"));
+        Assert.IsFalse(live.IsFrozen, "its drawing is replaced when the theme changes");
+        Assert.AreSame(IconSources.Load("General/undo").Drawing, live.Drawing);
+        Assert.AreEqual(16.0, live.Width);
+    });
+
+    [TestMethod]
     public void EveryEmbeddedVectorLoadsWithMatchingBitmapBuckets()
     {
         const string prefix = "TombLib.Icons.Svg.";
@@ -70,6 +114,59 @@ public class IconLoadingTests
         }
 
         Assert.IsTrue(count > 0);
+    }
+
+    private static void RunOnOwnThread(Action action)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        if (failure is not null)
+            throw failure;
+    }
+
+    private static HashSet<Color> ColorsOf(Drawing drawing)
+    {
+        var colors = new HashSet<Color>();
+
+        void Walk(Drawing part)
+        {
+            switch (part)
+            {
+                case GeometryDrawing geometry:
+                    if (geometry.Brush is SolidColorBrush { Color.A: > 0 } fill)
+                        colors.Add(Color.FromRgb(fill.Color.R, fill.Color.G, fill.Color.B));
+
+                    if (geometry.Pen?.Brush is SolidColorBrush { Color.A: > 0 } stroke)
+                        colors.Add(Color.FromRgb(stroke.Color.R, stroke.Color.G, stroke.Color.B));
+
+                    break;
+
+                case DrawingGroup group:
+                    foreach (var child in group.Children)
+                        Walk(child);
+
+                    break;
+            }
+        }
+
+        Walk(drawing);
+
+        return colors;
     }
 
     private static Color? FindFill(Drawing drawing)

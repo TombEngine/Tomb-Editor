@@ -126,7 +126,7 @@ internal static class ToolbarButtonRegistry
             return null;
 
         ButtonBase button = spec.Kind == ToolbarButtonKind.Toggle ? new ToggleButton() : new Button();
-        button.Content = new Image { Source = IconSources.Load(spec.Icon) };
+        button.Content = new Image { Source = IconSources.LoadLive(spec.Icon) };
 
         EditorToolButton.SetCommand(button, spec.Command);
 

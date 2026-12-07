@@ -1,6 +1,8 @@
 #nullable enable
 
 using System;
+using System.Windows;
+using System.Windows.Data;
 using System.Windows.Markup;
 
 namespace TombLib.Icons;
@@ -30,6 +32,17 @@ public sealed class IconExtension : MarkupExtension
         Path = path;
     }
 
-    /// <inheritdoc />
-    public override object ProvideValue(IServiceProvider serviceProvider) => IconSources.Load(Path);
+    /// <summary>
+    /// Gives the image of the icon, which follows the theme (<see cref="IconSources.LoadLive(string)"/>).
+    /// </summary>
+    /// <param name="serviceProvider">The services of the XAML reader.</param>
+    /// <returns>The image, or a binding to it where the value is the value of a setter of a style or of a template, which freezes an image that it holds.</returns>
+    public override object ProvideValue(IServiceProvider serviceProvider)
+    {
+        var image = IconSources.LoadLive(Path);
+
+        return serviceProvider.GetService(typeof(IProvideValueTarget)) is IProvideValueTarget { TargetObject: Setter }
+            ? new Binding { Source = image, Mode = BindingMode.OneWay }
+            : image;
+    }
 }
