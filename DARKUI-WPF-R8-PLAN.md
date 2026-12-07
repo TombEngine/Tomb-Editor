@@ -52,12 +52,12 @@ nits; all are applied in four commits (2026-12-06), see "Review 4: status of eve
 | T2c `WadTreeView` `EmptyState` and `Status.Severity` search flash | Done (PORT) | `7c05e302b`, test `f29a6e0c1` |
 | T2d `AnimationTrackBar` token palette, `TextureMapBase` `Patterns` checkerboard | Done (PORT) | `4d1d281bd`, test `36dff8126` |
 | T4 six dialog footers on `DialogFooter` | Done (PORT: one commit each for `InputBoxWindow`, `AnimatedTexturesWindow`, `MaterialEditorWindow`) | `3e94d4e80`, `edec82b3f`, `014440cc8`, `7f51cc9ed`, test `6c37ac1b2` |
-| T6 colour picker host migration | Not started (waits for the Toolkit 10.9 preview with U5) | |
+| T6 colour picker host migration | Done 2026-12-07 as R9 slice X3 (lane Y, merged `5c95bc2a4`); TombIDE's `ColorField` migrated too, DarkUI's `ColorPicker` deleted | `5c95bc2a4` |
 | T7 alias rename and `Defaults` codemod in TLW | Done 2026-12-06 (codemod, `--write`): 17 alias reads and 25 `Defaults` uses rewritten, 0 refused, 5 xmlns removed, 11 files; the 2 files without NEW-WPF work in one commit, the 9 PORT files in the other | `2e956a188`, `809db620e` (PORT) |
 | Lane I, slices I1 to I10 (TombIDE studio, TombIDE.Wpf, TombIDE, Workbench) | Done on `Nickelony/DarkUI-rework-r8-ide`, see "Lane I status" below; I11 and I12 done 2026-12-06 (codemod, `--write`), see "Lane I status" | `05416bd09` to `6262eb02c` |
 | Lane merges | Done 2026-12-06: W and S `eb7f05f66`, E `ae0ec439c`, T `f6bc510f6`, the codemod `6c29530ef`, I `b2167bb6c`; the codemods E12, W8, T7, I11 and I12 ran after the merges (`--write`) | see above |
 | RV-R8 review 6 (`DARKUI-WPF-REWORK-REVIEW-6.md`, `c99952331`) | Applied 2026-12-06 in the commits of "Review 6: status of every item" below | below |
-| T6, U7, and D13 on the host side (the TreeList, completion and ChangeReview row hovers) | Wait for the Toolkit 10.9 preview with U1 to U5 | |
+| T6, U7, and D13 on the host side (the TreeList, completion and ChangeReview row hovers) | Done 2026-12-07 as R9 slices X3 and X2 | `f09680102`, `5c95bc2a4` |
 | Owner-approved addition (2026-12-06): theme-level text rendering (the `textRendering` member of the `darkui` object, the `Text_RenderingMode`, `Text_FormattingMode` and `Text_FontFamily` resources, the setters on the root styles, Classic aliased in Tahoma) | Done in two commits on `Nickelony/DarkUI-rework`; the decision and its measured findings are in `DARKUI-WPF-REWORK-PLAN.md`, "Text rendering decision (2026-12-06)" | `b20cf102a`, `cd5b45288` |
 | Text rendering for WPF content in a WinForms `ElementHost` (2026-12-06): `HostedThemeRoots.Register` sets `Text_RenderingMode`, `Text_FormattingMode` and `Text_FontFamily` on the hosted root; the auto-hide tab follows `Text_FormattingMode` instead of a local `Display` | Done | (this commit) |
 
