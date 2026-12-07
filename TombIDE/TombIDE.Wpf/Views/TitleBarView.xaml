@@ -37,7 +37,7 @@
 					<TextBlock.Margin>
 						<Thickness
 							Bottom="3"
-							Left="30"
+							Left="28"
 							Right="10"
 							Top="6" />
 					</TextBlock.Margin>

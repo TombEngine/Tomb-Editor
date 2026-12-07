@@ -2,13 +2,16 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.StartPage;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
+using TombLib.WPF;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Wpf.Tests.Views;
@@ -270,6 +273,81 @@ public class StartPageViewTests
 			Assert.AreEqual("TombIDE.Shell.StartPage.Menu.Remove", ((StartPageProjectRow)row.DataContext).RemoveMenuText);
 			Assert.AreEqual(FontWeights.SemiBold, row.ContextMenu.Items.OfType<MenuItem>().First().FontWeight, "The default command is bold.");
 			Assert.AreEqual(2, row.ContextMenu.Items.OfType<Separator>().Count(), "Two separators: after Open, and before Remove from List.");
+		});
+	}
+
+	// The double click of a ListBox is a direct event of the list itself: the list raises it with the element that was clicked as its original source.
+	private static void DoubleClick(StartPageView view, UIElement clicked)
+	{
+		var list = (ListBox)view.FindName("ProjectList");
+		var arguments = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = Control.MouseDoubleClickEvent, Source = clicked };
+
+		list.RaiseEvent(arguments);
+	}
+
+	[TestMethod]
+	public void ADoubleClickOnTheButtonOfARowOpensNothing()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
+			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", DateTime.UtcNow.AddHours(-1), EngineIds.Trng));
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+
+			_ = WpfTestHost.Render(view, 1200, 700, "start-page-double-click-button");
+
+			ListBoxItem[] rows = [.. FindAll<ListBoxItem>(view).Where(static item => item.DataContext is StartPageProjectRow)];
+			StartPageProjectRow? selectedBefore = parts.StartPage.SelectedProject;
+
+			// The button of the selected row, then the button of a row that is not selected: neither opens a project, and neither changes the selection.
+			foreach (ListBoxItem row in rows)
+			{
+				DoubleClick(view, FindAll<Button>(row).First(static candidate => AutomationId(candidate) == "RowOpenFolder"));
+
+				Assert.IsFalse(parts.StartPage.OpenSelectedCommand.IsRunning, "The double click on a button of a row does not start opening a project.");
+				Assert.AreSame(selectedBefore, parts.StartPage.SelectedProject, "The double click on a button of a row does not change the selection.");
+			}
+
+			WpfTestHost.Flush();
+
+			Assert.AreEqual(0, parts.Shell.Sessions.Count, "The double click on a button of a row does not open the project.");
+		});
+	}
+
+	[TestMethod]
+	public void ADoubleClickOnARowOpensThatRowAndNotTheSelectedOne()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
+			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", DateTime.UtcNow.AddHours(-1), EngineIds.Trng));
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+
+			_ = WpfTestHost.Render(view, 1200, 700, "start-page-double-click-row");
+
+			ListBoxItem[] rows = [.. FindAll<ListBoxItem>(view).Where(static item => item.DataContext is StartPageProjectRow)];
+
+			Assert.IsTrue(rows[0].IsSelected, "The first row is selected.");
+
+			var other = (StartPageProjectRow)rows[1].DataContext;
+
+			TextBlock probe = FindAll<TextBlock>(rows[1]).First(static block => block.Text.Length > 0 && block.FindAncestor<ButtonBase>() is null);
+
+			DoubleClick(view, probe);
+
+			Assert.AreEqual(other.Name, parts.StartPage.SelectedProject?.Name, "The row under the pointer is selected first.");
+
+			WpfTestHost.WaitUntil(() => parts.Shell.Sessions.Count == 1, "the project of the double clicked row opens");
+
+			Assert.AreEqual(other.Name, parts.Shell.Sessions[0].Name, "The row under the pointer opens, not the selected row.");
 		});
 	}
 }

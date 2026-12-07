@@ -25,7 +25,7 @@ public class BadgeTests
                 ControlChrome chrome = ElementKit.FindRequired<ControlChrome>(badge);
 
                 Assert.AreEqual(new CornerRadius(8), chrome.CornerRadius, theme.ToString());
-                Assert.AreEqual(new Thickness(6, 0, 6, 0), chrome.Padding, theme.ToString());
+                Assert.AreEqual(new Thickness(6, 0, 6, 1), chrome.Padding, theme.ToString());
                 Assert.AreEqual(ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Badge_Background")), ElementKit.ColorOf(chrome.Background), theme + " face");
                 Assert.AreEqual(11.0, badge.FontSize, theme.ToString());
                 Assert.AreEqual(new Thickness(0), chrome.BorderThickness, theme.ToString());
@@ -84,7 +84,7 @@ public class BadgeTests
                 var text = ElementKit.FindRequired<TextBlock>(chip);
 
                 Assert.AreEqual(new CornerRadius(3), chrome.CornerRadius, theme.ToString());
-                Assert.AreEqual(new Thickness(5, 0, 5, 0), chrome.Padding, theme.ToString());
+                Assert.AreEqual(new Thickness(5, 0, 5, 1), chrome.Padding, theme.ToString());
                 Assert.AreEqual(new Thickness(1), chrome.BorderThickness, theme.ToString());
                 Assert.AreEqual(0, ElementKit.ColorOf(chrome.Background).A, theme + " no face");
                 Assert.AreEqual(ElementKit.ColorOf((Brush)Application.Current.FindResource("Brush_Border")), ElementKit.ColorOf(chrome.BorderBrush), theme + " frame");

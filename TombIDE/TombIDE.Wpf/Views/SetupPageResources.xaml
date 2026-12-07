@@ -190,7 +190,7 @@
 		x:Key="SettingsTitle"
 		BasedOn="{StaticResource {x:Type TextBlock}}"
 		TargetType="{x:Type TextBlock}">
-		<Setter Property="FontSize" Value="{StaticResource Metric_LargeFontSize}" />
+		<Setter Property="FontSize" Value="{StaticResource Metric_SubtitleFontSize}" />
 		<Setter Property="FontWeight" Value="SemiBold" />
 	</Style>
 

@@ -45,8 +45,8 @@ public sealed class TitleBarViewModel : ObservableObject
 		_text = text;
 		_shortcuts = shortcuts;
 
-		CheckForUpdatesCommand = new RelayCommand(CheckForUpdates);
-		AboutCommand = new AsyncRelayCommand(ShowAboutAsync);
+		CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
+		AboutCommand = new RelayCommand(_prompts.ShowAbout);
 
 		shortcuts.Changed += (_, _) => RefreshShortcuts();
 	}
@@ -150,7 +150,7 @@ public sealed class TitleBarViewModel : ObservableObject
 		return key is null ? entry.PageId : _text[key];
 	}
 
-	private void CheckForUpdates()
+	private async Task CheckForUpdatesAsync()
 	{
 		try
 		{
@@ -158,15 +158,9 @@ public sealed class TitleBarViewModel : ObservableObject
 		}
 		catch (ProcessStartException)
 		{
-			// There is no browser to open the page in; the About box names the address too.
+			// There is no browser to open the page in: tell the user the address instead.
+			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.TitleBar.CheckForUpdatesNoBrowser", ShellLinks.Releases));
 		}
-	}
-
-	private async Task ShowAboutAsync()
-	{
-		Version? version = typeof(TitleBarViewModel).Assembly.GetName().Version;
-
-		await _prompts.ShowInformationAsync(_text["TombIDE.Shell.About.Title"], _text.Format("TombIDE.Shell.About.Text", version?.ToString(2) ?? string.Empty, ShellLinks.Releases));
 	}
 
 	private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)

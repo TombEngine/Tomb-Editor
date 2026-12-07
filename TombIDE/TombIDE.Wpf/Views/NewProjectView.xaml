@@ -43,40 +43,33 @@
 
 		<controls:PageFrame.Footer>
 			<Grid>
-				<!--  Step 1: Cancel and Next.  -->
+				<!--  Step 1: Next, then Cancel at the far right (the Windows wizard order).  -->
 				<StackPanel
 					HorizontalAlignment="Right"
 					Orientation="Horizontal"
 					Visibility="{Binding IsStep1, Converter={StaticResource VisibleIfTrue}}">
 					<Button
-						AutomationProperties.AutomationId="NewCancel"
-						Command="{Binding CancelCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
-						IsCancel="True" />
-					<Button
-						Margin="8,0,0,0"
 						AutomationProperties.AutomationId="NewNext"
 						Command="{Binding NextCommand}"
 						Content="{loc:Localize ~TombIDE.Shell.NewProject.Next}"
 						IsDefault="True" />
+					<Button
+						Margin="16,0,0,0"
+						AutomationProperties.AutomationId="NewCancel"
+						Command="{Binding CancelCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
+						IsCancel="True" />
 				</StackPanel>
 
-				<!--  Step 2: Back at the left (the only page with a footer Back), Cancel and Create at the right; while creating, one progress bar and Cancel.  -->
+				<!--  Step 2: Back and Create together, then Cancel at the far right; while creating, the progress bar and Cancel.  -->
 				<Grid Visibility="{Binding IsStep2, Converter={StaticResource VisibleIfTrue}}">
 					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="Auto" />
 						<ColumnDefinition Width="*" />
+						<ColumnDefinition Width="Auto" />
 						<ColumnDefinition Width="Auto" />
 					</Grid.ColumnDefinitions>
 
-					<Button
-						AutomationProperties.AutomationId="NewBack"
-						Command="{Binding BackCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.NewProject.Back}"
-						Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
-
 					<ContentControl
-						Grid.Column="1"
 						Content="{Binding}"
 						ContentTemplate="{StaticResource SetupProgress}"
 						Focusable="False"
@@ -84,21 +77,28 @@
 						Visibility="{Binding IsBusy, Converter={StaticResource VisibleIfTrue}}" />
 
 					<StackPanel
-						Grid.Column="2"
-						Orientation="Horizontal">
+						Grid.Column="1"
+						Orientation="Horizontal"
+						Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}">
 						<Button
-							AutomationProperties.AutomationId="NewCancelCreate"
-							Command="{Binding CancelCommand}"
-							Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
-							IsCancel="True" />
+							AutomationProperties.AutomationId="NewBack"
+							Command="{Binding BackCommand}"
+							Content="{loc:Localize ~TombIDE.Shell.NewProject.Back}" />
 						<Button
 							Margin="8,0,0,0"
 							AutomationProperties.AutomationId="NewCreate"
 							Command="{Binding CreateCommand}"
 							Content="{loc:Localize ~TombIDE.Shell.NewProject.Create}"
-							IsDefault="True"
-							Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
+							IsDefault="True" />
 					</StackPanel>
+
+					<Button
+						Grid.Column="2"
+						Margin="16,0,0,0"
+						AutomationProperties.AutomationId="NewCancelCreate"
+						Command="{Binding CancelCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
+						IsCancel="True" />
 				</Grid>
 			</Grid>
 		</controls:PageFrame.Footer>

@@ -1379,16 +1379,13 @@
 			"OpenFolderTooltip": "Open Project Folder: {0} ({1})",
 			"HelpTooltip": "Help and About",
 			"CheckForUpdates": "Check for TombIDE Updates...",
+			"CheckForUpdatesNoBrowser": "TombIDE could not open a web browser. The releases are at:\n{0}",
 			"About": "About TombIDE",
 			"Back": "Back ({0})",
 			"BackTo": "Back to {0} ({1})",
 			"Forward": "Forward ({0})",
 			"ForwardTo": "Forward to {0} ({1})",
 			"Shortcuts": "Keyboard Shortcuts..."
-		},
-		"About": {
-			"Title": "About TombIDE",
-			"Text": "TombIDE {0}\n\nReleases and downloads:\n{1}"
 		},
 		"StatusBar": {
 			"ProblemOne": "1 problem",

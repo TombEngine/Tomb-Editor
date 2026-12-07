@@ -160,26 +160,27 @@
 						</Style>
 					</StackPanel.Style>
 
-					<!--  The offer.  -->
+					<!--  The offer: Check Again and Update together, then Not Now at the far right.  -->
 					<StackPanel
 						Orientation="Horizontal"
 						Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}">
 						<Button
-							AutomationProperties.AutomationId="UpdateNotNow"
-							Command="{Binding NotNowCommand}"
-							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Footer.NotNow}" />
-						<Button
-							Margin="8,0,0,0"
+							Margin="0,0,8,0"
 							AutomationProperties.AutomationId="UpdateCheckAgain"
 							Command="{Binding CheckAgainCommand}"
 							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Footer.CheckAgain}"
 							Visibility="{Binding IsBlocked, Converter={StaticResource VisibleIfTrue}}" />
 						<Button
-							Margin="8,0,0,0"
 							AutomationProperties.AutomationId="UpdateEngine"
 							Command="{Binding UpdateCommand}"
 							Content="{Binding UpdateText}"
 							IsDefault="True" />
+						<Button
+							Margin="16,0,0,0"
+							AutomationProperties.AutomationId="UpdateNotNow"
+							Command="{Binding NotNowCommand}"
+							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Footer.NotNow}"
+							IsCancel="True" />
 					</StackPanel>
 
 					<!--  Done.  -->
@@ -198,20 +199,21 @@
 							IsDefault="True" />
 					</StackPanel>
 
-					<!--  Failed.  -->
+					<!--  Failed: Try Again, then Close at the far right.  -->
 					<StackPanel
 						Orientation="Horizontal"
 						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}">
 						<Button
-							AutomationProperties.AutomationId="UpdateClose"
-							Command="{Binding DoneCommand}"
-							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.Close}" />
-						<Button
-							Margin="8,0,0,0"
 							AutomationProperties.AutomationId="UpdateTryAgain"
 							Command="{Binding TryAgainCommand}"
 							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.TryAgain}"
 							IsDefault="True" />
+						<Button
+							Margin="16,0,0,0"
+							AutomationProperties.AutomationId="UpdateClose"
+							Command="{Binding DoneCommand}"
+							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.Close}"
+							IsCancel="True" />
 					</StackPanel>
 
 					<!--  Nothing to update.  -->

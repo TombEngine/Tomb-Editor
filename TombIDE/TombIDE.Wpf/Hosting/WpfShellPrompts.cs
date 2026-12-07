@@ -2,6 +2,7 @@ using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.Modal;
 using System.Threading.Tasks;
 using TombIDE.Presentation.Shell;
+using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Workbench.Dialogs;
 
 namespace TombIDE.Wpf.Hosting;
@@ -40,4 +41,8 @@ public sealed class WpfShellPrompts : IShellPrompts
 				new MessageBoxButton<bool>(confirmText, true),
 				new MessageBoxButton<bool>(cancelText, false, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
 			]);
+
+	/// <inheritdoc/>
+	public void ShowAbout()
+		=> new AboutDialog().Show();
 }
