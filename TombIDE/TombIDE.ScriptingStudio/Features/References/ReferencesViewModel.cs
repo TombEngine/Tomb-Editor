@@ -245,17 +245,19 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		Tree.Dismissed -= HandleDismissed;
 	}
 
-	// "3 references in 2 files", with the singular where it applies; the symbol is shown beside it.
-	// The text for a rename that produced no edit to apply; the message of a rejection is the language server's own.
+	// The text for a rename that produced no edit to apply; the message of a rejection is the language server's own, and a server that gave no answer is told apart from a rename that
+	// changes nothing.
 	private string DescribeFailedRename(RenameResult renamed)
 		=> renamed.Outcome switch
 		{
 			RenameOutcome.Rejected when !string.IsNullOrWhiteSpace(renamed.Message) => renamed.Message,
 			RenameOutcome.Unsupported => _localization["~TombIDE.References.NotRenameable"],
 			RenameOutcome.FileOperationsWithheld => _localization["~TombIDE.References.RenameFileOperations"],
+			RenameOutcome.Failed => _localization["~TombIDE.References.RenameUnavailable"],
 			_ => _localization["~TombIDE.References.NoEdits"]
 		};
 
+	// "3 references in 2 files", with the singular where it applies; the symbol is shown beside it.
 	private string Summarize()
 	{
 		int count = Tree.MatchCount;

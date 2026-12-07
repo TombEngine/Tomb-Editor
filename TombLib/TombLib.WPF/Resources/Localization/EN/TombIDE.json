@@ -1072,6 +1072,7 @@
 		"RenameDescription": "Rename '{0}' to '{1}'",
 		"RenameFailed": "The rename failed: {0}",
 		"RenameFileOperations": "The language also wants to rename or move files, which a rename here does not do.",
+		"RenameUnavailable": "The language server did not start, did not answer in time or lost its connection, so the rename could not be done.",
 		"RenamePrompt": "New name for '{0}':",
 		"Renamed": "Renamed {0} places in {1} files."
 	},

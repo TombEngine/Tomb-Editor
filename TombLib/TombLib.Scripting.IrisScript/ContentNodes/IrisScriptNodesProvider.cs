@@ -36,7 +36,7 @@ public sealed class IrisScriptNodesProvider : IDocumentSymbolProvider
 	/// </summary>
 	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentSymbolRequest request)
 	{
-		IReadOnlyList<IrisScriptContentNodeGroup> groups = _nodeService.GetNodeGroups(request.DocumentText, string.Empty);
+		IReadOnlyList<IrisScriptContentNodeGroup> groups = _nodeService.GetNodeGroups(request.DocumentText);
 
 		// Group roots are modules and entries are variables, matching the outline vocabulary the editors display.
 		var groupProjection = new DocumentSymbolOutlineHooks<IrisScriptContentNodeGroup> { NameSelector = static group => group.Header, KindSelector = static _ => DocumentSymbolKind.Module };

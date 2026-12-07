@@ -18,16 +18,14 @@ namespace TombLib.Scripting.Lua.ContentNodes;
 /// </para>
 /// <para>
 /// The outline is not narrowed here; a caller that filters by name applies <see cref="DocumentSymbolFilter.FilterByName"/> to the answer. When the
-/// request cannot produce a result, the last successful snapshot for the document is returned instead
-/// so a transient failure does not blank the outline.
+/// request cannot produce a result (the server did not answer, or the call failed) the answer is <see langword="null"/>, which the outline reads as
+/// "keep what is shown", so a transient failure does not blank the tree; an empty list is the answer of a document without symbols.
 /// </para>
 /// </remarks>
 public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 {
 	private readonly ILanguageServerFeatureProvider _intelliSenseProvider;
 	private readonly DocumentUri _documentUri;
-
-	private IReadOnlyList<DocumentSymbol> _lastSymbols = [];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LuaDocumentSymbolsProvider"/> class.
@@ -51,12 +49,10 @@ public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		IReadOnlyList<DocumentSymbol>? symbols;
-
 		try
 		{
-			// The server sees the bound document path.
-			symbols = await _intelliSenseProvider
+			// The server sees the bound document path. The provider answers null when it has none (a timeout, a server that is not there).
+			return await _intelliSenseProvider
 				.GetDocumentSymbolsAsync(new DocumentSymbolRequest(_documentUri, request.DocumentText), cancellationToken)
 				.ConfigureAwait(false);
 		}
@@ -66,17 +62,8 @@ public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 		}
 		catch (Exception)
 		{
-			// Outline generation is best-effort: keep showing the last successful snapshot instead of
-			// letting a failed or unavailable request blank the tree.
-			return _lastSymbols;
+			// Outline generation is best-effort: a failed request is no answer, and the outline keeps what it shows.
+			return null;
 		}
-
-		// No answer from the server: the outline keeps its last snapshot, as it does for a failed request.
-		if (symbols is null)
-			return _lastSymbols;
-
-		_lastSymbols = symbols;
-
-		return symbols;
 	}
 }

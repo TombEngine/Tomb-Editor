@@ -21,7 +21,7 @@ internal sealed class IrisScriptContentNodeService
 	private static readonly Regex IncludeCommandRegex = new(@"^\s*#include\s+("".*"")", RegexOptions.IgnoreCase);
 	private static readonly Regex NameCommandRegex = new(@"^\s*\bName\s*=\s*", RegexOptions.IgnoreCase);
 
-	public IReadOnlyList<IrisScriptContentNodeGroup> GetNodeGroups(string content, string filter)
+	public IReadOnlyList<IrisScriptContentNodeGroup> GetNodeGroups(string content)
 	{
 		var source = new StringTextSnapshot(content ?? string.Empty);
 		var sectionNodes = new List<IrisScriptContentNode>();
@@ -33,7 +33,7 @@ internal sealed class IrisScriptContentNodeService
 		{
 			string lineText = source.GetText(line.Offset, line.Length);
 
-			IrisScriptContentNode? sectionNode = GetSectionNode(lineText, filter);
+			IrisScriptContentNode? sectionNode = GetSectionNode(lineText);
 
 			if (sectionNode is IrisScriptContentNode matchedSectionNode)
 			{
@@ -41,7 +41,7 @@ internal sealed class IrisScriptContentNodeService
 				continue;
 			}
 
-			IrisScriptContentNode? levelNode = GetLevelNode(lineText, filter);
+			IrisScriptContentNode? levelNode = GetLevelNode(lineText);
 
 			if (levelNode is IrisScriptContentNode matchedLevelNode)
 			{
@@ -49,7 +49,7 @@ internal sealed class IrisScriptContentNodeService
 				continue;
 			}
 
-			IrisScriptContentNode? includeNode = GetIncludeNode(lineText, filter);
+			IrisScriptContentNode? includeNode = GetIncludeNode(lineText);
 
 			if (includeNode is IrisScriptContentNode matchedIncludeNode)
 			{
@@ -57,7 +57,7 @@ internal sealed class IrisScriptContentNodeService
 				continue;
 			}
 
-			IrisScriptContentNode? defineNode = GetDefineNode(lineText, filter);
+			IrisScriptContentNode? defineNode = GetDefineNode(lineText);
 
 			if (defineNode is IrisScriptContentNode matchedDefineNode)
 				defineNodes.Add(matchedDefineNode);
@@ -79,7 +79,7 @@ internal sealed class IrisScriptContentNodeService
 			groups.Add(new IrisScriptContentNodeGroup(header, nodes));
 	}
 
-	private IrisScriptContentNode? GetSectionNode(string lineText, string filter)
+	private IrisScriptContentNode? GetSectionNode(string lineText)
 	{
 		if (!_lineService.IsSectionHeaderLine(lineText))
 			return null;
@@ -92,8 +92,7 @@ internal sealed class IrisScriptContentNodeService
 		bool isLevelHeader = headerText.Equals("Level", StringComparison.OrdinalIgnoreCase);
 
 		if (isLevelHeader
-			|| !_commandCatalogService.Sections.Any(x => x.Equals(headerText, StringComparison.OrdinalIgnoreCase))
-			|| !headerText.Contains(filter, StringComparison.OrdinalIgnoreCase))
+			|| !_commandCatalogService.Sections.Any(x => x.Equals(headerText, StringComparison.OrdinalIgnoreCase)))
 		{
 			return null;
 		}
@@ -101,7 +100,7 @@ internal sealed class IrisScriptContentNodeService
 		return new IrisScriptContentNode($"[{headerText}]", IrisScriptObjectType.Section);
 	}
 
-	private IrisScriptContentNode? GetLevelNode(string lineText, string filter)
+	private IrisScriptContentNode? GetLevelNode(string lineText)
 	{
 		if (!NameCommandRegex.IsMatch(lineText))
 			return null;
@@ -109,33 +108,33 @@ internal sealed class IrisScriptContentNodeService
 		string sanitizedLineText = _lineService.RemoveComments(lineText);
 		string levelName = NameCommandRegex.Replace(sanitizedLineText, string.Empty);
 
-		if (string.IsNullOrWhiteSpace(levelName) || !levelName.Contains(filter, StringComparison.OrdinalIgnoreCase))
+		if (string.IsNullOrWhiteSpace(levelName))
 			return null;
 
 		return new IrisScriptContentNode(levelName, IrisScriptObjectType.Level);
 	}
 
-	private static IrisScriptContentNode? GetIncludeNode(string lineText, string filter)
+	private static IrisScriptContentNode? GetIncludeNode(string lineText)
 	{
 		if (!IncludeCommandRegex.IsMatch(lineText))
 			return null;
 
 		string includeFileName = IncludeCommandRegex.Match(lineText).Groups[1].Value.Trim('"');
 
-		if (string.IsNullOrWhiteSpace(includeFileName) || !includeFileName.Contains(filter, StringComparison.OrdinalIgnoreCase))
+		if (string.IsNullOrWhiteSpace(includeFileName))
 			return null;
 
 		return new IrisScriptContentNode(includeFileName, IrisScriptObjectType.Include);
 	}
 
-	private static IrisScriptContentNode? GetDefineNode(string lineText, string filter)
+	private static IrisScriptContentNode? GetDefineNode(string lineText)
 	{
 		if (!DefineCommandRegex.IsMatch(lineText))
 			return null;
 
 		string definedConstantName = DefineCommandRegex.Match(lineText).Groups[1].Value;
 
-		if (string.IsNullOrWhiteSpace(definedConstantName) || !definedConstantName.Contains(filter, StringComparison.OrdinalIgnoreCase))
+		if (string.IsNullOrWhiteSpace(definedConstantName))
 			return null;
 
 		return new IrisScriptContentNode(definedConstantName, IrisScriptObjectType.Define);

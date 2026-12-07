@@ -38,7 +38,7 @@ public sealed class GameFlowNodesProvider : IDocumentSymbolProvider
 	/// </summary>
 	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentSymbolRequest request)
 	{
-		IReadOnlyList<GameFlowContentNodeGroup> groups = _nodeService.GetNodeGroups(request.DocumentText, string.Empty);
+		IReadOnlyList<GameFlowContentNodeGroup> groups = _nodeService.GetNodeGroups(request.DocumentText);
 
 		// Group roots are modules and entries are variables, matching the outline vocabulary the editors display.
 		var groupProjection = new DocumentSymbolOutlineHooks<GameFlowContentNodeGroup> { NameSelector = static group => group.Header, KindSelector = static _ => DocumentSymbolKind.Module };

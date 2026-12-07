@@ -22,7 +22,7 @@ internal sealed class GameFlowContentNodeService
 		_lineService = lineService;
 	}
 
-	public IReadOnlyList<GameFlowContentNodeGroup> GetNodeGroups(string content, string filter)
+	public IReadOnlyList<GameFlowContentNodeGroup> GetNodeGroups(string content)
 	{
 		var source = new StringTextSnapshot(content ?? string.Empty);
 		var sectionNodes = new List<GameFlowContentNode>();
@@ -32,7 +32,7 @@ internal sealed class GameFlowContentNodeService
 		{
 			string lineText = source.GetText(line.Offset, line.Length);
 
-			GameFlowContentNode? sectionNode = GetSectionNode(lineText, filter);
+			GameFlowContentNode? sectionNode = GetSectionNode(lineText);
 
 			if (sectionNode is GameFlowContentNode matchedSectionNode)
 			{
@@ -40,7 +40,7 @@ internal sealed class GameFlowContentNodeService
 				continue;
 			}
 
-			GameFlowContentNode? levelNode = GetLevelNode(lineText, filter);
+			GameFlowContentNode? levelNode = GetLevelNode(lineText);
 
 			if (levelNode is GameFlowContentNode matchedLevelNode)
 				levelNodes.Add(matchedLevelNode);
@@ -57,7 +57,7 @@ internal sealed class GameFlowContentNodeService
 		return groups;
 	}
 
-	private GameFlowContentNode? GetSectionNode(string lineText, string filter)
+	private GameFlowContentNode? GetSectionNode(string lineText)
 	{
 		if (!_lineService.IsSectionHeaderLine(lineText))
 			return null;
@@ -71,8 +71,7 @@ internal sealed class GameFlowContentNodeService
 		bool isEndHeader = headerText.Equals("END", StringComparison.OrdinalIgnoreCase);
 
 		if (isLevelHeader || isEndHeader
-			|| !GameFlowDefinitionCatalog.Sections.Any(x => x.Equals(headerText, StringComparison.OrdinalIgnoreCase))
-			|| !headerText.Contains(filter, StringComparison.OrdinalIgnoreCase))
+			|| !GameFlowDefinitionCatalog.Sections.Any(x => x.Equals(headerText, StringComparison.OrdinalIgnoreCase)))
 		{
 			return null;
 		}
@@ -80,7 +79,7 @@ internal sealed class GameFlowContentNodeService
 		return new GameFlowContentNode(headerText, GameFlowObjectType.Section);
 	}
 
-	private static GameFlowContentNode? GetLevelNode(string lineText, string filter)
+	private static GameFlowContentNode? GetLevelNode(string lineText)
 	{
 		if (!LevelPropertyRegex.IsMatch(lineText))
 			return null;
@@ -88,7 +87,7 @@ internal sealed class GameFlowContentNodeService
 		string sanitizedLineText = CommentOperations.RemoveComments(lineText, new CommentSyntax("//", null, StringLiteralStyles.DoubleQuoted | StringLiteralStyles.TripleDoubleQuoted));
 		string levelName = LevelPropertyRegex.Replace(sanitizedLineText, string.Empty);
 
-		if (string.IsNullOrWhiteSpace(levelName) || !levelName.Contains(filter, StringComparison.OrdinalIgnoreCase))
+		if (string.IsNullOrWhiteSpace(levelName))
 			return null;
 
 		return new GameFlowContentNode(levelName, GameFlowObjectType.Level);
