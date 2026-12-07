@@ -328,16 +328,17 @@ public sealed class LauncherIconService : ILauncherIconService
 	/// </summary>
 	internal static byte[] Replace(byte[] program, IconImageSet icon)
 	{
-		if (ProgramFiles.IsSigned(program))
-			throw new LauncherIconException(LauncherIconFailure.Signed, "The launcher is signed, and a new icon would break its signature.");
-
 		try
 		{
+			// The writer refuses a signed program with the same exception as a program with no place for an icon, so the signature is asked about first.
+			if (ExecutableIconReader.IsSigned(program))
+				throw new LauncherIconException(LauncherIconFailure.Signed, "The launcher is signed, and a new icon would break its signature.");
+
 			return ExecutableIconWriter.Replace(program, icon);
 		}
 		catch (NotSupportedException exception)
 		{
-			throw new LauncherIconException(LauncherIconFailure.Signed, "The launcher cannot take another icon.", exception);
+			throw new LauncherIconException(LauncherIconFailure.CannotTakeIcon, "The launcher has no resource section, or no place for a new one, so it cannot take another icon.", exception);
 		}
 		catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
 		{
@@ -386,6 +387,19 @@ public sealed class LauncherIconService : ILauncherIconService
 		}
 	}
 
+	// A program that is not a PE image is not signed, and the icon read that follows reports it as unreadable.
+	private static bool IsSigned(byte[] program)
+	{
+		try
+		{
+			return ExecutableIconReader.IsSigned(program);
+		}
+		catch (InvalidDataException)
+		{
+			return false;
+		}
+	}
+
 	private LauncherIconState Read(Project project)
 	{
 		if (project.FindProjectLauncher() is not { } launcher)
@@ -402,7 +416,7 @@ public sealed class LauncherIconService : ILauncherIconService
 			return new LauncherIconState(LauncherIconStatus.Unreadable, launcher, [], [], false, false);
 		}
 
-		bool signed = ProgramFiles.IsSigned(program);
+		bool signed = IsSigned(program);
 		IconImageSet? icon;
 
 		try

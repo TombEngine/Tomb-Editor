@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Subprocess;
 using System.ComponentModel;
 using TombIDE.Core.Build;
 using TombIDE.Core.Tests.Support;
@@ -213,6 +214,30 @@ public class BuildServiceTests
 		Assert.AreEqual(1, result.Levels.Count);
 		Assert.AreEqual(@"C:\G\a.tr4", result.Levels[0].OutputPath);
 		Assert.AreEqual(0, Directory.GetFiles(_temporary).Length, "The list of the canceled build is deleted");
+	}
+
+	[TestMethod]
+	public async Task ARunThatTheRunnerEndsAsCanceledBeforeItStartedIsACanceledBuild()
+	{
+		_runner.EndsWith = ProcessRunOutcome.CanceledBeforeStart;
+
+		BuildResult result = await _service.BuildAsync(RequestOf(@"C:\L.prj2"), null, CancellationToken.None);
+
+		Assert.AreEqual(BuildOutcome.Canceled, result.Outcome);
+	}
+
+	[TestMethod]
+	[DataRow(ProcessRunOutcome.TimedOut)]
+	[DataRow(ProcessRunOutcome.NoProcessHandle)]
+	[DataRow(ProcessRunOutcome.Unknown)]
+	public async Task AnOutcomeThatNoBuildExpectsIsAnUnexpectedErrorAndNotACancellation(ProcessRunOutcome outcome)
+	{
+		_runner.EndsWith = outcome;
+
+		BuildResult result = await _service.BuildAsync(RequestOf(@"C:\L.prj2"), null, CancellationToken.None);
+
+		Assert.AreEqual(BuildOutcome.UnexpectedError, result.Outcome);
+		StringAssert.Contains(result.Message, outcome.ToString());
 	}
 
 	[TestMethod]

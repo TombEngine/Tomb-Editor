@@ -84,7 +84,10 @@ public sealed class BuildService : IBuildService
 			{
 				{ Outcome: ProcessRunOutcome.Exited, ExitCode: { } exitCode } => collector.ToResult(exitCode),
 				{ Outcome: ProcessRunOutcome.StartFailed } => StartFailed(result.Exception),
-				_ => collector.ToCanceledResult()
+				{ Outcome: ProcessRunOutcome.Canceled or ProcessRunOutcome.CanceledBeforeStart } => collector.ToCanceledResult(),
+
+				// The enum can grow, and the other outcomes (no handle, a timeout that no request here sets) are not a normal exit: the run did not end the way a build does.
+				_ => UnknownOutcome(result, collector)
 			};
 		}
 		finally
@@ -92,6 +95,13 @@ public sealed class BuildService : IBuildService
 			// Tomb Editor deletes the list when it has finished; a build that was killed or that did not start leaves it.
 			DeleteQuietly(listFile);
 		}
+	}
+
+	private static BuildResult UnknownOutcome(ProcessRunResult result, BuildCollector collector)
+	{
+		s_logger.Error(result.Exception, "Tomb Editor ended with the outcome " + result.Outcome + ", which a build does not expect.");
+
+		return collector.ToUnexpectedResult("Tomb Editor ended in a way that was not expected (" + result.Outcome + ")" + (result.Exception is { } exception ? ": " + exception.Message : "."));
 	}
 
 	private BuildResult StartFailed(Exception? failure)
@@ -191,6 +201,14 @@ public sealed class BuildService : IBuildService
 			string? message = _error?.Text ?? (outcome == BuildOutcome.Crashed ? "Tomb Editor ended with exit code " + exitCode + " and did not finish its report." : null);
 
 			return new(outcome, exitCode, [.. _levels], message);
+		}
+
+		public BuildResult ToUnexpectedResult(string message)
+		{
+			lock (_gate)
+			{
+				return new(BuildOutcome.UnexpectedError, ExitCode: null, [.. _levels], _error?.Text ?? message);
+			}
 		}
 
 		public BuildResult ToCanceledResult()

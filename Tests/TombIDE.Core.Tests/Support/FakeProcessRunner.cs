@@ -15,6 +15,9 @@ internal sealed class FakeProcessRunner : IProcessRunner
 
 	public bool WaitForCancellation { get; set; }
 
+	/// <summary>An outcome that ends the run in place of an exit, or <see langword="null"/> for a program that exits with <see cref="ExitCode"/>.</summary>
+	public ProcessRunOutcome? EndsWith { get; set; }
+
 	/// <summary>Whether the lines are written from several threads at once, as the two streams of a real program are.</summary>
 	public bool Concurrent { get; set; }
 
@@ -69,6 +72,9 @@ internal sealed class FakeProcessRunner : IProcessRunner
 				return new ProcessRunResult { Outcome = ProcessRunOutcome.Canceled };
 			}
 		}
+
+		if (EndsWith is { } outcome)
+			return new ProcessRunResult { Outcome = outcome };
 
 		return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited, ExitCode = ExitCode };
 	}

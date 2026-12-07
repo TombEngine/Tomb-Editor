@@ -62,9 +62,12 @@ public class ImageDecodingFormatTests
 
 		Assert.ThrowsException<InvalidDataException>(() => s_decoder.Decode(fourPlanes));
 
+		// The PCX codec of the Toolkit cuts a run that reaches past the last scanline at it, where the decoder that the host had refused the file.
 		byte[] hugeRun = [.. full[..128], 0xFF, 0x55, .. Enumerable.Repeat((byte)0xFF, 600)];
+		DecodedImage clipped = s_decoder.Decode(hugeRun);
 
-		Assert.ThrowsException<InvalidDataException>(() => s_decoder.Decode(hugeRun));
+		Assert.AreEqual(20, clipped.Pixels.Width);
+		Assert.AreEqual(10, clipped.Pixels.Height);
 	}
 
 	[TestMethod]

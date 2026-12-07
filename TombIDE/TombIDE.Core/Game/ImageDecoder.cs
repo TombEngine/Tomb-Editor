@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.Imaging;
+using Nickelony.Toolkit.Imaging.Pcx;
 using Nickelony.Toolkit.Imaging.Png;
 using SkiaSharp;
 using System;
@@ -22,8 +23,8 @@ public interface IImageDecoder
 }
 
 /// <summary>
-/// Reads the picture types of the games (plan step 8.2b): PNG with the managed decoder of the Toolkit, BMP, JPEG and WEBP with SkiaSharp, TGA with Pfim (the library that Tomb Editor reads
-/// TGA with, so a file that loads there loads here), and PCX with a small decoder of our own, since no library reads it. Nothing here encodes WEBP, JPEG, TGA or PCX.
+/// Reads the picture types of the games (plan step 8.2b): PNG and PCX with the managed decoders of the Toolkit, BMP, JPEG and WEBP with SkiaSharp, and TGA with Pfim (the library that Tomb Editor reads
+/// TGA with, so a file that loads there loads here). Nothing here encodes WEBP, JPEG, TGA or PCX.
 /// </summary>
 public sealed class ImageDecoder : IImageDecoder
 {
@@ -70,7 +71,7 @@ public sealed class ImageDecoder : IImageDecoder
 			{
 				ImageFileFormat.Png => DecodePng(data),
 				ImageFileFormat.Bitmap or ImageFileFormat.Jpeg or ImageFileFormat.Webp => DecodeWithSkia(data, format),
-				ImageFileFormat.Pcx => PcxDecoder.Decode(data.Span),
+				ImageFileFormat.Pcx => DecodePcx(data),
 				ImageFileFormat.Targa => TgaDecoder.Decode(data.Span),
 				_ => throw new InvalidDataException("The data is not a picture that can be read.")
 			};
@@ -85,19 +86,21 @@ public sealed class ImageDecoder : IImageDecoder
 	{
 		ReadOnlySpan<byte> bytes = data.Span;
 
-		// The header chunk follows the signature: length, "IHDR", width, height. The decoder reads the header too and refuses what it cannot hold.
-		if (bytes.Length >= 24)
-		{
-			long area = (long)BinaryPrimitives.ReadUInt32BigEndian(bytes[16..]) * BinaryPrimitives.ReadUInt32BigEndian(bytes[20..]);
-
-			if (area > MaxPixels)
-				throw new InvalidDataException("The picture is too large.");
-		}
-
+		// The decoder reads the header first and refuses a picture beyond the bound before it allocates a pixel.
 		ImageDecodeResult decoded = PngCodec.Decode(bytes, new ImageDecodeOptions { MaxPixels = (int)Math.Min(int.MaxValue, MaxPixels) });
 		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Message ?? "The PNG file cannot be read.");
 
 		return new DecodedImage(pixels, ImageFileFormat.Png, ReadPngDepth(bytes, out bool hasAlpha), hasAlpha);
+	}
+
+	private static DecodedImage DecodePcx(ReadOnlyMemory<byte> data)
+	{
+		ReadOnlySpan<byte> bytes = data.Span;
+		ImageDecodeResult decoded = PcxCodec.Decode(bytes, new ImageDecodeOptions { MaxPixels = (int)Math.Min(int.MaxValue, MaxPixels) });
+		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Message ?? "The PCX file cannot be read.");
+
+		// The two forms that the decoder reads have 8 bits in one plane (a palette) or in three (red, green and blue); the number of planes is the byte at 65 of the header.
+		return new DecodedImage(pixels, ImageFileFormat.Pcx, bytes[65] == 1 ? 8 : 24, FileHasAlpha: false);
 	}
 
 	// The depth and the transparency that a PNG file stores, from its header and the chunks that tell about transparency (a palette picture with a tRNS chunk has transparent colours).
