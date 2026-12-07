@@ -2,6 +2,7 @@ using Nickelony.Toolkit.Settings;
 using NLog;
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -111,6 +112,8 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 					return updated;
 				case JsonSettingsSaveOutcome.Canceled:
 					throw new OperationCanceledException(cancellationToken);
+				case JsonSettingsSaveOutcome.PublishStateUnknown:
+					return await ConfirmPublishAsync(updated, result, cancellationToken).ConfigureAwait(false);
 				default:
 					throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + ").", result.Exception);
 			}
@@ -138,6 +141,32 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 		TryKeepCorrupt();
 
 		return await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
+	}
+
+	// The final replace of the file raised an error that does not say whether it took effect, so the file holds the new settings or the old ones. The file is read to find out, which also brings the store
+	// level with the file, and the change counts as saved only when the file holds it.
+	internal async Task<IdeSettings> ConfirmPublishAsync(IdeSettings updated, JsonSettingsSaveResult result, CancellationToken cancellationToken)
+	{
+		JsonSettingsLoadResult<IdeSettings> reloaded = await _store.ReloadAsync(cancellationToken).ConfigureAwait(false);
+
+		if (reloaded.Outcome == JsonSettingsLoadOutcome.Canceled)
+			throw new OperationCanceledException(cancellationToken);
+
+		if (reloaded.Outcome == JsonSettingsLoadOutcome.Read && AreSame(reloaded.Value, updated))
+			return updated;
+
+		throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + "): it does not hold the change.", result.Exception);
+	}
+
+	// The record compares its list by reference, so the list is compared by its items.
+	private static bool AreSame(IdeSettings first, IdeSettings second)
+	{
+		if (first with { SidebarShortcuts = null } != second with { SidebarShortcuts = null })
+			return false;
+
+		return first.SidebarShortcuts is null
+			? second.SidebarShortcuts is null
+			: second.SidebarShortcuts is not null && first.SidebarShortcuts.SequenceEqual(second.SidebarShortcuts, StringComparer.Ordinal);
 	}
 
 	// The callers catch IOException and UnauthorizedAccessException: an I/O error keeps its type, and anything else (a file that is not valid JSON and could not be set aside) becomes an

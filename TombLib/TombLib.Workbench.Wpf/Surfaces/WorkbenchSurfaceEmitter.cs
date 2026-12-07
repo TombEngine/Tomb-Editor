@@ -3,13 +3,8 @@ using Nickelony.Toolkit.Commands.Surface;
 using Nickelony.Toolkit.Commands.Surface.Wpf;
 using System;
 using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using TombLib.Workbench.Surfaces;
 using TombLib.WPF;
@@ -33,13 +28,13 @@ namespace TombLib.Workbench.Wpf.Surfaces;
 /// <item><description>
 /// A toolbar group that has no command is collapsed, so an empty grip is not drawn, and it appears when a command is placed in it.
 /// </description></item>
+/// <item><description>
+/// A button that shows an icon gets the title of its command as its automation name, and the keys as its accelerator, from the library, which keeps both current.
+/// </description></item>
 /// </list>
 /// </remarks>
 public sealed class WorkbenchSurfaceEmitter
 {
-    // The buttons that follow a command already, so a refill of a toolbar that keeps a button does not hook it twice.
-    private static readonly ConditionalWeakTable<ButtonBase, SurfaceCommand> s_namedButtons = [];
-
     private readonly WorkbenchSurface _surface;
     private readonly WorkbenchIconFactory _icons;
     private readonly IReadOnlyDictionary<string, string> _toolbarLabels;
@@ -77,56 +72,7 @@ public sealed class WorkbenchSurfaceEmitter
 
         toolbar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(ItemsControl.HasItems)) { Source = toolbar, Converter = new BooleanToVisibilityConverter() });
 
-        // A button shows an icon, so a screen reader has no text to read: it gets the title of the command as its name and the keys as its accelerator, also after the surface fills the toolbar again.
-        NameTheButtons(toolbar, name);
-        ((INotifyCollectionChanged)toolbar.Items).CollectionChanged += (_, _) => NameTheButtons(toolbar, name);
-
         return toolbar;
-    }
-
-    private void NameTheButtons(ToolBar toolbar, string name)
-    {
-        SurfaceToolbar? model = _surface.Surface.Toolbars.FirstOrDefault(candidate => candidate.Name == name);
-
-        if (model is null)
-            return;
-
-        foreach (ButtonBase button in toolbar.Items.OfType<ButtonBase>())
-        {
-            SurfaceCommand? command = model.Entries.OfType<SurfaceCommand>().FirstOrDefault(candidate => ReferenceEquals(candidate.Command, button.Command));
-
-            if (command is null || !s_namedButtons.TryAdd(button, command))
-                continue;
-
-            // The command raises Changed after a new title (a language switch) or new keys (a rebinding), so the name and the accelerator follow. The command outlives the buttons that a
-            // refill replaces, so the handler holds its button weakly and takes itself off once the button is gone.
-            Follow(button, command);
-
-            Name(button, command);
-        }
-    }
-
-    private static void Follow(ButtonBase button, SurfaceCommand command)
-    {
-        var weakButton = new WeakReference<ButtonBase>(button);
-        EventHandler? handler = null;
-
-        handler = (_, _) =>
-        {
-            if (weakButton.TryGetTarget(out ButtonBase? target))
-                Name(target, command);
-            else
-                command.Changed -= handler;
-        };
-
-        command.Changed += handler;
-    }
-
-    private static void Name(ButtonBase button, SurfaceCommand command)
-    {
-        AutomationProperties.SetName(button, command.Title);
-        AutomationProperties.SetAcceleratorKey(button, command.ShortcutText);
-        AutomationProperties.SetHelpText(button, command.IsEnabled ? string.Empty : command.UnavailableReason ?? string.Empty);
     }
 
     /// <summary>Writes a tray with one toolbar per name, in order, as the editors lay out their toolbars.</summary>

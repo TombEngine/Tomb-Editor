@@ -2627,6 +2627,7 @@
 					"NotReady": "The icon is not an icon with every size.",
 					"DefaultMissing": "The default icon of the engine is not in the templates of TombIDE.",
 					"Unreadable": "The launcher cannot be read.",
+					"CannotTakeIcon": "The launcher has no place for another icon.",
 					"WriteFailed": "The launcher could not be written. It may be running.",
 					"ChangedSince": "The launcher is not the file that got the new icon: an update of the engine may have replaced it. The old launcher is not put back."
 				}

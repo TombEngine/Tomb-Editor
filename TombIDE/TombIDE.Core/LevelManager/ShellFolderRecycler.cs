@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.RecycleBin;
 using System.IO;
+using System.Runtime.ExceptionServices;
 
 namespace TombIDE.Core.LevelManager;
 
@@ -34,10 +35,17 @@ public sealed class ShellFolderRecycler : IFolderRecycler
 	// A refusal or a failure leaves the item where it was, and the callers read it as an IOException. An item that left its place without a readable place in the bin
 	// (LocationUnknown) is most likely in the bin, so it counts as recycled.
 	private static void RecycleOrThrow(string path)
-	{
-		RecycleResult result = ShellRecycleBin.Recycle(path);
+		=> ThrowIfNotRecycled(ShellRecycleBin.Recycle(path), path);
 
-		if (result.Outcome is not (RecycleOutcome.Recycled or RecycleOutcome.LocationUnknown))
-			throw result.Failure ?? new IOException("The item " + path + " could not be sent to the recycle bin (" + result.Outcome + ").");
+	// The failure of a result can be the raw error of the shell (a COMException, an ArgumentException), which is no IOException, so it goes inside one.
+	internal static void ThrowIfNotRecycled(RecycleResult result, string path)
+	{
+		if (result.Outcome is RecycleOutcome.Recycled or RecycleOutcome.LocationUnknown)
+			return;
+
+		if (result.Failure is IOException failure)
+			ExceptionDispatchInfo.Capture(failure).Throw();
+
+		throw new IOException("The item " + path + " could not be sent to the recycle bin (" + result.Outcome + ").", result.Failure);
 	}
 }

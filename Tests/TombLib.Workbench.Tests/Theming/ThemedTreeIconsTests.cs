@@ -32,7 +32,7 @@ public class ThemedTreeIconsTests
         });
 
     [TestMethod]
-    public void ALoadedTree_GetsItsIconFactoryAgainAfterAPaletteChange()
+    public void ALoadedTree_AsksForItsIconsAgainAfterAPaletteChange()
         => WpfTestHost.Run(() =>
         {
             int calls = 0;
@@ -50,17 +50,24 @@ public class ThemedTreeIconsTests
 
             tree.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
 
-            Func<TreeListRow, object?>? before = tree.IconFactory;
+            var window = new Window { Content = tree, Width = 300, Height = 200, Left = -10000, Top = -10000, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false };
 
-            // The follower sets a new factory after the palette change, once the dispatcher is idle.
-            ThemeManager.Apply(Theme.Dark);
-            WpfTestHost.WaitUntil(() => !ReferenceEquals(before, tree.IconFactory), "the factory is set again");
+            try
+            {
+                window.Show();
+                WpfTestHost.WaitUntil(() => calls > 0, "the rows to ask for their icons");
 
-            Assert.AreNotSame(before, tree.IconFactory, "The factory was set again, so the rows ask for their icons again.");
-            Assert.IsNotNull(tree.IconFactory);
-            Assert.AreEqual(0, calls, "The factory itself is called by the rows, not by the follower.");
+                int before = calls;
 
-            tree.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+                // The follower sets the same factory again after the palette change, once the dispatcher is idle, and the setter makes every visible row ask again.
+                ThemeManager.Apply(Theme.Dark);
+                WpfTestHost.WaitUntil(() => calls > before, "the rows to ask again");
+            }
+            finally
+            {
+                tree.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+                window.Close();
+            }
         });
 
     [MethodImpl(MethodImplOptions.NoInlining)]

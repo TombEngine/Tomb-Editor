@@ -29,6 +29,14 @@ public static class DialogOwner
     public static IntPtr Handle => s_handle != IntPtr.Zero && IsWindow(s_handle) ? s_handle : IntPtr.Zero;
 
     /// <summary>
+    /// Makes the native owner that a dialog or a message box is given for a handle.
+    /// </summary>
+    /// <param name="handle">The handle of the owner, such as <see cref="Handle"/>.</param>
+    /// <returns>The owner, or <see langword="null"/> for <see cref="IntPtr.Zero"/>: a zero handle names no window, and a dialog with no native owner is owned by a WPF window of the application, as it was before.</returns>
+    public static NativeWindow? NativeOwnerOf(IntPtr handle)
+        => handle == IntPtr.Zero ? null : new NativeWindow(handle, NativeWindowKind.Win32);
+
+    /// <summary>
     /// Registers the native window that owns the dialogs.
     /// </summary>
     /// <param name="handle">The handle of the main form, or <see cref="IntPtr.Zero"/> to forget it.</param>

@@ -205,7 +205,7 @@ public sealed partial class WorkbenchKeyBindings
     /// <param name="source">The source, such as the layout reader over the window that routes the key presses.</param>
     /// <returns>The handle that stops the reading and returns the service to US QWERTY.</returns>
     public IDisposable ObserveLayout(IKeyLayoutSource source)
-        => _layout.Observe(source);
+        => _layout.Attach(source);
 
     private static async Task<WorkbenchKeyBindings> CreateCoreAsync(
         CommandHost host,
@@ -223,7 +223,8 @@ public sealed partial class WorkbenchKeyBindings
         HashSet<string> globalCommands = [.. bindings.Where(static binding => binding.Scope is KeyScope.Global).Select(static binding => binding.CommandId)];
         var catalog = new KeyBindingCatalog([.. bindings.Select(static binding => binding.ToDescriptor())]);
 
-        var layout = new DeferredKeyLayoutSource();
+        // The service takes its layout source when it is created, and the window that the source observes is created later.
+        var layout = new DeferredKeyLayoutSource(options.Logger is { } layoutLogger ? exception => LogLayoutHandlerFailed(layoutLogger, exception) : null);
         var formatter = new DesktopKeyDisplayTextFormatter(options.DisplayProfile ?? KeyDisplayProfile.ForCurrentPlatform);
 
         var serviceOptions = new KeyBindingServiceOptions
@@ -259,7 +260,7 @@ public sealed partial class WorkbenchKeyBindings
         {
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (jsonStore is not null && exception is InvalidDataException or IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or ArgumentException)
+        catch (Exception exception) when (jsonStore is not null && exception is InvalidDataException or IOException or UnauthorizedAccessException)
         {
             if (logger is not null)
                 LogOverridesRejected(logger, exception);
@@ -273,52 +274,6 @@ public sealed partial class WorkbenchKeyBindings
     [LoggerMessage(Level = LogLevel.Warning, Message = "The key bindings file was rejected, so the default key bindings apply.")]
     private static partial void LogOverridesRejected(ILogger logger, Exception exception);
 
-    // The service takes its layout source when it is created, and the window that the source observes is created later.
-    private sealed class DeferredKeyLayoutSource : IKeyLayoutSource
-    {
-        private volatile IKeyLayoutSource? _source;
-
-        public event EventHandler? Changed;
-
-        public KeyLayout Current => _source?.Current ?? KeyLayout.UsQwerty;
-
-        internal IDisposable Observe(IKeyLayoutSource source)
-        {
-            void Forward(object? sender, EventArgs e)
-                => Changed?.Invoke(this, EventArgs.Empty);
-
-            source.Changed += Forward;
-            _source = source;
-
-            // The text that the service built so far names the keys of US QWERTY.
-            Changed?.Invoke(this, EventArgs.Empty);
-
-            return new Observation(this, source, Forward);
-        }
-
-        private void Stop(IKeyLayoutSource source, EventHandler forward)
-        {
-            source.Changed -= forward;
-
-            if (ReferenceEquals(_source, source))
-            {
-                _source = null;
-                Changed?.Invoke(this, EventArgs.Empty);
-            }
-        }
-
-        private sealed class Observation(DeferredKeyLayoutSource owner, IKeyLayoutSource source, EventHandler forward) : IDisposable
-        {
-            private bool _isDisposed;
-
-            public void Dispose()
-            {
-                if (_isDisposed)
-                    return;
-
-                _isDisposed = true;
-                owner.Stop(source, forward);
-            }
-        }
-    }
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A handler of the keyboard layout change failed.")]
+    private static partial void LogLayoutHandlerFailed(ILogger logger, Exception exception);
 }
