@@ -20,6 +20,8 @@
 
 	<sys:Double x:Key="Metric_LargeFontSize">13</sys:Double>
 
+	<sys:Double x:Key="Metric_SubtitleFontSize">14</sys:Double>
+
 	<sys:Double x:Key="Metric_H1FontSize">20</sys:Double>
 
 	<sys:Double x:Key="Metric_H2FontSize">16</sys:Double>
