@@ -16,6 +16,14 @@ namespace TombLib.Test;
 public class DialogServiceTests
 {
     [TestMethod]
+    public void ADialogWithNoRegisteredOwnerGetsNoNativeOwnerSoTheServiceFindsAWindowOfTheApplication()
+    {
+        Assert.IsNull(DialogOwner.NativeOwnerOf(IntPtr.Zero), "A zero handle names no window: a native owner of it would win over the owner that the service finds.");
+
+        Assert.IsNotNull(DialogOwner.NativeOwnerOf(new IntPtr(0x1234)));
+    }
+
+    [TestMethod]
     public void CatalogLocatesSharedAndApplicationViews()
     {
         StaTest.Run(() => {
