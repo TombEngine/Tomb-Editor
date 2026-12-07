@@ -28,3 +28,12 @@ public interface IScriptingStudioShellLink
 	/// <param name="place">The place.</param>
 	void ReportPlace(StudioPlace place);
 }
+
+/// <summary>
+/// A token of a <see cref="StudioPlace"/> that can tell the line that the place is at now, so that a host can show where an entry of its history leads after edits moved the place.
+/// </summary>
+public interface IStudioPlaceToken
+{
+	/// <summary>Gets the one-based line that the place is at now, or the last line that it had when the document is closed.</summary>
+	int CurrentLine { get; }
+}

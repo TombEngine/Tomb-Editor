@@ -15,8 +15,23 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// </remarks>
 internal sealed class ProjectScope
 {
+	private readonly StudioShellHosting _hosting;
+
 	private IScriptingStudioProjectSource? _source;
 	private IntPtr _registeredOwner;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ProjectScope"/> class.
+	/// </summary>
+	/// <param name="hosting">How the host shows the studios, or <see langword="null"/> for a studio that stands alone.</param>
+	public ProjectScope(StudioShellHosting? hosting = null)
+		=> _hosting = hosting ?? StudioShellHosting.Standalone;
+
+	/// <summary>
+	/// Gets a value indicating whether a shell hosts the studio and gives it its quick pick and its history. It is the one answer to the question: the window, the commands and the keys of the studio read it,
+	/// and <see cref="ShellLink"/> can only be set while it is <see langword="true"/>.
+	/// </summary>
+	public bool IsShellHosted => _hosting.IsShellHosted;
 
 	/// <summary>
 	/// Raised when a part of the studio asks the host to close TombIDE.
@@ -84,9 +99,11 @@ internal sealed class ProjectScope
 	/// Sets the link to the host. Called by the host before the studio starts.
 	/// </summary>
 	/// <param name="link">The link.</param>
+	/// <exception cref="InvalidOperationException">The studio is not shell hosted.</exception>
 	public void AttachShell(IScriptingStudioShellLink link)
 	{
-		ArgumentNullException.ThrowIfNull(link);
+		if (!IsShellHosted)
+			throw new InvalidOperationException("A studio that stands alone has no shell to link to; the host registers StudioShellHosting.Shell for the studios that a shell hosts.");
 
 		ShellLink = link;
 	}

@@ -39,6 +39,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	private bool _isClosing;
 	private ISessionStudio? _studio;
 	private ShellPageViewModel? _currentPage;
+	private CancellationTokenSource? _showCancellation;
 
 	/// <summary>
 	/// Creates the view model.
@@ -344,14 +345,14 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// </summary>
 	/// <returns><see langword="true"/> when the session went back; <see langword="false"/> also while the page in front cannot be left.</returns>
 	public bool GoBack()
-		=> CanLeaveCurrentPage && ShowEntry(Navigation.GoBack(CanShow));
+		=> CanLeaveCurrentPage && Move(isBack: true);
 
 	/// <summary>
 	/// Goes forward in the navigation history of the session (Alt+Right).
 	/// </summary>
 	/// <returns><see langword="true"/> when the session went forward; <see langword="false"/> also while the page in front cannot be left.</returns>
 	public bool GoForward()
-		=> CanLeaveCurrentPage && ShowEntry(Navigation.GoForward(CanShow));
+		=> CanLeaveCurrentPage && Move(isBack: false);
 
 	/// <summary>
 	/// Gets the ids of the modes that the project offers, in the order of the sidebar.
@@ -438,6 +439,8 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 		_isClosing = true;
 
+		_showCancellation?.Cancel();
+
 		OnPropertyChanged(nameof(IsClosing));
 
 		Session.Changed -= OnSessionChanged;
@@ -519,31 +522,55 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Navigation.RecordPlace(new NavigationEntry(ShellPageIds.Script, current.Argument, e.Place));
 	}
 
-	// Back and Forward move the history; an entry that holds a place in a document is then shown by the studio, which finds the place again through the token of the entry.
-	private bool ShowEntry(NavigationEntry? entry)
+	// Back and Forward move the history; an entry that holds a place in a document is then shown by the studio, which finds the place again through the token of the entry. The place that the user is
+	// at is committed first: a caret that rested less than the studio's delay is still a place to come back to. A show that is still running belongs to a move that the user has left behind, so it
+	// is canceled: two quick presses must end at the entry where the history is, not at the show that finished last.
+	private bool Move(bool isBack)
 	{
+		_studio?.CommitPlace();
+
+		NavigationEntry? entry = isBack ? Navigation.GoBack(CanShow) : Navigation.GoForward(CanShow);
+
 		if (entry is null)
 			return false;
 
+		_showCancellation?.Cancel();
+		_showCancellation = null;
+
 		if (entry.Location is { } place && _studio is { } studio)
-			_ = ShowPlaceAsync(studio, entry, place);
+		{
+			_showCancellation = new CancellationTokenSource();
+
+			_ = ShowPlaceAsync(studio, entry, place, _showCancellation);
+		}
 
 		return true;
 	}
 
-	private async Task ShowPlaceAsync(ISessionStudio studio, NavigationEntry entry, NavigationLocation place)
+	private async Task ShowPlaceAsync(ISessionStudio studio, NavigationEntry entry, NavigationLocation place, CancellationTokenSource cancellation)
 	{
 		try
 		{
-			NavigationLocation? shown = await studio.ShowPlaceAsync(place);
+			NavigationLocation? shown = await studio.ShowPlaceAsync(place, cancellation.Token);
 
 			// The place moved with the edits above it: the entry keeps the line that the studio shows now, and nothing else changes in the history.
-			if (shown is not null && ReferenceEquals(Navigation.Current, entry))
+			if (shown is not null && !cancellation.IsCancellationRequested && ReferenceEquals(Navigation.Current, entry))
 				Navigation.Refine(entry with { Location = shown });
 		}
-		catch (Exception exception) when (exception is not OperationCanceledException)
+		catch (OperationCanceledException)
+		{
+			// A newer move replaced this one.
+		}
+		catch (Exception exception)
 		{
 			s_logger.Warn(exception, "The studio of {0} could not show the place {1}.", Name, place.Document);
+		}
+		finally
+		{
+			if (ReferenceEquals(_showCancellation, cancellation))
+				_showCancellation = null;
+
+			cancellation.Dispose();
 		}
 	}
 

@@ -101,11 +101,18 @@ public sealed class CommandCenterViewModel : ObservableObject
 	public void Open(string prefix)
 	{
 		// The studio may have added modes since the quick pick was made, and the page in front decides what the empty prefix lists.
-		Controller.SetModes(ComposeModes());
+		// A quick pick that was just made has composed its modes already.
+		bool isNew = _controller is null;
+		QuickPickController controller = Controller;
 
-		_composedFor = GetComposition();
+		if (!isNew)
+		{
+			controller.SetModes(ComposeModes());
 
-		Controller.Open(prefix);
+			_composedFor = GetComposition();
+		}
+
+		controller.Open(prefix);
 
 		OnPropertyChanged(nameof(IsOpen));
 	}
@@ -123,22 +130,22 @@ public sealed class CommandCenterViewModel : ObservableObject
 
 		QuickPickMode? studioFiles = studioModes.FirstOrDefault(static mode => GetPrefix(mode) == CommandCenterModes.GoTo);
 		QuickPickMode? studioCommands = studioModes.FirstOrDefault(static mode => GetPrefix(mode) == CommandCenterModes.Commands);
-		bool filesAreFirst = isScriptInFront && studioFiles is not null;
+		QuickPickMode? firstFiles = isScriptInFront ? studioFiles : null;
 
 		var shellCommands = new ShellCommandsQuickPickProvider(shell.Commands, _shortcuts, _text);
 		IQuickPickProvider commands = studioCommands is null ? shellCommands : new CompositeQuickPickProvider([shellCommands, Studio(session, studioCommands.Provider)]);
 
 		var modes = new List<QuickPickMode>
 		{
-			filesAreFirst && studioFiles is not null
-				? new QuickPickMode(Studio(session, studioFiles.Provider), CommandCenterModes.GoTo)
+			firstFiles is not null
+				? new QuickPickMode(Studio(session, firstFiles.Provider), CommandCenterModes.GoTo)
 				: new QuickPickMode(new ShellGoToQuickPickProvider(shell, _text), CommandCenterModes.GoTo),
 			new QuickPickMode(commands, CommandCenterModes.Commands),
 			new QuickPickMode(new ProjectsQuickPickProvider(shell, _recentProjects, _summaries, _text), CommandCenterModes.Projects)
 		};
 
 		// The mode that the empty prefix does not list stays one prefix away, so neither the files nor the pages are out of reach.
-		if (filesAreFirst)
+		if (firstFiles is not null)
 			modes.Add(new QuickPickMode(new ShellGoToQuickPickProvider(shell, _text), CommandCenterModes.Pages));
 		else if (studioFiles is not null)
 			modes.Add(new QuickPickMode(Studio(session, studioFiles.Provider), CommandCenterModes.Files));

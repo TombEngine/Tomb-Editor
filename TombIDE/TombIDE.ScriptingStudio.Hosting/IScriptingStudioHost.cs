@@ -76,6 +76,12 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	Task<StudioPlace?> ShowPlaceAsync(StudioPlace place, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Reports the place that the user is at now to the host at once, when it has not been reported yet (a caret that moved a moment ago waits for the caret to rest). The host calls it before it moves
+	/// its history, so that going back comes back to the place that the user just left. Does nothing when the studio has no link to a host or has not started.
+	/// </summary>
+	void CommitPlace();
+
+	/// <summary>
 	/// Starts the studio without showing it: the settings are read, the window is built and the tabs of the project are restored, in the background of the UI thread. Calling it again, or
 	/// calling a <c>Mount</c> after it, does not start anything twice.
 	/// </summary>

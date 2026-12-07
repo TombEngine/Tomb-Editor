@@ -55,11 +55,9 @@ internal sealed class WorkbenchFactory(
 	IUiDispatcher dispatcher,
 	ILoggerFactory loggers,
 	AppThemeService themes,
-	StudioDockOptions? dockOptions = null,
-	StudioShellHosting? shellHosting = null)
+	ProjectScope scope,
+	StudioDockOptions? dockOptions = null)
 {
-	private readonly bool _isShellHosted = shellHosting?.IsShellHosted == true;
-
 	/// <summary>
 	/// The names of the toolbars, in the order they are laid out: the studio's own (back and forward come first in it) and the one of the active document's language.
 	/// </summary>
@@ -111,37 +109,28 @@ internal sealed class WorkbenchFactory(
 		var statusBarView = new StatusBarView(statusBar);
 
 		// A studio of the new TombIDE has neither the box nor the popup: the title bar of the shell has the one Command Center, and the palette commands open it.
-		if (_isShellHosted)
+		CommandCenterBox? commandCenter = null;
+		var owned = new List<IDisposable> { surface, router, dock };
+
+		if (!scope.IsShellHosted)
 		{
-			var shellView = new WorkbenchView(new WorkbenchViewModel(settings, dispatcher), menu, toolbars, dock, statusBarView, [surface, router, dock]);
+			// The command center of the toolbar row opens the files palette through its command, as Ctrl+P does, and shows the keys that are bound now.
+			commandCenter = new CommandCenterBox(
+				localization["~TombIDE.CommandCenter.Placeholder"],
+				() => commands.Start(PaletteModes.Files.CommandId),
+				() => keys.GetDisplayText(PaletteModes.Files.CommandId),
+				() => localization.Format("~TombIDE.CommandCenter.Tooltip", keys.GetDisplayText(PaletteModes.Files.CommandId), keys.GetDisplayText(PaletteModes.Commands.CommandId)));
 
-			_ = router.Attach(shellView);
-
-			return shellView;
+			owned.Add(new CommandCenterRefresh(keys, commandCenter));
 		}
 
-		// The command center of the toolbar row opens the files palette through its command, as Ctrl+P does, and shows the keys that are bound now.
-		var commandCenter = new CommandCenterBox(
-			localization["~TombIDE.CommandCenter.Placeholder"],
-			() => commands.Start(PaletteModes.Files.CommandId),
-			() => keys.GetDisplayText(PaletteModes.Files.CommandId),
-			() => localization.Format("~TombIDE.CommandCenter.Tooltip", keys.GetDisplayText(PaletteModes.Files.CommandId), keys.GetDisplayText(PaletteModes.Commands.CommandId)));
-
-		var commandCenterRefresh = new CommandCenterRefresh(keys, commandCenter);
-
-		var view = new WorkbenchView(
-			new WorkbenchViewModel(settings, dispatcher),
-			menu,
-			toolbars,
-			dock,
-			statusBarView,
-			[surface, router, dock, commandCenterRefresh],
-			commandCenter);
+		var view = new WorkbenchView(new WorkbenchViewModel(settings, dispatcher), menu, toolbars, dock, statusBarView, owned, commandCenter);
 
 		// The router serves the whole window; the floating windows are served by the dock. The palette hangs from the window.
 		_ = router.Attach(view);
 
-		view.AttachPalette(new WorkbenchPalettePresenter(palette, view));
+		if (!scope.IsShellHosted)
+			view.AttachPalette(new WorkbenchPalettePresenter(palette, view));
 
 		return view;
 	}

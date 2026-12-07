@@ -251,4 +251,105 @@ public class StudioHistoryTests
 
 		Assert.AreEqual(500, session.Navigation.Current?.Location?.Line);
 	}
+	[TestMethod]
+	public async Task ASlowShowThatFinishesAfterANewerOneIsCanceledAndChangesNothing()
+	{
+		(ProjectSessionViewModel session, FakeStudio studio) = await OpenAsync();
+		string first = FileNamed("Gameflow.lua");
+		string second = FileNamed("Script.txt");
+		var slow = new TaskCompletionSource<NavigationLocation?>();
+
+		_ = session.NavigateTo(ShellPageIds.Script);
+
+		studio.ReportPlace(At(first, 10));
+		studio.ReportPlace(At(second, 5));
+
+		_ = session.NavigateTo(ShellPageIds.Plugins);
+
+		// The first Back opens a file that is closed, which takes a while.
+		studio.ShowHandler = (place, _) => place.Document == second ? slow.Task : Task.FromResult<NavigationLocation?>(place);
+
+		Assert.IsTrue(session.GoBack());
+		Assert.IsFalse(studio.ShowTokens[0].IsCancellationRequested, "The show is running.");
+
+		// The second Back comes before the first show ended.
+		Assert.IsTrue(session.GoBack());
+		Assert.IsTrue(studio.ShowTokens[0].IsCancellationRequested, "The newer move cancels the show that the user has left behind.");
+		Assert.IsFalse(studio.ShowTokens[1].IsCancellationRequested);
+
+		// The slow show ends last, as the open of a closed file does, and answers a place of its own.
+		slow.SetResult(At(second, 99));
+
+		Assert.AreEqual(At(first, 10), session.Navigation.Current?.Location, "The history is at the place that the second Back went to, and the late answer did not replace it.");
+		Assert.IsTrue(session.Navigation.CanGoForward);
+	}
+
+	[TestMethod]
+	public async Task ACanceledShowIsNotAFailure()
+	{
+		(ProjectSessionViewModel session, FakeStudio studio) = await OpenAsync();
+		string file = FileNamed("Gameflow.lua");
+
+		_ = session.NavigateTo(ShellPageIds.Script);
+
+		studio.ReportPlace(At(file, 10));
+		studio.ReportPlace(At(file, 300));
+
+		_ = session.NavigateTo(ShellPageIds.Plugins);
+
+		studio.ShowHandler = static (_, _) => Task.FromCanceled<NavigationLocation?>(new CancellationToken(canceled: true));
+
+		Assert.IsTrue(session.GoBack());
+		Assert.AreEqual(At(file, 300), session.Navigation.Current?.Location);
+	}
+
+	[TestMethod]
+	public async Task BackCommitsThePlaceThatTheCaretIsAtBeforeItMovesTheHistory()
+	{
+		(ProjectSessionViewModel session, FakeStudio studio) = await OpenAsync();
+		string file = FileNamed("Gameflow.lua");
+
+		_ = session.NavigateTo(ShellPageIds.Script);
+
+		studio.ReportPlace(At(file, 10));
+
+		// The caret went to line 300 a moment ago and has not rested: the studio reports it when the shell asks.
+		studio.WhenCommitted = () => studio.ReportPlace(At(file, 300));
+
+		Assert.IsTrue(session.GoBack());
+
+		Assert.AreEqual(1, studio.Commits);
+		Assert.AreEqual(At(file, 10), session.Navigation.Current?.Location, "Back came back to the place that the user left, not to the page before the studio.");
+		Assert.AreEqual(At(file, 300), session.Navigation.PeekForward()?.Location);
+
+		studio.WhenCommitted = null;
+
+		Assert.IsTrue(session.GoForward());
+		Assert.AreEqual(2, studio.Commits);
+		Assert.AreEqual(At(file, 300), session.Navigation.Current?.Location);
+	}
+
+	[TestMethod]
+	public async Task TheLineOfAnEntryIsTheLineThatItsTokenSaysNow()
+	{
+		(ProjectSessionViewModel session, FakeStudio studio) = await OpenAsync();
+		string file = FileNamed("Gameflow.lua");
+		var token = new MovingToken { Line = 20 };
+
+		_ = session.NavigateTo(ShellPageIds.Script);
+
+		studio.ReportPlace(At(file, 20, token));
+
+		token.Line = 32;
+
+		Assert.AreEqual(32, session.Navigation.Current?.Location?.Line, "What the title bar shows is where the place is after edits above it.");
+		Assert.AreEqual(At(file, 20), new NavigationLocation(file, 20), "Two places are equal by what was recorded.");
+	}
+
+	private sealed class MovingToken : IPlaceToken
+	{
+		public int Line { get; set; }
+
+		public int CurrentLine => Line;
+	}
 }

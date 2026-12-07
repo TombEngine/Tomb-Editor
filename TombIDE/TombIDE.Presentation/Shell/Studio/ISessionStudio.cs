@@ -75,7 +75,14 @@ public interface ISessionStudio
 		=> Task.FromResult<NavigationLocation?>(null);
 
 	/// <summary>
-	/// Starts the studio without a container:it reads its settings, builds its window and restores the tabs of the project. Calling it again, or mounting afterwards, starts nothing twice.
+	/// Reports the place that the user is at now, if the studio has not yet (a caret that moved a moment ago is reported when it rests). The shell calls it before it moves the history, so that Back
+	/// comes back to a place that the user just left. A studio that reports at once does nothing.
+	/// </summary>
+	void CommitPlace()
+	{ }
+
+	/// <summary>
+	/// Starts the studio without a container: it reads its settings, builds its window and restores the tabs of the project. Calling it again, or mounting afterwards, starts nothing twice.
 	/// </summary>
 	void Start();
 

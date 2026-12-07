@@ -35,6 +35,8 @@ internal sealed class StudioPlaces(DocumentSession documents, ProjectScope scope
 	/// <summary>The time that the caret rests before a move of it is reported.</summary>
 	public static readonly TimeSpan Delay = TimeSpan.FromMilliseconds(250);
 
+	// The identity that the tokens of this studio carry. The studio itself is not held by a token: the history of the host outlives the studio.
+	private readonly object _owner = new();
 	private readonly List<WeakReference<PlaceToken>> _tokens = [];
 	private readonly HashSet<ScriptEditorView> _watched = [];
 
@@ -83,6 +85,15 @@ internal sealed class StudioPlaces(DocumentSession documents, ProjectScope scope
 			view.Editor.TextArea.Caret.PositionChanged -= HandleCaretPositionChanged;
 
 		_watched.Clear();
+
+		// The places that the host keeps are the lines that they had: they hold neither this studio nor its texts.
+		foreach (WeakReference<PlaceToken> reference in _tokens)
+		{
+			if (reference.TryGetTarget(out PlaceToken? token))
+				token.Detach();
+		}
+
+		_tokens.Clear();
 		_debouncer?.Cancel();
 		_debouncer?.Dispose();
 	}
@@ -134,6 +145,9 @@ internal sealed class StudioPlaces(DocumentSession documents, ProjectScope scope
 
 		EditorTab? tab = await documents.OpenAsync(place.Document, cancellationToken: cancellationToken).ConfigureAwait(true);
 
+		// A newer move of the host replaced this one while the file was opening: it must not show a place that the user has left.
+		cancellationToken.ThrowIfCancellationRequested();
+
 		if (DocumentSession.GetView(tab) is not { } view)
 		{
 			// An editor with no text view (the string table) shows the place itself.
@@ -157,7 +171,7 @@ internal sealed class StudioPlaces(DocumentSession documents, ProjectScope scope
 		view.ShowLocation(new NavigationLocation(view.DocumentUri, offset, new TextRange(offset, 0)));
 
 		// The token that still follows this very text stays the token of the place; any other is replaced by an anchor in the text that is on show.
-		PlaceToken token = place.Token is PlaceToken { IsLive: true } live && ReferenceEquals(live.TextDocument, text) && ReferenceEquals(live.Owner, this) ? live : Create(place.Document, text, offset);
+		PlaceToken token = place.Token is PlaceToken { IsLive: true } live && ReferenceEquals(live.TextDocument, text) && ReferenceEquals(live.Owner, _owner) ? live : Create(place.Document, text, offset);
 
 		// What the caret does next is the place that was shown, which the host has: it is not reported again.
 		return _last = new StudioPlace(place.Document, lineNumber, token);
@@ -165,7 +179,7 @@ internal sealed class StudioPlaces(DocumentSession documents, ProjectScope scope
 
 	private (int Line, int Column) ResolveLine(StudioPlace place)
 	{
-		if (place.Token is PlaceToken token && ReferenceEquals(token.Owner, this))
+		if (place.Token is PlaceToken token && ReferenceEquals(token.Owner, _owner))
 		{
 			_ = token.Refresh();
 
@@ -193,7 +207,7 @@ internal sealed class StudioPlaces(DocumentSession documents, ProjectScope scope
 	{
 		_tokens.RemoveAll(static reference => !reference.TryGetTarget(out _));
 
-		var token = new PlaceToken(this, path, text, offset);
+		var token = new PlaceToken(_owner, path, text, offset);
 
 		_tokens.Add(new WeakReference<PlaceToken>(token));
 
@@ -217,9 +231,12 @@ internal sealed class StudioPlaces(DocumentSession documents, ProjectScope scope
 
 		TextDocument text = e.View.Editor.Document;
 
+		if (HasOtherView(e.View, text))
+			return;
+
 		foreach (WeakReference<PlaceToken> reference in _tokens)
 		{
-			if (reference.TryGetTarget(out PlaceToken? token) && ReferenceEquals(token.TextDocument, text) && !HasOtherView(e.View, text))
+			if (reference.TryGetTarget(out PlaceToken? token) && ReferenceEquals(token.TextDocument, text))
 				token.Detach();
 		}
 	}

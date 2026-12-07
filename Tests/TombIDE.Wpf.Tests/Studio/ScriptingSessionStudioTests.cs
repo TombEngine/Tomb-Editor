@@ -270,6 +270,85 @@ public class ScriptingSessionStudioTests
 	});
 
 	[TestMethod]
+	public void WhileAPlaceIsBeingShown_WhatTheStudioReportsIsNotAMoveOfTheUser() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+		var gate = new TaskCompletionSource<StudioPlace?>();
+		var reported = new List<NavigationLocation>();
+
+		fixture.Studio.PlaceChanged += (_, e) => reported.Add(e.Place);
+		fixture.Host.ShowHandler = _ => gate.Task;
+
+		Task<NavigationLocation?> show = fixture.Studio.ShowPlaceAsync(new NavigationLocation("C:\\a.lua", 10));
+
+		fixture.Host.ShellLink?.ReportPlace(new StudioPlace("C:\\b.lua", 3));
+
+		Assert.AreEqual(0, reported.Count, "The place that the studio goes through on its way is not recorded.");
+
+		gate.SetResult(new StudioPlace("C:\\a.lua", 10));
+		_ = WpfTestHost.Await(show);
+
+		fixture.Host.ShellLink?.ReportPlace(new StudioPlace("C:\\b.lua", 3));
+
+		Assert.AreEqual(1, reported.Count, "After the show the studio is reported again.");
+	});
+
+	[TestMethod]
+	public void AShowThatFailsStillEndsTheSuppression() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+		var reported = new List<NavigationLocation>();
+
+		fixture.Studio.PlaceChanged += (_, e) => reported.Add(e.Place);
+		fixture.Host.ShowHandler = static _ => Task.FromException<StudioPlace?>(new InvalidOperationException("The file could not be opened."));
+
+		Assert.ThrowsException<InvalidOperationException>(() => WpfTestHost.Await(fixture.Studio.ShowPlaceAsync(new NavigationLocation("C:\\a.lua", 10))));
+
+		fixture.Host.ShellLink?.ReportPlace(new StudioPlace("C:\\b.lua", 3));
+
+		Assert.AreEqual(1, reported.Count);
+	});
+
+	[TestMethod]
+	public void ThePlaceCommitOfTheShellReachesTheStudio_AndNothingAfterTheStop() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+
+		fixture.Studio.CommitPlace();
+
+		Assert.AreEqual(1, fixture.Host.Commits);
+
+		WpfTestHost.Await(fixture.Studio.StopAsync());
+
+		fixture.Studio.CommitPlace();
+
+		Assert.AreEqual(1, fixture.Host.Commits);
+	});
+
+	[TestMethod]
+	public void TheTokenOfAPlaceTellsTheShellWhereThePlaceIsNow_AndTheStudioGetsItsOwnTokenBack() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+		var token = new StudioToken { Line = 12 };
+		var reported = new List<NavigationLocation>();
+
+		fixture.Studio.PlaceChanged += (_, e) => reported.Add(e.Place);
+		fixture.Host.ShellLink?.ReportPlace(new StudioPlace("C:\\a.lua", 12, token));
+
+		token.Line = 40;
+
+		Assert.AreEqual(40, reported[0].Line, "Lines were added above the place; the history shows where it is now.");
+
+		_ = WpfTestHost.Await(fixture.Studio.ShowPlaceAsync(reported[0]));
+
+		Assert.AreSame(token, fixture.Host.ShownPlaces.Single().Token, "The studio is given the token that it made, not the shell's wrapper.");
+	});
+
+	[TestMethod]
 	public void TheKeysOfBackAndForwardFallThroughTheStudio_BecauseTheStudioHasNoHistoryOfItsOwn()
 	{
 		Assert.IsTrue(StudioFocus.KeepsKeyInStudio(ShellCommandIds.NavigateBack));
@@ -303,6 +382,13 @@ public class ScriptingSessionStudioTests
 		public ScriptingSessionStudio Studio { get; }
 
 		public List<string> OpenedQuickPicks { get; }
+	}
+
+	private sealed class StudioToken : IStudioPlaceToken
+	{
+		public int Line { get; set; }
+
+		public int CurrentLine => Line;
 	}
 
 	private sealed class PrefixOnlyProvider(string prefix) : IQuickPickProvider
@@ -373,9 +459,19 @@ public class ScriptingSessionStudioTests
 		public void AttachShell(IScriptingStudioShellLink link)
 			=> ShellLink = link;
 
+		public Func<StudioPlace, Task<StudioPlace?>>? ShowHandler { get; set; }
+
+		public int Commits { get; private set; }
+
+		public void CommitPlace()
+			=> Commits++;
+
 		public Task<StudioPlace?> ShowPlaceAsync(StudioPlace place, CancellationToken cancellationToken = default)
 		{
 			ShownPlaces.Add(place);
+
+			if (ShowHandler is { } handler)
+				return handler(place);
 
 			return Task.FromResult(ResolvePlace is null ? place : ResolvePlace(place));
 		}

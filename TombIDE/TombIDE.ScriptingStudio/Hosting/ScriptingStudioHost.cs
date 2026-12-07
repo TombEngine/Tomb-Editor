@@ -108,7 +108,6 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// <inheritdoc/>
 	public void AttachShell(IScriptingStudioShellLink link)
 	{
-		ArgumentNullException.ThrowIfNull(link);
 		ObjectDisposedException.ThrowIf(_stopped, this);
 
 		if (_isStarted)
@@ -118,10 +117,15 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	}
 
 	/// <inheritdoc/>
+	public void CommitPlace()
+	{
+		if (_isStarted && !_stopped && _projectScope.ShellLink is not null)
+			_scope.ServiceProvider.GetRequiredService<StudioPlaces>().ReportNow();
+	}
+
+	/// <inheritdoc/>
 	public async Task<StudioPlace?> ShowPlaceAsync(StudioPlace place, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(place);
-
 		if (_stopped || _projectScope.ShellLink is null)
 			return null;
 

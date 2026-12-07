@@ -81,6 +81,13 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	public IReadOnlyList<QuickPickMode> QuickPickModes => _isStopped ? [] : _host.QuickPickModes;
 
 	/// <inheritdoc/>
+	public void CommitPlace()
+	{
+		if (!_isStopped)
+			_host.CommitPlace();
+	}
+
+	/// <inheritdoc/>
 	public async Task<NavigationLocation?> ShowPlaceAsync(NavigationLocation place, CancellationToken cancellationToken = default)
 	{
 		if (_isStopped)
@@ -91,9 +98,9 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 
 		try
 		{
-			StudioPlace? shown = await _host.ShowPlaceAsync(new StudioPlace(place.Document, place.Line, place.Token), cancellationToken).ConfigureAwait(true);
+			StudioPlace? shown = await _host.ShowPlaceAsync(new StudioPlace(place.Document, place.Line, Unwrap(place.Token)), cancellationToken).ConfigureAwait(true);
 
-			return shown is null ? null : new NavigationLocation(shown.Document, shown.Line, shown.Token);
+			return shown is null ? null : ToLocation(shown);
 		}
 		finally
 		{
@@ -184,8 +191,15 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	private void ReportPlace(StudioPlace place)
 	{
 		if (!_isStopped && _shows == 0)
-			PlaceChanged?.Invoke(this, new StudioPlaceEventArgs(new NavigationLocation(place.Document, place.Line, place.Token)));
+			PlaceChanged?.Invoke(this, new StudioPlaceEventArgs(ToLocation(place)));
 	}
+
+	// The shell asks the token for the line that the place is at now (the title bar shows "Back to Gameflow.lua:42"); the token of the studio says so through the contract of the host.
+	private static NavigationLocation ToLocation(StudioPlace place)
+		=> new(place.Document, place.Line, place.Token is IStudioPlaceToken live ? new LiveToken(live) : place.Token);
+
+	private static object? Unwrap(object? token)
+		=> token is LiveToken wrapped ? wrapped.Inner : token;
 
 	// File > Exit of the studio closes the application, which asks every project through the close gate first.
 	private void OnExitRequested(object? sender, EventArgs e)
@@ -210,4 +224,14 @@ internal sealed class ShellLink(Action<string> openQuickPick, Action<StudioPlace
 	/// <inheritdoc/>
 	public void ReportPlace(StudioPlace place)
 		=> reportPlace(place);
+}
+
+/// <summary>
+/// The token of a place as the shell keeps it: it tells the line that the place is at now, and holds the token of the studio, which the studio gets back when the place is shown again.
+/// </summary>
+/// <param name="Inner">The token of the studio.</param>
+internal sealed record LiveToken(IStudioPlaceToken Inner) : IPlaceToken
+{
+	/// <inheritdoc/>
+	public int CurrentLine => Inner.CurrentLine;
 }

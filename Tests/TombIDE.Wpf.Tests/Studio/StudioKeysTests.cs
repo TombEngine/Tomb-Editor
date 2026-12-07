@@ -5,6 +5,7 @@ using System.Windows.Input;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Studio;
 using TombIDE.Wpf.Tests.Infrastructure;
@@ -29,6 +30,17 @@ public class StudioKeysTests
 
 	private readonly List<string> _folders = [];
 
+	// The Script page of a session that the test navigates to, with the empty page for a view.
+	private sealed class ScriptPageFactory : ISessionPageFactory
+	{
+		public string Id => ShellPageIds.Script;
+
+		public string TitleKey => "TombIDE.Shell.Modes.Script.Title";
+
+		public ShellPageViewModel Create(ProjectSessionViewModel session)
+			=> new EmptySessionPageViewModel(session);
+	}
+
 	// A key press as the input manager raises it: the preview event from the window down to the element, then, when nothing took it, the event that bubbles back up.
 	private static void Press(UIElement target, Key key)
 	{
@@ -40,6 +52,10 @@ public class StudioKeysTests
 		if (!preview.Handled)
 			target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
 	}
+
+	// A press of a mouse button as the input manager raises it: the event bubbles from the element up to the window.
+	private static void Click(UIElement target, MouseButton button)
+		=> target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, button) { RoutedEvent = Mouse.MouseDownEvent, Source = target });
 
 	[TestCleanup]
 	public void DeleteFolders()
@@ -103,6 +119,55 @@ public class StudioKeysTests
 			WpfTestHost.Flush();
 
 			Assert.AreEqual(0, parts.Starter.Folders.Count);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void TheMouseBackAndForwardButtonsInAStudio_FallThroughToTheHistoryOfTheShell() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts([new EmptySessionPageFactory(), new ScriptPageFactory()]);
+		ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Mouse Project", EngineIds.Ten));
+
+		_ = WpfTestHost.Await(session.StartAsync());
+		_ = session.NavigateTo(ShellPageIds.Script);
+
+		var editor = new TextBox();
+		var window = new Window { Content = new StudioSurface { Child = new Border { Child = editor } }, Width = 300, Height = 200, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+		StudioFocus focus = StudioFocus.Over(() => editor);
+		var contributor = new ShellCommandContributor(parts.Shell, parts.Text, focus);
+		var host = new CommandHost();
+
+		_ = host.Register(contributor);
+
+		string folder = Path.Combine(Path.GetTempPath(), "tombide-studio-mouse-" + Guid.NewGuid().ToString("N"));
+
+		_folders.Add(folder);
+
+		WorkbenchKeyBindings keys = WpfTestHost.Await(WorkbenchKeyBindings.CreateAsync(host, contributor.CreateKeyBindings(PrimaryModifierProfile.ForCurrentPlatform), Path.Combine(folder, "ShellKeyBindings.json"), new NoEditor()));
+		using var router = new WorkbenchKeyRouter(keys);
+
+		try
+		{
+			window.Show();
+
+			using IDisposable attachment = router.Attach(window);
+			using IDisposable fallThrough = StudioKeyFallThrough.Attach(window, keys, focus);
+
+			Assert.AreEqual(ShellPageIds.Script, session.Navigation.Current?.PageId);
+
+			Click(editor, MouseButton.XButton1);
+			WpfTestHost.Flush();
+
+			Assert.AreNotEqual(ShellPageIds.Script, session.Navigation.Current?.PageId, "The back button of the mouse went back in the history of the shell, from inside the studio.");
+
+			Click(editor, MouseButton.XButton2);
+			WpfTestHost.Flush();
+
+			Assert.AreEqual(ShellPageIds.Script, session.Navigation.Current?.PageId, "The forward button went forward.");
 		}
 		finally
 		{

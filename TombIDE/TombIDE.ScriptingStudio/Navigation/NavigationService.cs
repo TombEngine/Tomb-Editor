@@ -74,10 +74,11 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 			IStudioEditor? editor = DocumentSession.EditorOf(tab);
 
 			if (editor is not null && target.Range is { } range && editor.Reveal(range.Start.Line, range.Start.Character, options.Activate))
+			{
 				step?.Complete();
 
-			if (editor is not null)
 				Jumped?.Invoke(this, EventArgs.Empty);
+			}
 
 			return editor is not null;
 		}

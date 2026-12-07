@@ -166,9 +166,98 @@ public class StudioPlacesTests
 
 		Assert.AreEqual(before, link.Places.Count, "The caret has not rested yet.");
 
-		await Task.Delay(StudioPlaces.Delay + TimeSpan.FromMilliseconds(600));
+		await WpfTestHost.WaitUntilAsync(() => link.Places.Count > before && link.Places[^1].Line == 60, "the caret that rested to be reported");
+	});
 
-		Assert.AreEqual(60, link.Places[^1].Line);
+	[TestMethod]
+	public void ACaretThatMovedAMomentAgoIsReportedAtOnceWhenTheHostCommitsIt() => WpfTestHost.RunAsync(async () =>
+	{
+		var link = new RecordingLink();
+
+		await using StudioHarness studio = await StartAsync(link);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		documents.ActiveView!.Editor.CaretOffset = documents.ActiveView.Editor.Document.GetLineByNumber(70).Offset;
+
+		// The host asks before the caret rested: the place is reported now, and the wait that was running reports nothing more.
+		studio.Services.GetRequiredService<StudioPlaces>().ReportNow();
+
+		Assert.AreEqual(70, link.Places[^1].Line);
+
+		int reported = link.Places.Count;
+
+		await Task.Delay(StudioPlaces.Delay + TimeSpan.FromMilliseconds(400));
+
+		Assert.AreEqual(reported, link.Places.Count, "The wait was canceled by the commit.");
+	});
+
+	[TestMethod]
+	public void AShowThatTheHostCanceledDoesNotMoveTheStudio() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new RecordingLink());
+
+		var navigation = studio.Services.GetRequiredService<INavigationService>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var places = studio.Services.GetRequiredService<StudioPlaces>();
+		string notes = Path.Combine(studio.Root, "Notes.txt");
+		using var cancellation = new CancellationTokenSource();
+
+		cancellation.Cancel();
+
+		bool wasCanceled = false;
+
+		try
+		{
+			_ = await places.ShowAsync(new StudioPlace(notes, 33), cancellation.Token);
+		}
+		catch (OperationCanceledException)
+		{
+			wasCanceled = true;
+		}
+
+		Assert.IsTrue(wasCanceled, "A show that the host replaced ends with a cancellation.");
+		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!), "The tab that the user is in did not change.");
+	});
+
+	[TestMethod]
+	public void WhenTheStudioStopsEveryTokenLetsGoOfItsTextAndKeepsItsLine() => WpfTestHost.RunAsync(async () =>
+	{
+		var link = new RecordingLink();
+
+		await using StudioHarness studio = await StartAsync(link);
+
+		var navigation = studio.Services.GetRequiredService<INavigationService>();
+		string notes = Path.Combine(studio.Root, "Notes.txt");
+
+		_ = await navigation.GoToAsync(NavigationTarget.ForPosition(notes, 24));
+
+		var token = (PlaceToken)link.Places[^1].Token!;
+
+		Assert.IsTrue(token.IsLive);
+
+		// The history of the host keeps the 50 places for as long as the project is open, which outlives a studio that was made again.
+		studio.Services.GetRequiredService<StudioPlaces>().Dispose();
+
+		Assert.IsFalse(token.IsLive);
+		Assert.IsNull(token.TextDocument, "The token holds neither the text nor the studio.");
+		Assert.AreEqual(25, token.Line);
+	});
+
+	[TestMethod]
+	public void AShellHostedStudioIsLinkedToTheShellAndAStandaloneOneCannotBe() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness hosted = await StartAsync(new RecordingLink());
+		await using StudioHarness alone = await StartAsync(link: null, isShellHosted: false);
+
+		Assert.IsTrue(hosted.Services.GetRequiredService<ProjectScope>().IsShellHosted);
+		Assert.IsNotNull(hosted.Services.GetRequiredService<ProjectScope>().ShellLink);
+
+		var standalone = alone.Services.GetRequiredService<ProjectScope>();
+
+		Assert.IsFalse(standalone.IsShellHosted);
+		Assert.IsNull(standalone.ShellLink);
+		Assert.ThrowsException<InvalidOperationException>(() => standalone.AttachShell(new RecordingLink()), "One fact, one switch: a link cannot make a standalone studio shell hosted.");
 	});
 
 	[TestMethod]
@@ -269,10 +358,16 @@ public class StudioPlacesTests
 		await using StudioHarness studio = await StartAsync(link: null, isShellHosted: false);
 
 		var navigation = studio.Services.GetRequiredService<INavigationService>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var places = studio.Services.GetRequiredService<StudioPlaces>();
 
 		_ = await navigation.GoToAsync(NavigationTarget.ForPosition(Path.Combine(studio.Root, "Notes.txt"), 5));
 
-		studio.Services.GetRequiredService<StudioPlaces>().ReportNow();
+		places.ReportNow();
+
+		Assert.IsNull(studio.Services.GetRequiredService<ProjectScope>().ShellLink);
+		Assert.AreEqual("Notes.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!), "The jump itself works.");
+
 	});
 
 	[TestMethod]
@@ -298,15 +393,16 @@ public class StudioPlacesTests
 	}
 
 	[TestMethod]
-	public void TheLineOfAPlaceThatIsDeletedStaysWhereItWas()
+	public void APlaceWhoseLineIsDeletedMovesToTheStartOfTheDeletedText()
 	{
 		var text = new TextDocument(Text);
 		var token = new PlaceToken(new object(), "C:\\a.txt", text, text.GetLineByNumber(10).Offset);
 
-		text.Remove(0, text.GetLineByNumber(30).Offset);
+		text.Remove(text.GetLineByNumber(5).Offset, text.GetLineByNumber(30).Offset - text.GetLineByNumber(5).Offset);
 
-		Assert.IsFalse(token.Refresh(), "The anchor of a deleted line is deleted too.");
-		Assert.AreEqual(10, token.Line);
+		Assert.IsTrue(token.Refresh(), "The anchor survives the deletion of its line.");
+		Assert.AreEqual(5, token.Line, "The place is where the deleted block was, not a line that is somewhere else now.");
+		Assert.AreEqual(5, token.CurrentLine);
 	}
 
 	private sealed class RecordingLink : IScriptingStudioShellLink

@@ -299,9 +299,31 @@ internal sealed class FakeStudio : ISessionStudio
 	public void ReportPlace(NavigationLocation place)
 		=> PlaceChanged?.Invoke(this, new StudioPlaceEventArgs(place));
 
+	/// <summary>Replaces the answer of the studio to a request to show a place, so that a test holds a show open and finishes it later; it gets the token that the shell passed.</summary>
+	public Func<NavigationLocation, CancellationToken, Task<NavigationLocation?>>? ShowHandler { get; set; }
+
+	/// <summary>The tokens that the shell passed with each request to show a place.</summary>
+	public List<CancellationToken> ShowTokens { get; } = [];
+
+	/// <summary>How many times the shell asked the studio to report the place that the user is at before it moved the history.</summary>
+	public int Commits { get; private set; }
+
+	/// <summary>Runs when the shell commits the place, so a test can report a place that was pending.</summary>
+	public Action? WhenCommitted { get; set; }
+
+	public void CommitPlace()
+	{
+		Commits++;
+		WhenCommitted?.Invoke();
+	}
+
 	public Task<NavigationLocation?> ShowPlaceAsync(NavigationLocation place, CancellationToken cancellationToken = default)
 	{
 		ShownPlaces.Add(place);
+		ShowTokens.Add(cancellationToken);
+
+		if (ShowHandler is { } handler)
+			return handler(place, cancellationToken);
 
 		return Task.FromResult(ResolvePlace is null ? place : ResolvePlace(place));
 	}

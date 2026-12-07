@@ -4,15 +4,34 @@ using System.Collections.Generic;
 namespace TombIDE.Presentation.Shell.Navigation;
 
 /// <summary>
+/// A token of a place that can tell the line that the place is at now, which the studio that made it keeps up to date through edits.
+/// </summary>
+public interface IPlaceToken
+{
+	/// <summary>Gets the one-based line that the place is at now, or the last line that it had when the document is closed.</summary>
+	int CurrentLine { get; }
+}
+
+/// <summary>
 /// A place in a document: the file and the line. Two places in one document within <see cref="SessionNavigation.MergeDistance"/> lines of each other count as one place in the history.
 /// </summary>
 /// <param name="Document">The path or the name of the document; two documents are the same one when their names are equal without regard to case.</param>
-/// <param name="Line">The one-based line.</param>
+/// <param name="Line">The one-based line when the place was recorded. <see cref="Line"/> answers the line that the place is at now when the token can tell (<see cref="IPlaceToken"/>).</param>
 /// <param name="Token">
 /// What the studio that made the place keeps to find it again after edits (an anchor in the text), or <see langword="null"/>. The shell never looks inside it; the studio resolves it
-/// when the entry is shown again and falls back to <paramref name="Line"/> when the token is no use any more (the document was closed, the studio was made again).
+/// when the entry is shown again and falls back to the recorded line when the token is no use any more (the document was closed, the studio was made again).
 /// </param>
-public sealed record NavigationLocation(string Document, int Line, object? Token = null);
+public sealed record NavigationLocation(string Document, int Line, object? Token = null)
+{
+	private readonly int _line = Line;
+
+	/// <summary>Gets the one-based line of the place: where the anchor of the token is now (what the history shows, "Back to Gameflow.lua:42"), else the line that was recorded.</summary>
+	public int Line
+	{
+		get => Token is IPlaceToken live ? live.CurrentLine : _line;
+		init => _line = value;
+	}
+}
 
 /// <summary>
 /// Where a session is: a page of the shell, what the page was asked to show, and the place in the document that it shows.
@@ -39,7 +58,7 @@ public sealed class SessionNavigation
 	private int _index = -1;
 
 	/// <summary>
-	/// Raised after the current entry changed: by <see cref="NavigateTo"/>, <see cref="GoBack"/> or <see cref="GoForward"/>.
+	/// Raised after the current entry changed: by <see cref="NavigateTo"/>, <see cref="RecordPlace"/>, <see cref="Refine"/>, <see cref="GoBack"/> or <see cref="GoForward"/>.
 	/// </summary>
 	public event EventHandler? Changed;
 

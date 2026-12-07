@@ -38,7 +38,7 @@ namespace TombIDE.ScriptingStudio.Navigation;
 /// the handle with the scope. The keys are declared up front by <see cref="NavigationKeyBindings"/>.
 /// </para>
 /// </remarks>
-internal sealed class NavigationCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, ILogger<NavigationCommands> logger, StudioShellHosting? shellHosting = null) : IStudioStartupStep, IDisposable
+internal sealed class NavigationCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, ILogger<NavigationCommands> logger, ProjectScope scope) : IStudioStartupStep, IDisposable
 {
 	// Back and Forward lead the main toolbar: the placement order puts them before the buttons that registered earlier, and the menus keep the order of the catalog.
 	private const string Toolbar = "Main";
@@ -74,7 +74,7 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 	{
 		NavigationHistory history = documents.History;
 
-		if (shellHosting?.IsShellHosted != true)
+		if (!scope.IsShellHosted)
 		{
 			yield return CommandDescriptor
 				.CreateWithoutResult(StudioCommandIds.NavigationBack, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginBack, cancellationToken))
