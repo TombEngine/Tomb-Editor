@@ -457,7 +457,7 @@ public class ScriptCatalogViewTests
 	});
 
 	[TestMethod]
-	public void TheWheelOverTheClosedBox_ChangesTheCategory_AndTheOpenListScrollsByItself() => WpfTestHost.RunAsync(async () =>
+	public void TheWheelOverTheClosedBox_ChangesTheCategoryWhenFocused_AndOnHoverOnlyByTheAppSetting_AndTheOpenListScrollsByItself() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync(new FakeClipboard());
 
@@ -472,6 +472,33 @@ public class ScriptCatalogViewTests
 
 		static void Wheel(ComboBox box, int delta)
 			=> box.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent, Source = box });
+
+		// An unfocused box leaves the wheel to the page.
+		window.Focus();
+		Wheel(view.Categories, -120);
+
+		Assert.AreSame(catalog.Categories[0], catalog.SelectedCategory, "An unfocused box does not take the wheel.");
+
+		// The app setting that Tomb Editor uses brings wheel-on-hover back.
+		bool before = DarkUI.WPF.WheelBehavior.RequireFocus;
+
+		try
+		{
+			DarkUI.WPF.WheelBehavior.RequireFocus = false;
+			Wheel(view.Categories, -120);
+
+			Assert.AreSame(catalog.Categories[1], catalog.SelectedCategory, "On hover when the app asks for it.");
+
+			Wheel(view.Categories, 120);
+		}
+		finally
+		{
+			DarkUI.WPF.WheelBehavior.RequireFocus = before;
+		}
+
+		_ = view.Categories.Focus();
+
+		Assert.IsTrue(view.Categories.IsKeyboardFocusWithin, "The box has the keyboard focus.");
 
 		Wheel(view.Categories, -120);
 

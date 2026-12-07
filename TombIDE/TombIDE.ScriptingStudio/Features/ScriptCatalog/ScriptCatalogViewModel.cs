@@ -363,7 +363,7 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	}
 
 	/// <summary>
-	/// Selects the category a number of places further, wrapping round (Ctrl+PageUp, Ctrl+PageDown, the wheel over the closed drop-down).
+	/// Selects the category a number of places further, wrapping round (Ctrl+PageUp, Ctrl+PageDown).
 	/// </summary>
 	/// <param name="step">The number of places; negative goes back.</param>
 	public void MoveCategory(int step)
