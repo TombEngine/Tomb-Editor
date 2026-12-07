@@ -27,7 +27,10 @@ internal interface IRecycleBin
 	/// Moves a file or a folder with its content into the recycle bin.
 	/// </summary>
 	/// <param name="path">The full path of an existing file or folder.</param>
-	/// <exception cref="IOException">The item could not be moved (it is in use, the volume has no recycle bin, the user cancelled a system dialog).</exception>
+	/// <exception cref="IOException">
+	/// The item could not be moved (it is in use, the volume has no recycle bin, the user cancelled a system dialog), and it is where it was; the exception that the shell
+	/// raised is its inner exception when it is no <see cref="IOException"/> itself. An item that the shell moved without telling where is not an error here: it is most likely in the bin.
+	/// </exception>
 	/// <exception cref="UnauthorizedAccessException">The user may not delete the item.</exception>
 	void Move(string path);
 }
@@ -44,13 +47,20 @@ internal sealed class WindowsRecycleBin : IRecycleBin
 
 	/// <inheritdoc/>
 	public void Move(string path)
-	{
-		RecycleResult result = ShellRecycleBin.Recycle(path);
+		=> ThrowUnlessMoved(path, ShellRecycleBin.Recycle(path));
 
-		// A refusal or a failure leaves the item where it was, and the callers read it as an IOException. An item that left its place without a readable place in the bin
-		// (LocationUnknown) is most likely in the bin, so it counts as moved.
+	/// <summary>
+	/// Turns the result of the shell into the contract of <see cref="IRecycleBin.Move"/>: the item is moved, or an <see cref="IOException"/> says it was not.
+	/// </summary>
+	/// <param name="path">The item.</param>
+	/// <param name="result">What the shell did with it.</param>
+	/// <exception cref="IOException">The item was not moved; the error of the shell that caused it is the inner exception when it is no <see cref="IOException"/> itself.</exception>
+	internal static void ThrowUnlessMoved(string path, RecycleResult result)
+	{
+		// A refusal or a failure leaves the item where it was, and the callers read it as an IOException, which a raw error of the shell (a COMException, an
+		// ArgumentException) is not. An item that left its place without a readable place in the bin (LocationUnknown) is most likely in the bin, so it counts as moved.
 		if (result.Outcome is not (RecycleOutcome.Recycled or RecycleOutcome.LocationUnknown))
-			throw result.Failure ?? new IOException("The item " + path + " could not be sent to the recycle bin (" + result.Outcome + ").");
+			throw result.Failure as IOException ?? new IOException("The item " + path + " could not be sent to the recycle bin (" + result.Outcome + ").", result.Failure);
 	}
 }
 
@@ -65,8 +75,8 @@ internal sealed class WindowsRecycleBin : IRecycleBin
 /// moved: the stamp is checked first, as the store's conflict guarantee requires, and the result is <see cref="FileDeleteOutcome.ExternalFileConflict"/>.
 /// </para>
 /// <para>
-/// The shell call blocks, so it runs on a pool thread. A failure comes back as <see cref="FileDeleteOutcome.DeleteFailed"/> with the reason and the file
-/// as it was, never as an exception.
+/// The shell call blocks, so it runs on a pool thread. A refusal or a failure comes back as <see cref="FileDeleteOutcome.DeleteFailed"/> with the reason and the file
+/// where it was, never as an exception; an item that the shell moved without a readable place in the bin (it may be there, or gone for good) counts as deleted.
 /// </para>
 /// </remarks>
 internal sealed class RecycleBinDocumentFileSystem(IDocumentFileSystem inner, IRecycleBin recycleBin) : DocumentFileSystemDecorator(inner)

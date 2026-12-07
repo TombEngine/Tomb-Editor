@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TextFiles;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -70,14 +72,17 @@ internal sealed partial class DocumentSession
 	{
 		RaiseSaving(documentUri, origin);
 
+		// A save that the user asked for settles a standing conflict of the typing first (the question may have been put off), because a view holds its typing back until then.
+		if (origin == DocumentSaveOrigin.User)
+		{
+			foreach (DocumentTextViewBase view in _coordinator.GetAttachedViews(documentUri).OfType<DocumentTextViewBase>().Where(static view => view.HasConflict).ToList())
+				await ResolveViewConflictAsync(view, cancellationToken).ConfigureAwait(true);
+		}
+
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
-		{
-			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
-				? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.NotTracked, "The document is not open.")
-				: new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
-		}
+			return NotPublished(published, cancellationToken);
 
 		// A character the encoding of the file cannot store is found before anything is written: the file is never changed on the way (the store refuses
 		// the write), and the caller can ask the user what to do instead of reporting a failed write.
@@ -135,11 +140,7 @@ internal sealed partial class DocumentSession
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
-		{
-			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
-				? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.NotTracked, "The document is not open.")
-				: new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
-		}
+			return NotPublished(published, cancellationToken);
 
 		if (DocumentFormats.FindUnencodable(current.Content, current.FileFormat.Encoding) is { } unencodable)
 		{
@@ -184,11 +185,7 @@ internal sealed partial class DocumentSession
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
-		{
-			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
-				? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.NotTracked, "The document is not open.")
-				: new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
-		}
+			return NotPublished(published, cancellationToken);
 
 		if (DocumentFormats.FindUnencodable(current.Content, format.Encoding) is { } unencodable)
 		{
@@ -255,11 +252,7 @@ internal sealed partial class DocumentSession
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
-		{
-			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
-				? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.NotTracked, "The document is not open.")
-				: new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
-		}
+			return NotPublished(published, cancellationToken);
 
 		DocumentConflictResolutionResult? resolved = (await _coordinator
 			.ResolveExternalConflictAsync(new DocumentConflictResolutionRequest(current.Identity, observed, mode), cancellationToken)
@@ -356,4 +349,16 @@ internal sealed partial class DocumentSession
 
 	private void RaiseSaved(DocumentUri documentUri, DocumentSaveOrigin origin)
 		=> Saved?.Invoke(this, new DocumentSavedEventArgs(documentUri, origin));
+
+	// A publication without a snapshot says why: the store does not track the document (it closed meanwhile), the caller canceled, or a view holds text back.
+	private static DocumentSessionSaveResult NotPublished(DocumentViewCoordinatorPublicationResult published, CancellationToken cancellationToken)
+	{
+		// A canceled publication is the cancel of the caller, which a save reports as the exception of the token, not as an editor that holds text back.
+		if (published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Canceled)
+			throw new OperationCanceledException(cancellationToken);
+
+		return published.IsTracked
+			? new DocumentSessionSaveResult(DocumentSessionSaveOutcome.HeldBack, "An editor holds text that it could not publish.")
+			: new DocumentSessionSaveResult(DocumentSessionSaveOutcome.NotTracked, "The document is not open.");
+	}
 }

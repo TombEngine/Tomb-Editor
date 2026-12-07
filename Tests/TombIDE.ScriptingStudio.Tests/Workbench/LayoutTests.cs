@@ -8,6 +8,7 @@ using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using System.Text.Json.Nodes;
 using System.Windows.Controls;
+using System.Xml.Linq;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
@@ -316,6 +317,27 @@ public class LayoutTests
 			else
 				Assert.IsNotInstanceOfType(anchorable.Content, typeof(PlaceholderPaneView), $"The pane {id} shows the view of its slice.");
 		}
+	});
+
+	[TestMethod]
+	public void ASavedPanelText_DoesNotKeepTheTitlesOfAnotherLanguage() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		(EditorLayoutState editors, string panels) = studio.View.Dock.Capture();
+		XDocument saved = XDocument.Parse(panels);
+
+		foreach (XElement anchorable in saved.Descendants("LayoutAnchorable"))
+			anchorable.SetAttributeValue("Title", "saved in another language");
+
+		studio.View.Dock.Apply(editors, saved.ToString());
+
+		LayoutAnchorable[] shown = [.. studio.View.Dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>()];
+
+		Assert.IsTrue(shown.Length > 0);
+
+		foreach (LayoutAnchorable anchorable in shown)
+			Assert.AreNotEqual("saved in another language", anchorable.Title, $"The pane {anchorable.ContentId} takes its title from the string table, which the library does when it restores the text.");
 	});
 
 	[TestMethod]

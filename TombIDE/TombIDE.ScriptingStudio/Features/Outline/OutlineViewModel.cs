@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.AsyncCoordination.Requests;
@@ -110,7 +111,7 @@ internal sealed partial class OutlineViewModel : ObservableObject, IDisposable
 		RequestHandle request = _gate.Begin();
 		ScriptEditorView? view = _view;
 
-		if (view is null || view.DocumentUri is not { } uri || view.Features?.DocumentSymbols is not { } provider)
+		if (view is null || view.DocumentUri is not { } uri || view.Features?.DocumentSymbols is null)
 		{
 			Fill([], uri: null, text: string.Empty, language: null);
 
@@ -119,19 +120,18 @@ internal sealed partial class OutlineViewModel : ObservableObject, IDisposable
 			return;
 		}
 
-		string text = view.Editor.Text;
-
 		try
 		{
-			IReadOnlyList<DocumentSymbol>? symbols = await provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, text)).ConfigureAwait(true);
+			// The session of the editor asks the provider once for everyone (the breadcrumbs, the sticky scroll and this tree), and the answer is that of the text on show.
+			DocumentSymbolSnapshot? snapshot = await view.RefreshSymbolsAsync().ConfigureAwait(true);
 
-			// No answer leaves the tree as it is.
-			if (symbols is null || !_gate.CanPublish(request) || _isDisposed)
+			// No answer, or an edit that overtook it, leaves the tree as it is.
+			if (snapshot is null || !_gate.CanPublish(request) || _isDisposed)
 				return;
 
 			ScriptLanguageId? language = _documents.BindingOf(view)?.Language.Id;
 
-			Fill(symbols, uri, text, language);
+			Fill(snapshot.Symbols, uri, view.Editor.Text, language);
 
 			// The groups open when a document is shown for the first time; a refresh of the same document keeps what the user opened and closed.
 			if (!Equals(_filledFor, uri))

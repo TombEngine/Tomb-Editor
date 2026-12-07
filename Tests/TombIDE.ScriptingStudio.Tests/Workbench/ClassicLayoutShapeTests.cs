@@ -21,7 +21,8 @@ public class ClassicLayoutShapeTests
 
 		Assert.AreEqual("Vertical", (string?)root.Attribute("Orientation"), "The root is a vertical split.");
 
-		XElement[] parts = [.. root.Elements()];
+		// The empty documents group that the presenter keeps at the root is its own, and a restore replaces it with the editor area.
+		XElement[] parts = [.. root.Elements().Where(static element => element.Name.LocalName != "LayoutDocumentPaneGroup")];
 
 		Assert.AreEqual(2, parts.Length, "A row above and the bottom dock below.");
 		Assert.AreEqual("LayoutPanel", parts[0].Name.LocalName);
@@ -49,28 +50,17 @@ public class ClassicLayoutShapeTests
 	});
 
 	[TestMethod]
-	public void TheFullWidthBottom_LosesNoPaneOfTheColumn_WhateverTheShapeThePresenterWrites()
+	public void TheClassicLayout_LosesNoPane_AndStandsOnTheFrameThatTheLibraryWrites() => WpfTestHost.Run(() =>
 	{
-		const string panels = """
-			<LayoutRoot>
-			  <RootPanel Orientation="Horizontal">
-			    <LayoutAnchorablePane><LayoutAnchorable Title="Outline" ContentId="outline" /></LayoutAnchorablePane>
-			    <LayoutPanel Orientation="Vertical">
-			      <LayoutDocumentPaneGroup><LayoutDocumentPane /></LayoutDocumentPaneGroup>
-			      <LayoutAnchorablePane><LayoutAnchorable Title="Problems" ContentId="problems" /></LayoutAnchorablePane>
-			      <LayoutAnchorablePane><LayoutAnchorable Title="Output" ContentId="output" /></LayoutAnchorablePane>
-			    </LayoutPanel>
-			    <LayoutAnchorablePane><LayoutAnchorable Title="Explorer" ContentId="explorer" /></LayoutAnchorablePane>
-			    <LayoutDocumentPaneGroup />
-			  </RootPanel>
-			</LayoutRoot>
-			""";
+		var titles = StudioPaneIds.All.ToDictionary(static id => id, static id => id);
 
-		string changed = FullWidthBottom.Apply(panels);
-		string[] before = [.. XDocument.Parse(panels).Descendants("LayoutAnchorable").Select(static element => (string)element.Attribute("ContentId")!).Order()];
-		string[] after = [.. XDocument.Parse(changed).Descendants("LayoutAnchorable").Select(static element => (string)element.Attribute("ContentId")!).Order()];
+		foreach (string name in StudioLayoutPresets.BuiltInNames)
+		{
+			string text = StudioLayoutPresets.CreatePanels(name, titles, new UiDispatcherStub());
+			string[] written = [.. XDocument.Parse(text).Descendants("LayoutAnchorable").Select(static element => (string)element.Attribute("ContentId")!).Order()];
+			string[] placed = [.. StudioLayoutPresets.PlacementsOf(name).Select(static placement => placement.Id).Order()];
 
-		Assert.AreNotEqual(panels, changed, "The shape was transformed.");
-		CollectionAssert.AreEqual(before, after, "Every pane that the column held is still in the layout.");
-	}
+			CollectionAssert.AreEqual(placed, written, $"{name}: every pane of the layout is in its text exactly once.");
+		}
+	});
 }

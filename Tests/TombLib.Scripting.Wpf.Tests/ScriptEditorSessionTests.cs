@@ -26,6 +26,7 @@ using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.CodeKit.Text.Editing;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.LocalPaths;
+using TombLib.Scripting.Editing;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Features;
@@ -77,6 +78,46 @@ public class ScriptEditorSessionTests
 		InlineValues = Mock.Of<IInlineValueProvider>(),
 		Folding = Mock.Of<IFoldingRangeProvider>()
 	};
+
+	[TestMethod]
+	public void AFaultOfTheOnTypeFormatter_IsLoggedAsAWarning_NotLost() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		FaultLogger logger = new();
+		Mock<IOnTypeFormattingProvider> provider = new();
+
+		provider.As<IOnTypeFormattingTriggerCharacters>().SetupGet(static characters => characters.TriggerCharacters).Returns([';']);
+		provider.Setup(static formatter => formatter.GetOnTypeFormattingEditsAsync(It.IsAny<OnTypeFormattingRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("The formatter failed."));
+
+		using ScriptEditorView view = fixture.CreateView(
+			new LanguageFeatures { OnTypeFormatting = provider.Object },
+			"text",
+			new ScriptEditorServices { IdentityPolicy = new(), Logger = logger });
+
+		view.Editor.Focus();
+		view.Editor.TextArea.PerformTextInput(";");
+
+		await WpfTest.WaitUntilAsync(() => logger.Warnings > 0, because: "the fault of the formatter reaches the log");
+	});
+
+	private sealed class FaultLogger : Microsoft.Extensions.Logging.ILogger
+	{
+		private int _warnings;
+
+		public int Warnings => Volatile.Read(ref _warnings);
+
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull
+			=> null;
+
+		public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+		public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+		{
+			if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning)
+				_ = Interlocked.Increment(ref _warnings);
+		}
+	}
 
 	// The creation matrix.
 
@@ -577,7 +618,11 @@ public class ScriptEditorSessionTests
 		Assert.AreEqual(8, view.Editor.CaretOffset);
 
 		view.Editor.CaretOffset = 5;
-		Assert.AreEqual(1, (await view.GoToImplementationAsync()).Count);
+
+		ImplementationResult implementation = await view.GoToImplementationAsync();
+
+		Assert.AreEqual(1, implementation.Locations.Count);
+		Assert.IsTrue(implementation.Navigated, "The only implementation is gone to, so the application has no list to show.");
 	});
 
 	[TestMethod]
@@ -589,7 +634,7 @@ public class ScriptEditorSessionTests
 		Assert.IsFalse(await view.GoToDefinitionAsync());
 		Assert.IsFalse(await view.GoToTypeDefinitionAsync());
 		Assert.IsFalse(await view.GoToDeclarationAsync());
-		Assert.AreEqual(0, (await view.GoToImplementationAsync()).Count);
+		Assert.AreEqual(0, (await view.GoToImplementationAsync()).Locations.Count);
 		Assert.AreEqual(0, (await view.FindReferencesAsync()).Count);
 		Assert.IsFalse(await view.ExpandSelectionAsync());
 		Assert.IsFalse(view.ShrinkSelection());

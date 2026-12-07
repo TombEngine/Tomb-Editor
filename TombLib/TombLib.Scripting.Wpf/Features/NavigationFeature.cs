@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Scripting.Editing;
 
 namespace TombLib.Scripting.Wpf.Features;
 
@@ -115,15 +116,15 @@ internal sealed class NavigationFeature : IDisposable
 	/// <summary>
 	/// Finds the implementations of the name at the caret and moves to the one it names.
 	/// </summary>
-	/// <returns>The implementations the provider found; empty when it found none or the language has no such provider.</returns>
-	public async Task<IReadOnlyList<DefinitionLocation>> GoToImplementationAsync()
+	/// <returns>The implementations the provider found, and whether the editor moved to the only one; nothing when the language has no such provider.</returns>
+	public async Task<ImplementationResult> GoToImplementationAsync()
 	{
 		if (_implementations is not { } provider)
-			return [];
+			return ImplementationResult.None;
 
 		ImplementationNavigationResult result = await _editor.GetCodeEditor().GoToImplementationAsync(_documentUri, provider, _editor.CaretOffset, _navigateAsync).ConfigureAwait(true);
 
-		return result.Locations;
+		return new ImplementationResult(result.Locations, result.Navigated);
 	}
 
 	/// <summary>

@@ -16,7 +16,7 @@ using TombIDE.ScriptingStudio.State;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Keeps the unsaved text of the open documents as drafts, so a crash loses nothing, and puts them back when the project opens again (plan T36).
+/// Keeps the unsaved text of the open documents as drafts, so a crash loses at most the typing of the last quiet period, and puts them back when the project opens again (plan T36).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -101,7 +101,8 @@ internal sealed class DocumentDraftService(
 	/// <inheritdoc/>
 	public void Dispose()
 	{
-		// Idempotent: the scope disposes the instance once for every service that names it.
+		// Idempotent: the scope disposes the instance once for every service that names it. The synchronous disposal drops the writes that still wait for their quiet period (the
+		// library does not flush inside Dispose, which would block on the store); a disposal that must keep them is DisposeAsync, and a normal stop flushes first.
 		documents.TextDropped -= HandleTextDropped;
 		_synchronizer?.Dispose();
 		_synchronizer = null;
@@ -144,7 +145,8 @@ internal sealed class DocumentDraftService(
 		foreach (string unreadable in found.UnreadableFilePaths)
 			logger.LogWarning("The draft file {Path} could not be read; it is left where it is.", unreadable);
 
-		var restorer = new DocumentDraftRestorer(documents.Coordinator, documents.OpenOptions);
+		// A draft over a file that changed since it was typed still comes back as unsaved text; the library checks the replacement and the views that block it.
+		var restorer = new DocumentDraftRestorer(documents.Coordinator, new DocumentDraftRestorerOptions { OpenOptions = documents.OpenOptions, RestoreOverChangedFile = true });
 		var obsolete = new List<ObsoleteDraft>();
 		var restoredBy = new Dictionary<DocumentUri, RestoredDraft>(documents.IdentityPolicy.Comparer);
 		int restored = 0;
@@ -196,8 +198,7 @@ internal sealed class DocumentDraftService(
 
 				// The file changed on disk since the draft was typed. The text the user typed still comes back as unsaved text; saving it later meets the
 				// changed file as a conflict, and the external-change prompt decides.
-				case DocumentDraftRestoreOutcome.FileChanged when result.Snapshot is { } current:
-					await documents.Coordinator.ReplaceAsync(new DocumentReplaceRequest(current.Identity, draft.Content, draft.FileFormat), cancellationToken).ConfigureAwait(true);
+				case DocumentDraftRestoreOutcome.RestoredOverChangedFile:
 					restored++;
 					restoredBy[restoring.DocumentUri] = new RestoredDraft(draft.DocumentUri, draft.Content);
 

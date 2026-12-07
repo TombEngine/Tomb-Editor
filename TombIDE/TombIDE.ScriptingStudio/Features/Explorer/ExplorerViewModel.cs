@@ -4,6 +4,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.DragAndDrop;
 using Nickelony.Toolkit.FileEnumeration;
 using Nickelony.Toolkit.FileOperations;
+using Nickelony.Toolkit.FileWatching;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TreeList;
 using Nickelony.Toolkit.TreeList.Files;
@@ -56,9 +57,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	private readonly IDisposable _follow;
 	private readonly DragHub _hub = new();
 	private readonly FileTreeEntryFilter _filter;
+	private readonly Func<FileMoveRequest, CancellationToken, Task<bool>> _confirmMoveAsync;
 
 	private FileClipboardService? _clipboard;
-	private IFileClipboard? _systemClipboard;
 	private IDisposable? _saveTimer;
 	private bool _isRestoring = true;
 	private bool _isLoaded;
@@ -121,13 +122,19 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		// The tree reloads the folders that its own operations change.
 		_follow = Source.Follow(operations.Service);
 
-		var policy = new FileTreePolicy(operations.Service, Source) { ConfirmMoveAsync = (request, cancellationToken) => operations.ConfirmMoveAsync(request.SourcePaths, cancellationToken) };
-		var editPolicy = new ExplorerEditPolicy(policy, operations);
+		// The files the engine needs are confirmed before a move (a drag, and a paste of a cut through the same delegate) and before a rename.
+		_confirmMoveAsync = (request, cancellationToken) => operations.ConfirmMoveAsync(request.SourcePaths, cancellationToken);
+
+		var policy = new FileTreePolicy(operations.Service, Source)
+		{
+			ConfirmMoveAsync = _confirmMoveAsync,
+			ConfirmRenameAsync = (request, cancellationToken) => operations.ConfirmRenameAsync(request.FilePath, cancellationToken)
+		};
 
 		Controller = new TreeListController<FileTreeItem, string>(
 			Source,
 			new TreeListControllerHooks<FileTreeItem> { DescribeItem = Describe },
-			editPolicy,
+			policy,
 			decorations,
 			strings.Fill(TreeListControllerOptions.Default),
 			dispatcher: dispatcher,
@@ -138,6 +145,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 			_hub,
 			sourcePolicy: policy,
 			dropPolicy: policy,
+			options: new TreeListDragCoordinatorOptions { Drag = strings.Fill(DragOptions.Default) },
 			reportFault: exception => logger.LogWarning(exception, "The File Explorer contained a fault in a drag."));
 
 		Controller.ItemsActivated += HandleItemsActivated;
@@ -145,8 +153,13 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		Controller.ClipboardRequested += HandleClipboardRequested;
 		Controller.StateChanged += HandleControllerStateChanged;
 
-		// The watcher is optional: a folder that cannot be watched is read again by Refresh.
-		_ = Source.StartWatching();
+		// The watcher is optional: a folder that cannot be watched is read again by Refresh. The tree has no live updates then, and the log says so.
+		Source.FileWatchFailed += HandleFileWatchFailed;
+
+		FileWatcherStartOutcome watching = Source.StartWatching();
+
+		if (watching is not (FileWatcherStartOutcome.Started or FileWatcherStartOutcome.AlreadyRunning))
+			_logger.LogWarning("The File Explorer does not follow {Folder} ({Outcome}), so changes made outside the studio show after a refresh.", RootPath, watching);
 
 		_ = RestoreAsync();
 	}
@@ -226,8 +239,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	/// <param name="clipboard">The clipboard that cut, copy and paste read and fill.</param>
 	public void UseClipboard(IFileClipboard clipboard)
 	{
-		_systemClipboard = clipboard;
-		_clipboard = new FileClipboardService(_operations.Service, Source, clipboard);
+		_clipboard = new FileClipboardService(_operations.Service, Source, clipboard) { ConfirmMoveAsync = _confirmMoveAsync };
 	}
 
 	/// <summary>
@@ -423,6 +435,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		Controller.DeleteRequested -= HandleDeleteRequested;
 		Controller.ClipboardRequested -= HandleClipboardRequested;
 		Controller.StateChanged -= HandleControllerStateChanged;
+		Source.FileWatchFailed -= HandleFileWatchFailed;
 
 		_follow.Dispose();
 		Coordinator.Dispose();
@@ -485,14 +498,6 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
 	private async Task PasteAsync(FileClipboardService clipboard)
 	{
-		// A paste of a cut moves, and the library asks the move question of a drag only (T33): the files the engine needs are confirmed here, for a cut of this
-		// explorer and for a cut of another application alike.
-		if (_systemClipboard is { } system && await system.GetAsync(CancellationToken.None).ConfigureAwait(true) is { IsCut: true, FilePaths.Count: > 0 } cut
-			&& !await _operations.ConfirmMoveAsync(cut.FilePaths, CancellationToken.None).ConfigureAwait(true))
-		{
-			return;
-		}
-
 		FileOperationResult? result = await clipboard.PasteAsync(SelectedPath, CancellationToken.None).ConfigureAwait(true);
 
 		if (result is null)
@@ -507,6 +512,15 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
 			Controller.SelectKeys(result.CreatedPaths);
 		}
+	}
+
+	// A watcher that failed and was not replaced leaves the tree without live updates; nobody else would know.
+	private void HandleFileWatchFailed(object? sender, FileWatchFailedEventArgs e)
+	{
+		if (e.RestartOutcome is FileWatcherStartOutcome.Started or FileWatcherStartOutcome.AlreadyRunning)
+			_logger.LogInformation(e.Error, "The watcher of the File Explorer failed and was replaced.");
+		else
+			_logger.LogWarning(e.Error, "The watcher of the File Explorer failed and was not replaced ({Outcome}), so changes made outside the studio show after a refresh.", e.RestartOutcome?.ToString() ?? "no restart left");
 	}
 
 	private void HandleItemsActivated(object? sender, ItemsActivatedEventArgs<string> e)

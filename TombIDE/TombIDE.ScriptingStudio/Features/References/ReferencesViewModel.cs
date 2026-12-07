@@ -141,6 +141,48 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	}
 
 	/// <summary>
+	/// Lists the implementations that a Go to Implementation found but did not go to (several, or one that could not be reached), in the list of the pane.
+	/// </summary>
+	/// <param name="view">The editor whose caret asked.</param>
+	/// <param name="implementations">The implementations, with the document of each (none for the document of the editor).</param>
+	/// <returns>A task that completes when the list shows them.</returns>
+	public async Task ShowImplementationsAsync(ScriptEditorView view, IReadOnlyList<DefinitionLocation> implementations)
+	{
+		ArgumentNullException.ThrowIfNull(view);
+		ArgumentNullException.ThrowIfNull(implementations);
+
+		string word = WordAt(view);
+
+		try
+		{
+			IReadOnlyList<ReferenceLocation> places =
+			[
+				.. implementations
+					.Select(implementation => new { Uri = implementation.DocumentUri ?? view.DocumentUri, Range = implementation.SelectionRange ?? implementation.TargetRange })
+					.Where(static place => place.Uri is not null)
+					.Select(static place => new ReferenceLocation(place.Uri!, place.Range))
+			];
+
+			Symbol = word;
+			Tree.SetRoots(await BuildAsync(places).ConfigureAwait(true));
+
+			IsEmpty = places.Count == 0;
+			Status = _localization.Format("~TombIDE.References.Implementations", places.Count, word);
+
+			if (!IsEmpty)
+				_navigator.Use(Tree);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "The implementations of {Word} could not be listed.", word);
+
+			Status = _localization.Format("~TombIDE.References.Failed", exception.Message);
+		}
+
+		ShowRequested?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
 	/// Renames the symbol at the caret of an editor: asks for the name, gets the edits of the language, asks when they reach other files, and applies them as one step.
 	/// </summary>
 	/// <param name="view">The editor.</param>
@@ -245,17 +287,19 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		Tree.Dismissed -= HandleDismissed;
 	}
 
-	// "3 references in 2 files", with the singular where it applies; the symbol is shown beside it.
-	// The text for a rename that produced no edit to apply; the message of a rejection is the language server's own.
+	// The text for a rename that produced no edit to apply; the message of a rejection is the language server's own, and a server that gave no answer is told apart from a rename that
+	// changes nothing.
 	private string DescribeFailedRename(RenameResult renamed)
 		=> renamed.Outcome switch
 		{
 			RenameOutcome.Rejected when !string.IsNullOrWhiteSpace(renamed.Message) => renamed.Message,
 			RenameOutcome.Unsupported => _localization["~TombIDE.References.NotRenameable"],
 			RenameOutcome.FileOperationsWithheld => _localization["~TombIDE.References.RenameFileOperations"],
+			RenameOutcome.Failed => _localization["~TombIDE.References.RenameUnavailable"],
 			_ => _localization["~TombIDE.References.NoEdits"]
 		};
 
+	// "3 references in 2 files", with the singular where it applies; the symbol is shown beside it.
 	private string Summarize()
 	{
 		int count = Tree.MatchCount;

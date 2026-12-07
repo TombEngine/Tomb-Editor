@@ -50,7 +50,7 @@ public sealed class TRXNodesProvider : IDocumentSymbolProvider
 		foreach (ITextLine line in source.Lines)
 		{
 			string lineText = source.GetText(line.Offset, line.Length);
-			string? levelNode = GetLevelNode(lineText, string.Empty);
+			string? levelNode = GetLevelNode(lineText);
 
 			if (levelNode is not null)
 				nodes.Add(levelNode);
@@ -61,14 +61,14 @@ public sealed class TRXNodesProvider : IDocumentSymbolProvider
 			new DocumentSymbolOutlineHooks<string> { NameSelector = static node => node, KindSelector = static _ => DocumentSymbolKind.Variable });
 	}
 
-	private string? GetLevelNode(string lineText, string filter)
+	private string? GetLevelNode(string lineText)
 	{
 		if (TRXLevelNameParser.LevelPropertyRegex.IsMatch(lineText))
 		{
 			string strippedLineText = _lineService.RemoveComments(lineText);
 			string levelName = TRXLevelNameParser.ExtractTitleName(strippedLineText);
 
-			if (!string.IsNullOrWhiteSpace(levelName) && levelName.Contains(filter, StringComparison.OrdinalIgnoreCase))
+			if (!string.IsNullOrWhiteSpace(levelName))
 				return levelName;
 		}
 
@@ -80,7 +80,7 @@ public sealed class TRXNodesProvider : IDocumentSymbolProvider
 		{
 			string levelName = regexMatch.Groups[3].Value.Trim();
 
-			if (!string.IsNullOrWhiteSpace(levelName) && levelName.Contains(filter, StringComparison.OrdinalIgnoreCase))
+			if (!string.IsNullOrWhiteSpace(levelName))
 				return levelName;
 		}
 

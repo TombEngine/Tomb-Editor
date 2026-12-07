@@ -348,9 +348,17 @@ public class ScriptEditorSettingsTests
 
 		view.ApplySettings(ScriptEditorSettings.Default with { HoverDelay = TimeSpan.FromMilliseconds(80) });
 
-		Assert.AreSame(hover, view.Session?.Hover, "the popup stays, the pointer controller is replaced");
+		Assert.AreSame(hover, view.Session?.Hover, "the popup stays, and so does the pointer controller, which takes the delay while it lives");
 		Assert.AreEqual(TimeSpan.FromMilliseconds(80), hover.RestDelay);
-		Assert.AreNotSame(before, hover.PointerController);
+		Assert.AreSame(before, hover.PointerController);
+		Assert.AreEqual(TimeSpan.FromMilliseconds(80), hover.PointerController.RestDelay);
+
+		view.ApplySettings(ScriptEditorSettings.Default);
+
+		Assert.IsNull(hover.RestDelay, "the library default");
+		Assert.AreEqual(TimeSpan.FromMilliseconds(400), hover.PointerController.RestDelay, "no delay of the host is the default of the library, not no hover");
+
+		view.ApplySettings(ScriptEditorSettings.Default with { HoverDelay = TimeSpan.FromMilliseconds(80) });
 
 		var after = hover.PointerController;
 

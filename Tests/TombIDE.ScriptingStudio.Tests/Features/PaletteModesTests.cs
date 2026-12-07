@@ -151,6 +151,27 @@ public class PaletteModesTests
 	});
 
 	[TestMethod]
+	public void AClosedFileWithATrailingNewline_CountsItsLastLineFromTheEnd_AsTheEditorDoes() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var modes = studio.Services.GetRequiredService<StudioPaletteModes>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.ScriptFolder, "Tail.txt");
+
+		File.WriteAllText(path, "one\r\ntwo\r\nthree\r\n");
+
+		await modes.OpenFileAsync(new FileOpenRequest(path, new LineColumnQuery(-1, 99)), CancellationToken.None);
+
+		var editor = documents.ActiveView!.Editor;
+
+		// The editor shows the empty line after the last terminator, and that is the last line: a count of the lines of the file on disk would stop one line short.
+		Assert.AreEqual(4, editor.Document.LineCount);
+		Assert.AreEqual(4, editor.Document.GetLineByOffset(editor.CaretOffset).LineNumber);
+		Assert.AreEqual(editor.Document.TextLength, editor.CaretOffset, "A column past the end of the line stays on the line.");
+	});
+
+	[TestMethod]
 	public void TheOpenEditorsMode_ListsTheOpenTabsWithTheirNames() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();

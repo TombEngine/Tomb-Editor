@@ -12,7 +12,6 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.CodeKit.Editor.Wpf.Zoom;
-using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -40,9 +39,6 @@ namespace TombLib.Scripting.Wpf.Editing;
 /// </remarks>
 public sealed class ScriptEditingBehaviors : IDisposable
 {
-	// A WPF mouse wheel reports 120 for one notch, which is what the zoom subscription counts steps in.
-	private const double WheelNotch = 120.0;
-
 	private const ModifierKeys ColumnSelectionModifiers = ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt;
 
 	private static readonly (Key Key, RoutedCommand Command)[] s_columnSelection =
@@ -260,13 +256,13 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	/// Makes the font of the editor one step larger. Ctrl and the mouse wheel zoom the same way.
 	/// </summary>
 	public void ZoomIn()
-		=> _zoom.ZoomBy(WheelNotch);
+		=> _ = _zoom.ZoomIn();
 
 	/// <summary>
 	/// Makes the font of the editor one step smaller.
 	/// </summary>
 	public void ZoomOut()
-		=> _zoom.ZoomBy(-WheelNotch);
+		=> _ = _zoom.ZoomOut();
 
 	/// <summary>
 	/// Gives the editor <see cref="BaseFontSize"/> again, undoing every zoom step.

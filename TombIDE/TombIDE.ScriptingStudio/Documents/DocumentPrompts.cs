@@ -98,6 +98,31 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 	}
 
 	/// <summary>
+	/// Asks what should win where the text of an editor that holds unsaved typing overlaps a change that another writer made to the same lines (a second editor of the
+	/// document, an edit of a tool); the rest of both changes stays.
+	/// </summary>
+	/// <param name="title">The name of the document.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns>The choice; <see cref="ViewConflictChoice.DecideLater"/> (the default, and the answer of a closed question) leaves the typed text where it is, unpublished.</returns>
+	public async Task<ViewConflictChoice> AskViewConflictAsync(string title, CancellationToken cancellationToken)
+	{
+		ViewConflictChoice choice = await messages
+			.ShowAsync(
+				localization.Format("~TombIDE.Documents.ViewConflictPrompt", title),
+				localization["~TombIDE.Documents.ViewConflictCaption"],
+				MessageBoxIcon.Warning,
+				[
+					new MessageBoxButton<ViewConflictChoice>(localization["~TombIDE.Documents.KeepMine"], ViewConflictChoice.KeepMine),
+					new MessageBoxButton<ViewConflictChoice>(localization["~TombIDE.Documents.UseOtherVersion"], ViewConflictChoice.UseOther),
+					new MessageBoxButton<ViewConflictChoice>(localization["~TombIDE.Documents.DecideLater"], ViewConflictChoice.DecideLater, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
+				],
+				cancellationToken)
+			.ConfigureAwait(true);
+
+		return choice;
+	}
+
+	/// <summary>
 	/// Asks what to do with a save that found the file changed by another program (a change the watcher did not settle: "Decide later", a missed event).
 	/// </summary>
 	/// <param name="title">The name of the document.</param>
@@ -281,6 +306,21 @@ internal enum SaveConflictChoice
 
 	/// <summary>Write the text to another file.</summary>
 	SaveAs
+}
+
+/// <summary>
+/// The answers to the question about typed text that overlaps a change of another writer.
+/// </summary>
+internal enum ViewConflictChoice
+{
+	/// <summary>Nothing changes now; the typed text stays unpublished until the user decides (the zero value, so an answer that nothing set loses no text).</summary>
+	DecideLater = 0,
+
+	/// <summary>Keep the typed text where the changes overlap.</summary>
+	KeepMine,
+
+	/// <summary>Take the text of the other writer where the changes overlap.</summary>
+	UseOther
 }
 
 /// <summary>

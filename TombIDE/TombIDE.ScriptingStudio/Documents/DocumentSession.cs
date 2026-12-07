@@ -4,6 +4,7 @@ using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Editing;
 using Nickelony.CodeKit.Documents.Views.History;
+using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.FindReplace;
@@ -70,6 +71,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private readonly SemaphoreSlim _openGate = new(1, 1);
 	private readonly IUiDispatcher _dispatcher;
 	private readonly List<Func<string, bool>> _readOnlyPolicies = [];
+	private readonly HashSet<DocumentTextViewBase> _conflictQuestions = [];
 
 	private int _viewCount;
 	private bool _isDisposed;
@@ -367,8 +369,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="documentUri">The document.</param>
 	/// <returns><see langword="true"/> when the document has unsaved text.</returns>
 	public bool IsModified(DocumentUri documentUri)
-		=> (Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) && snapshot.IsDirty)
-			|| _coordinator.GetAttachedViews(documentUri).Any(static view => view.HasPendingEdits);
+		=> _coordinator.IsDocumentDirty(documentUri);
 
 	/// <summary>
 	/// Opens a file in a tab, or shows the tab that has it.
@@ -491,6 +492,9 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			// The editor records its undo stack into the history of the document; it is disposed with the view.
 			_recorders[view] = new EditorUndoRecorder(view.DocumentView, Undo);
 			_viewBindings[view] = binding;
+
+			// Typing that overlaps a change of another writer is held back by the view until the user says which text wins.
+			view.DocumentView.ConflictChanged += HandleViewConflictChanged;
 
 			ViewOpened?.Invoke(this, new DocumentViewEventArgs(view, binding));
 
@@ -648,7 +652,62 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 		_ = _viewBindings.Remove(view);
 
+		view.DocumentView.ConflictChanged -= HandleViewConflictChanged;
+		_ = _conflictQuestions.Remove(view.DocumentView);
+
 		view.Dispose();
+	}
+
+	// The view raises the change inside the acknowledgment of the coordinator, so the question is posted.
+	private void HandleViewConflictChanged(object? sender, EventArgs e)
+	{
+		if (sender is DocumentTextViewBase { HasConflict: true } view)
+			_dispatcher.Post(() => _ = ResolveViewConflictAsync(view));
+	}
+
+	/// <summary>
+	/// Asks the user which text wins where the typing of a view overlaps a change of another writer, and ends the conflict that way. A view holds its typing back while a
+	/// conflict stands, so without the answer the document could not be saved.
+	/// </summary>
+	/// <param name="view">The view that reported the conflict.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns>A task that completes when the question was answered, or when there was nothing to ask.</returns>
+	internal async Task ResolveViewConflictAsync(DocumentTextViewBase view, CancellationToken cancellationToken = default)
+	{
+		if (_isDisposed || !view.HasConflict || view.DocumentUri is not { } documentUri || !_conflictQuestions.Add(view))
+			return;
+
+		try
+		{
+			ViewConflictChoice choice = await _prompts.AskViewConflictAsync(NameOf(documentUri), cancellationToken).ConfigureAwait(true);
+
+			// A discard or a close may have ended the conflict while the question was open.
+			if (_isDisposed || !view.HasConflict)
+				return;
+
+			switch (choice)
+			{
+				case ViewConflictChoice.KeepMine:
+					view.KeepViewText();
+					break;
+
+				case ViewConflictChoice.UseOther:
+					view.TakeStoreText();
+					break;
+			}
+		}
+		catch (OperationCanceledException)
+		{
+			// The question was canceled; the typing stays held back.
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "The conflict between the typing in {Document} and another change could not be settled.", documentUri);
+		}
+		finally
+		{
+			_ = _conflictQuestions.Remove(view);
+		}
 	}
 
 	private async Task CloseDroppedAsync(DocumentUri documentUri)

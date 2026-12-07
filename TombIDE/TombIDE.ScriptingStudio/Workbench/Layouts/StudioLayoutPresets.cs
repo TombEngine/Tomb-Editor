@@ -103,14 +103,14 @@ internal static class StudioLayoutPresets
 			GetContent = static _ => new Border()
 		};
 
-		using var presenter = new EditorAvalonDockPresenter(layout, closer, dispatcher, hooks);
+		// The WinForms studio has the bottom dock under the left and right docks too, which the presenter frames when it is asked to.
+		var options = new EditorAvalonDockPresenterOptions { SpanBottomFullWidth = string.Equals(name.Trim(), ClassicName, StringComparison.OrdinalIgnoreCase) };
+
+		using var presenter = new EditorAvalonDockPresenter(layout, closer, dispatcher, hooks, options);
 
 		foreach (PanePlacement placement in placements)
 			presenter.AddPanel(placement.ToPanel(titles.TryGetValue(placement.Id, out string? title) ? title : placement.Id, new Border()));
 
-		string panels = presenter.CapturePanels();
-
-		// The WinForms studio has the bottom dock under the left and right docks too.
-		return string.Equals(name.Trim(), ClassicName, StringComparison.OrdinalIgnoreCase) ? FullWidthBottom.Apply(panels) : panels;
+		return presenter.CapturePanels();
 	}
 }

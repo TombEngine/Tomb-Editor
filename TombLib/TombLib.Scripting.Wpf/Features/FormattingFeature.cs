@@ -1,4 +1,5 @@
 using ICSharpCode.AvalonEdit;
+using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Formatting;
 using Nickelony.CodeKit.LanguageFeatures.Formatting;
@@ -27,7 +28,8 @@ internal sealed class FormattingFeature : IDisposable
 		DocumentUri documentUri,
 		IFormattingProvider? provider,
 		IRangeFormattingProvider? rangeProvider,
-		IOnTypeFormattingProvider? onTypeProvider)
+		IOnTypeFormattingProvider? onTypeProvider,
+		ILogger? logger = null)
 	{
 		_editor = editor;
 		_documentUri = documentUri;
@@ -36,7 +38,7 @@ internal sealed class FormattingFeature : IDisposable
 
 		_onTypeFormatting = onTypeProvider is null
 			? null
-			: _service.AttachOnTypeFormatting(editor, documentUri, onTypeProvider, optionsFactory: CreateOptions);
+			: _service.AttachOnTypeFormatting(editor, documentUri, onTypeProvider, optionsFactory: CreateOptions, logger);
 	}
 
 	/// <summary>

@@ -8,7 +8,6 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace TombLib.Scripting.Wpf.Features;
@@ -43,8 +42,6 @@ internal sealed class BookmarkFeature : IDisposable
 
 	private DocumentUri? _documentUri;
 	private Task _pendingSave = Task.CompletedTask;
-	private int _changeCount;
-	private bool _isRestoring;
 	private bool _restoresOnLoad;
 	private bool _isDisposed;
 
@@ -64,7 +61,7 @@ internal sealed class BookmarkFeature : IDisposable
 		_logger = logger;
 
 		_tracker = new BookmarkTracker(editor.TextArea);
-		_margin = new BookmarkMargin(_tracker, _tracker);
+		_margin = new BookmarkMargin(_tracker);
 
 		// The flags sit left of the line numbers, where a glyph margin is in other editors.
 		editor.TextArea.LeftMargins.Insert(0, _margin);
@@ -133,39 +130,16 @@ internal sealed class BookmarkFeature : IDisposable
 		if (_store is null || _documentUri is not { } documentUri || _isDisposed)
 			return;
 
-		TextDocument document = _editor.Document;
-		int changeCount = _changeCount;
-		BookmarkLoadResult loaded;
-
 		try
 		{
-			loaded = await _store.LoadAsync(documentUri, CancellationToken.None).ConfigureAwait(true);
+			// The tracker waits for the save that is pending, and drops the numbers when the document was swapped or the user toggled or cleared a bookmark meanwhile.
+			if (!await _tracker.RestoreFromAsync(_store, documentUri).ConfigureAwait(true) && !_isDisposed)
+				_logger?.LogInformation("The bookmarks of {Document} were not restored: the load failed (the store says why), or the text or the bookmarks changed while it ran.", documentUri);
 		}
 		catch (Exception exception)
 		{
 			// The load runs on its own; the editor works without its bookmarks.
 			_logger?.LogWarning(exception, "The bookmarks of {Document} could not be restored.", documentUri);
-
-			return;
-		}
-
-		bool isCurrent = !_isDisposed
-			&& changeCount == _changeCount
-			&& ReferenceEquals(document, _editor.Document)
-			&& _documentUri == documentUri;
-
-		if (!loaded.Succeeded || !isCurrent)
-			return;
-
-		_isRestoring = true;
-
-		try
-		{
-			_tracker.RestoreBookmarks(loaded.LineNumbers);
-		}
-		finally
-		{
-			_isRestoring = false;
 		}
 	}
 
@@ -231,10 +205,10 @@ internal sealed class BookmarkFeature : IDisposable
 
 	private void HandleChanged(object? sender, EventArgs e)
 	{
-		if (_isRestoring)
+		// A restore raises the change too, and what it brought is in the store already.
+		if (_tracker.IsRestoring)
 			return;
 
-		_changeCount++;
 		_pendingSave = SaveAsync();
 	}
 

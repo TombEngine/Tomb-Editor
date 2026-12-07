@@ -5,8 +5,8 @@ using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.WorkspaceSymbols;
 using Nickelony.CodeKit.LanguageFeatures.WorkspaceSymbols;
-using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.QuickPick.Files;
@@ -162,34 +162,31 @@ internal sealed class StudioPaletteModes(
 			_ = navigation.GoToAsync(NavigationTarget.ForFile(path));
 	}
 
-	internal Task OpenFileAsync(FileOpenRequest request, CancellationToken cancellationToken)
+	internal async Task OpenFileAsync(FileOpenRequest request, CancellationToken cancellationToken)
 	{
-		// A line and a column typed after the name are one-based; the target is zero-based. A negative line counts from the end of the file.
-		NavigationTarget target = request.Position is { } position
-			? NavigationTarget.ForPosition(request.FilePath, ResolveLine(request.FilePath, position) - 1, Math.Max(0, (position.ColumnNumber ?? 1) - 1))
+		// A file that is not there is the navigation's to refuse; opening it here would make a new empty document.
+		if (request.Position is not { } position || !File.Exists(request.FilePath))
+		{
+			_ = await navigation.GoToAsync(NavigationTarget.ForFile(request.FilePath), cancellationToken: cancellationToken).ConfigureAwait(true);
+
+			return;
+		}
+
+		// The file opens first, behind the active tab so the history still records the place that the user leaves, and the line is resolved against the text that the
+		// document shows: a negative line counts from the end of that text, and no second reading of the file on the thread of the palette is needed.
+		EditorTab? tab = await documents.OpenAsync(request.FilePath, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
+
+		int? line = DocumentSession.GetView(tab) is { } view
+			? position.ResolveLine(view.Editor.Document.LineCount)
+			: position.LineNumber >= 0 ? position.ResolveLine(int.MaxValue) : null;
+
+		// A line and a column typed after the name are one-based; the target is zero-based, and the navigation clamps both to the text. An editor with no text (the
+		// string table) has no line count to count from the end of, so the file opens as it is.
+		NavigationTarget target = line is { } resolved
+			? NavigationTarget.ForPosition(request.FilePath, resolved - 1, Math.Max(0, (position.ColumnNumber ?? 1) - 1))
 			: NavigationTarget.ForFile(request.FilePath);
 
-		return navigation.GoToAsync(target, cancellationToken: cancellationToken);
-	}
-
-	// The one-based line of a typed position. Only a line from the end needs the length of the file: the text of an open document, else the file on disk.
-	private int ResolveLine(string path, LineColumnQuery position)
-	{
-		if (position.LineNumber >= 0)
-			return position.ResolveLine(int.MaxValue);
-
-		if (documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out DocumentSnapshot? snapshot))
-			return position.ResolveLine(snapshot.Text.LineCount);
-
-		try
-		{
-			return position.ResolveLine(File.ReadLines(path).Count());
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// The file cannot be read, so the navigation that follows reports it; the first line stands in.
-			return 1;
-		}
+		_ = await navigation.GoToAsync(target, cancellationToken: cancellationToken).ConfigureAwait(true);
 	}
 
 	private Task OpenSymbolAsync(WorkspaceSymbol symbol, CancellationToken cancellationToken)

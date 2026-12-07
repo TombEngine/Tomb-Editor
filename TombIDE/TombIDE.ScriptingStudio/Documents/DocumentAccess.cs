@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Languages;
@@ -184,8 +185,9 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 
 			return new StringTextSnapshot(TextFileCodec.Decode(bytes, DocumentFormats.Candidates, out _, out _));
 		}
-		catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+		catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException or DecoderFallbackException or EncodingUnavailableException)
 		{
+			// A file that no candidate encoding decodes (or one whose code page the process cannot resolve) is unreadable, like a file that is not there.
 			return null;
 		}
 	}

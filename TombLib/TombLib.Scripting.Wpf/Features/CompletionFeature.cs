@@ -5,6 +5,7 @@ using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
+using Nickelony.CodeKit.Markdown;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Threading.Tasks;
@@ -48,7 +49,7 @@ internal sealed class CompletionFeature : IDisposable
 		// The documentation of a library function and of a server item is Markdown, so the tooltip renders it as the hover does.
 		CompletionPresenterHooks hooks = new()
 		{
-			BuildMarkdownContent = markdown => presentation.RenderMarkdown(markdown),
+			BuildMarkdownContent = markdown => presentation.RenderMarkdown(markdown, MarkdownRenderOptions.Default with { TryOpenLinkFallback = HoverFeature.OpenInBrowser }),
 			ItemAdapterHooks = itemHooks
 		};
 

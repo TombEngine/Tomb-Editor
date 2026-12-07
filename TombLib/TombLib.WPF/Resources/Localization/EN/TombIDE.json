@@ -236,6 +236,19 @@
 			"Placeholder": "Type the name of a symbol to go to",
 			"SymbolsLabel": "symbols"
 		},
+		"DragOptions": {
+			"CheckFailedText": "This drop could not be checked.",
+			"DeferredAgainText": "A deferred decision cannot defer again.",
+			"DropIntoItselfText": "An item cannot be dropped into itself.",
+			"EffectNotAllowedText": "The source does not allow that effect.",
+			"ItemCountFormat": {
+				"one": "{0} item",
+				"other": "{0} items"
+			},
+			"NoDropsText": "This list accepts no drops.",
+			"OrderedViewText": "A sorted or grouped list cannot be reordered by dragging",
+			"OtherHubText": "The source belongs to another drag hub"
+		},
 		"FileOperationMessages": {
 			"AlreadyExistsFormat": "\"{0}\" already exists.",
 			"AlreadyExistsInFolderFormat": "\"{0}\" already exists in this folder.",
@@ -426,6 +439,9 @@
 		"ExternalChangeCaption": "File changed on disk",
 		"ExternalChangePrompt": "The file {0} was changed by another program, and it has unsaved changes here.\n\nReload from disk drops your unsaved changes. Keep my version overwrites the file with your text.",
 		"KeepMine": "Keep my version",
+		"UseOtherVersion": "Use the other version",
+		"ViewConflictCaption": "Conflicting changes",
+		"ViewConflictPrompt": "The text of {0} that you typed overlaps a change that another editor or a tool made to the same lines, so your typing is held back and cannot be saved yet.\n\nKeep my version keeps your text where the changes overlap. Use the other version takes the other change there. The rest of both changes stays.",
 		"OverwriteFile": "Overwrite file",
 		"ReloadFromDisk": "Reload from disk",
 		"ReopenCaption": "Reopen with encoding",
@@ -1000,11 +1016,13 @@
 		"ReplacePrompt": "Replace {0} results in {1} files?\n\n'{2}' becomes '{3}'. The files that no tab shows are written; the open ones stay unsaved, and one Undo takes it all back.",
 		"ReplaceTip": "What to replace it with",
 		"ReplaceTruncated": "The search stopped at its limit of {0} results or {1} files, so a replacement would miss files. Narrow the search with include globs.",
+		"ReplaceTimedOut": "{0} files took too long to search, so a replacement would miss them. Narrow the search with include globs or a simpler pattern.",
 		"Replaced": "Replaced {0} results in {1} files.",
 		"Summary": "{0} results in {1} files",
 		"SummaryOne": "1 result in 1 file",
 		"SummaryOneFile": "{0} results in 1 file",
 		"Truncated": "{0}; the search stopped at its limit",
+		"TimedOut": "{0}; {1} files took too long to search",
 		"Searching": "Searching for '{0}'...",
 		"UseRegex": "Use regular expression",
 		"ReplaceChanged": "The files changed since the search ({0} results were confirmed, {1} are there now), so nothing was replaced. Search again."
@@ -1046,6 +1064,7 @@
 		"FoundOne": "1 reference in 1 file",
 		"NameRequired": "Type a name.",
 		"NameUnchanged": "This is the name it has.",
+		"Implementations": "{0} implementations of '{1}'",
 		"NoEdits": "The language found nothing to change.",
 		"None": "No references to '{0}' were found.",
 		"NotRenameable": "This cannot be renamed here.",
@@ -1054,6 +1073,7 @@
 		"RenameDescription": "Rename '{0}' to '{1}'",
 		"RenameFailed": "The rename failed: {0}",
 		"RenameFileOperations": "The language also wants to rename or move files, which a rename here does not do.",
+		"RenameUnavailable": "The language server did not start, did not answer in time or lost its connection, so the rename could not be done.",
 		"RenamePrompt": "New name for '{0}':",
 		"Renamed": "Renamed {0} places in {1} files."
 	},

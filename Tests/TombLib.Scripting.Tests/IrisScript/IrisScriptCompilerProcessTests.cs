@@ -224,8 +224,5 @@ public class IrisScriptCompilerProcessTests
 			LastRequest = request;
 			return Task.FromResult(_run(request));
 		}
-
-		public IProcessHandle Start(ProcessRunRequest request)
-			=> throw new NotSupportedException("The fake runner only supports Run.");
 	}
 }

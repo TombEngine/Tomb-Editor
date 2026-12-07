@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.EditorGroups;
@@ -251,6 +252,121 @@ public class DocumentsCoreTests
 		// Nothing is unsaved now: the save writes nothing and says nothing.
 		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri, DocumentSaveOrigin.Autosave)).Succeeded);
 		Assert.AreEqual(1, saved.Count);
+	});
+
+	private static async Task<(StudioHarness Studio, ScriptedMessageBox Messages, DocumentSession Documents, EditorTab Tab)> StartWithATypedLineAsync(int choice)
+	{
+		var messages = new ScriptedMessageBox();
+
+		messages.EnqueueChoice(choice);
+
+		StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static harness => File.WriteAllText(Path.Combine(harness.ScriptFolder, "Overlap.txt"), "one\r\ntwo\r\nthree\r\n"),
+			configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Overlap.txt")))!;
+		var editor = DocumentSession.GetView(tab)!.Editor;
+
+		// The user types over the second line, and the view holds that as pending text.
+		editor.Document.Replace(editor.Document.GetLineByNumber(2).Offset, 3, "mine");
+
+		return (studio, messages, documents, tab);
+	}
+
+	// Another writer changes the same line in the store, and the publication of the typing meets it: the view moves onto the other text with pending typing, which overlaps.
+	private static async Task MakeAnotherWriterChangeTheLineAsync(DocumentSession documents, EditorTab tab)
+	{
+		Assert.IsTrue(documents.Store.TryGetSnapshot(tab.DocumentUri, out DocumentSnapshot? current));
+
+		DocumentMutationResult replaced = documents.Store.Replace(new DocumentReplaceRequest(current.Identity, "one\r\nTHEIRS\r\nthree\r\n", current.FileFormat));
+
+		Assert.IsTrue(replaced.Applied);
+
+		_ = await documents.Coordinator.PublishPendingEditsAsync(tab.DocumentUri);
+	}
+
+	[TestMethod]
+	public void TypingThatOverlapsAnotherWritersChange_AsksWhichTextWins_AndUseTheOtherVersionTakesTheirLine() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedMessageBox messages, DocumentSession documents, EditorTab tab) = await StartWithATypedLineAsync(choice: 1);
+
+		await using (studio)
+		{
+			await MakeAnotherWriterChangeTheLineAsync(documents, tab);
+
+			var view = DocumentSession.GetView(tab)!;
+
+			Assert.IsTrue(view.DocumentView.HasConflict, "The view holds its typing back.");
+
+			await WpfTestHost.WaitUntilAsync(() => !view.DocumentView.HasConflict, "the user's answer ends the conflict");
+
+			Assert.AreEqual(1, messages.Questions.Count);
+			StringAssert.Contains(messages.Questions[0].Message, "Overlap.txt");
+			CollectionAssert.AreEqual(new[] { "Keep my version", "Use the other version", "Decide later" }, messages.Questions[0].CustomButtons!.ToArray());
+			Assert.AreEqual("one\r\nTHEIRS\r\nthree\r\n", view.Editor.Text);
+		}
+	});
+
+	[TestMethod]
+	public void TypingThatOverlapsAnotherWritersChange_KeepMyVersionKeepsTheTypedLine_AndTheSaveWritesIt() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedMessageBox messages, DocumentSession documents, EditorTab tab) = await StartWithATypedLineAsync(choice: 0);
+
+		await using (studio)
+		{
+			await MakeAnotherWriterChangeTheLineAsync(documents, tab);
+
+			var view = DocumentSession.GetView(tab)!;
+
+			await WpfTestHost.WaitUntilAsync(() => !view.DocumentView.HasConflict, "the user's answer ends the conflict");
+
+			Assert.AreEqual("one\r\nmine\r\nthree\r\n", view.Editor.Text);
+			Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
+			Assert.AreEqual("one\r\nmine\r\nthree\r\n", File.ReadAllText(Path.Combine(studio.ScriptFolder, "Overlap.txt")));
+		}
+	});
+
+	[TestMethod]
+	public void ASaveOfTheUser_AsksAgainAboutAConflictThatWasPutOff() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedMessageBox messages, DocumentSession documents, EditorTab tab) = await StartWithATypedLineAsync(choice: 2);
+
+		await using (studio)
+		{
+			await MakeAnotherWriterChangeTheLineAsync(documents, tab);
+
+			var view = DocumentSession.GetView(tab)!;
+
+			await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the first question");
+
+			Assert.IsTrue(view.DocumentView.HasConflict, "Decide later leaves the conflict.");
+
+			messages.EnqueueChoice(0);
+
+			Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded, "The save asks, takes the answer and writes the text.");
+			Assert.AreEqual(2, messages.Questions.Count);
+			Assert.IsFalse(view.DocumentView.HasConflict);
+		}
+	});
+
+	[TestMethod]
+	public void ASaveWhoseTokenIsCanceled_ThrowsTheCancelAndIsNoEditorThatHoldsTextBack() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.Root, "Notes.txt");
+		EditorTab tab = (await documents.OpenAsync(path))!;
+
+		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
+
+		using var canceled = new CancellationTokenSource();
+
+		await canceled.CancelAsync();
+
+		_ = await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => documents.SaveAsync(tab.DocumentUri, cancellationToken: canceled.Token));
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri), "The text is still unsaved.");
 	});
 
 	[TestMethod]

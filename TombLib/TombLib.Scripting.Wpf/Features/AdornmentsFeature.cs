@@ -118,12 +118,7 @@ internal sealed class AdornmentsFeature : IDisposable
 	/// Runs the bracket colorizer after the other transformers of the text view, so its colours win over theirs.
 	/// </summary>
 	public void MoveBracketsToEnd()
-	{
-		var transformers = _editor.TextArea.TextView.LineTransformers;
-
-		if (transformers.Remove(_brackets))
-			transformers.Add(_brackets);
-	}
+		=> _brackets.MoveToEnd();
 
 	/// <inheritdoc/>
 	public void Dispose()

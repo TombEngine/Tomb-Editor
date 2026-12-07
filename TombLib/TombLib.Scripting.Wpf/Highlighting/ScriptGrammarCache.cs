@@ -27,7 +27,19 @@ internal static class ScriptGrammarCache
 	/// <returns>The grammar, or <see langword="null"/> when the file is missing or holds no usable grammar (the editor then shows plain text).</returns>
 	public static IGrammar? TryGet(string path, ILogger logger)
 	{
-		DateTime writeTime = File.GetLastWriteTimeUtc(path);
+		DateTime writeTime;
+
+		try
+		{
+			writeTime = File.GetLastWriteTimeUtc(path);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+		{
+			// A path the file system refuses (no access, too long, a bad name) shows plain text like a grammar that cannot be read.
+			logger.LogWarning(exception, "The editor shows plain text: the TextMate grammar '{Path}' cannot be reached: {Message}", path, exception.Message);
+
+			return null;
+		}
 
 		if (s_grammars.TryGetValue(path, out Entry? cached) && cached.WriteTime == writeTime)
 			return cached.Grammar;

@@ -45,7 +45,8 @@ internal sealed class DocumentColorFeature : IDisposable
 			options: new DocumentColorControllerOptions { PresentationProvider = presentations },
 			logger: logger);
 
-		_generator = generator ?? throw new InvalidOperationException("The factory did not configure the generator.");
+		// The factory runs the callback exactly once, synchronously, before Create returns, so the generator is set; the compiler cannot see through the closure.
+		_generator = generator!;
 	}
 
 	/// <summary>
