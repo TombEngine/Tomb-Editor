@@ -18,7 +18,7 @@ internal static class ExplorerIcons
 	private static readonly IconId s_folder = new("General", "folder");
 	private static readonly IconId s_file = new("Misc", "file");
 	private static readonly IconId s_text = new("Actions", "generic_text");
-	private static readonly IconId s_lua = new("Actions", "TEN");
+	private static readonly IconId s_lua = new("Actions", "TEN_lua");
 	private static readonly IconId s_data = new("Misc", "xml");
 	private static readonly IconId s_image = new("Misc", "image_file");
 	private static readonly IconId s_archive = new("Misc", "archive-folder");

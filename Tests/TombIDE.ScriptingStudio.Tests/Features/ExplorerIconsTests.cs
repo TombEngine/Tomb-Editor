@@ -19,7 +19,7 @@ public class ExplorerIconsTests
 	[TestMethod]
 	[DataRow("folder", @"C:\Script\Inc", "General/folder")]
 	[DataRow("file", @"C:\Script\Script.txt", "Actions/generic_text")]
-	[DataRow("file", @"C:\Script\Level.LUA", "Actions/TEN")]
+	[DataRow("file", @"C:\Script\Level.LUA", "Actions/TEN_lua")]
 	[DataRow("file", @"C:\Script\gameflow.json5", "Misc/xml")]
 	[DataRow("file", @"C:\Script\Readme", "Misc/file")]
 	public void EachKindOfFile_GetsItsIcon(string iconKey, string path, string expected)
