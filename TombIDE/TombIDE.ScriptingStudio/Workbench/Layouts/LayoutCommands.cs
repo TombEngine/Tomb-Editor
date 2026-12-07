@@ -80,16 +80,19 @@ internal sealed class LayoutCommands(CommandHost host, StudioLayoutService servi
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewLayoutReset, CommandKind.Action, (_, _) => Run(service.Reset))
 			.WithMenuPlacement(MenuPath, beginsGroup: true)
+			.WithIcon("General/undo")
 			.WithAvailability(NotReadyReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewLayoutSave, CommandKind.Interactive, async (_, cancellationToken) => await service.SaveAsAsync(cancellationToken).ConfigureAwait(true))
 			.WithMenuPlacement(MenuPath)
+			.WithIcon("General/Save")
 			.WithAvailability(NotReadyReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewLayoutDelete, CommandKind.Interactive, async (_, cancellationToken) => await service.DeleteActiveAsync(cancellationToken).ConfigureAwait(true))
 			.WithMenuPlacement(MenuPath)
+			.WithIcon("General/trash")
 			.WithAvailability(() => NotReadyReason() ?? (StudioLayoutPresets.IsBuiltIn(service.ActiveName) ? localization["~TombIDE.Layouts.BuiltInUndeletable"] : null));
 	}
 

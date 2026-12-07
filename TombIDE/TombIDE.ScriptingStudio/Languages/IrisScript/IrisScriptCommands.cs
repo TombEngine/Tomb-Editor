@@ -61,6 +61,7 @@ internal sealed class IrisScriptCommands(
 		yield return CommandDescriptor
 			.CreateWithoutResult(IrisScriptCommandIds.NewInclude, CommandKind.Interactive, (_, cancellationToken) => NewIncludeAsync(cancellationToken))
 			.WithMenuPlacement(DocumentMenu)
+			.WithIcon("General/create_new")
 			.WithAvailability(NotIrisScriptReason);
 
 		// The two views of a language file: the string table and the text, each beside the other, on one document.
@@ -76,7 +77,8 @@ internal sealed class IrisScriptCommands(
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(IrisScriptCommandIds.OpenManual, CommandKind.Action, (_, _) => OpenManual())
-			.WithMenuPlacement(HelpMenu);
+			.WithMenuPlacement(HelpMenu)
+			.WithIcon("General/help");
 	}
 
 	private string? NotIrisScriptReason()

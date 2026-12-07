@@ -192,10 +192,18 @@
 							<ContextMenu>
 								<MenuItem
 									Command="{Binding PlacementTarget.DataContext.ChangeCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
-									Header="{loc:Localize ~TombIDE.Shell.Game.View.Slot.Change}" />
+									Header="{loc:Localize ~TombIDE.Shell.Game.View.Slot.Change}">
+									<MenuItem.Icon>
+										<Image Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+									</MenuItem.Icon>
+								</MenuItem>
 								<MenuItem
 									Command="{Binding PlacementTarget.DataContext.ShowInExplorerCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
-									Header="{loc:Localize ~TombIDE.Shell.Game.Action.ShowInExplorer}" />
+									Header="{loc:Localize ~TombIDE.Shell.Game.Action.ShowInExplorer}">
+									<MenuItem.Icon>
+										<Image Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+									</MenuItem.Icon>
+								</MenuItem>
 							</ContextMenu>
 						</controls:PicturePreview.ContextMenu>
 					</controls:PicturePreview>

@@ -92,7 +92,8 @@ internal sealed class FileCommands(
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileOpen, CommandKind.Interactive, async (_, cancellationToken) => await OpenAsync(cancellationToken).ConfigureAwait(true))
-			.WithMenuPlacement(Menu);
+			.WithMenuPlacement(Menu)
+			.WithIcon("General/folder");
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileSave, CommandKind.Interactive, async (_, cancellationToken) => await SaveAsync(cancellationToken).ConfigureAwait(true))
@@ -104,6 +105,7 @@ internal sealed class FileCommands(
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileSaveAs, CommandKind.Interactive, async (_, cancellationToken) => await SaveAsAsync(cancellationToken).ConfigureAwait(true))
 			.WithMenuPlacement(Menu)
+			.WithIcon("General/Save_As")
 			.WithAvailability(NoFileReason);
 
 		yield return CommandDescriptor
@@ -116,6 +118,7 @@ internal sealed class FileCommands(
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileClose, CommandKind.Interactive, async (_, _) => await CloseActiveAsync().ConfigureAwait(true))
 			.WithMenuPlacement(Menu, beginsGroup: true)
+			.WithIcon("General/close")
 			.WithAvailability(NoTabReason);
 
 		yield return CommandDescriptor
@@ -131,7 +134,8 @@ internal sealed class FileCommands(
 
 				return Task.CompletedTask;
 			})
-			.WithMenuPlacement(Menu, beginsGroup: true);
+			.WithMenuPlacement(Menu, beginsGroup: true)
+			.WithIcon("Misc/exit");
 	}
 
 	private async Task OpenAsync(CancellationToken cancellationToken)

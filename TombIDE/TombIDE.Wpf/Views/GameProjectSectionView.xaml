@@ -41,10 +41,18 @@
 						<ContextMenu>
 							<MenuItem
 								Command="{Binding OpenCommand}"
-								Header="{loc:Localize ~TombIDE.Shell.Game.View.Open}" />
+								Header="{loc:Localize ~TombIDE.Shell.Game.View.Open}">
+								<MenuItem.Icon>
+									<Image Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+								</MenuItem.Icon>
+							</MenuItem>
 							<MenuItem
 								Command="{Binding CopyCommand}"
-								Header="{loc:Localize ~TombIDE.Shell.Game.View.CopyFullPath}" />
+								Header="{loc:Localize ~TombIDE.Shell.Game.View.CopyFullPath}">
+								<MenuItem.Icon>
+									<Image Source="{Binding Source=General/copy, Converter={StaticResource IconImage}}" />
+								</MenuItem.Icon>
+							</MenuItem>
 						</ContextMenu>
 					</Grid.ContextMenu>
 
