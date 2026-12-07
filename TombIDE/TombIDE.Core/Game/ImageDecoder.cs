@@ -108,10 +108,10 @@ public sealed class ImageDecoder : IImageDecoder
 	{
 		// The header chunk follows the signature: length, "IHDR", width, height, bit depth, color type.
 		int bitDepth = png.Length > 24 ? png[24] : 8;
-		int colourType = png.Length > 25 ? png[25] : 6;
-		int channels = colourType switch { 0 => 1, 2 => 3, 3 => 1, 4 => 2, _ => 4 };
+		int colorType = png.Length > 25 ? png[25] : 6;
+		int channels = colorType switch { 0 => 1, 2 => 3, 3 => 1, 4 => 2, _ => 4 };
 
-		hasAlpha = colourType is 4 or 6 || ContainsChunk(png, "tRNS");
+		hasAlpha = colorType is 4 or 6 || ContainsChunk(png, "tRNS");
 
 		return bitDepth * channels;
 	}

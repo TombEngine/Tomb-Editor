@@ -169,22 +169,22 @@ namespace TombLib.Controls
 
                         if (childWindows.Count == 6) // In case MS changes color dialog in further Windows versions
                         {
-                            int[] colours = new int[3];
+                            int[] colors = new int[3];
 
                             for (int i = 0; i < 3; i++)
                             {
                                 GetWindowText(childWindows[i + 3], str, str.Capacity);
-                                if (!Int32.TryParse(str.ToString(), out colours[i]))
-                                    colours[i] = 0; // In case user accidentally types in random char
+                                if (!Int32.TryParse(str.ToString(), out colors[i]))
+                                    colors[i] = 0; // In case user accidentally types in random char
                             }
 
-                            if (colours[0] < 0 || colours[0] > 255 ||
-                                colours[1] < 0 || colours[1] > 255 ||
-                                colours[2] < 0 || colours[2] > 255)
+                            if (colors[0] < 0 || colors[0] > 255 ||
+                                colors[1] < 0 || colors[1] > 255 ||
+                                colors[2] < 0 || colors[2] > 255)
                                 return base.HookProc(hWnd, msg, wparam, lparam);
 
                             // Prevent endless updates of color unless real RGB color is changed
-                            var currentColor = Color.FromArgb(colours[0], colours[1], colours[2]);
+                            var currentColor = Color.FromArgb(colors[0], colors[1], colors[2]);
                             if (currentColor != _previousColor)
                             {
                                 _previousColor = currentColor;

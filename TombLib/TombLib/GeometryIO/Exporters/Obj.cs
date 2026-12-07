@@ -45,12 +45,12 @@ namespace TombLib.GeometryIO.Exporters
                     for (int i = 0; i < mesh.Positions.Count; i++)
                     {
                         var position = ApplyAxesTransforms(mesh.Positions[i]);
-                        var colour = ApplyColorTransform(mesh.Colors.Count > i ? mesh.Colors[i] : new Vector4(2)).To3();
+                        var color = ApplyColorTransform(mesh.Colors.Count > i ? mesh.Colors[i] : new Vector4(2)).To3();
 
                         int found = -1;
                         for (int j = 0; j < poscol.Count; j++)
                             if (poscol[j][0] == position && 
-                                poscol[j][1] == colour)
+                                poscol[j][1] == color)
                             {
                                 found = j;
                                 break;
@@ -59,7 +59,7 @@ namespace TombLib.GeometryIO.Exporters
                         if (found == -1)
                         {
                             found = poscol.Count;
-                            poscol.Add(new Vector3[2] { position, colour });
+                            poscol.Add(new Vector3[2] { position, color });
                         }
 
                         poscolIndices.Add(i + meshCount, found);
