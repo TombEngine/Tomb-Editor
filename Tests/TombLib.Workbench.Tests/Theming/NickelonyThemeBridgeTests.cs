@@ -17,6 +17,7 @@ using Nickelony.Toolkit.MessageBox.Wpf;
 using Nickelony.Toolkit.Modal.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
+using TestSupport;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Theming;
 
@@ -174,6 +175,38 @@ public class NickelonyThemeBridgeTests
                     AssertBrushIsToken(TreeListResourceKeys.TreeListViewEditMessageForegroundWarning, "Color_Text_Warning", theme);
                     AssertBrushIsToken(DocumentViewsResourceKeys.ChangeReviewPanelButtonBackground, "Color_Control_Background", theme);
                     AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover, "Color_Control_Background", theme);
+                }
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheTreeListEditSelectionBrush_IsTranslucentOnEveryTheme_SoTheSelectedNameStaysReadable()
+    {
+        WpfTestHost.Run(() =>
+        {
+            try
+            {
+                foreach (Theme theme in s_themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    var brush = (SolidColorBrush)Application.Current.FindResource(TreeListResourceKeys.TreeListViewEditSelectionBrush);
+
+                    // The text box draws the selection over the text, so an opaque brush hides the selected characters.
+                    Assert.IsTrue(brush.Opacity is > 0.0 and <= 0.6, $"{theme}: the edit selection brush has opacity {brush.Opacity}.");
+                    AssertBrushIsToken(TreeListResourceKeys.TreeListViewEditSelectionBrush, "Color_Focus", theme);
+
+                    Color box = ThemeTestKit.Resolve(TreeListResourceKeys.TreeListViewEditBackground);
+                    Color selected = ThemeTestKit.Resolve(TreeListResourceKeys.TreeListViewEditSelectionBrush, box);
+                    double ratio = ThemeTestKit.ContrastRatio(ThemeTestKit.Resolve(TreeListResourceKeys.TreeListViewEditForeground), selected);
+
+                    Assert.IsTrue(ratio >= ContrastReport.Secondary, $"{theme}: the text of the rename box reads at {ratio:0.0}:1 on its selection.");
+                    Assert.IsTrue(ThemeTestKit.ContrastRatio(selected, box) >= 1.2, $"{theme}: the selection of the rename box is not visible against the box.");
                 }
             }
             finally
@@ -359,7 +392,10 @@ public class NickelonyThemeBridgeTests
         // the theme applier restores the previous value of a key from whatever thread disposes it.
         string withoutThemeDefaults = Regex.Replace(xaml, "<SolidColorBrush x:Key=\"\\{x:Static editor:EditorResourceKeys\\.DiagnosticsRenderer(Error|Warning)Brush\\}\"[^>]*/>", string.Empty);
         MatchCollection fixedColours = Regex.Matches(withoutThemeDefaults, "Color=\"(?!\\{DynamicResource|Transparent)[^\"]*\"");
-        MatchCollection fixedOpacities = Regex.Matches(xaml, "Opacity=\"(?!\\{DynamicResource)[^\"]*\"");
+
+        // The selection of the rename box is the one opacity that may stay fixed: its translucency (0.4, as in the package's own themes) is a constant of a text selection, not a palette value.
+        string withoutSelectionOpacity = Regex.Replace(xaml, "<SolidColorBrush x:Key=\"\\{x:Static tl:TreeListResourceKeys\\.TreeListViewEditSelectionBrush\\}\"[^>]*/>", string.Empty);
+        MatchCollection fixedOpacities = Regex.Matches(withoutSelectionOpacity, "Opacity=\"(?!\\{DynamicResource)[^\"]*\"");
 
         Assert.AreEqual(0, fixedColours.Count, "Fixed colours: " + string.Join(", ", fixedColours.Select(static match => match.Value)));
         Assert.AreEqual(0, fixedOpacities.Count, "Fixed opacities: " + string.Join(", ", fixedOpacities.Select(static match => match.Value)));
