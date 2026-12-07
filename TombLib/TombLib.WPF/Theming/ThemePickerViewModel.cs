@@ -47,7 +47,6 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasChanges))]
-    [NotifyPropertyChangedFor(nameof(IsBrightnessApplicable))]
     private ThemePickerItem? _selectedItem;
 
     /// <summary>
@@ -103,12 +102,6 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
     /// </summary>
     public bool HasChanges
         => !string.Equals(SelectedItem?.Id, GetStoredId(), StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Gets a value indicating whether the selected theme is the built-in Dark theme, the only one that the brightness option changes.
-    /// </summary>
-    public bool IsBrightnessApplicable
-        => string.Equals(SelectedItem?.Id, BuiltInThemes.Dark.Id, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Gets the note about what the theme does not reach, for an application whose window frame stays dark; <see langword="null"/> when the whole application follows.
@@ -320,7 +313,6 @@ public sealed partial class ThemePickerViewModel : ObservableObject, IDisposable
         }
 
         OnPropertyChanged(nameof(HasChanges));
-        OnPropertyChanged(nameof(IsBrightnessApplicable));
 
         if (selectedId is not null && FindItem(selectedId) is null)
             HandleVanishedSelection(selectedId);

@@ -22,9 +22,9 @@ public static class DesignTimeDictionaryWriter
     private const string ResourceKeysPrefix = "reskeys:ResourceKeys.";
 
     /// <summary>Writes the palette of a built-in theme as the text of a XAML resource dictionary, with CRLF line ends.</summary>
-    /// <param name="theme">The theme. The DarkUI brightness option is not applied, so the text does not depend on the user's settings.</param>
+    /// <param name="theme">The theme.</param>
     public static string Write(Theme theme)
-        => Write(ThemeDictionaryBuilder.Build(theme, TokenTable.Instance, false));
+        => Write(ThemeDictionaryBuilder.Build(theme, TokenTable.Instance));
 
     /// <summary>Writes a built palette dictionary as the text of a XAML resource dictionary, with CRLF line ends.</summary>
     /// <param name="dictionary">The dictionary, as <see cref="ThemeDictionaryBuilder"/> builds it.</param>

@@ -23,7 +23,7 @@ public class ThemeDefinitionTests
         {
             foreach (Theme theme in DarkUiTestHost.Themes)
             {
-                var expected = ReferencePalette.Describe(ThemeDictionaryBuilder.Build(theme, TokenTable.Instance, false));
+                var expected = ReferencePalette.Describe(ThemeDictionaryBuilder.Build(theme, TokenTable.Instance));
                 var actual = ReferencePalette.Describe(ThemeDictionaryBuilder.Build(ThemeDefinition.FromBuiltIn(theme)));
 
                 foreach ((string key, string line) in expected)
@@ -66,7 +66,7 @@ public class ThemeDefinitionTests
         var red = Color.FromRgb(0xFF, 0x00, 0x00);
         var definition = ThemeResolver.Resolve(
             "Red", VsCodeThemeKind.Dark, new Dictionary<string, Color>(), new Dictionary<string, Color> { ["Color_Control_Background"] = red });
-        var dark = ThemeDictionaryBuilder.Build(Theme.Dark, TokenTable.Instance, false);
+        var dark = ThemeDictionaryBuilder.Build(Theme.Dark, TokenTable.Instance);
 
         DarkUiTestHost.Run(() =>
         {

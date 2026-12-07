@@ -37,7 +37,7 @@ public class CodemodTableTests
         {
             foreach (Theme theme in DarkUiTestHost.Themes)
             {
-                var dictionary = ThemeDictionaryBuilder.Build(theme, TokenTable.Instance, false);
+                var dictionary = ThemeDictionaryBuilder.Build(theme, TokenTable.Instance);
 
                 foreach (var (oldKey, decision) in renames.All().Where(static pair => pair.Value.NewKey is not null))
                 {

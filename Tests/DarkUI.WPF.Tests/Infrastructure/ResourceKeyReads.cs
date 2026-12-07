@@ -16,7 +16,6 @@ internal static partial class ResourceKeyReads
     private static readonly string[] s_paletteFiles =
     [
         "DarkUI/DarkUI.WPF/Dictionaries/DarkColors.xaml",
-        "DarkUI/DarkUI.WPF/Dictionaries/DarkColors.xaml.cs",
         "DarkUI/DarkUI.WPF/Dictionaries/BlackColors.xaml",
         "DarkUI/DarkUI.WPF/Dictionaries/LightColors.xaml",
         "DarkUI/DarkUI.WPF/ClassicRoomEdit/ClassicColors.xaml",

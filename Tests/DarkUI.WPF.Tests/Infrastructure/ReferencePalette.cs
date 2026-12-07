@@ -10,7 +10,7 @@ namespace DarkUI.WPF.Tests.Infrastructure;
 /// </summary>
 internal static class ReferencePalette
 {
-    /// <summary>Loads the palette XAML of a theme. Dark runs the code-behind of <c>DarkColors</c>, so it follows the brightness option.</summary>
+    /// <summary>Loads the palette XAML of a theme.</summary>
     public static ResourceDictionary Load(Theme theme)
         => theme switch
         {

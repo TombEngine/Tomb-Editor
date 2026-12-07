@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
-using DarkUiColors = DarkUI.WPF.Config.Colors;
 
 namespace DarkUI.WPF;
 
@@ -30,7 +29,7 @@ public static class ThemeManager
 
     /// <summary>
     /// Gets the definition of the theme that is applied. For a built-in theme it is <see cref="ThemeDefinition.FromBuiltIn(Theme)"/>, whose name is the
-    /// name of the theme; the colours of the Dark brightness option are not part of it. Before any theme is applied it is the definition of <see cref="Defaults.CurrentTheme"/>.
+    /// name of the theme. Before any theme is applied it is the definition of <see cref="Defaults.CurrentTheme"/>.
     /// </summary>
     public static ThemeDefinition Current
         => s_definition ??= ThemeDefinition.FromBuiltIn(Defaults.CurrentTheme);
@@ -62,8 +61,8 @@ public static class ThemeManager
     }
 
     /// <summary>
-    /// Applies a built-in theme of <see cref="BuiltInThemes"/>. A theme with a palette goes through <see cref="Apply(Theme)"/>, which builds it from the token table
-    /// (and applies the Dark brightness option); the other, <see cref="BuiltInThemes.DarkOriginal"/>, goes through <see cref="Apply(ThemeDefinition)"/> with its resolved file.
+    /// Applies a built-in theme of <see cref="BuiltInThemes"/>. A theme with a palette goes through <see cref="Apply(Theme)"/>, which builds it from the token table;
+    /// the other, <see cref="BuiltInThemes.DarkOriginal"/>, goes through <see cref="Apply(ThemeDefinition)"/> with its resolved file.
     /// </summary>
     /// <param name="theme">The built-in theme.</param>
     public static void Apply(BuiltInTheme theme)
@@ -79,8 +78,8 @@ public static class ThemeManager
     /// <summary>
     /// Applies a resolved theme. Its base built-in theme supplies the resources that no token reproduces, and is what <see cref="Defaults.CurrentTheme"/>
     /// and <see cref="ThemeChanged"/> report; <see cref="Current"/> and <see cref="ThemeDefinitionChanged"/> report the definition itself. A definition
-    /// that <see cref="ThemeDefinition.IsBuiltIn"/> is applied as <see cref="Apply(Theme)"/> of its base theme, so the Dark brightness option applies
-    /// however a built-in theme is applied.
+    /// that <see cref="ThemeDefinition.IsBuiltIn"/> is applied as <see cref="Apply(Theme)"/> of its base theme, so a built-in theme is built from the token
+    /// table however it is applied.
     /// </summary>
     public static void Apply(ThemeDefinition definition)
     {
@@ -106,31 +105,12 @@ public static class ThemeManager
     }
 
     /// <summary>
-    /// Applies <see cref="Current"/> again, for a host that changed something the palette depends on (the Dark brightness option, a window that
-    /// was created later). The definition decides: a built-in one (<see cref="ThemeDefinition.IsBuiltIn"/>) goes through <see cref="Apply(Theme)"/>, so the
-    /// Dark brightness option applies; any other stays the active theme, unlike <c>Apply(Defaults.CurrentTheme)</c>, which would drop it for its base theme.
+    /// Applies <see cref="Current"/> again, for a host that changed something the palette depends on (a contributor, a window that was created later).
+    /// The definition decides: a built-in one (<see cref="ThemeDefinition.IsBuiltIn"/>) goes through <see cref="Apply(Theme)"/>; any other stays the
+    /// active theme, unlike <c>Apply(Defaults.CurrentTheme)</c>, which would drop it for its base theme.
     /// </summary>
     public static void Reapply()
         => Apply(Current);
-
-    /// <summary>
-    /// Gets or sets the brightness of the built-in Dark theme, from <see cref="DarkUiColors.MinBrightness"/> to <see cref="DarkUiColors.MaxBrightness"/> (1.0 is
-    /// the plain theme); a value outside the range is clamped. A change applies at once when the active theme is the built-in Dark theme, and is picked up
-    /// by the next apply of it otherwise: no other theme is affected.
-    /// </summary>
-    public static double DarkBrightness
-    {
-        get => DarkUiColors.Brightness;
-        set
-        {
-            float before = DarkUiColors.Brightness;
-
-            DarkUiColors.Brightness = (float)value;
-
-            if (DarkUiColors.Brightness != before && s_definition is { IsBuiltIn: true, BaseTheme: Theme.Dark } && Application.Current is not null)
-                Reapply();
-        }
-    }
 
     private static void Contribute(ThemeDefinition definition, List<ResourceDictionary> next)
     {
