@@ -379,6 +379,9 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 		await RefreshAsync();
 
+		// The launcher keeps its path, so the lists that show its icon are told to read it again.
+		_session.NotifyLauncherIconChanged();
+
 		UndoOffer.Report(_services, _session, _busy, message, () => _ = UndoAsync(change));
 	}
 
@@ -413,6 +416,8 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 		}
 
 		await RefreshAsync();
+
+		_session.NotifyLauncherIconChanged();
 
 		_services.Status.Report(_text.Format("TombIDE.Shell.Game.Undone", _text["TombIDE.Shell.Game.Icon.Name"]));
 	}

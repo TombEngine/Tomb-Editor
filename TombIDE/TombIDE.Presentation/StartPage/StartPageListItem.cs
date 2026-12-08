@@ -72,6 +72,9 @@ public sealed class StartPageProjectRow : StartPageListItem
 	/// <summary>Gets the file whose icon the row shows (the launcher, or the engine executable), or <see langword="null"/>.</summary>
 	public string? LauncherPath { get; init; }
 
+	/// <summary>Gets a number that changes when the icon inside the launcher changed, so that the icon of an open project is read again though its path is the same.</summary>
+	public int LauncherIconVersion { get; init; }
+
 	/// <summary>Gets a value indicating whether the project file is not there: the row is muted and offers Browse, Open Folder and Remove from List.</summary>
 	public bool IsMissing { get; init; }
 

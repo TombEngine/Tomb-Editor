@@ -41,7 +41,8 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	private bool _isClosing;
 	private string? _launcherPath;
 	private int _launcherLookups;
-	private (string Name, string File, string Root, string? Launcher) _listed;
+	private int _launcherIconVersion;
+	private (string Name, string File, string Root, string? Launcher, int Icon) _listed;
 	private ISessionStudio? _studio;
 	private ShellPageViewModel? _currentPage;
 	private CancellationTokenSource? _showCancellation;
@@ -85,7 +86,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		if (_pageFactories.Count > 0)
 			Navigation.NavigateTo(new NavigationEntry(_pageFactories[0].Id));
 
-		_listed = (Name, ProjectFile, Root, null);
+		_listed = (Name, ProjectFile, Root, null, 0);
 		LauncherReady = RefreshLauncherAsync();
 	}
 
@@ -148,11 +149,17 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		private set => SetProperty(ref _launcherPath, value);
 	}
 
+	/// <summary>
+	/// Gets a number that changes each time the icon inside the launcher was changed (the Game page writes one). The path of the launcher stays the same then, so a view that shows the icon binds
+	/// this too, and reads the icon again when it changes.
+	/// </summary>
+	public int LauncherIconVersion => _launcherIconVersion;
+
 	/// <summary>Gets a task that ends when the newest look for the launcher is done and <see cref="LauncherPath"/> is set.</summary>
 	public Task LauncherReady { get; private set; }
 
 	/// <summary>
-	/// Raised, on the UI thread, once for each change of what the lists of projects show about the project: its name, its project file, its folder and its launcher. The start page, whose rows are made
+	/// Raised, on the UI thread, once for each change of what the lists of projects show about the project: its name, its project file, its folder, its launcher and the icon of its launcher. The start page, whose rows are made
 	/// from these, refreshes from it; a rename of the project or of its launcher raises it, and a change of the project document that touches none of them does not.
 	/// </summary>
 	public event EventHandler? ListedDetailsChanged;
@@ -526,6 +533,17 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	public Task RefreshLauncherAsync()
 		=> LauncherReady = LookForLauncherAsync();
 
+	/// <summary>
+	/// Tells the lists of projects that the icon inside the launcher changed, with the launcher where it was: the Game page calls it after it applied an icon and after it took the change back.
+	/// </summary>
+	public void NotifyLauncherIconChanged()
+	{
+		_launcherIconVersion++;
+
+		OnPropertyChanged(nameof(LauncherIconVersion));
+		RaiseListedDetailsChanged();
+	}
+
 	private async Task LookForLauncherAsync()
 	{
 		int lookup = ++_launcherLookups;
@@ -561,7 +579,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	private void RaiseListedDetailsChanged()
 	{
-		(string, string, string, string?) now = (Name, ProjectFile, Root, _launcherPath);
+		(string, string, string, string?, int) now = (Name, ProjectFile, Root, _launcherPath, _launcherIconVersion);
 
 		if (now == _listed)
 			return;

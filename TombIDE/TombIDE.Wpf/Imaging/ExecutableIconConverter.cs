@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.NativeIcons;
 using Nickelony.Toolkit.NativeIcons.Platform;
 using NLog;
 using System;
@@ -18,8 +19,9 @@ namespace TombIDE.Wpf.Imaging;
 /// an icon that was changed (the Game page writes one into the launcher), or a launcher that was not there before, is read again and never taken from an older entry.
 /// </summary>
 /// <remarks>
-/// The icon is the one that the Windows shell shows for the file (<see cref="FileIconService"/> of the Toolkit): the icon resource of a program, or the icon of the type of a file that has
-/// none.
+/// The icon of a program is read from the icon resource of the file itself (<see cref="ExecutableIconReader"/>), the image of it that fits the size best. The Windows shell keeps the icon of a path in
+/// its image lists, and it keeps showing the old icon after a program was changed (the Game page writes an icon into the launcher), so the shell is asked (<see cref="FileIconService"/> of the Toolkit)
+/// only for a file that has no icon resource: the icon of its type.
 /// </remarks>
 public sealed class ExecutableIconConverter : IValueConverter
 {
@@ -85,6 +87,37 @@ public sealed class ExecutableIconConverter : IValueConverter
 	}
 
 	private static BitmapSource? Load(string path, int pixelSize)
+		=> ReadResource(path, pixelSize) ?? ReadFromShell(path, pixelSize);
+
+	// The image of the icon resource of a program that fits the size best: the exact size when the icon has it, else the next larger one, else the largest. The view scales it to the size it shows.
+	private static BitmapSource? ReadResource(string path, int pixelSize)
+	{
+		if (!string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
+			return null;
+
+		try
+		{
+			IconImageSet? icons = ExecutableIconReader.Read(path);
+
+			if (icons is null or { Count: 0 })
+				return null;
+
+			using var stream = new MemoryStream(IcoCodec.Encode(new IconImageSet([icons.FindBestFit(pixelSize)])));
+
+			BitmapDecoder decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+
+			return decoder.Frames.Count == 0 ? null : Detach(decoder.Frames[0]);
+		}
+		catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException or FileFormatException)
+		{
+			// A program whose resources cannot be read gets the icon that the shell has for it.
+			s_logger.Debug(exception, "The icon resource of {0} could not be read.", path);
+
+			return null;
+		}
+	}
+
+	private static BitmapSource? ReadFromShell(string path, int pixelSize)
 	{
 		try
 		{

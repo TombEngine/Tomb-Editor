@@ -128,6 +128,7 @@
 						VerticalAlignment="Center"
 						AutomationProperties.AutomationId="SwitcherProjectIcon"
 						IconSize="32"
+						IconVersion="{Binding LauncherIconVersion}"
 						LauncherPath="{Binding LauncherPath}" />
 
 					<StackPanel

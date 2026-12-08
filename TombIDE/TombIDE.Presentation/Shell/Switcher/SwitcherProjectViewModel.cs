@@ -40,6 +40,9 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 	/// </summary>
 	public string? LauncherPath => Session.LauncherPath;
 
+	/// <summary>Gets a number that changes when the icon inside the launcher changed, with the path the same: the icon of the row is read again.</summary>
+	public int LauncherIconVersion => Session.LauncherIconVersion;
+
 	/// <summary>Gets a task that ends when the launcher was looked for and <see cref="LauncherPath"/> is set.</summary>
 	public Task LauncherLoaded => Session.LauncherReady;
 
@@ -97,5 +100,7 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 			OnPropertyChanged(nameof(Detail));
 		else if (e.PropertyName is nameof(ProjectSessionViewModel.LauncherPath))
 			OnPropertyChanged(nameof(LauncherPath));
+		else if (e.PropertyName is nameof(ProjectSessionViewModel.LauncherIconVersion))
+			OnPropertyChanged(nameof(LauncherIconVersion));
 	}
 }

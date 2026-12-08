@@ -399,6 +399,7 @@ public sealed class StartPageViewModel : ObservableObject
 			EngineName = session.EngineName,
 			EngineBadge = session.EngineBadge,
 			LauncherPath = session.LauncherPath,
+			LauncherIconVersion = session.LauncherIconVersion,
 			IsOpen = true,
 			IsActive = session.IsActive,
 			HasUnsavedWork = session.HasUnsavedWork,

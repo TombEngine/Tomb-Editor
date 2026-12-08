@@ -89,6 +89,7 @@
 							<controls:ExecutableIconImage
 								AutomationProperties.AutomationId="StartPageRowIcon"
 								IconSize="32"
+								IconVersion="{Binding LauncherIconVersion}"
 								LauncherPath="{Binding LauncherPath}" />
 						</Grid>
 

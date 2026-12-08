@@ -351,11 +351,12 @@ public class ShellViewsTests
 				var popup = (Popup)view.FindName("SwitcherPopup");
 				var root = (FrameworkElement)popup.Child;
 
-				ExecutableIconImage OpenIcon() => FindAll<ExecutableIconImage>(root).Single(static icon => System.Windows.Automation.AutomationProperties.GetAutomationId(icon) == "SwitcherProjectIcon");
+				// The rows of the list are made again when the list of projects changes: the icon is looked for each time, and is not there for a moment.
+				ExecutableIconImage? OpenIcon() => FindAll<ExecutableIconImage>(root).FirstOrDefault(static icon => System.Windows.Automation.AutomationProperties.GetAutomationId(icon) == "SwitcherProjectIcon");
 
-				WpfTestHost.WaitUntil(() => OpenIcon().LauncherPath == oldLauncher && OpenIcon().Source is not null, "the icon of the open project");
+				WpfTestHost.WaitUntil(() => OpenIcon() is { LauncherPath: { } path, Source: not null } && path == oldLauncher, "the icon of the open project");
 
-				BitmapSource before = (BitmapSource)OpenIcon().Source;
+				BitmapSource before = (BitmapSource)OpenIcon()!.Source;
 
 				Capture(root, "switcher-before-rename");
 
@@ -372,14 +373,14 @@ public class ShellViewsTests
 
 				Assert.AreNotEqual(oldLauncher, newLauncher, "The folder was renamed with the project.");
 
-				WpfTestHost.WaitUntil(() => OpenIcon().LauncherPath == newLauncher, "the icon to follow the folder");
-				WpfTestHost.WaitUntil(() => OpenIcon().Source is { } source && !ReferenceEquals(source, before), "the icon to be read from the new folder");
+				WpfTestHost.WaitUntil(() => OpenIcon()?.LauncherPath == newLauncher, "the icon to follow the folder");
+				WpfTestHost.WaitUntil(() => OpenIcon()?.Source is { } source && !ReferenceEquals(source, before), "the icon to be read from the new folder");
 				WpfTestHost.Flush();
 
-				int pixels = Math.Max(16, (int)Math.Ceiling(32 * VisualTreeHelper.GetDpi(OpenIcon()).DpiScaleX));
+				int pixels = Math.Max(16, (int)Math.Ceiling(32 * VisualTreeHelper.GetDpi(OpenIcon()!).DpiScaleX));
 
 				Assert.IsTrue(ExecutableIconConverter.TryGetCached(newLauncher, pixels, out BitmapSource? icon) && icon is not null, "The program in the new folder has an icon.");
-				Assert.AreSame(icon, OpenIcon().Source, "The row shows the icon of the program, not the logo.");
+				Assert.AreSame(icon, OpenIcon()?.Source, "The row shows the icon of the program, not the logo.");
 				Assert.AreEqual("Drowned Vault", parts.Switcher.Entries.OfType<TombIDE.Presentation.Shell.Switcher.SwitcherProjectViewModel>().Single().Name);
 
 				Capture(root, "switcher-after-rename-dark");

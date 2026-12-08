@@ -685,6 +685,80 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
+	public void AnIconThatTheGamePageWritesIntoTheLauncherChangesTheIconOfTheSwitcherRowAndTheStartPageRow()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			var view = new TitleBarView { DataContext = harness.Parts.TitleBar };
+			var startPage = new StartPageView { DataContext = harness.Parts.StartPage };
+			var window = new Window { Content = view, Width = 900, Height = 500, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			try
+			{
+				window.Show();
+
+				harness.Parts.Switcher.IsOpen = true;
+				startPage.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+				_ = WpfTestHost.Render(startPage, 900, 500, "start-page-icon");
+
+				var popup = (Popup)view.FindName("SwitcherPopup");
+				var root = (FrameworkElement)popup.Child;
+
+				ExecutableIconImage SwitcherIcon() => FindAll<ExecutableIconImage>(root).Single(static icon => AutomationId(icon) == "SwitcherProjectIcon");
+				ExecutableIconImage? StartPageIcon()
+				{
+					// The page is not in a window: its rows are laid out here, as a window would.
+					startPage.Measure(new Size(900, 500));
+					startPage.Arrange(new Rect(0, 0, 900, 500));
+					startPage.UpdateLayout();
+
+					return FindAll<ExecutableIconImage>(startPage).FirstOrDefault(static icon => AutomationId(icon) == "StartPageRowIcon");
+				}
+
+				WpfTestHost.WaitUntil(() => SwitcherIcon().Source is not null && StartPageIcon()?.Source is not null, "the icons of the open project");
+
+				byte[] switcherBefore = Pixels(SwitcherIcon());
+				byte[] startPageBefore = Pixels(StartPageIcon()!);
+
+				// The launcher keeps its path; only the icon inside it changes.
+				string launcher = harness.Project.FindProjectLauncher() ?? throw new AssertFailedException("No launcher.");
+				string file = harness.UserFile("mine.ico", IcoCodec.Encode(new IconImageSet([IconImage.FromPng(TestImages.Gradient(256, 256, blue: 200)), IconImage.FromBitmap(TestImages.Gradient(48, 48, blue: 200)), IconImage.FromBitmap(TestImages.Gradient(32, 32, blue: 200)), IconImage.FromBitmap(TestImages.Gradient(16, 16, blue: 200))])));
+
+				WpfTestHost.Await(page.Icon.ChooseFileAsync(file));
+
+				Assert.AreEqual(launcher, SwitcherIcon().LauncherPath, "The path is the same.");
+				// The new icon is another picture, not the moment of no picture that a read in progress has, and not the logo.
+				byte[] logo = Pixels(new ExecutableIconImage());
+
+				WpfTestHost.WaitUntil(() => Pixels(SwitcherIcon()) is { Length: > 0 } now && !now.SequenceEqual(switcherBefore) && !now.SequenceEqual(logo), "the icon of the switcher row to change");
+				WpfTestHost.WaitUntil(() => StartPageIcon() is { } icon && Pixels(icon) is { Length: > 0 } now && !now.SequenceEqual(startPageBefore) && !now.SequenceEqual(logo), "the icon of the start page row to change");
+			}
+			finally
+			{
+				harness.Parts.Switcher.IsOpen = false;
+				window.Content = null;
+				window.Close();
+			}
+		});
+	}
+
+	private static byte[] Pixels(Image image)
+	{
+		if (image.Source is not BitmapSource source)
+			return [];
+
+		var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+		byte[] bytes = new byte[converted.PixelWidth * converted.PixelHeight * 4];
+
+		converted.CopyPixels(bytes, converted.PixelWidth * 4, 0);
+
+		return bytes;
+	}
+
+	[TestMethod]
 	public void TheScrollSpyNamesTheLastSectionWhoseTitleHasReachedTheTopAndTheLastOneAtTheBottom()
 	{
 		(string, double)[] sections = [("project", 0), ("icon", 400), ("splash", 900), ("images", 1500)];
