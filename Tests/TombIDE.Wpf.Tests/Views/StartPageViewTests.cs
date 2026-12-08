@@ -125,6 +125,49 @@ public class StartPageViewTests
 	}
 
 	[TestMethod]
+	public void TheIconOfAGameIsNotDrawnOverTheLogoAndTheLogoShowsOnlyWhenTheGameHasNoIcon()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			// A Tomb Engine project whose PLAY.exe has an icon (the program of a machine stands in for it), and one whose folder is gone, so that it has no launcher at all.
+			string withIcon = WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
+
+			File.Copy(program, Path.Combine(Path.GetDirectoryName(withIcon)!, "PLAY.exe"), overwrite: true);
+
+			string gone = WpfTestHost.Await(AddAsync(parts, "Lost Temple", parts.Clock.Now.UtcDateTime.AddDays(-1)));
+
+			Directory.Delete(Path.GetDirectoryName(gone)!, recursive: true);
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+
+			_ = WpfTestHost.Render(view, 1200, 700, "start-page-icons");
+
+			ExecutableIconImage[] icons = [.. FindAll<ExecutableIconImage>(view).Where(static icon => AutomationId(icon) == "StartPageRowIcon")];
+
+			Assert.AreEqual(2, icons.Length, "One icon for each project.");
+
+			WpfTestHost.WaitUntil(() => icons.All(static icon => icon.Source is not null), "the icons to be read");
+
+			ImageSource logo = TombIDE.Wpf.Imaging.ShellImageConverter.Load(TombIDE.Wpf.Imaging.ShellImageKind.Icon, TombIDE.Wpf.Imaging.ShellImageConverter.LogoKey)!;
+			ExecutableIconImage real = icons.Single(static icon => icon.LauncherPath is not null);
+			ExecutableIconImage none = icons.Single(static icon => icon.LauncherPath is null);
+
+			Assert.AreNotSame(logo, real.Source, "The game has an icon: it is shown.");
+			Assert.AreSame(logo, none.Source, "A project with no launcher shows the logo.");
+			Assert.AreEqual(1, FindAll<Image>((DependencyObject)real.Parent).Count(), "Nothing is drawn under the icon of the game: its transparent parts show the row, not the logo.");
+			Assert.AreEqual(32.0, real.Width);
+		});
+	}
+
+	[TestMethod]
 	public void TheTilesShowVectorIconsThatFollowAThemeSwitch()
 	{
 		using var parts = new ShellParts();
