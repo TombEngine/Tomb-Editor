@@ -41,6 +41,8 @@ public sealed class SetupErrorText
 			ProjectSetupProblem.MusicPackInvalid => _text.Format("TombIDE.Shell.Setup.Error.MusicInvalid", Path.GetFileName(detail)),
 			ProjectSetupProblem.PackageIncomplete => _text.Format("TombIDE.Shell.Setup.Error.PackageIncomplete", detail),
 			ProjectSetupProblem.InstallFailed => _text.Format("TombIDE.Shell.Setup.Error.InstallFailed", exception.InnerException?.Message ?? exception.Message),
+			ProjectSetupProblem.FolderNotWritable => _text.Format("TombIDE.Shell.Setup.Error.FolderNotWritable", detail),
+			ProjectSetupProblem.FileBlocked => _text.Format("TombIDE.Shell.Setup.Error.FileBlocked", detail),
 			ProjectSetupProblem.EngineNotChosen => _text["TombIDE.Shell.Setup.Error.EngineNotChosen"],
 			ProjectSetupProblem.FolderMissing => _text.Format("TombIDE.Shell.Setup.Error.FolderMissing", detail),
 			ProjectSetupProblem.ProjectFileExists => _text.Format("TombIDE.Shell.Setup.Error.ProjectFileExists", Path.GetFileName(detail)),

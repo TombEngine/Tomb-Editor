@@ -357,7 +357,7 @@ public sealed class PluginListViewModel : ObservableObject
 			// The plugins of an older install are a convenience: the list is shown all the same.
 			s_logger.Warn(exception, "The plugins of an older install could not be taken for {0}.", _session.Name);
 
-			_services.Status.Report(_text.Format("TombIDE.Shell.PluginManager.Migration.Failed", exception.Message));
+			_services.Status.ReportFailure(_text.Format("TombIDE.Shell.PluginManager.Migration.Failed", exception.Message));
 		}
 	}
 
@@ -598,7 +598,7 @@ public sealed class PluginListViewModel : ObservableObject
 			{
 				s_logger.Warn(exception, "The plugin {0} could not be installed.", source.Path);
 
-				_services.Status.Report(_text.Format("TombIDE.Shell.PluginManager.Install.Status.Failed", name));
+				_services.Status.ReportFailure(_text.Format("TombIDE.Shell.PluginManager.Install.Status.Failed", name));
 
 				await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _errors.Describe(exception));
 			}

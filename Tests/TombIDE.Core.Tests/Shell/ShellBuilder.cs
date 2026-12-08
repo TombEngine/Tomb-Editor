@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
 using TombIDE.Core;
 using TombIDE.Core.EnginePackages;
@@ -49,13 +50,13 @@ internal sealed class ShellParts : IDisposable
 		: this(_ => pages)
 	{ }
 
-	public ShellParts(Func<ShellParts, IEnumerable<ISessionPageFactory>>? pages, IdeResources? gameResources = null)
+	public ShellParts(Func<ShellParts, IEnumerable<ISessionPageFactory>>? pages, IdeResources? gameResources = null, IUiDispatcher? statusDispatcher = null, TimeProvider? statusTime = null)
 	{
 		GameResources = gameResources;
 		Workspace = new FixtureWorkspace();
 		Recents = new RecentProjectsStore(Path.Combine(Workspace.Root, "config"));
 		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, Documents);
-		StatusBar = new StatusBarViewModel(Text, EngineStatus);
+		StatusBar = new StatusBarViewModel(Text, EngineStatus, statusDispatcher ?? new ImmediateDispatcher(), statusTime);
 		Settings = new IdeSettingsStore(Path.Combine(Workspace.Root, "config"));
 		CodeEditor = new CodeEditorWorkflow(VsCode, Settings, Questions, Prompts, Dialogs, Starter, Text);
 		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);
@@ -63,7 +64,7 @@ internal sealed class ShellParts : IDisposable
 
 		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages?.Invoke(this) ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
 
-		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
+		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts, new ImmediateDispatcher());
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
 		StartPage = new StartPageViewModel(Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Starter, StatusBar, Prompts, Text, new ImmediateDispatcher(), Clock);
 		StartPageHost = new StartPageHostViewModel(StartPage, CreateNewProjectPage, CreateImportProjectPage);

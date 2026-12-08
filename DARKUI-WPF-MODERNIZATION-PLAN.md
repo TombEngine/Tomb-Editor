@@ -866,6 +866,7 @@ mechanism change.
 | 4 | `DUI/Styles/ComboBox.xaml:100`, `DUI/Styles/SearchableComboBox.xaml:43` | `PopupAnimation="Slide"`, dormant: WPF animates a popup only when `AllowsTransparency` is true, and both are false | Keep as is. A change that turns transparency on must set `PopupAnimation="None"` in the same edit; the scan checks the pair. |
 | 5 | `DUI/Styles/Menu.xaml:264-265` | Sets `PopupAnimation="None"` while menus suspend popup animation; the menu popups set none | Keep |
 | 6 | WPF's own ToolTip and ContextMenu popups | Can fade or slide with the Windows animation setting (`SystemParameters`), outside DarkUI's control | Keep; not touched |
+| 7 | `TombIDE.Wpf/Views/SidebarView.xaml` | The Script tile of the sidebar pulses once (an accent overlay fades in and out over 1.2 s) when the Scripting Studio has new content, and keeps a dot until the page is opened; skipped when Windows has client area animation off | Added 2026-12-08 (round 4, F58, decision 93): the owner asked for the cue the WinForms TombIDE had |
 
 The Nickelony packages (`LS/`) have no storyboard or animation code.
 

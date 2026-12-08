@@ -500,7 +500,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 			DetailText = _services.Text["TombIDE.Shell.EngineUpdate.Failed.Unchanged"];
 		}
 
-		_services.Status.Report(_services.Text.Format("TombIDE.Shell.EngineUpdate.Status.Failed", engine));
+		_services.Status.ReportFailure(_services.Text.Format("TombIDE.Shell.EngineUpdate.Status.Failed", engine));
 
 		State = UpdatePageState.Failed;
 

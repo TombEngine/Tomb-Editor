@@ -64,6 +64,51 @@ internal sealed class ImmediateDispatcher : IUiDispatcher
 	}
 }
 
+/// <summary>A dispatcher that keeps what is posted to it until a test runs it, as the UI thread runs it later; everything else runs at once.</summary>
+internal sealed class QueuedDispatcher : IUiDispatcher
+{
+	private readonly Queue<Action> _posted = new();
+
+	public int PostedCount => _posted.Count;
+
+	public void RunPosted()
+	{
+		while (_posted.Count > 0)
+			_posted.Dequeue()();
+	}
+
+	public bool CheckAccess()
+		=> true;
+
+	public void VerifyAccess()
+	{ }
+
+	public void Invoke(Action callback)
+		=> callback();
+
+	public T Invoke<T>(Func<T> callback)
+		=> callback();
+
+	public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
+	{
+		callback();
+
+		return Task.CompletedTask;
+	}
+
+	public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
+		=> _posted.Enqueue(callback);
+
+	public IDisposable Schedule(TimeSpan delay, Action callback)
+		=> new NoDisposable();
+
+	private sealed class NoDisposable : IDisposable
+	{
+		public void Dispose()
+		{ }
+	}
+}
+
 /// <summary>Takes a folder out of the way as the recycle bin does, and records it; a test can make it fail like a folder that is in use.</summary>
 internal sealed class FakeRecycler : IFolderRecycler
 {
@@ -251,8 +296,15 @@ internal sealed class FakeDialogService : IDialogService
 		return Task.FromResult(PickedSaveFile is null ? PickerResult.Canceled : new PickerResult([PickedSaveFile]));
 	}
 
+	/// <summary>How many times the user was asked for a folder.</summary>
+	public int FolderPicks { get; private set; }
+
 	public Task<PickerResult> PickFolderAsync(INotifyPropertyChanged? owner, FolderPickerOptions? options = null)
-		=> Task.FromResult(PickedFolder is null ? PickerResult.Canceled : new PickerResult([PickedFolder]));
+	{
+		FolderPicks++;
+
+		return Task.FromResult(PickedFolder is null ? PickerResult.Canceled : new PickerResult([PickedFolder]));
+	}
 }
 
 /// <summary>A studio that the test controls: whether it has unsaved work, what it answers when asked to close, and what it was asked.</summary>
@@ -292,6 +344,12 @@ internal sealed class FakeStudio : ISessionStudio
 	public Func<NavigationLocation, NavigationLocation?>? ResolvePlace { get; set; }
 
 	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
+
+	public event EventHandler? ExternalContentChanged;
+
+	/// <summary>Says that the studio changed script files that nobody was working in, as it does when a level script is generated.</summary>
+	public void ChangeExternalContent()
+		=> ExternalContentChanged?.Invoke(this, EventArgs.Empty);
 
 	/// <summary>Says where the user is now, as the studio does when the user moves.</summary>
 	public void ReportPlace(NavigationLocation place)
@@ -971,6 +1029,37 @@ internal sealed class FakeClock : TimeProvider
 
 	public override DateTimeOffset GetUtcNow()
 		=> Now;
+}
+
+/// <summary>A clock whose timers a test fires by hand: it keeps the callback and the due time of each timer that was created.</summary>
+internal sealed class ManualTimer : TimeProvider
+{
+	private readonly List<TimerCallback> _callbacks = [];
+
+	public TimeSpan DueTime { get; private set; }
+
+	public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+	{
+		DueTime = dueTime;
+		_callbacks.Add(callback);
+
+		return new NullTimer();
+	}
+
+	public void Fire(int index)
+		=> _callbacks[index](null);
+
+	private sealed class NullTimer : ITimer
+	{
+		public bool Change(TimeSpan dueTime, TimeSpan period)
+			=> true;
+
+		public void Dispose()
+		{ }
+
+		public ValueTask DisposeAsync()
+			=> ValueTask.CompletedTask;
+	}
 }
 
 /// <summary>A remote source of engine packages that a test switches on and off, and fills with the packages that it offers.</summary>

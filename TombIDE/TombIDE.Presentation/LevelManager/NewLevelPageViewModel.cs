@@ -142,7 +142,7 @@ public sealed class NewLevelPageViewModel : LevelFormViewModelBase
 		{
 			s_logger.Warn(exception, "Creating the level {0} failed.", name);
 
-			Services.Status.Report(Text.Format("TombIDE.Shell.LevelManager.New.Status.Failed", name));
+			Services.Status.ReportFailure(Text.Format("TombIDE.Shell.LevelManager.New.Status.Failed", name));
 
 			ShowSummary(Errors.Describe(exception), string.Empty, isError: true);
 		}

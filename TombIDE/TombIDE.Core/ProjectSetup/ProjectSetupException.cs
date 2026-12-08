@@ -79,6 +79,15 @@ public enum ProjectSetupProblem
 	/// <summary>The install failed; <see cref="Exception.InnerException"/> has the cause. What the install created was removed again.</summary>
 	InstallFailed,
 
+	/// <summary>The system denied access to a folder that the project is made in, before any file was written (no permission); <see cref="ProjectSetupException.Detail"/> is the folder.</summary>
+	FolderNotWritable,
+
+	/// <summary>
+	/// The install could not write a file because another program, usually an antivirus, blocked, held or removed it (<see cref="BlockedFileClassifier"/>);
+	/// <see cref="ProjectSetupException.Detail"/> is the project folder. What the install created was removed again.
+	/// </summary>
+	FileBlocked,
+
 	/// <summary>No engine could be told from the folder, and none was chosen.</summary>
 	EngineNotChosen,
 

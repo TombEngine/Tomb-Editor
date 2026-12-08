@@ -42,64 +42,59 @@
 		</controls:PageFrame.Summary>
 
 		<controls:PageFrame.Footer>
+			<!--  Cancel at the far left in every state, so it never moves; Next, or Back and Create together, 8 px apart, at the right; while the project is created the progress bar fills the rest.  -->
 			<Grid>
-				<!--  Step 1: Next, then Cancel at the far right (the Windows wizard order).  -->
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="Auto" />
+					<ColumnDefinition Width="*" />
+					<ColumnDefinition Width="Auto" />
+				</Grid.ColumnDefinitions>
+
+				<Button
+					AutomationProperties.AutomationId="NewCancel"
+					Command="{Binding CancelCommand}"
+					Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
+					IsCancel="True" />
+
+				<ContentControl
+					Grid.Column="1"
+					Grid.ColumnSpan="2"
+					Margin="16,0,0,0"
+					Content="{Binding}"
+					ContentTemplate="{StaticResource SetupProgress}"
+					Focusable="False"
+					IsTabStop="False"
+					Visibility="{Binding IsBusy, Converter={StaticResource VisibleIfTrue}}" />
+
 				<StackPanel
-					HorizontalAlignment="Right"
-					Orientation="Horizontal"
-					Visibility="{Binding IsStep1, Converter={StaticResource VisibleIfTrue}}">
+					Grid.Column="2"
+					Orientation="Horizontal">
 					<Button
 						AutomationProperties.AutomationId="NewNext"
 						Command="{Binding NextCommand}"
 						Content="{loc:Localize ~TombIDE.Shell.NewProject.Next}"
-						IsDefault="True" />
-					<Button
-						Margin="16,0,0,0"
-						AutomationProperties.AutomationId="NewCancel"
-						Command="{Binding CancelCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
-						IsCancel="True" />
-				</StackPanel>
-
-				<!--  Step 2: Back and Create together, then Cancel at the far right; while creating, the progress bar and Cancel.  -->
-				<Grid Visibility="{Binding IsStep2, Converter={StaticResource VisibleIfTrue}}">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="*" />
-						<ColumnDefinition Width="Auto" />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
-
-					<ContentControl
-						Content="{Binding}"
-						ContentTemplate="{StaticResource SetupProgress}"
-						Focusable="False"
-						IsTabStop="False"
-						Visibility="{Binding IsBusy, Converter={StaticResource VisibleIfTrue}}" />
+						IsDefault="True"
+						Visibility="{Binding IsStep1, Converter={StaticResource VisibleIfTrue}}" />
 
 					<StackPanel
-						Grid.Column="1"
 						Orientation="Horizontal"
-						Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}">
-						<Button
-							AutomationProperties.AutomationId="NewBack"
-							Command="{Binding BackCommand}"
-							Content="{loc:Localize ~TombIDE.Shell.NewProject.Back}" />
-						<Button
-							Margin="8,0,0,0"
-							AutomationProperties.AutomationId="NewCreate"
-							Command="{Binding CreateCommand}"
-							Content="{loc:Localize ~TombIDE.Shell.NewProject.Create}"
-							IsDefault="True" />
+						Visibility="{Binding IsStep2, Converter={StaticResource VisibleIfTrue}}">
+						<StackPanel
+							Orientation="Horizontal"
+							Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}">
+							<Button
+								AutomationProperties.AutomationId="NewBack"
+								Command="{Binding BackCommand}"
+								Content="{loc:Localize ~TombIDE.Shell.NewProject.Back}" />
+							<Button
+								Margin="8,0,0,0"
+								AutomationProperties.AutomationId="NewCreate"
+								Command="{Binding CreateCommand}"
+								Content="{loc:Localize ~TombIDE.Shell.NewProject.Create}"
+								IsDefault="True" />
+						</StackPanel>
 					</StackPanel>
-
-					<Button
-						Grid.Column="2"
-						Margin="16,0,0,0"
-						AutomationProperties.AutomationId="NewCancelCreate"
-						Command="{Binding CancelCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
-						IsCancel="True" />
-				</Grid>
+				</StackPanel>
 			</Grid>
 		</controls:PageFrame.Footer>
 
@@ -352,7 +347,7 @@
 						Focusable="False"
 						IsTabStop="False" />
 
-					<!--  FLEP: a component that ships with the IDE (not part of the engine package), added to the project and to its sidebar shortcuts.  -->
+					<!--  FLEP: tools that are not part of the engine package (the zip is bundled until FLEP has its own download), added to the project and to its sidebar shortcuts.  -->
 					<Border
 						Style="{StaticResource SettingsRow}"
 						Visibility="{Binding HasFlep, Converter={StaticResource VisibleIfTrue}}">

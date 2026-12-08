@@ -261,7 +261,7 @@ public sealed class ImportLevelPageViewModel : LevelFormViewModelBase
 		{
 			s_logger.Warn(exception, "Importing the level {0} failed.", name);
 
-			Services.Status.Report(Text.Format("TombIDE.Shell.LevelManager.Import.Status.Failed", name));
+			Services.Status.ReportFailure(Text.Format("TombIDE.Shell.LevelManager.Import.Status.Failed", name));
 
 			ShowSummary(Errors.Describe(exception), string.Empty, isError: true);
 		}

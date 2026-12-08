@@ -52,6 +52,7 @@ public sealed class StartPageViewModel : ObservableObject
 	private StartPageProjectRow? _selected;
 	private string _searchText = string.Empty;
 	private int _refreshes;
+	private string[] _snapshot = [];
 	private bool _hasProjects;
 	private int _openCount;
 	private int _totalCount;
@@ -197,6 +198,37 @@ public sealed class StartPageViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Reads the list of projects, and builds the rows again only when it is not what the rows were made from (an entry came, went, was opened or is missing now). The window calls it each time it
+	/// comes to the front, so that a list that another TombIDE changed shows; with no change the rows, their selection and the keyboard focus in the list stay as they are.
+	/// </summary>
+	/// <returns>A task that ends when the rows are up to date.</returns>
+	public async Task RefreshIfListChangedAsync()
+	{
+		if (_shell is null)
+			return;
+
+		IReadOnlyList<RecentProject> recents;
+
+		try
+		{
+			recents = await _recents.LoadAsync();
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The recent projects could not be read for the start page.");
+
+			return;
+		}
+
+		if (!SnapshotOf(recents).SequenceEqual(_snapshot))
+			await RefreshAsync();
+	}
+
+	// What the rows of the closed projects are made from: the file, the time of the last opening, and whether the file is there.
+	private static string[] SnapshotOf(IReadOnlyList<RecentProject> recents)
+		=> [.. recents.Select(static project => project.ProjectFile + "|" + project.LastOpenedUtc?.Ticks + "|" + project.IsMissing())];
+
+	/// <summary>
 	/// Reads the list of projects again and builds the rows. The newest call wins: an older one that finishes later changes nothing.
 	/// </summary>
 	/// <returns>A task that ends when the rows are up to date.</returns>
@@ -218,6 +250,8 @@ public sealed class StartPageViewModel : ObservableObject
 
 			return;
 		}
+
+		_snapshot = SnapshotOf(recents);
 
 		HashSet<string> openFiles = [.. _shell.Sessions.Select(static session => Path.GetFullPath(session.ProjectFile))];
 		RecentProject[] closed = [.. recents.Where(project => !openFiles.Contains(Path.GetFullPath(project.ProjectFile)))];
@@ -365,24 +399,28 @@ public sealed class StartPageViewModel : ObservableObject
 		};
 	}
 
-	private async Task OpenAsync(StartPageProjectRow row)
-	{
-		if (row.IsMissing)
-			await BrowseAsync(row.ProjectFile);
-		else
-			await OpenFromRowAsync(row.ProjectFile);
-	}
+	private Task OpenAsync(StartPageProjectRow row)
+		=> OpenFromRowAsync(row.ProjectFile);
 
 	private async Task OpenFromRowAsync(string projectFile)
 	{
-		if (!File.Exists(projectFile))
-		{
-			await BrowseAsync(projectFile);
+		string file = projectFile;
 
-			return;
+		// A file that is not there may be one that the conversion renamed (a row that was made before, or marked missing since): it is looked for where it went, once, and the path that was found
+		// is the one that opens. The user is asked for the folder only when nothing is found.
+		if (!File.Exists(file))
+		{
+			if (await Shell.FindConvertedProjectFileAsync(projectFile) is not { } converted)
+			{
+				await BrowseAsync(projectFile);
+
+				return;
+			}
+
+			file = converted;
 		}
 
-		_ = await Shell.OpenProjectAsync(projectFile);
+		_ = await Shell.OpenProjectAsync(file);
 	}
 
 	private async Task BrowseAsync(string projectFile)

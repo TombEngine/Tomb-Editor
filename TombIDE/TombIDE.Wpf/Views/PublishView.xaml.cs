@@ -106,6 +106,9 @@ public partial class PublishView : UserControl
 		var box = new TextBox
 		{
 			AcceptsReturn = true,
+			// The DarkUI text box is one line tall: this one takes the height of its host and starts its text at the top.
+			Height = double.NaN,
+			VerticalContentAlignment = VerticalAlignment.Top,
 			TextWrapping = TextWrapping.Wrap,
 			VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
 			BorderThickness = new Thickness(0),

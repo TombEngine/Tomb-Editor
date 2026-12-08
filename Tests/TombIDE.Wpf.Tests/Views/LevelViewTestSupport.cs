@@ -15,18 +15,7 @@ internal static class LevelViewTestSupport
 {
 	public static IEnumerable<T> FindAll<T>(DependencyObject root)
 		where T : DependencyObject
-	{
-		for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-		{
-			DependencyObject child = VisualTreeHelper.GetChild(root, index);
-
-			if (child is T match)
-				yield return match;
-
-			foreach (T deeper in FindAll<T>(child))
-				yield return deeper;
-		}
-	}
+		=> VisualTree.FindAll<T>(root);
 
 	public static string AutomationId(DependencyObject element)
 		=> System.Windows.Automation.AutomationProperties.GetAutomationId(element);

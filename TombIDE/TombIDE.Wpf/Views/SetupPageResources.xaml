@@ -43,7 +43,7 @@
 		<Setter Property="Margin" Value="0,0,0,12" />
 	</Style>
 
-	<!--  The summary line over the footer: a 14 px icon and the text. An error is in the error color.  -->
+	<!--  The summary line over the footer: a 14 px icon and the text. An error is in the error color. The text has a line height of 18 px, so that the icon is centered on the first line and a second line has a natural pitch.  -->
 	<DataTemplate
 		x:Key="SetupSummary"
 		DataType="{x:Type pages:OperationPageViewModelBase}">
@@ -57,14 +57,16 @@
 				RenderOptions.BitmapScalingMode="HighQuality"
 				Source="{Binding SummaryIconKey, Converter={StaticResource IconImage}}">
 				<Image.Margin>
-					<Thickness Top="3" />
+					<Thickness Top="2" />
 				</Image.Margin>
 			</Image>
 			<TextBlock
 				MaxWidth="800"
 				Margin="8,0,0,0"
-				VerticalAlignment="Center"
+				VerticalAlignment="Top"
 				AutomationProperties.AutomationId="SetupSummary"
+				LineHeight="18"
+				LineStackingStrategy="BlockLineHeight"
 				Text="{Binding SummaryText}"
 				TextWrapping="Wrap">
 				<TextBlock.Style>
@@ -107,6 +109,7 @@
 			<Image
 				Width="14"
 				Height="14"
+				Margin="0,1,0,0"
 				VerticalAlignment="Top"
 				RenderOptions.BitmapScalingMode="HighQuality"
 				Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}" />
@@ -114,6 +117,8 @@
 				MaxWidth="500"
 				Margin="4,0,0,0"
 				Foreground="{DynamicResource Brush_Text_Error}"
+				LineHeight="16"
+				LineStackingStrategy="BlockLineHeight"
 				Text="{Binding}"
 				TextWrapping="Wrap" />
 		</StackPanel>

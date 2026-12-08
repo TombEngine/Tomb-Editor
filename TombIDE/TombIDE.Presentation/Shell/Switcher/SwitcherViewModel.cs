@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
@@ -36,6 +37,7 @@ public sealed class SwitcherViewModel : ObservableObject
 	private readonly IRecentProjectsStore _recents;
 	private readonly IRecentProjectSummaryReader _summaries;
 	private readonly IShortcutTexts _shortcuts;
+	private readonly IUiDispatcher _dispatcher;
 	private readonly ObservableCollection<SwitcherEntry> _entries = [];
 	private readonly List<SwitcherProjectViewModel> _allOpenProjects = [];
 	private readonly List<SwitcherRecentViewModel> _allRecentProjects = [];
@@ -51,9 +53,11 @@ public sealed class SwitcherViewModel : ObservableObject
 	/// <param name="recents">The list of projects of the start page.</param>
 	/// <param name="summaries">Reads the name and the engine of a recent project.</param>
 	/// <param name="shortcuts">The shortcuts that the list names.</param>
-	public SwitcherViewModel(Localizer text, IRecentProjectsStore recents, IRecentProjectSummaryReader summaries, IShortcutTexts shortcuts)
+	/// <param name="dispatcher">Brings what a row finds out on a pool thread to the UI thread.</param>
+	public SwitcherViewModel(Localizer text, IRecentProjectsStore recents, IRecentProjectSummaryReader summaries, IShortcutTexts shortcuts, IUiDispatcher dispatcher)
 	{
 		_text = text;
+		_dispatcher = dispatcher;
 		_recents = recents;
 		_summaries = summaries;
 		_shortcuts = shortcuts;
@@ -232,7 +236,7 @@ public sealed class SwitcherViewModel : ObservableObject
 	private void RebuildOpenProjects()
 	{
 		_allOpenProjects.Clear();
-		_allOpenProjects.AddRange(Shell.Sessions.Select(session => new SwitcherProjectViewModel(session, Shell, _text)));
+		_allOpenProjects.AddRange(Shell.Sessions.Select(session => new SwitcherProjectViewModel(session, Shell, _text, _dispatcher)));
 
 		OnPropertyChanged(nameof(HasFilter));
 		OnPropertyChanged(nameof(Label));

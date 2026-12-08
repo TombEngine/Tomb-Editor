@@ -5,6 +5,7 @@ using TombIDE.Fixtures;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Publish;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using static TombIDE.Wpf.Tests.Views.LevelViewTestSupport;
@@ -13,7 +14,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Wpf.Tests.Views;
 
 /// <summary>
-/// The Publish page (plan step 6.7, design V18): the XAML loads with the DarkUI theme on an STA thread, the README is on the left and the archive file and its contents on the right, the footer has the
+/// The Publish page (plan step 6.7, design V18): the XAML loads with the DarkUI theme on an STA thread, the archive file, its contents and the README (at the full width) are one column, the footer has the
 /// reminder and Generate Archive, and a project without a studio gets a plain text box in the place of the editor. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
 /// </summary>
 [TestClass]
@@ -60,13 +61,45 @@ public class PublishViewTests
 			Button generate = ById<Button>(view, "PublishGenerate");
 
 			Assert.AreEqual(page.ArchivePath, path.Text);
-			Assert.IsTrue(editorHost.TranslatePoint(new Point(0, 0), view).X < path.TranslatePoint(new Point(0, 0), view).X, "The README is on the left.");
-			Assert.AreEqual(400, path.ActualWidth + 8 + ById<Button>(view, "PublishBrowse").ActualWidth, 1.0, "The archive column is 400 px.");
+			Assert.IsTrue(editorHost.TranslatePoint(new Point(0, 0), view).Y > path.TranslatePoint(new Point(0, 0), view).Y, "The README is below the archive file (F57).");
+			Assert.AreEqual(editorHost.ActualWidth, path.ActualWidth + 8 + ById<Button>(view, "PublishBrowse").ActualWidth, 1.0, "The archive file and the README have the same width.");
+			Assert.IsTrue(editorHost.ActualWidth >= 800, "The README has the whole column of the page: " + editorHost.ActualWidth);
+			Assert.IsTrue(editorHost.ActualHeight >= 300, "The README keeps the height that is left: " + editorHost.ActualHeight);
 			Assert.IsTrue(generate.IsDefault);
 			Assert.IsTrue(generate.IsEnabled);
 			Assert.AreEqual(Visibility.Visible, generate.Visibility);
 			Assert.AreEqual(3, ById<ItemsControl>(view, "PublishPlan").Items.Count);
 			Assert.IsInstanceOfType(editorHost.Child, typeof(TextBox), "A project without a studio has a plain text box.");
+
+			var fallback = (TextBox)editorHost.Child;
+
+			Assert.AreEqual(VerticalAlignment.Top, fallback.VerticalContentAlignment, "The text starts at the top.");
+			Assert.IsTrue(fallback.ActualHeight >= editorHost.ActualHeight - 4, "The fallback fills the height of its host: " + fallback.ActualHeight + " of " + editorHost.ActualHeight);
+			Assert.IsTrue(fallback.ActualHeight > 100, "It is not the one line of a text box: " + fallback.ActualHeight);
+		});
+	}
+
+	[TestMethod]
+	public void WhileTheArchiveIsWrittenCancelIsAtTheFarLeftOfTheFooterAndTheProgressBarIsToItsRight()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			PublishPageViewModel page = OpenPage(parts);
+			var view = new PublishView { DataContext = page };
+
+			// The page is busy while it writes the archive; the state is set the way the page sets it, which only the page itself can.
+			typeof(OperationPageViewModelBase).GetProperty(nameof(OperationPageViewModelBase.IsBusy))!.GetSetMethod(nonPublic: true)!.Invoke(page, [true]);
+
+			_ = WpfTestHost.Render(view, 1280, 800, "publish-busy");
+
+			FooterLayout.AssertCancelLeftAndTheOthersRight(view, "PublishCancel");
+
+			Button cancel = ById<Button>(view, "PublishCancel");
+			ProgressBar bar = FindAll<ProgressBar>(view).Single();
+
+			Assert.IsTrue(bar.TranslatePoint(new Point(0, 0), view).X > cancel.TranslatePoint(new Point(cancel.ActualWidth, 0), view).X, "The progress bar is to the right of Cancel.");
 		});
 	}
 

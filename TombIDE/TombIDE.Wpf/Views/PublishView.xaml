@@ -18,25 +18,24 @@
 				<ResourceDictionary Source="SetupPageResources.xaml" />
 			</ResourceDictionary.MergedDictionaries>
 
-			<!--  A line of "The archive will contain": what, and how many files or where it comes from, at the end.  -->
+			<!--  A line of "The archive will contain": what, and under it how many files or where it comes from. Three of them stand side by side.  -->
 			<DataTemplate DataType="{x:Type publish:PublishPlanLine}">
-				<DockPanel Margin="0,0,0,8">
-					<TextBlock
-						Margin="16,0,0,0"
-						DockPanel.Dock="Right"
-						Foreground="{DynamicResource Brush_Text_Muted}"
-						Text="{Binding Value}" />
+				<StackPanel Margin="0,0,16,0">
 					<TextBlock
 						Text="{Binding Label}"
 						TextTrimming="CharacterEllipsis" />
-				</DockPanel>
+					<TextBlock
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding Value}"
+						TextTrimming="CharacterEllipsis" />
+				</StackPanel>
 			</DataTemplate>
 		</ResourceDictionary>
 	</UserControl.Resources>
 
 	<!--
-		Publish (design V18): "Level Manager > Publish". The README is on the left, edited in the text editor of the Scripting Studio (the view puts it in the editor host; a project without a studio gets a plain
-		text box); the archive file and what it will contain are on the right. The footer holds the reminder and Generate Archive; while the archive is written it is the progress bar with Cancel, and when
+		Publish (design V18): "Level Manager > Publish". One column: the archive file, what it will contain as a band of three, then the README at the full width, edited in the text editor of the Scripting Studio (the view puts it in the editor
+		host; a project without a studio gets a plain text box). The footer holds the reminder and Generate Archive; while the archive is written it is the progress bar with Cancel, and when
 		it is done "Archive created" with Show in Explorer and Generate Again.
 	-->
 	<controls:PageFrame
@@ -61,26 +60,26 @@
 					<ColumnDefinition Width="Auto" />
 				</Grid.ColumnDefinitions>
 
-				<!--  Writing: the progress bar over the current file, and Cancel.  -->
+				<!--  Writing: Cancel at the far left, as on the other pages, and the progress bar over the current file.  -->
 				<Grid
 					Grid.ColumnSpan="2"
 					Visibility="{Binding IsBusy, Converter={StaticResource VisibleIfTrue}}">
 					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="*" />
 						<ColumnDefinition Width="Auto" />
+						<ColumnDefinition Width="*" />
 					</Grid.ColumnDefinitions>
-					<ContentControl
-						Content="{Binding}"
-						ContentTemplate="{StaticResource SetupProgress}"
-						Focusable="False"
-						IsTabStop="False" />
 					<Button
-						Grid.Column="1"
-						Margin="8,0,0,0"
 						AutomationProperties.AutomationId="PublishCancel"
 						Command="{Binding CancelCommand}"
 						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
 						IsCancel="True" />
+					<ContentControl
+						Grid.Column="1"
+						Margin="16,0,0,0"
+						Content="{Binding}"
+						ContentTemplate="{StaticResource SetupProgress}"
+						Focusable="False"
+						IsTabStop="False" />
 				</Grid>
 
 				<!--  Ready: the reminder, and Generate Archive.  -->
@@ -178,37 +177,14 @@
 		</controls:PageFrame.Footer>
 
 		<Grid IsEnabled="{Binding IsFormEnabled}">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="24" />
-				<ColumnDefinition Width="400" />
-			</Grid.ColumnDefinitions>
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="*" />
+			</Grid.RowDefinitions>
 
-			<!--  The README: the label, the editor of the studio, and the muted note.  -->
-			<Grid>
-				<Grid.RowDefinitions>
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="*" />
-					<RowDefinition Height="Auto" />
-				</Grid.RowDefinitions>
-				<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.ReadmeLabel}" />
-				<Border
-					x:Name="EditorHost"
-					Grid.Row="1"
-					Margin="0,4,0,0"
-					AutomationProperties.AutomationId="PublishReadme"
-					BorderBrush="{DynamicResource Brush_Border}"
-					BorderThickness="{StaticResource Metric_BorderThickness}" />
-				<TextBlock
-					Grid.Row="2"
-					Margin="0,4,0,0"
-					Foreground="{DynamicResource Brush_Text_Muted}"
-					Text="{loc:Localize ~TombIDE.Shell.Publish.ReadmeNote}"
-					TextWrapping="Wrap" />
-			</Grid>
-
-			<!--  The archive file, and what it will contain.  -->
-			<StackPanel Grid.Column="2">
+			<!--  The archive file.  -->
+			<StackPanel>
 				<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.ArchiveLabel}" />
 				<Grid Margin="0,4,0,0">
 					<Grid.ColumnDefinitions>
@@ -233,43 +209,74 @@
 					Focusable="False"
 					IsTabStop="False"
 					Visibility="{Binding HasArchiveError, Converter={StaticResource VisibleIfTrue}}" />
+			</StackPanel>
 
-				<Border
-					Margin="0,16,0,0"
-					BorderBrush="{DynamicResource Brush_Border}"
-					BorderThickness="{StaticResource Metric_BorderThickness}">
-					<StackPanel>
-						<Border
-							Padding="12,6"
-							Background="{DynamicResource Brush_Surface_Header}"
-							BorderBrush="{DynamicResource Brush_Border_Subtle}"
-							BorderThickness="0,0,0,1">
+			<!--  What the archive will contain: the title and the estimated size in the header, the three lines side by side.  -->
+			<Border
+				Grid.Row="1"
+				Margin="0,16,0,0"
+				BorderBrush="{DynamicResource Brush_Border}"
+				BorderThickness="{StaticResource Metric_BorderThickness}">
+				<StackPanel>
+					<Border
+						Padding="12,6"
+						Background="{DynamicResource Brush_Surface_Header}"
+						BorderBrush="{DynamicResource Brush_Border_Subtle}"
+						BorderThickness="0,0,0,1">
+						<DockPanel>
+							<TextBlock
+								AutomationProperties.AutomationId="PublishSize"
+								DockPanel.Dock="Right"
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{Binding EstimatedSize}" />
+							<TextBlock
+								Margin="0,0,8,0"
+								DockPanel.Dock="Right"
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{loc:Localize ~TombIDE.Shell.Publish.EstimatedSize}" />
 							<TextBlock
 								FontWeight="SemiBold"
 								Text="{loc:Localize ~TombIDE.Shell.Publish.ContainTitle}" />
-						</Border>
-						<StackPanel Margin="12,12,12,4">
-							<ItemsControl
-								AutomationProperties.AutomationId="PublishPlan"
-								Focusable="False"
-								ItemsSource="{Binding Lines}" />
-							<Border
-								Margin="0,0,0,8"
-								Padding="0,8,0,0"
-								BorderBrush="{DynamicResource Brush_Border}"
-								BorderThickness="0,1,0,0">
-								<DockPanel>
-									<TextBlock
-										AutomationProperties.AutomationId="PublishSize"
-										DockPanel.Dock="Right"
-										Text="{Binding EstimatedSize}" />
-									<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.EstimatedSize}" />
-								</DockPanel>
-							</Border>
-						</StackPanel>
-					</StackPanel>
-				</Border>
-			</StackPanel>
+						</DockPanel>
+					</Border>
+					<ItemsControl
+						Margin="12,8,0,8"
+						AutomationProperties.AutomationId="PublishPlan"
+						Focusable="False"
+						ItemsSource="{Binding Lines}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<UniformGrid Rows="1" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+					</ItemsControl>
+				</StackPanel>
+			</Border>
+
+			<!--  The README at the full width: the label, the editor of the studio, and the muted note.  -->
+			<Grid
+				Grid.Row="2"
+				Margin="0,16,0,0">
+				<Grid.RowDefinitions>
+					<RowDefinition Height="Auto" />
+					<RowDefinition Height="*" />
+					<RowDefinition Height="Auto" />
+				</Grid.RowDefinitions>
+				<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.ReadmeLabel}" />
+				<Border
+					x:Name="EditorHost"
+					Grid.Row="1"
+					Margin="0,4,0,0"
+					AutomationProperties.AutomationId="PublishReadme"
+					BorderBrush="{DynamicResource Brush_Border}"
+					BorderThickness="{StaticResource Metric_BorderThickness}" />
+				<TextBlock
+					Grid.Row="2"
+					Margin="0,4,0,0"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{loc:Localize ~TombIDE.Shell.Publish.ReadmeNote}"
+					TextWrapping="Wrap" />
+			</Grid>
 		</Grid>
 	</controls:PageFrame>
 </UserControl>

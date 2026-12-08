@@ -584,7 +584,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 		{
 			s_logger.Warn(exception, "Importing {0} failed.", request.Name);
 
-			_status.Report(Text.Format("TombIDE.Shell.ImportProject.Status.Failed", request.Name));
+			_status.ReportFailure(Text.Format("TombIDE.Shell.ImportProject.Status.Failed", request.Name));
 			ShowSummary(_errors.Describe(exception), string.Empty, isError: true);
 		}
 		finally

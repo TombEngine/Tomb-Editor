@@ -212,6 +212,33 @@ public sealed class SidebarViewModel : ObservableObject
 	{
 		if (e.PropertyName == nameof(ProjectSessionViewModel.IsStarting))
 			OnPropertyChanged(nameof(IsEnabled));
+		else if (e.PropertyName is nameof(ProjectSessionViewModel.ScriptNeedsAttention) or nameof(ProjectSessionViewModel.ScriptPulsePending))
+			ApplyAttention();
+	}
+
+	// The Script tile draws attention while the project in front says that the studio changed script files that nobody has looked at. It pulses once for each piece of new content: the pulse that
+	// is pending is handed to the tile here, so a tile that is made again (another project came to the front and went back) shows its dot and does not pulse.
+	private void ApplyAttention()
+	{
+		ProjectSessionViewModel? session = _shell?.ActiveSession;
+		bool needsAttention = session?.ScriptNeedsAttention == true;
+
+		foreach (SidebarModeViewModel mode in _modes.Where(static mode => mode.Id == ShellPageIds.Script))
+		{
+			mode.AttentionText = _text["TombIDE.Shell.Sidebar.NewContent"];
+			mode.NeedsAttention = needsAttention;
+
+			if (session is not null && needsAttention && session.TakeScriptPulse())
+			{
+				// A tile that pulsed before gets the false first, so that the view sees the change to true again.
+				mode.PulseRequested = false;
+				mode.PulseRequested = true;
+			}
+			else if (!needsAttention)
+			{
+				mode.PulseRequested = false;
+			}
+		}
 	}
 
 	private void Rebuild()
@@ -233,6 +260,7 @@ public sealed class SidebarViewModel : ObservableObject
 		OnPropertyChanged(nameof(HasModes));
 		OnPropertyChanged(nameof(IsEnabled));
 		SelectCurrentMode();
+		ApplyAttention();
 		RebuildShortcuts();
 	}
 
