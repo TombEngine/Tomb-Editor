@@ -54,22 +54,73 @@
 							IsChecked="{Binding IsSelected, Mode=OneWay}"
 							Style="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}"
 							ToolTip="{Binding Tooltip}">
-							<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-								<Image
-									Width="24"
-									Height="24"
-									MaxWidth="24"
-									MaxHeight="24"
-									HorizontalAlignment="Center"
-									RenderOptions.BitmapScalingMode="HighQuality"
-									Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
-								<TextBlock
-									Margin="0,2,0,0"
-									HorizontalAlignment="Center"
-									FontSize="{StaticResource Metric_SmallFontSize}"
-									Text="{Binding Label}" />
-							</StackPanel>
+							<Grid
+								Width="48"
+								Height="50">
+								<!--  The one pulse of a tile that needs attention: the accent fades in over the tile and out again.  -->
+								<Border
+									x:Name="AttentionPulse"
+									Background="{DynamicResource Brush_Accent}"
+									IsHitTestVisible="False"
+									Opacity="0" />
+								<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+									<Image
+										Width="24"
+										Height="24"
+										MaxWidth="24"
+										MaxHeight="24"
+										HorizontalAlignment="Center"
+										RenderOptions.BitmapScalingMode="HighQuality"
+										Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
+									<TextBlock
+										Margin="0,2,0,0"
+										HorizontalAlignment="Center"
+										FontSize="{StaticResource Metric_SmallFontSize}"
+										Text="{Binding Label}" />
+								</StackPanel>
+
+								<!--  The dot stays until the page is opened.  -->
+								<Ellipse
+									x:Name="AttentionDot"
+									Width="10"
+									Height="10"
+									Margin="0,5,6,0"
+									HorizontalAlignment="Right"
+									VerticalAlignment="Top"
+									AutomationProperties.AutomationId="AttentionDot"
+									Fill="{DynamicResource Brush_Accent}"
+									IsHitTestVisible="False"
+									Stroke="{DynamicResource Brush_Surface_Sunken}"
+									StrokeThickness="2"
+									Visibility="Collapsed" />
+							</Grid>
 						</darkUIControls:BoundToggleButton>
+
+						<DataTemplate.Triggers>
+							<DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+								<Setter TargetName="AttentionDot" Property="Visibility" Value="Visible" />
+							</DataTrigger>
+							<!--  The pulse is skipped when Windows has client area animation off.  -->
+							<MultiDataTrigger>
+								<MultiDataTrigger.Conditions>
+									<Condition Binding="{Binding NeedsAttention}" Value="True" />
+									<Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}, Mode=OneWay}" Value="True" />
+								</MultiDataTrigger.Conditions>
+								<MultiDataTrigger.EnterActions>
+									<BeginStoryboard>
+										<Storyboard>
+											<DoubleAnimationUsingKeyFrames
+												Storyboard.TargetName="AttentionPulse"
+												Storyboard.TargetProperty="Opacity">
+												<LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" />
+												<LinearDoubleKeyFrame KeyTime="0:0:0.35" Value="0.45" />
+												<LinearDoubleKeyFrame KeyTime="0:0:1.2" Value="0" />
+											</DoubleAnimationUsingKeyFrames>
+										</Storyboard>
+									</BeginStoryboard>
+								</MultiDataTrigger.EnterActions>
+							</MultiDataTrigger>
+						</DataTemplate.Triggers>
 					</DataTemplate>
 				</ItemsControl.ItemTemplate>
 			</ItemsControl>

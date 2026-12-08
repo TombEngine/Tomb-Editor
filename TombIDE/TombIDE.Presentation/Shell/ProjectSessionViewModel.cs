@@ -35,6 +35,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	private readonly List<Func<Task>> _pendingWork = [];
 
 	private bool _isActive;
+	private bool _scriptNeedsAttention;
 	private bool _isStarting;
 	private bool _isClosing;
 	private ISessionStudio? _studio;
@@ -72,7 +73,10 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Navigation.Changed += OnNavigationChanged;
 
 		if (studio is not null)
+		{
 			studio.PlaceChanged += OnStudioPlaceChanged;
+			studio.ExternalContentChanged += OnStudioExternalContentChanged;
+		}
 
 		if (_pageFactories.Count > 0)
 			Navigation.NavigateTo(new NavigationEntry(_pageFactories[0].Id));
@@ -155,8 +159,21 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		internal set
 		{
 			if (SetProperty(ref _isActive, value))
+			{
 				OnPropertyChanged(nameof(IsBackground));
+				ClearScriptAttentionWhenShown();
+			}
 		}
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether the studio changed script files while the Script page was not on screen (a level script was generated), so that the Script tile of the sidebar draws attention.
+	/// It belongs to the session, so that a project in the background keeps it until the user comes back and opens the page.
+	/// </summary>
+	public bool ScriptNeedsAttention
+	{
+		get => _scriptNeedsAttention;
+		private set => SetProperty(ref _scriptNeedsAttention, value);
 	}
 
 	/// <summary>Gets a value indicating whether the session is open but not in front.</summary>
@@ -449,6 +466,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		if (_studio is not null)
 		{
 			_studio.PlaceChanged -= OnStudioPlaceChanged;
+			_studio.ExternalContentChanged -= OnStudioExternalContentChanged;
 
 			await _studio.StopAsync().ConfigureAwait(false);
 		}
@@ -479,7 +497,10 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		// It runs in the finally of a rename: a studio that cannot be made or started must not replace the outcome of the rename (a renamed project, or the error that the user is shown).
 		// The session goes on without a studio, as a session whose engine has none, until the project is opened again.
 		if (_studio is not null)
+		{
 			_studio.PlaceChanged -= OnStudioPlaceChanged;
+			_studio.ExternalContentChanged -= OnStudioExternalContentChanged;
+		}
 
 		try
 		{
@@ -492,7 +513,10 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		}
 
 		if (_studio is not null)
+		{
 			_studio.PlaceChanged += OnStudioPlaceChanged;
+			_studio.ExternalContentChanged += OnStudioExternalContentChanged;
+		}
 
 		OnPropertyChanged(nameof(Studio));
 		OnPropertyChanged(nameof(ScriptRequests));
@@ -520,6 +544,24 @@ public sealed class ProjectSessionViewModel : ObservableObject
 			return;
 
 		Navigation.RecordPlace(new NavigationEntry(ShellPageIds.Script, current.Argument, e.Place));
+	}
+
+	// The studio changed script files that nobody was working in. The Script mode shows it by itself while it is on screen; otherwise its tile draws attention until the page is opened.
+	// The studio may say so from any thread.
+	private void OnStudioExternalContentChanged(object? sender, EventArgs e)
+		=> _dispatcher.Post(() =>
+		{
+			if (!_isClosing && !IsScriptPageOnScreen)
+				ScriptNeedsAttention = true;
+		});
+
+	private bool IsScriptPageOnScreen
+		=> _isActive && Navigation.Current is { PageId: ShellPageIds.Script };
+
+	private void ClearScriptAttentionWhenShown()
+	{
+		if (IsScriptPageOnScreen)
+			ScriptNeedsAttention = false;
 	}
 
 	// Back and Forward move the history; an entry that holds a place in a document is then shown by the studio, which finds the place again through the token of the entry. The place that the user is
@@ -600,6 +642,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		_currentPage = null;
 		OnPropertyChanged(nameof(CurrentPage));
 		OnPropertyChanged(nameof(CanLeaveCurrentPage));
+		ClearScriptAttentionWhenShown();
 	}
 
 	private void OnCurrentPagePropertyChanged(object? sender, PropertyChangedEventArgs e)

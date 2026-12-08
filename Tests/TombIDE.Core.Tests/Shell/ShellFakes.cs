@@ -293,6 +293,12 @@ internal sealed class FakeStudio : ISessionStudio
 
 	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
 
+	public event EventHandler? ExternalContentChanged;
+
+	/// <summary>Says that the studio changed script files that nobody was working in, as it does when a level script is generated.</summary>
+	public void ChangeExternalContent()
+		=> ExternalContentChanged?.Invoke(this, EventArgs.Empty);
+
 	/// <summary>Says where the user is now, as the studio does when the user moves.</summary>
 	public void ReportPlace(NavigationLocation place)
 		=> PlaceChanged?.Invoke(this, new StudioPlaceEventArgs(place));

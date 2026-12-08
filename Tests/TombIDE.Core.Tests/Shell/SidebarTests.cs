@@ -73,6 +73,52 @@ public class SidebarTests
 	}
 
 	[TestMethod]
+	public async Task TheScriptTileDrawsAttentionToNewContentUntilThePageIsOpened()
+	{
+		ProjectSessionViewModel session = await WithModes().OpenAsync("Verdant Temple", EngineIds.Ten);
+		SidebarModeViewModel script = Sidebar.Modes.Single(static mode => mode.Id == "script");
+
+		Assert.IsFalse(script.NeedsAttention);
+
+		// The Level Manager is on screen: a level script was generated in the background.
+		_parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
+
+		Assert.IsTrue(session.ScriptNeedsAttention);
+		Assert.IsTrue(script.NeedsAttention, "The Script tile pulses and keeps a dot.");
+		Assert.IsFalse(Sidebar.Modes.Single(static mode => mode.Id == "levels").NeedsAttention, "Only the Script tile does.");
+
+		_ = session.NavigateTo(ShellPageIds.Script);
+
+		Assert.IsFalse(session.ScriptNeedsAttention, "Opening the page ends it.");
+		Assert.IsFalse(script.NeedsAttention);
+
+		// The page is on screen now, so the news is already in front of the user.
+		_parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
+
+		Assert.IsFalse(script.NeedsAttention);
+	}
+
+	[TestMethod]
+	public async Task AProjectInTheBackgroundKeepsTheAttentionUntilItsScriptPageIsShown()
+	{
+		ProjectSessionViewModel first = await WithModes().OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		_ = first.NavigateTo(ShellPageIds.Script);
+
+		ProjectSessionViewModel second = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+
+		_parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
+
+		Assert.IsTrue(first.ScriptNeedsAttention, "Its Script page is not on screen while the other project is in front.");
+		Assert.IsFalse(second.ScriptNeedsAttention);
+		Assert.IsFalse(Sidebar.Modes.Single(static mode => mode.Id == "script").NeedsAttention, "The tile of the project in front is not affected.");
+
+		_parts.Shell.SwitchTo(first);
+
+		Assert.IsFalse(first.ScriptNeedsAttention, "Coming back to the Script page of the project shows it.");
+	}
+
+	[TestMethod]
 	public async Task EachProjectShowsItsOwnModes()
 	{
 		await WithModes().OpenAsync("Verdant Temple", EngineIds.Ten);

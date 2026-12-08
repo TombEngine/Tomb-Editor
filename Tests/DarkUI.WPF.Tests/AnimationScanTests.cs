@@ -33,7 +33,8 @@ public class AnimationScanTests
     private static readonly Dictionary<string, (int Constructs, string What)> Allowed = new(StringComparer.Ordinal)
     {
         ["DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml"] = (36, "1: the indeterminate progress bar, a scale and origin key-frame storyboard repeated forever (two templates)"),
-        ["TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml.cs"] = (15, "2: the tile chosen for placement scales to 1.08 and fades to 0.4 over 0.25 s; RestoreLastAnimation clears it")
+        ["TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml.cs"] = (15, "2: the tile chosen for placement scales to 1.08 and fades to 0.4 over 0.25 s; RestoreLastAnimation clears it"),
+        ["TombIDE/TombIDE.Wpf/Views/SidebarView.xaml"] = (11, "7: the Script tile pulses once (an accent overlay fades in and out over 1.2 s) when the studio has new content, as the tab of the WinForms TombIDE faded (round 4, F58, decision 93); skipped when Windows has client area animation off")
     };
 
     /// <summary>

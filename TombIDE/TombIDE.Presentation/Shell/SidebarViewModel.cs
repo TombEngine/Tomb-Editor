@@ -212,6 +212,17 @@ public sealed class SidebarViewModel : ObservableObject
 	{
 		if (e.PropertyName == nameof(ProjectSessionViewModel.IsStarting))
 			OnPropertyChanged(nameof(IsEnabled));
+		else if (e.PropertyName == nameof(ProjectSessionViewModel.ScriptNeedsAttention))
+			ApplyAttention();
+	}
+
+	// The Script tile draws attention while the project in front says that the studio changed script files that nobody has looked at.
+	private void ApplyAttention()
+	{
+		bool needsAttention = _shell?.ActiveSession?.ScriptNeedsAttention == true;
+
+		foreach (SidebarModeViewModel mode in _modes.Where(static mode => mode.Id == ShellPageIds.Script))
+			mode.NeedsAttention = needsAttention;
 	}
 
 	private void Rebuild()
@@ -233,6 +244,7 @@ public sealed class SidebarViewModel : ObservableObject
 		OnPropertyChanged(nameof(HasModes));
 		OnPropertyChanged(nameof(IsEnabled));
 		SelectCurrentMode();
+		ApplyAttention();
 		RebuildShortcuts();
 	}
 

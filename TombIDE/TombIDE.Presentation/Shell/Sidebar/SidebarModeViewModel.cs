@@ -10,6 +10,7 @@ namespace TombIDE.Presentation.Shell.Sidebar;
 public sealed class SidebarModeViewModel : ObservableObject
 {
 	private bool _isSelected;
+	private bool _needsAttention;
 
 	/// <summary>
 	/// Creates the tile.
@@ -42,6 +43,13 @@ public sealed class SidebarModeViewModel : ObservableObject
 
 	/// <summary>Gets what choosing the tile does.</summary>
 	public ICommand Command { get; }
+
+	/// <summary>Gets or sets a value indicating whether the tile draws attention to its mode (it pulses once and keeps a dot): something changed there while the page was not open.</summary>
+	public bool NeedsAttention
+	{
+		get => _needsAttention;
+		set => SetProperty(ref _needsAttention, value);
+	}
 
 	/// <summary>Gets or sets a value indicating whether the mode is the one that is shown.</summary>
 	public bool IsSelected

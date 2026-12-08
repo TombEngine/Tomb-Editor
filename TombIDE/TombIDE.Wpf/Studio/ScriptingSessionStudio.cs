@@ -75,6 +75,9 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
 
 	/// <inheritdoc/>
+	public event EventHandler? ExternalContentChanged;
+
+	/// <inheritdoc/>
 	public bool HasUnsavedWork => _host.HasUnsavedWork;
 
 	/// <inheritdoc/>
@@ -205,9 +208,13 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	private void OnExitRequested(object? sender, EventArgs e)
 		=> _application.Exit();
 
-	// The studio changed script files that nobody was working in (a level was registered): the Script mode is not on screen, so the status bar says so.
+	// The studio changed script files that nobody was working in (a level was registered): the status bar says so, and the shell draws attention to the Script mode until it is opened.
 	private void OnExternalContentChanged(object? sender, EventArgs e)
-		=> _status.Report(_text.Format("TombIDE.Shell.Studio.ExternalChange", _session.DisplayName));
+	{
+		_status.Report(_text.Format("TombIDE.Shell.Studio.ExternalChange", _session.DisplayName));
+
+		ExternalContentChanged?.Invoke(this, EventArgs.Empty);
+	}
 }
 
 /// <summary>
