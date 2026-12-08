@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows.Media.Imaging;
+using TombIDE.Wpf.Controls;
 using TombIDE.Wpf.Imaging;
 using TombIDE.Wpf.Tests.Infrastructure;
 
@@ -31,6 +32,82 @@ public class ExecutableIconConverterTests
 			Assert.AreEqual(48, icon.PixelWidth);
 			Assert.AreEqual(48, icon.PixelHeight);
 			Assert.IsTrue(icon.IsFrozen);
+		});
+	}
+
+	[TestMethod]
+	[DataRow(16)]
+	[DataRow(32)]
+	public void TheParameterAsksForAFrameOfItsOwnSize(int size)
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		WpfTestHost.Run(() =>
+		{
+			var icon = new ExecutableIconConverter().Convert(program, typeof(BitmapSource), size.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture) as BitmapSource;
+
+			Assert.IsNotNull(icon);
+			Assert.AreEqual(size, icon.PixelWidth, "The icon has the size of the parameter, not the default 48.");
+		});
+	}
+
+	[TestMethod]
+	public void AnIconReadOffTheUiThreadIsKeptForItsPathAndSizeOnly()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		string copy = Path.Combine(Path.GetTempPath(), "icon-cache-" + Guid.NewGuid().ToString("N") + ".exe");
+
+		File.Copy(program, copy);
+
+		try
+		{
+			Assert.IsFalse(ExecutableIconConverter.TryGetCached(copy, 16, out _), "Nothing was read yet.");
+
+			BitmapSource? icon = ExecutableIconConverter.LoadAsync(copy, 16).GetAwaiter().GetResult();
+
+			Assert.IsNotNull(icon);
+			Assert.IsTrue(icon.IsFrozen, "The icon belongs to no thread.");
+			Assert.IsTrue(ExecutableIconConverter.TryGetCached(copy, 16, out BitmapSource? kept));
+			Assert.AreSame(icon, kept);
+			Assert.IsFalse(ExecutableIconConverter.TryGetCached(copy, 32, out _), "Another size is another frame.");
+
+			WpfTestHost.Run(() => Assert.AreEqual(16, icon.PixelWidth, "The icon can be used on the UI thread."));
+		}
+		finally
+		{
+			File.Delete(copy);
+		}
+	}
+
+	[TestMethod]
+	public void TheIconImageShowsTheIconOfTheProgramAfterTheReadAndTheLogoWhenThereIsNone()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		WpfTestHost.Run(() =>
+		{
+			var none = new ExecutableIconImage { IconSize = 32 };
+			var missing = new ExecutableIconImage { IconSize = 16, LauncherPath = Path.Combine(Path.GetTempPath(), "no-such-program-" + Guid.NewGuid().ToString("N") + ".exe") };
+			var real = new ExecutableIconImage { IconSize = 32, LauncherPath = program };
+
+			Assert.AreEqual(32, real.Width, "The element has the size of the icon.");
+			Assert.IsNotNull(none.Source, "A row with no program shows the logo at once.");
+
+			WpfTestHost.WaitUntil(() => real.Source is not null && missing.Source is not null, "the icons to be read");
+
+			Assert.AreNotSame(none.Source, real.Source);
+			Assert.AreSame(none.Source, missing.Source, "A program that has no icon shows the logo.");
+			Assert.IsTrue(real.Source.IsFrozen);
 		});
 	}
 

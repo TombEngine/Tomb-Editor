@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -11,8 +12,9 @@ using System.Windows.Media.Imaging;
 namespace TombIDE.Wpf.Imaging;
 
 /// <summary>
-/// Turns the path of a program (a sidebar shortcut, the game on the loading surface) into the icon that the shell shows for it. The icon is taken at 48 px and is scaled down by the
-/// view, so it stays crisp at 28 and 32 px (never a 16 px icon scaled up). A program that has no icon, or is gone, gives no image.
+/// Turns the path of a program (a sidebar shortcut, the game on the loading surface) into the icon that the shell shows for it. The icon is taken at 48 px by default and is scaled down by the
+/// view, so it stays crisp at 28 and 32 px (never a 16 px icon scaled up); a view that shows it at another size gives that size as the converter parameter, and the shell gives it a frame of
+/// its own (the history of the project switcher shows the 16 px icon). A program that has no icon, or is gone, gives no image. Icons are kept for each path and size.
 /// </summary>
 /// <remarks>
 /// The icon is the one that the Windows shell shows for the file (<see cref="FileIconService"/> of the Toolkit): the icon resource of a program, or the icon of the type of a file that has
@@ -27,19 +29,49 @@ public sealed class ExecutableIconConverter : IValueConverter
 	private static readonly FileIconService s_icons = new();
 	private static readonly ConcurrentDictionary<string, BitmapSource?> s_cache = new(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>
+	/// Gets the icon of a program if it was read before, without reading anything.
+	/// </summary>
+	/// <param name="path">The path of the program.</param>
+	/// <param name="pixelSize">The size of the icon in pixels.</param>
+	/// <param name="icon">The icon, or <see langword="null"/> when the program has none or is gone.</param>
+	/// <returns><see langword="true"/> when the icon (or its absence) was read before.</returns>
+	public static bool TryGetCached(string path, int pixelSize, out BitmapSource? icon)
+		=> s_cache.TryGetValue(KeyOf(path, pixelSize), out icon);
+
+	/// <summary>
+	/// Reads the icon of a program on a pool thread, and keeps it for the next time.
+	/// </summary>
+	/// <param name="path">The path of the program.</param>
+	/// <param name="pixelSize">The size of the icon in pixels.</param>
+	/// <returns>The frozen icon, or <see langword="null"/> when the program has none or is gone.</returns>
+	public static Task<BitmapSource?> LoadAsync(string path, int pixelSize)
+		=> Task.Run(() => s_cache.GetOrAdd(KeyOf(path, pixelSize), _ => Load(path, pixelSize)));
+
 	/// <inheritdoc/>
 	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-		=> value is string { Length: > 0 } path ? s_cache.GetOrAdd(path, Load) : null;
+		=> value is string { Length: > 0 } path ? s_cache.GetOrAdd(KeyOf(path, SizeOf(parameter)), _ => Load(path, SizeOf(parameter))) : null;
 
 	/// <inheritdoc/>
 	public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
 		=> throw new NotSupportedException();
 
-	private static BitmapSource? Load(string path)
+	private static int SizeOf(object? parameter)
+		=> parameter switch
+		{
+			int size and > 0 => size,
+			string text when int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int size) && size > 0 => size,
+			_ => IconSize
+		};
+
+	private static string KeyOf(string path, int pixelSize)
+		=> pixelSize.ToString(CultureInfo.InvariantCulture) + "|" + path;
+
+	private static BitmapSource? Load(string path, int pixelSize)
 	{
 		try
 		{
-			FileIconResult result = s_icons.Get(new FileIconRequest { FilePath = path, PixelSize = IconSize, AllowVector = false });
+			FileIconResult result = s_icons.Get(new FileIconRequest { FilePath = path, PixelSize = pixelSize, AllowVector = false });
 
 			if (result.Outcome is not FileIconOutcome.Found || result.Image is null)
 				return null;
@@ -48,7 +80,7 @@ public sealed class ExecutableIconConverter : IValueConverter
 
 			BitmapDecoder decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
 
-			return decoder.Frames.Count == 0 ? null : Freeze(decoder.Frames[0]);
+			return decoder.Frames.Count == 0 ? null : Detach(decoder.Frames[0]);
 		}
 		catch (Exception exception) when (exception is IOException or ArgumentException or InvalidOperationException or NotSupportedException or FileFormatException)
 		{
@@ -58,10 +90,18 @@ public sealed class ExecutableIconConverter : IValueConverter
 		}
 	}
 
-	private static BitmapSource Freeze(BitmapSource source)
+	// The pixels are copied out of the decoder, which belongs to the thread that read the icon: the frozen copy belongs to no thread and can be drawn on any.
+	private static BitmapSource Detach(BitmapSource frame)
 	{
-		source.Freeze();
+		int stride = (frame.PixelWidth * frame.Format.BitsPerPixel + 7) / 8;
+		byte[] pixels = new byte[stride * frame.PixelHeight];
 
-		return source;
+		frame.CopyPixels(pixels, stride, 0);
+
+		BitmapSource copy = BitmapSource.Create(frame.PixelWidth, frame.PixelHeight, frame.DpiX, frame.DpiY, frame.Format, frame.Palette, pixels, stride);
+
+		copy.Freeze();
+
+		return copy;
 	}
 }

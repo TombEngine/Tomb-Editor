@@ -6,7 +6,7 @@ using System.Windows.Input;
 namespace TombIDE.Presentation.Shell.Switcher;
 
 /// <summary>
-/// A row of the list of the logo button for a project that is open (design V23): a tick when it is the one in front, its name with the badge of its engine, a second line with its state
+/// A row of the list of the logo button for a project that is open (design V23): a tick when it is the one in front, the icon of its game, its name with the badge of its engine, a second line with its state
 /// or its folder, the state icons, and a close button.
 /// </summary>
 public sealed class SwitcherProjectViewModel : SwitcherEntry
@@ -23,6 +23,7 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 	{
 		Session = session;
 		_text = text;
+		LauncherPath = session.Session.Project.FindLauncher();
 
 		SwitchCommand = new RelayCommand(() => shell.SwitchTo(session));
 		CloseCommand = new AsyncRelayCommand(() => shell.CloseSessionAsync(session));
@@ -32,6 +33,9 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 
 	/// <summary>Gets the open project that the row is for.</summary>
 	public ProjectSessionViewModel Session { get; }
+
+	/// <summary>Gets the program that starts the game of the project, whose icon the row shows (the logo when it has none), or <see langword="null"/>. It is read once, when the row is made.</summary>
+	public string? LauncherPath { get; }
 
 	/// <summary>Gets the name of the project.</summary>
 	public string Name => Session.Name;
