@@ -2,6 +2,7 @@ using NLog;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -51,6 +52,10 @@ public sealed class ExecutableIconImage : Image
 		get => (double)GetValue(IconSizeProperty);
 		set => SetValue(IconSizeProperty, value);
 	}
+
+	/// <inheritdoc/>
+	protected override AutomationPeer OnCreateAutomationPeer()
+		=> new DecorationPeer(this);
 
 	/// <inheritdoc/>
 	protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -114,6 +119,16 @@ public sealed class ExecutableIconImage : Image
 		// The row was bound to another program meanwhile (the list is made again, or the element is reused): the answer is old.
 		if (version == _version)
 			Source = icon ?? Logo();
+	}
+
+	// The icon is decoration: the row names the project, so a screen reader does not read the picture as a content or a control element.
+	private sealed class DecorationPeer(ExecutableIconImage owner) : ImageAutomationPeer(owner)
+	{
+		protected override bool IsContentElementCore()
+			=> false;
+
+		protected override bool IsControlElementCore()
+			=> false;
 	}
 
 	private static ImageSource? Logo()

@@ -1,4 +1,6 @@
+using DarkUI.WPF.CustomControls;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -11,6 +13,7 @@ using TombIDE.Wpf.Studio;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using TombLib.Workbench.Commands;
+using static TombIDE.Wpf.Tests.Infrastructure.VisualTree;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Wpf.Tests.Studio;
@@ -32,21 +35,6 @@ public class ScriptPageViewTests
 		return current;
 	}
 
-	private static IEnumerable<T> FindAll<T>(DependencyObject root)
-		where T : DependencyObject
-	{
-		for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-		{
-			DependencyObject child = VisualTreeHelper.GetChild(root, index);
-
-			if (child is T match)
-				yield return match;
-
-			foreach (T deeper in FindAll<T>(child))
-				yield return deeper;
-		}
-	}
-
 	[TestMethod]
 	public void TheConversionNoticeAboveTheStudioTakesOnlyItsOwnHeightAndCanBeDismissed() => WpfTestHost.Run(() =>
 	{
@@ -64,14 +52,14 @@ public class ScriptPageViewTests
 			window.Show();
 			WpfTestHost.Flush();
 
-			DarkUI.WPF.CustomControls.InfoBar bar = FindAll<DarkUI.WPF.CustomControls.InfoBar>(view).Single(static candidate => System.Windows.Automation.AutomationProperties.GetAutomationId(candidate) == "ConversionNotice");
+			InfoBar bar = FindAll<InfoBar>(view).Single(static candidate => AutomationProperties.GetAutomationId(candidate) == "ConversionNotice");
 			StudioSurface surface = FindAll<StudioSurface>(view).Single();
 
 			Assert.AreEqual(0.0, bar.Margin.Bottom, "No space under the notice: the studio is directly under it.");
 			Assert.AreEqual(bar.TranslatePoint(new Point(0, bar.ActualHeight), view).Y, surface.TranslatePoint(new Point(0, 0), view).Y, 0.5, "The studio starts where the notice ends.");
 			Assert.AreEqual(16.0, ((Thickness)Application.Current.FindResource("ShellNoticeMargin")).Bottom, "The other pages keep their 16 px under the notice.");
 
-			Button dismiss = FindAll<Button>(bar).Single(static button => System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "DismissNotice");
+			Button dismiss = FindAll<Button>(bar).Single(static button => AutomationProperties.GetAutomationId(button) == "DismissNotice");
 
 			dismiss.Command.Execute(null);
 			WpfTestHost.Flush();

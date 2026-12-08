@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Automation.Peers;
 using System.Windows.Media.Imaging;
 using TombIDE.Wpf.Controls;
 using TombIDE.Wpf.Imaging;
@@ -173,6 +174,15 @@ public class ExecutableIconConverterTests
 			Assert.IsTrue(real.Source.IsFrozen);
 		});
 	}
+
+	[TestMethod]
+	public void TheIconImageIsDecorationForAScreenReader() => WpfTestHost.Run(() =>
+	{
+		AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(new ExecutableIconImage { LauncherPath = Path.Combine(Environment.SystemDirectory, "notepad.exe") });
+
+		Assert.IsFalse(peer.IsControlElement(), "The row names the project: the picture is not a control for a screen reader.");
+		Assert.IsFalse(peer.IsContentElement(), "Nor a content element.");
+	});
 
 	[TestMethod]
 	public void AProgramThatIsNotThereGivesNoImage()
