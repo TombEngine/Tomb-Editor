@@ -205,6 +205,35 @@ public class ScriptEditorSessionTests
 	});
 
 	[TestMethod]
+	public void TheQuickFixLinkOfTheHover_OpensTheMenuAfterTheClickHasEnded_NotInsideIt() => WpfTest.Run(async () =>
+	{
+		// The popup closes inside the click on its link; a menu that opens in that same click is closed with the popup, so the hook posts the opening.
+		Mock<ICodeActionProvider> provider = new();
+
+		_ = provider
+			.Setup(static actions => actions.GetCodeActionsAsync(It.IsAny<CodeActionRequest>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync([new CodeAction("Fix the problem", kind: "quickfix")]);
+
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { CodeActions = provider.Object, Diagnostics = Mock.Of<IDiagnosticsProvider>() }, "abc def", services: s_applyingEdits);
+
+		fixture.Show(view);
+
+		CodeActionFeature feature = view.RequireSession().CodeActions.Required();
+		Nickelony.CodeKit.LanguageFeatures.Wpf.Hover.HoverQuickFixHooks hooks = feature.QuickFixes!.Value;
+		Diagnostic diagnostic = new(DiagnosticSeverity.Error, "A problem", new TextRange(0, 3));
+
+		Assert.IsTrue(await hooks.HasQuickFixesAsync(diagnostic, CancellationToken.None), "The diagnostic has a quick fix, so the popup shows the link.");
+
+		Assert.IsTrue(hooks.TryOpenQuickFixes(diagnostic, new System.Windows.Point(40.0, 20.0)));
+		Assert.IsFalse(feature.IsQuickFixMenuOpen, "The menu does not open inside the click that asks for it.");
+
+		await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
+		Assert.IsTrue(feature.IsQuickFixMenuOpen, "The menu opens once the click has ended.");
+	});
+
+	[TestMethod]
 	public void Hover_IsCreatedForALanguageThatOnlyPublishesDiagnostics() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();

@@ -10,6 +10,8 @@ using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace TombLib.Scripting.Wpf.Features;
 
@@ -31,6 +33,7 @@ internal sealed class CodeActionFeature : IDisposable
 	private readonly CodeActionPresenter _presenter;
 	private readonly DiagnosticQuickFixController? _quickFixController;
 	private readonly CodeActionPresenter? _quickFixPresenter;
+	private readonly ILogger? _logger;
 
 	public CodeActionFeature(
 		TextEditor editor,
@@ -43,6 +46,7 @@ internal sealed class CodeActionFeature : IDisposable
 		_editor = editor;
 		_documentUri = documentUri;
 		_applyEditAsync = applyEditAsync;
+		_logger = logger;
 
 		_controller = CodeActionControllerFactory.Create(
 			editor.GetCodeEditor(),
@@ -68,8 +72,13 @@ internal sealed class CodeActionFeature : IDisposable
 
 		QuickFixes = new HoverQuickFixHooks(
 			HasQuickFixesAsync: _quickFixController.RequestAsync,
-			TryOpenQuickFixes: (_, anchor) => _quickFixPresenter.TryOpenMenu(anchor));
+			TryOpenQuickFixes: (_, anchor) => PostQuickFixMenu(_quickFixPresenter, anchor));
 	}
+
+	/// <summary>
+	/// Gets a value that tells whether the menu of the quick fixes of the hover popup is open.
+	/// </summary>
+	internal bool IsQuickFixMenuOpen => _quickFixPresenter?.IsMenuOpen ?? false;
 
 	/// <summary>
 	/// Gets the hooks that give the hover popup of a diagnostic its quick-fix row, or <see langword="null"/> when the feature
@@ -97,6 +106,26 @@ internal sealed class CodeActionFeature : IDisposable
 		_quickFixController?.Dispose();
 		_presenter.Dispose();
 		_controller.Dispose();
+	}
+
+	// The link of the hover popup asks for the menu inside its own click, and the popup, a window of its own, closes inside that click: a menu that opens there loses the mouse capture and the
+	// activation to the closing popup and closes with it, so only the light bulb, which is clicked in the editor itself, opened it. The menu opens once the click has ended and the popup is gone.
+	private bool PostQuickFixMenu(CodeActionPresenter presenter, Point anchor)
+	{
+		_ = _editor.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+		{
+			try
+			{
+				_ = presenter.TryOpenMenu(anchor);
+			}
+			catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
+			{
+				// The editor was disposed or detached between the click and the menu: there is nothing to open the menu on.
+				_logger?.LogWarning(exception, "The quick fix menu of {Document} could not open after the hover popup closed.", _documentUri);
+			}
+		});
+
+		return true;
 	}
 
 	private CodeActionRequest BuildRequest(CodeActionEditorContext selection)
