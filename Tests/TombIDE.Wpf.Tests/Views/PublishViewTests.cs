@@ -69,6 +69,12 @@ public class PublishViewTests
 			Assert.AreEqual(Visibility.Visible, generate.Visibility);
 			Assert.AreEqual(3, ById<ItemsControl>(view, "PublishPlan").Items.Count);
 			Assert.IsInstanceOfType(editorHost.Child, typeof(TextBox), "A project without a studio has a plain text box.");
+
+			var fallback = (TextBox)editorHost.Child;
+
+			Assert.AreEqual(VerticalAlignment.Top, fallback.VerticalContentAlignment, "The text starts at the top.");
+			Assert.IsTrue(fallback.ActualHeight >= editorHost.ActualHeight - 4, "The fallback fills the height of its host: " + fallback.ActualHeight + " of " + editorHost.ActualHeight);
+			Assert.IsTrue(fallback.ActualHeight > 100, "It is not the one line of a text box: " + fallback.ActualHeight);
 		});
 	}
 
