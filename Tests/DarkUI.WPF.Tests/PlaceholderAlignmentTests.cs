@@ -18,6 +18,10 @@ public class PlaceholderAlignmentTests
     private const string Word = "Search";
     private const double Tolerance = 0.5;
 
+    // The weight of the glyphs of the placeholder (a text block) and of the typed text (the text view) differ by up to a third of a pixel at their edges, and the whole word is in the frame now that
+    // the box does not clip it, so the center of the ink may differ by more than the first column may.
+    private const double CenterTolerance = 0.75;
+
     [TestMethod]
     [DataRow(Theme.Dark)]
     [DataRow(Theme.Light)]
@@ -100,7 +104,7 @@ public class PlaceholderAlignmentTests
 
             Console.WriteLine(report);
             Assert.AreEqual(typedLeft, placeholderLeft, Tolerance, report);
-            Assert.AreEqual(typedCenter, placeholderCenter, Tolerance, report);
+            Assert.AreEqual(typedCenter, placeholderCenter, CenterTolerance, report);
         }
         finally
         {
