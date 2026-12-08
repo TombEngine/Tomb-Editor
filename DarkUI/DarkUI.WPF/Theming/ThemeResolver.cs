@@ -23,6 +23,19 @@ namespace DarkUI.WPF.Theming;
 /// </summary>
 public static class ThemeResolver
 {
+    /// <summary>
+    /// Gets the border tokens whose edge the resolver keeps visible, each with the fill tokens of the controls that it frames: the combo box draws
+    /// <c>Color_ComboBox_Background</c> and <c>Color_Control_Background</c>, the text box <c>Color_Input_Background</c>, the number box
+    /// <c>Color_Control_Background</c>, the button <c>Color_Button_Background</c> and the check box <c>Color_CheckBox_Background</c>.
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> ControlEdgeFills { get; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+    {
+        ["Color_Dropdown_Border"] = ["Color_ComboBox_Background", "Color_Control_Background"],
+        ["Color_Input_Border"] = ["Color_Input_Background", "Color_Control_Background"],
+        ["Color_Button_Border"] = ["Color_Button_Background"],
+        ["Color_CheckBox_Border"] = ["Color_CheckBox_Background"]
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
     private static readonly ConcurrentDictionary<string, BaseColors> s_baseColors = new(StringComparer.Ordinal);
 
     /// <summary>Gets the built-in theme that supplies the base values for a theme kind: Dark, Light, Black for high contrast dark, Light for high contrast light.</summary>
@@ -124,10 +137,34 @@ public static class ThemeResolver
         return (colors, merged);
     }
 
+    /// <summary>Composes a color over an opaque or translucent color below it, with the rounding that the resolver uses for surfaces and borders.</summary>
+    /// <param name="color">The color on top; its alpha says how much of the color below shows through.</param>
+    /// <param name="below">The color below; the result has its alpha.</param>
+    public static Color ComposeOver(Color color, Color below)
+    {
+        double alpha = color.A / 255.0;
+
+        return Color.FromArgb(
+            below.A,
+            Mix(color.R, below.R, alpha),
+            Mix(color.G, below.G, alpha),
+            Mix(color.B, below.B, alpha));
+    }
+
+    private static byte Mix(byte top, byte bottom, double alpha)
+        => (byte)Math.Round((top * alpha) + (bottom * (1.0 - alpha)), MidpointRounding.AwayFromZero);
+
     private sealed record BaseColors(IReadOnlyDictionary<string, Color> WorkbenchColors, IReadOnlyDictionary<string, Color> Overrides);
 
     private sealed class Run
     {
+        private const double VisibleEdgeRatio = 1.5;
+        private const double HiddenEdgeRatio = 1.2;
+        private const double DerivedEdgeRatio = 1.6;
+
+        // The window background, and the backgrounds of a panel header and of a sunken panel, which the controls sit on.
+        private static readonly string[] s_edgeSurfaces = ["Color_Surface", "Color_Surface_Header", "Color_Surface_Sunken"];
+
         private readonly string _name;
         private readonly VsCodeThemeKind _kind;
         private readonly Theme _baseTheme;
@@ -211,6 +248,7 @@ public static class ThemeResolver
         private (Color Color, TokenSource Source) ResolveToken(ColorToken token)
         {
             var (color, source) = token.VsCodeKeys.Count > 0 ? ResolveMapped(token) : ResolveUnmapped(token.Name, token.Rule);
+            var given = color;
 
             if (token.Kind == TokenKind.Surface && color.A < 255)
                 color = ComposeSurface(token, color);
@@ -218,7 +256,120 @@ public static class ThemeResolver
             if (token.MinContrast is { } minimum && source != TokenSource.Override && !IsHighContrast)
                 color = KeepMinimumContrast(color, minimum);
 
+            if (ControlEdgeFills.TryGetValue(token.Name, out var fills) && source != TokenSource.Override)
+                color = KeepEdgeVisible(token.Name, given, color, source, fills);
+
             return (color, source);
+        }
+
+        // The edge of a control that the theme leaves out, or draws so that the control cannot be seen (owner item F79). It refines VS Code's own defaults:
+        // dropdown.border is the color of dropdown.background in a dark theme, and button.secondaryBorder, input.border and checkbox.border are transparent or
+        // near the surface. VS Code seats the controls on panels whose color differs from the control's, so it can do without an edge; here a control often sits
+        // on Color_Surface itself, and a combo box whose fill, border and surface are one color is not there at all.
+        //
+        // An edge or a fill is visible when it is VisibleEdgeRatio to each surface that a control sits on (the window background, and the header and sunken
+        // backgrounds of a panel or a group). The rule is the same for a defaulted border (the VS Code default, the rule, the base theme) and for one that the
+        // theme sets with a VS Code key; a darkui override always stays.
+        // - A border that is the color of a control's fill (VS Code's way to say "no border"; judged on the color as it was given, before the minimum contrast
+        //   moved it) stays when every such fill is visible: the control shows by its fill. Otherwise it is replaced.
+        // - Any other border stays when it is visible. A border that the theme sets with a key stays when it is faint, too, as the theme's soft edge, unless it is
+        //   under HiddenEdgeRatio on every surface over fills that are as faint: that is no edge at all. A faint border that nothing set is replaced.
+        // A replaced border takes Color_Input_Border when that is visible, else an edge mixed from the window background toward the text color until it is
+        // DerivedEdgeRatio to the surfaces.
+        private Color KeepEdgeVisible(string name, Color given, Color color, TokenSource source, IReadOnlyList<string> fillNames)
+        {
+            var surfaces = new List<Color>(s_edgeSurfaces.Length);
+
+            foreach (string surfaceName in s_edgeSurfaces)
+            {
+                if (Get(surfaceName) is not { } surface)
+                    return color;
+
+                surfaces.Add(surface);
+            }
+
+            var fills = new List<Color>(fillNames.Count);
+
+            foreach (string fillName in fillNames)
+            {
+                if (Get(fillName) is { } fill)
+                    fills.Add(fill);
+            }
+
+            var sameAsFill = fills.Where(fill => ComposeOver(fill, surfaces[0]) == ComposeOver(given, surfaces[0])).ToList();
+
+            if (sameAsFill.Count > 0)
+            {
+                if (sameAsFill.All(fill => IsVisibleOn(fill, surfaces)))
+                    return color;
+            }
+            else if (IsVisibleOn(color, surfaces) || (source is TokenSource.ThemeKey && !IsHiddenOn(color, fills, surfaces)))
+            {
+                return color;
+            }
+
+            if (name != "Color_Input_Border" && Get("Color_Input_Border") is { } inputBorder && IsVisibleOn(inputBorder, surfaces))
+                return inputBorder;
+
+            return DeriveEdge(surfaces) ?? color;
+        }
+
+        // An edge that is faint on every surface, over fills that are faint on every surface: the control is not seen.
+        private static bool IsHiddenOn(Color edge, IReadOnlyList<Color> fills, IReadOnlyList<Color> surfaces)
+            => surfaces.All(surface => EdgeContrast(ComposeOver(edge, surface), surface) < HiddenEdgeRatio)
+                && fills.All(fill => surfaces.All(surface => EdgeContrast(ComposeOver(fill, surface), surface) < HiddenEdgeRatio));
+
+        private static bool IsVisibleOn(Color color, IReadOnlyList<Color> surfaces)
+            => surfaces.All(surface => EdgeContrast(ComposeOver(color, surface), surface) >= VisibleEdgeRatio);
+
+        // WCAG contrast without the rounding of VS Code's luminance, which is what a person or a test measures against 1.5:1.
+        private static double EdgeContrast(Color first, Color second)
+        {
+            double a = ExactLuminance(first);
+            double b = ExactLuminance(second);
+
+            return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+        }
+
+        private static double ExactLuminance(Color color)
+            => (0.2126 * Linearize(color.R)) + (0.7152 * Linearize(color.G)) + (0.0722 * Linearize(color.B));
+
+        private static double Linearize(byte channel)
+        {
+            double value = channel / 255.0;
+
+            return value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+        }
+
+        // The window background mixed toward the text color, the least that reaches DerivedEdgeRatio to every surface (a bisection, as in KeepMinimumContrast);
+        // null when the text color does not reach it.
+        private Color? DeriveEdge(IReadOnlyList<Color> surfaces)
+        {
+            if (Get("Color_Text") is not { } text)
+                return null;
+
+            var target = ComposeOver(text, surfaces[0]);
+
+            bool Reaches(double amount)
+                => surfaces.All(surface => EdgeContrast(Lerp(surfaces[0], target, amount), surface) >= DerivedEdgeRatio);
+
+            if (!Reaches(1.0))
+                return null;
+
+            double low = 0.0;
+            double high = 1.0;
+
+            for (int step = 0; step < 24; step++)
+            {
+                double middle = (low + high) / 2.0;
+
+                if (Reaches(middle))
+                    high = middle;
+                else
+                    low = middle;
+            }
+
+            return Lerp(surfaces[0], target, high);
         }
 
         private bool IsHighContrast
@@ -231,13 +382,13 @@ public static class ThemeResolver
             if (color.A == 0 || Get("Color_Surface") is not { } surface || Get("Color_Text") is not { } text)
                 return color;
 
-            var seen = Over(color, surface);
+            var seen = ComposeOver(color, surface);
 
             if (Contrast(seen, surface) >= minimum)
                 return color;
 
             // The text color is the farthest reach; when even that is not enough the color is left as it is.
-            var target = Over(text, surface);
+            var target = ComposeOver(text, surface);
 
             if (Contrast(target, surface) < minimum)
                 return color;
@@ -324,21 +475,7 @@ public static class ThemeResolver
         {
             var below = token.Parent is not null && Get(token.Parent) is { } parent ? parent : BaseValue(token.Name);
 
-            return Over(color, below);
+            return ComposeOver(color, below);
         }
-
-        private static Color Over(Color color, Color below)
-        {
-            double alpha = color.A / 255.0;
-
-            return Color.FromArgb(
-                below.A,
-                Mix(color.R, below.R, alpha),
-                Mix(color.G, below.G, alpha),
-                Mix(color.B, below.B, alpha));
-        }
-
-        private static byte Mix(byte top, byte bottom, double alpha)
-            => (byte)Math.Round((top * alpha) + (bottom * (1.0 - alpha)), MidpointRounding.AwayFromZero);
     }
 }

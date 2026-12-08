@@ -1762,7 +1762,7 @@
         "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/SearchableComboBox.xaml"
       ],
-      "notes": "VS Code's dark default equals dropdown.background, so a sparse dark theme shows borderless combo boxes, as VS Code does."
+      "notes": "VS Code's dark default equals dropdown.background. A defaulted or derived value that is the color of the fill, or is under 1.5:1 to the window, header and sunken surfaces, takes Color_Input_Border when that is visible, else an edge mixed from the surface toward the text (ThemeResolver.KeepEdgeVisible, owner item F79). A key of the theme stays unless it is the color of the fill and the fill cannot be seen either; a darkui override always stays. The same rule applies to Color_Input_Border, Color_Button_Border and Color_CheckBox_Border."
     },
     {
       "name": "Color_ComboBox_Background",
