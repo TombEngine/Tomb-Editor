@@ -144,31 +144,51 @@ public class IconLoadingTests
     [TestMethod]
     public void TheSidebarModeIcons_AreFilledGlyphsOfOneColor_WithRealHoles() => RunOnOwnThread(() =>
     {
-        foreach (string id in new[] { "Misc/ide-levels", "Misc/ide-script", "Misc/ide-vscode", "Misc/ide-plugins" })
+        string[] ids = ["Misc/ide-levels", "Misc/ide-script", "Misc/ide-vscode", "Misc/ide-plugins", "Misc/ide-game"];
+        bool inverted = IconSources.InvertColors;
+
+        try
         {
             IconSources.InvertColors = false;
 
-            Assert.IsFalse(HasPen(IconSources.Load(id).Drawing), id + " is drawn with fills, not strokes");
-            CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0xFF, 0xFF, 0xFF) }, ColorsOf(IconSources.Load(id).Drawing).ToArray(), id + " has one color, which the inversion turns for a light palette");
+            foreach (string id in ids)
+            {
+                Assert.IsFalse(HasPen(IconSources.Load(id).Drawing), id + " is drawn with fills, not strokes");
+                CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0xFF, 0xFF, 0xFF) }, ColorsOf(IconSources.Load(id).Drawing).ToArray(), id + " has one color");
+            }
+
+            // The knocked-out parts are holes of the shape, not strokes in another color: the surface shows through them.
+            byte[] levels = Alpha("Misc/ide-levels");
+            byte[] script = Alpha("Misc/ide-script");
+            byte[] vscode = Alpha("Misc/ide-vscode");
+            byte[] plugins = Alpha("Misc/ide-plugins");
+            byte[] game = Alpha("Misc/ide-game");
+
+            Assert.IsTrue(At(levels, 5, 4) > 200 && At(levels, 15, 2.8) > 200, "a disc and the long line of its row");
+            Assert.AreEqual(0, At(levels, 8.9, 4), "the gap between a disc and its lines");
+            Assert.IsTrue(At(script, 6, 19) > 200, "the page");
+            Assert.AreEqual(0, At(script, 16.0, 5.5), "the flap of the dog-ear");
+            Assert.AreEqual(0, At(script, 12.0, 14.45), "the slash of the code glyph");
+            Assert.AreEqual(0, At(script, 7.6, 14.45), "the left bracket of the code glyph");
+            Assert.IsTrue(At(vscode, 20, 12) > 200 && At(vscode, 3.65, 15.45) > 200, "the pillar and the dot");
+            Assert.AreEqual(0, At(vscode, 16.75, 7), "the gap between the wedge and the pillar");
+            Assert.IsTrue(At(plugins, 12, 6) > 200 && At(plugins, 12, 16) > 200, "the header and the body");
+            Assert.AreEqual(0, At(plugins, 12, 9.8), "the gap between the header and the body");
+            Assert.AreEqual(0, At(plugins, 12, 2), "the space between the two prongs");
+            Assert.IsTrue(At(game, 3, 5) > 200 && At(game, 12, 19.5) > 200 && At(game, 3, 15) > 200, "the slab of the picture and its frame");
+            Assert.AreEqual(0, At(game, 8, 8.5), "the sun");
+            Assert.AreEqual(0, At(game, 16.5, 15), "the mountains");
+
+            // The inversion for a light palette turns the one color black.
+            IconSources.InvertColors = true;
+
+            foreach (string id in ids)
+                CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0x00, 0x00, 0x00) }, ColorsOf(IconSources.Load(id).Drawing).ToArray(), id + " turns black on a light palette");
         }
-
-        // The knocked-out parts are holes of the shape, not strokes in another color: the surface shows through them.
-        byte[] levels = Alpha("Misc/ide-levels");
-        byte[] script = Alpha("Misc/ide-script");
-        byte[] vscode = Alpha("Misc/ide-vscode");
-        byte[] plugins = Alpha("Misc/ide-plugins");
-
-        Assert.IsTrue(At(levels, 5, 4) > 200 && At(levels, 15, 2.8) > 200, "a disc and the long line of its row");
-        Assert.AreEqual(0, At(levels, 8.9, 4), "the gap between a disc and its lines");
-        Assert.IsTrue(At(script, 6, 19) > 200, "the page");
-        Assert.AreEqual(0, At(script, 16.0, 5.5), "the flap of the dog-ear");
-        Assert.AreEqual(0, At(script, 12.0, 14.45), "the slash of the code glyph");
-        Assert.AreEqual(0, At(script, 7.6, 14.45), "the left bracket of the code glyph");
-        Assert.IsTrue(At(vscode, 20, 12) > 200 && At(vscode, 3.65, 15.45) > 200, "the pillar and the dot");
-        Assert.AreEqual(0, At(vscode, 16.75, 7), "the gap between the wedge and the pillar");
-        Assert.IsTrue(At(plugins, 12, 6) > 200 && At(plugins, 12, 16) > 200, "the header and the body");
-        Assert.AreEqual(0, At(plugins, 12, 9.8), "the gap between the header and the body");
-        Assert.AreEqual(0, At(plugins, 12, 2), "the space between the two prongs");
+        finally
+        {
+            IconSources.InvertColors = inverted;
+        }
     });
 
     private static bool HasPen(Drawing drawing)
