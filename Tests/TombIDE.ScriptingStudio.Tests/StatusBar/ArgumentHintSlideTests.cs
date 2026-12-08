@@ -1,5 +1,7 @@
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using Nickelony.Toolkit.LocalPaths;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TombIDE.ScriptingStudio.StatusBar;
@@ -44,10 +46,11 @@ public class ArgumentHintSlideTests
 					for (int value = 0; value < 16; value++)
 					{
 						int caret = starts[value] + 1;
-						ArgumentHint hint = ArgumentHint.From(provider.GetSignatureHelp(new SignatureHelpRequest(Nickelony.Toolkit.LocalPaths.DocumentUri.Untitled("test"), text, caret)))!;
+						ArgumentHint? hint = ArgumentHint.From(provider.GetSignatureHelp(new SignatureHelpRequest(DocumentUri.Untitled("test"), text, caret)));
 
+						Assert.IsNotNull(hint);
 						Assert.AreEqual(14, hint.Parameters.Count);
-						Assert.AreEqual(Math.Min(value, 13), hint.ActiveIndex, $"The value {value} is in argument {Math.Min(value, 13)}; the last one takes the values past the end.");
+						Assert.AreEqual(Math.Min(value, 13), hint.ActiveIndex, $"The value {value} is in argument {Math.Min(value, 13)}: IrisScript clamps by design, so the last argument (often an array) takes the values past the end.");
 
 						AssertActiveIsInView(hint, width, density, $"value {value}, width {width}, density {density}");
 					}
@@ -153,6 +156,119 @@ public class ArgumentHintSlideTests
 	}
 
 	[TestMethod]
+	public void TheHintKeepsAnIndexPastTheArguments_WhichTheLibraryTurnsIntoTheFirstArgument()
+	{
+		const string label = "Cmd= A, B, C";
+		ParameterInformation[] parameters = [new("A"), new("B"), new("C")];
+
+		var past = new SignatureHelpInformation([new SignatureInformation(label, parameters: parameters)], activeParameter: SignatureActiveParameterSelection.At(parameters.Length + 1));
+
+		Assert.AreEqual(0, past.ActiveParameterIndex, "The library applies the LSP default to an index past the arguments.");
+
+		ArgumentHint? hint = ArgumentHint.From(past);
+
+		Assert.IsNotNull(hint);
+		Assert.AreEqual(parameters.Length + 1, hint.ActiveIndex, "The hint keeps the caret past the end.");
+		Assert.IsTrue(hint.IsPastEnd);
+		Assert.IsNull(hint.GetHighlightedIndex(), "A fixed signature highlights nothing past its end.");
+
+		// The selection of the signature wins over the one of the payload, as in the library.
+		var own = new SignatureHelpInformation([new SignatureInformation(label, activeParameter: SignatureActiveParameterSelection.At(7), parameters: parameters)], activeParameter: SignatureActiveParameterSelection.At(1));
+
+		Assert.AreEqual(7, ArgumentHint.From(own)?.ActiveIndex);
+
+		// Inside the arguments, with no selection and with none active, the library's answer stands.
+		var inside = new SignatureHelpInformation([new SignatureInformation(label, parameters: parameters)], activeParameter: SignatureActiveParameterSelection.At(1));
+		var unspecified = new SignatureHelpInformation([new SignatureInformation(label, parameters: parameters)]);
+		var none = new SignatureHelpInformation([new SignatureInformation(label, activeParameter: SignatureActiveParameterSelection.None, parameters: parameters)], activeParameter: SignatureActiveParameterSelection.At(9));
+
+		Assert.AreEqual(1, ArgumentHint.From(inside)?.ActiveIndex);
+		Assert.AreEqual(0, ArgumentHint.From(unspecified)?.ActiveIndex);
+		Assert.IsNull(ArgumentHint.From(none)?.ActiveIndex, "A signature that says no argument is active stays so.");
+	}
+
+	[TestMethod]
+	public void InDisplayMode_TheWidthIsMeasuredAsTheDisplayDrawsIt_SoTheLastArgumentStaysInView()
+	{
+		// The Classic theme draws text in Display mode, where the glyphs snap to whole pixels: the label is 1610 wide at 100% and 1472 at 125%, against 1517 in Ideal mode.
+		WpfTestHost.Run(() =>
+		{
+			foreach (double density in s_densities)
+			{
+				const double width = 347.0;
+				ArgumentHint last = OwnersHint(13);
+				double ideal = ArgumentHintBox.MeasureText(last.Label, density);
+				double display = ArgumentHintBox.MeasureText(last.Label, density, formattingMode: TextFormattingMode.Display);
+
+				Assert.IsTrue(Math.Abs(ideal - display) > 20.0, $"The two modes measure differently at {density}: {ideal} and {display}.");
+
+				ArgumentHintView view = ArgumentHintBox.ComputeView(last, width, density, formattingMode: TextFormattingMode.Display);
+
+				Assert.AreEqual(display - width, view.Offset, 0.01, $"The last argument ends at the right edge (density {density}).");
+				Assert.AreEqual(display - width, ArgumentHintBox.ComputeSlideOffset(last, width, density, formattingMode: TextFormattingMode.Display), 0.01);
+				Assert.IsTrue(view.IsStartCut);
+				Assert.IsFalse(view.IsEndCut, "Nothing is cut off at the end of the text.");
+
+				// A middle argument: the next one ends where the fade begins, by the width of the display.
+				ArgumentHint middle = OwnersHint(4);
+				(int nextStart, int nextLength) = middle.Parameters[5];
+				double expected = ArgumentHintBox.MeasureText(middle.Label[..(nextStart + nextLength)], density, formattingMode: TextFormattingMode.Display) + ArgumentHintBox.FadeWidth - width;
+
+				Assert.AreEqual(expected, ArgumentHintBox.ComputeView(middle, width, density, formattingMode: TextFormattingMode.Display).Offset, 0.01, $"The next argument is in view (density {density}).");
+			}
+		});
+	}
+
+	[TestMethod]
+	public void TheBoxFollowsTheWayTheTextIsDrawn_AndTheMeasureIsTheWidthThatIsDrawn() => WpfTestHost.Run(() =>
+	{
+		const double width = 347.0;
+		var box = new ArgumentHintBox { Width = width, Height = 20.0 };
+		var ruler = new TextBlock { FontFamily = new FontFamily("Consolas"), TextWrapping = TextWrapping.NoWrap, HorizontalAlignment = HorizontalAlignment.Left };
+		var window = new Window { Content = new StackPanel { Children = { box, ruler } }, Width = 500, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		TextOptions.SetTextFormattingMode(window, TextFormattingMode.Display);
+		window.Show();
+
+		try
+		{
+			ArgumentHint last = OwnersHint(13);
+
+			box.SetHint(last);
+			box.UpdateLayout();
+
+			double density = VisualTreeHelper.GetDpi(box).PixelsPerDip;
+			double fontSize = ((TextBlock)box.Child).FontSize;
+			double display = ArgumentHintBox.MeasureText(last.Label, density, fontSize, TextFormattingMode.Display);
+
+			Assert.AreEqual(display - width, box.SlideOffset, 0.01, "The box measures as the Classic theme draws.");
+			Assert.IsFalse(box.FadesEnd, "The last argument ends at the edge, with no fade.");
+
+			// The ruler is a text drawn the way the box draws it (the box itself slides by a margin, so its text has no width of its own to read).
+			ruler.FontSize = fontSize;
+			ruler.Text = last.Label;
+			ruler.UpdateLayout();
+
+			Assert.AreEqual(display, ruler.ActualWidth, 1.0, $"The measure is the width that is drawn.");
+
+			// A change of the way text is drawn (a theme change) is followed.
+			TextOptions.SetTextFormattingMode(window, TextFormattingMode.Ideal);
+			box.UpdateLayout();
+
+			Assert.AreEqual(ArgumentHintBox.MeasureText(last.Label, density, fontSize) - width, box.SlideOffset, 0.01);
+
+			ruler.UpdateLayout();
+
+			Assert.AreEqual(ArgumentHintBox.MeasureText(last.Label, density, fontSize), ruler.ActualWidth, 1.0);
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+	});
+
+	[TestMethod]
 	public void ATextThatFitsTheBox_NeverSlidesOrFades_AtAnyArgument()
 	{
 		WpfTestHost.Run(() =>
@@ -247,10 +363,10 @@ public class ArgumentHintSlideTests
 
 			Assert.AreEqual((true, true), Sides(box), "A narrower box cuts again.");
 
-			// A larger font makes the text wider and changes the slide.
+			// A larger font makes the text wider and changes the slide (the font of the text, whatever puts it there: an implicit style of a theme pins it, so the window font does not reach it).
 			double before = box.SlideOffset;
 
-			window.FontSize = 20.0;
+			((TextBlock)box.Child).FontSize = 20.0;
 			box.UpdateLayout();
 
 			double expected = ArgumentHintBox.ComputeSlideOffset(SyntheticHint(3), box.ActualWidth, VisualTreeHelper.GetDpi(box).PixelsPerDip, 20.0);
@@ -394,6 +510,25 @@ public class ArgumentHintSlideTests
 		return (start, end);
 	}
 
+	// DefaultWindowsFont of TRNG: fourteen arguments, with the caret in one of them.
+	private static ArgumentHint OwnersHint(int active)
+	{
+		string[] names = ["IdWindowsFont", "FLAGS (DWF_...)", "LineSpacing", "MainMenuOffsets", "NewGameTitle", "LoadGameTitle", "NewGameList", "LoadGameList", "OptionSettings", "OptionCmdList", "PauseScreen", "StatList", "InventoryItemName", "ExamineText"];
+		string label = "[Title] DefaultWindowsFont= " + string.Join(", ", names);
+		var parameters = new List<(int Start, int Length)>();
+		int searchFrom = 0;
+
+		foreach (string name in names)
+		{
+			int start = label.IndexOf(name, searchFrom, StringComparison.Ordinal);
+
+			parameters.Add((start, name.Length));
+			searchFrom = start + name.Length;
+		}
+
+		return new ArgumentHint(label, parameters, active);
+	}
+
 	// Eight arguments of different lengths, with the caret in one of them.
 	private static ArgumentHint SyntheticHint(int active)
 	{
@@ -416,7 +551,11 @@ public class ArgumentHintSlideTests
 		Assert.AreEqual(view.Offset > Tolerance, view.IsStartCut, $"The start fades where it is cut ({because}).");
 		Assert.AreEqual(textWidth - view.Offset > width + Tolerance, view.IsEndCut, $"The end fades where it is cut ({because}).");
 
-		int active = hint.GetHighlightedIndex()!.Value;
+		int? highlighted = hint.GetHighlightedIndex();
+
+		Assert.IsNotNull(highlighted);
+
+		int active = highlighted.Value;
 
 		if (active == 0)
 		{

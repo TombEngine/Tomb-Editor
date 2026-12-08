@@ -1,6 +1,7 @@
 using DarkUI.WPF;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -45,6 +46,7 @@ internal sealed class ArgumentHintBox : Border
 	private bool _fadesStart;
 	private bool _fadesEnd;
 	private double _slideOffset;
+	private double _maskWidth;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ArgumentHintBox"/> class.
@@ -60,11 +62,18 @@ internal sealed class ArgumentHintBox : Border
 			VerticalAlignment = VerticalAlignment.Center
 		};
 
+		// Code reads left to right in every culture, and the slide and the fade are worked out from the left edge.
+		FlowDirection = FlowDirection.LeftToRight;
 		ClipToBounds = true;
 		Child = _text;
 		MinWidth = 0.0;
 
 		SizeChanged += (_, _) => UpdateView();
+
+		// The slide is worked out for the text as it is drawn: its font size and its way of drawing (the Classic theme draws in Display mode) come from the bar, and a change of either moves the slide.
+		// The text is watched, not the box, because an inherited change reaches the box before the text and the text would still be the old one.
+		DependencyPropertyDescriptor.FromProperty(TextBlock.FontSizeProperty, typeof(TextBlock)).AddValueChanged(_text, (_, _) => UpdateView());
+		DependencyPropertyDescriptor.FromProperty(TextOptions.TextFormattingModeProperty, typeof(TextBlock)).AddValueChanged(_text, (_, _) => UpdateView());
 
 		// The hint is plain muted text of the bar: no box, no weight, the text of the bar softened towards its background. A change of the theme changes the bar, so the colors are worked out
 		// again; the deferred call runs after the resources of the new theme are in.
@@ -153,16 +162,6 @@ internal sealed class ArgumentHintBox : Border
 		base.OnDpiChanged(oldDpiScaleInfo, newDpiScaleInfo);
 
 		UpdateView(newDpiScaleInfo.PixelsPerDip);
-	}
-
-	/// <inheritdoc/>
-	protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
-	{
-		base.OnPropertyChanged(e);
-
-		// The size of the font is inherited from the bar, so a change of it reaches the box as a change of the inherited property.
-		if (e.Property == TextElement.FontSizeProperty && _text is not null)
-			UpdateView();
 	}
 
 	private static bool IsActive(int position, (int Start, int End)? active)
@@ -280,9 +279,10 @@ internal sealed class ArgumentHintBox : Border
 	/// <param name="width">The width of the box in device-independent pixels.</param>
 	/// <param name="pixelsPerDip">The pixels for each device-independent pixel of the screen (1.0 at 100%, 1.5 at 150%).</param>
 	/// <param name="fontSize">The font size of the text.</param>
-	/// <returns>The distance the text slides to the left; zero while the caret is on the first argument or in none.</returns>
-	internal static double ComputeSlideOffset(ArgumentHint hint, double width, double pixelsPerDip, double fontSize = DefaultFontSize)
-		=> ComputeView(hint, width, pixelsPerDip, fontSize).Offset;
+	/// <param name="formattingMode">How the text is drawn: Display mode snaps each glyph to whole pixels and measures wider or narrower than Ideal mode.</param>
+	/// <returns>The distance the text slides to the left; zero while the caret is on the first argument, in none, or when the text fits the box.</returns>
+	internal static double ComputeSlideOffset(ArgumentHint hint, double width, double pixelsPerDip, double fontSize = DefaultFontSize, TextFormattingMode formattingMode = TextFormattingMode.Ideal)
+		=> ComputeView(hint, width, pixelsPerDip, fontSize, formattingMode).Offset;
 
 	/// <summary>
 	/// Works out how the text of a hint stands in a box of a width: how far it slides, and on which side it is cut off.
@@ -295,13 +295,14 @@ internal sealed class ArgumentHintBox : Border
 	/// <param name="width">The width of the box in device-independent pixels.</param>
 	/// <param name="pixelsPerDip">The pixels for each device-independent pixel of the screen.</param>
 	/// <param name="fontSize">The font size of the text.</param>
+	/// <param name="formattingMode">How the text is drawn.</param>
 	/// <returns>The slide and the cut edges.</returns>
-	internal static ArgumentHintView ComputeView(ArgumentHint hint, double width, double pixelsPerDip, double fontSize = DefaultFontSize)
+	internal static ArgumentHintView ComputeView(ArgumentHint hint, double width, double pixelsPerDip, double fontSize = DefaultFontSize, TextFormattingMode formattingMode = TextFormattingMode.Ideal)
 	{
 		if (width <= 0.0)
 			return default;
 
-		double textWidth = MeasureText(hint.Label, pixelsPerDip, fontSize);
+		double textWidth = MeasureText(hint.Label, pixelsPerDip, fontSize, formattingMode);
 
 		if (textWidth <= width + Tolerance)
 			return default;
@@ -314,8 +315,8 @@ internal sealed class ArgumentHintBox : Border
 			{
 				(int start, int length) = hint.Parameters[active];
 				(int nextStart, int nextLength) = hint.Parameters[Math.Min(active + 1, hint.Parameters.Count - 1)];
-				double activeStart = MeasureText(hint.Label[..start], pixelsPerDip, fontSize);
-				double nextEnd = Math.Max(MeasureText(hint.Label[..(start + length)], pixelsPerDip, fontSize), MeasureText(hint.Label[..(nextStart + nextLength)], pixelsPerDip, fontSize));
+				double activeStart = MeasureText(hint.Label[..start], pixelsPerDip, fontSize, formattingMode);
+				double nextEnd = Math.Max(MeasureText(hint.Label[..(start + length)], pixelsPerDip, fontSize, formattingMode), MeasureText(hint.Label[..(nextStart + nextLength)], pixelsPerDip, fontSize, formattingMode));
 
 				offset = ComputeSlide(activeStart, nextEnd, textWidth, width, GetFade(width));
 			}
@@ -336,9 +337,10 @@ internal sealed class ArgumentHintBox : Border
 	/// <param name="text">The text.</param>
 	/// <param name="pixelsPerDip">The pixels for each device-independent pixel of the screen.</param>
 	/// <param name="fontSize">The font size of the text.</param>
+	/// <param name="formattingMode">How the text is drawn; the width is measured the way the text is drawn (the Classic theme draws in Display mode).</param>
 	/// <returns>The width in device-independent pixels.</returns>
-	internal static double MeasureText(string text, double pixelsPerDip, double fontSize = DefaultFontSize)
-		=> new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, s_typeface, fontSize, Brushes.Black, pixelsPerDip).WidthIncludingTrailingWhitespace;
+	internal static double MeasureText(string text, double pixelsPerDip, double fontSize = DefaultFontSize, TextFormattingMode formattingMode = TextFormattingMode.Ideal)
+		=> new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, s_typeface, fontSize, Brushes.Black, null, formattingMode, pixelsPerDip).WidthIncludingTrailingWhitespace;
 
 	// A box narrower than two fades gives each edge half of it, so the two never overlap.
 	private static double GetFade(double width)
@@ -347,9 +349,9 @@ internal sealed class ArgumentHintBox : Border
 	// Slides the text and fades the cut edges for the size, the density and the font of now; it runs again whenever one of them or the hint changes.
 	private void UpdateView(double? pixelsPerDip = null)
 	{
-		double fontSize = TextElement.GetFontSize(this);
+		double fontSize = _text.FontSize;
 		ArgumentHintView view = _hint is { } hint
-			? ComputeView(hint, ActualWidth, pixelsPerDip ?? VisualTreeHelper.GetDpi(this).PixelsPerDip, fontSize > 0.0 ? fontSize : DefaultFontSize)
+			? ComputeView(hint, ActualWidth, pixelsPerDip ?? VisualTreeHelper.GetDpi(this).PixelsPerDip, fontSize > 0.0 ? fontSize : DefaultFontSize, TextOptions.GetTextFormattingMode(_text))
 			: default;
 
 		// The text slides by a negative margin, not by a render transform: WPF clips a text that is wider than its slot to the slot, and the clip of a transformed element moves with it,
@@ -364,8 +366,12 @@ internal sealed class ArgumentHintBox : Border
 	// The mask works on the alpha of what the box draws, so the text fades whatever its color and the bar behind it.
 	private void UpdateFade(bool start, bool end)
 	{
+		// The mask is the same brush while the cut sides and the width are the same, so a slide to another argument does not rebuild it.
+		bool isUnchanged = start == _fadesStart && end == _fadesEnd && ActualWidth == _maskWidth;
+
 		_fadesStart = start;
 		_fadesEnd = end;
+		_maskWidth = ActualWidth;
 
 		if (!start && !end)
 		{
@@ -374,7 +380,11 @@ internal sealed class ArgumentHintBox : Border
 			return;
 		}
 
+		if (isUnchanged && OpacityMask is not null)
+			return;
+
 		double fraction = GetFade(ActualWidth) / ActualWidth;
+
 		// In the coordinates of the box, not of the bounds of what it draws, which include the whole text that the box clips.
 		var mask = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0.0, 0.0), EndPoint = new Point(ActualWidth, 0.0) };
 		Color clear = Color.FromArgb(0, 0, 0, 0);

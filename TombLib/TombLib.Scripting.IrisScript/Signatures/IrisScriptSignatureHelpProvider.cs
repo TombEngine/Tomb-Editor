@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Nickelony.CodeKit.Text;
@@ -62,7 +62,9 @@ public sealed class IrisScriptSignatureHelpProvider : ISignatureHelpProvider
 
 		// A caret past the last argument selects the last parameter here; the shared payload applies
 		// the LSP default (first parameter) to an out-of-range index, so the provider clamps its own
-		// caret-derived index to keep the local highlight behavior.
+		// caret-derived index to keep the local highlight behavior. This is by design: the last parameter of a
+		// command is often an array that takes the values past the end, so the signature popup and the status
+		// bar hint both keep it highlighted there.
 		activeParameterIndex = Math.Clamp(activeParameterIndex, 0, parameters.Count - 1);
 
 		return new SignatureHelpInformation(

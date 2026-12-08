@@ -10,7 +10,7 @@ namespace TombIDE.ScriptingStudio.StatusBar;
 /// </summary>
 /// <param name="Label">The signature text, such as <c>Level= Name, Data, Mode</c>.</param>
 /// <param name="Parameters">The start and length of each argument in <paramref name="Label"/>.</param>
-/// <param name="ActiveIndex">The argument the caret is in, or <see langword="null"/> on the command name or before the <c>=</c>; an index past the last argument means the caret is past the end (more values than arguments).</param>
+/// <param name="ActiveIndex">The argument the caret is in, or <see langword="null"/> on the command name or before the <c>=</c>; an index past the last argument means the caret is past the end (more values than arguments). IrisScript never gives one: its provider clamps to the last argument by design, because the last argument of a TRNG command is often an array that takes the values past the end.</param>
 internal sealed record ArgumentHint(string Label, IReadOnlyList<(int Start, int Length)> Parameters, int? ActiveIndex)
 {
 	private const string Ellipsis = "...";
@@ -77,6 +77,17 @@ internal sealed record ArgumentHint(string Label, IReadOnlyList<(int Start, int 
 			parameters.Add(range is { Offset: >= 0 } located && located.EndOffset <= signature.Label.Length ? (located.Offset, located.Length) : (0, 0));
 		}
 
-		return new ArgumentHint(signature.Label, parameters, information.ActiveParameterIndex);
+		return new ArgumentHint(signature.Label, parameters, GetActiveIndex(information, signature, parameters.Count));
+	}
+
+	// The library turns an index past the arguments into the first argument (the LSP default), which would hide a caret past the end, so the selection is read as given.
+	private static int? GetActiveIndex(SignatureHelpInformation information, SignatureInformation signature, int parameterCount)
+	{
+		if (signature.ActiveParameterSelection.IsNone)
+			return information.ActiveParameterIndex;
+
+		SignatureActiveParameterSelection selection = signature.ActiveParameterSelection.IsSpecified ? signature.ActiveParameterSelection : information.ActiveParameterSelection;
+
+		return selection.Index is { } index && parameterCount > 0 && index >= parameterCount ? index : information.ActiveParameterIndex;
 	}
 }
