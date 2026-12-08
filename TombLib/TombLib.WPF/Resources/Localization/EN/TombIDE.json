@@ -1567,7 +1567,7 @@
 			},
 			"Flep": {
 				"Title": "FLEP",
-				"Description": "An add-on that ships with TombIDE.",
+				"Description": "Extra tools and patches for Tomb Raider: The Next Generation. They are not part of the engine package.",
 				"Option": "Include FLEP tools & patches",
 				"Note": "Adds FLEP.exe to the project and to the top of its sidebar shortcuts."
 			},

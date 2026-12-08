@@ -347,7 +347,7 @@
 						Focusable="False"
 						IsTabStop="False" />
 
-					<!--  FLEP: a component that ships with the IDE (not part of the engine package), added to the project and to its sidebar shortcuts.  -->
+					<!--  FLEP: tools that are not part of the engine package (the zip is bundled until FLEP has its own download), added to the project and to its sidebar shortcuts.  -->
 					<Border
 						Style="{StaticResource SettingsRow}"
 						Visibility="{Binding HasFlep, Converter={StaticResource VisibleIfTrue}}">
