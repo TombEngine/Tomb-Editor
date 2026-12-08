@@ -1,6 +1,5 @@
 using System.Drawing.Imaging;
 using System.Globalization;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -230,7 +229,13 @@ public class IconLoadingTests
         Assert.IsTrue(head.All(point => (point - start).Length >= 4.0), "A visible gap between the head and the start of the arc.");
 
         // Every coordinate and the radius are on the half-pixel grid of a 16 pixel icon.
-        foreach (double value in new[] { start.X, start.Y, arc.Point.X, arc.Point.Y, arc.Size.Width, arc.Size.Height }.Concat(head.SelectMany(static point => new[] { point.X, point.Y })))
+        double[] coordinates =
+        [
+            start.X, start.Y, arc.Point.X, arc.Point.Y, arc.Size.Width, arc.Size.Height,
+            .. head.SelectMany(static point => new[] { point.X, point.Y })
+        ];
+
+        foreach (double value in coordinates)
             Assert.AreEqual(0.0, value * 2 - Math.Round(value * 2), 0.0001, "on the half-pixel grid: " + value);
     });
 
@@ -270,52 +275,6 @@ public class IconLoadingTests
                 }
 
                 Assert.IsTrue(difference / (size * size) < 4.0, $"@{bucket}x differs from the vector by {difference / (size * size):0.0} of 255 on average.");
-            }
-        }
-        finally
-        {
-            IconSources.InvertColors = inverted;
-        }
-    });
-
-    // The three icons of the buttons Reset, Reset all and Classic TombIDE keys, side by side at 16 and 32 pixels, on the Dark and the Light surface, for a person to look at.
-    [TestMethod]
-    public void TheResetIcons_AreRenderedSideBySide_InDarkAndLight() => RunOnOwnThread(() =>
-    {
-        string folder = Path.Combine(Path.GetTempPath(), "tomblib-icon-renders");
-        bool inverted = IconSources.InvertColors;
-
-        _ = Directory.CreateDirectory(folder);
-
-        try
-        {
-            foreach ((bool light, Color surface) in new[] { (false, Color.FromRgb(0x1E, 0x1E, 0x1E)), (true, Color.FromRgb(0xF3, 0xF3, 0xF3)) })
-            {
-                IconSources.InvertColors = light;
-
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12) };
-
-                foreach (int size in new[] { 16, 32 })
-                {
-                    foreach (string id in new[] { "General/undo", "Misc/general-reset", "General/history" })
-                        row.Children.Add(new Image { Source = IconSources.Load(id), Width = size, Height = size, Margin = new Thickness(size == 16 ? 8 : 12) });
-                }
-
-                var root = new Border { Background = new SolidColorBrush(surface), Child = row };
-
-                root.Measure(new Size(400, 100));
-                root.Arrange(new Rect(0, 0, root.DesiredSize.Width, root.DesiredSize.Height));
-                root.UpdateLayout();
-
-                var bitmap = new RenderTargetBitmap((int)Math.Ceiling(root.DesiredSize.Width), (int)Math.Ceiling(root.DesiredSize.Height), 96.0, 96.0, PixelFormats.Pbgra32);
-                var encoder = new PngBitmapEncoder();
-
-                bitmap.Render(root);
-                encoder.Frames.Add(BitmapFrame.Create(bitmap));
-
-                using FileStream stream = File.Create(Path.Combine(folder, $"reset-icons-{(light ? "light" : "dark")}.png"));
-
-                encoder.Save(stream);
             }
         }
         finally

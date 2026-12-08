@@ -479,8 +479,17 @@ public class ShortcutTableTests
 
 					Assert.AreEqual(7, buttons.Length);
 
-					Rect[] bounds = [.. buttons.Select(button => new Rect(button.TranslatePoint(new Point(0, 0), view), new Size(button.ActualWidth, button.ActualHeight)))];
-					Rect[][] rows = [.. bounds.GroupBy(static rect => Math.Round(rect.Top)).OrderBy(static group => group.Key).Select(static group => group.OrderBy(static rect => rect.Left).ToArray())];
+					Rect[] bounds =
+					[
+						.. buttons.Select(button => new Rect(button.TranslatePoint(new Point(0, 0), view), new Size(button.ActualWidth, button.ActualHeight)))
+					];
+					Rect[][] rows =
+					[
+						.. bounds
+							.GroupBy(static rect => Math.Round(rect.Top))
+							.OrderBy(static group => group.Key)
+							.Select(static group => group.OrderBy(static rect => rect.Left).ToArray())
+					];
 
 					Assert.IsTrue(rows.Length >= 2, $"{theme}: the buttons wrap into more than one line.");
 

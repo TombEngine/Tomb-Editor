@@ -33,7 +33,7 @@
 				DisplayMemberPath="Value"
 				SelectedValue="{Binding Scope}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" />
-			<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_TinyThicknessWidth}">
+			<darkUI:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_TinyThicknessWidth}">
 				<ToggleButton Style="{DynamicResource ToggleButtonFlat}" IsChecked="{Binding ShowErrors}" AutomationProperties.Name="{Binding ErrorsText}" ToolTip="{Binding ErrorsText}">
 					<StackPanel Orientation="Horizontal">
 						<icons:StudioIconImage Icon="Error" />
@@ -52,7 +52,7 @@
 						<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding MessageCount}" />
 					</StackPanel>
 				</ToggleButton>
-			</spaced:SpacedStackPanel>
+			</darkUI:SpacedStack>
 			<ComboBox
 				MinWidth="120"
 				ItemsSource="{Binding Sources}"
