@@ -191,8 +191,11 @@ public sealed class StartPageViewModel : ObservableObject
 			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.Import.Title"], _text["TombIDE.Shell.StartPage.Tile.Import.Text"], "General/Import", shell.ImportProjectCommand, "TileImportProject")
 		];
 
-		((INotifyCollectionChanged)shell.Sessions).CollectionChanged += (_, _) => _ = RefreshAsync();
+		((INotifyCollectionChanged)shell.Sessions).CollectionChanged += OnSessionsChanged;
 		shell.PropertyChanged += OnShellPropertyChanged;
+
+		foreach (ProjectSessionViewModel session in shell.Sessions)
+			session.ListedDetailsChanged += OnListedDetailsChanged;
 
 		_ = RefreshAsync();
 	}
@@ -286,10 +289,25 @@ public sealed class StartPageViewModel : ObservableObject
 			Shell.ShowImportProject(executable);
 	}
 
+	// A project that is open is listed by what its session says (name, file, folder, launcher), so its rows follow the session: a rename of the project or of its launcher raises the event.
+	private void OnSessionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+	{
+		foreach (ProjectSessionViewModel session in e.OldItems?.OfType<ProjectSessionViewModel>() ?? [])
+			session.ListedDetailsChanged -= OnListedDetailsChanged;
+
+		foreach (ProjectSessionViewModel session in e.NewItems?.OfType<ProjectSessionViewModel>() ?? [])
+			session.ListedDetailsChanged += OnListedDetailsChanged;
+
+		_ = RefreshAsync();
+	}
+
+	private void OnListedDetailsChanged(object? sender, EventArgs e)
+		=> _ = RefreshAsync();
+
 	private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
-		// A project that was renamed, or one that came to the front, changes its row.
-		if (e.PropertyName is nameof(ShellViewModel.ActiveSession) or nameof(ShellViewModel.WindowTitle))
+		// A project that came to the front changes its row.
+		if (e.PropertyName is nameof(ShellViewModel.ActiveSession))
 			_ = RefreshAsync();
 	}
 
@@ -380,7 +398,7 @@ public sealed class StartPageViewModel : ObservableObject
 		{
 			EngineName = session.EngineName,
 			EngineBadge = session.EngineBadge,
-			LauncherPath = session.Session.Project.FindLauncher(),
+			LauncherPath = session.LauncherPath,
 			IsOpen = true,
 			IsActive = session.IsActive,
 			HasUnsavedWork = session.HasUnsavedWork,

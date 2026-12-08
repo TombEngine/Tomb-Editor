@@ -304,4 +304,38 @@ public class SidebarTests
 
 		Assert.IsFalse(Sidebar.Shortcuts.Any(static shortcut => shortcut.IsFlep), "FLEP is hidden for the other engines.");
 	}
+
+	[TestMethod]
+	public async Task TheFlepShortcutFollowsARenamedProjectFolder()
+	{
+		string file = _parts.CreateProject("Sunken Archive", EngineIds.Trng);
+		string oldRoot = Path.GetDirectoryName(file)!;
+
+		ProjectSessionViewModel session = (await _parts.Shell.OpenProjectAsync(file)).Session ?? throw new AssertFailedException("No session.");
+
+		File.WriteAllText(Path.Combine(session.Session.Project.EngineRoot, "flep.exe"), "x");
+
+		_parts.Shell.ShowStartPage();
+		_parts.Shell.SwitchTo(session);
+
+		string oldFlep = Sidebar.Shortcuts[0].Path;
+
+		Assert.IsTrue(Sidebar.Shortcuts[0].IsFlep);
+		StringAssert.StartsWith(oldFlep, oldRoot);
+
+		_parts.Dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "Sunken Vault";
+
+			return true;
+		};
+
+		Assert.IsTrue(await _parts.Shell.RenameProjectAsync(session.ProjectFile));
+
+		SidebarShortcutViewModel flep = Sidebar.Shortcuts[0];
+
+		Assert.IsTrue(flep.IsFlep);
+		Assert.AreEqual(Path.Combine(session.Session.Project.EngineRoot, "flep.exe"), flep.Path, "The shortcut points into the renamed folder.");
+		Assert.IsTrue(File.Exists(flep.Path));
+	}
 }

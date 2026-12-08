@@ -1,5 +1,7 @@
 using TombIDE.Fixtures;
 using TombIDE.Presentation.Game;
+using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.StartPage;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.GamePage;
@@ -245,6 +247,123 @@ public class ProjectSectionTests
 
 		StringAssert.Contains(_harness.Parts.Prompts.Errors[0], "TombIDE.Shell.Game.Folder.Error.MainScriptMissing");
 		Assert.AreEqual(1, _harness.Parts.Prompts.Confirmations.Count, "Nothing was asked for a folder that is refused.");
+	}
+
+	[TestMethod]
+	public async Task RenamingTheProjectFolderMovesTheLauncherOfTheSwitcherAndTheStartPageRows()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng, "Sunken Vault");
+
+		SwitcherProjectViewModel row = _harness.Parts.Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
+
+		await row.LauncherLoaded;
+
+		string oldLauncher = Path.Combine(_harness.Session.Root, "PLAY.exe");
+
+		Assert.AreEqual(oldLauncher, row.LauncherPath);
+
+		_harness.Parts.Dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "Drowned Vault";
+
+			return true;
+		};
+
+		page.Project.RenameProjectCommand.Execute(null);
+
+		await WaitAsync(() => page.Project.ProjectName == "Drowned Vault");
+
+		string newLauncher = Path.Combine(_harness.Session.Root, "PLAY.exe");
+
+		Assert.AreNotEqual(oldLauncher, newLauncher, "The folder was renamed with the project.");
+		Assert.IsTrue(File.Exists(newLauncher));
+		Assert.IsFalse(File.Exists(oldLauncher));
+
+		await WaitAsync(() => row.LauncherPath == newLauncher);
+
+		await WaitAsync(() => OpenStartPageRow()?.LauncherPath == newLauncher && OpenStartPageRow()?.ProjectFile == _harness.Session.ProjectFile);
+
+		Assert.AreEqual("Drowned Vault", row.Name);
+		Assert.AreEqual(_harness.Session.Root, row.Detail);
+		Assert.AreEqual(_harness.Session.ProjectFile, (await _harness.Parts.Recents.LoadAsync()).Single().ProjectFile, "The history follows the new file.");
+	}
+
+	[TestMethod]
+	public async Task RenamingTheProjectWithoutTheFolderKeepsTheLauncherOfTheRows()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng, "Sunken Vault");
+
+		SwitcherProjectViewModel row = _harness.Parts.Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
+
+		await row.LauncherLoaded;
+
+		string launcher = Path.Combine(_harness.Session.Root, "PLAY.exe");
+		string folder = _harness.Session.Root;
+
+		_harness.Parts.Dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Sections.Single().Options.Single().IsChecked = false;
+			dialog.Name = "Drowned Vault";
+
+			return true;
+		};
+
+		page.Project.RenameProjectCommand.Execute(null);
+
+		await WaitAsync(() => page.Project.ProjectName == "Drowned Vault");
+		await WaitAsync(() => OpenStartPageRow()?.ProjectFile == _harness.Session.ProjectFile);
+
+		Assert.AreEqual(folder, _harness.Session.Root);
+		Assert.AreEqual(launcher, row.LauncherPath);
+		Assert.AreEqual(launcher, OpenStartPageRow()?.LauncherPath);
+		Assert.AreEqual(_harness.Session.ProjectFile, (await _harness.Parts.Recents.LoadAsync()).Single().ProjectFile);
+	}
+
+	[TestMethod]
+	public async Task RenamingTheLauncherMovesTheLauncherOfTheSwitcherAndTheStartPageRowsAndUndoMovesThemBack()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		SwitcherProjectViewModel row = _harness.Parts.Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
+
+		await row.LauncherLoaded;
+
+		string oldLauncher = Path.Combine(_harness.Project.Root, "PLAY.exe");
+		string newLauncher = Path.Combine(_harness.Project.Root, "Cool Game.exe");
+
+		Assert.AreEqual(oldLauncher, row.LauncherPath);
+		await WaitAsync(() => OpenStartPageRow()?.LauncherPath == oldLauncher);
+
+		_harness.Parts.Dialogs.LauncherRenameAnswer = dialog =>
+		{
+			dialog.Name = "Cool Game";
+
+			return true;
+		};
+
+		page.Project.RenameLauncherCommand.Execute(null);
+
+		await WaitAsync(() => page.Project.LauncherFileName == "Cool Game.exe");
+		await WaitAsync(() => row.LauncherPath == newLauncher);
+		await WaitAsync(() => OpenStartPageRow()?.LauncherPath == newLauncher);
+
+		await _harness.UndoAsync();
+
+		await WaitAsync(() => row.LauncherPath == oldLauncher);
+		await WaitAsync(() => OpenStartPageRow()?.LauncherPath == oldLauncher);
+	}
+
+	// The rows are rebuilt on a pool thread continuation, so a read that meets the rebuild reads again.
+	private StartPageProjectRow? OpenStartPageRow()
+	{
+		try
+		{
+			return _harness.Parts.StartPage.Items.OfType<StartPageProjectRow>().SingleOrDefault(static row => row.IsOpen);
+		}
+		catch (Exception exception) when (exception is InvalidOperationException or IndexOutOfRangeException or ArgumentException)
+		{
+			return null;
+		}
 	}
 
 	private static async Task WaitAsync(Func<bool> condition)

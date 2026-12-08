@@ -211,9 +211,18 @@ public sealed class SidebarViewModel : ObservableObject
 	private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
 		if (e.PropertyName == nameof(ProjectSessionViewModel.IsStarting))
+		{
 			OnPropertyChanged(nameof(IsEnabled));
+		}
 		else if (e.PropertyName is nameof(ProjectSessionViewModel.ScriptNeedsAttention) or nameof(ProjectSessionViewModel.ScriptPulsePending))
+		{
 			ApplyAttention();
+		}
+		else if (e.PropertyName is nameof(ProjectSessionViewModel.Root) && ReferenceEquals(sender, _shell?.ActiveSession))
+		{
+			// FLEP lives in the project folder: a rename of the folder moves it.
+			RebuildShortcuts();
+		}
 	}
 
 	// The Script tile draws attention while the project in front says that the studio changed script files that nobody has looked at. It pulses once for each piece of new content: the pulse that

@@ -5,6 +5,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell;
@@ -12,9 +13,15 @@ using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Headings;
 using TombIDE.Presentation.Shell.Loading;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Wpf.Controls;
+using TombIDE.Wpf.Imaging;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
+using File = System.IO.File;
+using FileStream = System.IO.FileStream;
+using IoPath = System.IO.Path;
+using Directory = System.IO.Directory;
 
 namespace TombIDE.Wpf.Tests.Views;
 
@@ -304,6 +311,111 @@ public class ShellViewsTests
 				window.Close();
 			}
 		});
+	}
+
+	[TestMethod]
+	public void TheIconOfAProjectInTheListOfTheLogoButtonFollowsARenameOfItsFolder()
+	{
+		string program = IoPath.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			// The launchers are programs that have an icon, so that the logo (which a missing program gets) can be told from it.
+			TombIDE.Fixtures.FixtureProject open = parts.Workspace.CreateProject(EngineIds.Trng, name: "Sunken Vault");
+			string closed = parts.Workspace.CreateProject(EngineIds.Trng, name: "Copper Mines").TrprojPath;
+
+			File.Copy(program, open.Absolute("PLAY.exe"), overwrite: true);
+			File.Copy(program, IoPath.Combine(IoPath.GetDirectoryName(closed)!, "PLAY.exe"), overwrite: true);
+			WpfTestHost.Await(parts.Recents.RecordOpenedAsync(closed));
+
+			ProjectSessionViewModel session = WpfTestHost.Await(parts.Shell.OpenProjectAsync(open.TrprojPath)).Session ?? throw new AssertFailedException("No session.");
+			string oldLauncher = IoPath.Combine(session.Root, "PLAY.exe");
+
+			var view = new TitleBarView { DataContext = parts.TitleBar };
+			var window = new Window { Content = view, Width = 900, Height = 500, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			try
+			{
+				window.Show();
+
+				parts.Switcher.IsOpen = true;
+
+				WpfTestHost.WaitUntil(() => parts.Switcher.Entries.OfType<TombIDE.Presentation.Shell.Switcher.SwitcherRecentViewModel>().Any(), "the recent project to be listed");
+				WpfTestHost.Flush();
+
+				var popup = (Popup)view.FindName("SwitcherPopup");
+				var root = (FrameworkElement)popup.Child;
+
+				ExecutableIconImage OpenIcon() => FindAll<ExecutableIconImage>(root).Single(static icon => System.Windows.Automation.AutomationProperties.GetAutomationId(icon) == "SwitcherProjectIcon");
+
+				WpfTestHost.WaitUntil(() => OpenIcon().LauncherPath == oldLauncher && OpenIcon().Source is not null, "the icon of the open project");
+
+				BitmapSource before = (BitmapSource)OpenIcon().Source;
+
+				Capture(root, "switcher-before-rename");
+
+				parts.Dialogs.RenameAnswer = dialog =>
+				{
+					dialog.Name = "Drowned Vault";
+
+					return true;
+				};
+
+				Assert.IsTrue(WpfTestHost.Await(parts.Shell.RenameProjectAsync(session.ProjectFile)));
+
+				string newLauncher = IoPath.Combine(session.Root, "PLAY.exe");
+
+				Assert.AreNotEqual(oldLauncher, newLauncher, "The folder was renamed with the project.");
+
+				WpfTestHost.WaitUntil(() => OpenIcon().LauncherPath == newLauncher, "the icon to follow the folder");
+				WpfTestHost.WaitUntil(() => OpenIcon().Source is { } source && !ReferenceEquals(source, before), "the icon to be read from the new folder");
+				WpfTestHost.Flush();
+
+				int pixels = Math.Max(16, (int)Math.Ceiling(32 * VisualTreeHelper.GetDpi(OpenIcon()).DpiScaleX));
+
+				Assert.IsTrue(ExecutableIconConverter.TryGetCached(newLauncher, pixels, out BitmapSource? icon) && icon is not null, "The program in the new folder has an icon.");
+				Assert.AreSame(icon, OpenIcon().Source, "The row shows the icon of the program, not the logo.");
+				Assert.AreEqual("Drowned Vault", parts.Switcher.Entries.OfType<TombIDE.Presentation.Shell.Switcher.SwitcherProjectViewModel>().Single().Name);
+
+				Capture(root, "switcher-after-rename-dark");
+			}
+			finally
+			{
+				parts.Switcher.IsOpen = false;
+				window.Content = null;
+				window.Close();
+			}
+		});
+	}
+
+	// The content of a popup, drawn on the surface of the theme (a popup has no window behind it in the picture).
+	private static void Capture(FrameworkElement element, string name)
+	{
+		int width = (int)Math.Ceiling(element.ActualWidth);
+		int height = (int)Math.Ceiling(element.ActualHeight);
+		var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+		var backdrop = new DrawingVisual();
+
+		using (DrawingContext context = backdrop.RenderOpen())
+			context.DrawRectangle((Brush)Application.Current.FindResource("Brush_Surface"), null, new Rect(0, 0, width, height));
+
+		bitmap.Render(backdrop);
+		bitmap.Render(element);
+
+		_ = Directory.CreateDirectory(WpfTestHost.RenderFolder);
+
+		var encoder = new PngBitmapEncoder();
+
+		encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+		using FileStream stream = File.Create(IoPath.Combine(WpfTestHost.RenderFolder, name + ".png"));
+
+		encoder.Save(stream);
 	}
 
 	[TestMethod]

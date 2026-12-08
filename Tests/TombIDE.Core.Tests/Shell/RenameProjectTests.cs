@@ -3,6 +3,9 @@ using TombIDE.Core.Recents;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.StartPage;
+using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.Shell;
 
@@ -420,6 +423,85 @@ public class RenameProjectTests
 		// Nothing holds the folder any more: the lock ended with the session.
 		Directory.Move(newRoot, oldRoot);
 		Assert.IsTrue(Directory.Exists(oldRoot));
+	}
+
+	[TestMethod]
+	public async Task TheRowsOfTheSwitcherAndTheStartPageFollowAProjectThatIsRenamedOnTheList()
+	{
+		ProjectSessionViewModel first = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+
+		await _parts.OpenAsync("Copper Mines", EngineIds.Trng);
+
+		string oldFile = first.ProjectFile;
+		string newRoot = Path.Combine(Path.GetDirectoryName(first.Root)!, "Sunken Vault");
+
+		_ = await _parts.Shell.CloseSessionAsync(first);
+
+		await _parts.Switcher.RefreshRecentsAsync();
+		await _parts.StartPage.RefreshAsync();
+
+		Assert.AreEqual(oldFile, SwitcherRecentRows().Single().ProjectFile);
+
+		_dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "Sunken Vault";
+
+			return true;
+		};
+
+		Assert.IsTrue(await _parts.Shell.RenameProjectAsync(oldFile));
+
+		string newFile = Path.Combine(newRoot, "Sunken Vault.trproj");
+
+		// The list of the logo button is not opened again: the row follows the list of projects by itself.
+		await WaitAsync(() => SwitcherRecentRows().SingleOrDefault()?.ProjectFile == newFile);
+
+		SwitcherRecentViewModel recent = SwitcherRecentRows().Single();
+
+		Assert.AreEqual("Sunken Vault", recent.Name);
+		Assert.AreEqual(newRoot, recent.Folder);
+		Assert.AreEqual(Path.Combine(newRoot, "PLAY.exe"), recent.LauncherPath);
+		Assert.IsTrue(File.Exists(recent.LauncherPath));
+
+		await WaitAsync(() => StartPageRows().Any(candidate => !candidate.IsOpen && candidate.ProjectFile == newFile));
+
+		StartPageProjectRow row = StartPageRows().Single(static candidate => !candidate.IsOpen);
+
+		Assert.AreEqual("Sunken Vault", row.Name);
+		Assert.AreEqual(Path.Combine(newRoot, "PLAY.exe"), row.LauncherPath);
+		Assert.AreEqual(newFile, (await _parts.Recents.LoadAsync()).Single(static entry => entry.ProjectFile.Contains("Sunken", StringComparison.Ordinal)).ProjectFile);
+	}
+
+	// The rows are rebuilt on a pool thread continuation, so a read that meets the rebuild reads again.
+	private StartPageProjectRow[] StartPageRows()
+		=> Read(() => _parts.StartPage.Items.OfType<StartPageProjectRow>().ToArray());
+
+	private SwitcherRecentViewModel[] SwitcherRecentRows()
+		=> Read(() => _parts.Switcher.Entries.OfType<SwitcherRecentViewModel>().ToArray());
+
+	private static T[] Read<T>(Func<T[]> read)
+	{
+		for (int attempt = 0; attempt < 10; attempt++)
+		{
+			try
+			{
+				return read();
+			}
+			catch (Exception exception) when (exception is InvalidOperationException or IndexOutOfRangeException or ArgumentException)
+			{
+				Thread.Sleep(5);
+			}
+		}
+
+		return [];
+	}
+
+	private static async Task WaitAsync(Func<bool> condition)
+	{
+		for (int attempt = 0; attempt < 200 && !condition(); attempt++)
+			await Task.Delay(20);
+
+		Assert.IsTrue(condition(), "The list did not get there.");
 	}
 
 	[TestMethod]

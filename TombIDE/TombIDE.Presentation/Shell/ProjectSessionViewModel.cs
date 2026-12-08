@@ -39,6 +39,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	private bool _scriptPulsePending;
 	private bool _isStarting;
 	private bool _isClosing;
+	private string? _launcherPath;
+	private int _launcherLookups;
+	private (string Name, string File, string Root, string? Launcher) _listed;
 	private ISessionStudio? _studio;
 	private ShellPageViewModel? _currentPage;
 	private CancellationTokenSource? _showCancellation;
@@ -81,6 +84,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 		if (_pageFactories.Count > 0)
 			Navigation.NavigateTo(new NavigationEntry(_pageFactories[0].Id));
+
+		_listed = (Name, ProjectFile, Root, null);
+		LauncherReady = RefreshLauncherAsync();
 	}
 
 	/// <summary>Gets the session of Core.</summary>
@@ -130,6 +136,26 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	/// <summary>Gets the project folder.</summary>
 	public string Root => Session.Project.Root;
+
+	/// <summary>
+	/// Gets the program that starts the game of the project, whose icon the lists of projects show (the logo when it has none), or <see langword="null"/> until it is found, and when there is none.
+	/// It is looked for on a pool thread, so that no list reads a folder on the UI thread, and again whenever the project changes (a rename of the folder moves the program) and after a rename of the
+	/// launcher (<see cref="RefreshLauncherAsync"/>).
+	/// </summary>
+	public string? LauncherPath
+	{
+		get => _launcherPath;
+		private set => SetProperty(ref _launcherPath, value);
+	}
+
+	/// <summary>Gets a task that ends when the newest look for the launcher is done and <see cref="LauncherPath"/> is set.</summary>
+	public Task LauncherReady { get; private set; }
+
+	/// <summary>
+	/// Raised, on the UI thread, once for each change of what the lists of projects show about the project: its name, its project file, its folder and its launcher. The start page, whose rows are made
+	/// from these, refreshes from it; a rename of the project or of its launcher raises it, and a change of the project document that touches none of them does not.
+	/// </summary>
+	public event EventHandler? ListedDetailsChanged;
 
 	/// <summary>Gets the display name of the engine of the project.</summary>
 	public string EngineName => Session.Project.Engine.DisplayName;
@@ -492,6 +518,59 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>
+	/// Looks for the launcher of the project again, on a pool thread, and sets <see cref="LauncherPath"/> when it is done. The session does it by itself when the project changes; the Game page calls it
+	/// after the launcher was renamed, which changes no document of the project.
+	/// </summary>
+	/// <returns>A task that ends when <see cref="LauncherPath"/> is up to date.</returns>
+	public Task RefreshLauncherAsync()
+		=> LauncherReady = LookForLauncherAsync();
+
+	private async Task LookForLauncherAsync()
+	{
+		int lookup = ++_launcherLookups;
+		string? launcher = null;
+
+		try
+		{
+			launcher = await Task.Run(() => Session.Project.FindLauncher()).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The launcher of {0} could not be looked for.", Name);
+		}
+
+		try
+		{
+			await _dispatcher.InvokeAsync(() =>
+			{
+				// A newer look is under way or done, or the project was closed meanwhile: this answer is not the one to show.
+				if (lookup != _launcherLookups || _isClosing)
+					return;
+
+				LauncherPath = launcher;
+
+				RaiseListedDetailsChanged();
+			}).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			// The application is ending: there is no list left to show the launcher in.
+		}
+	}
+
+	private void RaiseListedDetailsChanged()
+	{
+		(string, string, string, string?) now = (Name, ProjectFile, Root, _launcherPath);
+
+		if (now == _listed)
+			return;
+
+		_listed = now;
+
+		ListedDetailsChanged?.Invoke(this, EventArgs.Empty);
+	}
+
 	// A page whose problems the status bar counts is made when the session has started, so that its files are read before the user goes to it.
 	private void PreparePages()
 	{
@@ -688,5 +767,10 @@ public sealed class ProjectSessionViewModel : ObservableObject
 			OnPropertyChanged(nameof(ProjectFile));
 			OnPropertyChanged(nameof(Root));
 			OnPropertyChanged(nameof(EngineName));
+
+			// The launcher is where the project folder is: a rename of the folder moves it, and the lists must not keep the old path (the icon would turn into the logo).
+			_ = RefreshLauncherAsync();
+
+			RaiseListedDetailsChanged();
 		});
 }
