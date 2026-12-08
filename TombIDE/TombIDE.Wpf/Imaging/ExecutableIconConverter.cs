@@ -28,6 +28,9 @@ public sealed class ExecutableIconConverter : IValueConverter
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 	private static readonly FileIconService s_icons = new();
+
+	// The shell answers one icon request at a time: rows that ask together (the list of the switcher) are answered one after the other, so that none of them is refused.
+	private static readonly object s_askLock = new();
 	private static readonly ConcurrentDictionary<string, BitmapSource?> s_cache = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>
@@ -85,7 +88,10 @@ public sealed class ExecutableIconConverter : IValueConverter
 	{
 		try
 		{
-			FileIconResult result = s_icons.Get(new FileIconRequest { FilePath = path, PixelSize = pixelSize, AllowVector = false });
+			FileIconResult result;
+
+			lock (s_askLock)
+				result = s_icons.Get(new FileIconRequest { FilePath = path, PixelSize = pixelSize, AllowVector = false });
 
 			if (result.Outcome is not FileIconOutcome.Found || result.Image is null)
 				return null;

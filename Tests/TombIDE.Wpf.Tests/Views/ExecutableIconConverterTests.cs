@@ -87,6 +87,36 @@ public class ExecutableIconConverterTests
 	}
 
 	[TestMethod]
+	public void RowsThatAskForTheirIconsTogetherAreAllAnswered()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		string folder = Path.Combine(Path.GetTempPath(), "icon-together-" + Guid.NewGuid().ToString("N"));
+
+		_ = Directory.CreateDirectory(folder);
+
+		try
+		{
+			string[] copies = [.. Enumerable.Range(0, 12).Select(index => Path.Combine(folder, "PLAY" + index + ".exe"))];
+
+			foreach (string copy in copies)
+				File.Copy(program, copy);
+
+			// The list of the switcher starts the reads of all its rows at once, on pool threads.
+			BitmapSource?[] icons = Task.WhenAll(copies.Select(copy => ExecutableIconConverter.LoadAsync(copy, 32))).GetAwaiter().GetResult();
+
+			Assert.IsTrue(icons.All(static icon => icon is { PixelWidth: 32 }), "Every row got its 32 px icon: " + string.Join(", ", icons.Select(static icon => icon?.PixelWidth.ToString() ?? "none")));
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
+	}
+
+	[TestMethod]
 	public void AProgramThatIsWrittenAgainOrAppearsLaterIsReadAgain()
 	{
 		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
