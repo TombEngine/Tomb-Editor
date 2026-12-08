@@ -14,7 +14,8 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// the tree once the typing ends, and a filter that the tree cleared itself (Escape in the list) clears the box.
 /// </summary>
 /// <remarks>
-/// The tree list takes Control+F for its own filter box and keeps the key from the host only while the box is on, so the link turns the box off and answers the key itself. The box and
+/// The tree list takes Control+F for its own filter box and keeps the key from the host only while the box is on, so the link turns the box off and answers the key itself. A command of the
+/// host that asks the controller to begin a filter (<c>BeginFilter</c>) lands in the search box the same way. The box and
 /// the tree have two sources of the filter text, which meet at <see cref="Resync"/>: the controller raises <c>StateChanged</c> for every change of the rows, so the box follows the
 /// controller only when the controller's filter is not the text that the box applied last, which keeps a slow filter from putting back a text that was typed after it started.
 /// </remarks>
@@ -59,11 +60,17 @@ internal sealed class TreeSearchBoxLink
 		{
 			controller.StateChanged -= link.HandleStateChanged;
 			controller.StateChanged += link.HandleStateChanged;
+			controller.FilterInputRequested -= link.HandleFilterInputRequested;
+			controller.FilterInputRequested += link.HandleFilterInputRequested;
 
 			link.Resync();
 		};
 
-		pane.Unloaded += (_, _) => controller.StateChanged -= link.HandleStateChanged;
+		pane.Unloaded += (_, _) =>
+		{
+			controller.StateChanged -= link.HandleStateChanged;
+			controller.FilterInputRequested -= link.HandleFilterInputRequested;
+		};
 
 		return link;
 	}
@@ -115,6 +122,10 @@ internal sealed class TreeSearchBoxLink
 	private void HandleStateChanged(object? sender, EventArgs e)
 		=> Resync();
 
+	// The tree does not focus a filter box that is off, so a request to begin a filter (the library's Control+F that leaves the list, or a command) is answered here.
+	private void HandleFilterInputRequested(object? sender, EventArgs e)
+		=> FocusBox();
+
 	// The tree filters thousands of rows in half a second, so the text waits for the end of the typing (DebouncedFilter).
 	private void Apply(string text)
 	{
@@ -126,6 +137,8 @@ internal sealed class TreeSearchBoxLink
 			_controller.SetFilterText(text);
 	}
 
+	// The chord is fixed on purpose. The Find command of the catalog (Edit Find) is bound in the editor scope only, resolved from the user's key file when the window starts, and may be a chord of
+	// several strokes, so a pane cannot read it as a single key; and the tree list itself hard-codes Control+F for its filter, so the chord is the one the tree would have answered.
 	// The text in the rename box of a row keeps the key: Control+F there is not a search.
 	private void HandlePreviewKeyDown(object sender, KeyEventArgs e)
 	{
