@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,9 +25,39 @@ public partial class StartPageView : UserControl
 		InitializeComponent();
 
 		Loaded += (_, _) => FocusFirstRunTile();
+		DataContextChanged += OnDataContextChanged;
 	}
 
+	private bool _restoringFocus;
+
 	private StartPageViewModel? Model => DataContext as StartPageViewModel;
+
+	// The rows are built again when the list changed (a project was opened, converted or removed): the row that was selected is selected again, and when the keyboard focus was in the list it
+	// goes back to that row, so that the arrow keys go on from where they were.
+	private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+	{
+		if (e.OldValue is StartPageViewModel old)
+			((INotifyCollectionChanged)old.Items).CollectionChanged -= OnItemsChanged;
+
+		if (e.NewValue is StartPageViewModel model)
+			((INotifyCollectionChanged)model.Items).CollectionChanged += OnItemsChanged;
+	}
+
+	private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+	{
+		if (_restoringFocus || !ProjectList.IsKeyboardFocusWithin)
+			return;
+
+		_restoringFocus = true;
+
+		_ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+		{
+			_restoringFocus = false;
+
+			if (ProjectList.SelectedItem is { } selected && ProjectList.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem container)
+				_ = container.Focus();
+		});
+	}
 
 	private void OnListDoubleClick(object sender, MouseButtonEventArgs e)
 	{

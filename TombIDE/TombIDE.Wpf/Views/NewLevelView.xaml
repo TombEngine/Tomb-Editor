@@ -22,7 +22,7 @@
 
 	<!--
 		New Level (design V13, R9): "Level Manager > New Level", a sub-page built like the setup pages (the heading with its Back over a rule, the 872 px column, a summary line, the footer): the
-		name rows, the shared Script section, then Cancel and Create (the default button, last). While the level is made the form is disabled and the footer is one progress bar with Cancel.
+		name rows, the shared Script section; the footer has Cancel at the far left and Create (the default button) at the right. While the level is made the form is disabled and the footer is one progress bar with Cancel.
 	-->
 	<controls:PageFrame
 		IsSummaryVisible="{Binding HasSummary}"
@@ -40,35 +40,37 @@
 		</controls:PageFrame.Summary>
 
 		<controls:PageFrame.Footer>
+			<!--  Cancel at the far left, the main button at the right; while the work runs the progress bar fills the rest.  -->
 			<Grid>
 				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="Auto" />
 					<ColumnDefinition Width="*" />
 					<ColumnDefinition Width="Auto" />
 				</Grid.ColumnDefinitions>
 
+				<Button
+					AutomationProperties.AutomationId="LevelCancel"
+					Command="{Binding CancelCommand}"
+					Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
+					IsCancel="True" />
+
 				<ContentControl
+					Grid.Column="1"
+					Grid.ColumnSpan="2"
+					Margin="16,0,0,0"
 					Content="{Binding}"
 					ContentTemplate="{StaticResource SetupProgress}"
 					Focusable="False"
 					IsTabStop="False"
 					Visibility="{Binding IsBusy, Converter={StaticResource VisibleIfTrue}}" />
 
-				<StackPanel
-					Grid.Column="1"
-					Orientation="Horizontal">
-					<Button
-						AutomationProperties.AutomationId="LevelCreate"
-						Command="{Binding CreateCommand}"
-						Content="{Binding SubmitText}"
-						IsDefault="True"
-						Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
-					<Button
-						Margin="16,0,0,0"
-						AutomationProperties.AutomationId="LevelCancel"
-						Command="{Binding CancelCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
-						IsCancel="True" />
-				</StackPanel>
+				<Button
+					Grid.Column="2"
+					AutomationProperties.AutomationId="LevelCreate"
+					Command="{Binding CreateCommand}"
+					Content="{Binding SubmitText}"
+					IsDefault="True"
+					Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
 			</Grid>
 		</controls:PageFrame.Footer>
 

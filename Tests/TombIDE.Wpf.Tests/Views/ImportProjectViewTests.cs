@@ -68,6 +68,8 @@ public class ImportProjectViewTests
 
 			_ = WpfTestHost.Render(view, 1200, 760, "import-project");
 
+			FooterLayout.AssertCancelLeftAndTheOthersRight(view, "ImportCancel", "ImportRun");
+
 			TextBox name = FindAll<TextBox>(view).Single(static box => AutomationId(box) == "ImportName");
 			TextBox levels = FindAll<TextBox>(view).Single(static box => AutomationId(box) == "ImportLevels");
 			TextBlock executable = FindAll<TextBlock>(view).Single(static block => AutomationId(block) == "ImportExecutable");

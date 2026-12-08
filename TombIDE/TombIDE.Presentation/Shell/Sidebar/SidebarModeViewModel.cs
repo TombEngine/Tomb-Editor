@@ -10,6 +10,8 @@ namespace TombIDE.Presentation.Shell.Sidebar;
 public sealed class SidebarModeViewModel : ObservableObject
 {
 	private bool _isSelected;
+	private bool _needsAttention;
+	private bool _pulseRequested;
 
 	/// <summary>
 	/// Creates the tile.
@@ -42,6 +44,33 @@ public sealed class SidebarModeViewModel : ObservableObject
 
 	/// <summary>Gets what choosing the tile does.</summary>
 	public ICommand Command { get; }
+
+	/// <summary>Gets or sets a value indicating whether the tile draws attention to its mode (it pulses once and keeps a dot): something changed there while the page was not open.</summary>
+	public bool NeedsAttention
+	{
+		get => _needsAttention;
+		set
+		{
+			if (SetProperty(ref _needsAttention, value))
+				OnPropertyChanged(nameof(AttentionStatus));
+		}
+	}
+
+	/// <summary>Gets or sets the text that tells a screen reader what the dot says ("New content"); it is read while <see cref="NeedsAttention"/> is <see langword="true"/>.</summary>
+	public string AttentionText { get; set; } = string.Empty;
+
+	/// <summary>Gets the status of the tile for a screen reader: <see cref="AttentionText"/> while the tile needs attention, otherwise nothing.</summary>
+	public string AttentionStatus => _needsAttention ? AttentionText : string.Empty;
+
+	/// <summary>
+	/// Gets or sets a value indicating whether the tile pulses: the view plays its one pulse when this becomes <see langword="true"/> (also when the tile is made with it <see langword="true"/>).
+	/// The view model sets it once for each piece of new content, so that a tile that is made again later does not pulse again.
+	/// </summary>
+	public bool PulseRequested
+	{
+		get => _pulseRequested;
+		set => SetProperty(ref _pulseRequested, value);
+	}
 
 	/// <summary>Gets or sets a value indicating whether the mode is the one that is shown.</summary>
 	public bool IsSelected

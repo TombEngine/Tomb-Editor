@@ -16,6 +16,14 @@ public interface IShellStatus
 	void Report(string message);
 
 	/// <summary>
+	/// Shows the message of something that failed ("Creating Verdant Temple failed."). It goes away by itself after a few seconds and when the project in front changes, so that it is not read as a
+	/// current error long after the user has dealt with it; the page that failed keeps its own, longer message.
+	/// </summary>
+	/// <param name="message">The message.</param>
+	void ReportFailure(string message)
+		=> Report(message);
+
+	/// <summary>
 	/// Shows a message with one action next to it ("Removed Verdant Temple from the list. Undo"); the action stays offered until the next message.
 	/// </summary>
 	/// <param name="message">The message.</param>

@@ -34,6 +34,8 @@ public class LevelPagesViewTests
 
 			_ = WpfTestHost.Render(view, 1280, 800, "level-new");
 
+			FooterLayout.AssertCancelLeftAndTheOthersRight(view, "LevelCancel", "LevelCreate");
+
 			TextBox name = ById<TextBox>(view, "LevelName");
 			TextBox dataName = ById<TextBox>(view, "LevelDataName");
 			TextBox ambient = ById<TextBox>(view, "ScriptAmbient");
@@ -83,6 +85,8 @@ public class LevelPagesViewTests
 			var view = new ImportLevelView { DataContext = page };
 
 			_ = WpfTestHost.Render(view, 1280, 800, "level-import");
+
+			FooterLayout.AssertCancelLeftAndTheOthersRight(view, "LevelCancel", "LevelImport");
 
 			Assert.AreEqual(Visibility.Collapsed, ((StackPanel)ById<CheckBox>(view, "ScriptHorizon").Parent).Visibility, "An engine without the horizon option has no such row.");
 			Assert.IsTrue(ById<RadioButton>(view, "ImportModeSelected").IsChecked);

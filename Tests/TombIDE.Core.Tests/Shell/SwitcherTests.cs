@@ -138,6 +138,19 @@ public class SwitcherTests
 	}
 
 	[TestMethod]
+	public async Task AnOpenProjectIsListedWithTheProgramWhoseIconItShows()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		SwitcherProjectViewModel row = Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
+
+		await row.LauncherLoaded;
+
+		Assert.AreEqual(session.Session.Project.FindLauncher(), row.LauncherPath);
+		Assert.IsNotNull(row.LauncherPath, "The fixture project has a launcher.");
+	}
+
+	[TestMethod]
 	public async Task ARecentProjectThatIsNotOpenIsListedWithItsEngine()
 	{
 		ProjectSessionViewModel first = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
@@ -152,6 +165,7 @@ public class SwitcherTests
 		Assert.AreEqual("Verdant Temple", recent.Name);
 		Assert.AreEqual(EngineCatalog.BuiltIn.Get(EngineIds.Ten).LevelBadge, recent.EngineBadge);
 		Assert.AreEqual("Tomb Engine", recent.EngineName);
+		Assert.AreEqual(Path.GetFileName(first.Session.Project.FindLauncher()), Path.GetFileName(recent.LauncherPath), "The row shows the icon of the game (F65).");
 
 		recent.OpenCommand.Execute(null);
 

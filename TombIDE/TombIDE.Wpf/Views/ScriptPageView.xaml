@@ -12,7 +12,7 @@
 	<!--
 		The Script mode (design V07): no heading band and no margin, the Scripting Studio fills the area. The studio is the child of the surface, which is offered to the session when the view is
 		loaded and taken back when it is unloaded; the studio of the session keeps running and keeps its documents in between. The notice that the open converted the project file stays above the
-		studio until it is dismissed, as on the other pages of the session.
+		studio until it is dismissed (it has a Dismiss button), as on the other pages of the session, but with no space under it: it takes only its own height.
 	-->
 	<Grid>
 		<Grid.RowDefinitions>
@@ -24,7 +24,12 @@
 			Grid.Row="0"
 			Content="{Binding Notice}"
 			Focusable="False"
-			IsTabStop="False" />
+			IsTabStop="False">
+			<ContentControl.Resources>
+				<!--  The studio fills the area to the edge of the notice: the bar takes its own height and no space under it (F68).  -->
+				<Thickness x:Key="ShellNoticeMargin" />
+			</ContentControl.Resources>
+		</ContentControl>
 
 		<studio:StudioSurface
 			x:Name="Surface"

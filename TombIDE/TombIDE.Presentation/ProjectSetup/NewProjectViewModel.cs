@@ -558,7 +558,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 		{
 			s_logger.Warn(exception, "Creating the project {0} failed.", request.Name);
 
-			_status.Report(Text.Format("TombIDE.Shell.NewProject.Status.Failed", request.Name));
+			_status.ReportFailure(Text.Format("TombIDE.Shell.NewProject.Status.Failed", request.Name));
 			ShowSummary(_errors.Describe(exception), string.Empty, isError: true);
 		}
 		finally

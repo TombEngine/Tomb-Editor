@@ -89,38 +89,34 @@
 					<ColumnDefinition Width="Auto" />
 				</Grid.ColumnDefinitions>
 
-				<!--  Working: the progress bar over the step, and Cancel until the files are replaced.  -->
-				<Grid
-					Grid.ColumnSpan="3"
-					Visibility="{Binding IsWorking, Converter={StaticResource VisibleIfTrue}}">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="*" />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
-					<ContentControl
-						Content="{Binding}"
-						ContentTemplate="{StaticResource SetupProgress}"
-						Focusable="False"
-						IsTabStop="False" />
-					<Button
-						Grid.Column="1"
-						Margin="8,0,0,0"
-						AutomationProperties.AutomationId="UpdateCancel"
-						Command="{Binding CancelCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
-						IsCancel="True"
-						Visibility="{Binding CanCancelUpdate, Converter={StaticResource VisibleIfTrue}}" />
-				</Grid>
-
-				<!--  The left side: the hint of a blocked update, Show Backup after an update, Show Log after a failure.  -->
+				<!--  The left side: Not Now or Close at the far left, as Cancel is on the other pages; then the hint of a blocked update, Show Log after a failure, or Show Backup after an update.  -->
 				<StackPanel
 					VerticalAlignment="Center"
 					Orientation="Horizontal">
+					<Button
+						AutomationProperties.AutomationId="UpdateNotNow"
+						Command="{Binding NotNowCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Footer.NotNow}"
+						IsCancel="True"
+						Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}" />
 					<TextBlock
+						Margin="16,0,0,0"
 						VerticalAlignment="Center"
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding FooterHint}"
 						Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}" />
+					<Button
+						AutomationProperties.AutomationId="UpdateClose"
+						Command="{Binding DoneCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.Close}"
+						IsCancel="True"
+						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
+					<Button
+						Margin="8,0,0,0"
+						AutomationProperties.AutomationId="UpdateShowLog"
+						Command="{Binding ShowLogCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.ShowLog}"
+						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
 					<Button
 						AutomationProperties.AutomationId="UpdateShowBackup"
 						Command="{Binding ShowBackupCommand}"
@@ -136,12 +132,40 @@
 								Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Done.ShowBackup}" />
 						</StackPanel>
 					</Button>
-					<Button
-						AutomationProperties.AutomationId="UpdateShowLog"
-						Command="{Binding ShowLogCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.ShowLog}"
-						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
 				</StackPanel>
+
+				<!--  Working: the progress bar over the step, and Cancel at the far left until the files are replaced.  -->
+				<Grid
+					Grid.ColumnSpan="3"
+					Visibility="{Binding IsWorking, Converter={StaticResource VisibleIfTrue}}">
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="Auto" />
+						<ColumnDefinition Width="*" />
+					</Grid.ColumnDefinitions>
+					<Button
+						AutomationProperties.AutomationId="UpdateCancel"
+						Command="{Binding CancelCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
+						IsCancel="True"
+						Visibility="{Binding CanCancelUpdate, Converter={StaticResource VisibleIfTrue}}" />
+					<ContentControl
+						Grid.Column="1"
+						Content="{Binding}"
+						ContentTemplate="{StaticResource SetupProgress}"
+						Focusable="False"
+						IsTabStop="False">
+						<ContentControl.Style>
+							<Style TargetType="{x:Type ContentControl}">
+								<Setter Property="Margin" Value="0" />
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding CanCancelUpdate}" Value="True">
+										<Setter Property="Margin" Value="16,0,0,0" />
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</ContentControl.Style>
+					</ContentControl>
+				</Grid>
 
 				<StackPanel
 					Grid.Column="2"
@@ -160,7 +184,7 @@
 						</Style>
 					</StackPanel.Style>
 
-					<!--  The offer: Check Again and Update together, then Not Now at the far right.  -->
+					<!--  The offer: Check Again and Update together.  -->
 					<StackPanel
 						Orientation="Horizontal"
 						Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}">
@@ -175,12 +199,6 @@
 							Command="{Binding UpdateCommand}"
 							Content="{Binding UpdateText}"
 							IsDefault="True" />
-						<Button
-							Margin="16,0,0,0"
-							AutomationProperties.AutomationId="UpdateNotNow"
-							Command="{Binding NotNowCommand}"
-							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Footer.NotNow}"
-							IsCancel="True" />
 					</StackPanel>
 
 					<!--  Done.  -->
@@ -199,22 +217,13 @@
 							IsDefault="True" />
 					</StackPanel>
 
-					<!--  Failed: Try Again, then Close at the far right.  -->
-					<StackPanel
-						Orientation="Horizontal"
-						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}">
-						<Button
-							AutomationProperties.AutomationId="UpdateTryAgain"
-							Command="{Binding TryAgainCommand}"
-							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.TryAgain}"
-							IsDefault="True" />
-						<Button
-							Margin="16,0,0,0"
-							AutomationProperties.AutomationId="UpdateClose"
-							Command="{Binding DoneCommand}"
-							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.Close}"
-							IsCancel="True" />
-					</StackPanel>
+					<!--  Failed: Try Again at the right; Close and Show Log are at the left.  -->
+					<Button
+						AutomationProperties.AutomationId="UpdateTryAgain"
+						Command="{Binding TryAgainCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.TryAgain}"
+						IsDefault="True"
+						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
 
 					<!--  Nothing to update.  -->
 					<Button

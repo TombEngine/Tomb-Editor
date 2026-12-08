@@ -73,6 +73,99 @@ public class SidebarTests
 	}
 
 	[TestMethod]
+	public async Task TheScriptTileDrawsAttentionToNewContentUntilThePageIsOpened()
+	{
+		ProjectSessionViewModel session = await WithModes().OpenAsync("Verdant Temple", EngineIds.Ten);
+		SidebarModeViewModel script = Sidebar.Modes.Single(static mode => mode.Id == "script");
+
+		Assert.IsFalse(script.NeedsAttention);
+
+		// The Level Manager is on screen: a level script was generated in the background.
+		_parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
+
+		Assert.IsTrue(session.ScriptNeedsAttention);
+		Assert.IsTrue(script.NeedsAttention, "The Script tile pulses and keeps a dot.");
+		Assert.IsFalse(Sidebar.Modes.Single(static mode => mode.Id == "levels").NeedsAttention, "Only the Script tile does.");
+
+		_ = session.NavigateTo(ShellPageIds.Script);
+
+		Assert.IsFalse(session.ScriptNeedsAttention, "Opening the page ends it.");
+		Assert.IsFalse(script.NeedsAttention);
+
+		// The page is on screen now, so the news is already in front of the user.
+		_parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
+
+		Assert.IsFalse(script.NeedsAttention);
+	}
+
+	[TestMethod]
+	public async Task TheScriptTilePulsesOncePerPieceOfNewContentAndNotWhenTheSidebarIsMadeAgain()
+	{
+		ProjectSessionViewModel first = await WithModes().OpenAsync("Verdant Temple", EngineIds.Ten);
+		SidebarModeViewModel script = Sidebar.Modes.Single(static mode => mode.Id == "script");
+
+		_parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
+
+		Assert.IsTrue(script.NeedsAttention);
+		Assert.IsTrue(script.PulseRequested, "The new content makes the tile pulse.");
+		Assert.IsFalse(first.ScriptPulsePending, "The pulse was handed to the tile.");
+		Assert.AreEqual("TombIDE.Shell.Sidebar.NewContent", script.AttentionStatus, "A screen reader is told about the new content.");
+
+		// Another project comes to the front and goes back: the sidebar is made again, and the dot stays without a pulse.
+		_ = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+
+		Assert.IsFalse(Sidebar.Modes.Single(static mode => mode.Id == "script").NeedsAttention, "The other project has none.");
+
+		_parts.Shell.SwitchTo(first);
+
+		SidebarModeViewModel again = Sidebar.Modes.Single(static mode => mode.Id == "script");
+
+		Assert.AreNotSame(script, again, "The tiles were made again.");
+		Assert.IsTrue(again.NeedsAttention, "The dot is still there.");
+		Assert.IsFalse(again.PulseRequested, "It does not pulse again.");
+
+		_parts.Shell.SwitchTo(_parts.Shell.Sessions.Single(static session => session.Name == "Sunken Archive"));
+		_parts.Shell.SwitchTo(first);
+
+		Assert.IsFalse(Sidebar.Modes.Single(static mode => mode.Id == "script").PulseRequested, "Not the second time either.");
+
+		// New content while the dot is on: it pulses again.
+		var changes = new List<bool>();
+		SidebarModeViewModel tile = Sidebar.Modes.Single(static mode => mode.Id == "script");
+
+		tile.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(SidebarModeViewModel.PulseRequested))
+				changes.Add(tile.PulseRequested);
+		};
+
+		_parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
+
+		CollectionAssert.AreEqual(new[] { true }, changes, "The pulse is asked for again.");
+		Assert.IsTrue(tile.PulseRequested);
+	}
+
+	[TestMethod]
+	public async Task AProjectInTheBackgroundKeepsTheAttentionUntilItsScriptPageIsShown()
+	{
+		ProjectSessionViewModel first = await WithModes().OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		_ = first.NavigateTo(ShellPageIds.Script);
+
+		ProjectSessionViewModel second = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+
+		_parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
+
+		Assert.IsTrue(first.ScriptNeedsAttention, "Its Script page is not on screen while the other project is in front.");
+		Assert.IsFalse(second.ScriptNeedsAttention);
+		Assert.IsFalse(Sidebar.Modes.Single(static mode => mode.Id == "script").NeedsAttention, "The tile of the project in front is not affected.");
+
+		_parts.Shell.SwitchTo(first);
+
+		Assert.IsFalse(first.ScriptNeedsAttention, "Coming back to the Script page of the project shows it.");
+	}
+
+	[TestMethod]
 	public async Task EachProjectShowsItsOwnModes()
 	{
 		await WithModes().OpenAsync("Verdant Temple", EngineIds.Ten);

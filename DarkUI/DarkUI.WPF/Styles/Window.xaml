@@ -79,7 +79,6 @@
 											Width="{StaticResource Metric_TitleBar_IconWidth}"
 											Height="{StaticResource Metric_TitleBar_IconWidth}"
 											VerticalAlignment="Center"
-											Opacity="{DynamicResource Opacity_DisabledContent}"
 											Source="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}">
 											<Image.Margin>
 												<StaticResource ResourceKey="Metric_MediumThickness_Left" />

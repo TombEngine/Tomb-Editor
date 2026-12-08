@@ -80,6 +80,9 @@ public sealed class ProjectCreator : IProjectCreator
 
 			s_logger.Error(exception, "Creating the project {0} failed; what the install created was removed.", plan.Request.Name);
 
+			if (BlockedFileClassifier.IsBlockedByAnotherProgram(exception))
+				throw new ProjectSetupException(ProjectSetupProblem.FileBlocked, plan.Root, "A file of the project was blocked by another program: " + exception.Message, exception);
+
 			throw new ProjectSetupException(ProjectSetupProblem.InstallFailed, plan.Root, "The project could not be created: " + exception.Message, exception);
 		}
 	}
@@ -200,22 +203,35 @@ public sealed class ProjectCreator : IProjectCreator
 	{
 		foreach (string folder in new[] { plan.Root, plan.Levels, plan.Script, plan.Plugins }.OfType<string>())
 		{
-			if (Directory.Exists(folder))
+			try
 			{
-				// The folders were checked before the package was acquired, which can take a while: a folder that got files meanwhile (another program, a second TombIDE that
-				// creates into it) is refused now, because the undo of a failed install empties a folder that was there.
-				if (!FolderOperations.IsMissingOrEmpty(folder))
-					throw new ProjectSetupException(ProjectSetupProblem.FolderNotEmpty, folder, "The folder " + folder + " is not empty.");
-
-				// A folder that was there and empty is kept when the install is undone, with nothing in it.
-				created.Add(new CreatedFolder(folder, WasThere: true));
-
-				continue;
+				PrepareFolder(folder, created);
 			}
-
-			created.Add(new CreatedFolder(folder, WasThere: false));
-			_ = Directory.CreateDirectory(folder);
+			catch (Exception exception) when (BlockedFileClassifier.IsAccessDenied(exception))
+			{
+				// Nothing was extracted yet, so this is the folder's permissions and not a program that blocked a file.
+				throw new ProjectSetupException(ProjectSetupProblem.FolderNotWritable, folder, "The folder " + folder + " cannot be written to: " + exception.Message, exception);
+			}
 		}
+	}
+
+	private static void PrepareFolder(string folder, List<CreatedFolder> created)
+	{
+		if (Directory.Exists(folder))
+		{
+			// The folders were checked before the package was acquired, which can take a while: a folder that got files meanwhile (another program, a second TombIDE that
+			// creates into it) is refused now, because the undo of a failed install empties a folder that was there.
+			if (!FolderOperations.IsMissingOrEmpty(folder))
+				throw new ProjectSetupException(ProjectSetupProblem.FolderNotEmpty, folder, "The folder " + folder + " is not empty.");
+
+			// A folder that was there and empty is kept when the install is undone, with nothing in it.
+			created.Add(new CreatedFolder(folder, WasThere: true));
+
+			return;
+		}
+
+		created.Add(new CreatedFolder(folder, WasThere: false));
+		_ = Directory.CreateDirectory(folder);
 	}
 
 	private async Task ExtractAsync(Plan plan, string packageFile, IProgress<ProjectCreationProgress>? progress, CancellationToken cancellationToken)
