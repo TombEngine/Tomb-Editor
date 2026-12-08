@@ -1,3 +1,4 @@
+using AvalonDock.Layout;
 using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
@@ -404,6 +405,143 @@ public class ScriptCatalogViewTests
 
 		Assert.AreEqual(1, group.ReferenceGroup.Tabs.Count);
 	});
+
+	[TestMethod]
+	public void ADefinitionOpensBesideTheTableAndNeverReplacesIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		await IdleAsync(studio);
+
+		EditorTab table = group.ReferenceGroup!.Tabs.Single();
+
+		Assert.IsFalse(table.IsPreview, "A table is a kept tab: a definition does not replace it.");
+
+		// A double click on an item of the pane shows its definition, selected, beside the table.
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+		await IdleAsync(studio);
+		await IdleAsync(studio);
+
+		EditorTab first = group.ReferenceGroup!.ActiveTab!;
+
+		Assert.AreNotSame(table, first, "The definition is the tab that the group shows.");
+		Assert.AreEqual(category.Rows[0].Identity, DocumentSession.GetTitle(first));
+		Assert.IsTrue(first.IsPreview);
+		Assert.IsTrue(table.IsOpen, "The table is still there.");
+		Assert.IsTrue(IsSelectedInDock(studio, first), "The dock shows the definition.");
+
+		// The next definition replaces the first one, not the table.
+		catalog.SelectedRow = category.Rows[1];
+		catalog.OpenDescription();
+		await IdleAsync(studio);
+		await IdleAsync(studio);
+
+		EditorTab second = group.ReferenceGroup!.ActiveTab!;
+
+		Assert.IsFalse(first.IsOpen);
+		Assert.IsTrue(table.IsOpen);
+		Assert.AreEqual(category.Rows[1].Identity, DocumentSession.GetTitle(second));
+		Assert.AreEqual(2, group.ReferenceGroup.Tabs.Count);
+
+		// The table of the category is reachable again: opening it selects the tab that is there.
+		catalog.OpenAsTable();
+		await IdleAsync(studio);
+		await IdleAsync(studio);
+
+		Assert.AreEqual(2, group.ReferenceGroup.Tabs.Count);
+		Assert.AreSame(table, group.ReferenceGroup.ActiveTab, "The existing table tab is shown, not a new one.");
+		Assert.IsTrue(second.IsOpen, "The definition stays as the preview tab.");
+		Assert.IsTrue(IsSelectedInDock(studio, table));
+	});
+
+	[TestMethod]
+	public void ADoubleClickOnARowOfTheTable_ShowsItsDefinitionBesideTheTable() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		await IdleAsync(studio);
+
+		EditorTab table = group.ReferenceGroup!.Tabs.Single();
+		var view = (CatalogTableView)((ReferenceTabContent)table.Tag!).View;
+
+		// The user works in the table: its tab is the active one.
+		documents.Layout.Activate(table);
+
+		// The table is shown in a window of its own here, so its rows exist.
+		var window = new Window { Width = 900, Height = 500 };
+
+		try
+		{
+			Detach(view);
+			window.Content = view;
+			window.Show();
+			window.UpdateLayout();
+
+			DataGridRow row = view.Grid.ItemContainerGenerator.ContainerFromIndex(1) as DataGridRow ?? throw new InvalidOperationException("The row was not made.");
+
+			// A control raises its own double click (the event is direct), with the element under the pointer as its source.
+			view.Grid.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = Control.MouseDoubleClickEvent, Source = row });
+			await IdleAsync(studio);
+			await IdleAsync(studio);
+
+			EditorTab shown = group.ReferenceGroup!.ActiveTab!;
+			Assert.IsTrue(table.IsOpen);
+			Assert.AreEqual(((CatalogRowItem)row.Item).Identity, DocumentSession.GetTitle(shown), "The definition of the row is the tab that the group shows.");
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void TheTableAndADefinitionShareTheReferenceGroup_RenderedOnDark() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory category = WithLongText(catalog);
+
+		studio.Show();
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+		await IdleAsync(studio);
+		await IdleAsync(studio);
+		WpfTestHost.Flush();
+		studio.View.UpdateLayout();
+
+		_ = studio.Render("reference-group-table-and-definition", DarkUI.WPF.Theme.Dark);
+	});
+
+	private static void Detach(FrameworkElement view)
+	{
+		if (view.Parent is ContentPresenter presenter)
+			presenter.Content = null;
+		else if (view.Parent is ContentControl control)
+			control.Content = null;
+		else if (view.Parent is Decorator decorator)
+			decorator.Child = null;
+	}
+
+	private static bool IsSelectedInDock(StudioHarness studio, EditorTab tab)
+		=> studio.View.Dock.Manager.Layout.Descendents().OfType<LayoutDocument>().Any(page => page.IsSelected && page.Title == DocumentSession.GetTitle(tab));
 
 	[TestMethod]
 	public void TheColumnsOfTheGrid_SortByNumberOrText_FromTheirSortKeys() => WpfTestHost.RunAsync(async () =>

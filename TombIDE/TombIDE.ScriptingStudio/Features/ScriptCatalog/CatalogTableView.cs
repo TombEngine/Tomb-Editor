@@ -19,6 +19,7 @@ internal sealed class CatalogTableView : UserControl
 	private readonly Action<string> _copy;
 	private readonly Func<int, string> _copyLabel;
 	private readonly string _copyRowLabel;
+	private readonly Action<CatalogRowItem>? _open;
 	private readonly Dictionary<DataGridColumn, int> _indexes = [];
 
 	/// <summary>
@@ -29,8 +30,17 @@ internal sealed class CatalogTableView : UserControl
 	/// <param name="copyLabel">Gives the label of the item that copies a column, from the position of the column.</param>
 	/// <param name="copyRowLabel">The label of the item that copies the row.</param>
 	/// <param name="shortHeader">Gives the localized short label of a column, from its id.</param>
-	public CatalogTableView(CatalogCategory category, Action<string> copy, Func<int, string> copyLabel, string copyRowLabel, Func<string, string?>? shortHeader = null)
+	/// <param name="open">Shows the definition of a row when it is double-clicked, or <see langword="null"/> for none.</param>
+	public CatalogTableView(
+		CatalogCategory category,
+		Action<string> copy,
+		Func<int, string> copyLabel,
+		string copyRowLabel,
+		Func<string, string?>? shortHeader = null,
+		Action<CatalogRowItem>? open = null)
 	{
+		_open = open;
+
 		_category = category;
 		_copy = copy;
 		_copyLabel = copyLabel;
@@ -63,6 +73,7 @@ internal sealed class CatalogTableView : UserControl
 		Grid.InputBindings.Add(new KeyBinding(new RelayCommand(CopyRow), Key.C, ModifierKeys.Control | ModifierKeys.Shift));
 		Grid.ContextMenuOpening += HandleContextMenuOpening;
 		Grid.PreviewMouseRightButtonDown += HandleRightButtonDown;
+		Grid.MouseDoubleClick += HandleDoubleClick;
 
 		Content = Grid;
 	}
@@ -93,6 +104,21 @@ internal sealed class CatalogTableView : UserControl
 	{
 		if (Grid.SelectedItem is CatalogRowItem row)
 			_copy(string.Join('\t', row.Values));
+	}
+
+	private void HandleDoubleClick(object sender, MouseButtonEventArgs e)
+	{
+		// A double click on a row (not on a header or a scroll bar) shows its definition beside the table.
+		for (DependencyObject? source = e.OriginalSource as DependencyObject; source is not null; source = VisualTreeHelper.GetParent(source))
+		{
+			if (source is DataGridRow { Item: CatalogRowItem row })
+			{
+				_open?.Invoke(row);
+				e.Handled = true;
+
+				return;
+			}
+		}
 	}
 
 	private void HandleRightButtonDown(object sender, MouseButtonEventArgs e)

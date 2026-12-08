@@ -20,7 +20,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
 /// <summary>
-/// Shows the description of a reference and the table of a category in the reference split (plan T18): one preview tab that every lookup reuses, beside the code.
+/// Shows the description of a reference and the table of a category in the reference split (plan T18), beside the code: a description is the preview tab that every
+/// lookup reuses, and a table is a kept tab that a description never replaces (the preview model of VS Code).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -135,9 +136,21 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	/// <returns>The reference tab.</returns>
 	public EditorTab OpenTable(CatalogCategory category)
 	{
-		var table = new CatalogTableView(category, _catalog.CopyTextToClipboard, index => _catalog.GetCopyLabel(category, index), _catalog.CopyRowLabel, _catalog.GetShortHeader);
+		DocumentUri uri = ReferenceUri.Create(category.Catalog.Id, "table");
 
-		return _group.Open(ReferenceUri.Create(category.Catalog.Id, "table"), new ReferenceTabContent(table, category.Catalog.Title));
+		// The table of a category that is open is shown again, not built again.
+		if (_group.Find(uri) is { Tag: ReferenceTabContent existing })
+			return _group.Open(uri, existing, keep: true);
+
+		var table = new CatalogTableView(
+			category,
+			_catalog.CopyTextToClipboard,
+			index => _catalog.GetCopyLabel(category, index),
+			_catalog.CopyRowLabel,
+			_catalog.GetShortHeader,
+			row => OpenEntry(category, row));
+
+		return _group.Open(uri, new ReferenceTabContent(table, category.Catalog.Title), keep: true);
 	}
 
 	/// <inheritdoc/>
