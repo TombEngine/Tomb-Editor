@@ -5,6 +5,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
@@ -130,6 +131,69 @@ public class ShellViewsTests
 			Assert.IsTrue(tiles.All(static tile => tile.ActualWidth == 48 && tile.ActualHeight == 50), "Every mode tile is 48 by 50 px.");
 			Assert.IsTrue(tiles.All(tile => tile.TranslatePoint(new Point(0, 0), view).X == 0), "Every mode tile is flush with the left edge of the sidebar, like the logo button.");
 			Assert.AreEqual(0, tiles[0].TranslatePoint(new Point(0, 0), view).Y, "The first tile is flush with the top of the main view (design R10).");
+		});
+	}
+
+	[TestMethod]
+	public void TheScriptTilePulsesOnceForNewContentAndNotWhenTheSidebarIsMadeAgain()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			ProjectSessionViewModel first = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+			var view = new SidebarView { DataContext = parts.Sidebar };
+			var window = new Window { Content = view, Width = 120, Height = 400, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			Border Pulse(DependencyObject root)
+				=> Find<Border>(root, static border => border.Name == "AttentionPulse" && border.DataContext is TombIDE.Presentation.Shell.Sidebar.SidebarModeViewModel { Id: "script" }) ?? throw new AssertFailedException("The pulse of the Script tile.");
+
+			try
+			{
+				window.Show();
+				WpfTestHost.Flush();
+
+				Assert.AreEqual(0.0, Pulse(view).Opacity, "No new content: no pulse.");
+
+				parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
+				WpfTestHost.WaitUntil(() => Pulse(view).Opacity > 0.05, "the pulse to play", 5000);
+
+				Ellipse dot = Find<Ellipse>(view, static ellipse => System.Windows.Automation.AutomationProperties.GetAutomationId(ellipse) == "AttentionDot" && ellipse.DataContext is TombIDE.Presentation.Shell.Sidebar.SidebarModeViewModel { Id: "script" }) ?? throw new AssertFailedException("The dot.");
+
+				Assert.AreEqual(Visibility.Visible, dot.Visibility, "The dot stays.");
+				Assert.AreEqual("TombIDE.Shell.Sidebar.NewContent", System.Windows.Automation.AutomationProperties.GetItemStatus(dot), "A screen reader reads what the dot says.");
+			}
+			finally
+			{
+				window.Content = null;
+				window.Close();
+			}
+
+			// The sidebar is made again (another project in front, then back): the dot is there and the tile does not pulse again.
+			_ = WpfTestHost.Await(parts.OpenAsync("Sunken Archive", EngineIds.Trng));
+			parts.Shell.SwitchTo(first);
+
+			var again = new SidebarView { DataContext = parts.Sidebar };
+			var second = new Window { Content = again, Width = 120, Height = 400, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			try
+			{
+				second.Show();
+
+				var watch = System.Diagnostics.Stopwatch.StartNew();
+
+				while (watch.ElapsedMilliseconds < 700)
+				{
+					WpfTestHost.Flush();
+					Assert.AreEqual(0.0, Pulse(again).Opacity, "The tile does not pulse again.");
+					Thread.Sleep(20);
+				}
+			}
+			finally
+			{
+				second.Content = null;
+				second.Close();
+			}
 		});
 	}
 

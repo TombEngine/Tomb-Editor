@@ -36,6 +36,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	private bool _isActive;
 	private bool _scriptNeedsAttention;
+	private bool _scriptPulsePending;
 	private bool _isStarting;
 	private bool _isClosing;
 	private ISessionStudio? _studio;
@@ -174,6 +175,25 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	{
 		get => _scriptNeedsAttention;
 		private set => SetProperty(ref _scriptNeedsAttention, value);
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether the new content of the studio has not pulsed on the Script tile yet. It is set each time the studio says it has new content, also while the tile already
+	/// keeps its dot, and <see cref="TakeScriptPulse"/> clears it, so that the tile pulses once for each piece of new content and not each time the sidebar is made again.
+	/// </summary>
+	public bool ScriptPulsePending => _scriptPulsePending;
+
+	/// <summary>
+	/// Hands the pulse that is pending to the tile that will play it.
+	/// </summary>
+	/// <returns><see langword="true"/> when a pulse was pending; the pending state is cleared.</returns>
+	public bool TakeScriptPulse()
+	{
+		bool pending = _scriptPulsePending;
+
+		_scriptPulsePending = false;
+
+		return pending;
 	}
 
 	/// <summary>Gets a value indicating whether the session is open but not in front.</summary>
@@ -551,8 +571,14 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	private void OnStudioExternalContentChanged(object? sender, EventArgs e)
 		=> _dispatcher.Post(() =>
 		{
-			if (!_isClosing && !IsScriptPageOnScreen)
-				ScriptNeedsAttention = true;
+			if (_isClosing || IsScriptPageOnScreen)
+				return;
+
+			ScriptNeedsAttention = true;
+			_scriptPulsePending = true;
+
+			// Raised for each piece of new content, also when the dot is on already: the tile pulses again.
+			OnPropertyChanged(nameof(ScriptPulsePending));
 		});
 
 	private bool IsScriptPageOnScreen
@@ -560,8 +586,11 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	private void ClearScriptAttentionWhenShown()
 	{
-		if (IsScriptPageOnScreen)
-			ScriptNeedsAttention = false;
+		if (!IsScriptPageOnScreen)
+			return;
+
+		ScriptNeedsAttention = false;
+		_scriptPulsePending = false;
 	}
 
 	// Back and Forward move the history; an entry that holds a place in a document is then shown by the studio, which finds the place again through the token of the entry. The place that the user is

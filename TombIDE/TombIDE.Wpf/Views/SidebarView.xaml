@@ -50,13 +50,14 @@
 							Padding="0"
 							AutomationProperties.AutomationId="{Binding Id, StringFormat={}Mode.{0}}"
 							AutomationProperties.Name="{Binding Label}"
+							AutomationProperties.ItemStatus="{Binding AttentionStatus}"
 							Command="{Binding Command}"
+							HorizontalContentAlignment="Stretch"
+							VerticalContentAlignment="Stretch"
 							IsChecked="{Binding IsSelected, Mode=OneWay}"
 							Style="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}"
 							ToolTip="{Binding Tooltip}">
-							<Grid
-								Width="48"
-								Height="50">
+							<Grid>
 								<!--  The one pulse of a tile that needs attention: the accent fades in over the tile and out again.  -->
 								<Border
 									x:Name="AttentionPulse"
@@ -88,6 +89,8 @@
 									HorizontalAlignment="Right"
 									VerticalAlignment="Top"
 									AutomationProperties.AutomationId="AttentionDot"
+									AutomationProperties.HelpText="{Binding AttentionText}"
+									AutomationProperties.ItemStatus="{Binding AttentionText}"
 									Fill="{DynamicResource Brush_Accent}"
 									IsHitTestVisible="False"
 									Stroke="{DynamicResource Brush_Surface_Sunken}"
@@ -100,11 +103,11 @@
 							<DataTrigger Binding="{Binding NeedsAttention}" Value="True">
 								<Setter TargetName="AttentionDot" Property="Visibility" Value="Visible" />
 							</DataTrigger>
-							<!--  The pulse is skipped when Windows has client area animation off.  -->
+							<!--  The pulse plays when the view model asks for it (once for each piece of new content), and not when Windows has client area animation off; the setting is read when the pulse is asked for.  -->
 							<MultiDataTrigger>
 								<MultiDataTrigger.Conditions>
-									<Condition Binding="{Binding NeedsAttention}" Value="True" />
-									<Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}, Mode=OneWay}" Value="True" />
+									<Condition Binding="{Binding PulseRequested}" Value="True" />
+									<Condition Binding="{Binding ClientAreaAnimation, Source={x:Static imaging:MotionSettings.Instance}, Mode=OneWay}" Value="True" />
 								</MultiDataTrigger.Conditions>
 								<MultiDataTrigger.EnterActions>
 									<BeginStoryboard>

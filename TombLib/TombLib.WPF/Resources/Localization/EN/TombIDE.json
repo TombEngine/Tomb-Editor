@@ -1946,7 +1946,8 @@
 			"AddShortcutFilter": "Programs (*.exe, *.bat)",
 			"DuplicateShortcut": "Program shortcut already exists.",
 			"StartFailed": "{0} could not be started: {1}",
-			"RemoveShortcut": "Remove"
+			"RemoveShortcut": "Remove",
+			"NewContent": "New content"
 		},
 		"VsCode": {
 			"OpenFailed": "Visual Studio Code could not open {0}: {1}",
