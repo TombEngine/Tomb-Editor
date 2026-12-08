@@ -375,7 +375,8 @@ public sealed class StartPageViewModel : ObservableObject
 
 	private async Task OpenFromRowAsync(string projectFile)
 	{
-		if (!File.Exists(projectFile))
+		// A file that the conversion renamed is not missing: the shell finds it where it went and opens it.
+		if (!File.Exists(projectFile) && await Shell.FindConvertedProjectFileAsync(projectFile) is null)
 		{
 			await BrowseAsync(projectFile);
 

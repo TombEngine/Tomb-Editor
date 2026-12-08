@@ -287,9 +287,44 @@ public sealed class ShellViewModel : ObservableObject
 			return new ShellOpenOutcome(ShellOpenStatus.InvalidFileType, null, null);
 		}
 
-		SessionOpenResult result = await _manager.OpenAsync(projectFile, cancellationToken);
+		// A project file that the conversion renamed (TombEngine.trproj is Verdant Temple.trproj now) is found where it went, so that a shortcut, a row or a command line that still has the old name opens it.
+		string file = await FindConvertedProjectFileAsync(projectFile) ?? projectFile;
+		SessionOpenResult result = await _manager.OpenAsync(file, cancellationToken);
 
 		return await CompleteOpenAsync(result, reportProblems);
+	}
+
+	/// <summary>
+	/// Finds the project file that a project file that is not there became. Opening a project of TombIDE 1.x converts it and names the new file after the project, so what still has the old path
+	/// (a row of the start page that was made before, a shortcut, a command line, another TombIDE that converted the project) finds the file where it went: the entry that the list of projects has
+	/// for the folder now, or else the only project file of the folder when the old file was kept as a backup.
+	/// </summary>
+	/// <param name="projectFile">The path of the project file.</param>
+	/// <returns>The path of the project file that exists now, or <see langword="null"/> when the file is there, or nothing can be told.</returns>
+	public async Task<string?> FindConvertedProjectFileAsync(string projectFile)
+	{
+		string full = Path.GetFullPath(projectFile);
+		string folder = Path.GetDirectoryName(full) ?? string.Empty;
+
+		if (File.Exists(full) || !Directory.Exists(folder))
+			return null;
+
+		try
+		{
+			IReadOnlyList<RecentProject> recents = await _recents.LoadAsync();
+
+			if (recents.FirstOrDefault(entry => string.Equals(entry.Folder, folder, StringComparison.OrdinalIgnoreCase) && !entry.IsMissing()) is { } entry)
+				return entry.ProjectFile;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The list of projects could not be read to look for the converted file of {0}.", full);
+		}
+
+		// The old file is kept next to the new one as a backup (TombEngine.trproj.v1.bak): the one project file of the folder is the converted one.
+		bool hasBackup = Directory.EnumerateFiles(folder, Path.GetFileName(full) + ".v1*.bak").Any();
+
+		return hasBackup && Directory.EnumerateFiles(folder, "*" + ProjectExtension).Take(2).ToList() is [{ } only] ? only : null;
 	}
 
 	/// <summary>
@@ -557,8 +592,13 @@ public sealed class ShellViewModel : ObservableObject
 	/// and the studios are told, so that they can review their changed documents.
 	/// </summary>
 	/// <returns>A task that ends when every open project was looked at.</returns>
-	public Task NotifyWindowActivatedAsync()
-		=> _externalChanges.RunAsync([.. _sessions]);
+	public async Task NotifyWindowActivatedAsync()
+	{
+		await _externalChanges.RunAsync([.. _sessions]);
+
+		// Another TombIDE may have changed the list of projects (converted one, renamed one) while this window was in the background; the rows of the start page are read again.
+		await StartPage.Home.RefreshAsync();
+	}
 
 	/// <summary>
 	/// Tells the shell that its window went to the background: the studios are told, so that they can save what the user asked them to save when the focus leaves and hold their questions
