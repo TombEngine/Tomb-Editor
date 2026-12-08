@@ -32,12 +32,22 @@ public class BlockedFileClassifierTests
 	}
 
 	[TestMethod]
-	public void AMoveIntoPlaceThatTheFileLibraryCannotConfirm_IsBlocked()
+	public void ARejectedOrFailedWriteOfTheFileLibrary_IsNotBlocked()
 	{
-		// Version 83.5 of the library throws a plain IOException around the real failure; the next version has a type of its own for it.
-		var unconfirmed = new IOException("The file 'x' may or may not hold the new content", new IOException("moved"));
+		// Version 83.5 of the library throws the same plain IOException around the cause for a rejected write, a failed one and one that it cannot confirm: the shape alone says nothing.
+		var rejected = new IOException("The file 'x' was not written because its precondition declined the write.", new InvalidOperationException("declined"));
+		var failed = new IOException("The file 'x' was not written (Failed).", new IOException("moved"));
 
-		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(unconfirmed));
+		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(rejected));
+		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(failed));
+	}
+
+	[TestMethod]
+	public void AWriteWhoseCauseIsABlockingError_IsBlockedWhateverTheWrapper()
+	{
+		var wrapped = new IOException("The file 'x' was not written (Failed).", new IOException("virus", unchecked((int)0x800700E2)));
+
+		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(wrapped));
 	}
 
 	[TestMethod]
