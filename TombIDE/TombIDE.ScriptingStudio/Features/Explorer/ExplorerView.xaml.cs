@@ -16,7 +16,6 @@ namespace TombIDE.ScriptingStudio.Features.Explorer;
 internal sealed partial class ExplorerView : UserControl
 {
 	private readonly ExplorerViewModel _viewModel;
-	private readonly DebouncedFilter _filter;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ExplorerView"/> class.
@@ -28,7 +27,6 @@ internal sealed partial class ExplorerView : UserControl
 		InitializeComponent();
 
 		_viewModel = viewModel;
-		_filter = new DebouncedFilter(ApplyFilter);
 		DataContext = viewModel;
 
 		Toolbar.Content = surfaces.CreateToolbar(ExplorerCommands.ToolbarName);
@@ -46,6 +44,9 @@ internal sealed partial class ExplorerView : UserControl
 
 		tree.ContextMenu = surfaces.CreateContextMenu(static () => ExplorerCommands.ContextMenu);
 		tree.PreviewKeyDown += HandleTreeKeyDown;
+
+		// The search box above the tree is its one filter box: the tree draws none, and Control+F in the pane goes to the box.
+		TreeSearchBoxLink.Attach(this, tree, viewModel.Controller, Filter, text => viewModel.FilterText = text);
 
 		viewModel.UseClipboard(new TreeListFileClipboard(tree));
 
@@ -81,21 +82,6 @@ internal sealed partial class ExplorerView : UserControl
 		};
 
 		tree.Unloaded += (_, _) => viewModel.Controller.StateChanged -= HandleStateChanged;
-	}
-
-	private void HandleFilterChanged(object sender, TextChangedEventArgs e)
-	{
-		_viewModel.FilterText = Filter.Text;
-		_filter.Change(Filter.Text);
-	}
-
-	// The filter over thousands of rows takes half a second, so it waits for the end of the typing (DebouncedFilter).
-	private void ApplyFilter(string text)
-	{
-		if (text.Length == 0)
-			_viewModel.Controller.ClearFilter();
-		else
-			_viewModel.Controller.SetFilterText(text);
 	}
 
 	// Ctrl+Z and Ctrl+Y undo and redo the file operations while the tree has the focus (the text in a box that is being edited keeps its own undo).
