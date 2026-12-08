@@ -655,10 +655,30 @@ only where the "Review" section says so.
 | R8 | Generic controls into DarkUI.WPF, consumer migration, upstream package fixes | 4, 5 | L |
 | R9 | User VS Code themes in every app: picker UI and the user themes folder (the resolver is done in R4) | 6 | S to M |
 | R10 | Cleanup: aliases removed after the WPF port merges, lock-in tests | 7 | S |
+| R11 | Spacing by panels (owner F69, round 4, 2026-12-08; not started): siblings are spaced by spaced panels (SpacedStack, SpacedGrid), not by margins and paddings on the children. Consider adopting the Nickelony.Toolkit.SpacedControls.Wpf package. See "R11 spacing audit" below. | - | M to L |
 
-Order: R1, R2, R3, then R4 and R5 in parallel, then R6, then R7 and R8 in parallel, then R9 and R10.
+Order: R1, R2, R3, then R4 and R5 in parallel, then R6, then R7 and R8 in parallel, then R9 and R10. R11 comes after R10.
 R3d (chrome layout refinement) and the color picker items stay as the old plan describes them,
 under R7 and R8.
+
+## R11 spacing audit (owner F69, filed 2026-12-08)
+
+The owner expects spacing between siblings to come from spaced panels, not from Margin and Padding on the children.
+Rough count on the rework branch at ece056ffc (grep, not a review; template-internal margins are included):
+
+| Area | XAML files | Non-zero Margin attributes | Padding attributes | Spaced panels or Spacing today |
+|---|---|---|---|---|
+| TombIDE (all projects) | 58 | 390 | 7 | 10 |
+| TombLib.WPF | 14 | 87 | 8 | 14 |
+| DarkUI.WPF | 50 | 101 | 14 | 1 |
+
+TombIDE code also sets Margin or Padding 274 times in C# (code-built views such as the Studio status bar and the setup pages).
+The most common TombIDE values are one-sided gaps between siblings (0,8,0,0 37 times; 8,0,0,0 30; 0,0,6,0 27; 6,0,0,0 25;
+4,0,0,0 20), which is the pattern the owner wants replaced. Margins inside DarkUI control templates (glyph to text, chrome
+insets) are part of the control and mostly stay; the audit targets the view layouts first (TombIDE, then TombLib.WPF).
+
+Plan when it starts: pick the panel (the Toolkit package or DarkUI's own), add a guard test that counts one-sided sibling
+margins per view and only lets the count go down, then convert view by view with pixel renders before and after.
 
 ## Review
 
