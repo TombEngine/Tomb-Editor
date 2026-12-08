@@ -65,6 +65,34 @@ public class ColumnPriorityTests
 	}
 
 	[TestMethod]
+	public void AColumnThatLeftTheGrid_IsNotReadForTheDetailsOfARow() => WpfTestHost.RunAsync(() =>
+	{
+		DataGrid grid = CreateGrid();
+		var window = new Window { Content = grid, Width = 300, Height = 300 };
+
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+			DataGridColumnPriority.Update(grid);
+
+			Assert.IsTrue(DataGridColumnPriority.GetHiddenColumns(grid).Count > 0);
+
+			// A category change replaces the columns; the list of the hidden ones is brought up to date a moment later, and a row that asks for the details in between must not fault.
+			grid.Columns.Clear();
+
+			Assert.AreEqual(0, DataGridColumnPriority.GetHiddenValues(grid, grid.Items[0]).Count);
+		}
+		finally
+		{
+			window.Close();
+		}
+
+		return Task.CompletedTask;
+	});
+
+	[TestMethod]
 	public void ANarrowGrid_HidesTheHighestPrioritiesFirst_ListsTheirValuesInTheDetails_AndAWideOneShowsEverything() => WpfTestHost.RunAsync(() =>
 	{
 		DataGrid grid = CreateGrid();

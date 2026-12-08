@@ -236,7 +236,7 @@ public static class DataGridColumnPriority
 	/// <param name="item">The row.</param>
 	/// <returns>The header and the value of each hidden column.</returns>
 	public static IReadOnlyList<HiddenColumnValue> GetHiddenValues(DataGrid grid, object item)
-		=> [.. GetHiddenColumns(grid).Select(column => new HiddenColumnValue(column.Header?.ToString() ?? string.Empty, column.OnCopyingCellClipboardContent(item)?.ToString() ?? string.Empty, column))];
+		=> [.. GetHiddenColumns(grid).Where(grid.Columns.Contains).Select(column => new HiddenColumnValue(column.Header?.ToString() ?? string.Empty, column.OnCopyingCellClipboardContent(item)?.ToString() ?? string.Empty, column))];
 
 	/// <summary>
 	/// Measures the columns of a grid against its width now (the behavior calls this itself when the grid is resized).
