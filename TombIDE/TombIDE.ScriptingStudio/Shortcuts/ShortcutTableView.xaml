@@ -6,6 +6,7 @@
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:shortcuts="clr-namespace:TombIDE.ScriptingStudio.Shortcuts"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	d:DataContext="{d:DesignInstance Type=shortcuts:ShortcutTableViewModel}"
 	mc:Ignorable="d">
@@ -61,9 +62,12 @@
 				TextWrapping="Wrap"
 				Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
 
-			<WrapPanel Grid.Row="2" Margin="0,6,0,0">
+			<spaced:SpacedWrapPanel
+				Grid.Row="2"
+				Margin="0,6,0,0"
+				ItemSpacing="{StaticResource Metric_MediumThicknessWidth}"
+				LineSpacing="{StaticResource Metric_MediumThicknessWidth}">
 				<Button
-					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding AssignRecordedCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Assign}">
@@ -73,7 +77,6 @@
 					</StackPanel>
 				</Button>
 				<Button
-					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding AddRecordedCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Add}"
@@ -84,7 +87,6 @@
 					</StackPanel>
 				</Button>
 				<Button
-					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding TakeOverCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.TakeOver}">
@@ -94,7 +96,6 @@
 					</StackPanel>
 				</Button>
 				<Button
-					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding RemoveCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Remove}">
@@ -104,7 +105,6 @@
 					</StackPanel>
 				</Button>
 				<Button
-					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding ResetCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Reset}">
@@ -114,7 +114,6 @@
 					</StackPanel>
 				</Button>
 				<Button
-					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding ResetAllCommand}"
 					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.ResetAll}">
@@ -133,7 +132,7 @@
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.Classic}" />
 					</StackPanel>
 				</Button>
-			</WrapPanel>
+			</spaced:SpacedWrapPanel>
 		</Grid>
 
 		<DataGrid

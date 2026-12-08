@@ -1,3 +1,4 @@
+using DarkUI.WPF;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.KeyBindings;
 using System.Windows;
@@ -446,6 +447,62 @@ public class ShortcutTableTests
 			_ = WpfTestHost.Render(noted, 760, 560, "shortcut-table-with-note");
 
 			Assert.IsTrue(FindAll<TextBlock>(noted).Any(text => text.Visibility == Visibility.Visible && text.Text == note));
+		});
+	}
+
+	[TestMethod]
+	public void WhenTheButtonsWrap_TheRowsAreOneMediumGapApart_AndSoAreTheNeighborsOfARow()
+	{
+		using ShellParts parts = new();
+		string folder = NewFolder();
+
+		WpfTestHost.Run(() =>
+		{
+			WorkbenchShortcutSource shell = WpfTestHost.Await(ShellAsync(parts, folder));
+			WorkbenchShortcutSource studio = WpfTestHost.Await(StudioAsync(folder));
+			ShortcutTableViewModel table = Table(shell, studio);
+			Theme before = ThemeManager.Current.BaseTheme;
+
+			try
+			{
+				foreach ((Theme theme, string name) in new[] { (Theme.Dark, "shortcut-table-wrapped-dark"), (Theme.Light, "shortcut-table-wrapped-light") })
+				{
+					ThemeManager.Apply(theme);
+
+					var gap = (double)Application.Current.FindResource("Metric_MediumThicknessWidth");
+					var view = new ShortcutTableView { DataContext = table };
+
+					// Narrow enough that the seven buttons (about 650 px with their gaps) do not fit one line.
+					_ = WpfTestHost.Render(view, 560, 560, name);
+
+					Button[] buttons = [.. FindAll<Button>(view).Where(static button => FindAll<SvgIconImage>(button).Any())];
+
+					Assert.AreEqual(7, buttons.Length);
+
+					Rect[] bounds = [.. buttons.Select(button => new Rect(button.TranslatePoint(new Point(0, 0), view), new Size(button.ActualWidth, button.ActualHeight)))];
+					Rect[][] rows = [.. bounds.GroupBy(static rect => Math.Round(rect.Top)).OrderBy(static group => group.Key).Select(static group => group.OrderBy(static rect => rect.Left).ToArray())];
+
+					Assert.IsTrue(rows.Length >= 2, $"{theme}: the buttons wrap into more than one line.");
+
+					for (int row = 1; row < rows.Length; row++)
+					{
+						double above = rows[row - 1].Max(static rect => rect.Bottom);
+						double top = rows[row].Min(static rect => rect.Top);
+
+						Assert.AreEqual(gap, top - above, 0.5, $"{theme}: line {row + 1} is one medium gap under line {row}.");
+					}
+
+					foreach (Rect[] line in rows)
+					{
+						for (int i = 1; i < line.Length; i++)
+							Assert.AreEqual(gap, line[i].Left - line[i - 1].Right, 0.5, $"{theme}: neighbors of a line are one medium gap apart.");
+					}
+				}
+			}
+			finally
+			{
+				ThemeManager.Apply(before);
+			}
 		});
 	}
 
