@@ -69,8 +69,8 @@ public class NickelonyThemeBridgeTests
                     {
                         object? resource = Application.Current.TryFindResource(key);
 
-                        // The accent thickness and the inset of the tab strip are numbers, not colors, and the styles of the find bar are the DarkUI styles that its keys map to.
-                        if (resource is double or Thickness or Style)
+                        // The accent thickness and the insets of the tab strip and the tabs are numbers, the close glyph of a tab is a geometry, not colors, and the styles of the find bar are the DarkUI styles that its keys map to.
+                        if (resource is double or Thickness or Style or Geometry)
                             continue;
 
                         Assert.IsInstanceOfType(resource, typeof(SolidColorBrush), $"{theme}: {key} is not a brush.");
