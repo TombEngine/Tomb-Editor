@@ -110,18 +110,20 @@ internal sealed class CodeActionFeature : IDisposable
 
 	// The link of the hover popup asks for the menu inside its own click, and the popup, a window of its own, closes inside that click: a menu that opens there loses the mouse capture and the
 	// activation to the closing popup and closes with it, so only the light bulb, which is clicked in the editor itself, opened it. The menu opens once the click has ended and the popup is gone.
+	// The presenter that calls the hook ignores its answer (it exists so that a method such as TryOpenMenu(Point) binds to the hook), and the menu opens later than the call returns, so there is
+	// no truthful answer to give; true says that the opening was queued.
 	private bool PostQuickFixMenu(CodeActionPresenter presenter, Point anchor)
 	{
 		_ = _editor.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
 		{
+			// This runs outside the containment of the library, which wraps the hook but not what the hook queues, so a fault must end here: it would otherwise reach the dispatcher of the application.
 			try
 			{
 				_ = presenter.TryOpenMenu(anchor);
 			}
-			catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
+			catch (Exception exception)
 			{
-				// The editor was disposed or detached between the click and the menu: there is nothing to open the menu on.
-				_logger?.LogWarning(exception, "The quick fix menu of {Document} could not open after the hover popup closed.", _documentUri);
+				_logger?.LogWarning(exception, "The quick fix menu of {Document} could not open at {Anchor} after the hover popup closed.", _documentUri, anchor);
 			}
 		});
 

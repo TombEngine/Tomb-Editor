@@ -20,12 +20,15 @@ using Nickelony.CodeKit.LanguageFeatures.Rename;
 using Nickelony.CodeKit.LanguageFeatures.SelectionRanges;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.CodeKit.Text.Editing;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.LocalPaths;
+using System.Windows;
+using System.Windows.Threading;
 using TombLib.Scripting.Editing;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
@@ -220,15 +223,19 @@ public class ScriptEditorSessionTests
 		fixture.Show(view);
 
 		CodeActionFeature feature = view.RequireSession().CodeActions.Required();
-		Nickelony.CodeKit.LanguageFeatures.Wpf.Hover.HoverQuickFixHooks hooks = feature.QuickFixes!.Value;
+		HoverQuickFixHooks? quickFixes = feature.QuickFixes;
+
+		Assert.IsNotNull(quickFixes, "The language publishes diagnostics, so the feature offers quick fixes.");
+
+		HoverQuickFixHooks hooks = quickFixes.Value;
 		Diagnostic diagnostic = new(DiagnosticSeverity.Error, "A problem", new TextRange(0, 3));
 
 		Assert.IsTrue(await hooks.HasQuickFixesAsync(diagnostic, CancellationToken.None), "The diagnostic has a quick fix, so the popup shows the link.");
 
-		Assert.IsTrue(hooks.TryOpenQuickFixes(diagnostic, new System.Windows.Point(40.0, 20.0)));
+		Assert.IsTrue(hooks.TryOpenQuickFixes(diagnostic, new Point(40.0, 20.0)));
 		Assert.IsFalse(feature.IsQuickFixMenuOpen, "The menu does not open inside the click that asks for it.");
 
-		await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+		await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
 
 		Assert.IsTrue(feature.IsQuickFixMenuOpen, "The menu opens once the click has ended.");
 	});
