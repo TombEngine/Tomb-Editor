@@ -58,6 +58,8 @@ public class UpdateEngineViewTests
 
 			_ = WpfTestHost.Render(view, 1280, 800, "update-engine-available");
 
+			FooterLayout.AssertCancelLeftAndTheOthersRight(view, "UpdateNotNow", "UpdateEngine");
+
 			Assert.AreEqual("TombIDE.Shell.EngineUpdate.Page.Available(Tomb Engine|2.0.2.0)", ById<TextBlock>(view, "UpdateHeadline").Text);
 			Assert.AreEqual(4, ById<ItemsControl>(view, "UpdateChecks").Items.Count, "The folder, the game, the files and the build of the levels.");
 

@@ -5,6 +5,7 @@ using TombIDE.Fixtures;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Publish;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using static TombIDE.Wpf.Tests.Views.LevelViewTestSupport;
@@ -75,6 +76,30 @@ public class PublishViewTests
 			Assert.AreEqual(VerticalAlignment.Top, fallback.VerticalContentAlignment, "The text starts at the top.");
 			Assert.IsTrue(fallback.ActualHeight >= editorHost.ActualHeight - 4, "The fallback fills the height of its host: " + fallback.ActualHeight + " of " + editorHost.ActualHeight);
 			Assert.IsTrue(fallback.ActualHeight > 100, "It is not the one line of a text box: " + fallback.ActualHeight);
+		});
+	}
+
+	[TestMethod]
+	public void WhileTheArchiveIsWrittenCancelIsAtTheFarLeftOfTheFooterAndTheProgressBarIsToItsRight()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			PublishPageViewModel page = OpenPage(parts);
+			var view = new PublishView { DataContext = page };
+
+			// The page is busy while it writes the archive; the state is set the way the page sets it, which only the page itself can.
+			typeof(OperationPageViewModelBase).GetProperty(nameof(OperationPageViewModelBase.IsBusy))!.GetSetMethod(nonPublic: true)!.Invoke(page, [true]);
+
+			_ = WpfTestHost.Render(view, 1280, 800, "publish-busy");
+
+			FooterLayout.AssertCancelLeftAndTheOthersRight(view, "PublishCancel");
+
+			Button cancel = ById<Button>(view, "PublishCancel");
+			ProgressBar bar = FindAll<ProgressBar>(view).Single();
+
+			Assert.IsTrue(bar.TranslatePoint(new Point(0, 0), view).X > cancel.TranslatePoint(new Point(cancel.ActualWidth, 0), view).X, "The progress bar is to the right of Cancel.");
 		});
 	}
 

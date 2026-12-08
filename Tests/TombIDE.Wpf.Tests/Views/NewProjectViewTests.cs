@@ -93,6 +93,8 @@ public class NewProjectViewTests
 
 			Assert.IsTrue(cancel.IsCancel, "Esc cancels the wizard.");
 			Assert.IsTrue(next.ActualWidth >= 75 && cancel.ActualWidth >= 75, "The footer buttons are at least 75 px wide: " + next.ActualWidth + " and " + cancel.ActualWidth);
+
+			FooterLayout.AssertCancelLeftAndTheOthersRight(view, "NewCancel", "NewNext");
 		});
 	}
 
@@ -182,6 +184,8 @@ public class NewProjectViewTests
 			Assert.IsTrue(cancel.IsCancel, "Esc cancels the wizard.");
 			Assert.IsTrue(Left(cancel) < Left(back), "Cancel is at the far left of the footer.");
 			Assert.AreEqual(8, Left(create) - (Left(back) + back.ActualWidth), 0.5, "Back and Create are 8 px apart.");
+
+			FooterLayout.AssertCancelLeftAndTheOthersRight(view, "NewCancel", "NewBack", "NewCreate");
 
 			page.BackCommand.Execute(null);
 			page.SelectedEngine = page.Engines.Single(static row => row.Offer.Engine.Id == EngineIds.Tr2x);

@@ -85,7 +85,11 @@ public class LevelManagerViewTests
 
 			TextBlock hint = ById<TextBlock>(view, "LevelListHint");
 
-			Assert.AreEqual("TombIDE.Shell.LevelManager.Hint.Reorder(Alt+Up|Alt+Down)", hint.Text.Replace("\u2060", string.Empty, StringComparison.Ordinal), "A word joiner keeps each key combination in one piece.");
+			Assert.AreEqual("TombIDE.Shell.LevelManager.Hint.Reorder(Alt+Up|Alt+Down)", hint.Text.Replace("\u2060", string.Empty, StringComparison.Ordinal));
+
+			// A word joiner on each side of the plus sign keeps each key combination in one piece, as a line cannot break at one.
+			StringAssert.Contains(hint.Text, "Alt\u2060+\u2060Up", "The first combination has the joiners.");
+			StringAssert.Contains(hint.Text, "Alt\u2060+\u2060Down", "So has the second.");
 
 			// A long hint wraps to two lines inside the action row, which keeps its height (F56).
 			hint.SetCurrentValue(TextBlock.TextProperty, "Drag to reorder, or use Alt+\u2060Up and Alt+\u2060Down, or use the context menu of a level");
