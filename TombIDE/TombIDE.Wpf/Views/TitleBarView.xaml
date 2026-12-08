@@ -202,8 +202,8 @@
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="28" />
 						<ColumnDefinition Width="{StaticResource SwitcherIconColumnWidth}" />
-						<ColumnDefinition Width="Auto" />
-						<ColumnDefinition Width="Auto" />
+						<ColumnDefinition SharedSizeGroup="SwitcherRecentName" Width="Auto" />
+						<ColumnDefinition SharedSizeGroup="SwitcherRecentBadge" Width="Auto" />
 						<ColumnDefinition Width="*" />
 					</Grid.ColumnDefinitions>
 
@@ -216,8 +216,11 @@
 						LauncherPath="{Binding LauncherPath}" />
 					<TextBlock
 						Grid.Column="2"
+						MaxWidth="200"
 						VerticalAlignment="Center"
-						Text="{Binding Name}" />
+						Text="{Binding Name}"
+						TextTrimming="CharacterEllipsis"
+						ToolTip="{Binding Name}" />
 					<Image
 						Grid.Column="3"
 						Style="{StaticResource ShellBadge}"
@@ -229,12 +232,14 @@
 					</Image>
 					<TextBlock
 						Grid.Column="4"
-						HorizontalAlignment="Right"
+						HorizontalAlignment="Left"
 						VerticalAlignment="Center"
+						AutomationProperties.AutomationId="SwitcherRecentFolder"
 						FontSize="{StaticResource Metric_DefaultFontSize}"
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding Folder}"
-						TextTrimming="CharacterEllipsis">
+						TextTrimming="CharacterEllipsis"
+						ToolTip="{Binding Folder}">
 						<TextBlock.Margin>
 							<Thickness Left="24" Right="12" />
 						</TextBlock.Margin>
@@ -534,6 +539,7 @@
 						AlternationCount="0"
 						HorizontalContentAlignment="Stretch"
 						AutomationProperties.AutomationId="SwitcherList"
+						Grid.IsSharedSizeScope="True"
 						MaxHeight="560"
 						BorderThickness="0"
 						ItemsSource="{Binding Switcher.Entries}"

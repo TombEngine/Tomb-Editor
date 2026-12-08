@@ -193,6 +193,56 @@ public class ShellViewsTests
 	}
 
 	[TestMethod]
+	public void ThePathColumnOfTheRecentRowsOfTheSwitcherStartsAtOneXWhateverTheNames()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			string[] names = ["Moss", "A project whose name is a good deal wider than two hundred pixels, for certain", "Salt Cellar"];
+
+			foreach (string name in names)
+				WpfTestHost.Await(parts.Recents.RecordOpenedAsync(parts.Workspace.CreateProject(EngineIds.Ten, name: name).TrprojPath));
+
+			var view = new TitleBarView { DataContext = parts.TitleBar };
+			var window = new Window { Content = view, Width = 900, Height = 500, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			try
+			{
+				window.Show();
+
+				// The list is in a popup, which has a visual tree of its own.
+				parts.Switcher.IsOpen = true;
+
+				WpfTestHost.WaitUntil(() => parts.Switcher.Entries.OfType<TombIDE.Presentation.Shell.Switcher.SwitcherRecentViewModel>().Count() == names.Length, "the recent projects to be listed");
+				WpfTestHost.Flush();
+
+				var popup = (Popup)view.FindName("SwitcherPopup");
+				var root = (FrameworkElement)popup.Child;
+
+				root.UpdateLayout();
+
+				TextBlock[] folders = [.. FindAll<TextBlock>(root).Where(static block => System.Windows.Automation.AutomationProperties.GetAutomationId(block) == "SwitcherRecentFolder")];
+				double[] starts = [.. folders.Select(block => block.TranslatePoint(new Point(0, 0), root).X)];
+
+				Assert.AreEqual(names.Length, folders.Length);
+				Assert.IsTrue(starts.All(start => Math.Abs(start - starts[0]) < 0.5), "The path column starts at one x in every row: " + string.Join(", ", starts));
+				Assert.IsTrue(folders.All(static block => block.HorizontalAlignment == HorizontalAlignment.Left && block.ToolTip is string { Length: > 0 }), "A path is at the left of its column, with the full path as its tooltip.");
+
+				TextBlock longName = FindAll<TextBlock>(root).First(static block => block.Text.StartsWith("A project whose", StringComparison.Ordinal));
+
+				Assert.IsTrue(longName.ActualWidth <= 200.5, "A long name is cut at 200 px: " + longName.ActualWidth);
+			}
+			finally
+			{
+				parts.Switcher.IsOpen = false;
+				window.Content = null;
+				window.Close();
+			}
+		});
+	}
+
+	[TestMethod]
 	public void TheLoadingSurfaceShowsTheStepsTheProgressAndCancel()
 	{
 		TaskCompletionSource gate = new();
