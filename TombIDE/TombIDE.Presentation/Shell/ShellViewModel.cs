@@ -297,7 +297,8 @@ public sealed class ShellViewModel : ObservableObject
 	/// <summary>
 	/// Finds the project file that a project file that is not there became. Opening a project of TombIDE 1.x converts it and names the new file after the project, so what still has the old path
 	/// (a row of the start page that was made before, a shortcut, a command line, another TombIDE that converted the project) finds the file where it went: the entry that the list of projects has
-	/// for the folder now, or else the only project file of the folder when the old file was kept as a backup.
+	/// for the folder now, or else the only project file of the folder. Both need the evidence that the old file was converted: its backup (<c>TombEngine.trproj.v1.bak</c>) is beside it. A project
+	/// file that was deleted, with no backup, is missing, and no other project of the folder is opened for it.
 	/// </summary>
 	/// <param name="projectFile">The path of the project file.</param>
 	/// <returns>The path of the project file that exists now, or <see langword="null"/> when the file is there, or nothing can be told.</returns>
@@ -308,6 +309,23 @@ public sealed class ShellViewModel : ObservableObject
 
 		if (File.Exists(full) || !Directory.Exists(folder))
 			return null;
+
+		string[] projectFiles;
+
+		try
+		{
+			// The conversion keeps the old file beside the new one as a backup; without it nothing says that this file was converted, and nothing is guessed.
+			if (!Directory.EnumerateFiles(folder, Path.GetFileName(full) + ".v1*.bak").Any())
+				return null;
+
+			projectFiles = [.. Directory.EnumerateFiles(folder, "*" + ProjectExtension).Take(2)];
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The folder {0} could not be read to look for the converted file of {1}.", folder, full);
+
+			return null;
+		}
 
 		try
 		{
@@ -321,10 +339,7 @@ public sealed class ShellViewModel : ObservableObject
 			s_logger.Warn(exception, "The list of projects could not be read to look for the converted file of {0}.", full);
 		}
 
-		// The old file is kept next to the new one as a backup (TombEngine.trproj.v1.bak): the one project file of the folder is the converted one.
-		bool hasBackup = Directory.EnumerateFiles(folder, Path.GetFileName(full) + ".v1*.bak").Any();
-
-		return hasBackup && Directory.EnumerateFiles(folder, "*" + ProjectExtension).Take(2).ToList() is [{ } only] ? only : null;
+		return projectFiles is [var only] ? only : null;
 	}
 
 	/// <summary>
@@ -596,8 +611,8 @@ public sealed class ShellViewModel : ObservableObject
 	{
 		await _externalChanges.RunAsync([.. _sessions]);
 
-		// Another TombIDE may have changed the list of projects (converted one, renamed one) while this window was in the background; the rows of the start page are read again.
-		await StartPage.Home.RefreshAsync();
+		// Another TombIDE may have changed the list of projects (converted one, renamed one) while this window was in the background; the rows of the start page are read again when it did.
+		await StartPage.Home.RefreshIfListChangedAsync();
 	}
 
 	/// <summary>

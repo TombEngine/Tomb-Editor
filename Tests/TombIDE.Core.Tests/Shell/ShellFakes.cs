@@ -296,8 +296,15 @@ internal sealed class FakeDialogService : IDialogService
 		return Task.FromResult(PickedSaveFile is null ? PickerResult.Canceled : new PickerResult([PickedSaveFile]));
 	}
 
+	/// <summary>How many times the user was asked for a folder.</summary>
+	public int FolderPicks { get; private set; }
+
 	public Task<PickerResult> PickFolderAsync(INotifyPropertyChanged? owner, FolderPickerOptions? options = null)
-		=> Task.FromResult(PickedFolder is null ? PickerResult.Canceled : new PickerResult([PickedFolder]));
+	{
+		FolderPicks++;
+
+		return Task.FromResult(PickedFolder is null ? PickerResult.Canceled : new PickerResult([PickedFolder]));
+	}
 }
 
 /// <summary>A studio that the test controls: whether it has unsaved work, what it answers when asked to close, and what it was asked.</summary>

@@ -1,4 +1,5 @@
 using DarkUI.WPF;
+using System.Collections.Specialized;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -11,9 +12,11 @@ using TombIDE.Core.Recents;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.StartPage;
 using TombIDE.Wpf.Controls;
+using TombIDE.Wpf.Imaging;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using TombLib.WPF;
+using static TombIDE.Wpf.Tests.Infrastructure.VisualTree;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Wpf.Tests.Views;
@@ -26,21 +29,6 @@ namespace TombIDE.Wpf.Tests.Views;
 [TestClass]
 public class StartPageViewTests
 {
-	private static IEnumerable<T> FindAll<T>(DependencyObject root)
-		where T : DependencyObject
-	{
-		for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-		{
-			DependencyObject child = VisualTreeHelper.GetChild(root, index);
-
-			if (child is T match)
-				yield return match;
-
-			foreach (T deeper in FindAll<T>(child))
-				yield return deeper;
-		}
-	}
-
 	private static string AutomationId(DependencyObject element)
 		=> System.Windows.Automation.AutomationProperties.GetAutomationId(element);
 
@@ -139,11 +127,11 @@ public class StartPageViewTests
 			// A Tomb Engine project whose PLAY.exe has an icon (the program of a machine stands in for it), and one whose folder is gone, so that it has no launcher at all.
 			string withIcon = WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
 
-			File.Copy(program, Path.Combine(Path.GetDirectoryName(withIcon)!, "PLAY.exe"), overwrite: true);
+			File.Copy(program, Path.Combine(Path.GetDirectoryName(withIcon) ?? string.Empty, "PLAY.exe"), overwrite: true);
 
 			string gone = WpfTestHost.Await(AddAsync(parts, "Lost Temple", parts.Clock.Now.UtcDateTime.AddDays(-1)));
 
-			Directory.Delete(Path.GetDirectoryName(gone)!, recursive: true);
+			Directory.Delete(Path.GetDirectoryName(gone) ?? string.Empty, recursive: true);
 			WpfTestHost.Await(parts.StartPage.RefreshAsync());
 
 			var view = new StartPageView { DataContext = parts.StartPage };
@@ -156,7 +144,7 @@ public class StartPageViewTests
 
 			WpfTestHost.WaitUntil(() => icons.All(static icon => icon.Source is not null), "the icons to be read");
 
-			ImageSource logo = TombIDE.Wpf.Imaging.ShellImageConverter.Load(TombIDE.Wpf.Imaging.ShellImageKind.Icon, TombIDE.Wpf.Imaging.ShellImageConverter.LogoKey)!;
+			ImageSource logo = ShellImageConverter.Load(ShellImageKind.Icon, ShellImageConverter.LogoKey) ?? throw new AssertFailedException("The logo is not there.");
 			ExecutableIconImage real = icons.Single(static icon => icon.LauncherPath is not null);
 			ExecutableIconImage none = icons.Single(static icon => icon.LauncherPath is null);
 
@@ -164,6 +152,77 @@ public class StartPageViewTests
 			Assert.AreSame(logo, none.Source, "A project with no launcher shows the logo.");
 			Assert.AreEqual(1, FindAll<Image>((DependencyObject)real.Parent).Count(), "Nothing is drawn under the icon of the game: its transparent parts show the row, not the logo.");
 			Assert.AreEqual(32.0, real.Width);
+		});
+	}
+
+	[TestMethod]
+	public void ActivatingTheWindowWithNoChangeKeepsTheRowsAndAChangeKeepsTheSelectionAndTheFocus()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
+			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", parts.Clock.Now.UtcDateTime.AddDays(-1), EngineIds.Trng));
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+			var window = new Window { Content = view, Width = 1200, Height = 700, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = true };
+
+			try
+			{
+				window.Show();
+
+				// The refreshes that the additions to the list started are answered by this one, which is the newest, and the rows stay as they are for a while after it.
+				WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+				int changes = 0;
+
+				((INotifyCollectionChanged)parts.StartPage.Items).CollectionChanged += (_, _) => changes++;
+
+				for (int quiet = 0; quiet < 8;)
+				{
+					int seen = changes;
+
+					WpfTestHost.Flush();
+					Thread.Sleep(50);
+
+					quiet = changes == seen ? quiet + 1 : 0;
+				}
+
+				ListBox list = FindAll<ListBox>(view).Single();
+				StartPageProjectRow second = parts.StartPage.Items.OfType<StartPageProjectRow>().Last();
+
+				parts.StartPage.SelectedProject = second;
+				WpfTestHost.Flush();
+
+				var container = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(second);
+
+				Assert.IsTrue(container.Focus(), "The selected row has the keyboard focus.");
+
+				// The window comes to the front twice and nothing changed: no row, no container is made again, and the focus stays.
+				WpfTestHost.Await(parts.Shell.NotifyWindowActivatedAsync());
+				WpfTestHost.Await(parts.Shell.NotifyWindowActivatedAsync());
+				WpfTestHost.Flush();
+
+				Assert.AreSame(container, list.ItemContainerGenerator.ContainerFromItem(second), "The container of the row is the same.");
+				Assert.IsTrue(container.IsKeyboardFocused);
+
+				// Another TombIDE adds a project: the rows are built again, the same project stays selected and the focus is back on its row.
+				var other = new RecentProjectsStore(Path.Combine(parts.Workspace.Root, "config"));
+
+				WpfTestHost.Await(other.RecordOpenedAsync(parts.Workspace.CreateProject(EngineIds.Ten, name: "Copper Mines").TrprojPath));
+				WpfTestHost.Await(parts.Shell.NotifyWindowActivatedAsync());
+				WpfTestHost.Flush();
+				WpfTestHost.WaitUntil(() => list.SelectedItem is StartPageProjectRow row && row.Name == "Sunken Archive" && list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem) is ListBoxItem { IsKeyboardFocused: true }, "the focus to be back on the selected row", 3000);
+
+				Assert.AreEqual(5, list.Items.Count, "Two headings and three projects.");
+			}
+			finally
+			{
+				window.Content = null;
+				window.Close();
+			}
 		});
 	}
 
