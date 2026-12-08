@@ -14,7 +14,8 @@ namespace TombIDE.Wpf.Imaging;
 /// <summary>
 /// Turns the path of a program (a sidebar shortcut, the game on the loading surface) into the icon that the shell shows for it. The icon is taken at 48 px by default and is scaled down by the
 /// view, so it stays crisp at 28 and 32 px (never a 16 px icon scaled up); a view that shows it at another size gives that size as the converter parameter, and the shell gives it a frame of
-/// its own (the history of the project switcher shows the 16 px icon). A program that has no icon, or is gone, gives no image. Icons are kept for each path and size.
+/// its own (the history of the project switcher shows the 16 px icon). A program that has no icon, or is gone, gives no image. Icons are kept for each path, size and time that the file was written, so
+/// an icon that was changed (the Game page writes one into the launcher), or a launcher that was not there before, is read again and never taken from an older entry.
 /// </summary>
 /// <remarks>
 /// The icon is the one that the Windows shell shows for the file (<see cref="FileIconService"/> of the Toolkit): the icon resource of a program, or the icon of the type of a file that has
@@ -64,8 +65,21 @@ public sealed class ExecutableIconConverter : IValueConverter
 			_ => IconSize
 		};
 
+	// A file that is not there has the same time every time, so a miss is kept for as long as the file is missing, and the file that appears later has a key of its own.
 	private static string KeyOf(string path, int pixelSize)
-		=> pixelSize.ToString(CultureInfo.InvariantCulture) + "|" + path;
+		=> pixelSize.ToString(CultureInfo.InvariantCulture) + "|" + WriteTicks(path).ToString(CultureInfo.InvariantCulture) + "|" + path;
+
+	private static long WriteTicks(string path)
+	{
+		try
+		{
+			return File.GetLastWriteTimeUtc(path).Ticks;
+		}
+		catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException or UnauthorizedAccessException)
+		{
+			return -1;
+		}
+	}
 
 	private static BitmapSource? Load(string path, int pixelSize)
 	{

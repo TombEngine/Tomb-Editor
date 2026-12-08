@@ -87,6 +87,39 @@ public class ExecutableIconConverterTests
 	}
 
 	[TestMethod]
+	public void AProgramThatIsWrittenAgainOrAppearsLaterIsReadAgain()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		string path = Path.Combine(Path.GetTempPath(), "icon-stamp-" + Guid.NewGuid().ToString("N") + ".exe");
+
+		try
+		{
+			// A launcher that is not there yet: the miss is kept while it is missing, and not after it appears.
+			Assert.IsNull(ExecutableIconConverter.LoadAsync(path, 32).GetAwaiter().GetResult());
+			Assert.IsTrue(ExecutableIconConverter.TryGetCached(path, 32, out BitmapSource? miss) && miss is null);
+
+			File.Copy(program, path);
+
+			Assert.IsFalse(ExecutableIconConverter.TryGetCached(path, 32, out _), "The launcher appeared: the old miss does not count.");
+			Assert.IsNotNull(ExecutableIconConverter.LoadAsync(path, 32).GetAwaiter().GetResult());
+			Assert.IsTrue(ExecutableIconConverter.TryGetCached(path, 32, out _));
+
+			// The launcher was written again (its icon was changed): the icon is read again.
+			File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(5));
+
+			Assert.IsFalse(ExecutableIconConverter.TryGetCached(path, 32, out _), "The file was written after the icon was read.");
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	[TestMethod]
 	public void TheIconImageShowsTheIconOfTheProgramAfterTheReadAndTheLogoWhenThereIsNone()
 	{
 		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
