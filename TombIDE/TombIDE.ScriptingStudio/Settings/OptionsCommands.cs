@@ -49,6 +49,8 @@ internal sealed class OptionsCommands(CommandHost host, OptionsService options) 
 			.WithIcon("General/options");
 
 		// The Help menu and the palette of the studio reach the table in every host: it opens the Options window of the studio on the page of the shortcuts, so a studio on the shell never opens another window.
-		yield return CommandDescriptor.CreateWithoutResult(StudioCommandIds.OptionsKeyboardShortcuts, CommandKind.Interactive, (_, cancellationToken) => options.ShowAsync(cancellationToken, KeyboardOptionsPage.PageId));
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.OptionsKeyboardShortcuts, CommandKind.Interactive, (_, cancellationToken) => options.ShowAsync(cancellationToken, KeyboardOptionsPage.PageId))
+			.WithIcon("General/keyboard");
 	}
 }

@@ -9,6 +9,7 @@ using System.Windows.Media;
 using TestSupport;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Icons;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Shortcuts;
@@ -706,6 +707,9 @@ public class OptionsTests
 
 					Assert.IsTrue(FindAll<GroupItem>(content).Count() >= 3, "The table opens each category with a band.");
 					Assert.AreEqual(2, FindAll<DataGrid>(content).Single().AlternationCount, "The rows are striped.");
+
+					// F54: every button of the table has an icon.
+					Assert.AreEqual(7, FindAll<SvgIconImage>(content).Count(static icon => icon.Source is not null), "Each of the seven buttons has an icon.");
 				}
 				finally
 				{
@@ -742,6 +746,7 @@ public class OptionsTests
 		CommandHost host = studio.Provider.GetRequiredService<CommandHost>();
 
 		Assert.IsTrue(host.Catalog.Descriptors.Any(static descriptor => descriptor.Id == StudioCommandIds.OptionsKeyboardShortcuts), "The palette of a studio that stands alone reaches the shortcut table.");
+		Assert.AreEqual("General/keyboard", host.Catalog.Descriptors.Single(static descriptor => descriptor.Id == StudioCommandIds.OptionsKeyboardShortcuts).IconKey, "The Help menu and the palette show the keyboard (F54).");
 	});
 
 	// The table of a host with one command that works everywhere, and the keys of the studio that the test gives it.

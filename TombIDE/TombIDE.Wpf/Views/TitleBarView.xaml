@@ -472,7 +472,11 @@
 						</MenuItem>
 						<MenuItem
 							Command="{Binding PlacementTarget.DataContext.ShowShortcutsCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
-							Header="{loc:Localize ~TombIDE.Shell.TitleBar.Shortcuts}" />
+							Header="{loc:Localize ~TombIDE.Shell.TitleBar.Shortcuts}">
+							<MenuItem.Icon>
+								<Image Source="{Binding Source=General/keyboard, Converter={StaticResource IconImage}}" />
+							</MenuItem.Icon>
+						</MenuItem>
 						<MenuItem
 							Command="{Binding PlacementTarget.DataContext.AboutCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
 							Header="{loc:Localize ~TombIDE.Shell.TitleBar.About}">

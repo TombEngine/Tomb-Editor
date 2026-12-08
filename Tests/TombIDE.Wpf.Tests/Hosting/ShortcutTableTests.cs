@@ -6,6 +6,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.ScriptingStudio.Icons;
 using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Tests.Infrastructure;
@@ -384,6 +385,38 @@ public class ShortcutTableTests
 			Assert.AreEqual(bands.Length, bands.Distinct().Count(), "A category has one band.");
 			Assert.AreEqual(table.AllRows[0].Category, bands[0], "The groups follow the order of the model: the groups of the shell first.");
 			Assert.IsNotNull(dialog.Title);
+		});
+	}
+
+	[TestMethod]
+	public void TheShellCommandThatOpensTheTable_ShowsAKeyboard()
+	{
+		using ShellParts parts = new();
+
+		Assert.AreEqual("General/keyboard", parts.Shell.Commands.Commands.Single(static command => command.Id == ShellCommandIds.ShowShortcuts).IconKey);
+	}
+
+	[TestMethod]
+	public void TheButtonsOfTheTableHaveIcons()
+	{
+		using ShellParts parts = new();
+		string folder = NewFolder();
+
+		WpfTestHost.Run(() =>
+		{
+			WorkbenchShortcutSource shell = WpfTestHost.Await(ShellAsync(parts, folder));
+			WorkbenchShortcutSource studio = WpfTestHost.Await(StudioAsync(folder));
+			ShortcutTableViewModel table = Table(shell, studio);
+			var view = new ShortcutsDialogView { DataContext = new ShortcutsDialogViewModel(table, parts.Text) };
+
+			_ = WpfTestHost.Render(view, 760, 560, "shortcut-table-dialog-icons");
+
+			string[] icons = [.. FindAll<SvgIconImage>(view).Where(static icon => icon.Source is not null).Select(static icon => icon.Icon ?? string.Empty)];
+
+			CollectionAssert.AreEqual(
+				new[] { "Misc/tick", "General/plus_math", "General/swap", "General/close", "General/undo", "Misc/general-reset", "General/history" },
+				icons,
+				"Assign, Add, Take over, Remove, Reset, Reset all and Classic TombIDE keys, in that order.");
 		});
 	}
 
