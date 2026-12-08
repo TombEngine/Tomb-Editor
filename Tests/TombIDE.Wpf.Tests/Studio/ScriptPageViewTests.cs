@@ -32,6 +32,60 @@ public class ScriptPageViewTests
 		return current;
 	}
 
+	private static IEnumerable<T> FindAll<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, index);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T deeper in FindAll<T>(child))
+				yield return deeper;
+		}
+	}
+
+	[TestMethod]
+	public void TheConversionNoticeAboveTheStudioTakesOnlyItsOwnHeightAndCanBeDismissed() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts([new ScriptPageFactory(EchoLocalizer.Create())]);
+
+		// The fixtures are projects of the older XML format, so opening one converts it and gives the notice.
+		ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("View Project", EngineIds.Ten));
+		var window = new Window { Width = 800, Height = 400, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		try
+		{
+			var view = new ScriptPageView { DataContext = new ScriptPageViewModel(session, "Script") };
+
+			window.Content = view;
+			window.Show();
+			WpfTestHost.Flush();
+
+			DarkUI.WPF.CustomControls.InfoBar bar = FindAll<DarkUI.WPF.CustomControls.InfoBar>(view).Single(static candidate => System.Windows.Automation.AutomationProperties.GetAutomationId(candidate) == "ConversionNotice");
+			StudioSurface surface = FindAll<StudioSurface>(view).Single();
+
+			Assert.AreEqual(0.0, bar.Margin.Bottom, "No space under the notice: the studio is directly under it.");
+			Assert.AreEqual(bar.TranslatePoint(new Point(0, bar.ActualHeight), view).Y, surface.TranslatePoint(new Point(0, 0), view).Y, 0.5, "The studio starts where the notice ends.");
+			Assert.AreEqual(16.0, ((Thickness)Application.Current.FindResource("ShellNoticeMargin")).Bottom, "The other pages keep their 16 px under the notice.");
+
+			Button dismiss = FindAll<Button>(bar).Single(static button => System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "DismissNotice");
+
+			dismiss.Command.Execute(null);
+			WpfTestHost.Flush();
+			view.UpdateLayout();
+
+			Assert.AreEqual(0.0, surface.TranslatePoint(new Point(0, 0), view).Y, 0.5, "The notice is dismissed and the studio fills the page.");
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+	});
+
 	[TestMethod]
 	public void LoadingTheView_OffersItsSurfaceAndItsWindow_AndUnloadingItTakesTheStudioOut() => WpfTestHost.Run(() =>
 	{

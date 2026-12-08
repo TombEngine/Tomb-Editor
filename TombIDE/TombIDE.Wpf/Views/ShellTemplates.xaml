@@ -170,14 +170,17 @@
 		</controls:ProblemRow>
 	</DataTemplate>
 
+	<!--  The space under a notice, for the content of the page. A page whose content fills the area to its edge (the Script page) gives this key another value in its own resources.  -->
+	<Thickness x:Key="ShellNoticeMargin" Bottom="16" />
+
 	<!--
-		The one notice of the application (design U20): every NoticeViewModel is an InfoBar, with 16 px under it for the content of the page. A notice that the user dismissed is gone for the session.
+		The one notice of the application (design U20): every NoticeViewModel is an InfoBar, with 16 px under it for the content of the page (ShellNoticeMargin). A notice that the user dismissed is gone for the session.
 		The content and the footer are given only to a notice that has them, so that a one-line notice is the band alone.
 	-->
 	<DataTemplate DataType="{x:Type notices:NoticeViewModel}">
 		<darkUI:InfoBar
 			x:Name="Bar"
-			Margin="0,0,0,16"
+			Margin="{DynamicResource ShellNoticeMargin}"
 			Actions="{Binding Actions}"
 			ActionsTemplate="{StaticResource NoticeActionsTemplate}"
 			AutomationProperties.AutomationId="{Binding AutomationId}"
