@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.ArchiveExtraction;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.NativeIcons;
 using System.IO.Compression;
@@ -623,6 +624,28 @@ public class ProjectCreationTests
 		Assert.IsTrue(Directory.Exists(root));
 		Assert.AreEqual(0, Directory.GetFileSystemEntries(root).Length);
 		Assert.IsFalse(File.Exists(PathIn("projects/escape.txt")), "The entry that climbs out of the project folder is not written");
+	}
+
+	[TestMethod]
+	public async Task AFileThatAnAntivirusBlockedIsReportedAsBlockedAndTheFolderIsEmptyAgain()
+	{
+		NewProjectRequest request = await RequestAsync(EngineIds.Ten);
+		var blocking = new ProjectCreator(EngineCatalog.BuiltIn, new BlockedExtractor(), new EngineQuirkProvider(), _installation.Resources);
+
+		ProjectSetupException exception = await ExpectProblemAsync(blocking.CreateAsync(request), ProjectSetupProblem.FileBlocked);
+
+		Assert.AreEqual(Path.GetFullPath(request.ProjectFolder), Path.GetFullPath(exception.Detail!), "The detail is the project folder, which the message asks the user to allow.");
+		Assert.IsFalse(Directory.Exists(request.ProjectFolder), "What the install created is removed");
+	}
+
+	// An extractor whose first file is taken away by a virus scanner.
+	private sealed class BlockedExtractor : IArchiveExtractor
+	{
+		public Task<ArchiveExtractionResult> ExtractAsync(IEnumerable<ZipArchiveEntry> entries, string targetDirectory, ArchiveExtractionOptions? options = null, IProgress<ArchiveExtractionProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> throw new IOException("Operation did not complete successfully because the file contains a virus or potentially unwanted software.", unchecked((int)0x800700E1));
+
+		public Task<ArchiveExtractionResult> ExtractArchivesAsync(IReadOnlyList<string> archivePaths, string targetDirectory, ArchiveExtractionOptions? options = null, IProgress<ArchiveExtractionProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> throw new IOException("Operation did not complete successfully because the file contains a virus or potentially unwanted software.", unchecked((int)0x800700E1));
 	}
 
 	[TestMethod]

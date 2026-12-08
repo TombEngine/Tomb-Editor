@@ -973,6 +973,37 @@ internal sealed class FakeClock : TimeProvider
 		=> Now;
 }
 
+/// <summary>A clock whose timers a test fires by hand: it keeps the callback and the due time of each timer that was created.</summary>
+internal sealed class ManualTimer : TimeProvider
+{
+	private readonly List<TimerCallback> _callbacks = [];
+
+	public TimeSpan DueTime { get; private set; }
+
+	public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+	{
+		DueTime = dueTime;
+		_callbacks.Add(callback);
+
+		return new NullTimer();
+	}
+
+	public void Fire(int index)
+		=> _callbacks[index](null);
+
+	private sealed class NullTimer : ITimer
+	{
+		public bool Change(TimeSpan dueTime, TimeSpan period)
+			=> true;
+
+		public void Dispose()
+		{ }
+
+		public ValueTask DisposeAsync()
+			=> ValueTask.CompletedTask;
+	}
+}
+
 /// <summary>A remote source of engine packages that a test switches on and off, and fills with the packages that it offers.</summary>
 internal sealed class FakeRemoteSource : TombIDE.Core.EnginePackages.IEnginePackageSource
 {

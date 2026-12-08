@@ -80,6 +80,9 @@ public sealed class ProjectCreator : IProjectCreator
 
 			s_logger.Error(exception, "Creating the project {0} failed; what the install created was removed.", plan.Request.Name);
 
+			if (BlockedFileClassifier.IsBlockedByAnotherProgram(exception))
+				throw new ProjectSetupException(ProjectSetupProblem.FileBlocked, plan.Root, "A file of the project was blocked by another program: " + exception.Message, exception);
+
 			throw new ProjectSetupException(ProjectSetupProblem.InstallFailed, plan.Root, "The project could not be created: " + exception.Message, exception);
 		}
 	}

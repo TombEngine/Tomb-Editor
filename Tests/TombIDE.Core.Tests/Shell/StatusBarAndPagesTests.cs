@@ -82,6 +82,28 @@ public class StatusBarAndPagesTests
 	}
 
 	[TestMethod]
+	public void TheMessageOfAFailureExpiresByItselfAndALaterMessageStays()
+	{
+		var time = new ManualTimer();
+		var bar = new StatusBarViewModel(_parts.Text, _parts.EngineStatus, time);
+
+		bar.ReportFailure("Creating Verdant Temple failed.");
+
+		Assert.AreEqual("Creating Verdant Temple failed.", bar.Message);
+		Assert.AreEqual(TimeSpan.FromSeconds(10.0), time.DueTime, "The failure stays for a few seconds.");
+
+		time.Fire(0);
+
+		Assert.AreEqual("TombIDE.Shell.StatusBar.Ready", bar.Message, "The failure is gone and the bar says Ready.");
+
+		bar.ReportFailure("Creating Copper Mines failed.");
+		bar.Report("Started Verdant Temple");
+		time.Fire(1);
+
+		Assert.AreEqual("Started Verdant Temple", bar.Message, "A message that came after the failure is not removed by its timer.");
+	}
+
+	[TestMethod]
 	public async Task TheActionOfAProjectShowsWhileThatProjectIsInFrontAndIsGoneWhenItCloses()
 	{
 		ProjectSessionViewModel first = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);

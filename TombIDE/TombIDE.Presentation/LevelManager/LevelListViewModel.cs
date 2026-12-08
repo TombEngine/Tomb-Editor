@@ -498,7 +498,7 @@ public sealed class LevelListViewModel : ObservableObject
 			// The levels that the project lists are shown all the same.
 			s_logger.Warn(exception, "The levels folder of {0} could not be scanned.", _session.Name);
 
-			_services.Status.Report(_text.Format("TombIDE.Shell.LevelManager.Scan.Failed", exception.Message));
+			_services.Status.ReportFailure(_text.Format("TombIDE.Shell.LevelManager.Scan.Failed", exception.Message));
 
 			return null;
 		}

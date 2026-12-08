@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using System.Windows.Input;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell.Pages;
@@ -19,11 +20,18 @@ namespace TombIDE.Presentation.Shell;
 /// </summary>
 public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 {
+	// How long the message of a failure stays in the bar.
+	private static readonly TimeSpan s_failureLifetime = TimeSpan.FromSeconds(10.0);
+
 	private readonly Localizer _text;
 	private readonly EngineStatusTracker _engines;
+	private readonly TimeProvider _time;
+	private readonly SynchronizationContext? _context = SynchronizationContext.Current;
 
 	private ShellViewModel? _shell;
 	private SessionEngineStatus? _engineStatus;
+	private ITimer? _expiry;
+	private int _messageVersion;
 	private string? _message;
 	private Action? _action;
 	private object? _actionOwner;
@@ -39,10 +47,12 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// </summary>
 	/// <param name="text">The texts.</param>
 	/// <param name="engines">The state of the engine of each project: its version and whether an update is there.</param>
-	public StatusBarViewModel(Localizer text, EngineStatusTracker engines)
+	/// <param name="time">The clock that ends the message of a failure, or <see langword="null"/> for the system clock.</param>
+	public StatusBarViewModel(Localizer text, EngineStatusTracker engines, TimeProvider? time = null)
 	{
 		_text = text;
 		_engines = engines;
+		_time = time ?? TimeProvider.System;
 
 		EngineCommand = new RelayCommand(() => _ = _shell?.ActiveSession?.NavigateTo(ShellPageIds.UpdateEngine), () => _engineStatus?.CanOpenUpdatePage == true);
 		ActionCommand = new RelayCommand(RunAction);
@@ -125,6 +135,17 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 		=> SetMessage(message, string.Empty, null, null);
 
 	/// <inheritdoc/>
+	public void ReportFailure(string message)
+	{
+		SetMessage(message, string.Empty, null, null);
+
+		// The timer belongs to this message: a later message, or the end of this one, drops it.
+		int version = _messageVersion;
+
+		_expiry = _time.CreateTimer(_ => Expire(version), null, s_failureLifetime, Timeout.InfiniteTimeSpan);
+	}
+
+	/// <inheritdoc/>
 	public void Report(string message, string actionText, Action action)
 		=> SetMessage(message, actionText, action, null);
 
@@ -171,6 +192,9 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 
 	private void SetMessage(string message, string actionText, Action? action, object? owner)
 	{
+		_expiry?.Dispose();
+		_expiry = null;
+		_messageVersion++;
 		_message = message;
 		_actionText = actionText;
 		_action = action;
@@ -179,6 +203,31 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 		OnPropertyChanged(nameof(Message));
 		OnPropertyChanged(nameof(ActionText));
 		OnPropertyChanged(nameof(HasAction));
+	}
+
+	// The failure message that was current when its timer was set goes; a message that came after it stays.
+	private void Expire(int version)
+	{
+		void Clear()
+		{
+			if (version != _messageVersion)
+				return;
+
+			_expiry?.Dispose();
+			_expiry = null;
+			_message = null;
+			_action = null;
+			_actionOwner = null;
+
+			OnPropertyChanged(nameof(Message));
+			OnPropertyChanged(nameof(ActionText));
+			OnPropertyChanged(nameof(HasAction));
+		}
+
+		if (_context is null)
+			Clear();
+		else
+			_context.Post(_ => Clear(), null);
 	}
 
 	private void RunAction()
@@ -233,6 +282,10 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	{
 		if (e.PropertyName == nameof(ShellViewModel.ActiveSession))
 		{
+			// The user went to another project: a failure message that was waiting to expire is old news.
+			if (_expiry is not null)
+				Expire(_messageVersion);
+
 			RefreshEngine();
 			NotifyPageProblems();
 

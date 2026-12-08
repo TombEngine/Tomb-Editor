@@ -584,6 +584,22 @@ public class NewProjectTests
 	}
 
 	[TestMethod]
+	public async Task ABlockedFileIsExplainedAndNamesTheFolderToAllow()
+	{
+		_parts.Creator = new FailingCreator(new ProjectSetupException(ProjectSetupProblem.FileBlocked, @"C:\Games\Verdant Temple", "log message", new IOException("virus")));
+
+		NewProjectViewModel page = await OpenPageAsync();
+
+		await GoToStep2Async(page, EngineIds.Ten);
+
+		await page.CreateCommand.ExecuteAsync(null);
+
+		Assert.IsTrue(page.SummaryIsError);
+		Assert.AreEqual(@"TombIDE.Shell.Setup.Error.FileBlocked(C:\Games\Verdant Temple)", page.SummaryText);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Status.Failed(Verdant Temple)", _parts.StatusBar.Message);
+	}
+
+	[TestMethod]
 	public async Task AFailedCreationShowsTheErrorAboveTheFooterAndKeepsTheSheet()
 	{
 		_parts.Creator = new FailingCreator(new ProjectSetupException(ProjectSetupProblem.InstallFailed, null, "log message", new IOException("disk full")));

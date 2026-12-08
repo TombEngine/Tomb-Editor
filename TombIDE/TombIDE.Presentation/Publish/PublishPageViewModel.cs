@@ -347,7 +347,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 		{
 			s_logger.Warn(exception, "The archive {0} could not be made.", output);
 
-			_services.Status.Report(_services.Text["TombIDE.Shell.Publish.Status.Failed"]);
+			_services.Status.ReportFailure(_services.Text["TombIDE.Shell.Publish.Status.Failed"]);
 
 			ShowSummary(Describe(exception), "General/severity-error", isError: true);
 		}
@@ -355,7 +355,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 		{
 			s_logger.Warn(exception, "The archive {0} could not be made.", output);
 
-			_services.Status.Report(_services.Text["TombIDE.Shell.Publish.Status.Failed"]);
+			_services.Status.ReportFailure(_services.Text["TombIDE.Shell.Publish.Status.Failed"]);
 
 			ShowSummary(_services.Text.Format("TombIDE.Shell.Publish.Error.Write", Path.GetFileName(output), exception.Message), "General/severity-error", isError: true);
 		}
