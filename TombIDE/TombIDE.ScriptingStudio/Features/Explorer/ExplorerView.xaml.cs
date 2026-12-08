@@ -1,7 +1,10 @@
+using Nickelony.Toolkit.TreeList;
 using Nickelony.Toolkit.TreeList.Wpf;
+using System;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TombIDE.ScriptingStudio.Workbench;
+using TombLib.Icons;
 using TombLib.Workbench.Wpf.Theming;
 
 namespace TombIDE.ScriptingStudio.Features.Explorer;
@@ -38,7 +41,8 @@ internal sealed partial class ExplorerView : UserControl
 
 		PaneFocus.SetIsTarget(tree, true);
 
-		ThemedTreeIcons.Follow(tree, ExplorerIcons.Create);
+		ThemedTreeIcons.Follow(tree, ExplorerIcons.CreateFactory(() => viewModel.Controller.Edit));
+		FollowNewItemIcon(tree, viewModel);
 
 		tree.ContextMenu = surfaces.CreateContextMenu(static () => ExplorerCommands.ContextMenu);
 		tree.PreviewKeyDown += HandleTreeKeyDown;
@@ -46,6 +50,27 @@ internal sealed partial class ExplorerView : UserControl
 		viewModel.UseClipboard(new TreeListFileClipboard(tree));
 
 		Tree.Content = tree;
+	}
+
+	// The tree keeps the icon of a row until the row changes its kind or key, and the row of a new item keeps both while its name is typed, so the tree is told to ask again when the typed name
+	// brings another icon (the factory is set again, which asks for every visible row); typing within one kind of file asks for nothing.
+	private static void FollowNewItemIcon(TreeListView tree, ExplorerViewModel viewModel)
+	{
+		IconId shown = ExplorerIcons.PickNewItem(viewModel.Controller.Edit);
+
+		viewModel.Controller.StateChanged += (_, _) =>
+		{
+			IconId next = ExplorerIcons.PickNewItem(viewModel.Controller.Edit);
+
+			if (next == shown)
+				return;
+
+			shown = next;
+
+			Func<TreeListRow, object?>? factory = tree.IconFactory;
+
+			tree.IconFactory = factory;
+		};
 	}
 
 	private void HandleFilterChanged(object sender, TextChangedEventArgs e)
