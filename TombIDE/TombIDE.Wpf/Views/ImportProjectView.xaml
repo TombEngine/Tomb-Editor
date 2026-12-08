@@ -42,35 +42,37 @@
 		</controls:PageFrame.Summary>
 
 		<controls:PageFrame.Footer>
+			<!--  Cancel at the far left, the main button at the right; while the work runs the progress bar fills the rest.  -->
 			<Grid>
 				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="Auto" />
 					<ColumnDefinition Width="*" />
 					<ColumnDefinition Width="Auto" />
 				</Grid.ColumnDefinitions>
 
+				<Button
+					AutomationProperties.AutomationId="ImportCancel"
+					Command="{Binding CancelCommand}"
+					Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
+					IsCancel="True" />
+
 				<ContentControl
+					Grid.Column="1"
+					Grid.ColumnSpan="2"
+					Margin="16,0,0,0"
 					Content="{Binding}"
 					ContentTemplate="{StaticResource SetupProgress}"
 					Focusable="False"
 					IsTabStop="False"
 					Visibility="{Binding IsBusy, Converter={StaticResource VisibleIfTrue}}" />
 
-				<StackPanel
-					Grid.Column="1"
-					Orientation="Horizontal">
-					<Button
-						AutomationProperties.AutomationId="ImportRun"
-						Command="{Binding ImportCommand}"
-						Content="{Binding ImportButtonText}"
-						IsDefault="True"
-						Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
-					<Button
-						Margin="16,0,0,0"
-						AutomationProperties.AutomationId="ImportCancel"
-						Command="{Binding CancelCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
-						IsCancel="True" />
-				</StackPanel>
+				<Button
+					Grid.Column="2"
+					AutomationProperties.AutomationId="ImportRun"
+					Command="{Binding ImportCommand}"
+					Content="{Binding ImportButtonText}"
+					IsDefault="True"
+					Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
 			</Grid>
 		</controls:PageFrame.Footer>
 

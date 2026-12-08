@@ -176,6 +176,13 @@ public class NewProjectViewTests
 			Assert.IsTrue(create.IsDefault, "Create is the default button of step 2.");
 			Assert.IsTrue(back.IsEnabled);
 
+			Button cancel = FindAll<Button>(view).Single(static button => AutomationId(button) == "NewCancel");
+			double Left(Button button) => button.TranslatePoint(new Point(0, 0), view).X;
+
+			Assert.IsTrue(cancel.IsCancel, "Esc cancels the wizard.");
+			Assert.IsTrue(Left(cancel) < Left(back), "Cancel is at the far left of the footer.");
+			Assert.AreEqual(8, Left(create) - (Left(back) + back.ActualWidth), 0.5, "Back and Create are 8 px apart.");
+
 			page.BackCommand.Execute(null);
 			page.SelectedEngine = page.Engines.Single(static row => row.Offer.Engine.Id == EngineIds.Tr2x);
 			page.NextCommand.Execute(null);

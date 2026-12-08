@@ -61,26 +61,26 @@
 					<ColumnDefinition Width="Auto" />
 				</Grid.ColumnDefinitions>
 
-				<!--  Writing: the progress bar over the current file, and Cancel.  -->
+				<!--  Writing: Cancel at the far left, as on the other pages, and the progress bar over the current file.  -->
 				<Grid
 					Grid.ColumnSpan="2"
 					Visibility="{Binding IsBusy, Converter={StaticResource VisibleIfTrue}}">
 					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="*" />
 						<ColumnDefinition Width="Auto" />
+						<ColumnDefinition Width="*" />
 					</Grid.ColumnDefinitions>
-					<ContentControl
-						Content="{Binding}"
-						ContentTemplate="{StaticResource SetupProgress}"
-						Focusable="False"
-						IsTabStop="False" />
 					<Button
-						Grid.Column="1"
-						Margin="8,0,0,0"
 						AutomationProperties.AutomationId="PublishCancel"
 						Command="{Binding CancelCommand}"
 						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}"
 						IsCancel="True" />
+					<ContentControl
+						Grid.Column="1"
+						Margin="16,0,0,0"
+						Content="{Binding}"
+						ContentTemplate="{StaticResource SetupProgress}"
+						Focusable="False"
+						IsTabStop="False" />
 				</Grid>
 
 				<!--  Ready: the reminder, and Generate Archive.  -->
