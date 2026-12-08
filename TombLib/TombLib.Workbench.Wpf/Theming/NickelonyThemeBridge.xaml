@@ -152,10 +152,10 @@
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelListRowBackgroundSelected}" Color="{DynamicResource Color_Selection}" />
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelListRowForegroundSelected}" Color="{DynamicResource Color_Selection_Text}" />
 
-	<!-- Docking presenter tabs: same colors as the DarkUIDockTheme document well (Background_Low strip, Selection tab). -->
+	<!-- Docking presenter tabs: same colors as the DarkUIDockTheme document well (Background_Low strip, Selection tab). The hovered tab is the tab hover token (tab.hoverBackground of a VS Code theme). -->
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground}" Color="{DynamicResource Color_Surface_Sunken}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackground}" Color="{DynamicResource Color_Surface_Sunken}" />
-	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover}" Color="{DynamicResource Color_Control_Background}" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover}" Color="{DynamicResource Color_Tab_Overlay_Hover}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected}" Color="{DynamicResource Color_Input_Background}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundHover}" Color="{DynamicResource Color_Text}" />
