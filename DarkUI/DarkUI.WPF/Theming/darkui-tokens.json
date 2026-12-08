@@ -2102,7 +2102,8 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "ButtonFlatIconOnly and ButtonFlatIconAndText hover: opaque Color_Background_High today."
     },
@@ -2122,7 +2123,8 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Flat button and menu scroll button pressed: opaque Color_Background_Low today."
     },

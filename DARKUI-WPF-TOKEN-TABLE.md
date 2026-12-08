@@ -249,8 +249,8 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Toolbar_Overlay_Hover` | overlay | - | `toolbar.hoverBackground` | `@Color_Overlay_Hover` | #FF5F6566 | #50B8B8B8 | #14FFFFFF | #FFFFFFFF | 2 |
-| `Color_Toolbar_Overlay_Pressed` | overlay | - | `toolbar.activeBackground` | `@Color_Overlay_Pressed` | #FF313335 | #50A6A6A6 | #1FFFFFFF | #FF7C7C7C | 3 |
+| `Color_Toolbar_Overlay_Hover` | overlay | - | `toolbar.hoverBackground` | `@Color_Overlay_Hover` | #FF5F6566 | #50B8B8B8 | #14FFFFFF | #FFFFFFFF | 3 |
+| `Color_Toolbar_Overlay_Pressed` | overlay | - | `toolbar.activeBackground` | `@Color_Overlay_Pressed` | #FF313335 | #50A6A6A6 | #1FFFFFFF | #FF7C7C7C | 4 |
 | `Color_Toolbar_Border_Overlay_Hover` | overlay | - | - | `@Color_Outline_Hover` | #FF4F5355 | #00000000 | #00000000 | #FF000000 | 2 |
 
 ### Scroll bar, progress bar and status bar
