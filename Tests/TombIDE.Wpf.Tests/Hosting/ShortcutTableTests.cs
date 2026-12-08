@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.KeyBindings;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
@@ -418,16 +419,33 @@ public class ShortcutTableTests
 				icons,
 				"Assign, Add, Take over, Remove, Reset, Reset all and Classic TombIDE keys, in that order.");
 
-			Assert.IsFalse(table.HasScopeNote, "The dialog has no scope to explain.");
-			Assert.IsFalse(FindAll<TextBlock>(view).Any(static text => text.Visibility == Visibility.Visible && text.Text.Contains("personal", StringComparison.OrdinalIgnoreCase)), "and no note about one (F53).");
+			// Each button has the name of its label for a screen reader, though its content is an icon and a text.
+			Button[] buttons = [.. FindAll<Button>(view).Where(static button => FindAll<SvgIconImage>(button).Any())];
 
-			// A host that has a scope to explain gives the table its line.
-			var withNote = new ShortcutTableViewModel([shell, studio], new LocalizationService(), new Dictionary<string, IReadOnlyList<KeyChord>>(), NullLogger<ShortcutTableViewModel>.Instance) { ScopeNote = "Only for me." };
+			Assert.AreEqual(7, buttons.Length);
+
+			foreach (Button button in buttons)
+			{
+				string name = AutomationProperties.GetName(button);
+
+				Assert.IsFalse(string.IsNullOrWhiteSpace(name), "A button has an automation name.");
+				Assert.AreEqual(FindAll<TextBlock>(button).Single().Text, name, "and it is the label of the button.");
+			}
+
+			// The Help dialog has no scope to explain, so the note of the Options page is not shown (F53).
+			string note = new LocalizationService()["~TombIDE.Settings.Keys.PerUser"];
+
+			Assert.IsFalse(string.IsNullOrWhiteSpace(note));
+			Assert.IsFalse(table.HasScopeNote);
+			Assert.IsFalse(FindAll<TextBlock>(view).Any(text => text.Visibility == Visibility.Visible && text.Text == note), "The dialog shows no note.");
+
+			// A host that has a scope to explain gives the table its line, which the same check finds.
+			var withNote = new ShortcutTableViewModel([shell, studio], new LocalizationService(), new Dictionary<string, IReadOnlyList<KeyChord>>(), NullLogger<ShortcutTableViewModel>.Instance) { ScopeNoteKey = "~TombIDE.Settings.Keys.PerUser" };
 			var noted = new ShortcutTableView { DataContext = withNote };
 
 			_ = WpfTestHost.Render(noted, 760, 560, "shortcut-table-with-note");
 
-			Assert.IsTrue(FindAll<TextBlock>(noted).Any(static text => text.Visibility == Visibility.Visible && text.Text == "Only for me."));
+			Assert.IsTrue(FindAll<TextBlock>(noted).Any(text => text.Visibility == Visibility.Visible && text.Text == note));
 		});
 	}
 

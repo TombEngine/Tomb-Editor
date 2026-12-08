@@ -66,7 +66,7 @@
 					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding AssignRecordedCommand}"
-					Style="{DynamicResource ButtonWithIconAndText}">
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Assign}">
 					<StackPanel Orientation="Horizontal">
 						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="Misc/tick" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.Assign}" />
@@ -76,7 +76,7 @@
 					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding AddRecordedCommand}"
-					Style="{DynamicResource ButtonWithIconAndText}"
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Add}"
 					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.AddTip}">
 					<StackPanel Orientation="Horizontal">
 						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/plus_math" />
@@ -87,7 +87,7 @@
 					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding TakeOverCommand}"
-					Style="{DynamicResource ButtonWithIconAndText}">
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.TakeOver}">
 					<StackPanel Orientation="Horizontal">
 						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/swap" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.TakeOver}" />
@@ -97,7 +97,7 @@
 					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding RemoveCommand}"
-					Style="{DynamicResource ButtonWithIconAndText}">
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Remove}">
 					<StackPanel Orientation="Horizontal">
 						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/close" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.Remove}" />
@@ -107,7 +107,7 @@
 					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding ResetCommand}"
-					Style="{DynamicResource ButtonWithIconAndText}">
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Reset}">
 					<StackPanel Orientation="Horizontal">
 						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/undo" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.Reset}" />
@@ -117,7 +117,7 @@
 					Margin="0,0,6,0"
 					Padding="10,2"
 					Command="{Binding ResetAllCommand}"
-					Style="{DynamicResource ButtonWithIconAndText}">
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.ResetAll}">
 					<StackPanel Orientation="Horizontal">
 						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="Misc/general-reset" />
 						<TextBlock Text="{tombLib:Localize ~TombIDE.Settings.Keys.ResetAll}" />
@@ -126,7 +126,7 @@
 				<Button
 					Padding="10,2"
 					Command="{Binding UseClassicPresetCommand}"
-					Style="{DynamicResource ButtonWithIconAndText}"
+					AutomationProperties.Name="{tombLib:Localize ~TombIDE.Settings.Keys.Classic}"
 					ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.ClassicTip}">
 					<StackPanel Orientation="Horizontal">
 						<icons:SvgIconImage Margin="{StaticResource Metric_SmallThickness_Right}" Icon="General/history" />
