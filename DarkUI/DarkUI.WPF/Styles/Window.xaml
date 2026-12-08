@@ -6,6 +6,7 @@
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/Button.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
 	<Style x:Key="CustomWindowStyle" TargetType="{x:Type Window}">
@@ -107,39 +108,30 @@
 										Orientation="Horizontal">
 										<Button
 											x:Name="btnMinimize"
-											Width="{StaticResource Metric_TitleBar_ButtonWidth}"
-											Height="Auto"
-											Background="Transparent"
-											BorderBrush="Transparent"
 											Click="Minimize_Event"
-												Focusable="False"
-											WindowChrome.IsHitTestVisibleInChrome="True">
+											Style="{DynamicResource CaptionButtonStyle}">
 											<Rectangle
 												Width="{StaticResource Metric_Path_MaxIconWidth}"
-												Stroke="{DynamicResource Brush_Text}"
+												Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
 												StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
 										</Button>
 										<Button
 											x:Name="btnRestore"
-											Width="{StaticResource Metric_TitleBar_ButtonWidth}"
-											Height="Auto"
-											Background="Transparent"
-											BorderBrush="Transparent"
 											Click="AutoMinimize_Event"
-												Focusable="False"
-											WindowChrome.IsHitTestVisibleInChrome="True">
+											Style="{DynamicResource CaptionButtonStyle}">
 											<Grid Width="{StaticResource Metric_Path_MaxIconWidth}" Height="{StaticResource Metric_Path_MaxIconHeight}">
-												<Rectangle x:Name="iconMaximize" Stroke="{DynamicResource Brush_Text}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
+												<Rectangle x:Name="iconMaximize" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
+												<!--
+													The restore glyph has no fill: the back window is the segments of its frame that the front window leaves visible (the top edge, the right edge and the stubs of the left and bottom edges),
+													stroked as the other glyphs are, so it looks right on any face and in any state. The coordinates are the middle of a 1 pixel line inside the 12 by 12 box, as a Rectangle strokes.
+												-->
 												<Grid x:Name="iconRestore" Visibility="Collapsed">
-													<Rectangle Stroke="{DynamicResource Brush_Text}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
-														<Rectangle.Margin>
-															<StaticResource ResourceKey="Metric_TinyThickness_LeftBottom" />
-														</Rectangle.Margin>
-													</Rectangle>
-													<Rectangle
-														Fill="{DynamicResource Brush_Surface_Accent}"
-														Stroke="{DynamicResource Brush_Text}"
-														StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
+													<Path
+														x:Name="iconRestoreBack"
+														Data="M 2.5,2.5 V 0.5 H 11.5 V 9.5 H 9.5"
+														Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+														StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}" />
+													<Rectangle x:Name="iconRestoreFront" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}">
 														<Rectangle.Margin>
 															<StaticResource ResourceKey="Metric_TinyThickness_TopRight" />
 														</Rectangle.Margin>
@@ -149,28 +141,22 @@
 										</Button>
 										<Button
 											x:Name="btnClose"
-											Width="{StaticResource Metric_TitleBar_ButtonWidth}"
-											Height="Auto"
-											Background="Transparent"
-											BorderBrush="Transparent"
 											Click="CloseWindow_Event"
-												Focusable="False"
-											Template="{DynamicResource CloseWindowButton}"
-											WindowChrome.IsHitTestVisibleInChrome="True">
+											Style="{DynamicResource CloseCaptionButtonStyle}">
 											<Grid>
 												<Grid.Margin>
 													<StaticResource ResourceKey="Metric_BorderThickness_Top" />
 												</Grid.Margin>
 
 												<Line
-													Stroke="{DynamicResource Brush_Text}"
+													Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
 													StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}"
 													X1="0"
 													X2="{StaticResource Metric_Path_MaxIconWidth}"
 													Y1="0"
 													Y2="{StaticResource Metric_Path_MaxIconHeight}" />
 												<Line
-													Stroke="{DynamicResource Brush_Text}"
+													Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
 													StrokeThickness="{StaticResource Metric_TitleBar_PathIconStrokeWidth}"
 													X1="0"
 													X2="{StaticResource Metric_Path_MaxIconWidth}"
@@ -230,49 +216,42 @@
 		</Style.Triggers>
 	</Style>
 
-	<ControlTemplate x:Key="CloseWindowButton" TargetType="{x:Type Button}">
-		<Border
-			x:Name="border"
-			HorizontalAlignment="Stretch"
-			VerticalAlignment="Stretch"
-			Background="{TemplateBinding Background}"
-			BorderBrush="{TemplateBinding BorderBrush}"
-			BorderThickness="{TemplateBinding BorderThickness}"
-			SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-			UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
-			<ContentPresenter
-				x:Name="contentPresenter"
-				Margin="{TemplateBinding Padding}"
-				HorizontalAlignment="Center"
-				VerticalAlignment="Center"
-				RecognizesAccessKey="True" />
-		</Border>
+	<!--
+		One button for the three caption buttons: the default button template, so that the bevel, the border and the hover and press fills of a theme are the same on all of them (Classic draws the bevel).
+		The glyphs stroke with the Foreground of the button.
+	-->
+	<Style
+		x:Key="CaptionButtonStyle"
+		BasedOn="{StaticResource {x:Type Button}}"
+		TargetType="{x:Type Button}">
+		<Setter Property="Width" Value="{StaticResource Metric_TitleBar_ButtonWidth}" />
+		<Setter Property="Height" Value="Auto" />
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="Focusable" Value="False" />
+		<Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+	</Style>
 
-		<ControlTemplate.Triggers>
-			<Trigger Property="IsEnabled" Value="False">
-				<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Surface}" />
-				<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
-				<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
-			</Trigger>
+	<!--  Close differs from the other caption buttons by its fills: the red of the system close button on hover and a dark red when pressed. They replace the hover and press fills of the template, which take their brushes from these keys.  -->
+	<Style
+		x:Key="CloseCaptionButtonStyle"
+		BasedOn="{StaticResource CaptionButtonStyle}"
+		TargetType="{x:Type Button}">
+		<Style.Resources>
+			<SolidColorBrush x:Key="Brush_Button_Overlay_Hover" Color="#F01428" />
+			<SolidColorBrush x:Key="Brush_Button_Overlay_Pressed" Color="#940A14" />
+		</Style.Resources>
 
-			<Trigger Property="IsDefaulted" Value="True">
-				<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Surface_Raised}" />
-			</Trigger>
-
-			<Trigger Property="IsKeyboardFocused" Value="True">
-				<Setter TargetName="border" Property="Background" Value="#F01428" />
-				<Setter TargetName="border" Property="BorderBrush" Value="#F01428" />
-			</Trigger>
-
+		<!--  The border takes the fill color too, so that the red reaches the edge of the button on the themes that draw the border (the bevel of Classic is drawn as it is)  -->
+		<Style.Triggers>
 			<Trigger Property="IsMouseOver" Value="True">
-				<Setter TargetName="border" Property="Background" Value="#F01428" />
-				<Setter TargetName="border" Property="BorderBrush" Value="#F01428" />
+				<Setter Property="BorderBrush" Value="#F01428" />
 			</Trigger>
 
 			<Trigger Property="IsPressed" Value="True">
-				<Setter TargetName="border" Property="Background" Value="#940A14" />
-				<Setter TargetName="border" Property="BorderBrush" Value="#940A14" />
+				<Setter Property="BorderBrush" Value="#940A14" />
 			</Trigger>
-		</ControlTemplate.Triggers>
-	</ControlTemplate>
+		</Style.Triggers>
+	</Style>
 </ResourceDictionary>

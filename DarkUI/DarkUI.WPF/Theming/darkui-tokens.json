@@ -232,7 +232,6 @@
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
         "DarkUI/DarkUI.WPF/Styles/ProgressBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
@@ -254,7 +253,6 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml"
       ],
       "notes": "Active tool window caption and the frame of floating and modal windows. From Color_WindowBorder. Not the same as Color_Window_Frame (the DarkUI Window border), despite the old name."
@@ -447,7 +445,6 @@
         "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
         "DarkUI/DarkUI.WPF/Styles/ToolBar.xaml",
         "DarkUI/DarkUI.WPF/Styles/TreeView.xaml",
-        "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/EventSetEditorWindow.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/FunctionListWindow.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
