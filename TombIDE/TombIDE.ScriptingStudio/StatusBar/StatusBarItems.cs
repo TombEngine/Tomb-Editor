@@ -1,3 +1,4 @@
+using Nickelony.CodeKit.Editor.Wpf;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Icons;
@@ -40,6 +41,10 @@ internal static class StatusBarItems
 		};
 
 		button.SetResourceReference(FrameworkElement.StyleProperty, "StatusBarButton");
+
+		// The style takes the text color of the bar through a binding to the status bar above the button, which finds no bar for a button that is only the content of a presenter (the zones of the
+		// bar show built items), so the button would keep the default black on a dark bar. The bar is the footer of the editor, so the button names the text color of the editor itself.
+		button.SetResourceReference(Control.ForegroundProperty, EditorResourceKeys.EditorSurfaceForeground);
 
 		return button;
 	}
