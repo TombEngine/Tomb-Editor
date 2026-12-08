@@ -10,8 +10,6 @@ using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Threading;
 
 namespace TombLib.Scripting.Wpf.Features;
 
@@ -33,7 +31,6 @@ internal sealed class CodeActionFeature : IDisposable
 	private readonly CodeActionPresenter _presenter;
 	private readonly DiagnosticQuickFixController? _quickFixController;
 	private readonly CodeActionPresenter? _quickFixPresenter;
-	private readonly ILogger? _logger;
 
 	public CodeActionFeature(
 		TextEditor editor,
@@ -46,7 +43,6 @@ internal sealed class CodeActionFeature : IDisposable
 		_editor = editor;
 		_documentUri = documentUri;
 		_applyEditAsync = applyEditAsync;
-		_logger = logger;
 
 		_controller = CodeActionControllerFactory.Create(
 			editor.GetCodeEditor(),
@@ -67,12 +63,15 @@ internal sealed class CodeActionFeature : IDisposable
 			applyEditAsync: ApplyAsync,
 			logger);
 
-		// The light-bulb margin of this presenter stays out of the editor: this controller serves the hover, and the menu opens at the popup.
-		_quickFixPresenter = new CodeActionPresenter(editor.TextArea, _quickFixController.Controller, s_presentation);
+		// The light-bulb margin of this presenter stays out of the editor: this controller serves the hover, and the menu opens at the popup. The hover opens the menu once the click on its link
+		// has ended and the popup is gone, and contains a fault of the hook, so the hook only asks the presenter.
+		CodeActionPresenter quickFixPresenter = new(editor.TextArea, _quickFixController.Controller, s_presentation);
+
+		_quickFixPresenter = quickFixPresenter;
 
 		QuickFixes = new HoverQuickFixHooks(
 			HasQuickFixesAsync: _quickFixController.RequestAsync,
-			TryOpenQuickFixes: (_, anchor) => PostQuickFixMenu(_quickFixPresenter, anchor));
+			TryOpenQuickFixes: (_, anchor) => quickFixPresenter.TryOpenMenu(anchor));
 	}
 
 	/// <summary>
@@ -106,28 +105,6 @@ internal sealed class CodeActionFeature : IDisposable
 		_quickFixController?.Dispose();
 		_presenter.Dispose();
 		_controller.Dispose();
-	}
-
-	// The link of the hover popup asks for the menu inside its own click, and the popup, a window of its own, closes inside that click: a menu that opens there loses the mouse capture and the
-	// activation to the closing popup and closes with it, so only the light bulb, which is clicked in the editor itself, opened it. The menu opens once the click has ended and the popup is gone.
-	// The presenter that calls the hook ignores its answer (it exists so that a method such as TryOpenMenu(Point) binds to the hook), and the menu opens later than the call returns, so there is
-	// no truthful answer to give; true says that the opening was queued.
-	private bool PostQuickFixMenu(CodeActionPresenter presenter, Point anchor)
-	{
-		_ = _editor.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-		{
-			// This runs outside the containment of the library, which wraps the hook but not what the hook queues, so a fault must end here: it would otherwise reach the dispatcher of the application.
-			try
-			{
-				_ = presenter.TryOpenMenu(anchor);
-			}
-			catch (Exception exception)
-			{
-				_logger?.LogWarning(exception, "The quick fix menu of {Document} could not open at {Anchor} after the hover popup closed.", _documentUri, anchor);
-			}
-		});
-
-		return true;
 	}
 
 	private CodeActionRequest BuildRequest(CodeActionEditorContext selection)

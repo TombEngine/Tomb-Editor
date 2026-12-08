@@ -28,7 +28,6 @@ using Nickelony.CodeKit.Text.Editing;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.LocalPaths;
 using System.Windows;
-using System.Windows.Threading;
 using TombLib.Scripting.Editing;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
@@ -208,9 +207,9 @@ public class ScriptEditorSessionTests
 	});
 
 	[TestMethod]
-	public void TheQuickFixLinkOfTheHover_OpensTheMenuAfterTheClickHasEnded_NotInsideIt() => WpfTest.Run(async () =>
+	public void TheQuickFixHookOfTheHover_OpensTheMenuOfTheDiagnosticAtTheAnchor() => WpfTest.Run(async () =>
 	{
-		// The popup closes inside the click on its link; a menu that opens in that same click is closed with the popup, so the hook posts the opening.
+		// The hover presenter calls the hook once the click on the link has ended and the popup is gone (and contains a fault of the hook), so the host's hook opens the menu at once.
 		Mock<ICodeActionProvider> provider = new();
 
 		_ = provider
@@ -232,12 +231,9 @@ public class ScriptEditorSessionTests
 
 		Assert.IsTrue(await hooks.HasQuickFixesAsync(diagnostic, CancellationToken.None), "The diagnostic has a quick fix, so the popup shows the link.");
 
-		Assert.IsTrue(hooks.TryOpenQuickFixes(diagnostic, new Point(40.0, 20.0)));
-		Assert.IsFalse(feature.IsQuickFixMenuOpen, "The menu does not open inside the click that asks for it.");
-
-		await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-
-		Assert.IsTrue(feature.IsQuickFixMenuOpen, "The menu opens once the click has ended.");
+		Assert.IsFalse(feature.IsQuickFixMenuOpen);
+		Assert.IsTrue(hooks.TryOpenQuickFixes(diagnostic, new Point(40.0, 20.0)), "The menu of the quick fixes of the diagnostic opens at the anchor of the popup.");
+		Assert.IsTrue(feature.IsQuickFixMenuOpen, "The hook of the host does not defer: the hover does.");
 	});
 
 	[TestMethod]
