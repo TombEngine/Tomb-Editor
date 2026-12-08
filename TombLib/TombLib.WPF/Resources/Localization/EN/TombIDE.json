@@ -887,7 +887,7 @@
 			"Keywords": "keyboard shortcut key binding hotkey chord",
 			"NotApplied": "The shortcut of \"{0}\" was not saved.",
 			"NotAppliedBecause": "Nothing was saved: the shortcut of \"{0}\" was refused. {1}",
-			"PerUser": "Shortcuts are kept for you and work in every project.",
+			"PerUser": "Shortcuts are personal: they are not saved with the project.",
 			"Prefix": "These keys and the keys of \"{0}\" start the same way, so one of them could never run.",
 			"PrefixOther": "These keys and the keys of \"{0}\" ({1}) start the same way: in the Scripting Studio one of them could never run. Take over removes them from it.",
 			"PressKeys": "Press the keys:",

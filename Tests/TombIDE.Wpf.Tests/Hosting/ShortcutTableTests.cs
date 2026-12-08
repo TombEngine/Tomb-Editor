@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.KeyBindings;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.ScriptingStudio.Icons;
 using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Tests.Infrastructure;
@@ -384,6 +386,66 @@ public class ShortcutTableTests
 			Assert.AreEqual(bands.Length, bands.Distinct().Count(), "A category has one band.");
 			Assert.AreEqual(table.AllRows[0].Category, bands[0], "The groups follow the order of the model: the groups of the shell first.");
 			Assert.IsNotNull(dialog.Title);
+		});
+	}
+
+	[TestMethod]
+	public void TheShellCommandThatOpensTheTable_ShowsAKeyboard()
+	{
+		using ShellParts parts = new();
+
+		Assert.AreEqual("General/keyboard", parts.Shell.Commands.Commands.Single(static command => command.Id == ShellCommandIds.ShowShortcuts).IconKey);
+	}
+
+	[TestMethod]
+	public void TheButtonsOfTheTableHaveIcons_AndTheDialogOfTheHelpMenuHasNoScopeNote()
+	{
+		using ShellParts parts = new();
+		string folder = NewFolder();
+
+		WpfTestHost.Run(() =>
+		{
+			WorkbenchShortcutSource shell = WpfTestHost.Await(ShellAsync(parts, folder));
+			WorkbenchShortcutSource studio = WpfTestHost.Await(StudioAsync(folder));
+			ShortcutTableViewModel table = Table(shell, studio);
+			var view = new ShortcutsDialogView { DataContext = new ShortcutsDialogViewModel(table, parts.Text) };
+
+			_ = WpfTestHost.Render(view, 760, 560, "shortcut-table-dialog-icons");
+
+			string[] icons = [.. FindAll<SvgIconImage>(view).Where(static icon => icon.Source is not null).Select(static icon => icon.Icon ?? string.Empty)];
+
+			CollectionAssert.AreEqual(
+				new[] { "Misc/tick", "General/plus_math", "General/swap", "General/close", "General/undo", "Misc/general-reset", "General/history" },
+				icons,
+				"Assign, Add, Take over, Remove, Reset, Reset all and Classic TombIDE keys, in that order.");
+
+			// Each button has the name of its label for a screen reader, though its content is an icon and a text.
+			Button[] buttons = [.. FindAll<Button>(view).Where(static button => FindAll<SvgIconImage>(button).Any())];
+
+			Assert.AreEqual(7, buttons.Length);
+
+			foreach (Button button in buttons)
+			{
+				string name = AutomationProperties.GetName(button);
+
+				Assert.IsFalse(string.IsNullOrWhiteSpace(name), "A button has an automation name.");
+				Assert.AreEqual(FindAll<TextBlock>(button).Single().Text, name, "and it is the label of the button.");
+			}
+
+			// The Help dialog has no scope to explain, so the note of the Options page is not shown (F53).
+			string note = new LocalizationService()["~TombIDE.Settings.Keys.PerUser"];
+
+			Assert.IsFalse(string.IsNullOrWhiteSpace(note));
+			Assert.IsFalse(table.HasScopeNote);
+			Assert.IsFalse(FindAll<TextBlock>(view).Any(text => text.Visibility == Visibility.Visible && text.Text == note), "The dialog shows no note.");
+
+			// A host that has a scope to explain gives the table its line, which the same check finds.
+			var withNote = new ShortcutTableViewModel([shell, studio], new LocalizationService(), new Dictionary<string, IReadOnlyList<KeyChord>>(), NullLogger<ShortcutTableViewModel>.Instance) { ScopeNoteKey = "~TombIDE.Settings.Keys.PerUser" };
+			var noted = new ShortcutTableView { DataContext = withNote };
+
+			_ = WpfTestHost.Render(noted, 760, 560, "shortcut-table-with-note");
+
+			Assert.IsTrue(FindAll<TextBlock>(noted).Any(text => text.Visibility == Visibility.Visible && text.Text == note));
 		});
 	}
 

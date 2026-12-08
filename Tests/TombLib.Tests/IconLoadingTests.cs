@@ -1,6 +1,8 @@
 using System.Drawing.Imaging;
 using System.Globalization;
+using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Xml.Linq;
 using TombLib.Icons;
 using Color = System.Windows.Media.Color;
@@ -138,6 +140,84 @@ public class IconLoadingTests
         if (failure is not null)
             throw failure;
     }
+
+    [TestMethod]
+    public void TheSidebarModeIcons_AreFilledGlyphsOfOneColor_WithRealHoles() => RunOnOwnThread(() =>
+    {
+        string[] ids = ["Misc/ide-levels", "Misc/ide-script", "Misc/ide-vscode", "Misc/ide-plugins", "Misc/ide-game"];
+        bool inverted = IconSources.InvertColors;
+
+        try
+        {
+            IconSources.InvertColors = false;
+
+            foreach (string id in ids)
+            {
+                Assert.IsFalse(HasPen(IconSources.Load(id).Drawing), id + " is drawn with fills, not strokes");
+                CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0xFF, 0xFF, 0xFF) }, ColorsOf(IconSources.Load(id).Drawing).ToArray(), id + " has one color");
+            }
+
+            // The knocked-out parts are holes of the shape, not strokes in another color: the surface shows through them.
+            byte[] levels = Alpha("Misc/ide-levels");
+            byte[] script = Alpha("Misc/ide-script");
+            byte[] vscode = Alpha("Misc/ide-vscode");
+            byte[] plugins = Alpha("Misc/ide-plugins");
+            byte[] game = Alpha("Misc/ide-game");
+
+            Assert.IsTrue(At(levels, 5, 4) > 200 && At(levels, 15, 2.8) > 200, "a disc and the long line of its row");
+            Assert.AreEqual(0, At(levels, 8.9, 4), "the gap between a disc and its lines");
+            Assert.IsTrue(At(script, 6, 19) > 200, "the page");
+            Assert.AreEqual(0, At(script, 16.0, 5.5), "the flap of the dog-ear");
+            Assert.AreEqual(0, At(script, 12.0, 14.45), "the slash of the code glyph");
+            Assert.AreEqual(0, At(script, 7.6, 14.45), "the left bracket of the code glyph");
+            Assert.IsTrue(At(vscode, 20, 12) > 200 && At(vscode, 3.65, 15.45) > 200, "the pillar and the dot");
+            Assert.AreEqual(0, At(vscode, 16.75, 7), "the gap between the wedge and the pillar");
+            Assert.IsTrue(At(plugins, 12, 6) > 200 && At(plugins, 12, 16) > 200, "the header and the body");
+            Assert.AreEqual(0, At(plugins, 12, 9.8), "the gap between the header and the body");
+            Assert.AreEqual(0, At(plugins, 12, 2), "the space between the two prongs");
+            Assert.IsTrue(At(game, 3, 5) > 200 && At(game, 12, 19.5) > 200 && At(game, 3, 15) > 200, "the slab of the picture and its frame");
+            Assert.AreEqual(0, At(game, 8, 8.5), "the sun");
+            Assert.AreEqual(0, At(game, 16.5, 15), "the mountains");
+
+            // The inversion for a light palette turns the one color black.
+            IconSources.InvertColors = true;
+
+            foreach (string id in ids)
+                CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0x00, 0x00, 0x00) }, ColorsOf(IconSources.Load(id).Drawing).ToArray(), id + " turns black on a light palette");
+        }
+        finally
+        {
+            IconSources.InvertColors = inverted;
+        }
+    });
+
+    private static bool HasPen(Drawing drawing)
+        => drawing switch
+        {
+            GeometryDrawing geometry => geometry.Pen is { Brush: not null, Thickness: > 0 },
+            DrawingGroup group => group.Children.Any(HasPen),
+            _ => false
+        };
+
+    private static byte[] Alpha(string id)
+    {
+        var visual = new DrawingVisual();
+
+        using (DrawingContext context = visual.RenderOpen())
+            context.DrawImage(IconSources.Load(id), new Rect(0, 0, 24, 24));
+
+        var bitmap = new RenderTargetBitmap(240, 240, 960.0, 960.0, PixelFormats.Pbgra32);
+        byte[] pixels = new byte[240 * 240 * 4];
+
+        bitmap.Render(visual);
+        bitmap.CopyPixels(pixels, 240 * 4, 0);
+
+        return pixels;
+    }
+
+    // The coverage at a point of the 24 by 24 drawing, from a render at ten times the size.
+    private static int At(byte[] pixels, double x, double y)
+        => pixels[((int)(y * 10) * 240 + (int)(x * 10)) * 4 + 3];
 
     private static HashSet<Color> ColorsOf(Drawing drawing)
     {

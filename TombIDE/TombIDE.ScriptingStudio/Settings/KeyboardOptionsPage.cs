@@ -29,7 +29,7 @@ internal sealed class KeyboardOptionsPage : IOptionsResettablePage
 	public KeyboardOptionsPage(IReadOnlyList<IShortcutSource> sources, ILocalizationService localization, IReadOnlyDictionary<string, IReadOnlyList<KeyChord>> classic, ILogger<ShortcutTableViewModel> logger)
 	{
 		_localization = localization;
-		_model = new ShortcutTableViewModel(sources, localization, classic, logger);
+		_model = new ShortcutTableViewModel(sources, localization, classic, logger) { ScopeNoteKey = "~TombIDE.Settings.Keys.PerUser" };
 	}
 
 	/// <summary>

@@ -95,6 +95,22 @@ public sealed partial class ShortcutTableViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Gets the localization key of the line above the table that says why the keys have no project scope, or <see langword="null"/> where the table has no scope to explain, as in the dialog of
+	/// the Help menu.
+	/// </summary>
+	public string? ScopeNoteKey { get; init; }
+
+	/// <summary>
+	/// Gets the line above the table that says why the keys have no project scope, in the current language, or an empty text where there is none.
+	/// </summary>
+	public string ScopeNote => ScopeNoteKey is { Length: > 0 } key ? _localization[key] : string.Empty;
+
+	/// <summary>
+	/// Gets a value indicating whether the line above the table has a text.
+	/// </summary>
+	public bool HasScopeNote => ScopeNote.Length > 0;
+
+	/// <summary>
 	/// Gets every command, searched or not.
 	/// </summary>
 	public IReadOnlyList<ShortcutRow> AllRows => _allRows;
