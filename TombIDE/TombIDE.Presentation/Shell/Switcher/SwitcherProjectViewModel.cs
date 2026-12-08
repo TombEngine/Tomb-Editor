@@ -1,6 +1,11 @@
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
+using NLog;
+using System;
 using System.ComponentModel;
+using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace TombIDE.Presentation.Shell.Switcher;
@@ -11,7 +16,11 @@ namespace TombIDE.Presentation.Shell.Switcher;
 /// </summary>
 public sealed class SwitcherProjectViewModel : SwitcherEntry
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 	private readonly Localizer _text;
+	private readonly IUiDispatcher _dispatcher;
+	private string? _launcherPath;
 
 	/// <summary>
 	/// Creates the row.
@@ -19,11 +28,13 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 	/// <param name="session">The open project.</param>
 	/// <param name="shell">The shell that brings the project to the front and closes it.</param>
 	/// <param name="text">The texts.</param>
-	public SwitcherProjectViewModel(ProjectSessionViewModel session, ShellViewModel shell, Localizer text)
+	/// <param name="dispatcher">Brings the launcher, which is looked for on a pool thread, to the UI thread.</param>
+	public SwitcherProjectViewModel(ProjectSessionViewModel session, ShellViewModel shell, Localizer text, IUiDispatcher dispatcher)
 	{
 		Session = session;
 		_text = text;
-		LauncherPath = session.Session.Project.FindLauncher();
+		_dispatcher = dispatcher;
+		LauncherLoaded = LoadLauncherAsync();
 
 		SwitchCommand = new RelayCommand(() => shell.SwitchTo(session));
 		CloseCommand = new AsyncRelayCommand(() => shell.CloseSessionAsync(session));
@@ -34,8 +45,18 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 	/// <summary>Gets the open project that the row is for.</summary>
 	public ProjectSessionViewModel Session { get; }
 
-	/// <summary>Gets the program that starts the game of the project, whose icon the row shows (the logo when it has none), or <see langword="null"/>. It is read once, when the row is made.</summary>
-	public string? LauncherPath { get; }
+	/// <summary>
+	/// Gets the program that starts the game of the project, whose icon the row shows (the logo when it has none), or <see langword="null"/> until it is found, and when there is none. It is looked
+	/// for once, on a pool thread, when the row is made: the list reads no folder on the UI thread.
+	/// </summary>
+	public string? LauncherPath
+	{
+		get => _launcherPath;
+		private set => SetProperty(ref _launcherPath, value);
+	}
+
+	/// <summary>Gets a task that ends when the launcher was looked for and <see cref="LauncherPath"/> is set.</summary>
+	public Task LauncherLoaded { get; }
 
 	/// <summary>Gets the name of the project.</summary>
 	public string Name => Session.Name;
@@ -79,6 +100,22 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 		OnPropertyChanged(nameof(HasUnsavedWork));
 		OnPropertyChanged(nameof(Detail));
 		OnPropertyChanged(nameof(Name));
+	}
+
+	private async Task LoadLauncherAsync()
+	{
+		string? launcher = null;
+
+		try
+		{
+			launcher = await Task.Run(() => Session.Session.Project.FindLauncher()).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The launcher of {0} could not be looked for.", Session.Name);
+		}
+
+		_dispatcher.Post(() => LauncherPath = launcher);
 	}
 
 	private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)

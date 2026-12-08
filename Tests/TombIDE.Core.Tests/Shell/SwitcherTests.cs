@@ -144,6 +144,8 @@ public class SwitcherTests
 
 		SwitcherProjectViewModel row = Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
 
+		await row.LauncherLoaded;
+
 		Assert.AreEqual(session.Session.Project.FindLauncher(), row.LauncherPath);
 		Assert.IsNotNull(row.LauncherPath, "The fixture project has a launcher.");
 	}
