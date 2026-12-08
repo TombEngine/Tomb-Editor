@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
+using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 
 namespace TombIDE.Core.EngineUpdate;
@@ -366,10 +367,17 @@ public sealed class EngineUpdateService : IEngineUpdateService
 			if (restored)
 				UpdateBackup.Delete(backupFolder);
 
-			throw new EngineUpdateException(EngineUpdateProblem.ReplacingFailed, "The engine files could not be replaced: " + exception.Message, exception)
+			// An antivirus that scans a new executable is the usual reason for one file to fail, and the user can do something about it.
+			bool blocked = BlockedFileClassifier.IsBlockedByAnotherProgram(exception);
+
+			throw new EngineUpdateException(
+				blocked ? EngineUpdateProblem.ReplacingBlocked : EngineUpdateProblem.ReplacingFailed,
+				(blocked ? "A file of the engine was blocked by another program: " : "The engine files could not be replaced: ") + exception.Message,
+				exception)
 			{
 				IsRestored = restored,
-				BackupFolder = restored ? null : backupFolder
+				BackupFolder = restored ? null : backupFolder,
+				BlockedFolder = blocked ? project.EngineRoot : null
 			};
 		}
 	}

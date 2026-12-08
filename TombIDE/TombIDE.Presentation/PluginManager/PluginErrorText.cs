@@ -18,8 +18,12 @@ public sealed class PluginErrorText(Localizer text)
 	/// <returns>The sentence.</returns>
 	public string Describe(PluginException exception)
 	{
-		// A file or a folder is named by its last part; the rest of a path is in the log.
-		string detail = exception.Detail is { Length: > 0 } path ? Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) : string.Empty;
+		// A file or a folder is named by its last part; the rest of a path is in the log. A folder to allow in an antivirus is named in full, because the last part says nothing about where it is.
+		string detail = exception.Detail is not { Length: > 0 } path
+			? string.Empty
+			: exception.Problem == PluginProblem.FileBlocked
+				? path
+				: Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 		string reason = exception.InnerException?.Message ?? string.Empty;
 
 		return text.Format("TombIDE.Shell.PluginManager.Error." + exception.Problem, detail, reason);

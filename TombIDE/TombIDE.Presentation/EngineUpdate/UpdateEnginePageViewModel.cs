@@ -481,7 +481,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 		if (exception is EngineUpdateException failure)
 		{
 			ResultText = Describe(failure);
-			DetailText = failure.Problem == EngineUpdateProblem.ReplacingFailed
+			DetailText = failure.Problem is EngineUpdateProblem.ReplacingFailed or EngineUpdateProblem.ReplacingBlocked
 				? failure.IsRestored
 					? _services.Text["TombIDE.Shell.EngineUpdate.Failed.Restored"]
 					: _services.Text.Format("TombIDE.Shell.EngineUpdate.Failed.NotRestored", failure.BackupFolder ?? string.Empty)
@@ -511,6 +511,9 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 	{
 		if (failure.Problem == EngineUpdateProblem.Blocked)
 			return string.Join(Environment.NewLine, failure.Blockers.Select(blocker => _engine.DescribeBlocker(blocker)));
+
+		if (failure.Problem == EngineUpdateProblem.ReplacingBlocked)
+			return _services.Text.Format("TombIDE.Shell.EngineUpdate.Failed.Problem.ReplacingBlocked", failure.BlockedFolder ?? string.Empty);
 
 		return _services.Text.Format("TombIDE.Shell.EngineUpdate.Failed.Problem." + failure.Problem, failure.InnerException?.Message ?? failure.Message);
 	}

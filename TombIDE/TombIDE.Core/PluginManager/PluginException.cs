@@ -52,6 +52,12 @@ public enum PluginProblem
 	/// <summary>The files of the plugin cannot be written into the plugins folder.</summary>
 	InstallFailed,
 
+	/// <summary>
+	/// A file of the plugin could not be written because another program, usually an antivirus, blocked, held or removed it (<see cref="TombIDE.Core.ProjectSetup.BlockedFileClassifier"/>).
+	/// <see cref="PluginException.Detail"/> is the full path of the folder to allow.
+	/// </summary>
+	FileBlocked,
+
 	/// <summary>The libraries or the script files cannot be deployed (a library in the engine folder is in use).</summary>
 	DeployFailed,
 

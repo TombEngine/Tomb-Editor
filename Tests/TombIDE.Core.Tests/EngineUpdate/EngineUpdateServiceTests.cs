@@ -391,6 +391,51 @@ public class EngineUpdateServiceTests
 	}
 
 	[TestMethod]
+	[DataRow(unchecked((int)0x800700E1), DisplayName = "ERROR_VIRUS_INFECTED")]
+	[DataRow(unchecked((int)0x80070020), DisplayName = "sharing violation")]
+	public async Task AnUpdateWhoseFileAnotherProgramBlocks_PutsEveryFileBack_AndNamesTheEngineFolderToAllow(int hResult)
+	{
+		(FixtureProject fixture, Project project, FakeSource source) = CreateProject(EngineIds.Ten);
+		EngineUpdateService service = CreateService();
+
+		_versions.Installed = new Version(1, 5, 0);
+
+		EngineUpdateStatus status = await StatusAsync(service, project, source, _versions.Installed);
+		Dictionary<string, string> before = Contents(fixture.Root);
+
+		var failing = new FailingExtractor(_extractor, failOnCall: 2, new IOException("held", hResult));
+		var failingService = new EngineUpdateService(EngineCatalog.BuiltIn, failing, _quirks, _resources, _probe, _versions);
+
+		EngineUpdateException exception = await Assert.ThrowsExceptionAsync<EngineUpdateException>(() => failingService.UpdateAsync(project, status, source));
+
+		Assert.AreEqual(EngineUpdateProblem.ReplacingBlocked, exception.Problem);
+		Assert.IsTrue(exception.IsRestored);
+		Assert.AreEqual(project.EngineRoot, exception.BlockedFolder);
+
+		Dictionary<string, string> after = Contents(fixture.Root);
+
+		CollectionAssert.AreEquivalent(before.Keys.ToArray(), after.Keys.ToArray(), "The same files");
+	}
+
+	[TestMethod]
+	public async Task AnUpdateThatFailsForAnotherReason_IsNotBlocked()
+	{
+		(FixtureProject _, Project project, FakeSource source) = CreateProject(EngineIds.Ten);
+		EngineUpdateService service = CreateService();
+
+		_versions.Installed = new Version(1, 5, 0);
+
+		EngineUpdateStatus status = await StatusAsync(service, project, source, _versions.Installed);
+		var failing = new FailingExtractor(_extractor, failOnCall: 2, new IOException("There is not enough space on the disk.", unchecked((int)0x80070070)));
+		var failingService = new EngineUpdateService(EngineCatalog.BuiltIn, failing, _quirks, _resources, _probe, _versions);
+
+		EngineUpdateException exception = await Assert.ThrowsExceptionAsync<EngineUpdateException>(() => failingService.UpdateAsync(project, status, source));
+
+		Assert.AreEqual(EngineUpdateProblem.ReplacingFailed, exception.Problem);
+		Assert.IsNull(exception.BlockedFolder);
+	}
+
+	[TestMethod]
 	public async Task ACancellationBeforeTheFilesAreReplaced_ChangesNothing()
 	{
 		(FixtureProject fixture, Project project, FakeSource source) = CreateProject(EngineIds.Tr1x);
@@ -754,7 +799,7 @@ public class EngineUpdateServiceTests
 		}
 	}
 
-	private sealed class FailingExtractor(IArchiveExtractor inner, int failOnCall) : IArchiveExtractor
+	private sealed class FailingExtractor(IArchiveExtractor inner, int failOnCall, Exception? failure = null) : IArchiveExtractor
 	{
 		private int _calls;
 
@@ -762,6 +807,6 @@ public class EngineUpdateServiceTests
 			=> inner.ExtractAsync(entries, targetDirectory, options, progress, cancellationToken);
 
 		public Task<ArchiveExtractionResult> ExtractArchivesAsync(IReadOnlyList<string> archivePaths, string targetDirectory, ArchiveExtractionOptions? options = null, IProgress<ArchiveExtractionProgress>? progress = null, CancellationToken cancellationToken = default)
-			=> ++_calls == failOnCall ? Task.FromException<ArchiveExtractionResult>(new IOException("The disk is full.")) : inner.ExtractArchivesAsync(archivePaths, targetDirectory, options, progress, cancellationToken);
+			=> ++_calls == failOnCall ? Task.FromException<ArchiveExtractionResult>(failure ?? new IOException("The disk is full.")) : inner.ExtractArchivesAsync(archivePaths, targetDirectory, options, progress, cancellationToken);
 	}
 }

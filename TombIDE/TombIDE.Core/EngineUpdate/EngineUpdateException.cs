@@ -27,8 +27,11 @@ public sealed class EngineUpdateException : Exception
 	/// <summary>The folder with the backup of the files that the update replaced, when the update got as far as making one; otherwise <see langword="null"/>.</summary>
 	public string? BackupFolder { get; init; }
 
-	/// <summary>Whether the files that the update had replaced were put back (<see cref="EngineUpdateProblem.ReplacingFailed"/>). When it is <see langword="false"/> the backup folder holds the previous files.</summary>
+	/// <summary>Whether the files that the update had replaced were put back (<see cref="EngineUpdateProblem.ReplacingFailed"/>, <see cref="EngineUpdateProblem.ReplacingBlocked"/>). When it is <see langword="false"/> the backup folder holds the previous files.</summary>
 	public bool IsRestored { get; init; }
+
+	/// <summary>The folder of the engine that another program blocked, for the user to allow in the antivirus (<see cref="EngineUpdateProblem.ReplacingBlocked"/>); otherwise <see langword="null"/>.</summary>
+	public string? BlockedFolder { get; init; }
 }
 
 /// <summary>
@@ -52,5 +55,11 @@ public enum EngineUpdateProblem
 	BackupFailed,
 
 	/// <summary>Replacing the files failed. <see cref="EngineUpdateException.IsRestored"/> tells whether the previous files are back.</summary>
-	ReplacingFailed
+	ReplacingFailed,
+
+	/// <summary>
+	/// Replacing the files failed because another program, usually an antivirus, blocked, held or removed one (<see cref="TombIDE.Core.ProjectSetup.BlockedFileClassifier"/>).
+	/// <see cref="EngineUpdateException.IsRestored"/> tells whether the previous files are back, and <see cref="EngineUpdateException.BlockedFolder"/> names the folder to allow.
+	/// </summary>
+	ReplacingBlocked
 }

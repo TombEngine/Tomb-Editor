@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
+using TombIDE.Core.ProjectSetup;
 
 namespace TombIDE.Core.PluginManager;
 
@@ -88,6 +89,11 @@ internal sealed class PluginInstaller
 			catch (InvalidDataException exception)
 			{
 				throw new PluginException(PluginProblem.UnsafeArchive, archivePath, "The archive " + Path.GetFileName(archivePath) + " cannot be extracted: " + exception.Message, exception);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && BlockedFileClassifier.IsBlockedByAnotherProgram(exception))
+			{
+				// The files are staged below the folder for temporary files, which is the folder that a security program is to allow.
+				throw new PluginException(PluginProblem.FileBlocked, Path.GetDirectoryName(stagingFolder) ?? stagingFolder, "A file of the plugin was blocked by another program: " + exception.Message, exception);
 			}
 
 			return library.Name;

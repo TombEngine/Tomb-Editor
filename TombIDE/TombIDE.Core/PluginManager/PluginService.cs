@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
 using TombIDE.Core.LevelManager;
+using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 
 namespace TombIDE.Core.PluginManager;
@@ -208,6 +209,10 @@ public sealed class PluginService : IPluginService
 				FolderOperations.TryDeleteFolder(pluginFolder, s_logger);
 
 			s_logger.Error(exception, "The plugin files could not be copied to \"" + pluginFolder + "\".");
+
+			// An antivirus that scans a new library is the usual reason for one file to fail, and the user can do something about it.
+			if (BlockedFileClassifier.IsBlockedByAnotherProgram(exception))
+				throw new PluginException(PluginProblem.FileBlocked, pluginFolder, "A file of the plugin was blocked by another program: " + exception.Message, exception);
 
 			throw new PluginException(PluginProblem.InstallFailed, pluginFolder, "The files of the plugin cannot be written into " + pluginFolder + ": " + exception.Message, exception);
 		}
