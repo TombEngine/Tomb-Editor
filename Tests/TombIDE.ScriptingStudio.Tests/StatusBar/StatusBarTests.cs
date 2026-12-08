@@ -16,6 +16,9 @@ using TombLib.Scripting.IrisScript.Services;
 using TombLib.Scripting.IrisScript.Signatures;
 using TombLib.Scripting.IrisScript.Syntaxes;
 using TombLib.Scripting.Wpf.Highlighting;
+using TombLib.Theming.Wpf;
+using TombLib.WPF;
+using WpfStatusBar = System.Windows.Controls.Primitives.StatusBar;
 
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;
 
@@ -276,11 +279,12 @@ public class StatusBarTests
 	});
 
 	[TestMethod]
-	public void TheHintBox_IsPlainMutedTextOfThePalette_AndStaysInTheBarWhileEmpty() => WpfTestHost.Run(() =>
+	public void TheHintBox_IsPlainSoftenedTextOfTheBar_AndStaysInTheBarWhileEmpty() => WpfTestHost.Run(() =>
 	{
 		var box = new ArgumentHintBox();
 		var text = (TextBlock)box.Child;
-		var window = new Window { Content = box, Width = 300, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+		var bar = new WpfStatusBar { Background = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20)), Foreground = new SolidColorBrush(Color.FromRgb(0xDC, 0xDC, 0xDC)), Items = { box } };
+		var window = new Window { Content = bar, Width = 300, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
 
 		window.Show();
 
@@ -288,7 +292,8 @@ public class StatusBarTests
 		{
 			box.SetHint(HintOf(active: 1));
 
-			Assert.AreSame(Application.Current.FindResource("Brush_Text_Muted"), text.Foreground, "The hint is muted text of the palette.");
+			// The text of the bar, three tenths of the way to its background: softer than the text, never a palette color of another surface.
+			Assert.AreEqual(Color.FromRgb(0xA4, 0xA4, 0xA4), ((SolidColorBrush)text.Foreground).Color, "The hint is the text of the bar, softened.");
 			Assert.IsNull(box.Background, "The hint has no box.");
 			Assert.AreEqual(FontWeights.Normal, text.FontWeight);
 			Assert.AreEqual("Consolas", text.FontFamily.Source);
@@ -305,48 +310,160 @@ public class StatusBarTests
 		{
 			window.Content = null;
 			window.Close();
-			Application.Current.Resources.Remove(EditorResourceKeys.EditorSurfaceForeground);
-			Application.Current.Resources.Remove(EditorResourceKeys.EditorSurfaceBackground);
 		}
 	});
 
 	[TestMethod]
-	public void TheHintBox_ColorsTheSyntaxWithTheTokenTheme_AndKeepsFourPointFiveToOneOnEveryPalette() => WpfTestHost.Run(() =>
+	public void TheHintBox_ColorsTheSyntaxWithTheTokenTheme_AndClampsEachColorAgainstTheBarThatIsDrawn() => WpfTestHost.Run(() =>
 	{
-		// A theme color made for the editor background (dark blue, pale yellow) is moved until it reads on the bar of each palette; a color that already reads stays.
-		static IReadOnlyList<ScriptTextColor> Colorize(string text)
-			=> [new ScriptTextColor(0, 6, Color.FromRgb(0x1E, 0x1E, 0x78)), new ScriptTextColor(7, 4, Color.FromRgb(0xF0, 0xF0, 0xA0)), new ScriptTextColor(13, 4, Color.FromRgb(0xFF, 0x80, 0x00))];
+		// A theme color made for another background (dark blue, pale yellow) is moved until it reads on the bar that is drawn, whatever the bar is; a color that already reads stays.
+		Color[] original = [Color.FromRgb(0x1E, 0x1E, 0x78), Color.FromRgb(0xF0, 0xF0, 0xA0), Color.FromRgb(0xFF, 0x80, 0x00)];
 
-		try
+		IReadOnlyList<ScriptTextColor> Colorize(string text)
+			=> [new ScriptTextColor(0, 6, original[0]), new ScriptTextColor(7, 4, original[1]), new ScriptTextColor(13, 4, original[2])];
+
+		(string Name, Color Background, Color Foreground)[] bars =
+		[
+			("Dark editor", Color.FromRgb(0x20, 0x20, 0x20), Color.FromRgb(0xDC, 0xDC, 0xDC)),
+			("Light editor", Colors.White, Color.FromRgb(0x3B, 0x3B, 0x3B)),
+			("Black editor", Colors.Black, Color.FromRgb(0xDC, 0xDC, 0xDC)),
+			("Dark Modern editor", Color.FromRgb(0x1F, 0x1F, 0x1F), Color.FromRgb(0xCC, 0xCC, 0xCC)),
+			("Blue bar", Color.FromRgb(0x00, 0x7A, 0xCC), Colors.White)
+		];
+
+		foreach ((string name, Color barBackground, Color barForeground) in bars)
 		{
-			foreach (DarkUI.WPF.Theme palette in ThemeTestKit.Themes)
+			var box = new ArgumentHintBox();
+			var bar = new WpfStatusBar { Background = new SolidColorBrush(barBackground), Foreground = new SolidColorBrush(barForeground), Items = { box } };
+			var window = new Window { Content = bar, Width = 400, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+			window.Show();
+
+			try
 			{
-				DarkUI.WPF.ThemeManager.Apply(palette);
-
-				var box = new ArgumentHintBox();
-
 				box.SetHint(HintOf(active: 1), Colorize);
 
-				var background = (Color)Application.Current.FindResource("Color_Background");
 				var runs = ((TextBlock)box.Child).Inlines.OfType<Run>().ToList();
-				var colored = runs.Where(static run => run.Foreground is SolidColorBrush).ToList();
+				string[] parts = ["Level=", "Name", "Data"];
 
-				Assert.IsTrue(colored.Count >= 3, $"{palette}: the three coloured parts of the signature are runs of their own.");
-				Assert.AreEqual("Level= Name, Data, Mode", box.Text, "Colouring never changes the text.");
+				Assert.AreEqual("Level= Name, Data, Mode", box.Text, "Coloring never changes the text.");
 
-				foreach (Run run in colored)
+				for (int i = 0; i < parts.Length; i++)
 				{
-					double contrast = TombLib.WPF.Theming.ColorContrast.GetRatio(((SolidColorBrush)run.Foreground).Color, background);
+					Run run = runs.Single(run => run.Text == parts[i]);
+					Color shown = ((SolidColorBrush)run.Foreground).Color;
 
-					ContrastReport.Record("StatusBar", $"argument hint '{run.Text}'", palette.ToString(), "text colour on the bar", contrast, ContrastReport.BodyText);
+					Assert.AreEqual(ArgumentHintBox.EnsureContrast(original[i], barBackground), shown, $"{name}: '{parts[i]}' is clamped against the bar that is drawn.");
+
+					ContrastReport.Record("StatusBar", $"argument hint '{parts[i]}'", name, "code color on the bar", TombLib.WPF.Theming.ColorContrast.GetRatio(shown, barBackground), ContrastReport.BodyText);
 				}
 
 				Assert.AreEqual("Data", box.FindUnderlined().Text, "The argument under the caret is still the underlined one.");
 			}
+			finally
+			{
+				window.Content = null;
+				window.Close();
+			}
+		}
+	});
+
+	[TestMethod]
+	public void TheStudioBar_IsTheFooterOfTheEditor_OnEveryTheme_AndTheHintReadsOnIt() => WpfTestHost.RunAsync(async () =>
+	{
+		// The bar takes the background and the text color of the editor (decision 95); the hint is worked out against that bar, so a theme change moves bar and hint together.
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var themes = studio.Services.GetRequiredService<AppThemeService>();
+		StatusBarView? view = studio.View.FindVisualDescendant<StatusBarView>();
+
+		Assert.IsNotNull(view, "The workbench shows the status bar.");
+
+		var hint = (ArgumentHintBox)studio.Services.GetRequiredService<StatusBarService>().Center.Single().Content;
+		var resources = Application.Current.Resources;
+
+		try
+		{
+			foreach (string id in new[] { "darkui.dark", "darkui.light", "darkui.black", "darkui.classic", "tombide.vs15", "vscode.dark-modern", "vscode.light-modern" })
+			{
+				await studio.ShowThemeAsync(id);
+
+				Color background = ((SolidColorBrush)resources[EditorResourceKeys.EditorSurfaceBackground]).Color;
+				Color foreground = ((SolidColorBrush)resources[EditorResourceKeys.EditorSurfaceForeground]).Color;
+
+				Assert.AreEqual(background, ((SolidColorBrush)view.Bar.Background).Color, $"{id}: the bar is the background of the editor.");
+				Assert.AreEqual(foreground, ((SolidColorBrush)view.Bar.Foreground).Color, $"{id}: the bar has the text color of the editor.");
+
+				// The buttons of the bar (position, encoding, line ending, counts) read in the text color of the bar too, not in the default black of a button.
+				Button[] buttons = [.. view.FindVisualDescendants<Button>()];
+
+				Assert.IsTrue(buttons.Length >= 4, "The bar shows its buttons.");
+
+				foreach (Button button in buttons)
+					Assert.AreEqual(foreground, ((SolidColorBrush)button.Foreground).Color, $"{id}: the button '{button.Content}' has the text color of the bar.");
+
+				// The hover fill of a button is seen on the bar: the palette fill is made for the palette text and is invisible on a light editor under a light-text palette (Classic).
+				var chrome = (FrameworkElement?)buttons[0].Template.FindName("Chrome", buttons[0]);
+
+				Assert.IsNotNull(chrome, "The template of a status bar button has its chrome.");
+
+				Color expectedOverlay = ((SolidColorBrush)StatusBarSurface.CreateHoverOverlay(foreground)).Color;
+
+				await WpfTestHost.WaitUntilAsync(() => chrome.FindResource(StatusBarSurface.HoverOverlayKey) is SolidColorBrush { Color: var overlay } && overlay == expectedOverlay, $"the hover fill of {id} is the text color of its editor");
+
+				Color hovered = StatusBarSurface.Composite(expectedOverlay, background);
+				int difference = Math.Max(Math.Abs(hovered.R - background.R), Math.Max(Math.Abs(hovered.G - background.G), Math.Abs(hovered.B - background.B)));
+
+				Assert.IsTrue(difference >= 12, $"{id}: a button under the pointer differs from the bar by {difference} levels at most.");
+
+				Color softened = Color.FromRgb(Mix(foreground.R, background.R), Mix(foreground.G, background.G), Mix(foreground.B, background.B));
+				Color expected = ArgumentHintBox.EnsureContrast(softened, background);
+
+				await WpfTestHost.WaitUntilAsync(() => ((SolidColorBrush)((TextBlock)hint.Child).Foreground).Color == expected, $"the hint of {id} is worked out against the bar of that theme");
+
+				ContrastReport.Record("StatusBar", "argument hint, default color", id, "hint on the bar of the studio", TombLib.WPF.Theming.ColorContrast.GetRatio(expected, background), ContrastReport.BodyText);
+				ContrastReport.Record("StatusBar", "text of the bar", id, "editor text on editor background", TombLib.WPF.Theming.ColorContrast.GetRatio(foreground, background), ContrastReport.BodyText);
+			}
 		}
 		finally
 		{
-			DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+			themes.ApplyStored();
+		}
+
+		static byte Mix(byte from, byte to)
+			=> (byte)Math.Round(from + ((to - from) * 3 / 10.0));
+	});
+
+	[TestMethod]
+	public void ATranslucentBar_IsMeasuredAsTheUserSeesIt_OverTheSurfaceBehindIt() => WpfTestHost.Run(() =>
+	{
+		// A user theme can give the editor a translucent background; the hint is clamped against the bar over the surface behind it, not against the color without its alpha.
+		Color behind = DarkUI.WPF.ThemeTokens.Color("Color_Surface");
+		Color translucent = Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF);
+		Color seen = StatusBarSurface.Composite(translucent, behind);
+
+		Assert.AreEqual(Color.FromRgb((byte)Math.Round((255 + behind.R) / 2.0), (byte)Math.Round((255 + behind.G) / 2.0), (byte)Math.Round((255 + behind.B) / 2.0)), seen);
+		Assert.AreEqual(Colors.Red, StatusBarSurface.Composite(Colors.Red, behind), "An opaque color is not changed.");
+
+		Color original = Color.FromRgb(0xEE, 0xEE, 0xEE);
+		var box = new ArgumentHintBox();
+		var bar = new WpfStatusBar { Background = new SolidColorBrush(translucent), Foreground = Brushes.Black, Items = { box } };
+		var window = new Window { Content = bar, Width = 300, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		window.Show();
+
+		try
+		{
+			box.SetHint(HintOf(active: 1), static _ => [new ScriptTextColor(0, 6, Color.FromRgb(0xEE, 0xEE, 0xEE))]);
+
+			Color shown = ((SolidColorBrush)((TextBlock)box.Child).Inlines.OfType<Run>().Single(static run => run.Text == "Level=").Foreground).Color;
+
+			Assert.AreEqual(ArgumentHintBox.EnsureContrast(original, seen), shown, "The clamp measures the bar over the surface behind it.");
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
 		}
 	});
 

@@ -71,6 +71,8 @@ public class MetricParityTests
 
         ["Metric_InputControl_DefaultPadding_Left"] = ("InputControl_DefaultPaddingWidth", null, null, null),
 
+        ["Metric_InputControl_DefaultPadding_LeftRight"] = ("InputControl_DefaultPaddingWidth", null, "InputControl_DefaultPaddingWidth", null),
+
         ["Metric_InputControl_DefaultPadding_TopBottom"] = (null, "InputControl_DefaultPaddingWidth", null, "InputControl_DefaultPaddingWidth"),
 
         ["Metric_LargeThickness_LeftRight"] = ("LargeThicknessWidth", null, "LargeThicknessWidth", null),

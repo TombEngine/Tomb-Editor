@@ -1,6 +1,5 @@
 using DarkUI.WPF;
 using System.Windows.Controls;
-using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.StatusBar;
 
@@ -19,20 +18,14 @@ internal sealed partial class StatusBarView : UserControl
 
 		DataContext = service;
 
-		_ = ThemeTokens.WhenChanged(this, UpdateSurface);
+		UpdateHoverOverlay();
+
+		// The deferred call runs after the resources of the new theme are in, so the bar has the colors of the new editor.
+		_ = ThemeTokens.WhenChanged(this, UpdateHoverOverlay, deferred: true);
 	}
 
-	/// <summary>
-	/// The least contrast between the panel surface and the status bar of the shell below this bar for the two to read as two bars.
-	/// </summary>
-	internal const double MinimumContrastToTheShellBar = 1.1;
-
-	// The bar of the document takes the panel surface; where that is hardly apart from the bar of the shell (every built-in theme: the bar of the shell is the surface itself, and a flat theme
-	// draws both alike) it takes the raised surface, which differs visibly on all five built-in themes (1.6 to 2.9 to the shell bar), so that the two bars say that they show different things.
-	private void UpdateSurface()
-	{
-		bool apart = ColorContrast.GetRatio(ThemeTokens.Color("Color_Surface", this), ThemeTokens.Color("Color_StatusBar_Background", this)) >= MinimumContrastToTheShellBar;
-
-		Bar.SetResourceReference(Control.BackgroundProperty, apart ? "Brush_Surface" : "Brush_Surface_Raised");
-	}
+	// The hover fill of the palette (the text of the palette at a low opacity) is invisible when the bar takes the editor, which can be light under a palette whose text is light (Classic); the buttons of
+	// this bar take the text color of the editor at a low opacity, whatever the theme.
+	private void UpdateHoverOverlay()
+		=> Bar.Resources[StatusBarSurface.HoverOverlayKey] = StatusBarSurface.CreateHoverOverlay(StatusBarSurface.Resolve(Bar).Foreground);
 }

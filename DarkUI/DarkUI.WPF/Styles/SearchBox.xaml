@@ -15,8 +15,8 @@
 		content at the right, a muted status text and the clear button. The brushes are the input brushes; the glyphs, the watermark and the status text are Brush_Text_Muted (Brush_Glyph is white on the white input face of Classic).
 	-->
 	<Style BasedOn="{StaticResource {x:Type TextBox}}" TargetType="{x:Type controls:SearchBox}">
-		<!--  Layout  -->
-		<Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding}" />
+		<!--  Layout: the padding is at the sides only; the box is 24 px high and the text has a line of its own height, so a vertical padding would leave the line less room than it needs and clip its tall letters  -->
+		<Setter Property="Padding" Value="{StaticResource Metric_InputControl_DefaultPadding_LeftRight}" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
 
 		<!--  Template  -->
@@ -72,7 +72,7 @@
 									HorizontalScrollBarVisibility="Hidden"
 									VerticalScrollBarVisibility="Hidden" />
 
-								<!--  The text view draws the typed text inside the padding of the box and then inside its own inset, so the placeholder starts at the same place: the padding, then the inset.  -->
+								<!--  The text view draws the typed text inside the padding of the box and then inside its own inset, so the placeholder starts at the same place: the padding, then the inset. The padding is at the sides only, so both have the whole height of the frame to center their line in.  -->
 								<Border
 									Padding="{TemplateBinding Padding}"
 									IsHitTestVisible="False">

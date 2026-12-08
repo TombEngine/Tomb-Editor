@@ -41,6 +41,11 @@ internal static class StatusBarItems
 
 		button.SetResourceReference(FrameworkElement.StyleProperty, "StatusBarButton");
 
+		// The style takes the text color of the bar through a binding to the status bar above the button. In the studio that binding reports no source for these buttons (binding error 4, "Cannot find source
+		// for binding with reference ... AncestorType='System.Windows.Controls.Primitives.StatusBar'"), probably because a built item that is the content of a presenter has no logical parent, and the
+		// button then kept the default black on every theme. So the button names the text color of the bar itself, the key that the bar takes its own from.
+		button.SetResourceReference(Control.ForegroundProperty, StatusBarSurface.ForegroundKey);
+
 		return button;
 	}
 

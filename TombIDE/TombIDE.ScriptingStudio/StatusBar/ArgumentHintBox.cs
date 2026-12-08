@@ -30,7 +30,11 @@ internal sealed class ArgumentHintBox : Border
 	/// <summary>The contrast that a colored part of the hint keeps on the bar: WCAG for normal text.</summary>
 	public const double MinimumContrast = 4.5;
 
+	/// <summary>The part of the text that the hint keeps from the text of the bar when no code color applies, in tenths of the way to the background.</summary>
+	private const int MutedStep = 3;
+
 	private ArgumentHint? _hint;
+	private Func<string, IReadOnlyList<ScriptTextColor>>? _colorize;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ArgumentHintBox"/> class.
@@ -47,14 +51,17 @@ internal sealed class ArgumentHintBox : Border
 			RenderTransform = _slide
 		};
 
-		// The hint is plain muted text of the bar: no box, no weight, the color of the palette.
-		_text.SetResourceReference(TextBlock.ForegroundProperty, "Brush_Text_Muted");
-
 		ClipToBounds = true;
 		Child = _text;
 		MinWidth = 0.0;
 
 		SizeChanged += (_, _) => UpdateSlide();
+
+		// The hint is plain muted text of the bar: no box, no weight, the text of the bar softened towards its background. A change of the theme changes the bar, so the colors are worked out
+		// again; the deferred call runs after the resources of the new theme are in.
+		UpdateMutedForeground();
+
+		_ = ThemeTokens.WhenChanged(this, UpdateColors, deferred: true);
 	}
 
 	/// <summary>
@@ -79,6 +86,7 @@ internal sealed class ArgumentHintBox : Border
 	public void SetHint(ArgumentHint? hint, Func<string, IReadOnlyList<ScriptTextColor>>? colorize = null)
 	{
 		_hint = hint;
+		_colorize = colorize;
 
 		_text.Inlines.Clear();
 
@@ -130,7 +138,7 @@ internal sealed class ArgumentHintBox : Border
 		if (colorize is null || label.Length == 0)
 			return colors;
 
-		Color background = ThemeTokens.Color("Color_Surface", this);
+		Color background = StatusBarSurface.Resolve(this).Background;
 
 		// The section ([Level]) and the command with its arguments are tokenized apart, as the two parts are never one line of a script.
 		int split = label.StartsWith('[') && label.IndexOf(']') is var close and > 0 ? close + 1 : 0;
@@ -148,6 +156,29 @@ internal sealed class ArgumentHintBox : Border
 		}
 
 		return colors;
+	}
+
+	private void UpdateMutedForeground()
+	{
+		// The bar is the surface of the editor, so the colors of the code were made for it and mostly need no move; the clamp is a safety net for a theme whose code colors miss its own background. What is
+		// measured is the bar as it is drawn, never a palette color of another surface.
+		(Color background, Color foreground) = StatusBarSurface.Resolve(this);
+
+		Color softened = Color.FromRgb(Mix(foreground.R, background.R, MutedStep), Mix(foreground.G, background.G, MutedStep), Mix(foreground.B, background.B, MutedStep));
+		var brush = new SolidColorBrush(EnsureContrast(softened, background));
+
+		brush.Freeze();
+
+		_text.Foreground = brush;
+	}
+
+	private void UpdateColors()
+	{
+		UpdateMutedForeground();
+
+		// The colored parts were clamped against the bar of the old theme.
+		if (_hint is not null)
+			SetHint(_hint, _colorize);
 	}
 
 	/// <summary>

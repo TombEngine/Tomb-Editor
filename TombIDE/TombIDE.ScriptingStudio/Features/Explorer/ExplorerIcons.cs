@@ -42,9 +42,25 @@ internal static class ExplorerIcons
 	/// Gets the icon of a row of the tree.
 	/// </summary>
 	/// <param name="row">The row.</param>
-	/// <returns>The image, or <see langword="null"/> for a row with no icon.</returns>
+	/// <returns>The image, or <see langword="null"/> for a row with no icon (the row of a new item has none here: <see cref="CreateFactory"/> gives it its own).</returns>
 	public static object? Create(TreeListRow row)
 		=> row.Descriptor.IconKey is null ? null : IconSources.Load(Pick(row.Descriptor.IconKey, row.Key as string));
+
+	/// <summary>
+	/// Makes the icon factory of the tree: <see cref="Create"/>, except that the row of a new item shows the icon of the name that is typed so far.
+	/// </summary>
+	/// <param name="getEdit">Gets the inline edit in progress, or <see langword="null"/> when there is none.</param>
+	/// <returns>The factory, which the tree asks for the icon of a row.</returns>
+	public static Func<TreeListRow, object?> CreateFactory(Func<TreeListEditState?> getEdit)
+		=> row => row.Kind == TreeListRowKind.Placeholder ? IconSources.Load(PickNewItem(getEdit())) : Create(row);
+
+	/// <summary>
+	/// Picks the icon of the item that an inline create names: a folder, or a file by the extension of the text that is typed (a file with none yet has the default icon). A rename keeps the icon of its row.
+	/// </summary>
+	/// <param name="edit">The inline edit in progress, or <see langword="null"/>.</param>
+	/// <returns>The id of the icon.</returns>
+	public static IconId PickNewItem(TreeListEditState? edit)
+		=> edit is { Kind: TreeListEditKind.Create } ? (edit.IsContainer ? s_folder : Pick("file", edit.Text)) : s_file;
 
 	/// <summary>
 	/// Gets the icon of a file by its name: the one of the Explorer row, so a tab, a breadcrumb and a row show the same picture for the same file.
