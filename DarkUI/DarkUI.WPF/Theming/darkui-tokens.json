@@ -2085,7 +2085,8 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/SidebarTabControl.xaml",
-        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml"
+        "DarkUI/DarkUI.WPF/Styles/TabControl.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Sidebar tab hover, opaque Color_Background_Alternative today. A TabItem changes only its text on hover; R6 must not add this layer there without approval."
     },
@@ -2104,7 +2105,8 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "ButtonFlatIconOnly and ButtonFlatIconAndText hover: opaque Color_Background_High today."
     },
@@ -2124,7 +2126,8 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
         "DarkUI/DarkUI.WPF/Styles/Menu.xaml",
-        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml"
+        "DarkUI/DarkUI.WPF/Styles/ToggleButton.xaml",
+        "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
       "notes": "Flat button and menu scroll button pressed: opaque Color_Background_Low today."
     },
@@ -2572,7 +2575,7 @@
       "differsOn": [
         "Classic"
       ],
-      "notes": "Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover).",
+      "notes": "Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground).",
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml"
       ]

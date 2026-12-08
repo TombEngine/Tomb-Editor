@@ -243,14 +243,14 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Tab_Background_Inactive` | surface | `Color_Surface_Sunken` | `tab.inactiveBackground` | `@Color_Surface_Sunken` | #313335 | #E7E7E7 | #080808 | #7C7C7C | 2 |
 | `Color_Tab_Text_Active` | text | - | `tab.activeForeground` | `@Color_Text` | #DCDCDC | #3B3B3B | #FFFFFF | #000000 | 3 |
 | `Color_Tab_Text_Inactive` | text | - | `tab.inactiveForeground` | `@Color_Text_Muted` | #B2B2B2 | #616161 | #80FFFFFF | #FFFFFF | 1 |
-| `Color_Tab_Overlay_Hover` | overlay | - | `tab.hoverBackground` | `@Color_Overlay_Hover` | #FF393C3E | #FFFFFF | #26D6D6D6 | #FF989898 | 2 |
+| `Color_Tab_Overlay_Hover` | overlay | - | `tab.hoverBackground` | `@Color_Overlay_Hover` | #FF393C3E | #FFFFFF | #26D6D6D6 | #FF989898 | 3 |
 
 ### Toolbar (flat buttons)
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Toolbar_Overlay_Hover` | overlay | - | `toolbar.hoverBackground` | `@Color_Overlay_Hover` | #FF5F6566 | #50B8B8B8 | #14FFFFFF | #FFFFFFFF | 2 |
-| `Color_Toolbar_Overlay_Pressed` | overlay | - | `toolbar.activeBackground` | `@Color_Overlay_Pressed` | #FF313335 | #50A6A6A6 | #1FFFFFFF | #FF7C7C7C | 3 |
+| `Color_Toolbar_Overlay_Hover` | overlay | - | `toolbar.hoverBackground` | `@Color_Overlay_Hover` | #FF5F6566 | #50B8B8B8 | #14FFFFFF | #FFFFFFFF | 3 |
+| `Color_Toolbar_Overlay_Pressed` | overlay | - | `toolbar.activeBackground` | `@Color_Overlay_Pressed` | #FF313335 | #50A6A6A6 | #1FFFFFFF | #FF7C7C7C | 4 |
 | `Color_Toolbar_Border_Overlay_Hover` | overlay | - | - | `@Color_Outline_Hover` | #FF4F5355 | #00000000 | #00000000 | #FF000000 | 2 |
 
 ### Scroll bar, progress bar and status bar
@@ -604,7 +604,7 @@ aliases cover them unchanged. The overlay pairs among them move in R8, with thes
 
 Notes:
 
-- `Legacy_Color_Background_Control`: Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground, EditorAvalonDockPresenterTabBackgroundHover). Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`.
+- `Legacy_Color_Background_Control`: Color_Background_Control is White on Classic, while the clickable face (Brush_Background_ClickableControl) is #989898. Read by the dock auto-hide tab and the bridge (ChangeReviewPanelButtonBackground). Readers: `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`.
 - `Legacy_Color_Border_Low`: Color_Border_Low is #B2B2B2 on Light, while Brush_Border_Low reads Color_Background_Low (#DEDEDE). Read by Dock_HeaderDark and the brightness code. No reader.
 - `Legacy_Overlay_Hover_Opaque`: The old hover color without its opacity. Every old reader pairs it with Opacity_HoveredHighlight (element or brush opacity), so the alias must stay opaque until R3d moves the DarkUI templates and R8 moves the bridge and FlatControls. No reader.
 - `Legacy_Overlay_Pressed_Opaque`: The old pressed color without its opacity; paired with Opacity_PressedHighlight by every old reader. No reader.

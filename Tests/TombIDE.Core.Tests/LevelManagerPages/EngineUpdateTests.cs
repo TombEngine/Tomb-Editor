@@ -403,6 +403,22 @@ public class EngineUpdateTests
 	}
 
 	[TestMethod]
+	public async Task AnUpdateWhoseFileWasBlockedByAnotherProgram_NamesTheFolderToAllow_AndSaysThatThePreviousFilesAreBack()
+	{
+		_parts.EngineUpdates.Status = project => Available(project);
+		_parts.EngineUpdates.Failure = new EngineUpdateException(EngineUpdateProblem.ReplacingBlocked, "virus") { IsRestored = true, BlockedFolder = @"C:\Games\Verdant Temple\Engine" };
+
+		(ProjectSessionViewModel session, _, _) = await OpenAsync();
+		UpdateEnginePageViewModel update = await OpenUpdatePageAsync(session);
+
+		await update.UpdateCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(UpdatePageState.Failed, update.State);
+		Assert.AreEqual(@"TombIDE.Shell.EngineUpdate.Failed.Problem.ReplacingBlocked(C:\Games\Verdant Temple\Engine)", update.ResultText);
+		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Failed.Restored", update.DetailText);
+	}
+
+	[TestMethod]
 	public async Task ABlockedStartIsListedWithEveryBlocker()
 	{
 		_parts.EngineUpdates.Status = project => Available(project);

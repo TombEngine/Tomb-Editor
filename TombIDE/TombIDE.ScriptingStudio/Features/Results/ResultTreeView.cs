@@ -20,8 +20,6 @@ namespace TombIDE.ScriptingStudio.Features.Results;
 internal sealed class ResultTreeView : Grid
 {
 	private readonly ResultTreeModel _model;
-	private readonly SearchBox? _filter;
-	private readonly DebouncedFilter? _debouncedFilter;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ResultTreeView"/> class.
@@ -47,17 +45,18 @@ internal sealed class ResultTreeView : Grid
 			Children.Add(toolbar);
 		}
 
+		Tree = new TreeListView(model.Controller);
+
 		if (hasFilter)
 		{
-			_filter = new SearchBox { Margin = new Thickness(4, 2, 4, 4), ToolTip = filterTip, Watermark = filterTip ?? string.Empty, ClearButtonToolTip = clearTip };
-			_debouncedFilter = new DebouncedFilter(ApplyFilter);
-			_filter.TextChanged += HandleFilterChanged;
+			var filter = new SearchBox { Margin = new Thickness(4, 2, 4, 4), ToolTip = filterTip, Watermark = filterTip ?? string.Empty, ClearButtonToolTip = clearTip };
 
-			SetRow(_filter, 1);
-			Children.Add(_filter);
+			SetRow(filter, 1);
+			Children.Add(filter);
+
+			// The search box is the one filter box of the tree: the tree draws none, and Control+F in the pane goes to the box.
+			TreeSearchBoxLink.Attach(this, Tree, model.Controller, filter);
 		}
-
-		Tree = new TreeListView(model.Controller);
 
 		PaneFocus.SetIsTarget(Tree, true);
 
@@ -78,18 +77,6 @@ internal sealed class ResultTreeView : Grid
 	/// Gets a value indicating whether a click on a row activates it.
 	/// </summary>
 	public bool ActivatesOnClick { get; }
-
-	private void HandleFilterChanged(object sender, TextChangedEventArgs e)
-		=> _debouncedFilter?.Change(_filter?.Text ?? string.Empty);
-
-	// The filter over thousands of rows takes half a second, so it waits for the end of the typing (DebouncedFilter).
-	private void ApplyFilter(string text)
-	{
-		if (text.Length == 0)
-			_model.Controller.ClearFilter();
-		else
-			_model.Controller.SetFilterText(text);
-	}
 
 	// The selection already follows the press; the release over a row activates it. A scroll bar has no row under it.
 	private void HandleTreeClick(object sender, MouseButtonEventArgs e)

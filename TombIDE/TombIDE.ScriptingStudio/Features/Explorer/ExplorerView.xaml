@@ -22,8 +22,7 @@
 			Margin="4,2,4,4"
 			ToolTip="{tombLib:Localize ~TombIDE.Explorer.FilterTip}"
 			Watermark="{tombLib:Localize ~TombIDE.Explorer.FilterTip}"
-			ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}"
-			TextChanged="HandleFilterChanged" />
+			ClearButtonToolTip="{tombLib:Localize ~TombIDE.Search.Clear}" />
 
 		<ContentPresenter Grid.Row="2" x:Name="Tree" />
 

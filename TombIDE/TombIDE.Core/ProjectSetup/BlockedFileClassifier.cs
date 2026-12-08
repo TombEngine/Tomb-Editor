@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,8 +20,8 @@ public static class BlockedFileClassifier
 
 	/// <summary>
 	/// Tells whether an exception of the install says that another program blocked a file: an access, sharing or lock violation, or a file that a virus scanner found or removed. The inner
-	/// exceptions are searched too. A write that the file library rejected or could not confirm is not told from other failures here: version 83.5 reports them all as a plain
-	/// <see cref="IOException"/> around the cause, so only the cause counts (the type that names the unconfirmed write comes with the next version of the library).
+	/// exceptions are searched too. A write whose publish the file library could not confirm (<see cref="AtomicWriteOutcome.PublishStateUnknown"/>) counts as blocked, because a security
+	/// program that scans or locks the new file is the usual reason for it; a write that it rejected or that failed does not, and for those only the cause counts.
 	/// </summary>
 	/// <param name="exception">The exception that the install ended with.</param>
 	/// <returns><see langword="true"/> when another program probably blocked a file.</returns>
@@ -28,7 +29,7 @@ public static class BlockedFileClassifier
 	{
 		foreach (Exception candidate in Flatten(exception))
 		{
-			if (candidate is UnauthorizedAccessException || IsBlockingHResult(candidate))
+			if (candidate is UnauthorizedAccessException or AtomicWriteException { Outcome: AtomicWriteOutcome.PublishStateUnknown } || IsBlockingHResult(candidate))
 				return true;
 		}
 

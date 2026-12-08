@@ -1,6 +1,9 @@
 using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -8,12 +11,15 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Commands;
 
 namespace TombIDE.ScriptingStudio.Tests.Parity;
@@ -70,6 +76,49 @@ public class AccessibilityTests
 
 		Assert.IsTrue(checkedButtons >= 15, "The buttons of the two toolbars were checked.");
 		Assert.IsTrue(withKeys >= 8, "Most of the commands have a key.");
+	});
+
+	[TestMethod]
+	public void TheCloseButtonAndThePinOfATab_HaveTheNamesOfTheCloseAndUnpinCommands() => WpfTestHost.RunAsync(async () =>
+	{
+		// The texts differ from the defaults of the library ("Close" is the one of AvalonDock), so only a label that the host gave can pass.
+		Dictionary<string, string> texts = new()
+		{
+			["~TombIDE.Commands.tab.close"] = "Close this tab",
+			["~TombIDE.Commands.tab.unpin"] = "Release this tab"
+		};
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<ILocalizationService>(new OverridingLocalization(new LocalizationService(), texts)));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		foreach (string name in new[] { "A.txt", "B.txt" })
+		{
+			string path = Path.Combine(studio.Root, name);
+
+			await File.WriteAllTextAsync(path, name + "\r\n");
+			await documents.OpenAsync(path);
+		}
+
+		WpfTestHost.Flush();
+
+		Button[] closeButtons = [.. Descendants<Button>(studio.View.Dock.Manager).Where(static button => AutomationProperties.GetAutomationId(button) == "Close")];
+		Button[] pins = [.. Descendants<Button>(studio.View.Dock.Manager).Where(static button => AutomationProperties.GetAutomationId(button) == "Pin")];
+
+		Assert.IsTrue(closeButtons.Length >= 3, "Every tab has a close button of its own.");
+		Assert.AreEqual(closeButtons.Length, pins.Length, "Every tab has a pin of its own.");
+
+		foreach (Button close in closeButtons)
+		{
+			Assert.AreEqual("Close this tab", AutomationProperties.GetName(close), "The close button of a tab is named after the Close command of the host.");
+			Assert.AreEqual("Close this tab", close.ToolTip);
+		}
+
+		foreach (Button pin in pins)
+		{
+			Assert.AreEqual("Release this tab", AutomationProperties.GetName(pin), "The pin of a tab is named after the Unpin Tab command of the host.");
+			Assert.AreEqual("Release this tab", pin.ToolTip);
+		}
 	});
 
 	[TestMethod]
@@ -244,4 +293,33 @@ public class AccessibilityTests
 		// The box takes the focus itself, which is why the pane is selected and not focused: a move of the focus into the pane would take it from the box.
 		await WpfTestHost.WaitUntilAsync(() => Keyboard.FocusedElement is TextBox box && ((UIElement)explorer.Content).IsAncestorOf(box), "the name box of the new file has the keyboard focus");
 	});
+
+	// The localization of the studio with some texts replaced, for a test that must tell a text of the host from a default of a library.
+	private sealed class OverridingLocalization(ILocalizationService inner, IReadOnlyDictionary<string, string> overrides) : ILocalizationService
+	{
+		public string? NamespaceName => inner.NamespaceName;
+
+		public string? ComponentName => inner.ComponentName;
+
+		public string this[string key]
+			=> overrides.TryGetValue(key, out string? text) ? text : inner[key];
+
+		public ILocalizationService WithKeysFor(INotifyPropertyChanged viewModel)
+		{
+			_ = inner.WithKeysFor(viewModel);
+
+			return this;
+		}
+
+		public bool TryGet(string key, [NotNullWhen(true)] out string? value)
+		{
+			if (overrides.TryGetValue(key, out value))
+				return true;
+
+			return inner.TryGet(key, out value);
+		}
+
+		public string Format(string key, params object[] args)
+			=> string.Format(this[key], args);
+	}
 }

@@ -2394,6 +2394,7 @@
 				"SourceUnreadable": "{0} cannot be read: it is not there, or it is not a zip file that can be opened.",
 				"UnsafeArchive": "{0} has files that would be written outside of the plugin folder, so it was not installed.",
 				"InstallFailed": "The files of the plugin cannot be written into {0}: {1}",
+				"FileBlocked": "A file of the plugin could not be written. An antivirus or another program may have blocked it. Allow the folder {0} in your antivirus, then try again.",
 				"DeployFailed": "{0} cannot be written, so the plugins are not deployed: {1}",
 				"RemoveFailed": "The plugin {0} cannot be removed: {1}",
 				"Other": "{0}"
@@ -2562,6 +2563,7 @@
 					"PackageUnusable": "The package cannot be used: {0}",
 					"BackupFailed": "The backup could not be made: {0}",
 					"ReplacingFailed": "The engine files could not be replaced: {0}",
+					"ReplacingBlocked": "A file of the engine could not be replaced. An antivirus or another program may have blocked it. Allow the folder {0} in your antivirus, then try again.",
 					"Other": "{0}"
 				},
 				"ShowLog": "Show Log",

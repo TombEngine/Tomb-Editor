@@ -69,8 +69,8 @@ public class NickelonyThemeBridgeTests
                     {
                         object? resource = Application.Current.TryFindResource(key);
 
-                        // The accent thickness and the inset of the tab strip are numbers, not colors, and the styles of the find bar are the DarkUI styles that its keys map to.
-                        if (resource is double or Thickness or Style)
+                        // The accent thickness and the insets of the tab strip and the tabs are numbers, the close glyph of a tab is a geometry, not colors, and the styles of the find bar are the DarkUI styles that its keys map to.
+                        if (resource is double or Thickness or Style or Geometry)
                             continue;
 
                         Assert.IsInstanceOfType(resource, typeof(SolidColorBrush), $"{theme}: {key} is not a brush.");
@@ -174,7 +174,43 @@ public class NickelonyThemeBridgeTests
                     AssertBrushIsToken(EditorResourceKeys.FindBarInputBackground, "Color_Input_Background", theme);
                     AssertBrushIsToken(TreeListResourceKeys.TreeListViewEditMessageForegroundWarning, "Color_Text_Warning", theme);
                     AssertBrushIsToken(DocumentViewsResourceKeys.ChangeReviewPanelButtonBackground, "Color_Control_Background", theme);
-                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover, "Color_Control_Background", theme);
+                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover, "Color_Tab_Overlay_Hover", theme);
+                }
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheEditorTabs_SizeAndCloseButtonFollowTheBridgeInEveryTheme()
+    {
+        WpfTestHost.Run(() =>
+        {
+            try
+            {
+                foreach (Theme theme in s_themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    // What the bridge chooses: the tab hover fill from the tab hover token (so a VS Code theme drives it), the close button fills from the toolbar button fills, and the accent.
+                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover, "Color_Tab_Overlay_Hover", theme);
+                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabCloseBackgroundHover, "Color_Toolbar_Overlay_Hover", theme);
+                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabCloseBackgroundPressed, "Color_Toolbar_Overlay_Pressed", theme);
+                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrush, "Color_Text_Info", theme);
+                    Assert.AreEqual(2.0, Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentThickness), $"{theme}: the accent thickness.");
+
+                    // The padding and the margin of a tab and the inset of the strip are the defaults of the library today; the bridge states them so that a later default does not move the tabs.
+                    Assert.AreEqual(new Thickness(12.0, 0.0, 8.0, 0.0), Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabPadding), $"{theme}: the tab padding.");
+                    Assert.AreEqual(new Thickness(0.0), Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabMargin), $"{theme}: the tab margin.");
+                    Assert.AreEqual(new Thickness(0.0), Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripPadding), $"{theme}: the strip padding.");
+
+                    var glyph = (Geometry)Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabCloseGeometry);
+
+                    // The close glyph is the bridge's own (the cross of DarkUI, 8 by 8, where the library's default is 7 by 7), and it is drawn inside the 16 by 16 slot of the tab, so it must stay inside it.
+                    Assert.IsTrue(new Rect(0.0, 0.0, 16.0, 16.0).Contains(glyph.Bounds), $"{theme}: the close glyph {glyph.Bounds} leaves the 16 by 16 slot.");
                 }
             }
             finally

@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.ArchiveExtraction;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.IO.Compression;
 using TombIDE.Core.Engines;
@@ -5,8 +6,10 @@ using TombIDE.Core.Extraction;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
 using TombIDE.Core.Projects;
+using TombIDE.Core.Tests.Shell;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
+using TombIDE.Presentation.PluginManager;
 using TombLib.Scripting.Building;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -262,6 +265,44 @@ public class PluginServiceTests
 	}
 
 	[TestMethod]
+	public async Task AFileThatAnotherProgramBlocksWhileTheArchiveIsExtracted_NamesTheFolderForTemporaryFiles()
+	{
+		string zip = MakeZip("blocked", ("plugin_blocked.dll", "dll"));
+		var service = new PluginService(new ThrowingExtractor(new IOException("virus", unchecked((int)0x800700E1))), _recycler, _options);
+
+		PluginException exception = await Assert.ThrowsExceptionAsync<PluginException>(() => service.InstallAsync(_project, new PluginSource(zip, PluginSourceKind.Archive)));
+
+		Assert.AreEqual(PluginProblem.FileBlocked, exception.Problem);
+		Assert.AreEqual(Path.Combine(Path.GetTempPath(), "tombide-plugin"), exception.Detail);
+		Assert.IsFalse(Directory.Exists(Path.Combine(PluginsFolder, "plugin_blocked")), "Nothing reached the project.");
+	}
+
+	[TestMethod]
+	public async Task AnIOExceptionThatIsNoBlockWhileTheArchiveIsExtracted_IsLeftAsItWas()
+	{
+		string zip = MakeZip("full", ("plugin_full.dll", "dll"));
+		var service = new PluginService(new ThrowingExtractor(new IOException("There is not enough space on the disk.", unchecked((int)0x80070070))), _recycler, _options);
+
+		IOException exception = await Assert.ThrowsExceptionAsync<IOException>(() => service.InstallAsync(_project, new PluginSource(zip, PluginSourceKind.Archive)));
+
+		Assert.AreEqual(unchecked((int)0x80070070), exception.HResult);
+	}
+
+	[TestMethod]
+	public void TheTextOfABlockedPlugin_NamesTheFolderInFull_AndTheOtherProblemsNameItsLastPart()
+	{
+		var text = new PluginErrorText(EchoLocalizer.Create());
+		string folder = Path.Combine(_workspace.Root, "Plugins", "plugin_a");
+
+		string blocked = text.Describe(new PluginException(PluginProblem.FileBlocked, folder, "log"));
+		string failed = text.Describe(new PluginException(PluginProblem.InstallFailed, folder, "log"));
+
+		StringAssert.StartsWith(blocked, "TombIDE.Shell.PluginManager.Error.FileBlocked(");
+		StringAssert.Contains(blocked, folder, "The folder to allow in an antivirus is named in full.");
+		StringAssert.StartsWith(failed, "TombIDE.Shell.PluginManager.Error.InstallFailed(plugin_a");
+	}
+
+	[TestMethod]
 	[DataRow(0, PluginProblem.NoLibrary)]
 	[DataRow(2, PluginProblem.SeveralLibraries)]
 	public async Task AZipFileMustHaveOneLibrary(int count, PluginProblem expected)
@@ -426,7 +467,9 @@ public class PluginServiceTests
 		{
 			PluginException exception = await Assert.ThrowsExceptionAsync<PluginException>(() => _service.InstallAsync(_project, new PluginSource(zip, PluginSourceKind.Archive), progress));
 
-			Assert.AreEqual(PluginProblem.InstallFailed, exception.Problem);
+			// A file that another program holds is the case of a security program that scans the new library: the message names the folder to allow.
+			Assert.AreEqual(PluginProblem.FileBlocked, exception.Problem);
+			Assert.AreEqual(pluginFolder, exception.Detail);
 			Assert.IsNotNull(held, "The copy into the project was reached.");
 			Assert.IsFalse(Directory.Exists(pluginFolder), "A plugin that was not copied whole is not left half-written in the project.");
 			Assert.IsFalse(File.Exists(Path.Combine(EngineFolder, "plugin_blocked.dll")));
@@ -814,5 +857,15 @@ public class PluginServiceTests
 			Recycled.Add(file);
 			File.Delete(file);
 		}
+	}
+
+	// An extractor whose every extraction fails with one exception, for a failure that a real disk makes only by chance.
+	private sealed class ThrowingExtractor(Exception exception) : IArchiveExtractor
+	{
+		public Task<ArchiveExtractionResult> ExtractAsync(IEnumerable<ZipArchiveEntry> entries, string targetDirectory, ArchiveExtractionOptions? options = null, IProgress<ArchiveExtractionProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> Task.FromException<ArchiveExtractionResult>(exception);
+
+		public Task<ArchiveExtractionResult> ExtractArchivesAsync(IReadOnlyList<string> archivePaths, string targetDirectory, ArchiveExtractionOptions? options = null, IProgress<ArchiveExtractionProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> Task.FromException<ArchiveExtractionResult>(exception);
 	}
 }
