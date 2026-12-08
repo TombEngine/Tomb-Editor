@@ -72,8 +72,7 @@
 									HorizontalScrollBarVisibility="Hidden"
 									VerticalScrollBarVisibility="Hidden" />
 
-								<!--  The text view draws the typed text inside the padding of the box and then inside its own inset, so the placeholder starts at the same place: the padding, then the inset. The padding is at the sides
-								      only, so the text view and the placeholder both have the whole height of the frame to center their line in.  -->
+								<!--  The text view draws the typed text inside the padding of the box and then inside its own inset, so the placeholder starts at the same place: the padding, then the inset. The padding is at the sides only, so both have the whole height of the frame to center their line in.  -->
 								<Border
 									Padding="{TemplateBinding Padding}"
 									IsHitTestVisible="False">

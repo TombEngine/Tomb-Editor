@@ -1,5 +1,4 @@
 using DarkUI.WPF;
-using Nickelony.CodeKit.Editor.Wpf;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -8,9 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using TombLib.Scripting.Wpf.Highlighting;
-using TombLib.WPF;
 using TombLib.WPF.Theming;
-using WpfStatusBar = System.Windows.Controls.Primitives.StatusBar;
 
 namespace TombIDE.ScriptingStudio.StatusBar;
 
@@ -141,7 +138,7 @@ internal sealed class ArgumentHintBox : Border
 		if (colorize is null || label.Length == 0)
 			return colors;
 
-		Color background = GetBarColors().Background;
+		Color background = StatusBarSurface.Resolve(this).Background;
 
 		// The section ([Level]) and the command with its arguments are tokenized apart, as the two parts are never one line of a script.
 		int split = label.StartsWith('[') && label.IndexOf(']') is var close and > 0 ? close + 1 : 0;
@@ -161,29 +158,11 @@ internal sealed class ArgumentHintBox : Border
 		return colors;
 	}
 
-	// The bar is the surface of the editor, so the colors of the code were made for it and mostly need no move; the clamp is a safety net for a theme whose code colors miss its own background.
-	// What is measured is the bar as it is drawn (its own background and text, or the editor surface when the box is not in a bar yet), never a palette color of another surface.
-	private (Color Background, Color Foreground) GetBarColors()
-	{
-		WpfStatusBar? bar = this.FindVisualAncestor<WpfStatusBar>();
-
-		Color background = Solid(bar?.Background) ?? Solid(TryFindResource(EditorResourceKeys.EditorSurfaceBackground)) ?? ThemeTokens.Color("Color_Surface", this);
-		Color foreground = Solid(bar?.Foreground) ?? Solid(TryFindResource(EditorResourceKeys.EditorSurfaceForeground)) ?? ThemeTokens.Color("Color_Text", this);
-
-		return (background, foreground);
-	}
-
-	private static Color? Solid(object? resource)
-		=> resource switch
-		{
-			SolidColorBrush brush => brush.Color,
-			Color color => color,
-			_ => null
-		};
-
 	private void UpdateMutedForeground()
 	{
-		(Color background, Color foreground) = GetBarColors();
+		// The bar is the surface of the editor, so the colors of the code were made for it and mostly need no move; the clamp is a safety net for a theme whose code colors miss its own background. What is
+		// measured is the bar as it is drawn, never a palette color of another surface.
+		(Color background, Color foreground) = StatusBarSurface.Resolve(this);
 
 		Color softened = Color.FromRgb(Mix(foreground.R, background.R, MutedStep), Mix(foreground.G, background.G, MutedStep), Mix(foreground.B, background.B, MutedStep));
 		var brush = new SolidColorBrush(EnsureContrast(softened, background));

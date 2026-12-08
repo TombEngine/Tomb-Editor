@@ -59,6 +59,10 @@ public class ExplorerIconsTests
 		Assert.AreEqual("Actions/generic_text", ExplorerIcons.PickNewItem(File("notes.TXT")).Path);
 		Assert.AreEqual("Misc/xml", ExplorerIcons.PickNewItem(File("data.json")).Path);
 		Assert.AreEqual("Misc/file", ExplorerIcons.PickNewItem(File("level.")).Path, "A trailing dot is no extension.");
+
+		var rename = new TreeListEditState(TreeListEditKind.Rename, 1, IsContainer: false, "level.lua", default);
+
+		Assert.AreEqual("Misc/file", ExplorerIcons.PickNewItem(rename).Path, "A rename keeps the icon of its row: the typed name changes nothing.");
 	}
 
 	[TestMethod]

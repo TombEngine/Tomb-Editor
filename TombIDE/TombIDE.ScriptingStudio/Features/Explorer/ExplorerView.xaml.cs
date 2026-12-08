@@ -54,11 +54,12 @@ internal sealed partial class ExplorerView : UserControl
 
 	// The tree keeps the icon of a row until the row changes its kind or key, and the row of a new item keeps both while its name is typed, so the tree is told to ask again when the typed name
 	// brings another icon (the factory is set again, which asks for every visible row); typing within one kind of file asks for nothing.
+	// The view model outlives the view, so the handler is on the controller only while the tree is in a window.
 	private static void FollowNewItemIcon(TreeListView tree, ExplorerViewModel viewModel)
 	{
 		IconId shown = ExplorerIcons.PickNewItem(viewModel.Controller.Edit);
 
-		viewModel.Controller.StateChanged += (_, _) =>
+		void HandleStateChanged(object? sender, EventArgs e)
 		{
 			IconId next = ExplorerIcons.PickNewItem(viewModel.Controller.Edit);
 
@@ -70,7 +71,16 @@ internal sealed partial class ExplorerView : UserControl
 			Func<TreeListRow, object?>? factory = tree.IconFactory;
 
 			tree.IconFactory = factory;
+		}
+
+		tree.Loaded += (_, _) =>
+		{
+			shown = ExplorerIcons.PickNewItem(viewModel.Controller.Edit);
+			viewModel.Controller.StateChanged -= HandleStateChanged;
+			viewModel.Controller.StateChanged += HandleStateChanged;
 		};
+
+		tree.Unloaded += (_, _) => viewModel.Controller.StateChanged -= HandleStateChanged;
 	}
 
 	private void HandleFilterChanged(object sender, TextChangedEventArgs e)

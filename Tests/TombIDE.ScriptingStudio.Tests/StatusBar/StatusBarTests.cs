@@ -310,8 +310,6 @@ public class StatusBarTests
 		{
 			window.Content = null;
 			window.Close();
-			Application.Current.Resources.Remove(EditorResourceKeys.EditorSurfaceForeground);
-			Application.Current.Resources.Remove(EditorResourceKeys.EditorSurfaceBackground);
 		}
 	});
 
@@ -377,7 +375,10 @@ public class StatusBarTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var themes = studio.Services.GetRequiredService<AppThemeService>();
-		StatusBarView view = studio.View.FindVisualDescendant<StatusBarView>()!;
+		StatusBarView? view = studio.View.FindVisualDescendant<StatusBarView>();
+
+		Assert.IsNotNull(view, "The workbench shows the status bar.");
+
 		var hint = (ArgumentHintBox)studio.Services.GetRequiredService<StatusBarService>().Center.Single().Content;
 		var resources = Application.Current.Resources;
 
@@ -401,6 +402,20 @@ public class StatusBarTests
 				foreach (Button button in buttons)
 					Assert.AreEqual(foreground, ((SolidColorBrush)button.Foreground).Color, $"{id}: the button '{button.Content}' has the text color of the bar.");
 
+				// The hover fill of a button is seen on the bar: the palette fill is made for the palette text and is invisible on a light editor under a light-text palette (Classic).
+				var chrome = (FrameworkElement?)buttons[0].Template.FindName("Chrome", buttons[0]);
+
+				Assert.IsNotNull(chrome, "The template of a status bar button has its chrome.");
+
+				Color expectedOverlay = ((SolidColorBrush)StatusBarSurface.CreateHoverOverlay(foreground)).Color;
+
+				await WpfTestHost.WaitUntilAsync(() => chrome.FindResource(StatusBarSurface.HoverOverlayKey) is SolidColorBrush { Color: var overlay } && overlay == expectedOverlay, $"the hover fill of {id} is the text color of its editor");
+
+				Color hovered = StatusBarSurface.Composite(expectedOverlay, background);
+				int difference = Math.Max(Math.Abs(hovered.R - background.R), Math.Max(Math.Abs(hovered.G - background.G), Math.Abs(hovered.B - background.B)));
+
+				Assert.IsTrue(difference >= 12, $"{id}: a button under the pointer differs from the bar by {difference} levels at most.");
+
 				Color softened = Color.FromRgb(Mix(foreground.R, background.R), Mix(foreground.G, background.G), Mix(foreground.B, background.B));
 				Color expected = ArgumentHintBox.EnsureContrast(softened, background);
 
@@ -417,6 +432,39 @@ public class StatusBarTests
 
 		static byte Mix(byte from, byte to)
 			=> (byte)Math.Round(from + ((to - from) * 3 / 10.0));
+	});
+
+	[TestMethod]
+	public void ATranslucentBar_IsMeasuredAsTheUserSeesIt_OverTheSurfaceBehindIt() => WpfTestHost.Run(() =>
+	{
+		// A user theme can give the editor a translucent background; the hint is clamped against the bar over the surface behind it, not against the color without its alpha.
+		Color behind = DarkUI.WPF.ThemeTokens.Color("Color_Surface");
+		Color translucent = Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF);
+		Color seen = StatusBarSurface.Composite(translucent, behind);
+
+		Assert.AreEqual(Color.FromRgb((byte)Math.Round((255 + behind.R) / 2.0), (byte)Math.Round((255 + behind.G) / 2.0), (byte)Math.Round((255 + behind.B) / 2.0)), seen);
+		Assert.AreEqual(Colors.Red, StatusBarSurface.Composite(Colors.Red, behind), "An opaque color is not changed.");
+
+		Color original = Color.FromRgb(0xEE, 0xEE, 0xEE);
+		var box = new ArgumentHintBox();
+		var bar = new WpfStatusBar { Background = new SolidColorBrush(translucent), Foreground = Brushes.Black, Items = { box } };
+		var window = new Window { Content = bar, Width = 300, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		window.Show();
+
+		try
+		{
+			box.SetHint(HintOf(active: 1), static _ => [new ScriptTextColor(0, 6, Color.FromRgb(0xEE, 0xEE, 0xEE))]);
+
+			Color shown = ((SolidColorBrush)((TextBlock)box.Child).Inlines.OfType<Run>().Single(static run => run.Text == "Level=").Foreground).Color;
+
+			Assert.AreEqual(ArgumentHintBox.EnsureContrast(original, seen), shown, "The clamp measures the bar over the surface behind it.");
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
 	});
 
 	private static ArgumentHint HintOf(int? active)

@@ -265,7 +265,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_StatusBar_Background` | surface | `Color_Surface` | `statusBar.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #080808 | #989898 | 1 |
 | `Color_StatusBar_Text` | text | - | `statusBar.foreground` | `@Color_Text` | #DCDCDC | #3B3B3B | #FFFFFF | #000000 | 1 |
 | `Color_StatusBar_Border` | border | - | `statusBar.border` | `@Color_StatusBar_Background` | #4F5355 | #D4D4D4 | #262626 | #000000 | 1 |
-| `Color_StatusBar_Item_Overlay_Hover` | overlay | - | `statusBarItem.hoverBackground` | `transparent(@Color_StatusBar_Text, 0.15)` | #1FFFFFFF | #111F1F1F | #1FFFFFFF | #4DFFFFFF | 1 |
+| `Color_StatusBar_Item_Overlay_Hover` | overlay | - | `statusBarItem.hoverBackground` | `transparent(@Color_StatusBar_Text, 0.15)` | #1FFFFFFF | #111F1F1F | #1FFFFFFF | #4DFFFFFF | 2 |
 
 ### Window and Classic bevel
 
