@@ -78,6 +78,37 @@ internal class IrisScriptProjectContext
 	public IrisScriptReferenceSource Reference { get; }
 
 	/// <summary>
+	/// Gets the folder of the plugin scripts that the options of the project name, or an empty path.
+	/// </summary>
+	public string PluginDirectory => _createOptions().PluginDirectory;
+
+	/// <summary>
+	/// Gets the script files of the project that exist: <c>Script.txt</c> and the files its includes open, in reading order, and the language files.
+	/// </summary>
+	/// <returns>The full paths of the script files and the full paths of the language files.</returns>
+	/// <remarks>
+	/// It reads files when the project has not been read yet, so call it on a pool thread.
+	/// </remarks>
+	public (IReadOnlyList<string> Scripts, IReadOnlyList<string> Languages) GetProjectFilePaths()
+	{
+		bool changed;
+		IrisScriptProjectFiles files;
+
+		lock (_gate)
+		{
+			files = GetProjectFiles();
+			changed = TakeProjectChanged();
+		}
+
+		if (changed)
+			ProjectChanged?.Invoke(this, EventArgs.Empty);
+
+		string[] scripts = [files.ScriptFile, .. files.Includes.Where(include => include.TargetExists).Select(include => include.TargetPath)];
+
+		return ([.. scripts.Where(path => path.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)], files.LanguageFiles);
+	}
+
+	/// <summary>
 	/// Makes the next request read the files of the project again.
 	/// </summary>
 	public void InvalidateProjectFiles()

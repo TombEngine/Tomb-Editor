@@ -174,7 +174,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			ApplyEditAsync = async edit => (await ApplyEditAsync(edit).ConfigureAwait(true)).Succeeded,
 			ConfirmAsync = prompts.ConfirmAsync,
 			Labels = prompts.CreateEditorLabels(),
-			NavigateToLocationAsync = (location, cancellationToken) => Navigation?.NavigateToLocationAsync(location, cancellationToken) ?? Task.FromResult(false),
+			NavigateToLocationAsync = NavigateToLocationAsync,
 			OpenLinkAsync = (target, cancellationToken) => Navigation?.OpenLinkAsync(target, cancellationToken) ?? Task.FromResult(false),
 			GetCompletionImage = static item => StudioIcons.Get(SymbolIcons.For(item.Kind)),
 			BreadcrumbIconFor = static symbol => StudioIcons.Get(SymbolIcons.For(symbol.Kind)),
@@ -240,9 +240,36 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	public Func<DocumentUri, HoverInformation, ScriptHoverLink?>? HoverLinkFactory { get; set; }
 
 	/// <summary>
-	/// Gets or sets what opens a link that <see cref="HoverLinkFactory"/> made.
+	/// Gets or sets what opens a link that <see cref="HoverLinkFactory"/> made. A definition that names such a link instead of a file (the Script Catalog entry of
+	/// a command) is opened the same way.
 	/// </summary>
 	public Func<Uri, CancellationToken, Task<bool>>? HoverLinkOpener { get; set; }
+
+	/// <summary>
+	/// Gets or sets what a slice adds to the features of a language before an editor takes them (the Script Catalog answers the definition of an item that the
+	/// language only describes); the editors that are open keep the features they have until they are attached again.
+	/// </summary>
+	public Func<ActiveBinding, LanguageFeatures, LanguageFeatures>? FeaturesDecorator { get; set; }
+
+	// The features of the binding with what the slices add, or none for a file that no binding owns.
+	private LanguageFeatures FeaturesOf(ActiveBinding? binding)
+	{
+		if (binding is null)
+			return LanguageFeatures.None;
+
+		LanguageFeatures features = binding.GetFeatures().Features;
+
+		return FeaturesDecorator?.Invoke(binding, features) ?? features;
+	}
+
+	// A location that names a link (the entry of the Script Catalog) is opened by the link opener; every other location is a place in a file.
+	private Task<bool> NavigateToLocationAsync(DefinitionLocation location, CancellationToken cancellationToken)
+	{
+		if (HoverLinkOpener is { } opener && location.DocumentUri is { LocalPath: null } target && Uri.TryCreate(target.ToString(), UriKind.Absolute, out Uri? link))
+			return opener(link, cancellationToken);
+
+		return Navigation?.NavigateToLocationAsync(location, cancellationToken) ?? Task.FromResult(false);
+	}
 
 	/// <summary>
 	/// Finds the binding that owns a file.
@@ -472,7 +499,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 				return Place(snapshot.DocumentUri, custom);
 
 			IScriptLanguage language = binding?.Language ?? PlainTextLanguage.Instance;
-			LanguageFeatures features = binding?.GetFeatures().Features ?? LanguageFeatures.None;
+			LanguageFeatures features = FeaturesOf(binding);
 
 			var view = new ScriptEditorView(
 				$"view-{++_viewCount}",
@@ -534,7 +561,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		foreach (ScriptEditorView view in Views)
 		{
 			if (_viewBindings.TryGetValue(view, out ActiveBinding? current) && ReferenceEquals(current, binding) && view.DocumentUri is { } documentUri)
-				view.Attach(documentUri, binding.GetFeatures().Features, binding.Language);
+				view.Attach(documentUri, FeaturesOf(binding), binding.Language);
 		}
 	}
 
@@ -766,7 +793,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			if (_viewBindings.TryGetValue(view, out ActiveBinding? current) && ReferenceEquals(current, binding))
 				continue;
 
-			view.Attach(documentUri, binding?.GetFeatures().Features ?? LanguageFeatures.None, binding?.Language ?? PlainTextLanguage.Instance);
+			view.Attach(documentUri, FeaturesOf(binding), binding?.Language ?? PlainTextLanguage.Instance);
 			_viewBindings[view] = binding;
 		}
 	}

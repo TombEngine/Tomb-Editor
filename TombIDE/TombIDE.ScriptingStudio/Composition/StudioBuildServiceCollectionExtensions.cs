@@ -77,6 +77,8 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddScoped<ReferenceDescriptionService>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ReferenceDescriptionService>());
 		services.AddScoped<IDefinitionFallback>(static provider => provider.GetRequiredService<ReferenceDescriptionService>());
+		services.AddScoped<CatalogDefinitionStep>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<CatalogDefinitionStep>());
 		services.AddScoped<ScriptCatalogCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ScriptCatalogCommands>());
 		services.AddKeyBindingContributor<ScriptCatalogKeyBindings>();
