@@ -229,7 +229,11 @@ public sealed class LevelListViewModel : ObservableObject
 	/// <summary>Gets the hint at the left of the action row: how to reorder, or why the order cannot be changed.</summary>
 	public string ReorderHint => IsFiltered
 		? _text["TombIDE.Shell.LevelManager.Hint.Filtered"]
-		: _text.Format("TombIDE.Shell.LevelManager.Hint.Reorder", _services.Shortcuts.Get(ShellCommandIds.LevelMoveUp), _services.Shortcuts.Get(ShellCommandIds.LevelMoveDown));
+		: _text.Format("TombIDE.Shell.LevelManager.Hint.Reorder", KeepTogether(MoveUpShortcut), KeepTogether(MoveDownShortcut));
+
+	// A word joiner around each plus sign, so that a hint that wraps does not break inside a key combination ("Alt" at the end of a line and "+Down" at the start of the next).
+	private static string KeepTogether(string shortcut)
+		=> shortcut.Replace("+", "\u2060+\u2060", StringComparison.Ordinal);
 
 	/// <summary>Gets the tooltip of the Rename Level button of a row.</summary>
 	public string RenameTooltip => WithShortcut("TombIDE.Shell.LevelManager.Tooltip.Rename", ShellCommandIds.LevelRename);

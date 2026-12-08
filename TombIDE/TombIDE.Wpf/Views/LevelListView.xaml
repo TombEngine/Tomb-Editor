@@ -203,9 +203,9 @@
 		BorderThickness="{StaticResource Metric_BorderThickness}">
 		<DockPanel>
 
-			<!--  The action row: the hint at the left (it gives way before the buttons move), the actions of the selected level at the right.  -->
+			<!--  The action row: the hint at the left, wrapped to at most two lines (the row never changes its height), the actions of the selected level at the right.  -->
 			<Border
-				MinHeight="49"
+				Height="49"
 				BorderBrush="{DynamicResource Brush_Border}"
 				BorderThickness="0,1,0,0"
 				DockPanel.Dock="Bottom"
@@ -216,22 +216,31 @@
 						<ColumnDefinition Width="Auto" />
 					</Grid.ColumnDefinitions>
 
-					<StackPanel
+					<Grid
 						Margin="0,0,16,0"
-						VerticalAlignment="Center"
-						Orientation="Horizontal">
+						VerticalAlignment="Center">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="Auto" />
+							<ColumnDefinition Width="*" />
+						</Grid.ColumnDefinitions>
+
 						<Image
 							Width="14"
 							Height="14"
 							Margin="0,0,6,0"
+							VerticalAlignment="Top"
 							Source="{Binding Source=General/severity-info, Converter={StaticResource IconImage}}"
 							Visibility="{Binding IsFiltered, Converter={StaticResource VisibleIfTrue}}" />
 						<TextBlock
+							Grid.Column="1"
+							MaxHeight="36"
 							AutomationProperties.AutomationId="LevelListHint"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{Binding ReorderHint}"
-							TextTrimming="CharacterEllipsis" />
-					</StackPanel>
+							TextTrimming="CharacterEllipsis"
+							TextWrapping="Wrap"
+							ToolTip="{Binding ReorderHint}" />
+					</Grid>
 
 					<StackPanel
 						Grid.Column="1"

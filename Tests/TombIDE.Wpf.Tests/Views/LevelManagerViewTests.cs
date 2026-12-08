@@ -1,6 +1,7 @@
 using DarkUI.WPF.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell.Commands;
@@ -81,7 +82,24 @@ public class LevelManagerViewTests
 			Assert.IsTrue(open.IsDefault);
 			Assert.IsTrue(open.IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "LevelRebuild").IsEnabled);
-			Assert.AreEqual("TombIDE.Shell.LevelManager.Hint.Reorder(Alt+Up|Alt+Down)", ById<TextBlock>(view, "LevelListHint").Text);
+
+			TextBlock hint = ById<TextBlock>(view, "LevelListHint");
+
+			Assert.AreEqual("TombIDE.Shell.LevelManager.Hint.Reorder(Alt+Up|Alt+Down)", hint.Text.Replace("\u2060", string.Empty, StringComparison.Ordinal), "A word joiner keeps each key combination in one piece.");
+
+			// A long hint wraps to two lines inside the action row, which keeps its height (F56).
+			hint.SetCurrentValue(TextBlock.TextProperty, "Drag to reorder, or use Alt+\u2060Up and Alt+\u2060Down, or use the context menu of a level");
+			view.UpdateLayout();
+
+			DependencyObject? bar = hint;
+
+			while (bar is not null and not Border { Height: 49 })
+				bar = VisualTreeHelper.GetParent(bar);
+
+			Assert.IsNotNull(bar, "The action row is 49 px tall.");
+			Assert.AreEqual(49, ((FrameworkElement)bar).ActualHeight, 0.5);
+			Assert.IsTrue(hint.ActualHeight > 20 && hint.ActualHeight <= 36, "The hint wraps to two lines: " + hint.ActualHeight);
+			Assert.IsNotNull(hint.ToolTip, "The hint has its full text in a tooltip.");
 
 			page.List.SearchText = "moss";
 
