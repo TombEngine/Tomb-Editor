@@ -89,8 +89,6 @@
         "TombIDE/TombIDE.ScriptingStudio/Agent/AgentChangeReviewWindow.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
-        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml.cs",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/WorkbenchView.xaml",
         "TombIDE/TombIDE.Wpf/Views/LevelDetailsView.xaml",
         "TombIDE/TombIDE.Wpf/Views/PluginManagerView.xaml",
@@ -236,7 +234,6 @@
         "DarkUI/DarkUI.WPF/Styles/Slider.xaml",
         "DarkUI/DarkUI.WPF/Styles/Window.xaml",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
-        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml.cs",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Features/DockableViews/AnimationEditor/PanelStyles.xaml"
@@ -689,7 +686,7 @@
         "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/Panes/PlaceholderPaneView.cs",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
@@ -764,7 +761,6 @@
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/StatusBar/ArgumentHintBox.cs",
         "TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
         "TombIDE/TombIDE.Wpf/Views/CloseProjectsReviewView.xaml",
@@ -2253,8 +2249,7 @@
         "Classic": "#989898"
       },
       "consumers": [
-        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml",
-        "TombIDE/TombIDE.ScriptingStudio/StatusBar/StatusBarView.xaml.cs"
+        "DarkUI/DarkUI.WPF/Styles/StatusBar.xaml"
       ],
       "notes": "VS Code's default is blue (#007ACC); see the open questions."
     },
