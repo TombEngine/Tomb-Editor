@@ -638,6 +638,38 @@ public class ProjectCreationTests
 		Assert.IsFalse(Directory.Exists(request.ProjectFolder), "What the install created is removed");
 	}
 
+	[TestMethod]
+	public async Task AParentFolderThatDeniesAccessIsReportedAsNotWritableBeforeAnythingIsExtracted()
+	{
+		NewProjectRequest request = await RequestAsync(EngineIds.Ten);
+		string parent = Path.GetDirectoryName(Path.GetFullPath(request.ProjectFolder))!;
+
+		_ = Directory.CreateDirectory(parent);
+
+		// An explicit deny of creating folders and files, for the user that runs the test.
+		var identity = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+		var rule = new System.Security.AccessControl.FileSystemAccessRule(identity, System.Security.AccessControl.FileSystemRights.CreateDirectories | System.Security.AccessControl.FileSystemRights.CreateFiles, System.Security.AccessControl.AccessControlType.Deny);
+		var directory = new DirectoryInfo(parent);
+		System.Security.AccessControl.DirectorySecurity security = directory.GetAccessControl();
+
+		security.AddAccessRule(rule);
+		directory.SetAccessControl(security);
+
+		try
+		{
+			ProjectSetupException exception = await ExpectProblemAsync(_creator.CreateAsync(request), ProjectSetupProblem.FolderNotWritable);
+
+			Assert.AreEqual(Path.GetFullPath(request.ProjectFolder), Path.GetFullPath(exception.Detail!), "The detail is the folder that cannot be written to.");
+			Assert.IsFalse(Directory.Exists(request.ProjectFolder));
+		}
+		finally
+		{
+			security = directory.GetAccessControl();
+			_ = security.RemoveAccessRule(rule);
+			directory.SetAccessControl(security);
+		}
+	}
+
 	// An extractor whose first file is taken away by a virus scanner.
 	private sealed class BlockedExtractor : IArchiveExtractor
 	{

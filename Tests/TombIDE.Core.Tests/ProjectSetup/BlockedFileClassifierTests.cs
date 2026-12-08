@@ -51,6 +51,15 @@ public class BlockedFileClassifierTests
 	}
 
 	[TestMethod]
+	public void OnlyAccessDeniedIsAccessDenied()
+	{
+		Assert.IsTrue(BlockedFileClassifier.IsAccessDenied(new UnauthorizedAccessException("denied")));
+		Assert.IsTrue(BlockedFileClassifier.IsAccessDenied(new IOException("denied", unchecked((int)0x80070005))));
+		Assert.IsFalse(BlockedFileClassifier.IsAccessDenied(new IOException("virus", unchecked((int)0x800700E1))));
+		Assert.IsFalse(BlockedFileClassifier.IsAccessDenied(new IOException("sharing", unchecked((int)0x80070020))));
+	}
+
+	[TestMethod]
 	public void ADiskThatIsFullOrAPathThatIsTooLongOrABadArchive_IsNot()
 	{
 		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(new IOException("There is not enough space on the disk.", unchecked((int)0x80070070))));

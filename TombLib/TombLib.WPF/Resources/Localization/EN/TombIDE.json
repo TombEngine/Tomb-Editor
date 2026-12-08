@@ -1663,6 +1663,7 @@
 				"MusicInvalid": "The music pack {0} is not a zip file.",
 				"PackageIncomplete": "The engine package is incomplete: {0} is missing.",
 				"InstallFailed": "The project could not be created: {0}",
+				"FolderNotWritable": "The folder {0} cannot be written to. Choose another folder or check its permissions.",
 				"FileBlocked": "A file of the project could not be written. An antivirus or another program may have blocked it. Allow the folder {0} in your antivirus, then try again.",
 				"EngineNotChosen": "Choose an engine.",
 				"FolderMissing": "The folder {0} is not there.",

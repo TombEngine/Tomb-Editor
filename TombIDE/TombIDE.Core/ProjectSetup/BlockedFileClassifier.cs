@@ -35,6 +35,14 @@ public static class BlockedFileClassifier
 		return false;
 	}
 
+	/// <summary>
+	/// Tells whether an exception says that the system denied access to a file or a folder (the user has no permission, or a program holds it), not counting the other causes of a block.
+	/// </summary>
+	/// <param name="exception">The exception.</param>
+	/// <returns><see langword="true"/> when access was denied.</returns>
+	public static bool IsAccessDenied(Exception exception)
+		=> exception is UnauthorizedAccessException || (exception is IOException && exception.HResult == AccessDenied);
+
 	private static bool IsBlockingHResult(Exception exception)
 		=> exception is IOException && exception.HResult is AccessDenied or SharingViolation or LockViolation or VirusInfected or VirusDeleted;
 
