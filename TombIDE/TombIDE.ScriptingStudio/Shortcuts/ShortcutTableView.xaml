@@ -22,13 +22,14 @@
 	</UserControl.Resources>
 
 	<DockPanel>
-		<!--  The keys belong to the user, in every project: the scope of the Options window does not apply to them.  -->
+		<!--  The Options window says why the keys have no project scope (F53, decision 89); the dialog of the Help menu has no scope to explain and no note.  -->
 		<TextBlock
 			Margin="0,0,0,6"
 			DockPanel.Dock="Top"
 			Foreground="{DynamicResource Brush_Text_Muted}"
-			Text="{tombLib:Localize ~TombIDE.Settings.Keys.PerUser}"
-			TextWrapping="Wrap" />
+			Text="{Binding ScopeNote}"
+			TextWrapping="Wrap"
+			Visibility="{Binding HasScopeNote, Converter={StaticResource BoolToVisibility}}" />
 
 		<!--  The recording box and the buttons  -->
 		<Grid Margin="0,8,0,0" DockPanel.Dock="Bottom">

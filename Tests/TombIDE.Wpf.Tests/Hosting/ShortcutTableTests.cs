@@ -397,7 +397,7 @@ public class ShortcutTableTests
 	}
 
 	[TestMethod]
-	public void TheButtonsOfTheTableHaveIcons()
+	public void TheButtonsOfTheTableHaveIcons_AndTheDialogOfTheHelpMenuHasNoScopeNote()
 	{
 		using ShellParts parts = new();
 		string folder = NewFolder();
@@ -417,6 +417,17 @@ public class ShortcutTableTests
 				new[] { "Misc/tick", "General/plus_math", "General/swap", "General/close", "General/undo", "Misc/general-reset", "General/history" },
 				icons,
 				"Assign, Add, Take over, Remove, Reset, Reset all and Classic TombIDE keys, in that order.");
+
+			Assert.IsFalse(table.HasScopeNote, "The dialog has no scope to explain.");
+			Assert.IsFalse(FindAll<TextBlock>(view).Any(static text => text.Visibility == Visibility.Visible && text.Text.Contains("personal", StringComparison.OrdinalIgnoreCase)), "and no note about one (F53).");
+
+			// A host that has a scope to explain gives the table its line.
+			var withNote = new ShortcutTableViewModel([shell, studio], new LocalizationService(), new Dictionary<string, IReadOnlyList<KeyChord>>(), NullLogger<ShortcutTableViewModel>.Instance) { ScopeNote = "Only for me." };
+			var noted = new ShortcutTableView { DataContext = withNote };
+
+			_ = WpfTestHost.Render(noted, 760, 560, "shortcut-table-with-note");
+
+			Assert.IsTrue(FindAll<TextBlock>(noted).Any(static text => text.Visibility == Visibility.Visible && text.Text == "Only for me."));
 		});
 	}
 

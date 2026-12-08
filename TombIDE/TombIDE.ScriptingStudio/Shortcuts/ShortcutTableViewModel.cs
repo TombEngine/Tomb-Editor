@@ -95,6 +95,16 @@ public sealed partial class ShortcutTableViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Gets the line above the table that says why the keys have no project scope, or an empty text where the table has no scope to explain, as in the dialog of the Help menu.
+	/// </summary>
+	public string ScopeNote { get; init; } = string.Empty;
+
+	/// <summary>
+	/// Gets a value indicating whether the line above the table has a text.
+	/// </summary>
+	public bool HasScopeNote => ScopeNote.Length > 0;
+
+	/// <summary>
 	/// Gets every command, searched or not.
 	/// </summary>
 	public IReadOnlyList<ShortcutRow> AllRows => _allRows;

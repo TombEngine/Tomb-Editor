@@ -708,7 +708,8 @@ public class OptionsTests
 					Assert.IsTrue(FindAll<GroupItem>(content).Count() >= 3, "The table opens each category with a band.");
 					Assert.AreEqual(2, FindAll<DataGrid>(content).Single().AlternationCount, "The rows are striped.");
 
-					// F54: every button of the table has an icon.
+					// F53: the page says in one line why the keys have no project scope; every button of the table has an icon.
+					Assert.IsTrue(FindAll<TextBlock>(content).Any(static text => text.Visibility == Visibility.Visible && text.Text == "Shortcuts are personal: they are not saved with the project."), "The scope note of the page.");
 					Assert.AreEqual(7, FindAll<SvgIconImage>(content).Count(static icon => icon.Source is not null), "Each of the seven buttons has an icon.");
 				}
 				finally
