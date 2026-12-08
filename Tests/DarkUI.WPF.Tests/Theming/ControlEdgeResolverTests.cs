@@ -66,7 +66,7 @@ public class ControlEdgeResolverTests
 
         AssertVisibleOnEverySurface(definition, "Color_Dropdown_Border");
         Assert.IsTrue(WcagContrast.Ratio(edge, surface) < 2.2, "the edge is subtle, not the text color");
-        Assert.IsTrue(Luminance(edge) > Luminance(surface), "a dark theme mixes the edge toward its light text");
+        Assert.IsTrue(ContrastToBlack(edge) > ContrastToBlack(surface), "a dark theme mixes the edge toward its light text");
     }
 
     [TestMethod]
@@ -82,23 +82,92 @@ public class ControlEdgeResolverTests
 
         AssertVisibleOnEverySurface(definition, "Color_Dropdown_Border");
         AssertVisibleOnEverySurface(definition, "Color_Button_Border");
-        Assert.IsTrue(Luminance(definition.Colors["Color_Dropdown_Border"]) < Luminance(definition.Colors["Color_Surface"]));
+        Assert.IsTrue(ContrastToBlack(definition.Colors["Color_Dropdown_Border"]) < ContrastToBlack(definition.Colors["Color_Surface"]));
     }
 
     [TestMethod]
     public void ABorderThatTheThemeSetsOnPurpose_Stays()
     {
-        // A color of its own, even a faint one: the theme chose it. dropdown.border is not the color of the fill, so it is an edge, not "no border".
+        // A color of its own, even a faint one (1.24:1 to the window): the theme chose it. dropdown.border is not the color of the fill, so it is an edge,
+        // not "no border", and it is not hidden.
         var definition = Resolve(
             VsCodeThemeKind.Dark,
             ("sideBar.background", "#21252B"),
             ("dropdown.background", "#21252B"),
-            ("dropdown.border", "#262A31"),
-            ("button.secondaryBorder", "#262A31"));
+            ("dropdown.border", "#2F343D"),
+            ("button.secondaryBorder", "#2F343D"));
 
-        Assert.AreEqual(Color.FromRgb(0x26, 0x2A, 0x31), definition.Colors["Color_Dropdown_Border"]);
+        Assert.AreEqual(Color.FromRgb(0x2F, 0x34, 0x3D), definition.Colors["Color_Dropdown_Border"]);
         Assert.AreEqual(TokenSource.ThemeKey, definition.Sources["Color_Dropdown_Border"]);
-        Assert.AreEqual(Color.FromRgb(0x26, 0x2A, 0x31), definition.Colors["Color_Button_Border"]);
+        Assert.AreEqual(Color.FromRgb(0x2F, 0x34, 0x3D), definition.Colors["Color_Button_Border"]);
+    }
+
+    [TestMethod]
+    public void AThemeKeyThatIsHiddenOnEverySurface_OverAFillThatIsHiddenToo_IsReplaced()
+    {
+        // Ayu Light: dropdown.border is #6B7D8F at alpha 0x1F, about 1.15:1 to the window, over a fill that is the color of the window (the panel
+        // backgrounds are set too, so that no surface shows the fill).
+        var definition = Resolve(
+            VsCodeThemeKind.Light,
+            ("sideBar.background", "#FCFCFC"),
+            ("sideBarSectionHeader.background", "#FCFCFC"),
+            ("editorGroupHeader.tabsBackground", "#FCFCFC"),
+            ("dropdown.background", "#FCFCFC"),
+            ("dropdown.border", "#6B7D8F1F"),
+            ("foreground", "#5C6166"));
+
+        Assert.AreEqual(TokenSource.ThemeKey, definition.Sources["Color_Dropdown_Border"]);
+        AssertVisibleOnEverySurface(definition, "Color_Dropdown_Border");
+    }
+
+    [TestMethod]
+    public void AFaintThemeKey_OverAFillThatShows_Stays()
+    {
+        // The same faint edge, but the fill is a clear 1.5:1 or more to the surface: the control is there.
+        var colors = ColorsOf(("sideBar.background", "#FCFCFC"), ("dropdown.background", "#DADADA"), ("dropdown.border", "#6B7D8F1F"), ("foreground", "#5C6166"));
+        var definition = ThemeResolver.Resolve("Test", VsCodeThemeKind.Light, colors, new Dictionary<string, Color>());
+
+        Assert.AreEqual(Color.FromArgb(0x1F, 0x6B, 0x7D, 0x8F), definition.Colors["Color_Dropdown_Border"]);
+    }
+
+    [TestMethod]
+    public void ADefaultedBorderThatIsTheColorOfAFillThatShows_Stays()
+    {
+        // The dark default of dropdown.border is dropdown.background. A visible fill needs no edge, as in VS Code.
+        var definition = Resolve(
+            VsCodeThemeKind.Dark,
+            ("sideBar.background", "#21252B"),
+            ("dropdown.background", "#4A5160"));
+
+        Assert.AreEqual(TokenSource.VsCodeDefault, definition.Sources["Color_Dropdown_Border"]);
+        Assert.AreEqual(Color.FromRgb(0x4A, 0x51, 0x60), definition.Colors["Color_Dropdown_Border"]);
+    }
+
+    [TestMethod]
+    public void AnInputBorderThatIsTheColorOfAFillThatIsHidden_IsReplaced()
+    {
+        // The minimum contrast of the input moves the border away from the surface first; the border is still judged as the theme gave it.
+        var definition = Resolve(
+            VsCodeThemeKind.Dark,
+            ("sideBar.background", "#14141B"),
+            ("input.background", "#14141B"),
+            ("input.border", "#14141B"));
+
+        AssertVisibleOnEverySurface(definition, "Color_Input_Border");
+    }
+
+    [TestMethod]
+    public void WhenTheTextColorCannotReachTheRatio_TheBorderIsLeftAsItWas()
+    {
+        // Text of the color of the surface: no mix reaches 1.6:1, so there is nothing to derive and the given border stays.
+        var definition = Resolve(
+            VsCodeThemeKind.Dark,
+            ("sideBar.background", "#21252B"),
+            ("dropdown.background", "#21252B"),
+            ("foreground", "#21252B"),
+            ("editor.foreground", "#21252B"));
+
+        Assert.AreEqual(Color.FromRgb(0x21, 0x25, 0x2B), definition.Colors["Color_Dropdown_Border"]);
     }
 
     [TestMethod]
@@ -151,29 +220,25 @@ public class ControlEdgeResolverTests
         => ThemeResolver.Resolve("Test", kind, ColorsOf(colors), new Dictionary<string, Color>());
 
     private static Dictionary<string, Color> ColorsOf(params (string Key, string Color)[] colors)
-        => colors.ToDictionary(static pair => pair.Key, static pair => TokenTable.ParseColor(pair.Color), StringComparer.Ordinal);
+        => colors.ToDictionary(static pair => pair.Key, static pair => ParseVsCode(pair.Color), StringComparer.Ordinal);
+
+    // A color of a theme file: #RRGGBB or #RRGGBBAA.
+    private static Color ParseVsCode(string text)
+        => text.Length == 9
+            ? Color.FromArgb(Convert.ToByte(text[7..9], 16), Convert.ToByte(text[1..3], 16), Convert.ToByte(text[3..5], 16), Convert.ToByte(text[5..7], 16))
+            : Color.FromRgb(Convert.ToByte(text[1..3], 16), Convert.ToByte(text[3..5], 16), Convert.ToByte(text[5..7], 16));
 
     private static void AssertVisibleOnEverySurface(ThemeDefinition definition, string token)
     {
         foreach (string surfaceName in s_surfaces)
         {
             Color surface = definition.Colors[surfaceName];
-            double ratio = WcagContrast.Ratio(Over(definition.Colors[token], surface), surface);
+            double ratio = WcagContrast.Ratio(ThemeResolver.ComposeOver(definition.Colors[token], surface), surface);
 
             Assert.IsTrue(ratio >= VisibleRatio, $"{token} is {ratio:0.00}:1 to {surfaceName}, less than {VisibleRatio}:1.");
         }
     }
 
-    private static Color Over(Color color, Color below)
-    {
-        double alpha = color.A / 255.0;
-
-        return Color.FromRgb(
-            (byte)Math.Round((color.R * alpha) + (below.R * (1.0 - alpha))),
-            (byte)Math.Round((color.G * alpha) + (below.G * (1.0 - alpha))),
-            (byte)Math.Round((color.B * alpha) + (below.B * (1.0 - alpha))));
-    }
-
-    private static double Luminance(Color color)
-        => WcagContrast.Ratio(color, System.Windows.Media.Colors.Black);
+    private static double ContrastToBlack(Color color)
+        => WcagContrast.Ratio(color, Colors.Black);
 }
