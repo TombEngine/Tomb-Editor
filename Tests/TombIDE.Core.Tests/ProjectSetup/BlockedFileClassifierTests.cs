@@ -36,8 +36,8 @@ public class BlockedFileClassifierTests
 	public void AWriteWhosePublishTheFileLibraryCouldNotConfirm_IsBlocked()
 	{
 		// The path of the library: the result throws the exception, whatever the cause that the publish raised (here an error that names no Win32 code).
-		AtomicWriteException unknown = Throw(AtomicWriteOutcome.PublishStateUnknown, new IOException("publish ended in an unknown state"));
-		AtomicWriteException withoutCause = Throw(AtomicWriteOutcome.PublishStateUnknown, cause: null);
+		AtomicWriteException unknown = MakeException(AtomicWriteOutcome.PublishStateUnknown, new IOException("publish ended in an unknown state"));
+		AtomicWriteException withoutCause = MakeException(AtomicWriteOutcome.PublishStateUnknown, cause: null);
 
 		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(unknown));
 		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(withoutCause));
@@ -47,8 +47,8 @@ public class BlockedFileClassifierTests
 	[TestMethod]
 	public void ARejectedOrFailedWriteOfTheFileLibrary_IsNotBlocked()
 	{
-		AtomicWriteException rejected = Throw(AtomicWriteOutcome.Rejected, new InvalidOperationException("declined"));
-		AtomicWriteException unknownOutcome = Throw(AtomicWriteOutcome.Unknown, cause: null);
+		AtomicWriteException rejected = MakeException(AtomicWriteOutcome.Rejected, new InvalidOperationException("declined"));
+		AtomicWriteException unknownOutcome = MakeException(AtomicWriteOutcome.Unknown, cause: null);
 		var failed = new IOException("The file 'x' was not written (Failed).", new IOException("moved"));
 
 		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(rejected));
@@ -59,7 +59,7 @@ public class BlockedFileClassifierTests
 	[TestMethod]
 	public void ARejectedWriteWhoseCauseIsABlockingError_IsStillBlocked()
 	{
-		AtomicWriteException rejected = Throw(AtomicWriteOutcome.Rejected, new IOException("virus", unchecked((int)0x800700E1)));
+		AtomicWriteException rejected = MakeException(AtomicWriteOutcome.Rejected, new IOException("virus", unchecked((int)0x800700E1)));
 
 		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(rejected), "Only the outcome of the exception is not a sign; the cause still counts.");
 	}
@@ -74,7 +74,7 @@ public class BlockedFileClassifierTests
 
 	[TestMethod]
 	public void AnUnconfirmedPublish_IsNotAccessDenied()
-		=> Assert.IsFalse(BlockedFileClassifier.IsAccessDenied(Throw(AtomicWriteOutcome.PublishStateUnknown, cause: null)));
+		=> Assert.IsFalse(BlockedFileClassifier.IsAccessDenied(MakeException(AtomicWriteOutcome.PublishStateUnknown, cause: null)));
 
 	[TestMethod]
 	public void OnlyAccessDeniedIsAccessDenied()
@@ -96,7 +96,7 @@ public class BlockedFileClassifierTests
 	}
 
 	// The constructor of the exception is internal: the library's own path makes one, as a test of a host does.
-	private static AtomicWriteException Throw(AtomicWriteOutcome outcome, Exception? cause)
+	private static AtomicWriteException MakeException(AtomicWriteOutcome outcome, Exception? cause)
 	{
 		try
 		{
