@@ -128,6 +128,21 @@ public static class ThemeResolver
 
     private sealed class Run
     {
+        private const double VisibleEdgeRatio = 1.5;
+        private const double DerivedEdgeRatio = 1.6;
+
+        // The border tokens that KeepEdgeVisible watches, with the fills of the controls that they frame (a check box has none).
+        private static readonly FrozenDictionary<string, string[]> s_controlFills = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["Color_Dropdown_Border"] = ["Color_Control_Background"],
+            ["Color_Input_Border"] = ["Color_Input_Background", "Color_Control_Background"],
+            ["Color_Button_Border"] = ["Color_Button_Background"],
+            ["Color_CheckBox_Border"] = []
+        }.ToFrozenDictionary(StringComparer.Ordinal);
+
+        // The window background, and the backgrounds of a panel header and of a sunken panel, which the controls sit on.
+        private static readonly string[] s_edgeSurfaces = ["Color_Surface", "Color_Surface_Header", "Color_Surface_Sunken"];
+
         private readonly string _name;
         private readonly VsCodeThemeKind _kind;
         private readonly Theme _baseTheme;
@@ -218,7 +233,84 @@ public static class ThemeResolver
             if (token.MinContrast is { } minimum && source != TokenSource.Override && !IsHighContrast)
                 color = KeepMinimumContrast(color, minimum);
 
+            if (s_controlFills.TryGetValue(token.Name, out var fills) && source != TokenSource.Override)
+                color = KeepEdgeVisible(token.Name, color, source, fills);
+
             return (color, source);
+        }
+
+        // The edge of a control that the theme leaves out, or draws so that the control cannot be seen (owner item F79). It refines VS Code's own defaults:
+        // dropdown.border is the color of dropdown.background in a dark theme, and button.secondaryBorder, input.border and checkbox.border are transparent or
+        // near the surface. VS Code seats the controls on panels whose color differs from the control's, so it can do without an edge; here a control often sits
+        // on Color_Surface itself, and a combo box whose fill, border and surface are one color is not there at all.
+        //
+        // An edge is visible when it is 1.5:1 to each surface that a control sits on (the window background, and the header and sunken backgrounds of a panel
+        // or a group). A defaulted or derived border (the VS Code default, the rule, the base theme) that is the color of its control or is not visible takes
+        // Color_Input_Border when that is visible, else an edge mixed from the window background toward the text color until it is DerivedEdgeRatio to the surfaces.
+        // A border that the theme sets with a VS Code key stays, so that a theme keeps a borderless look, unless it is the color of the control and the control
+        // does not show against the surfaces either. A darkui override always stays.
+        private Color KeepEdgeVisible(string name, Color color, TokenSource source, IReadOnlyList<string> fillNames)
+        {
+            var surfaces = new List<Color>(s_edgeSurfaces.Length);
+
+            foreach (string surfaceName in s_edgeSurfaces)
+            {
+                if (Get(surfaceName) is not { } surface)
+                    return color;
+
+                surfaces.Add(surface);
+            }
+
+            var fills = new List<Color>(fillNames.Count);
+
+            foreach (string fillName in fillNames)
+            {
+                if (Get(fillName) is { } fill)
+                    fills.Add(fill);
+            }
+
+            var sameAsFill = fills.Where(fill => Over(fill, surfaces[0]) == Over(color, surfaces[0])).ToList();
+
+            if (source is TokenSource.ThemeKey)
+            {
+                // The theme's own edge, or a borderless look whose fill can be seen: both stay.
+                if (sameAsFill.Count == 0 || IsVisibleOn(sameAsFill, surfaces))
+                    return color;
+            }
+            else if (sameAsFill.Count == 0 && IsVisibleOn(color, surfaces))
+            {
+                return color;
+            }
+
+            if (name != "Color_Input_Border" && Get("Color_Input_Border") is { } inputBorder && IsVisibleOn(inputBorder, surfaces))
+                return inputBorder;
+
+            return DeriveEdge(surfaces) ?? color;
+        }
+
+        private static bool IsVisibleOn(Color color, IReadOnlyList<Color> surfaces)
+            => surfaces.All(surface => Contrast(Over(color, surface), surface) >= VisibleEdgeRatio);
+
+        private static bool IsVisibleOn(IReadOnlyList<Color> colors, IReadOnlyList<Color> surfaces)
+            => colors.Any(color => IsVisibleOn(color, surfaces));
+
+        // The window background mixed toward the text color, the least that reaches DerivedEdgeRatio to every surface; null when the text color does not reach it.
+        private Color? DeriveEdge(IReadOnlyList<Color> surfaces)
+        {
+            if (Get("Color_Text") is not { } text)
+                return null;
+
+            var target = Over(text, surfaces[0]);
+
+            for (int step = 0; step <= 255; step++)
+            {
+                var candidate = Lerp(surfaces[0], target, step / 255.0);
+
+                if (surfaces.All(surface => Contrast(candidate, surface) >= DerivedEdgeRatio))
+                    return candidate;
+            }
+
+            return null;
         }
 
         private bool IsHighContrast
