@@ -64,6 +64,51 @@ internal sealed class ImmediateDispatcher : IUiDispatcher
 	}
 }
 
+/// <summary>A dispatcher that keeps what is posted to it until a test runs it, as the UI thread runs it later; everything else runs at once.</summary>
+internal sealed class QueuedDispatcher : IUiDispatcher
+{
+	private readonly Queue<Action> _posted = new();
+
+	public int PostedCount => _posted.Count;
+
+	public void RunPosted()
+	{
+		while (_posted.Count > 0)
+			_posted.Dequeue()();
+	}
+
+	public bool CheckAccess()
+		=> true;
+
+	public void VerifyAccess()
+	{ }
+
+	public void Invoke(Action callback)
+		=> callback();
+
+	public T Invoke<T>(Func<T> callback)
+		=> callback();
+
+	public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
+	{
+		callback();
+
+		return Task.CompletedTask;
+	}
+
+	public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
+		=> _posted.Enqueue(callback);
+
+	public IDisposable Schedule(TimeSpan delay, Action callback)
+		=> new NoDisposable();
+
+	private sealed class NoDisposable : IDisposable
+	{
+		public void Dispose()
+		{ }
+	}
+}
+
 /// <summary>Takes a folder out of the way as the recycle bin does, and records it; a test can make it fail like a folder that is in use.</summary>
 internal sealed class FakeRecycler : IFolderRecycler
 {

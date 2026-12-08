@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
 using System;
 using System.Collections.Generic;
@@ -25,8 +26,8 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 
 	private readonly Localizer _text;
 	private readonly EngineStatusTracker _engines;
+	private readonly IUiDispatcher _dispatcher;
 	private readonly TimeProvider _time;
-	private readonly SynchronizationContext? _context = SynchronizationContext.Current;
 
 	private ShellViewModel? _shell;
 	private SessionEngineStatus? _engineStatus;
@@ -47,11 +48,13 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// </summary>
 	/// <param name="text">The texts.</param>
 	/// <param name="engines">The state of the engine of each project: its version and whether an update is there.</param>
+	/// <param name="dispatcher">Brings the end of the message of a failure, which a timer raises on a pool thread, to the UI thread.</param>
 	/// <param name="time">The clock that ends the message of a failure, or <see langword="null"/> for the system clock.</param>
-	public StatusBarViewModel(Localizer text, EngineStatusTracker engines, TimeProvider? time = null)
+	public StatusBarViewModel(Localizer text, EngineStatusTracker engines, IUiDispatcher dispatcher, TimeProvider? time = null)
 	{
 		_text = text;
 		_engines = engines;
+		_dispatcher = dispatcher;
 		_time = time ?? TimeProvider.System;
 
 		EngineCommand = new RelayCommand(() => _ = _shell?.ActiveSession?.NavigateTo(ShellPageIds.UpdateEngine), () => _engineStatus?.CanOpenUpdatePage == true);
@@ -224,10 +227,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 			OnPropertyChanged(nameof(HasAction));
 		}
 
-		if (_context is null)
-			Clear();
-		else
-			_context.Post(_ => Clear(), null);
+		_dispatcher.Post(Clear);
 	}
 
 	private void RunAction()

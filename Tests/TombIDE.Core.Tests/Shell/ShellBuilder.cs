@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
 using TombIDE.Core;
 using TombIDE.Core.EnginePackages;
@@ -49,13 +50,13 @@ internal sealed class ShellParts : IDisposable
 		: this(_ => pages)
 	{ }
 
-	public ShellParts(Func<ShellParts, IEnumerable<ISessionPageFactory>>? pages, IdeResources? gameResources = null)
+	public ShellParts(Func<ShellParts, IEnumerable<ISessionPageFactory>>? pages, IdeResources? gameResources = null, IUiDispatcher? statusDispatcher = null, TimeProvider? statusTime = null)
 	{
 		GameResources = gameResources;
 		Workspace = new FixtureWorkspace();
 		Recents = new RecentProjectsStore(Path.Combine(Workspace.Root, "config"));
 		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, Documents);
-		StatusBar = new StatusBarViewModel(Text, EngineStatus);
+		StatusBar = new StatusBarViewModel(Text, EngineStatus, statusDispatcher ?? new ImmediateDispatcher(), statusTime);
 		Settings = new IdeSettingsStore(Path.Combine(Workspace.Root, "config"));
 		CodeEditor = new CodeEditorWorkflow(VsCode, Settings, Questions, Prompts, Dialogs, Starter, Text);
 		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);

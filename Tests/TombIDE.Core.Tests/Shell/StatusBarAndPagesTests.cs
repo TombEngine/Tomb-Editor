@@ -82,10 +82,11 @@ public class StatusBarAndPagesTests
 	}
 
 	[TestMethod]
-	public void TheMessageOfAFailureExpiresByItselfAndALaterMessageStays()
+	public void TheMessageOfAFailureExpiresByItselfThroughTheDispatcherAndALaterMessageStays()
 	{
 		var time = new ManualTimer();
-		var bar = new StatusBarViewModel(_parts.Text, _parts.EngineStatus, time);
+		var dispatcher = new QueuedDispatcher();
+		var bar = new StatusBarViewModel(_parts.Text, _parts.EngineStatus, dispatcher, time);
 
 		bar.ReportFailure("Creating Verdant Temple failed.");
 
@@ -94,13 +95,51 @@ public class StatusBarAndPagesTests
 
 		time.Fire(0);
 
+		Assert.AreEqual(1, dispatcher.PostedCount, "The timer ends on a pool thread: the end is posted to the UI thread.");
+		Assert.AreEqual("Creating Verdant Temple failed.", bar.Message, "Nothing changed before the UI thread ran it.");
+
+		dispatcher.RunPosted();
+
 		Assert.AreEqual("TombIDE.Shell.StatusBar.Ready", bar.Message, "The failure is gone and the bar says Ready.");
 
 		bar.ReportFailure("Creating Copper Mines failed.");
 		bar.Report("Started Verdant Temple");
 		time.Fire(1);
+		dispatcher.RunPosted();
 
 		Assert.AreEqual("Started Verdant Temple", bar.Message, "A message that came after the failure is not removed by its timer.");
+	}
+
+	[TestMethod]
+	public async Task TheMessageOfAFailureEndsWhenAnotherProjectComesToTheFront()
+	{
+		var dispatcher = new QueuedDispatcher();
+
+		using var parts = new ShellParts(static self => self.StandardPages(), statusDispatcher: dispatcher, statusTime: new ManualTimer());
+
+		ProjectSessionViewModel first = await parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+		_ = await parts.OpenAsync("Copper Mines", EngineIds.Tr2x);
+
+		parts.StatusBar.ReportFailure("Creating Salt Cellar failed.");
+		dispatcher.RunPosted();
+
+		Assert.AreEqual("Creating Salt Cellar failed.", parts.StatusBar.Message, "A failure stays while the user looks at the same project.");
+
+		parts.Shell.SwitchTo(first);
+
+		Assert.AreEqual(1, dispatcher.PostedCount, "The change of project posts the end of the message.");
+
+		dispatcher.RunPosted();
+
+		Assert.AreEqual("TombIDE.Shell.StatusBar.Ready", parts.StatusBar.Message);
+
+		// A message that came after the failure is not ended by the change of project that follows.
+		parts.StatusBar.ReportFailure("Creating Moss Garden failed.");
+		parts.StatusBar.Report("Started Verdant Temple");
+		parts.Shell.SwitchTo(first);
+		dispatcher.RunPosted();
+
+		Assert.AreEqual("Started Verdant Temple", parts.StatusBar.Message);
 	}
 
 	[TestMethod]
