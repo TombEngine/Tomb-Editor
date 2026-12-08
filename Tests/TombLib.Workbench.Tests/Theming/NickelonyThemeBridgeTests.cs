@@ -185,6 +185,39 @@ public class NickelonyThemeBridgeTests
     }
 
     [TestMethod]
+    public void TheEditorTabs_SizeAndCloseButtonFollowTheBridgeInEveryTheme()
+    {
+        WpfTestHost.Run(() =>
+        {
+            try
+            {
+                foreach (Theme theme in s_themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabCloseBackgroundHover, "Color_Toolbar_Overlay_Hover", theme);
+                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabCloseBackgroundPressed, "Color_Toolbar_Overlay_Pressed", theme);
+                    AssertBrushIsToken(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrush, "Color_Text_Info", theme);
+
+                    Assert.AreEqual(new Thickness(12.0, 0.0, 8.0, 0.0), Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabPadding), $"{theme}: the tab padding.");
+                    Assert.AreEqual(new Thickness(0.0), Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabMargin), $"{theme}: the tab margin.");
+                    Assert.AreEqual(new Thickness(0.0), Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripPadding), $"{theme}: the strip padding.");
+                    Assert.AreEqual(2.0, Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentThickness), $"{theme}: the accent thickness.");
+
+                    var glyph = (Geometry)Application.Current.FindResource(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabCloseGeometry);
+
+                    // The close glyph is drawn inside the 16 by 16 slot of the tab, so it must stay inside it.
+                    Assert.IsTrue(new Rect(0.0, 0.0, 16.0, 16.0).Contains(glyph.Bounds), $"{theme}: the close glyph {glyph.Bounds} leaves the 16 by 16 slot.");
+                }
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
     public void TheTreeListEditSelection_IsTranslucentOnEveryTheme_SoTheSelectedNameStaysReadable()
     {
         WpfTestHost.Run(() =>

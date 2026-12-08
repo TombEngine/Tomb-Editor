@@ -172,7 +172,18 @@
 	<sys:Double x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentThickness}">2</sys:Double>
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrush}" Color="{DynamicResource Color_Text_Info}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrushInactive}" Color="{DynamicResource Color_Selection_Inactive}" />
-	<Thickness x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripPadding}">6,0,0,0</Thickness>
+	<Thickness x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripPadding}">0</Thickness>
+
+	<!--
+		The tab item and its close button are the library's own (the theme's LayoutDocumentTabItem no longer reaches editor tabs), so the size is the same in every state: the text stays where it is when
+		the tab is selected or hovered, with room on both sides, and the fixed 16 by 16 slot at the end shows the close button, the pin or the unsaved dot. The glyph is the 8 by 8 cross of DarkUI
+		(CloseMark) centered in the slot. The button hover and pressed fills are the toolbar button fills of DarkUI, which follow the palette like the toolbars do.
+	-->
+	<Thickness x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabPadding}">12,0,8,0</Thickness>
+	<Thickness x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabMargin}">0</Thickness>
+	<PathGeometry x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabCloseGeometry}" Figures="M 4,4 L 12,12 M 12,4 L 4,12" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabCloseBackgroundHover}" Color="{DynamicResource Color_Toolbar_Overlay_Hover}" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabCloseBackgroundPressed}" Color="{DynamicResource Color_Toolbar_Overlay_Pressed}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonBackground}" Color="Transparent" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterForegroundDisabled}" Color="{DynamicResource Color_Text}" Opacity="{DynamicResource Opacity_DisabledContent}" />

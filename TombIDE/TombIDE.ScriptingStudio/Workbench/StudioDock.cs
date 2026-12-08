@@ -74,8 +74,13 @@ internal sealed class StudioDock : IDisposable
 			GetContextMenu = tabMenu
 		};
 
-		// A pinned tab has no close button: its pin unpins it, and the tooltip and the accessible name of the pin are the label of the Unpin Tab command.
-		var options = new EditorAvalonDockPresenterOptions { UnpinLabel = localization["~TombIDE.Commands.tab.unpin"] };
+		// A pinned tab has no close button: its pin unpins it, and the tooltip and the accessible name of the pin are the label of the Unpin Tab command. The close
+		// button of the other tabs takes the label of the Close command the same way.
+		var options = new EditorAvalonDockPresenterOptions
+		{
+			UnpinLabel = localization["~TombIDE.Commands.tab.unpin"],
+			CloseLabel = localization["~TombIDE.Commands.tab.close"]
+		};
 
 		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, options, logger);
 		_themeIcons = ThemeTokens.WhenChanged(Manager, Presenter.Refresh, deferred: true);

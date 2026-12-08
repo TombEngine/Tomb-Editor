@@ -1,6 +1,7 @@
 using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -8,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -70,6 +72,42 @@ public class AccessibilityTests
 
 		Assert.IsTrue(checkedButtons >= 15, "The buttons of the two toolbars were checked.");
 		Assert.IsTrue(withKeys >= 8, "Most of the commands have a key.");
+	});
+
+	[TestMethod]
+	public void TheCloseButtonAndThePinOfATab_HaveTheNamesOfTheCloseAndUnpinCommands() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		foreach (string name in new[] { "A.txt", "B.txt" })
+		{
+			string path = Path.Combine(studio.Root, name);
+
+			await File.WriteAllTextAsync(path, name + "\r\n");
+			await documents.OpenAsync(path);
+		}
+
+		WpfTestHost.Flush();
+
+		Button[] closeButtons = [.. Descendants<Button>(studio.View.Dock.Manager).Where(static button => AutomationProperties.GetAutomationId(button) == "Close")];
+		Button[] pins = [.. Descendants<Button>(studio.View.Dock.Manager).Where(static button => AutomationProperties.GetAutomationId(button) == "Pin")];
+
+		Assert.IsTrue(closeButtons.Length >= 3, "Every tab has a close button of its own.");
+		Assert.AreEqual(closeButtons.Length, pins.Length, "Every tab has a pin of its own.");
+
+		foreach (Button close in closeButtons)
+		{
+			Assert.AreEqual("Close", AutomationProperties.GetName(close), "The close button of a tab is named after the Close command.");
+			Assert.AreEqual("Close", close.ToolTip);
+		}
+
+		foreach (Button pin in pins)
+		{
+			Assert.AreEqual("Unpin Tab", AutomationProperties.GetName(pin), "The pin of a tab is named after the Unpin Tab command.");
+			Assert.AreEqual("Unpin Tab", pin.ToolTip);
+		}
 	});
 
 	[TestMethod]
