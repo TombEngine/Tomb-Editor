@@ -68,7 +68,8 @@
 									Grid.Row="0"
 									Height="{Binding Path=(local:WindowOptions.TitleBarHeight), RelativeSource={RelativeSource TemplatedParent}}"
 									VerticalAlignment="Top"
-									Background="{TemplateBinding BorderBrush}">
+									Background="{DynamicResource Brush_TitleBar_Background}"
+									local:WindowOptions.TitleBarForeground="{DynamicResource Brush_TitleBar_Foreground}">
 									<Grid>
 										<Grid.ColumnDefinitions>
 											<ColumnDefinition Width="Auto" />
@@ -91,7 +92,7 @@
 											HorizontalAlignment="Stretch"
 											VerticalAlignment="Center"
 											FontSize="{StaticResource Metric_TitleBar_FontSize}"
-											Foreground="{TemplateBinding Foreground}"
+											Foreground="{Binding Path=(local:WindowOptions.TitleBarForeground), RelativeSource={RelativeSource Self}}"
 											Text="{Binding Title, RelativeSource={RelativeSource TemplatedParent}}" TextTrimming="CharacterEllipsis">
 											<TextBlock.Margin>
 												<StaticResource ResourceKey="Metric_Window_TitleMargin" />
@@ -194,6 +195,11 @@
 							<Setter TargetName="titleIcon" Property="Visibility" Value="Collapsed" />
 						</Trigger>
 
+						<Trigger Property="IsActive" Value="False">
+							<Setter TargetName="titleBar" Property="Background" Value="{DynamicResource Brush_TitleBar_Background_Inactive}" />
+							<Setter TargetName="titleBar" Property="local:WindowOptions.TitleBarForeground" Value="{DynamicResource Brush_TitleBar_Foreground_Inactive}" />
+						</Trigger>
+
 						<Trigger Property="WindowState" Value="Maximized">
 							<Setter TargetName="iconMaximize" Property="Visibility" Value="Collapsed" />
 							<Setter TargetName="iconRestore" Property="Visibility" Value="Visible" />
@@ -228,7 +234,7 @@
 		<Setter Property="Height" Value="Auto" />
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="BorderBrush" Value="Transparent" />
-		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+		<Setter Property="Foreground" Value="{Binding Path=(local:WindowOptions.TitleBarForeground), RelativeSource={RelativeSource Self}}" />
 		<Setter Property="Focusable" Value="False" />
 		<Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
 	</Style>
@@ -247,10 +253,12 @@
 		<Style.Triggers>
 			<Trigger Property="IsMouseOver" Value="True">
 				<Setter Property="BorderBrush" Value="#F01428" />
+				<Setter Property="Foreground" Value="White" />
 			</Trigger>
 
 			<Trigger Property="IsPressed" Value="True">
 				<Setter Property="BorderBrush" Value="#940A14" />
+				<Setter Property="Foreground" Value="White" />
 			</Trigger>
 		</Style.Triggers>
 	</Style>

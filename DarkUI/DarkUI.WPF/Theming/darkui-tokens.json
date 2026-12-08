@@ -2329,6 +2329,86 @@
       "notes": "The DarkUI Window border (Window.xaml BorderBrush, Color_Background_Low today). Not the old Color_WindowBorder, which is Color_Surface_Accent."
     },
     {
+      "name": "Color_TitleBar_Background",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "titleBar.activeBackground"
+      ],
+      "rule": null,
+      "values": {
+        "Dark": "#313335",
+        "Light": "#E7E7E7",
+        "Black": "#080808",
+        "Classic": "#7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml"
+      ],
+      "notes": "The title bar of the active window: the bar of the DarkUI Window and what a title bar content (TombIDE) sits on. The built-in themes keep the color that the bar had when it took the window frame (Color_Window_Frame); the frame is no longer the bar."
+    },
+    {
+      "name": "Color_TitleBar_Foreground",
+      "kind": "text",
+      "vscode": [
+        "titleBar.activeForeground"
+      ],
+      "rule": null,
+      "minContrast": 4.5,
+      "minContrastOver": "Color_TitleBar_Background",
+      "minContrastStates": ["Color_Button_Overlay_Hover", "Color_Button_Overlay_Pressed", "Color_Toolbar_Overlay_Hover", "Color_Toolbar_Overlay_Pressed"],
+      "values": {
+        "Dark": "#E2E2E2",
+        "Light": "#3B3B3B",
+        "Black": "#D6D6D6",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml"
+      ],
+      "notes": "Title, caption button glyphs and title bar content text of the active window. Always the pair of Color_TitleBar_Background, never Color_Text (a high contrast theme draws the bar and the text of the window in unrelated colors). minContrast 4.5 over the bar and over the hover and pressed fills of the caption buttons and the tool bar buttons: a theme file that draws it dimmer (Tokyo Night, Ayu Light, VS Code Dark+ when inactive) gets it moved toward black or white, whichever reads better on the bar (not high contrast themes, not a darkui override). Dark is #E2E2E2 so that it reads 4.5:1 on the tool bar hover fill #5F6566."
+    },
+    {
+      "name": "Color_TitleBar_Background_Inactive",
+      "kind": "surface",
+      "parent": "Color_Surface",
+      "vscode": [
+        "titleBar.inactiveBackground"
+      ],
+      "rule": "@Color_TitleBar_Background",
+      "values": {
+        "Dark": "#313335",
+        "Light": "#E7E7E7",
+        "Black": "#080808",
+        "Classic": "#7C7C7C"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml"
+      ],
+      "notes": "The title bar of a window that is not the active one. The built-in themes draw it as the active bar; a theme file that sets titleBar.inactiveBackground (or the VS Code default, the active color at 60 percent) shows the difference."
+    },
+    {
+      "name": "Color_TitleBar_Foreground_Inactive",
+      "kind": "text",
+      "vscode": [
+        "titleBar.inactiveForeground"
+      ],
+      "rule": "@Color_TitleBar_Foreground",
+      "minContrast": 4.5,
+      "minContrastOver": "Color_TitleBar_Background_Inactive",
+      "minContrastStates": ["Color_Button_Overlay_Hover", "Color_Button_Overlay_Pressed", "Color_Toolbar_Overlay_Hover", "Color_Toolbar_Overlay_Pressed"],
+      "values": {
+        "Dark": "#E2E2E2",
+        "Light": "#3B3B3B",
+        "Black": "#D6D6D6",
+        "Classic": "#000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml"
+      ],
+      "notes": "Title, glyphs and title bar content text of a window that is not the active one; the pair of Color_TitleBar_Background_Inactive. The same minContrast as the active foreground."
+    },
+    {
       "name": "Color_Edge_Highlight",
       "kind": "border",
       "vscode": [],

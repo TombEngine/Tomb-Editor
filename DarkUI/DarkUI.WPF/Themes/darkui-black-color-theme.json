@@ -59,6 +59,9 @@
     "testing.iconPassed": "#73C991",
     "textLink.foreground": "#4C9AFF",
     "titleBar.activeBackground": "#080808",
+    "titleBar.activeForeground": "#D6D6D6",
+    "titleBar.inactiveBackground": "#080808",
+    "titleBar.inactiveForeground": "#D6D6D6",
     "toolbar.activeBackground": "#FFFFFF1F",
     "toolbar.hoverBackground": "#FFFFFF14",
     "widget.border": "#262626"

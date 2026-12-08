@@ -5,6 +5,8 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Tests.Infrastructure;
+using DarkUI.WPF.Theming;
+using DarkUI.WPF.Theming.VsCode;
 
 namespace DarkUI.WPF.Tests;
 
@@ -147,6 +149,89 @@ public class WindowCaptionButtonTests
             // The corner of the glyph box that no edge touches, and the middle of the front window.
             Assert.AreEqual(PixelAt(0.0, 0.0), PixelAt(5.0, 7.0), "The inside of the front window is the face of the button.");
         });
+    }
+
+    [TestMethod]
+    public void TheTitleBar_DrawsTheTitleBarPair_NotTheFrameOfTheWindowAndTheTextColor_ActiveAndInactive()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            try
+            {
+                // The bar, the frame and the text of the window are four unrelated colors, as in a high contrast theme.
+                ThemeDefinition definition = ThemeResolver.Resolve(
+                    "Probe",
+                    VsCodeThemeKind.Dark,
+                    new Dictionary<string, Color>
+                    {
+                        ["titleBar.activeBackground"] = Color.FromRgb(0x10, 0x20, 0x30),
+                        ["titleBar.activeForeground"] = Color.FromRgb(0xFF, 0xE9, 0xA0),
+                        ["titleBar.inactiveBackground"] = Color.FromRgb(0x30, 0x20, 0x10),
+                        ["titleBar.inactiveForeground"] = Color.FromRgb(0xA0, 0xE9, 0xFF),
+                        ["window.activeBorder"] = Color.FromRgb(0xCC, 0x22, 0x22),
+                        ["foreground"] = Color.FromRgb(0x22, 0xCC, 0x22)
+                    },
+                    new Dictionary<string, Color>());
+
+                ThemeManager.Apply(definition);
+
+                Color Token(string name) => definition.Colors[name];
+
+                Assert.AreNotEqual(Token("Color_TitleBar_Background"), Token("Color_Window_Frame"), "The probe draws the bar and the frame in two colors.");
+                Assert.AreNotEqual(Token("Color_TitleBar_Foreground"), Token("Color_Text"), "The probe draws the bar text and the window text in two colors.");
+
+                using var host = new CaptionHost();
+
+                // An unshown-activation window is inactive.
+                AssertBar(host, Token("Color_TitleBar_Background_Inactive"), Token("Color_TitleBar_Foreground_Inactive"), "inactive");
+
+                ElementKit.SetReadOnly(host.Window, typeof(Window), "IsActivePropertyKey", true);
+                ElementKit.Settle();
+
+                AssertBar(host, Token("Color_TitleBar_Background"), Token("Color_TitleBar_Foreground"), "active");
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
+    [DataRow("Hover")]
+    [DataRow("Pressed")]
+    public void TheCloseGlyph_IsWhiteOnTheRedHoverAndPress_WhateverTheTitleBarForeground(string stateName)
+    {
+        DarkUiTestHost.WithTheme(Theme.Light, () =>
+        {
+            using var host = new CaptionHost();
+            Button close = host.Button("btnClose");
+
+            ElementKit.ForceState(close, Enum.Parse<PrimitiveState>(stateName));
+            ElementKit.Settle();
+
+            Assert.AreEqual(Colors.White, ElementKit.ColorOf(close.Foreground), "The foreground of the button.");
+
+            foreach (Line line in ElementKit.Descendants(close).OfType<Line>())
+                Assert.AreEqual(Colors.White, ElementKit.ColorOf(line.Stroke), "The glyph.");
+        });
+    }
+
+    private static void AssertBar(CaptionHost host, Color background, Color foreground, string state)
+    {
+        Assert.AreEqual(background, ElementKit.ColorOf(host.Part<Grid>("titleBar").Background), state + ": the bar.");
+        Assert.AreEqual(foreground, ElementKit.ColorOf(host.Part<TextBlock>("titleText").Foreground), state + ": the title.");
+
+        var shapes = new List<Shape> { host.Part<Shape>("iconMaximize") };
+
+        shapes.AddRange(ElementKit.Descendants(host.Button("btnMinimize")).OfType<Shape>());
+        shapes.AddRange(ElementKit.Descendants(host.Part<Panel>("iconRestore")).OfType<Shape>());
+        shapes.AddRange(ElementKit.Descendants(host.Button("btnClose")).OfType<Shape>());
+
+        Assert.IsTrue(shapes.Count >= 6, "The glyphs of the three buttons.");
+
+        foreach (Shape shape in shapes)
+            Assert.AreEqual(foreground, ElementKit.ColorOf(shape.Stroke), state + ": " + shape.GetType().Name + " of a caption glyph.");
     }
 
     /// <summary>Draws the title bar of a window in every theme, state and window state to the folder named by DARKUI_RENDER_DIR. It does nothing when the variable is not set.</summary>
