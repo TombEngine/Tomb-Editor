@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using TombIDE.Core.ProjectSetup;
 
 namespace TombIDE.Core.Tests.ProjectSetup;
@@ -32,14 +33,35 @@ public class BlockedFileClassifierTests
 	}
 
 	[TestMethod]
+	public void AWriteWhosePublishTheFileLibraryCouldNotConfirm_IsBlocked()
+	{
+		// The path of the library: the result throws the exception, whatever the cause that the publish raised (here an error that names no Win32 code).
+		AtomicWriteException unknown = Throw(AtomicWriteOutcome.PublishStateUnknown, new IOException("publish ended in an unknown state"));
+		AtomicWriteException withoutCause = Throw(AtomicWriteOutcome.PublishStateUnknown, cause: null);
+
+		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(unknown));
+		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(withoutCause));
+		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(new InvalidOperationException("outer", unknown)), "The exception is found inside a wrapper.");
+	}
+
+	[TestMethod]
 	public void ARejectedOrFailedWriteOfTheFileLibrary_IsNotBlocked()
 	{
-		// Version 83.5 of the library throws the same plain IOException around the cause for a rejected write, a failed one and one that it cannot confirm: the shape alone says nothing.
-		var rejected = new IOException("The file 'x' was not written because its precondition declined the write.", new InvalidOperationException("declined"));
+		AtomicWriteException rejected = Throw(AtomicWriteOutcome.Rejected, new InvalidOperationException("declined"));
+		AtomicWriteException unknownOutcome = Throw(AtomicWriteOutcome.Unknown, cause: null);
 		var failed = new IOException("The file 'x' was not written (Failed).", new IOException("moved"));
 
 		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(rejected));
+		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(unknownOutcome));
 		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(failed));
+	}
+
+	[TestMethod]
+	public void ARejectedWriteWhoseCauseIsABlockingError_IsStillBlocked()
+	{
+		AtomicWriteException rejected = Throw(AtomicWriteOutcome.Rejected, new IOException("virus", unchecked((int)0x800700E1)));
+
+		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(rejected), "Only the outcome of the exception is not a sign; the cause still counts.");
 	}
 
 	[TestMethod]
@@ -49,6 +71,10 @@ public class BlockedFileClassifierTests
 
 		Assert.IsTrue(BlockedFileClassifier.IsBlockedByAnotherProgram(wrapped));
 	}
+
+	[TestMethod]
+	public void AnUnconfirmedPublish_IsNotAccessDenied()
+		=> Assert.IsFalse(BlockedFileClassifier.IsAccessDenied(Throw(AtomicWriteOutcome.PublishStateUnknown, cause: null)));
 
 	[TestMethod]
 	public void OnlyAccessDeniedIsAccessDenied()
@@ -67,5 +93,20 @@ public class BlockedFileClassifierTests
 		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(new FileNotFoundException("gone")));
 		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(new InvalidDataException("not a zip file")));
 		Assert.IsFalse(BlockedFileClassifier.IsBlockedByAnotherProgram(new InvalidOperationException("other")));
+	}
+
+	// The constructor of the exception is internal: the library's own path makes one, as a test of a host does.
+	private static AtomicWriteException Throw(AtomicWriteOutcome outcome, Exception? cause)
+	{
+		try
+		{
+			new AtomicWriteResult(outcome, cause, null).ThrowIfNotWritten("x.dll");
+		}
+		catch (AtomicWriteException exception)
+		{
+			return exception;
+		}
+
+		throw new InvalidOperationException("The result did not throw.");
 	}
 }
