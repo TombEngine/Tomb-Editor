@@ -790,11 +790,11 @@
 					"Title": "Hide in a narrow editor"
 				},
 				"renderCharacters": {
-					"Description": "Draws the shape of each character in the minimap, two pixels by four, instead of a block of one pixel. The minimap takes four pixel rows for each line.",
+					"Description": "Draws the shape of each character in the minimap instead of a block. It does not change the width: a cell is as wide as the scale in both modes. The shapes read clearly from about scale 2.",
 					"Title": "Draw the characters"
 				},
 				"scale": {
-					"Description": "How many times the minimap magnifies its blocks and characters (1 to 3). The minimap is as many times wider and taller.",
+					"Description": "How wide a cell of the minimap is, in device-independent pixels (0.5 to 3, in steps of 0.25), the same with blocks and with characters; a line is as many times taller. The shapes of characters read clearly from about scale 2.",
 					"Title": "Scale"
 				},
 				"size": {
