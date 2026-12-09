@@ -52,8 +52,10 @@ public class TypeFirstAvailableIdKeyTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var palette = studio.Provider.GetRequiredService<PaletteHost>();
-		ScriptEditorView view = DocumentSession.GetView(documents.Layout.ActiveTab)!;
+		ScriptEditorView? view = DocumentSession.GetView(documents.Layout.ActiveTab);
 		WorkbenchKeyBindings keys = await KeysOf(studio);
+
+		Assert.IsNotNull(view, "An IrisScript editor is open.");
 
 		view.Editor.CaretOffset = view.Editor.Document.TextLength;
 
@@ -81,8 +83,14 @@ public class TypeFirstAvailableIdKeyTests
 			if (!File.Exists(path))
 				File.WriteAllText(path, "text\r\n");
 
-			EditorTab tab = (await documents.OpenAsync(path))!;
-			ScriptEditorView view = DocumentSession.GetView(tab)!;
+			EditorTab? tab = await documents.OpenAsync(path);
+
+			Assert.IsNotNull(tab, name);
+
+			ScriptEditorView? view = DocumentSession.GetView(tab);
+
+			Assert.IsNotNull(view, name);
+
 			string before = view.Editor.Text;
 
 			view.Editor.CaretOffset = view.Editor.Document.TextLength;

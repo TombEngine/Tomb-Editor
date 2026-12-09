@@ -22,6 +22,10 @@ namespace TombIDE.Wpf.Hosting;
 /// A migration runs once per file. The file of the overrides has no place for a note of its own, so a small file beside it (<c>name.json.migrations</c>) lists the migrations that were applied. Without
 /// the note, a key that the user later chooses on purpose would look like the old default and be removed again.
 /// </para>
+/// <para>
+/// The note is written even when no shortcut file exists yet, so a fresh configuration folder gets it at the first start. A shortcut file restored from a backup older than the note is not migrated
+/// again, so an old default it holds (F1 on the Quick Pick) stays until the user changes it.
+/// </para>
 /// </remarks>
 public static class KeyBindingMigrations
 {

@@ -76,7 +76,11 @@ public sealed class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
 			return;
 
 		if (KeyBindingMigrations.RemoveQuickPickF1(loaded) && !await store.SaveAsync(loaded, cancellationToken).ConfigureAwait(false))
+		{
+			s_logger.Warn("The shortcut file {0} could not be saved after F1 was taken off the Quick Pick, so the migration runs again at the next load.", _path);
+
 			return;
+		}
 
 		KeyBindingMigrations.MarkApplied(_path, KeyBindingMigrations.QuickPickF1);
 	}
