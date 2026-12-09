@@ -6,6 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DarkUI.WPF.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Resources\down-right-16.png" />
     <None Remove="Resources\search-16.png" />
   </ItemGroup>

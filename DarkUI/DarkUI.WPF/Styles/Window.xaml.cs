@@ -108,6 +108,14 @@ namespace DarkUI.WPF.Styles
 			if (window.BorderBrush is SolidColorBrush frameBrush)
 				window.SetFrameBorderColor(frameBrush.Color);
 
+			PinToContent(root, window);
+
+			// After the pin, so that the centering sees the size that the pin gave the window.
+			OwnerCentering.Begin(window);
+		}
+
+		private static void PinToContent(FrameworkElement root, Window window)
+		{
 			// Workaround for the WPF WindowChrome + SizeToContent bug (dotnet/wpf#8419): the HWND
 			// gets the default non-client frame metrics added even though the chrome draws no
 			// frame, so the window ends up larger than its visual tree and shows an unpainted
@@ -136,8 +144,10 @@ namespace DarkUI.WPF.Styles
 					window.Height = desired.Height;
 
 				// The window was centered using the inflated size; shift by half the removed
-				// excess so it stays visually centered.
-				if (window.WindowStartupLocation is WindowStartupLocation.CenterOwner or WindowStartupLocation.CenterScreen)
+				// excess so it stays visually centered. A window over its owner is centered by
+				// OwnerCentering, in pixels, once the layout is done.
+				if (window.WindowStartupLocation == WindowStartupLocation.CenterScreen
+					|| (window.WindowStartupLocation == WindowStartupLocation.CenterOwner && !OwnerCentering.AppliesTo(window)))
 				{
 					if (mode is SizeToContent.Width or SizeToContent.WidthAndHeight)
 						window.Left += deltaW / 2.0;
