@@ -119,8 +119,8 @@ internal static class StudioMenuTable
 		new(StudioCommandIds.ViewLayoutSave, LayoutMenu, 7),
 		new(StudioCommandIds.ViewLayoutDelete, LayoutMenu, 7),
 		new(EditorCommandIds.ViewToggleWordWrap, View, 8),
-		new(IrisScriptCommandIds.ViewCode, View, 9),
-		new(IrisScriptCommandIds.OpenStringTable, View, 9),
+		new(StudioCommandIds.ViewCode, View, 9),
+		new(StudioCommandIds.ViewDesigner, View, 9),
 
 		// Go
 		new(StudioCommandIds.NavigationBack, Go, 1),

@@ -130,6 +130,12 @@ public static class StudioCommandIds
 	/// <summary>Resets the zoom of the active editor.</summary>
 	public const string ViewZoomReset = "view.zoomReset";
 
+	/// <summary>Shows the file of the active editor in its text editor ("View Code"), beside its designer when that is open. It had the id <c>irisScript.viewCode</c>.</summary>
+	public const string ViewCode = "view.code";
+
+	/// <summary>Shows the file of the active editor in its designer ("View Designer"), beside its text editor when that is open. It had the id <c>irisScript.openStringTable</c>.</summary>
+	public const string ViewDesigner = "view.designer";
+
 	/// <summary>Moves the keyboard focus to the next part of the window: the editor, the side panes, the bottom panes, the status bar.</summary>
 	public const string ViewFocusNextPart = "view.focusNextPart";
 
@@ -227,6 +233,12 @@ public static class StudioCommandIds
 
 	/// <summary>Shows the project folder in the file explorer of Windows (Shift+Alt+R, the key of VS Code for "reveal in the file explorer").</summary>
 	public const string ExplorerOpenProjectFolder = "explorer.openProjectFolder";
+
+	/// <summary>Shows the selected file of the File Explorer in its text editor, for a file that has a designer.</summary>
+	public const string ExplorerViewCode = "explorer.viewCode";
+
+	/// <summary>Shows the selected file of the File Explorer in its designer, for a file that has one.</summary>
+	public const string ExplorerViewDesigner = "explorer.viewDesigner";
 
 	/// <summary>Renames the selected item of the File Explorer.</summary>
 	public const string ExplorerRename = "explorer.rename";

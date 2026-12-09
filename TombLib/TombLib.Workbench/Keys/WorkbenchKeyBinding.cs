@@ -33,6 +33,9 @@ public sealed record WorkbenchKeyBinding(string CommandId, KeyScope Scope, IRead
     public static WorkbenchKeyBinding Create(string commandId, KeyScope scope, params KeyStroke[] strokes)
         => new(commandId, scope, [.. Array.ConvertAll(strokes, static stroke => new KeyChord(stroke))]);
 
+    /// <summary>Gets the ids the command had before, so the overrides a user saved under one of them still bind it.</summary>
+    public IReadOnlyList<string> FormerCommandIds { get; init; } = [];
+
     internal KeyBindingDescriptor ToDescriptor()
-        => new(CommandId, RemappingPolicy, [.. DefaultBindings]);
+        => new(CommandId, RemappingPolicy, [.. DefaultBindings]) { FormerCommandIds = FormerCommandIds };
 }

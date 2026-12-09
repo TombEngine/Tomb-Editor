@@ -6,6 +6,7 @@
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:viewSwitch="clr-namespace:TombIDE.ScriptingStudio.Documents.ViewSwitch"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	Focusable="False">
 
@@ -15,6 +16,12 @@
 	<UserControl.Resources>
 		<SolidColorBrush x:Key="ErrorTint" Color="{DynamicResource Color_Text_Error}" Opacity="0.16" />
 		<SolidColorBrush x:Key="WarningTint" Color="{DynamicResource Color_Text_Warning}" Opacity="0.14" />
+
+		<!-- A section of the list: the DarkUI list row with no padding (its content pads its own parts), stretched over the width of the list. -->
+		<Style x:Key="SectionItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+			<Setter Property="HorizontalContentAlignment" Value="Stretch" />
+			<Setter Property="Padding" Value="0" />
+		</Style>
 
 		<Style x:Key="TextCellStyle" TargetType="TextBlock">
 			<Setter Property="TextWrapping" Value="Wrap" />
@@ -97,36 +104,84 @@
 				<ColumnDefinition Width="*" />
 			</Grid.ColumnDefinitions>
 
-			<!-- The sections, as the category list of the settings editor of VS Code: the name, the number of strings, and the worst diagnostic. -->
-			<ListBox
-				x:Name="SectionList"
+			<!-- The sections, as the table of contents of the settings editor of VS Code: a header, the sections with the number of strings of each and a bar at the selected one, and a footer
+				with the way to the code view of the file. The panel holds its parts with a dock, and every part and row keeps its own spacing with padding, a spaced stack or a column. -->
+			<Border
 				Grid.Column="0"
-				ItemsSource="{Binding Sections}"
-				SelectedItem="{Binding SelectedSection, Mode=TwoWay}"
 				Background="{DynamicResource Brush_Surface}"
-				BorderThickness="0,0,1,0"
-				AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.Sections}">
-				<ListBox.ItemTemplate>
-					<DataTemplate>
-						<DockPanel Margin="2,1" LastChildFill="True">
-							<icons:StudioIconImage DockPanel.Dock="Right" Margin="6,0,0,0" Icon="{Binding Icon}" VerticalAlignment="Center">
-								<icons:StudioIconImage.Style>
-									<Style TargetType="icons:StudioIconImage">
-										<Setter Property="Visibility" Value="Collapsed" />
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding HasDiagnostic}" Value="True">
-												<Setter Property="Visibility" Value="Visible" />
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</icons:StudioIconImage.Style>
-							</icons:StudioIconImage>
-							<TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource CaptionText}" Text="{Binding RowCount}" />
-							<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-						</DockPanel>
-					</DataTemplate>
-				</ListBox.ItemTemplate>
-			</ListBox>
+				BorderBrush="{DynamicResource Brush_Border_Subtle}"
+				BorderThickness="0,0,1,0">
+				<DockPanel>
+					<darkUI:SectionHeader DockPanel.Dock="Top" Padding="12,6">
+						<TextBlock FontWeight="SemiBold" Text="{tombLib:Localize ~TombIDE.StringTable.Sections}" />
+					</darkUI:SectionHeader>
+
+					<Border
+						DockPanel.Dock="Bottom"
+						Padding="8"
+						BorderBrush="{DynamicResource Brush_Border_Subtle}"
+						BorderThickness="0,1,0,0">
+						<viewSwitch:ViewSwitchButton Command="{Binding ViewCodeCommand}" IsFlat="False" Kind="Code" />
+					</Border>
+
+					<ListBox
+						x:Name="SectionList"
+						AlternationCount="0"
+						Background="Transparent"
+						BorderThickness="0"
+						ItemContainerStyle="{StaticResource SectionItemStyle}"
+						ItemsSource="{Binding Sections}"
+						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+						SelectedItem="{Binding SelectedSection, Mode=TwoWay}"
+						AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.Sections}">
+						<ListBox.ItemTemplate>
+							<DataTemplate>
+								<Grid MinHeight="28">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="3" />
+										<ColumnDefinition Width="9" />
+										<ColumnDefinition Width="*" />
+										<ColumnDefinition Width="Auto" />
+										<ColumnDefinition Width="8" />
+									</Grid.ColumnDefinitions>
+
+									<!-- The mark of the selected section: it keeps its place when the section is not selected, so the names stay where they are. -->
+									<Border
+										x:Name="SelectionBar"
+										Height="16"
+										VerticalAlignment="Center"
+										Background="Transparent"
+										CornerRadius="{StaticResource Metric_CornerRadius_ListItem}" />
+
+									<TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+
+									<darkUI:SpacedStack Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+										<icons:StudioIconImage Icon="{Binding Icon}" VerticalAlignment="Center">
+											<icons:StudioIconImage.Style>
+												<Style TargetType="icons:StudioIconImage">
+													<Setter Property="Visibility" Value="Collapsed" />
+													<Style.Triggers>
+														<DataTrigger Binding="{Binding HasDiagnostic}" Value="True">
+															<Setter Property="Visibility" Value="Visible" />
+														</DataTrigger>
+													</Style.Triggers>
+												</Style>
+											</icons:StudioIconImage.Style>
+										</icons:StudioIconImage>
+										<darkUI:Badge VerticalAlignment="Center" Content="{Binding RowCount}" />
+									</darkUI:SpacedStack>
+								</Grid>
+
+								<DataTemplate.Triggers>
+									<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+										<Setter TargetName="SelectionBar" Property="Background" Value="{DynamicResource Brush_Accent}" />
+									</DataTrigger>
+								</DataTemplate.Triggers>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+				</DockPanel>
+			</Border>
 
 			<GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" />
 

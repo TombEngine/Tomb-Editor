@@ -48,6 +48,9 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 		StudioCommandIds.TabPin,
 		StudioCommandIds.TabUnpin,
 		null,
+		StudioCommandIds.ViewCode,
+		StudioCommandIds.ViewDesigner,
+		null,
 		StudioCommandIds.TabOpenContainingFolder
 	];
 

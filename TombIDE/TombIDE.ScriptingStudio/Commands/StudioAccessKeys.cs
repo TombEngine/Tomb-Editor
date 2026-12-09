@@ -80,8 +80,8 @@ internal static class StudioAccessKeys
 		["view.pane.findInFiles"] = 'F',
 		["view.pane.references"] = 'R',
 		["view.toggleWordWrap"] = 'W',
-		["irisScript.viewCode"] = 'd',
-		["irisScript.openStringTable"] = 'T',
+		["view.code"] = 'd',
+		["view.designer"] = 'g',
 
 		// View > Appearance
 		["view.toolbar"] = 'T',

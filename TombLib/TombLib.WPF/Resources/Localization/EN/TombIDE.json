@@ -39,8 +39,7 @@
 	"IrisScript": {
 		"ManualCaption": "Scripting documentation",
 		"ManualMissing": "The script manual is not installed: {0}",
-		"NotAIrisScriptDocument": "The active document is not an IrisScript document.",
-		"NotAStringTable": "The active document is not a language file."
+		"NotAIrisScriptDocument": "The active document is not an IrisScript document."
 	},
 	"IrisScriptLanguage": {
 		"StringTableEditor": "String Table"
@@ -52,9 +51,7 @@
 		"irisScript": {
 			"newInclude": "New File at Caret Position...",
 			"openManual": "Scripting Documentation...",
-			"openStringTable": "View as String Table",
-			"typeFirstAvailableId": "Type First Available ID",
-			"viewCode": "View Code"
+			"typeFirstAvailableId": "Type First Available ID"
 		},
 		"document": {
 			"changeTabSize": "Change Tab Size",
@@ -123,7 +120,9 @@
 			"rename": "Rename",
 			"revealActiveFile": "Reveal Active File in Explorer",
 			"showAllFiles": "Show All Files",
-			"undo": "Undo File Operation"
+			"undo": "Undo File Operation",
+			"viewCode": "View Code",
+			"viewDesigner": "View Designer"
 		},
 		"file": {
 			"close": "Close",
@@ -193,6 +192,8 @@
 			"unpin": "Unpin Tab"
 		},
 		"view": {
+			"code": "View Code",
+			"designer": "View Designer",
 			"focusNextPart": "Focus Next Part",
 			"focusPreviousPart": "Focus Previous Part",
 			"layout": {
@@ -964,6 +965,10 @@
 				}
 			}
 		}
+	},
+	"ViewSwitch": {
+		"CodeTip": "Show this file as text",
+		"DesignerTip": "Show this file in its designer"
 	},
 	"Tabs": {
 		"AlreadyPinned": "The tab is pinned already.",

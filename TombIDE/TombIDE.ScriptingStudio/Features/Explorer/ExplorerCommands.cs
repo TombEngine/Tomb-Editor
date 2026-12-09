@@ -6,10 +6,12 @@ using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -25,14 +27,14 @@ namespace TombIDE.ScriptingStudio.Features.Explorer;
 /// <remarks>
 /// <para>
 /// The toolbar is the one named <see cref="ToolbarName"/>: New File, New Folder, Refresh, Collapse All, Reveal Active File, Show All Files (a toggle) and Open
-/// Containing Folder, in that order. The context menu adds rename, delete, cut, copy, paste and the undo of the explorer. The keys inside the tree (F2,
+/// Containing Folder, in that order. The context menu starts with View Code and View Designer, which show for a file that has a designer, and adds rename, delete, cut, copy, paste and the undo of the explorer. The keys inside the tree (F2,
 /// Delete, Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+Z and Ctrl+Y) belong to the tree itself and need no chord of the catalog.
 /// </para>
 /// <para>
 /// A project-scoped slice: a startup step that registers its commands and disposes the handle with the scope.
 /// </para>
 /// </remarks>
-internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explorer, StudioLayoutService layouts, ILocalizationService localization, IUiDispatcher dispatcher) : IStudioStartupStep, IDisposable
+internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explorer, DocumentSession documents, StudioLayoutService layouts, ILocalizationService localization, IUiDispatcher dispatcher) : IStudioStartupStep, IDisposable
 {
 	/// <summary>
 	/// The name of the toolbar of the pane.
@@ -41,6 +43,9 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 
 	private static readonly string?[] s_menu =
 	[
+		StudioCommandIds.ExplorerViewCode,
+		StudioCommandIds.ExplorerViewDesigner,
+		null,
 		StudioCommandIds.ExplorerNewFile,
 		StudioCommandIds.ExplorerNewFolder,
 		null,
@@ -88,6 +93,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		explorer.Controller.StateChanged += HandleStateChanged;
 		explorer.PropertyChanged += HandleExplorerChanged;
 		explorer.ShowRequested += HandleShowRequested;
+		documents.DesignerAnswersChanged += HandleDesignerAnswersChanged;
 		_history.Changed += HandleHistoryChanged;
 
 		return Task.CompletedTask;
@@ -104,6 +110,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		explorer.Controller.StateChanged -= HandleStateChanged;
 		explorer.PropertyChanged -= HandleExplorerChanged;
 		explorer.ShowRequested -= HandleShowRequested;
+		documents.DesignerAnswersChanged -= HandleDesignerAnswersChanged;
 		_history.Changed -= HandleHistoryChanged;
 
 		_registration?.Dispose();
@@ -111,6 +118,13 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 
 	private void HandleStateChanged(object? sender, EventArgs e)
 		=> host.RaiseCommandStateChanged();
+
+	// A file that the explorer asked about is read in the background; when its answer is there, the entries of the menu ask again.
+	private void HandleDesignerAnswersChanged(object? sender, EventArgs e)
+	{
+		host.RaiseCommandStateChanged(StudioCommandIds.ExplorerViewCode);
+		host.RaiseCommandStateChanged(StudioCommandIds.ExplorerViewDesigner);
+	}
 
 	private void HandleExplorerChanged(object? sender, PropertyChangedEventArgs e)
 		=> host.RaiseCommandStateChanged(StudioCommandIds.ExplorerShowAllFiles);
@@ -166,6 +180,10 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 			"General/folder",
 			beginsGroup: false);
 
+		// The two views of a file that has a designer (the string table of a language file); a file that has none shows neither entry.
+		yield return Create(StudioCommandIds.ExplorerViewCode, () => ViewAsync(path => documents.ViewCodeAsync(path))).WithIcon("Misc/ide-script").WithSupport(SelectedFileHasDesigner);
+		yield return Create(StudioCommandIds.ExplorerViewDesigner, () => ViewAsync(path => documents.ViewDesignerAsync(path))).WithIcon("General/Multiline-text").WithSupport(SelectedFileHasDesigner);
+
 		yield return Create(StudioCommandIds.ExplorerRename, () => Run(() => explorer.BeginRename())).WithIcon("General/edit").WithAvailability(NeedsSelection);
 		yield return Create(StudioCommandIds.ExplorerDelete, () => explorer.DeleteSelectedAsync(), CommandKind.Interactive).WithIcon("General/trash").WithAvailability(NeedsSelection);
 		yield return Create(StudioCommandIds.ExplorerCut, () => explorer.RunClipboardAsync(TreeListClipboardKind.Cut)).WithIcon("Actions/cut").WithAvailability(NeedsSelection);
@@ -199,6 +217,15 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		action();
 
 		return Task.CompletedTask;
+	}
+
+	private bool SelectedFileHasDesigner()
+		=> explorer.SelectedPath is { } path && File.Exists(path) && documents.FindDesigner(path) is not null;
+
+	private async Task ViewAsync(Func<string, Task> view)
+	{
+		if (explorer.SelectedPath is { } path && File.Exists(path))
+			await view(path).ConfigureAwait(true);
 	}
 
 	private string? NeedsSelection()

@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Windows;
+using TombIDE.ScriptingStudio.Documents.ViewSwitch;
 using TombLib.Scripting.Wpf.Editor;
 
 namespace TombIDE.ScriptingStudio.Documents;
@@ -65,7 +66,8 @@ internal interface IStudioEditor : IDisposable
 /// The text editor of a file: a <see cref="ScriptEditorView"/> as an <see cref="IStudioEditor"/>.
 /// </summary>
 /// <param name="view">The view; the editor does not own it, the session disposes it together with its undo recorder.</param>
-internal sealed class TextStudioEditor(ScriptEditorView view) : IStudioEditor
+/// <param name="host">The strip with the button to the designer that holds the view, for a file that can have a designer, or <see langword="null"/> to show the view alone; the editor owns it.</param>
+internal sealed class TextStudioEditor(ScriptEditorView view, EditorViewSwitchHost? host = null) : IStudioEditor
 {
 	/// <summary>
 	/// The id of the text editor.
@@ -76,13 +78,18 @@ internal sealed class TextStudioEditor(ScriptEditorView view) : IStudioEditor
 	public string EditorId => Id;
 
 	/// <inheritdoc/>
-	public UIElement Element => view;
+	public UIElement Element => host ?? (UIElement)view;
 
 	/// <inheritdoc/>
 	public DocumentUri? DocumentUri => view.DocumentUri;
 
 	/// <inheritdoc/>
 	public ScriptEditorView? TextView => view;
+
+	/// <summary>
+	/// Gets the strip with the button to the designer that holds the view, or <see langword="null"/> when the view stands alone.
+	/// </summary>
+	public EditorViewSwitchHost? Host => host;
 
 	/// <inheritdoc/>
 	public bool HasPendingEdits => view.DocumentView.HasPendingEdits;
@@ -91,5 +98,6 @@ internal sealed class TextStudioEditor(ScriptEditorView view) : IStudioEditor
 	public void Dispose()
 	{
 		// The session disposes the view after its undo recorder, which reads it.
+		host?.Dispose();
 	}
 }
