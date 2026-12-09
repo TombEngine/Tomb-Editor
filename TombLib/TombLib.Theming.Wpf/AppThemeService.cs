@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
 
 namespace TombLib.Theming.Wpf;
 
@@ -61,6 +62,9 @@ public sealed class AppThemeService : IDisposable
     private bool _hasApplied;
     private bool _isPreviewing;
     private bool _isDisposed;
+    private TextRenderingChoice _textRendering;
+    private TextRenderingChoice _storedTextRendering;
+    private bool _isTextRenderingPreviewed;
 
     // The last theme that this service applied from a definition that is not a built-in palette, so a reapply knows its entry.
     private AppliedDefinition? _lastApplied;
@@ -189,6 +193,32 @@ public sealed class AppThemeService : IDisposable
         => _options.ShellFollowsTheme;
 
     /// <summary>
+    /// Gets a value that tells whether the application offers the choice of <see cref="TextRendering"/> (see <see cref="AppThemeOptions.TextRendering"/>).
+    /// </summary>
+    public bool HasTextRendering
+        => _options.TextRendering is not null;
+
+    /// <summary>
+    /// Gets the text rendering that is applied: the stored choice, or the one that <see cref="PreviewTextRendering"/> shows. It changes the theme only while
+    /// <see cref="IsTextRenderingApplicable"/>.
+    /// </summary>
+    public TextRenderingChoice TextRendering
+        => _textRendering;
+
+    /// <summary>
+    /// Gets the text rendering that the store holds, as <see cref="ApplyStored"/> last read it; <see cref="TextRenderingChoice.Aliased"/> when the user has not chosen.
+    /// </summary>
+    public TextRenderingChoice StoredTextRendering
+        => _storedTextRendering;
+
+    /// <summary>
+    /// Gets a value that tells whether the theme that is applied draws aliased text (Classic), so <see cref="TextRendering"/> has an effect. A theme that draws smooth text
+    /// ignores the choice.
+    /// </summary>
+    public bool IsTextRenderingApplicable
+        => HasTextRendering && ThemeManager.Current.TextRendering == ThemeTextRendering.Aliased;
+
+    /// <summary>
     /// Gets the number of built-in files that CodeKit parsed, for a test that a built-in selection parses none.
     /// </summary>
     internal int BuiltInParseCount { get; private set; }
@@ -206,6 +236,10 @@ public sealed class AppThemeService : IDisposable
 
         _storedId = _suite is { } suite ? suite.Resolve(own, FindBase) : own;
         _isPreviewing = false;
+        _storedTextRendering = _options.TextRendering?.Load() ?? TextRenderingChoice.Aliased;
+
+        if (!_isTextRenderingPreviewed)
+            _textRendering = _storedTextRendering;
 
         ShowStored();
     }
@@ -224,6 +258,56 @@ public sealed class AppThemeService : IDisposable
         _isPreviewing = true;
 
         Apply(entry);
+    }
+
+    /// <summary>
+    /// Shows a text rendering without storing it, for a picker that changes the choice while the options window is open. The theme is applied again with it at once.
+    /// A theme preview or <see cref="ApplyStored"/> keeps it; <see cref="RevertTextRendering"/> takes the stored choice back.
+    /// </summary>
+    /// <param name="choice">The choice to show.</param>
+    public void PreviewTextRendering(TextRenderingChoice choice)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+        _isTextRenderingPreviewed = choice != _storedTextRendering;
+
+        if (_textRendering == choice)
+            return;
+
+        _textRendering = choice;
+
+        ThemeManager.Reapply();
+    }
+
+    /// <summary>
+    /// Shows the stored text rendering again, when <see cref="PreviewTextRendering"/> changed it since. Nothing is stored.
+    /// </summary>
+    public void RevertTextRendering()
+        => PreviewTextRendering(_storedTextRendering);
+
+    /// <summary>
+    /// Applies a text rendering and stores it, once. Without a store (see <see cref="HasTextRendering"/>) the choice is applied and kept for this run only.
+    /// </summary>
+    /// <param name="choice">The choice of the user.</param>
+    /// <param name="cancellationToken">A token that cancels the write of the store.</param>
+    /// <returns>A task that completes when the choice is stored.</returns>
+    public async Task StoreTextRenderingAsync(TextRenderingChoice choice, CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+        _isTextRenderingPreviewed = false;
+
+        if (_textRendering != choice)
+        {
+            _textRendering = choice;
+
+            ThemeManager.Reapply();
+        }
+
+        if (_options.TextRendering is { } store)
+            await store.SaveAsync(choice, cancellationToken).ConfigureAwait(true);
+
+        _storedTextRendering = choice;
     }
 
     /// <summary>
@@ -504,6 +588,8 @@ public sealed class AppThemeService : IDisposable
     {
         _hasApplied = true;
 
+        ContributeTextRendering(definition, resources);
+
         ContributorRegistration[] contributors;
 
         lock (_contributorGate)
@@ -526,6 +612,33 @@ public sealed class AppThemeService : IDisposable
                 _logger.LogError(exception, "The theme contributor {Contributor} failed for the theme '{Theme}' and was skipped.", registration.Contributor.GetType().Name, definition.Name);
             }
         }
+    }
+
+    // A theme that draws aliased text (Classic) takes the choice of the user; the other themes draw as they say. The code editor has keys of its own, so the choice
+    // "Smooth in the script editor" can leave the window aliased; every theme gets them, equal to the window keys unless the choice makes them differ.
+    private void ContributeTextRendering(ThemeDefinition definition, ResourceDictionary resources)
+    {
+        TextRenderingMode windowRendering = definition.TextRendering.ToRenderingMode();
+        TextFormattingMode windowFormatting = definition.TextRendering.ToFormattingMode();
+        TextRenderingMode editorRendering = windowRendering;
+        TextFormattingMode editorFormatting = windowFormatting;
+
+        if (definition.TextRendering == ThemeTextRendering.Aliased && _textRendering != TextRenderingChoice.Aliased)
+        {
+            editorRendering = ThemeTextRendering.Auto.ToRenderingMode();
+            editorFormatting = ThemeTextRendering.Auto.ToFormattingMode();
+
+            if (_textRendering == TextRenderingChoice.Smooth)
+            {
+                windowRendering = editorRendering;
+                windowFormatting = editorFormatting;
+            }
+        }
+
+        resources[ThemeDictionaryBuilder.TextRenderingModeKey] = windowRendering;
+        resources[ThemeDictionaryBuilder.TextFormattingModeKey] = windowFormatting;
+        resources[TextRenderingKeys.EditorRenderingMode] = editorRendering;
+        resources[TextRenderingKeys.EditorFormattingMode] = editorFormatting;
     }
 
     private ThemeCatalogEntry? MapEntry(ThemeDefinition definition)

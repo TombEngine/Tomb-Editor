@@ -1,6 +1,7 @@
 using System.IO;
 using TombIDE.Core.Settings;
 using TombIDE.Wpf.Hosting;
+using TombLib.Theming.Wpf;
 
 namespace TombIDE.Wpf.Tests.Hosting;
 
@@ -52,6 +53,34 @@ public class IdeSettingsThemeStoreTests
 
 		Assert.AreEqual("darkui.light", new IdeSettingsThemeStore(settings, IdeSettingsThemeStore.ReadStoredId(settings)).Load());
 	}
+
+	[TestMethod]
+	public void TheTextRenderingChoice_IsAliasedByDefault_IsWrittenByName_KeepsTheOtherSettings_AndIsReadAtTheNextStart()
+	{
+		using var folder = new TempFolder();
+		var settings = new IdeSettingsStore(folder.Path);
+
+		_ = settings.UpdateAsync(static current => current with { ColorTheme = "darkui.classic" }).GetAwaiter().GetResult();
+
+		Assert.AreEqual(TextRenderingChoice.Aliased, IdeSettingsTextRenderingStore.ReadChoice(IdeSettingsThemeStore.ReadStored(settings)), "No choice is stored: aliased, as Classic draws it.");
+
+		var store = new IdeSettingsTextRenderingStore(settings, TextRenderingChoice.Aliased);
+
+		store.SaveAsync(TextRenderingChoice.SmoothInScriptEditor).AsTask().GetAwaiter().GetResult();
+
+		Assert.AreEqual(TextRenderingChoice.SmoothInScriptEditor, store.Load());
+
+		var next = new IdeSettingsStore(folder.Path);
+		IdeSettings stored = IdeSettingsThemeStore.ReadStored(next);
+
+		Assert.AreEqual(TextRenderingChoice.SmoothInScriptEditor, IdeSettingsTextRenderingStore.ReadChoice(stored));
+		Assert.AreEqual("darkui.classic", stored.ColorTheme, "The theme is kept.");
+		StringAssert.Contains(File.ReadAllText(Path.Combine(folder.Path, IdeSettingsStore.FileName)), "\"textRendering\": \"SmoothInScriptEditor\"");
+	}
+
+	[TestMethod]
+	public void ANameThatNoChoiceHas_ReadsAsAliased()
+		=> Assert.AreEqual(TextRenderingChoice.Aliased, IdeSettingsTextRenderingStore.ReadChoice(new IdeSettings { TextRendering = "Crisp" }));
 
 	private sealed class TempFolder : IDisposable
 	{

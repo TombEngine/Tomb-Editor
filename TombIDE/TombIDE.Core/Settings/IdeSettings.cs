@@ -32,4 +32,10 @@ public sealed record IdeSettings
 	/// shows the built-in Dark theme. It is one choice for the IDE and the same for every project.
 	/// </summary>
 	public string? ColorTheme { get; init; }
+
+	/// <summary>
+	/// The choice "Text rendering" of the Classic theme, by name (<c>Aliased</c>, <c>Smooth</c> or <c>SmoothInScriptEditor</c>), or <see langword="null"/> when the user never chose: the text is then aliased, as the theme draws
+	/// it. The other themes draw smooth text and ignore the choice. It is one choice for the IDE and the same for every project.
+	/// </summary>
+	public string? TextRendering { get; init; }
 }

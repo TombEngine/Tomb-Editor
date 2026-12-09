@@ -15,13 +15,14 @@ namespace TestSupport;
 /// </remarks>
 internal static class ThemingTestHost
 {
-    /// <summary>Makes the options of a test host: an in-memory store that holds <paramref name="storedId"/>, and a user folder that is not created.</summary>
+    /// <summary>Makes the options of a test host: an in-memory store that holds <paramref name="storedId"/>, an in-memory store of the text rendering, and a user folder that is not created.</summary>
     /// <param name="storedId">The id the store holds at startup, or <see langword="null"/> for the built-in Dark theme.</param>
     /// <param name="userFolder">A folder of user themes, or <see langword="null"/> for one that does not exist.</param>
     public static AppThemeOptions CreateOptions(string? storedId = null, string? userFolder = null)
         => new(ThemeSelectionStore.InMemory(storedId), userFolder ?? Path.Combine(Path.GetTempPath(), "tomb-theming-test-" + Guid.NewGuid().ToString("N")))
         {
-            Debounce = TimeSpan.FromMilliseconds(20)
+            Debounce = TimeSpan.FromMilliseconds(20),
+            TextRendering = TextRenderingStore.InMemory()
         };
 
     /// <summary>

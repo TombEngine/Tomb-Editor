@@ -953,7 +953,13 @@
 			"Workbench": "Window"
 		},
 		"Theme": {
-			"Keywords": "colour color theme scheme syntax highlighting dark light window code",
+			"Keywords": "colour color theme scheme syntax highlighting dark light window code text rendering aliased smooth anti-aliasing classic",
+			"TextRendering": "Text rendering",
+			"TextRendering_Aliased": "Aliased",
+			"TextRendering_Smooth": "Smooth",
+			"TextRendering_SmoothInScriptEditor": "Smooth in the script editor",
+			"TextRenderingClassicOnly": "Applies to the Classic theme. The other themes always draw smooth text.",
+			"TextRenderingDescription": "How the Classic theme draws text. Aliased is the look of Windows XP, Smooth is the anti-aliased text of the other themes, and Smooth in the script editor keeps the window aliased and smooths the code.",
 			"WindowThemeDescription": "The colors of the whole window: the panels, the editors and the code. Drop a VS Code color theme file in the themes folder to add one."
 		},
 		"trx": {

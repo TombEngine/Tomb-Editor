@@ -91,13 +91,17 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 		ThemePageViewModel model = Model;
 
 		model.Picker.SelectDefault();
+		model.SelectDefaultTextRendering();
 
 		return await CommitAsync(model, cancellationToken).ConfigureAwait(true);
 	}
 
 	/// <inheritdoc/>
 	public void Cancel()
-		=> _model?.Picker.Revert();
+	{
+		_model?.Picker.Revert();
+		_model?.RevertTextRendering();
+	}
 
 	/// <inheritdoc/>
 	public void Dispose()
@@ -111,6 +115,8 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 	{
 		try
 		{
+			// The text rendering is stored first, so the way back that the picker takes when only the choice changed finds it stored.
+			await model.CommitTextRenderingAsync(cancellationToken).ConfigureAwait(true);
 			await model.Picker.CommitAsync(cancellationToken).ConfigureAwait(true);
 
 			return null;

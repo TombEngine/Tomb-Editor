@@ -64,7 +64,10 @@ namespace TombIDE
 				AppThemeOptions.ProgramUserFolder)
 			{
 				ShellFollowsTheme = false,
-				Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.TombIDE)
+				Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.TombIDE),
+				TextRendering = TextRenderingStore.FromDelegates(
+					() => TextRenderingStore.Parse(ideConfiguration.TextRendering),
+					(choice, _) => SaveTextRendering(ideConfiguration, choice))
 			};
 
 			var services = WPFInitializer.InitializeWPF(themeOptions);
@@ -156,6 +159,15 @@ namespace TombIDE
 		private static ValueTask SaveColorTheme(IDEConfiguration configuration, string id)
 		{
 			configuration.ColorTheme = id;
+			configuration.Save();
+
+			return ValueTask.CompletedTask;
+		}
+
+		// The choice "Text rendering" lives in the same configuration as the theme.
+		private static ValueTask SaveTextRendering(IDEConfiguration configuration, TextRenderingChoice choice)
+		{
+			configuration.TextRendering = choice.ToString();
 			configuration.Save();
 
 			return ValueTask.CompletedTask;
