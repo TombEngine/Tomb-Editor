@@ -29,7 +29,7 @@ public sealed class ExecutableIconConverter : IValueConverter
 	/// <summary>The size in pixels that the icon is asked for.</summary>
 	public const int IconSize = 48;
 
-	// A program larger than this is not read for its icon resource (the file would be read whole): the shell gives its icon.
+	// A program larger than this is not read for its icon resource (the reader takes only the headers and the resource section, but the limit stays as a guard for the size of what is parsed): the shell gives its icon.
 	private const long MaxResourceFileSize = 32L * 1024 * 1024;
 
 	private const int ImageCapacity = 256;
@@ -94,9 +94,11 @@ public sealed class ExecutableIconConverter : IValueConverter
 		if (s_cache.TryGet(key, out BitmapSource? kept))
 			return kept;
 
-		BitmapSource? icon = Load(path, pixelSize, ticks);
+		BitmapSource? icon = Load(path, pixelSize, ticks, out bool keep);
 
-		s_cache.Set(key, icon);
+		// A read that failed for a reason that may pass (the file is locked, or the access is refused for the moment) is not kept: the next ask reads the file again.
+		if (keep)
+			s_cache.Set(key, icon);
 
 		return icon;
 	}
@@ -119,18 +121,22 @@ public sealed class ExecutableIconConverter : IValueConverter
 		}
 	}
 
-	private static BitmapSource? Load(string path, int pixelSize, long writeTicks)
-		=> ReadResource(path, pixelSize, writeTicks) ?? ReadFromShell(path, pixelSize);
+	private static BitmapSource? Load(string path, int pixelSize, long writeTicks, out bool keep)
+		=> ReadResource(path, pixelSize, writeTicks, out keep) ?? ReadFromShell(path, pixelSize);
 
 	// The image of the icon resource of a program that fits the size best: the exact size when the icon has it, else the next larger one, else the largest. The view scales it to the size it shows.
-	private static BitmapSource? ReadResource(string path, int pixelSize, long writeTicks)
+	private static BitmapSource? ReadResource(string path, int pixelSize, long writeTicks, out bool keep)
 	{
+		keep = true;
+
 		if (!string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
 			return null;
 
 		try
 		{
-			IconImageSet? icons = ReadResources(path, writeTicks);
+			IconImageSet? icons = ReadResources(path, writeTicks, out bool transient);
+
+			keep = !transient;
 
 			if (icons is null or { Count: 0 })
 				return null;
@@ -151,20 +157,49 @@ public sealed class ExecutableIconConverter : IValueConverter
 	}
 
 	// One read of the file for every size: the images of the icon are kept for the path and the time that the file was written. A file above the limit is not read at all.
-	private static IconImageSet? ReadResources(string path, long writeTicks)
+	private static IconImageSet? ReadResources(string path, long writeTicks, out bool transient)
 	{
 		string key = writeTicks.ToString(CultureInfo.InvariantCulture) + "|" + path;
+
+		transient = false;
 
 		lock (s_resourceLock)
 		{
 			if (s_resources.TryGet(key, out IconImageSet? kept))
 				return kept;
 
-			IconImageSet? icons = new FileInfo(path).Length > MaxResourceFileSize ? null : ExecutableIconReader.Read(path);
+			IconImageSet? icons = ReadFile(path, out transient);
 
-			s_resources.Set(key, icons);
+			if (!transient)
+				s_resources.Set(key, icons);
 
 			return icons;
+		}
+	}
+
+	// Only the headers and the resource section are read. A file whose resources are damaged has no icon resource for every size alike, so that failure is kept like an empty answer and the shell gives the icon.
+	// A file that cannot be opened for the moment (it is locked, or the access is refused) may be readable later with the write time unchanged, so that failure is reported as transient and is not kept.
+	private static IconImageSet? ReadFile(string path, out bool transient)
+	{
+		transient = false;
+
+		try
+		{
+			return new FileInfo(path).Length > MaxResourceFileSize ? null : ExecutableIconReader.Read(path);
+		}
+		catch (Exception exception) when (exception is (IOException and not (FileNotFoundException or DirectoryNotFoundException)) or UnauthorizedAccessException)
+		{
+			s_logger.Debug(exception, "The icon resource of {0} cannot be opened for now.", path);
+
+			transient = true;
+
+			return null;
+		}
+		catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException)
+		{
+			s_logger.Debug(exception, "The icon resource of {0} could not be read.", path);
+
+			return null;
 		}
 	}
 

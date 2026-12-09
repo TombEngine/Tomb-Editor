@@ -304,6 +304,24 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	}
 
 	[TestMethod]
+	public async Task ALauncherThatCannotBeOpenedForTheSizesIsUnreadableAndNoOtherErrorReachesTheCaller()
+	{
+		FixtureProject fixture = CreateFixtureWithLauncher();
+		Project project = Documents.ProjectOf(fixture);
+		string launcher = fixture.Absolute("PLAY.exe");
+		byte[] before = Bytes(launcher);
+
+		using (var held = new FileStream(launcher, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			LauncherIconException error = await Assert.ThrowsExceptionAsync<LauncherIconException>(() => _icons.AddMissingSizesAsync(() => project));
+
+			Assert.AreEqual(LauncherIconFailure.Unreadable, error.Failure);
+		}
+
+		CollectionAssert.AreEqual(before, Bytes(launcher));
+	}
+
+	[TestMethod]
 	public async Task UndoPutsTheOldImagesBackAndTheResetMakesTheDefaultAgain()
 	{
 		Project project = CreateProjectWithLauncher();

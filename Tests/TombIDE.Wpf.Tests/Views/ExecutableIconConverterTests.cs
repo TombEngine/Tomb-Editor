@@ -1,4 +1,7 @@
+using Nickelony.Toolkit.NativeIcons;
 using System.Globalization;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Windows.Automation.Peers;
 using System.Windows.Media.Imaging;
 using TombIDE.Wpf.Controls;
@@ -227,6 +230,218 @@ public class ExecutableIconConverterTests
 		Assert.IsFalse(peer.IsControlElement(), "The row names the project: the picture is not a control for a screen reader.");
 		Assert.IsFalse(peer.IsContentElement(), "Nor a content element.");
 	});
+
+	[TestMethod]
+	public void AProgramWhoseResourceDirectoryListsItselfIsAnsweredWithoutAnError()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		string path = CopyWithRootThatListsItself(program);
+
+		try
+		{
+			// The fixture is what it claims to be: the library refuses the loop.
+			_ = Assert.ThrowsException<InvalidDataException>(() => ExecutableIconReader.Read(path));
+
+			BitmapSource?[] icons = Task.WhenAll(new[] { 16, 32, 48 }.Select(size => ExecutableIconConverter.LoadAsync(path, size))).GetAwaiter().GetResult();
+
+			// The answer is the icon of the shell for the file or none (the view shows the logo); the refusal reaches nobody.
+			Assert.IsTrue(icons.All(static icon => icon is null || icon.IsFrozen));
+			Assert.IsTrue(ExecutableIconConverter.TryGetCached(path, 16, out _) && ExecutableIconConverter.TryGetCached(path, 48, out _), "The answer is kept for the file as it was written.");
+			WpfTestHost.Run(() => _ = Convert(path));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	[TestMethod]
+	public void AProgramThatCannotBeReadIsAnsweredWithoutAnError()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		string path = Path.Combine(Path.GetTempPath(), "icon-denied-" + Guid.NewGuid().ToString("N") + ".exe");
+
+		File.Copy(program, path);
+
+		var file = new FileInfo(path);
+		var deny = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User ?? throw new InvalidOperationException("The user has no identity."), FileSystemRights.ReadData, AccessControlType.Deny);
+
+		try
+		{
+			// The file can be listed and measured, but not opened for reading.
+			FileSystemAclExtensions.SetAccessControl(file, BuildDenied(file, deny));
+
+			try
+			{
+				_ = ExecutableIconReader.Read(path);
+				Assert.Inconclusive("The account can read a file that it was denied (a backup or administrator right).");
+			}
+			catch (UnauthorizedAccessException) { }
+
+			BitmapSource?[] icons = Task.WhenAll(new[] { 16, 32 }.Select(size => ExecutableIconConverter.LoadAsync(path, size))).GetAwaiter().GetResult();
+
+			Assert.IsTrue(icons.All(static icon => icon is null || icon.IsFrozen));
+			WpfTestHost.Run(() => _ = Convert(path));
+		}
+		finally
+		{
+			// The rights come back first, so that the delete does not depend on them, and the delete runs whatever the restore does.
+			try
+			{
+				FileSecurity security = FileSystemAclExtensions.GetAccessControl(file);
+
+				_ = security.RemoveAccessRule(deny);
+				FileSystemAclExtensions.SetAccessControl(file, security);
+			}
+			finally
+			{
+				File.Delete(path);
+			}
+		}
+	}
+
+	[TestMethod]
+	public void AProgramThatAnotherProcessHoldsOpenIsAnsweredWithoutAnError()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		string path = Path.Combine(Path.GetTempPath(), "icon-held-" + Guid.NewGuid().ToString("N") + ".exe");
+
+		File.Copy(program, path);
+
+		try
+		{
+			using var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+
+			_ = Assert.ThrowsException<IOException>(() => ExecutableIconReader.Read(path));
+
+			BitmapSource?[] icons = Task.WhenAll(new[] { 16, 32 }.Select(size => ExecutableIconConverter.LoadAsync(path, size))).GetAwaiter().GetResult();
+
+			Assert.IsTrue(icons.All(static icon => icon is null || icon.IsFrozen));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	private static FileSecurity BuildDenied(FileInfo file, FileSystemAccessRule deny)
+	{
+		FileSecurity security = FileSystemAclExtensions.GetAccessControl(file);
+
+		security.AddAccessRule(deny);
+
+		return security;
+	}
+
+	// A copy of a program whose resource directory has one entry, the icon group, and that entry lists the directory itself: the tree has no end.
+	private static string CopyWithRootThatListsItself(string program)
+	{
+		byte[] image = File.ReadAllBytes(program);
+		int pe = BitConverter.ToInt32(image, 0x3C);
+		int sections = BitConverter.ToUInt16(image, pe + 6);
+		int optional = pe + 24;
+		int sectionTable = optional + BitConverter.ToUInt16(image, pe + 20);
+		int directories = optional + (BitConverter.ToUInt16(image, optional) == 0x20B ? 112 : 96);
+		uint resourceAddress = BitConverter.ToUInt32(image, directories + (2 * 8));
+
+		if (resourceAddress == 0)
+			throw new AssertInconclusiveException("The program " + program + " has no resource directory.");
+
+		for (int i = 0; i < sections; i++)
+		{
+			int header = sectionTable + (i * 40);
+			uint address = BitConverter.ToUInt32(image, header + 12);
+			uint length = Math.Max(BitConverter.ToUInt32(image, header + 8), BitConverter.ToUInt32(image, header + 16));
+
+			if (resourceAddress < address || resourceAddress >= address + length)
+				continue;
+
+			uint rawPointer = BitConverter.ToUInt32(image, header + 20);
+			uint rawSize = BitConverter.ToUInt32(image, header + 16);
+			long root = rawPointer + (resourceAddress - address);
+
+			if (root + 24 > rawPointer + rawSize || root + 24 > image.Length)
+				throw new AssertInconclusiveException("The resource directory of " + program + " lies outside the raw data of its section.");
+
+			int at = (int)root;
+
+			BitConverter.GetBytes((ushort)0).CopyTo(image, at + 12);
+			BitConverter.GetBytes((ushort)1).CopyTo(image, at + 14);
+			BitConverter.GetBytes(14u).CopyTo(image, at + 16);
+			BitConverter.GetBytes(0x80000000u).CopyTo(image, at + 20);
+
+			string path = Path.Combine(Path.GetTempPath(), "icon-loop-" + Guid.NewGuid().ToString("N") + ".exe");
+
+			File.WriteAllBytes(path, image);
+
+			return path;
+		}
+
+		throw new InvalidOperationException("The program has no resource section.");
+	}
+
+	[TestMethod]
+	public void AProgramThatWasLockedIsReadAgainWhenItIsFreeAndItsWriteTimeIsTheSame()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		string path = Path.Combine(Path.GetTempPath(), "icon-retry-" + Guid.NewGuid().ToString("N") + ".exe");
+
+		File.Copy(program, path);
+
+		try
+		{
+			BitmapSource? expected = ExecutableIconConverter.LoadAsync(program, 32).GetAwaiter().GetResult();
+			DateTime written = File.GetLastWriteTimeUtc(path);
+
+			Assert.IsNotNull(expected, "The program has an icon.");
+
+			using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+			{
+				BitmapSource? whileHeld = ExecutableIconConverter.LoadAsync(path, 32).GetAwaiter().GetResult();
+
+				Assert.IsTrue(whileHeld is null || whileHeld.IsFrozen);
+				Assert.IsFalse(ExecutableIconConverter.TryGetCached(path, 32, out _), "A read that failed because the file is locked is not kept.");
+			}
+
+			Assert.AreEqual(written, File.GetLastWriteTimeUtc(path), "The file was not written.");
+
+			BitmapSource? released = ExecutableIconConverter.LoadAsync(path, 32).GetAwaiter().GetResult();
+
+			Assert.IsNotNull(released);
+			CollectionAssert.AreEqual(Pixels(expected), Pixels(released), "The icon of the resource is read once the file is free.");
+			Assert.IsTrue(ExecutableIconConverter.TryGetCached(path, 32, out _));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	private static byte[] Pixels(BitmapSource image)
+	{
+		int stride = (image.PixelWidth * image.Format.BitsPerPixel + 7) / 8;
+		byte[] pixels = new byte[stride * image.PixelHeight];
+
+		image.CopyPixels(pixels, stride, 0);
+
+		return pixels;
+	}
 
 	[TestMethod]
 	public void AProgramThatIsNotThereGivesNoImage()
