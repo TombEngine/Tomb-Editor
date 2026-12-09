@@ -255,12 +255,70 @@ public class ShellViewsTests
 
 			Assert.AreEqual(1180 / 2.0, center, 1.0, "The box is on the axis of the bar. Columns: " + widths);
 			Assert.AreEqual(24, box.ActualHeight);
-			Assert.IsTrue(box.ActualWidth <= 360, "The box is at most 360 px wide.");
+			Assert.IsTrue(box.ActualWidth <= 600, "The box is at most as wide as the quick pick that opens over it.");
 
 			Image badge = Find<Image>(view, static image => image.Style is not null && image.Source is { Width: > 0 } && image.ToolTip is string) ?? throw new AssertFailedException("The engine badge of the project in front.");
 
 			Assert.AreEqual(24, badge.ActualWidth, "The badge is 24 px wide, not capped at the 16 px of a toolbar icon.");
 			Assert.AreEqual(18, badge.ActualHeight, "The badge is 18 px tall.");
+		});
+	}
+
+	// F90: the box takes the free width of the middle column, between 160 px and the 600 px of the quick pick that opens over it. At the narrowest window (1000 px) it is as wide as it was
+	// before the change (the middle column), and the parts at its sides do not move.
+	[TestMethod]
+	public void TheCommandCenterBoxGrowsWithTheWindowBetweenItsMinimumAndTheWidthOfTheQuickPick()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			_ = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+
+			var widths = new Dictionary<double, double>();
+			double narrowLaunchLeft = 0.0;
+			double narrowSwitcherWidth = 0.0;
+
+			foreach (double window in new[] { 500.0, 1000.0, 1150.0, 1300.0, 1600.0, 2000.0, 2400.0 })
+			{
+				var view = new TitleBarView { DataContext = parts.TitleBar };
+
+				_ = WpfTestHost.Render(view, window, 40, "title-bar-" + window);
+
+				Button box = Find<Button>(view, static button => AutomationProperties.GetAutomationId(button) == "CommandCenter") ?? throw new AssertFailedException("The Command Center box.");
+				Button launch = Find<Button>(view, static button => AutomationProperties.GetAutomationId(button) == "LaunchGame") ?? throw new AssertFailedException("The Launch Game button.");
+				ToggleButton switcher = Find<ToggleButton>(view, static button => AutomationProperties.GetAutomationId(button) == "Switcher") ?? throw new AssertFailedException("The switcher.");
+				double boxRight = box.TranslatePoint(new Point(box.ActualWidth, 0), view).X;
+				double launchLeft = launch.TranslatePoint(new Point(0, 0), view).X;
+
+				widths[window] = box.ActualWidth;
+
+				Assert.IsTrue(box.ActualWidth >= 160, window + " px: the box keeps its minimum.");
+				Assert.IsTrue(box.ActualWidth <= 600, window + " px: the box is at most as wide as the quick pick.");
+
+				if (window >= 1000)
+				{
+					Assert.AreEqual(window / 2.0, box.TranslatePoint(new Point(box.ActualWidth / 2, 0), view).X, 1.0, window + " px: the box stays on the axis of the bar.");
+					Assert.IsTrue(boxRight <= launchLeft, window + " px: the box does not reach the Launch Game button.");
+				}
+
+				if (window == 1000.0)
+				{
+					narrowLaunchLeft = launchLeft - window;
+					narrowSwitcherWidth = switcher.ActualWidth;
+				}
+				else if (window > 1000.0)
+				{
+					// The right side keeps its width and sits at the right edge; the switcher keeps its width.
+					Assert.AreEqual(narrowLaunchLeft, launchLeft - window, 0.5, window + " px: the project actions keep their place from the right edge.");
+					Assert.AreEqual(narrowSwitcherWidth, switcher.ActualWidth, 0.5, window + " px: the switcher keeps its width.");
+				}
+			}
+
+			Assert.IsTrue(widths[1000] < widths[1150] && widths[1150] < widths[1300], "The box is wider in a wider window, until it has the width of the quick pick.");
+			Assert.IsTrue(widths[1300] <= widths[1600] && widths[1600] <= widths[2000], "The box never shrinks as the window grows.");
+			Assert.AreEqual(600.0, widths[2400], 0.5, "A wide window gives the box the width of the quick pick.");
+			Assert.AreEqual(160.0, widths[500], 0.5, "A window that is too narrow for the bar leaves the box at its minimum.");
 		});
 	}
 
