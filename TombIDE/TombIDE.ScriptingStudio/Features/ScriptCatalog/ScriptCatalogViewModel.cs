@@ -79,13 +79,19 @@ internal sealed record CatalogCategory(ScriptCatalogModel Catalog, IReadOnlyList
 /// </summary>
 /// <param name="category">The category.</param>
 /// <param name="row">The row.</param>
-internal sealed class CatalogRowEventArgs(CatalogCategory category, CatalogRowItem row) : EventArgs
+/// <param name="isOpenRequest">Whether the user opened the row, rather than looked at it.</param>
+internal sealed class CatalogRowEventArgs(CatalogCategory category, CatalogRowItem row, bool isOpenRequest = false) : EventArgs
 {
 	/// <summary>Gets the category.</summary>
 	public CatalogCategory Category { get; } = category;
 
 	/// <summary>Gets the row.</summary>
 	public CatalogRowItem Row { get; } = row;
+
+	/// <summary>
+	/// Gets a value indicating whether the user opened the row (a double click, Enter or the menu) rather than looked at it (the selection that follows while the Description toggle is on).
+	/// </summary>
+	public bool IsOpenRequest { get; } = isOpenRequest;
 }
 
 /// <summary>
@@ -489,14 +495,11 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 		=> _clipboard.SetText(text);
 
 	/// <summary>
-	/// Asks for the description of the selected row in the reference split.
+	/// Opens the description of the selected row in the reference split (a double click, Enter or the menu): with the setting that gives each item a tab, the tab is kept.
 	/// </summary>
 	[RelayCommand]
 	public void OpenDescription()
-	{
-		if (SelectedCategory is { } category && SelectedRow is { } row)
-			DescriptionRequested?.Invoke(this, new CatalogRowEventArgs(category, row));
-	}
+		=> RequestDescription(isOpenRequest: true);
 
 	/// <summary>
 	/// Asks for the table of the selected category in the reference split.
@@ -543,13 +546,13 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	{
 		// While the Description toggle is on, the reference split follows the selection.
 		if (IsDescriptionOpen && value is not null)
-			OpenDescription();
+			RequestDescription(isOpenRequest: false);
 	}
 
 	partial void OnIsDescriptionOpenChanged(bool value)
 	{
 		if (value && SelectedRow is not null)
-			OpenDescription();
+			RequestDescription(isOpenRequest: false);
 	}
 
 	partial void OnCurrentColumnIndexChanged(int value)
@@ -557,6 +560,13 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 
 	partial void OnSearchTextChanged(string value)
 		=> _ = ApplySearchAfterPauseAsync();
+
+	// A look (the selection that follows) shows the preview tab; an open request keeps the tab when the setting says so, which the service decides.
+	private void RequestDescription(bool isOpenRequest)
+	{
+		if (SelectedCategory is { } category && SelectedRow is { } row)
+			DescriptionRequested?.Invoke(this, new CatalogRowEventArgs(category, row, isOpenRequest));
+	}
 
 	private static CatalogCategory CreateCategory(ScriptCatalogModel catalog)
 	{

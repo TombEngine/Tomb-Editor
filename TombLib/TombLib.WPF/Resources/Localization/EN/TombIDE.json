@@ -186,6 +186,7 @@
 			"closeOthers": "Close Others",
 			"closeSaved": "Close Saved",
 			"closeToTheRight": "Close to the Right",
+			"keepOpen": "Keep Open",
 			"leastRecent": "Go to Least Recently Used Tab",
 			"openContainingFolder": "Open Containing Folder",
 			"pin": "Pin Tab",
@@ -671,6 +672,16 @@
 				}
 			}
 		},
+		"catalog": {
+			"itemsOpenIn": {
+				"Choice": {
+					"preview": "One preview tab",
+					"tabs": "Their own tabs"
+				},
+				"Description": "One preview tab shows one item of the Script Catalog at a time, and the next item replaces it. Their own tabs shows an item you click or look up in a preview tab, and keeps the tab of an item you open with a double click, Enter or the menu, or with Keep Open on the tab, so the next item opens beside it.",
+				"Title": "Script catalog items open in"
+			}
+		},
 		"documents": {
 			"autoSave": {
 				"Description": "Saves a changed file shortly after you stop typing and when the window loses the focus. It never starts a build on save.",
@@ -966,6 +977,7 @@
 		}
 	},
 	"Tabs": {
+		"AlreadyKept": "The tab is kept open already.",
 		"AlreadyPinned": "The tab is pinned already.",
 		"NoFile": "The tab shows no file.",
 		"NoOtherTab": "There is no other tab in this group.",
