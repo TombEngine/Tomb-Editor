@@ -1,5 +1,6 @@
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.EditorGroups;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -42,8 +43,8 @@ public class StringTableRenderTests
 			await using StudioHarness studio = await StartAsync(show: false);
 
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
-			var tab = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "English.txt")))!;
-			var table = (StringTableEditor)DocumentSession.EditorOf(tab)!;
+			EditorTab tab = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "English.txt")) ?? throw new InvalidOperationException("The file did not open.");
+			var table = (StringTableEditor)(DocumentSession.EditorOf(tab) ?? throw new InvalidOperationException("The tab has no editor."));
 
 			// A second view of the same model, in a window of its own, because the one of the tab belongs to the dock.
 			var view = new StringTableEditorView(table.ViewModel);
@@ -83,8 +84,8 @@ public class StringTableRenderTests
 			await using StudioHarness studio = await StartAsync(show: true);
 
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
-			var tab = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "English.txt"), editorId: TextStudioEditor.Id))!;
-			var host = (FrameworkElement)DocumentSession.EditorOf(tab)!.Element;
+			EditorTab tab = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "English.txt"), editorId: TextStudioEditor.Id) ?? throw new InvalidOperationException("The file did not open.");
+			var host = (FrameworkElement)(DocumentSession.EditorOf(tab) ?? throw new InvalidOperationException("The tab has no editor.")).Element;
 
 			WpfTestHost.Flush();
 			host.UpdateLayout();

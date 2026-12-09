@@ -1,5 +1,6 @@
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.EditorGroups;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -41,7 +42,8 @@ public class StringTableSectionListTests
 			await using StudioHarness studio = await StartAsync();
 
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
-			var table = (StringTableEditor)DocumentSession.EditorOf((await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "English.txt")))!)!;
+			EditorTab tab = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "English.txt")) ?? throw new InvalidOperationException("The file did not open.");
+			var table = (StringTableEditor)(DocumentSession.EditorOf(tab) ?? throw new InvalidOperationException("The tab has no editor."));
 
 			var view = new StringTableEditorView(table.ViewModel);
 			var window = new Window { Content = view, Width = 640, Height = 300, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
