@@ -1,7 +1,9 @@
 using DarkUI.WPF;
 using ICSharpCode.AvalonEdit;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
+using System;
 using System.Collections.Specialized;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -18,6 +20,13 @@ internal sealed partial class OutputView : UserControl
 	private readonly OutputSurface _surface;
 
 	private bool _scrollPending;
+	private OutputLine? _pressedLink;
+	private Point _pressedPoint;
+
+	/// <summary>
+	/// Gets or sets how the place of the pointer is read from a mouse event, in the coordinates of the editor. A test that holds no real pointer replaces it.
+	/// </summary>
+	internal Func<MouseEventArgs, Point> PointerPosition { get; set; }
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OutputView"/> class.
@@ -28,13 +37,17 @@ internal sealed partial class OutputView : UserControl
 		InitializeComponent();
 
 		_viewModel = viewModel;
+		PointerPosition = e => e.GetPosition(Surface);
 		DataContext = viewModel;
 
 		EditorSurface.ApplyStyle(Surface);
 
 		_surface = new OutputSurface(Surface, viewModel.Output);
 
-		Surface.TextArea.TextView.PreviewMouseLeftButtonUp += HandleMouseUp;
+		// A press takes the capture of the mouse for the text area, to select, and the release goes to the element that holds the capture: it never reaches the text view, which is a
+		// child of the text area. The text area handles both events, so a click is read on it, after the selection did its part.
+		Surface.TextArea.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(HandleMouseDown), handledEventsToo: true);
+		Surface.TextArea.AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler(HandleMouseUp), handledEventsToo: true);
 		Surface.TextArea.TextView.MouseMove += HandleMouseMove;
 		Surface.PreviewKeyDown += HandleKeyDown;
 
@@ -74,13 +87,30 @@ internal sealed partial class OutputView : UserControl
 		}, DispatcherPriority.Background);
 	}
 
+	// A click is a press and a release on the same link, with the pointer still: a drag selects text, a double click selects a word, and Shift or Control extends a selection. The
+	// selection itself is not read, because the surface extends it on the release, from the real position of the pointer.
+	private void HandleMouseDown(object sender, MouseButtonEventArgs e)
+	{
+		bool isPlainClick = e.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None;
+
+		_pressedLink = isPlainClick ? FindLink(e) : null;
+		_pressedPoint = PointerPosition(e);
+	}
+
 	private void HandleMouseUp(object sender, MouseButtonEventArgs e)
 	{
-		if (!Surface.TextArea.Selection.IsEmpty || FindLink(e) is not { } line)
+		OutputLine? pressed = _pressedLink;
+
+		_pressedLink = null;
+
+		if (pressed is null || IsDrag(PointerPosition(e)) || !ReferenceEquals(FindLink(e), pressed))
 			return;
 
-		_viewModel.OpenCommand.Execute(line);
+		_viewModel.OpenCommand.Execute(pressed);
 	}
+
+	private bool IsDrag(Point released)
+		=> Math.Abs(released.X - _pressedPoint.X) >= SystemParameters.MinimumHorizontalDragDistance || Math.Abs(released.Y - _pressedPoint.Y) >= SystemParameters.MinimumVerticalDragDistance;
 
 	private void HandleMouseMove(object sender, MouseEventArgs e)
 		=> Surface.TextArea.TextView.Cursor = FindLink(e) is null ? null : Cursors.Hand;
@@ -100,7 +130,7 @@ internal sealed partial class OutputView : UserControl
 
 	private OutputLine? FindLink(MouseEventArgs e)
 	{
-		TextViewPosition? position = Surface.GetPositionFromPoint(e.GetPosition(Surface));
+		TextViewPosition? position = Surface.GetPositionFromPoint(PointerPosition(e));
 
 		return position is { } at ? _surface.GetLinkAt(at.Line, at.Column) : null;
 	}
