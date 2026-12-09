@@ -81,12 +81,15 @@ public class DialogCenteringTests
 
             try
             {
+                // Compared in physical pixels before and after, so the test holds at any display scale.
+                WindowPlacementKit.NativeRect before = WindowPlacementKit.GetRect(dialog);
+
                 WindowPlacementKit.Settle();
 
                 WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
 
-                Assert.AreEqual(40.0, rect.Left, Tolerance, "A window with a place of its own keeps it.");
-                Assert.AreEqual(60.0, rect.Top, Tolerance);
+                Assert.AreEqual(before.Left, rect.Left, Tolerance, "A window with a place of its own keeps it.");
+                Assert.AreEqual(before.Top, rect.Top, Tolerance);
             }
             finally
             {
