@@ -194,11 +194,11 @@ public class StatusBarTests
 	[TestMethod]
 	public void TheHintSlidesToKeepTheCurrentAndTheNextArgumentInView() => WpfTestHost.Run(() =>
 	{
-		// The rule: nothing slides while the caret is on the first argument or the whole text fits; otherwise the next argument ends in view.
-		Assert.AreEqual(0.0, ArgumentHintBox.ComputeSlide(activeStart: 100, nextEnd: 160, width: 400, isFirst: false));
-		Assert.AreEqual(0.0, ArgumentHintBox.ComputeSlide(activeStart: 300, nextEnd: 500, width: 100, isFirst: true));
-		Assert.AreEqual(100.0, ArgumentHintBox.ComputeSlide(activeStart: 300, nextEnd: 500, width: 400, isFirst: false));
-		Assert.AreEqual(300.0, ArgumentHintBox.ComputeSlide(activeStart: 300, nextEnd: 900, width: 100, isFirst: false), "The start of the current argument never leaves the box.");
+		// The rule: nothing slides while the whole text fits; otherwise the next argument ends in view (with the room of the fade), but the current one never starts out of view.
+		Assert.AreEqual(0.0, ArgumentHintBox.ComputeSlide(activeStart: 100, nextEnd: 160, textWidth: 300, width: 400, fade: 16));
+		Assert.AreEqual(116.0, ArgumentHintBox.ComputeSlide(activeStart: 300, nextEnd: 500, textWidth: 900, width: 400, fade: 16));
+		Assert.AreEqual(284.0, ArgumentHintBox.ComputeSlide(activeStart: 300, nextEnd: 900, textWidth: 900, width: 100, fade: 16), "The start of the current argument never leaves the box.");
+		Assert.AreEqual(500.0, ArgumentHintBox.ComputeSlide(activeStart: 800, nextEnd: 900, textWidth: 900, width: 400, fade: 16), "The slide stops where the text ends.");
 
 		// In a real box: a narrow box slides for the last argument and slides back when the caret returns to the first.
 		var box = new ArgumentHintBox { Width = 120.0, Height = 20.0 };
