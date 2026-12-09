@@ -284,14 +284,14 @@ public class ShortcutTableTests
 			ShortcutRow commands = Row(table, ShellCommandIds.ShowAllCommands);
 			string before = commands.Shortcut;
 
-			StringAssert.Contains(before, "F1");
+			Assert.AreEqual("Ctrl+Shift+P", before);
 
 			table.SelectedRow = commands;
 			table.Record(Chord(Key(KeyCode.F9, KeyModifiers.Control)));
 
 			StringAssert.Contains(table.Note, "replaces " + before);
 			Assert.IsTrue(table.Add(), table.Note);
-			Assert.AreEqual(before + " / Ctrl+F9", commands.Shortcut, "Add keeps F1 and the other keys.");
+			Assert.AreEqual(before + " / Ctrl+F9", commands.Shortcut, "Add keeps the other keys.");
 			Assert.IsTrue(commands.IsChanged);
 			Assert.IsNotNull(commands.ChangeNote);
 

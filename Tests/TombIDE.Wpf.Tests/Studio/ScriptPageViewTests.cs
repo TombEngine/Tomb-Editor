@@ -277,7 +277,7 @@ public class ScriptPageViewTests
 		StudioFocus inStudio = StudioFocus.Over(() => editor);
 		StudioFocus elsewhere = StudioFocus.Over(() => null);
 
-		// The studio has Ctrl+P, Ctrl+Shift+P and F1 (its palettes), F3 (find next), Ctrl+O (open a file) and Alt+Left and Alt+Right (its history).
+		// The studio has Ctrl+P and Ctrl+Shift+P (its palettes), F3 (find next), Ctrl+O (open a file) and Alt+Left and Alt+Right (its history).
 		foreach (string commandId in new[] { ShellCommandIds.GoToAnything, ShellCommandIds.ShowAllCommands, ShellCommandIds.OpenProjectFolder, ShellCommandIds.OpenProjectFile, ShellCommandIds.NavigateBack, ShellCommandIds.NavigateForward })
 		{
 			Assert.IsFalse(inStudio.IsKeyAvailable(commandId), commandId);

@@ -766,10 +766,7 @@ public class OptionsTests
 			[
 				WorkbenchKeyBinding.Create("shell.openProjectFolder", KeyScope.Global, new KeyStroke(KeyCode.F3, KeyModifiers.None)),
 				WorkbenchKeyBinding.Create("shell.switchProject", KeyScope.Global, new KeyStroke(KeyCode.P, KeyModifiers.Control | KeyModifiers.Alt)),
-				new WorkbenchKeyBinding(
-					"shell.showAllCommands",
-					KeyScope.Global,
-					[new KeyChord(new KeyStroke(KeyCode.P, KeyModifiers.Control | KeyModifiers.Shift)), new KeyChord(new KeyStroke(KeyCode.F1, KeyModifiers.None))]),
+				WorkbenchKeyBinding.Create("shell.showAllCommands", KeyScope.Global, new KeyStroke(KeyCode.P, KeyModifiers.Control | KeyModifiers.Shift)),
 				WorkbenchKeyBinding.Create("shell.navigateBack", KeyScope.Global, new KeyStroke(KeyCode.Left, KeyModifiers.Alt)),
 				WorkbenchKeyBinding.Create("shell.launchGame", KeyScope.Global, new KeyStroke(KeyCode.F4, KeyModifiers.None))
 			];

@@ -105,7 +105,7 @@ public class Phase4ExitTests
 
             CollectionAssert.IsSubsetOf(new[] { "file.save", "build.run", "edit.comment", "edit.cut", "palette.commands", "palette.modes" }, items.Keys.ToArray(), "The palette lists what the menu and the keys run.");
             Assert.AreEqual("F2", items["file.save"].TrailingText);
-            Assert.AreEqual("Ctrl+Shift+P / F1", items["palette.commands"].TrailingText);
+            Assert.AreEqual("Ctrl+Shift+P", items["palette.commands"].TrailingText);
             Assert.IsFalse(items["edit.cut"].IsEnabled, "A command that cannot run is listed dimmed.");
             Assert.IsFalse(items["palette.files"].IsEnabled, "A mode that no provider serves is listed dimmed, with the reason.");
         });

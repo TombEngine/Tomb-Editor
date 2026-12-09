@@ -7,6 +7,7 @@ Tomb Editor:
 TombIDE:
  * TR4 scripts are now compiled by IrisScript instead of SCRIPT.EXE in DOSBox, and DOSBox is no longer shipped.
  * The level registration of TombIDE now writes Level= last in the block of a TR4 or TRNG level, so the horizon of a new level follows its Horizon= setting (SCRIPT.EXE ignored a Horizon= line below Level=). Levels that an earlier TombIDE registered keep Horizon= and LoadCamera= below Level= and still ignore them: move those lines above Level= by hand to get the horizon.
+ * F1 types the first available ID in the script editor again, as in the classic TombIDE. The Quick Pick and the command palette no longer open on F1; they keep Ctrl+Shift+P.
 
 Version 2.0.2
 =============

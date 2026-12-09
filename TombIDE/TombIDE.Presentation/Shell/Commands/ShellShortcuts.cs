@@ -21,7 +21,7 @@ public static class ShellShortcuts
 		[ShellCommandIds.SwitchProject] = ["Ctrl+Alt+P"],
 		[ShellCommandIds.OpenProjectFile] = ["Ctrl+O"],
 		[ShellCommandIds.GoToAnything] = ["Ctrl+P"],
-		[ShellCommandIds.ShowAllCommands] = ["Ctrl+Shift+P", "F1"],
+		[ShellCommandIds.ShowAllCommands] = ["Ctrl+Shift+P"],
 		[ShellCommandIds.NavigateBack] = ["Alt+Left", "MouseBack"],
 		[ShellCommandIds.NavigateForward] = ["Alt+Right", "MouseForward"],
 		[ShellCommandIds.LevelOpenInEditor] = ["Enter"],
