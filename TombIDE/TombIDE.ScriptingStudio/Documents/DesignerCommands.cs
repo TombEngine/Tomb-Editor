@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -6,6 +7,7 @@ using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Keys;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
@@ -20,9 +22,10 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// File Explorer has its own two (<see cref="StudioCommandIds.ExplorerViewCode"/>, <see cref="StudioCommandIds.ExplorerViewDesigner"/>) that act on the selected file.
 /// </para>
 /// <para>
-/// There is no default key: Visual Studio Code gives "Reopen Editor With..." none, and a key of its own would take a chord from the editor. A user can bind one in the shortcut table.
-/// The commands answer to the ids of the string table commands of the IrisScript module that they replace (<c>irisScript.viewCode</c>, <c>irisScript.openStringTable</c>), so a key
-/// that a user bound to them keeps working.
+/// There is no default key: Visual Studio Code gives "Reopen Editor With..." none, and a key of its own would take a chord from the editor. <see cref="DesignerKeyBindings"/> declares both
+/// commands with no chord, so they are in the shortcut table and a user can bind one. The catalog and the key declarations both carry the ids of the string table commands of the
+/// IrisScript module that these replace (<c>irisScript.viewCode</c>, <c>irisScript.openStringTable</c>) as former ids, so a command lookup or a key override saved under them still
+/// finds the command.
 /// </para>
 /// </remarks>
 internal sealed class DesignerCommands(CommandHost host, DocumentSession documents) : IStudioStartupStep, IDisposable
@@ -88,5 +91,19 @@ internal sealed class DesignerCommands(CommandHost host, DocumentSession documen
 		// The designer opens on what the user sees, so the text that was typed a moment ago is published first.
 		await view.DocumentView.PublishPendingEditsAsync().ConfigureAwait(true);
 		_ = await documents.ViewDesignerAsync(path).ConfigureAwait(true);
+	}
+}
+
+/// <summary>
+/// The key declarations of the designer commands: no default chord, so both are in the shortcut table and a user can bind them. They carry the former ids, so an override saved under
+/// one of them still binds the command.
+/// </summary>
+internal sealed class DesignerKeyBindings : IKeyBindingContributor
+{
+	/// <inheritdoc/>
+	public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
+	{
+		yield return new WorkbenchKeyBinding(StudioCommandIds.ViewCode, KeyScope.Global, []) { FormerCommandIds = ["irisScript.viewCode"] };
+		yield return new WorkbenchKeyBinding(StudioCommandIds.ViewDesigner, KeyScope.Global, []) { FormerCommandIds = ["irisScript.openStringTable"] };
 	}
 }

@@ -69,6 +69,7 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddKeyBindingContributor<TabKeyBindings>();
 
 		// View Code and View Designer: the way between the two views of a file that has a designer.
+		services.AddKeyBindingContributor<DesignerKeyBindings>();
 		services.AddScoped<DesignerCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<DesignerCommands>());
 
