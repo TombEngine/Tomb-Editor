@@ -185,6 +185,11 @@ Lua uses its TextMate grammar's own scopes and the Lua language server's semanti
   no such rule styles takes the scope that the language gives its type (`ISemanticTokenScopeMap`; IrisScript: `ngCommand` is
   `entity.other.attribute-name.command.irisscript`) and the color that the token rules of the theme give that scope. Any VS Code
   theme therefore colors IrisScript, and a theme may still override one token type with a semantic rule.
+- A command of the classic TR4 script (`classicCommand`, scope `support.function.command.irisscript`) and a command that TRNG added
+  (`ngCommand`, `entity.other.attribute-name.command.irisscript`) are two token types, so a theme colors them apart. Every theme of the
+  application does (a test measures the CIEDE2000 difference of the two colors, at least 10), and the ten VS Code themes that carry no
+  IrisScript rule do through their ordinary function and attribute-name rules. The language service tells the two apart, so the studio
+  reports the open documents of an IrisScript binding to it; before its first answer a command has the grammar color of an old command.
 - Lua publishes the standard token types and has no scope map, so only the semantic rules of the theme style them. The converted
   themes carry the rules of the old Lua resolver: `defaultLibrary` tokens take the Type color, `global` variables the Property
   color, declarations of functions and methods are bold, deprecated tokens are struck through.

@@ -21,7 +21,8 @@ public class ScriptTokenResolutionTests
 {
 	private const string Sample = "[Level]\nName= Caves ; note\nCustomize= CUST_KEEP_LARA_HP";
 
-	// The one bundled theme whose old scheme gave every category but the comments the same color (black, told apart by bold and italic).
+	// The one bundled theme whose old scheme gave every category but the comments the same color (black, told apart by bold and italic); the new commands of
+	// TRNG are blue in it since F100, so its commands differ (ScriptCommandKindColorTests).
 	private const string MonochromeThemeId = "tombide.ng-center";
 
 	public static IEnumerable<object[]> BundledThemes

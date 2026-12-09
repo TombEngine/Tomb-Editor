@@ -61,6 +61,9 @@ public class ScriptThemeGoldenTests
 		::done::
 		""";
 
+	// The color that the NG Center theme gives the commands that TRNG added: blue on the black text of its old scheme.
+	private const string NgCenterNewCommandColor = "#0000CD";
+
 	public static IEnumerable<object[]> FamilySchemes =>
 	[
 		["monokai"],
@@ -90,8 +93,11 @@ public class ScriptThemeGoldenTests
 		var lines = GrammarTokens.Tokenize(GrammarTokens.Read(language), IrisScriptSample);
 		List<string> failures = [];
 
+		// The old NG Center scheme colored the new commands black, as it did the old ones; the theme tells them apart now (F100), the one deliberate difference.
+		string? newCommandColor = id == "ng-center" ? NgCenterNewCommandColor : null;
+
 		void Check(string category, string how, ThemeProbe.Look actual)
-			=> Golden.Compare(failures, golden, category, how, actual);
+			=> Golden.Compare(failures, golden, category, how, actual, category == "NewCommands" ? newCommandColor : null);
 
 		// What the grammar tags.
 		Check("Sections", "[Level]", ThemeProbe.At(theme, lines[0], "[Level]"));
@@ -339,10 +345,10 @@ public class ScriptThemeGoldenTests
 		public static string FontStyle(JsonElement rule)
 			=> rule.TryGetProperty("fontStyle", out JsonElement style) ? style.GetString() ?? string.Empty : string.Empty;
 
-		public static void Compare(List<string> failures, JsonElement language, string category, string how, ThemeProbe.Look actual)
+		public static void Compare(List<string> failures, JsonElement language, string category, string how, ThemeProbe.Look actual, string? colorOverride = null)
 		{
 			JsonElement expected = language.GetProperty("categories").GetProperty(category);
-			string color = expected.GetProperty("color").GetString().Required();
+			string color = colorOverride ?? expected.GetProperty("color").GetString().Required();
 			bool bold = expected.GetProperty("bold").GetBoolean();
 			bool italic = expected.GetProperty("italic").GetBoolean();
 

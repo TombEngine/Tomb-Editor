@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.CodeKit.Documents.Views.Synchronization;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombIDE.ScriptingStudio.Documents;
@@ -20,9 +21,10 @@ namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 /// <remarks>
 /// <para>
 /// The module builds the language with the hosts that only the application has (the dispatcher and the open buffers of the project-wide analysis, the
-/// translated labels), registers the commands, the settings page and the section separators once, and for each binding wires the project diagnostics:
-/// the IrisScript source analyzes the whole project after each change settles (a change of an editor, a save, a file changed on disk), whichever
-/// compiler builds, and so the squiggles and the Problems list follow what is typed.
+/// translated labels), registers the commands, the settings page and the section separators once, and for each binding wires the documents and the
+/// project diagnostics: the open documents of the binding go to its language service, which tells each word its meaning (a command of the classic
+/// script from one that TRNG added, a constant, an unknown word), and the IrisScript source analyzes the whole project after each change settles
+/// (a change of an editor, a save, a file changed on disk), whichever compiler builds, and so the squiggles and the Problems list follow what is typed.
 /// </para>
 /// <para>
 /// The language files open in the string table editor (the custom editor of the language, <see cref="StringTableEditorFactory"/>), a second view of the
@@ -56,11 +58,24 @@ internal sealed class IrisScriptModule(IrisScriptLabels labels, IUiDispatcher di
 	/// <inheritdoc/>
 	public IDisposable Activate(ActiveBinding binding)
 	{
-		// A binding whose feature set has no project analysis (a test language, or a build without the compiler source) has nothing to feed.
-		if (binding.GetFeatures().Features.DiagnosticsSource is not NgScripterDiagnosticsSource source)
-			return new DisposableList();
+		var documents = services.GetRequiredService<DocumentSession>();
+		LanguageFeatures features = binding.GetFeatures().Features;
 
-		return new ProjectDiagnosticsWiring(source, services.GetRequiredService<DocumentSession>(), services.GetRequiredService<ProblemsService>(), services.GetRequiredService<ILocalizationService>().Format("~TombIDE.Problems.Source.Project", binding.Language.DisplayName));
+		return DisposableList.Create(registrations =>
+		{
+			// The semantic tokens of the language service tell a command of the classic script from one that TRNG added, so they need the text of every
+			// open document of the binding: the editor does not report it by itself, and without it the two kinds of command look alike (F100).
+			if (features.DocumentSynchronization is { } target)
+			{
+				var bindings = services.GetRequiredService<LanguageBindingRegistry>();
+
+				_ = registrations.Add(new DocumentSynchronizer(documents.Coordinator, target, uri => uri.LocalPath is { } path && ReferenceEquals(bindings.FindBinding(path), binding)));
+			}
+
+			// A binding whose feature set has no project analysis (a test language, or a build without the compiler source) has nothing to feed.
+			if (features.DiagnosticsSource is NgScripterDiagnosticsSource source)
+				_ = registrations.Add(new ProjectDiagnosticsWiring(source, documents, services.GetRequiredService<ProblemsService>(), services.GetRequiredService<ILocalizationService>().Format("~TombIDE.Problems.Source.Project", binding.Language.DisplayName)));
+		});
 	}
 
 	/// <summary>

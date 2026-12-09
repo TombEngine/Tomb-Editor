@@ -20,7 +20,7 @@ namespace TombLib.Scripting.IrisScript.Features;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The source learns the texts through <see cref="IDocumentSynchronizationTarget"/>, which the editor host reports to, and keeps them in
+/// The source learns the texts through <see cref="IDocumentSynchronizationTarget"/>, which the studio's DocumentSynchronizer reports to, and keeps them in
 /// the open buffers of the context, which the project files and the links read through; each report computes the tokens of the new text
 /// on a pool thread, and only the newest report of a document publishes. A document that the project does not reach is read as a
 /// script (see <see cref="IrisScriptProjectContext"/>). A token has the name of its type and modifiers in the legend of the
