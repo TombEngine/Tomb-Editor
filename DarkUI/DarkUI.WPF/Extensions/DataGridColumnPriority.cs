@@ -248,7 +248,16 @@ public static class DataGridColumnPriority
 
 		DataGridColumn[] columns = [.. grid.Columns];
 
-		if (columns.Length == 0 || grid.ActualWidth <= 0.0)
+		// A grid whose columns were all removed has nothing hidden and no details to show.
+		if (columns.Length == 0)
+		{
+			grid.ClearValue(HiddenColumnsPropertyKey);
+			grid.RowDetailsVisibilityMode = DataGridRowDetailsVisibilityMode.Collapsed;
+
+			return;
+		}
+
+		if (grid.ActualWidth <= 0.0)
 			return;
 
 		// The scroll bar and the row header take their share of the width.

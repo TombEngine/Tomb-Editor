@@ -93,6 +93,36 @@ public class ColumnPriorityTests
 	});
 
 	[TestMethod]
+	public void AGridWhoseColumnsAreAllRemoved_HasNothingHiddenAndNoDetails() => WpfTestHost.RunAsync(() =>
+	{
+		DataGrid grid = CreateGrid();
+		var window = new Window { Content = grid, Width = 300, Height = 300 };
+
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+			DataGridColumnPriority.Update(grid);
+
+			Assert.IsTrue(DataGridColumnPriority.GetHiddenColumns(grid).Count > 0);
+			Assert.AreEqual(DataGridRowDetailsVisibilityMode.VisibleWhenSelected, grid.RowDetailsVisibilityMode);
+
+			grid.Columns.Clear();
+			DataGridColumnPriority.Update(grid);
+
+			Assert.AreEqual(0, DataGridColumnPriority.GetHiddenColumns(grid).Count);
+			Assert.AreEqual(DataGridRowDetailsVisibilityMode.Collapsed, grid.RowDetailsVisibilityMode);
+		}
+		finally
+		{
+			window.Close();
+		}
+
+		return Task.CompletedTask;
+	});
+
+	[TestMethod]
 	public void ANarrowGrid_HidesTheHighestPrioritiesFirst_ListsTheirValuesInTheDetails_AndAWideOneShowsEverything() => WpfTestHost.RunAsync(() =>
 	{
 		DataGrid grid = CreateGrid();
