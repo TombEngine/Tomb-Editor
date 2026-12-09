@@ -277,8 +277,11 @@
 							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
 						</MultiTrigger>
 
+						<!--  The selected item takes the text color of the selection, which a theme pairs with it (Classic: white on black)  -->
 						<Trigger Property="IsSelected" Value="True">
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
 							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection}" />
+							<Setter TargetName="contentPresenter" Property="local:TextBlockForeground.Inherit" Value="True" />
 						</Trigger>
 
 						<MultiTrigger>

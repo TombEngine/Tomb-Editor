@@ -947,6 +947,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml",
+        "DarkUI/DarkUI.WPF/Styles/ComboBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/DataGrid.xaml",
         "DarkUI/DarkUI.WPF/Styles/GroupBox.xaml",
         "DarkUI/DarkUI.WPF/Styles/ListBox.xaml",
