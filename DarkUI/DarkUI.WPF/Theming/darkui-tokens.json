@@ -154,6 +154,7 @@
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
+        "TombIDE/TombIDE.ScriptingStudio/Documents/ViewSwitch/EditorViewSwitchHost.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultListView.xaml",
         "TombIDE/TombIDE.Wpf/Views/PublishView.xaml",
         "TombIDE/TombIDE.Wpf/Views/ShellStyles.xaml",
@@ -549,6 +550,7 @@
         "DarkUI/DarkUI.WPF/Styles/SectionHeader.xaml",
         "TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml",
         "TombEditor/Features/DockableViews/ContentBrowser/ContentBrowserView.xaml",
+        "TombIDE/TombIDE.ScriptingStudio/Documents/ViewSwitch/EditorViewSwitchHost.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",
         "TombIDE/TombIDE.Wpf/Views/BuildOutputView.xaml",
@@ -624,6 +626,7 @@
         "Classic": "#000080"
       },
       "consumers": [
+        "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE.Wpf/Views/SidebarView.xaml"
       ],
       "notes": "Accent stroke (active editor tab bar, badges). No DarkUI template reads it yet; the bridge's tab accent reads Color_Text_Info today, so the built-in values are Color_Text_Info's."
