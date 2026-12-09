@@ -222,7 +222,7 @@ public interface ILauncherIconService
 	/// <param name="currentProject">Gives the project as it is now.</param>
 	/// <param name="cancellationToken">A token that cancels the change before it starts to write.</param>
 	/// <returns>What was changed, with its undo.</returns>
-	/// <exception cref="LauncherIconException">The launcher is not changed: it is signed, has no icon, or no size can be made.</exception>
+	/// <exception cref="LauncherIconException">The launcher is not changed: it is signed, has no icon, is unreadable, or no size can be made.</exception>
 	Task<LauncherIconChange> AddMissingSizesAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
 
 	/// <summary>
@@ -379,6 +379,21 @@ public sealed class LauncherIconService : ILauncherIconService
 		}
 	}
 
+	// The icon that the bytes already read hold, so that the snapshot for the undo and the bytes that are written come from one read of the file.
+	private static IconImageSet? TryRead(string launcher, byte[] program)
+	{
+		try
+		{
+			return ExecutableIconReader.Read(program) is { Count: > 0 } icon ? icon : null;
+		}
+		catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
+		{
+			s_logger.Warn(exception, "The icon of the launcher {0} cannot be read.", launcher);
+
+			return null;
+		}
+	}
+
 	private static RasterImage? TryDecode(IconImage image)
 	{
 		try
@@ -501,7 +516,7 @@ public sealed class LauncherIconService : ILauncherIconService
 					string launcher = project.FindProjectLauncher() ?? throw new LauncherIconException(LauncherIconFailure.NoLauncher, "The project has no launcher.");
 					IconImageSet icon = makeIcon(project);
 					byte[] program = ReadProgram(launcher);
-					IconImageSet? previous = TryRead(launcher);
+					IconImageSet? previous = TryRead(launcher, program);
 
 					byte[] written = Replace(program, icon);
 
