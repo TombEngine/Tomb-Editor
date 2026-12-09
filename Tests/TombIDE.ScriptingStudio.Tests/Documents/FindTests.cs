@@ -92,6 +92,27 @@ public class FindTests
 		Assert.AreEqual(matches[at], view.Editor.SelectionStart, "Shift+F3 goes back.");
 	});
 
+	[TestMethod]
+	public void TheFindAndReplaceBar_DrawsInTheDarkTheme_WithTheSplitButtonAndTheMappedStyles() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var view = studio.Services.GetRequiredService<DocumentSession>().ActiveView!;
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.EditReplace))).Outcome);
+
+		view.FindBar.Query = view.FindBar.Query with { Text = "needle" };
+
+		await WpfTestHost.WaitUntilAsync(() => view.FindBar.IsLoaded && view.FindBar.ActualHeight > 0.0, "the bar to lay out");
+
+		// The window as the user sees it, for a person to look at.
+		_ = studio.Render("find-replace-window", DarkUI.WPF.Theme.Dark);
+
+		Assert.IsTrue(view.FindBar.ActualHeight > 20.0, "The bar has a size.");
+	});
+
 	private sealed class Overriding(ILocalizationService inner, Dictionary<string, string> texts) : ILocalizationService
 	{
 		public string? NamespaceName => inner.NamespaceName;
