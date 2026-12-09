@@ -163,9 +163,9 @@ public class TitleBarThemeTests
 
 	private static void SetActive(Window window)
 	{
-		FieldInfo key = typeof(Window).GetField("IsActivePropertyKey", BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingFieldException(nameof(Window), "IsActivePropertyKey");
+		var key = typeof(Window).GetField("IsActivePropertyKey", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as DependencyPropertyKey ?? throw new MissingFieldException(nameof(Window), "IsActivePropertyKey");
 
-		window.SetValue((DependencyPropertyKey)key.GetValue(null)!, true);
+		window.SetValue(key, true);
 	}
 
 	private static BitmapSource Capture(Window window)
@@ -187,6 +187,14 @@ public class TitleBarThemeTests
 
 		Assert.AreEqual(expected, ((SolidColorBrush)launch.Foreground).Color, state + ": Launch Game.");
 		Assert.AreEqual(expected, ((SolidColorBrush)switcher.Foreground).Color, state + ": the project switcher.");
+
+		// The labels: the implicit TextBlock style sets a foreground of its own, which beats the inherited one, unless the button asks its labels to follow it.
+		TextBlock[] labels = [.. FindAll<TextBlock>(launch), .. FindAll<TextBlock>(switcher)];
+
+		Assert.IsTrue(labels.Length >= 2, "The label of Launch Game and the name of the project.");
+
+		foreach (TextBlock label in labels)
+			Assert.AreEqual(expected, ((SolidColorBrush)label.Foreground).Color, state + ": the text " + label.Text + ".");
 
 		foreach (Shape shape in FindAll<Shape>(switcher).Where(static shape => shape.Fill is not null))
 			Assert.AreEqual(expected, ((SolidColorBrush)shape.Fill).Color, state + ": " + shape.GetType().Name + " of the switcher.");

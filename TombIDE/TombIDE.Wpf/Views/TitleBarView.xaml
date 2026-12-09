@@ -26,10 +26,11 @@
 
 			<!--
 				The text of the bar is drawn in the title bar foreground, the pair of the title bar background (a theme can draw the bar and the text of its windows in unrelated colors), and not in the text color of the window.
-				Outside a title bar (a view test) the attached foreground is not set, and the buttons keep the text color.
+				Outside a title bar (a view test) the attached foreground is not set, and the buttons keep the text color. TextBlockForeground.Inherit makes their labels take the foreground of the button: the implicit TextBlock style would otherwise keep the text color.
 			-->
 			<Style x:Key="TitleBarButton" BasedOn="{StaticResource ShellBarButton}" TargetType="{x:Type Button}">
 				<Setter Property="Foreground" Value="{Binding Path=(darkUI:WindowOptions.TitleBarForeground), RelativeSource={RelativeSource Self}}" />
+				<Setter Property="darkUI:TextBlockForeground.Inherit" Value="True" />
 				<Style.Triggers>
 					<Trigger Property="darkUI:WindowOptions.TitleBarForeground" Value="{x:Null}">
 						<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
@@ -39,6 +40,7 @@
 
 			<Style x:Key="TitleBarToggleButton" BasedOn="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}" TargetType="{x:Type ToggleButton}">
 				<Setter Property="Foreground" Value="{Binding Path=(darkUI:WindowOptions.TitleBarForeground), RelativeSource={RelativeSource Self}}" />
+				<Setter Property="darkUI:TextBlockForeground.Inherit" Value="True" />
 				<Style.Triggers>
 					<Trigger Property="darkUI:WindowOptions.TitleBarForeground" Value="{x:Null}">
 						<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
