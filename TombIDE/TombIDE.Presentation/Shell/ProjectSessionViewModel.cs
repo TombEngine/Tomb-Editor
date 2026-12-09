@@ -789,6 +789,8 @@ public sealed class ProjectSessionViewModel : ObservableObject
 			// The launcher is where the project folder is: a rename of the folder moves it, and the lists must not keep the old path (the icon would turn into the logo).
 			_ = RefreshLauncherAsync();
 
-			RaiseListedDetailsChanged();
+			// With the folder moved the launcher in the lists is the old one until the look is done, which raises the event with both: the lists never get the new folder with the old launcher.
+			if (string.Equals(Root, _listed.Root, StringComparison.Ordinal))
+				RaiseListedDetailsChanged();
 		});
 }

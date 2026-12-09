@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.NativeIcons;
 using TombIDE.Core.Game;
+using TombIDE.Core.Tests.Shell;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.Shell.Notices;
@@ -186,7 +187,7 @@ public class LauncherIconSectionTests
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
 
 		SwitcherProjectViewModel row = _harness.Parts.Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
-		string launcher = _harness.Project.FindProjectLauncher()!;
+		string launcher = _harness.Project.FindProjectLauncher() ?? throw new AssertFailedException("No launcher.");
 
 		await row.LauncherLoaded;
 
@@ -197,40 +198,22 @@ public class LauncherIconSectionTests
 		row.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
 		await page.Icon.ChooseFileAsync(_harness.UserFile("mine.ico", IcoBytes((256, 10), (48, 11), (32, 12), (16, 13))));
+		await _harness.Parts.StartPage.SettledAsync();
 
 		Assert.AreEqual(1, row.LauncherIconVersion);
 		Assert.AreEqual(launcher, row.LauncherPath, "The path stays; the icon inside the launcher is what changed.");
 		CollectionAssert.Contains(changed, nameof(SwitcherProjectViewModel.LauncherIconVersion));
-		Assert.AreEqual(1, await OpenStartPageRowVersionAsync(1), "The row of the start page is made again with the new version.");
+		Assert.AreEqual(1, OpenStartPageRow().LauncherIconVersion, "The row of the start page is made again with the new version.");
 
 		await _harness.UndoAsync();
+		await _harness.Parts.StartPage.SettledAsync();
 
 		Assert.AreEqual(2, row.LauncherIconVersion, "Taking the change back changes the icon again.");
-		Assert.AreEqual(2, await OpenStartPageRowVersionAsync(2));
+		Assert.AreEqual(2, OpenStartPageRow().LauncherIconVersion);
 	}
 
-	// The rows are rebuilt on a pool thread continuation, so the row with the version is waited for, and a read that meets the rebuild reads again.
-	private async Task<int?> OpenStartPageRowVersionAsync(int expected)
-	{
-		int? version = null;
-
-		for (int attempt = 0; attempt < 200 && version != expected; attempt++)
-		{
-			try
-			{
-				version = _harness.Parts.StartPage.Items.OfType<StartPageProjectRow>().SingleOrDefault(static candidate => candidate.IsOpen)?.LauncherIconVersion;
-			}
-			catch (Exception exception) when (exception is InvalidOperationException or IndexOutOfRangeException or ArgumentException)
-			{
-				// The list is being rebuilt.
-			}
-
-			if (version != expected)
-				await Task.Delay(10);
-		}
-
-		return version;
-	}
+	private StartPageProjectRow OpenStartPageRow()
+		=> _harness.Parts.StartPage.Items.OfType<StartPageProjectRow>().Single(static candidate => candidate.IsOpen);
 
 	[TestMethod]
 	public async Task AnIconThatLacksTheSmallSizesWaitsAndTheFixMakesThemFromTheLargeImage()

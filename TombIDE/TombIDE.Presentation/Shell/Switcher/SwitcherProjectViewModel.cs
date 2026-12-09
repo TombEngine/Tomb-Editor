@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Localization;
+using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -10,7 +11,7 @@ namespace TombIDE.Presentation.Shell.Switcher;
 /// A row of the list of the logo button for a project that is open (design V23): a tick when it is the one in front, the icon of its game, its name with the badge of its engine, a second line with its state
 /// or its folder, the state icons, and a close button.
 /// </summary>
-public sealed class SwitcherProjectViewModel : SwitcherEntry
+public sealed class SwitcherProjectViewModel : SwitcherEntry, IDisposable
 {
 	private readonly Localizer _text;
 
@@ -78,6 +79,12 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 
 	/// <summary>Closes the project, asking about its unsaved documents first.</summary>
 	public ICommand CloseCommand { get; }
+
+	/// <summary>
+	/// Lets go of the session: the row that the list replaced does not follow it any more.
+	/// </summary>
+	public void Dispose()
+		=> Session.PropertyChanged -= OnSessionPropertyChanged;
 
 	/// <summary>
 	/// Reads the state of the project again, when the list opens: the studio does not tell the shell about unsaved documents as they appear.

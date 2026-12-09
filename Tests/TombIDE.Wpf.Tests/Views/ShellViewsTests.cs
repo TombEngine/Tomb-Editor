@@ -1,5 +1,7 @@
 using DarkUI.WPF.CustomControls;
+using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
@@ -8,20 +10,19 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using TombIDE.Core.Tests.Shell;
+using TombIDE.Fixtures;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Headings;
 using TombIDE.Presentation.Shell.Loading;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Wpf.Controls;
 using TombIDE.Wpf.Imaging;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
-using File = System.IO.File;
-using FileStream = System.IO.FileStream;
-using IoPath = System.IO.Path;
-using Directory = System.IO.Directory;
+using Path = System.IO.Path;
 
 namespace TombIDE.Wpf.Tests.Views;
 
@@ -165,10 +166,10 @@ public class ShellViewsTests
 				parts.Studios.Studios["Verdant Temple"].ChangeExternalContent();
 				WpfTestHost.WaitUntil(() => Pulse(view).Opacity > 0.05, "the pulse to play", 5000);
 
-				Ellipse dot = Find<Ellipse>(view, static ellipse => System.Windows.Automation.AutomationProperties.GetAutomationId(ellipse) == "AttentionDot" && ellipse.DataContext is TombIDE.Presentation.Shell.Sidebar.SidebarModeViewModel { Id: "script" }) ?? throw new AssertFailedException("The dot.");
+				Ellipse dot = Find<Ellipse>(view, static ellipse => AutomationProperties.GetAutomationId(ellipse) == "AttentionDot" && ellipse.DataContext is TombIDE.Presentation.Shell.Sidebar.SidebarModeViewModel { Id: "script" }) ?? throw new AssertFailedException("The dot.");
 
 				Assert.AreEqual(Visibility.Visible, dot.Visibility, "The dot stays.");
-				Assert.AreEqual("TombIDE.Shell.Sidebar.NewContent", System.Windows.Automation.AutomationProperties.GetItemStatus(dot), "A screen reader reads what the dot says.");
+				Assert.AreEqual("TombIDE.Shell.Sidebar.NewContent", AutomationProperties.GetItemStatus(dot), "A screen reader reads what the dot says.");
 			}
 			finally
 			{
@@ -218,8 +219,8 @@ public class ShellViewsTests
 			_ = WpfTestHost.Render(view, 48, 500, "sidebar-toggle");
 
 			BoundToggleButton[] tiles = [.. FindAll<BoundToggleButton>(view)];
-			BoundToggleButton game = tiles.Single(static tile => System.Windows.Automation.AutomationProperties.GetAutomationId(tile) == "Mode.game");
-			BoundToggleButton levels = tiles.Single(static tile => System.Windows.Automation.AutomationProperties.GetAutomationId(tile) == "Mode.levels");
+			BoundToggleButton game = tiles.Single(static tile => AutomationProperties.GetAutomationId(tile) == "Mode.game");
+			BoundToggleButton levels = tiles.Single(static tile => AutomationProperties.GetAutomationId(tile) == "Mode.levels");
 
 			// A screen reader toggles the tile; the mode must change with it, and the tile of the mode that was shown must not stay checked.
 			((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(game)).Toggle();
@@ -246,7 +247,7 @@ public class ShellViewsTests
 
 			_ = WpfTestHost.Render(view, 1180, 40, "title-bar");
 
-			Button box = Find<Button>(view, static button => System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "CommandCenter") ?? throw new AssertFailedException("The Command Center box.");
+			Button box = Find<Button>(view, static button => AutomationProperties.GetAutomationId(button) == "CommandCenter") ?? throw new AssertFailedException("The Command Center box.");
 			double center = box.TranslatePoint(new Point(box.ActualWidth / 2, 0), view).X;
 
 			Grid root = Find<Grid>(view, static grid => grid.ColumnDefinitions.Count == 3) ?? throw new AssertFailedException("The grid of the bar.");
@@ -285,7 +286,7 @@ public class ShellViewsTests
 				// The list is in a popup, which has a visual tree of its own.
 				parts.Switcher.IsOpen = true;
 
-				WpfTestHost.WaitUntil(() => parts.Switcher.Entries.OfType<TombIDE.Presentation.Shell.Switcher.SwitcherRecentViewModel>().Count() == names.Length, "the recent projects to be listed");
+				WpfTestHost.WaitUntil(() => parts.Switcher.Entries.OfType<SwitcherRecentViewModel>().Count() == names.Length, "the recent projects to be listed");
 				WpfTestHost.Flush();
 
 				var popup = (Popup)view.FindName("SwitcherPopup");
@@ -293,7 +294,7 @@ public class ShellViewsTests
 
 				root.UpdateLayout();
 
-				TextBlock[] folders = [.. FindAll<TextBlock>(root).Where(static block => System.Windows.Automation.AutomationProperties.GetAutomationId(block) == "SwitcherRecentFolder")];
+				TextBlock[] folders = [.. FindAll<TextBlock>(root).Where(static block => AutomationProperties.GetAutomationId(block) == "SwitcherRecentFolder")];
 				double[] starts = [.. folders.Select(block => block.TranslatePoint(new Point(0, 0), root).X)];
 
 				Assert.AreEqual(names.Length, folders.Length);
@@ -316,7 +317,7 @@ public class ShellViewsTests
 	[TestMethod]
 	public void TheIconOfAProjectInTheListOfTheLogoButtonFollowsARenameOfItsFolder()
 	{
-		string program = IoPath.Combine(Environment.SystemDirectory, "notepad.exe");
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
 
 		if (!File.Exists(program))
 			Assert.Inconclusive("The program " + program + " is not on this machine.");
@@ -326,15 +327,15 @@ public class ShellViewsTests
 		WpfTestHost.Run(() =>
 		{
 			// The launchers are programs that have an icon, so that the logo (which a missing program gets) can be told from it.
-			TombIDE.Fixtures.FixtureProject open = parts.Workspace.CreateProject(EngineIds.Trng, name: "Sunken Vault");
+			FixtureProject open = parts.Workspace.CreateProject(EngineIds.Trng, name: "Sunken Vault");
 			string closed = parts.Workspace.CreateProject(EngineIds.Trng, name: "Copper Mines").TrprojPath;
 
 			File.Copy(program, open.Absolute("PLAY.exe"), overwrite: true);
-			File.Copy(program, IoPath.Combine(IoPath.GetDirectoryName(closed)!, "PLAY.exe"), overwrite: true);
+			File.Copy(program, Path.Combine(Path.GetDirectoryName(closed) ?? string.Empty, "PLAY.exe"), overwrite: true);
 			WpfTestHost.Await(parts.Recents.RecordOpenedAsync(closed));
 
 			ProjectSessionViewModel session = WpfTestHost.Await(parts.Shell.OpenProjectAsync(open.TrprojPath)).Session ?? throw new AssertFailedException("No session.");
-			string oldLauncher = IoPath.Combine(session.Root, "PLAY.exe");
+			string oldLauncher = Path.Combine(session.Root, "PLAY.exe");
 
 			var view = new TitleBarView { DataContext = parts.TitleBar };
 			var window = new Window { Content = view, Width = 900, Height = 500, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
@@ -345,18 +346,18 @@ public class ShellViewsTests
 
 				parts.Switcher.IsOpen = true;
 
-				WpfTestHost.WaitUntil(() => parts.Switcher.Entries.OfType<TombIDE.Presentation.Shell.Switcher.SwitcherRecentViewModel>().Any(), "the recent project to be listed");
+				WpfTestHost.WaitUntil(() => parts.Switcher.Entries.OfType<SwitcherRecentViewModel>().Any(), "the recent project to be listed");
 				WpfTestHost.Flush();
 
 				var popup = (Popup)view.FindName("SwitcherPopup");
 				var root = (FrameworkElement)popup.Child;
 
 				// The rows of the list are made again when the list of projects changes: the icon is looked for each time, and is not there for a moment.
-				ExecutableIconImage? OpenIcon() => FindAll<ExecutableIconImage>(root).FirstOrDefault(static icon => System.Windows.Automation.AutomationProperties.GetAutomationId(icon) == "SwitcherProjectIcon");
+				ExecutableIconImage? OpenIcon() => FindAll<ExecutableIconImage>(root).FirstOrDefault(static icon => AutomationProperties.GetAutomationId(icon) == "SwitcherProjectIcon");
 
 				WpfTestHost.WaitUntil(() => OpenIcon() is { LauncherPath: { } path, Source: not null } && path == oldLauncher, "the icon of the open project");
 
-				BitmapSource before = (BitmapSource)OpenIcon()!.Source;
+				BitmapSource before = (BitmapSource)(OpenIcon() ?? throw new AssertFailedException("The row has no icon.")).Source;
 
 				Capture(root, "switcher-before-rename");
 
@@ -369,7 +370,7 @@ public class ShellViewsTests
 
 				Assert.IsTrue(WpfTestHost.Await(parts.Shell.RenameProjectAsync(session.ProjectFile)));
 
-				string newLauncher = IoPath.Combine(session.Root, "PLAY.exe");
+				string newLauncher = Path.Combine(session.Root, "PLAY.exe");
 
 				Assert.AreNotEqual(oldLauncher, newLauncher, "The folder was renamed with the project.");
 
@@ -377,11 +378,11 @@ public class ShellViewsTests
 				WpfTestHost.WaitUntil(() => OpenIcon()?.Source is { } source && !ReferenceEquals(source, before), "the icon to be read from the new folder");
 				WpfTestHost.Flush();
 
-				int pixels = Math.Max(16, (int)Math.Ceiling(32 * VisualTreeHelper.GetDpi(OpenIcon()!).DpiScaleX));
+				int pixels = Math.Max(16, (int)Math.Ceiling(32 * VisualTreeHelper.GetDpi(OpenIcon() ?? throw new AssertFailedException("The row has no icon.")).DpiScaleX));
 
 				Assert.IsTrue(ExecutableIconConverter.TryGetCached(newLauncher, pixels, out BitmapSource? icon) && icon is not null, "The program in the new folder has an icon.");
 				Assert.AreSame(icon, OpenIcon()?.Source, "The row shows the icon of the program, not the logo.");
-				Assert.AreEqual("Drowned Vault", parts.Switcher.Entries.OfType<TombIDE.Presentation.Shell.Switcher.SwitcherProjectViewModel>().Single().Name);
+				Assert.AreEqual("Drowned Vault", parts.Switcher.Entries.OfType<SwitcherProjectViewModel>().Single().Name);
 
 				Capture(root, "switcher-after-rename-dark");
 			}
@@ -414,7 +415,7 @@ public class ShellViewsTests
 
 		encoder.Frames.Add(BitmapFrame.Create(bitmap));
 
-		using FileStream stream = File.Create(IoPath.Combine(WpfTestHost.RenderFolder, name + ".png"));
+		using FileStream stream = File.Create(Path.Combine(WpfTestHost.RenderFolder, name + ".png"));
 
 		encoder.Save(stream);
 	}
@@ -463,7 +464,7 @@ public class ShellViewsTests
 			_ = WpfTestHost.Render(view, 900, 420, "mode-page-no-notice");
 
 			Assert.IsNull(second.Notice);
-			Assert.IsNull(Find<InfoBar>(view, static bar => System.Windows.Automation.AutomationProperties.GetAutomationId(bar) == "ConversionNotice"), "No notice, no frame.");
+			Assert.IsNull(Find<InfoBar>(view, static bar => AutomationProperties.GetAutomationId(bar) == "ConversionNotice"), "No notice, no frame.");
 		});
 	}
 
@@ -483,7 +484,7 @@ public class ShellViewsTests
 			Button showBackup = Find<Button>(view, button => button.Command == notice.Actions[0].Command) ?? throw new AssertFailedException("No Show Backup button.");
 			Button dismiss = Find<Button>(view, button => button.Command == notice.DismissCommand) ?? throw new AssertFailedException("No Dismiss button.");
 
-			InfoBar frame = Find<InfoBar>(view, static bar => System.Windows.Automation.AutomationProperties.GetAutomationId(bar) == "ConversionNotice") ?? throw new AssertFailedException("No notice frame.");
+			InfoBar frame = Find<InfoBar>(view, static bar => AutomationProperties.GetAutomationId(bar) == "ConversionNotice") ?? throw new AssertFailedException("No notice frame.");
 
 			Assert.AreEqual(Visibility.Visible, frame.Visibility);
 			Assert.IsTrue(showBackup.ActualWidth > 0 && dismiss.ActualWidth > 0, "Both actions are laid out.");

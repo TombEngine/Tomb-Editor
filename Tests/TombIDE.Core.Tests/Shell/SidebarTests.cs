@@ -309,7 +309,7 @@ public class SidebarTests
 	public async Task TheFlepShortcutFollowsARenamedProjectFolder()
 	{
 		string file = _parts.CreateProject("Sunken Archive", EngineIds.Trng);
-		string oldRoot = Path.GetDirectoryName(file)!;
+		string oldRoot = Path.GetDirectoryName(file) ?? string.Empty;
 
 		ProjectSessionViewModel session = (await _parts.Shell.OpenProjectAsync(file)).Session ?? throw new AssertFailedException("No session.");
 

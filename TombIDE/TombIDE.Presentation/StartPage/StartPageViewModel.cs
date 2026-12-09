@@ -231,11 +231,17 @@ public sealed class StartPageViewModel : ObservableObject
 	private static string[] SnapshotOf(IReadOnlyList<RecentProject> recents)
 		=> [.. recents.Select(static project => project.ProjectFile + "|" + project.LastOpenedUtc?.Ticks + "|" + project.IsMissing())];
 
+	/// <summary>Gets the newest read of the list of projects: a task that ends when the rows that it made are shown, or when a newer read took its place.</summary>
+	public Task Refreshed { get; private set; } = Task.CompletedTask;
+
 	/// <summary>
 	/// Reads the list of projects again and builds the rows. The newest call wins: an older one that finishes later changes nothing.
 	/// </summary>
 	/// <returns>A task that ends when the rows are up to date.</returns>
-	public async Task RefreshAsync()
+	public Task RefreshAsync()
+		=> Refreshed = RefreshCoreAsync();
+
+	private async Task RefreshCoreAsync()
 	{
 		if (_shell is null)
 			return;

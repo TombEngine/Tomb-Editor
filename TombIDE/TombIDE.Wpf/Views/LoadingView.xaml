@@ -3,7 +3,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging"
+	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:sys="clr-namespace:System;assembly=System.Runtime"
@@ -17,7 +17,6 @@
 				<ResourceDictionary Source="ShellStyles.xaml" />
 			</ResourceDictionary.MergedDictionaries>
 
-			<imaging:ExecutableIconConverter x:Key="ExecutableIcon" />
 			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 
 			<sys:String x:Key="TickIcon">Misc/tick</sys:String>
@@ -66,13 +65,11 @@
 		<StackPanel Width="480">
 			<!--  A dock panel, not a horizontal stack panel, so that the text has the width that is left and a long folder ends in an ellipsis; the tooltip has the whole line.  -->
 			<DockPanel>
-				<Image
-					Width="32"
-					Height="32"
+				<controls:ExecutableIconImage
 					VerticalAlignment="Center"
 					DockPanel.Dock="Left"
-					RenderOptions.BitmapScalingMode="HighQuality"
-					Source="{Binding ExecutablePath, Converter={StaticResource ExecutableIcon}}" />
+					IconSize="32"
+					LauncherPath="{Binding ExecutablePath}" />
 				<StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
 					<TextBlock
 						FontSize="{StaticResource Metric_H2FontSize}"

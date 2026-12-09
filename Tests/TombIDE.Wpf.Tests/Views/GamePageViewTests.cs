@@ -721,7 +721,7 @@ public class GamePageViewTests
 				WpfTestHost.WaitUntil(() => SwitcherIcon().Source is not null && StartPageIcon()?.Source is not null, "the icons of the open project");
 
 				byte[] switcherBefore = Pixels(SwitcherIcon());
-				byte[] startPageBefore = Pixels(StartPageIcon()!);
+				byte[] startPageBefore = Pixels(StartPageIcon() ?? throw new AssertFailedException("No start page icon."));
 
 				// The launcher keeps its path; only the icon inside it changes.
 				string launcher = harness.Project.FindProjectLauncher() ?? throw new AssertFailedException("No launcher.");
