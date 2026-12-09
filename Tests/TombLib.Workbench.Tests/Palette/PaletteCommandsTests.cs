@@ -98,7 +98,8 @@ public class PaletteCommandsTests
             var commands = provider.GetRequiredService<CommandHost>();
 
             Assert.AreEqual(0, keys.FindUnknownCommands(commands.Catalog).Count, "Every declared binding names a registered command.");
-            Assert.AreEqual("Ctrl+Shift+P / F1", keys.GetDisplayText("palette.commands"));
+            Assert.AreEqual("Ctrl+Shift+P", keys.GetDisplayText("palette.commands"));
+            Assert.IsFalse(keys.Descriptors.Any(static descriptor => descriptor.DefaultBindings.Contains(new KeyChord(new KeyStroke(KeyCode.F1, KeyModifiers.None)))), "F1 belongs to the script editors of the studio, not to the palette.");
 
             Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(s_filesKey), "Without a files provider the key keeps its usual route.");
 

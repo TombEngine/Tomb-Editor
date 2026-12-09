@@ -11,7 +11,7 @@ namespace TombIDE.ScriptingStudio.Commands;
 /// <remarks>
 /// <para>
 /// One chord belongs to one command across both tiers (the workbench builds one catalog and refuses a chord that two commands declare), so the keys here
-/// are chosen not to collide with the palette (Ctrl+Shift+P and F1, Ctrl+P, Ctrl+G for go to line, Ctrl+Shift+O, Ctrl+T), the navigation history
+/// are chosen not to collide with the palette (Ctrl+Shift+P, Ctrl+P, Ctrl+G for go to line, Ctrl+Shift+O, Ctrl+T), the navigation history
 /// (Alt+Left, Alt+Right, Ctrl+K Ctrl+Q) and the tabs (Ctrl+Tab, Ctrl+Shift+Tab). The test <c>KeyCatalogTests</c> composes every declaration of the
 /// studio with the palette on every platform profile and asks the catalog for every command.
 /// </para>

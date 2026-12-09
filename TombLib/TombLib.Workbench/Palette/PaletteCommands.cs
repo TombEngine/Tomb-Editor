@@ -25,7 +25,7 @@ namespace TombLib.Workbench.Palette;
 /// </para>
 /// <para>
 /// The keys are part of the one chord catalog of the application (<see cref="WorkbenchKeyBindings"/>), where a chord belongs to one
-/// command: Ctrl+Shift+P, F1, Ctrl+P, Ctrl+G, Ctrl+Shift+O and Ctrl+T are claimed here, so a command of the studio that also wants one
+/// command: Ctrl+Shift+P, Ctrl+P, Ctrl+G, Ctrl+Shift+O and Ctrl+T are claimed here, so a command of the studio that also wants one
 /// of them must be one of these commands (go to line is <c>palette.line</c>) or take another chord.
 /// </para>
 /// </remarks>
@@ -58,10 +58,7 @@ public sealed class PaletteCommands : ICommandContributor, IKeyBindingContributo
     /// <inheritdoc />
     public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
     {
-        yield return new WorkbenchKeyBinding(
-            PaletteModes.Commands.CommandId,
-            KeyScope.Global,
-            [new KeyChord(primary.Stroke(KeyCode.P, KeyModifiers.Shift)), new KeyChord(new KeyStroke(KeyCode.F1, KeyModifiers.None))]);
+        yield return WorkbenchKeyBinding.Create(PaletteModes.Commands.CommandId, KeyScope.Global, primary.Stroke(KeyCode.P, KeyModifiers.Shift));
 
         yield return WorkbenchKeyBinding.Create(PaletteModes.Files.CommandId, KeyScope.Global, primary.Stroke(KeyCode.P));
         yield return WorkbenchKeyBinding.Create(PaletteModes.Line.CommandId, KeyScope.Global, primary.Stroke(KeyCode.G));
