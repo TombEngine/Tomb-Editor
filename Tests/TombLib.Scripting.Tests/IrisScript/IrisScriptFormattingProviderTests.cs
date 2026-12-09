@@ -82,6 +82,28 @@ public class IrisScriptFormattingProviderTests
 	}
 
 	[TestMethod]
+	public async Task GetFormattingEditsAsync_LeavesEveryCommentAsWritten_AndGivesNoEditToACommentLine()
+	{
+		const string text = "; a=b,c  d  \r\n"
+			+ "Name=A,B   ;  keep  =  ,  \r\n"
+			+ ";[Level]\r\n"
+			+ ";Name=  x,y   z\r\n"
+			+ "  ; Legend =1\r\n"
+			+ "Legend=1\r\n";
+
+		IReadOnlyList<TextEdit>? edits = await CreateProvider().GetFormattingEditsAsync(new FormattingRequest(s_uri, text, FormattingOptions.Default));
+
+		Assert.IsNotNull(edits);
+		CollectionAssert.AreEqual(new[] { 1, 5 }, edits.Select(textEdit => textEdit.Range.Start.Line).ToArray(), "Only the two code lines change.");
+
+		string result = WorkspaceEditText.Apply(text, edits);
+
+		Assert.AreEqual(
+			"; a=b,c  d  \r\nName= A, B   ;  keep  =  ,  \r\n;[Level]\r\n;Name=  x,y   z\r\n  ; Legend =1\r\nLegend= 1\r\n",
+			result);
+	}
+
+	[TestMethod]
 	public async Task GetFormattingEditsAsync_EmptyDocument_HasNoEdits()
 		=> Assert.AreEqual(0, (await CreateProvider().GetFormattingEditsAsync(new FormattingRequest(s_uri, string.Empty, FormattingOptions.Default)))!.Count);
 

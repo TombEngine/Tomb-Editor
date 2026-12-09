@@ -153,7 +153,7 @@ public class OptionsPreviewTests
 		{
 			string Text() => preview.Editor.Document.Text;
 
-			StringAssert.Contains(Text(), "[Level]\r\nRain= ENABLED, 12 ; Has error\r\n", "The defaults of the options: a space after the equals sign and after each comma, no more than one space in a row.");
+			StringAssert.Contains(Text(), "[Level]\r\nName= The Temple of Karnak\r\nRain= ENABLED, 12   ; Has error\r\n", "The defaults of the options: a space after the equals sign and after each comma, no more than one space in a row, and the gap before the comment as written.");
 			Assert.IsFalse(Text().Contains("FLAG_FOG", StringComparison.Ordinal), "The sample is the one of the WinForms studio, a valid script.");
 
 			model.FindItem("irisScript.format.spaceBeforeEquals")!.ToggleValue = true;
@@ -170,7 +170,7 @@ public class OptionsPreviewTests
 			StringAssert.Contains(Text(), "ENABLED ,12");
 
 			model.FindItem("irisScript.format.collapseSpaces")!.ToggleValue = false;
-			StringAssert.Contains(Text(), "12   ; Has error", "Without the reduction the three spaces stay.");
+			StringAssert.Contains(Text(), "Name =The  Temple  of  Karnak", "Without the reduction the double spaces stay.");
 
 			Assert.AreEqual(0, preview.ChangedLines.Count, "A new text is the saved text of the preview: no line is marked as changed.");
 			Assert.IsTrue(preview.Editor.IsReadOnly);
@@ -182,7 +182,7 @@ public class OptionsPreviewTests
 
 			// Cancel gives the applied state back.
 			model.Cancel();
-			StringAssert.Contains(Text(), "Rain= ENABLED, 12 ; Has error");
+			StringAssert.Contains(Text(), "Rain= ENABLED, 12   ; Has error");
 		}
 		finally
 		{
@@ -342,7 +342,7 @@ public class OptionsPreviewTests
 
 			_ = ThemeTestKit.Render(content, content.ActualWidth, content.ActualHeight, "r6d-after-iris-reindent", Theme.Dark);
 
-			StringAssert.Contains(IrisScriptPreview(model).Editor.Document.Text, "Rain = ENABLED , 12 ; Has error");
+			StringAssert.Contains(IrisScriptPreview(model).Editor.Document.Text, "Rain = ENABLED , 12   ; Has error");
 		}
 		finally
 		{
