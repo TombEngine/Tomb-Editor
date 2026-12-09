@@ -281,7 +281,7 @@ public class StartPageViewTests
 		WpfTestHost.Run(() =>
 		{
 			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
-			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", DateTime.UtcNow.AddHours(-1), EngineIds.Trng));
+			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", parts.Clock.Now.UtcDateTime.AddHours(-1), EngineIds.Trng));
 			WpfTestHost.Await(parts.StartPage.RefreshAsync());
 
 			var view = new StartPageView { DataContext = parts.StartPage };
@@ -325,7 +325,7 @@ public class StartPageViewTests
 
 		WpfTestHost.Run(() =>
 		{
-			string file = WpfTestHost.Await(AddAsync(parts, "Lantern Keep", DateTime.UtcNow.AddDays(-30), EngineIds.Trle));
+			string file = WpfTestHost.Await(AddAsync(parts, "Lantern Keep", parts.Clock.Now.UtcDateTime.AddDays(-30), EngineIds.Trle));
 			string second = WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
 
 			Directory.Delete(Path.GetDirectoryName(file)!, recursive: true);
@@ -472,7 +472,7 @@ public class StartPageViewTests
 		WpfTestHost.Run(() =>
 		{
 			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
-			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", DateTime.UtcNow.AddHours(-1), EngineIds.Trng));
+			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", parts.Clock.Now.UtcDateTime.AddHours(-1), EngineIds.Trng));
 			WpfTestHost.Await(parts.StartPage.RefreshAsync());
 
 			var view = new StartPageView { DataContext = parts.StartPage };
@@ -505,7 +505,7 @@ public class StartPageViewTests
 		WpfTestHost.Run(() =>
 		{
 			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
-			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", DateTime.UtcNow.AddHours(-1), EngineIds.Trng));
+			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", parts.Clock.Now.UtcDateTime.AddHours(-1), EngineIds.Trng));
 			WpfTestHost.Await(parts.StartPage.RefreshAsync());
 
 			var view = new StartPageView { DataContext = parts.StartPage };

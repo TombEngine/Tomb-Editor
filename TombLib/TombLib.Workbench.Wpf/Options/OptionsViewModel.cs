@@ -445,9 +445,20 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
         SettingScopes scope = EditScope(descriptor);
 
         if (!_drafts.TryGetValue((descriptor.Id, scope), out object? draft))
-            return _settings.IsSet(descriptor, scope);
+            return IsStoredModified(descriptor, scope);
 
         return scope == SettingScopes.Project ? !_removals.Contains((descriptor.Id, scope)) : !Equals(draft, Baseline(descriptor, scope));
+    }
+
+    // The user file marks a setting by its value, as VS Code's settings editor does when a value goes back to the default: a stored value that equals the default (written by the
+    // View menu, by another window or by hand) is not a change, and the presence of the key decides nothing. An entry in the project file is a decision of the project, which a
+    // later change of the user value does not move, so any entry there is a change, and Reset takes it out.
+    private bool IsStoredModified(SettingDescriptor descriptor, SettingScopes scope)
+    {
+        if (!_settings.IsSet(descriptor, scope))
+            return false;
+
+        return scope == SettingScopes.Project || !Equals(_settings.GetStoredValue(descriptor, scope), Baseline(descriptor, scope));
     }
 
     internal void ResetItem(OptionItemViewModel item)
@@ -676,6 +687,9 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
     {
         if (FindItem(e.Id) is { } item)
             item.Refresh();
+
+        // A switch that another setting depends on (the scroll map under the minimap) can change from the View menu while the window is open.
+        UpdateAvailability();
 
         DraftChanged?.Invoke(this, EventArgs.Empty);
     }

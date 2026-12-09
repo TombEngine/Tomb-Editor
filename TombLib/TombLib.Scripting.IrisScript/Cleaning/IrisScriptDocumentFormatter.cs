@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using Nickelony.CodeKit.Editor.Formatting;
+using Nickelony.CodeKit.Editor.Scanning;
 using TombLib.Scripting.IrisScript.Resources;
 using TombLib.Scripting.Extensions;
 
@@ -11,6 +12,8 @@ namespace TombLib.Scripting.IrisScript.Cleaning;
 /// </summary>
 public sealed class IrisScriptDocumentFormatter : IDocumentFormatter
 {
+	private static readonly CommentSyntax s_commentSyntax = new(";", null, StringLiteralStyles.None);
+
 	private readonly Func<IrisScriptFormatOptions>? _options;
 
 	/// <summary>
@@ -57,13 +60,14 @@ public sealed class IrisScriptDocumentFormatter : IDocumentFormatter
 		string[] lines = editorContent.Replace("\r", string.Empty).Split('\n');
 
 		for (int i = 0; i < lines.Length; i++)
-			lines[i] = FormatLine(lines[i]);
+			lines[i] = FormatLineKeepingComment(lines[i]);
 
-		return string.Join(Environment.NewLine, lines.TrimTrailingWhitespaceOnLines());
+		return string.Join(Environment.NewLine, lines);
 	}
 
 	/// <summary>
-	/// Formats one line: the spacing rules around <c>=</c> and <c>,</c>, collapsed spaces, and no trailing whitespace.
+	/// Formats one line: the spacing rules around <c>=</c> and <c>,</c>, collapsed spaces, and no trailing whitespace on a line without a comment. A comment (from the <c>;</c> to the end of the line) is left
+	/// exactly as written, and so is the whitespace between the code and a trailing comment; no rule aligns trailing comments.
 	/// </summary>
 	/// <param name="line">The text of the line, without its line terminator.</param>
 	/// <returns>The formatted line.</returns>
@@ -71,7 +75,7 @@ public sealed class IrisScriptDocumentFormatter : IDocumentFormatter
 	{
 		Refresh();
 
-		return FormatLine(line).TrimEnd();
+		return FormatLineKeepingComment(line);
 	}
 
 	private void Refresh()
@@ -99,6 +103,21 @@ public sealed class IrisScriptDocumentFormatter : IDocumentFormatter
 			lines[i] = RemoveSpacesBeforeEquals(lines[i]);
 
 		return string.Join(Environment.NewLine, lines.TrimTrailingWhitespaceOnLines());
+	}
+
+	// A ; starts a comment wherever it stands, also inside quotes (IrisScript has no string literals): the rule of the language service, the diagnostics and the writers, and of
+	// the NG compiler. Only the code before it is formatted; the comment and the gap before it stay byte for byte. A line without a comment loses its trailing whitespace.
+	private string FormatLineKeepingComment(string line)
+	{
+		int commentStart = CommentOperations.FindComment(line, s_commentSyntax) is { } comment ? comment.DelimiterStart : line.Length;
+
+		if (commentStart == line.Length)
+			return FormatLine(line).TrimEnd();
+
+		string code = line[..commentStart];
+		string trimmedCode = code.TrimEnd();
+
+		return FormatLine(trimmedCode) + code[trimmedCode.Length..] + line[commentStart..];
 	}
 
 	private string FormatLine(string line)

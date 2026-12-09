@@ -5,6 +5,33 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF">
 
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <Style
+            x:Key="ShownWhenEnabled"
+            BasedOn="{StaticResource MutedText}"
+            TargetType="TextBlock">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTextRenderingEnabled}" Value="False">
+                    <Setter Property="Visibility" Value="Hidden" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style
+            x:Key="ShownWhenDisabled"
+            BasedOn="{StaticResource MutedText}"
+            TargetType="TextBlock">
+            <Setter Property="Visibility" Value="Hidden" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTextRenderingEnabled}" Value="False">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
     <DockPanel Margin="0,0,8,0">
         <TextBlock
             Margin="0,0,0,8"
@@ -12,6 +39,45 @@
             Style="{StaticResource MutedText}"
             Text="{Binding Description}"
             TextWrapping="Wrap" />
+
+        <!--
+            The choice "Text rendering" of the Classic theme (F82), beside the theme: it stays on the page when another theme is selected and is disabled then, so the page does not
+            jump; its sentence says what it applies to.
+        -->
+        <StackPanel
+            Margin="0,0,0,12"
+            DockPanel.Dock="Top"
+            Visibility="{Binding HasTextRendering, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding TextRenderingLabel}" />
+                <ComboBox
+                    x:Name="TextRenderingCombo"
+                    Width="240"
+                    AutomationProperties.AutomationId="TextRendering"
+                    AutomationProperties.Name="{Binding TextRenderingLabel}"
+                    DisplayMemberPath="Label"
+                    IsEnabled="{Binding IsTextRenderingEnabled}"
+                    ItemsSource="{Binding TextRenderingOptions}"
+                    SelectedItem="{Binding SelectedTextRendering, Mode=TwoWay}" />
+            </StackPanel>
+
+            <!--  Both sentences share one cell and the one that does not apply is hidden, not collapsed, so the page keeps its height whichever theme is selected.  -->
+            <Grid Margin="0,4,0,0">
+                <TextBlock
+                    x:Name="TextRenderingValues"
+                    Style="{StaticResource ShownWhenEnabled}"
+                    Text="{Binding TextRenderingValuesText}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    x:Name="TextRenderingClassicOnly"
+                    Style="{StaticResource ShownWhenDisabled}"
+                    Text="{Binding TextRenderingClassicOnlyText}"
+                    TextWrapping="Wrap" />
+            </Grid>
+        </StackPanel>
 
         <!--  One theme for everything: the list on the left, the code colors of the selected theme in a preview of each language beside it (the code-behind puts the previews
               there), the buttons and the problems below.  -->

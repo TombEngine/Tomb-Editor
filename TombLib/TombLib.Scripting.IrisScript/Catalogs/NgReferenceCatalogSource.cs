@@ -28,6 +28,8 @@ namespace TombLib.Scripting.IrisScript.Catalogs;
 /// </remarks>
 public sealed class NgReferenceCatalogSource : IScriptCatalogSource
 {
+	private const string VariablePlaceholdersId = "variablePlaceholders";
+
 	private readonly IrisScriptReferenceSource _source;
 	private readonly IrisScriptLanguageService _service;
 
@@ -58,13 +60,36 @@ public sealed class NgReferenceCatalogSource : IScriptCatalogSource
 	public IReadOnlyList<ScriptCatalog> GetCatalogs()
 		=> [.. _service.GetCatalogs(_source.Refresh()).Select(ToCatalog)];
 
-	private static ScriptCatalog ToCatalog(ReferenceCatalog catalog) => new(
+	private static ScriptCatalog ToCatalog(ReferenceCatalog catalog)
+		=> catalog.Id == VariablePlaceholdersId && catalog.Columns.Count == 2 ? ToPlaceholderCatalog(catalog) : ToPlainCatalog(catalog);
+
+	private static ScriptCatalog ToPlainCatalog(ReferenceCatalog catalog) => new(
 		catalog.Id,
 		catalog.Title,
 		[.. catalog.Columns.Select(column => new ScriptCatalogColumn(column.Id, column.Header, ToKind(column.Kind), column.Priority))],
 		catalog.CopyColumnId,
 		catalog.HasDescriptions,
 		[.. catalog.Rows.Select(row => new ScriptCatalogRow(row.Values, row.Description))]);
+
+	// The language service lists a placeholder by its code (#0020) and gives the text second, so a narrow pane shows only the numbers. The Script Catalog names an entry by
+	// its text, as the other categories do, and shows the code next to it: the two columns swap places and the text is the identity. The copy column stays the code, which is
+	// what a script writes, and the rows keep the order of the source.
+	private static ScriptCatalog ToPlaceholderCatalog(ReferenceCatalog catalog)
+	{
+		ReferenceCatalogColumn code = catalog.Columns[0];
+		ReferenceCatalogColumn text = catalog.Columns[1];
+
+		return new ScriptCatalog(
+			catalog.Id,
+			catalog.Title,
+			[
+				new ScriptCatalogColumn(text.Id, text.Header, ScriptCatalogColumnKind.Identity, 0),
+				new ScriptCatalogColumn(code.Id, code.Header, ScriptCatalogColumnKind.Number, 1)
+			],
+			catalog.CopyColumnId,
+			catalog.HasDescriptions,
+			[.. catalog.Rows.Select(row => new ScriptCatalogRow([row.Values[1], row.Values[0]], row.Description))]);
+	}
 
 	private static ScriptCatalogColumnKind ToKind(ReferenceCatalogColumnKind kind) => kind switch
 	{

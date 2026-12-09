@@ -145,9 +145,11 @@ internal static class Program
 		// The settings of the IDE are read once before the application exists (no synchronization context yet, one small file): the theme that the user chose is applied by the first apply, and the
 		// same store serves the services of Core afterwards, so there is one reader and writer of the file in this process.
 		var settings = new IdeSettingsStore(environment.ConfigDirectory);
-		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, IdeSettingsThemeStore.ReadStoredId(settings)), Path.Combine(environment.ConfigDirectory, "Themes"))
+		IdeSettings startupSettings = IdeSettingsThemeStore.ReadStored(settings);
+		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), Path.Combine(environment.ConfigDirectory, "Themes"))
 		{
-			Suite = CreateSuiteTheme(environment)
+			Suite = CreateSuiteTheme(environment),
+			TextRendering = new IdeSettingsTextRenderingStore(settings, IdeSettingsTextRenderingStore.ReadChoice(startupSettings))
 		};
 
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.

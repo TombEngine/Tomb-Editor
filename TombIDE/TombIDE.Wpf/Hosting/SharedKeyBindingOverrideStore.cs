@@ -47,7 +47,10 @@ public sealed class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
 		{
 			// The read takes the turn on the file as a save does, so it never meets the file of another process half written.
 			using IDisposable turn = await CrossProcessFileLock.AcquireAsync(_path, cancellationToken: cancellationToken).ConfigureAwait(false);
-			KeyBindingOverrides loaded = await JsonKeyBindingOverrideStore.Create(_path).LoadAsync(cancellationToken).ConfigureAwait(false);
+			JsonKeyBindingOverrideStore store = JsonKeyBindingOverrideStore.Create(_path);
+			KeyBindingOverrides loaded = await store.LoadAsync(cancellationToken).ConfigureAwait(false);
+
+			await MigrateAsync(store, loaded, cancellationToken).ConfigureAwait(false);
 
 			_baseline = loaded.Clone();
 			RejectionReason = null;
@@ -64,6 +67,22 @@ public sealed class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
 
 			return new KeyBindingOverrides();
 		}
+	}
+
+	// Takes F1 off the Quick Pick entries once per file (KeyBindingMigrations.QuickPickF1). The turn on the file is ours. A file that cannot be saved is used migrated in memory and tried again at the next load.
+	private async Task MigrateAsync(JsonKeyBindingOverrideStore store, KeyBindingOverrides loaded, CancellationToken cancellationToken)
+	{
+		if (KeyBindingMigrations.IsApplied(_path, KeyBindingMigrations.QuickPickF1))
+			return;
+
+		if (KeyBindingMigrations.RemoveQuickPickF1(loaded) && !await store.SaveAsync(loaded, cancellationToken).ConfigureAwait(false))
+		{
+			s_logger.Warn("The shortcut file {0} could not be saved after F1 was taken off the Quick Pick, so the migration runs again at the next load.", _path);
+
+			return;
+		}
+
+		KeyBindingMigrations.MarkApplied(_path, KeyBindingMigrations.QuickPickF1);
 	}
 
 	/// <inheritdoc/>

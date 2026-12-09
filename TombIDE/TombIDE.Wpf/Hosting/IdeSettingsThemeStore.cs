@@ -24,7 +24,16 @@ internal sealed class IdeSettingsThemeStore(IIdeSettingsStore settings, string? 
 	/// <param name="settings">The settings of the IDE.</param>
 	/// <returns>The id that the user chose, or <see langword="null"/> when none was.</returns>
 	public static string? ReadStoredId(IIdeSettingsStore settings)
-		=> Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult().ColorTheme;
+		=> ReadStored(settings).ColorTheme;
+
+	/// <summary>
+	/// Reads the settings, once, for the startup of the application: the theme id and the choice of the text rendering come from one read of the file. Call it before the theme service exists, on the thread that
+	/// starts the application.
+	/// </summary>
+	/// <param name="settings">The settings of the IDE.</param>
+	/// <returns>The settings.</returns>
+	public static IdeSettings ReadStored(IIdeSettingsStore settings)
+		=> Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult();
 
 	/// <inheritdoc/>
 	public string? Load()

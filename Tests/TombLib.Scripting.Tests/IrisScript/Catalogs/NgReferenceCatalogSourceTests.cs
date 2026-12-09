@@ -76,6 +76,22 @@ public class NgReferenceCatalogSourceTests
 	}
 
 	[TestMethod]
+	public void GetCatalogs_VariablePlaceholders_ShowTheTextFirstAndTheCodeNextToIt_InTheOrderOfTheSource()
+	{
+		using var project = new NgProjectFixture();
+
+		ScriptCatalog placeholders = CreateSource(project, IrisScriptDialect.Trng).GetCatalogs().Single(catalog => catalog.Id == "variablePlaceholders");
+
+		Assert.AreEqual("Description", placeholders.Columns[0].Header);
+		Assert.AreEqual(ScriptCatalogColumnKind.Identity, placeholders.Columns[0].Kind);
+		Assert.AreEqual("Variable", placeholders.Columns[1].Header);
+		Assert.AreEqual("variable", placeholders.CopyColumnId, "A copy gives the code, which is what a script writes.");
+		Assert.IsTrue(placeholders.Columns.Any(column => column.Id == placeholders.CopyColumnId));
+		CollectionAssert.AreEqual(new[] { "Text1", "#0020" }, placeholders.Rows[0].Values.ToArray(), "The first entry of scripter_constants.txt.");
+		Assert.IsTrue(placeholders.Rows.All(row => row.Values.Count == 2 && row.Values[1].StartsWith('#')));
+	}
+
+	[TestMethod]
 	public void GetCatalogs_PluginConstantsJoinTheMnemonics_AndTheSlotsAreThoseOfTheProject()
 	{
 		using var project = new NgProjectFixture();

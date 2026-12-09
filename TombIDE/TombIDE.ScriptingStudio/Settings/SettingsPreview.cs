@@ -1,7 +1,6 @@
 using Nickelony.CodeKit.ColorThemes;
 using System;
 using System.Collections.Generic;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TombLib.Scripting.Languages;
@@ -11,13 +10,14 @@ using TombLib.Workbench.Wpf.Options;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The live preview under the settings of a page (plan phase 8): a real editor with a short script for each language, which takes the settings that the window holds the moment a
-/// control changes, before anything is applied.
+/// The live preview under the settings of a page and beside the themes (plan phase 8): a real editor with a short script for each language, which takes the settings that the
+/// window holds the moment a control changes, before anything is applied. It shows the text and how it looks (the font, the colors, the whitespace, the guides) and nothing
+/// around the text (no minimap, scroll map or code lenses), and a language with Reindent options shows its script reindented with them.
 /// </summary>
 internal sealed class SettingsPreview : TabControl, IDisposable
 {
 	private readonly OptionsViewModel _owner;
-	private readonly List<ScriptEditorView> _views = [];
+	private readonly List<(IScriptLanguage Language, ScriptEditorView View)> _views = [];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SettingsPreview"/> class.
@@ -35,18 +35,28 @@ internal sealed class SettingsPreview : TabControl, IDisposable
 
 		foreach (IScriptLanguage language in languages)
 		{
-			ScriptEditorView view = previews.Create(language, EditorSettings.Create(owner.GetEffectiveValue), theme);
+			ScriptEditorView view = previews.Create(language, EditorSettings.Create(owner.GetEffectiveValue), theme, PreviewSamples.For(language.Id.Value, owner.GetEffectiveValue));
 
 			// A preview is looked at, not typed in, and an editor takes Tab as a character: with the preview in the tab order the focus never left it, and the settings and the buttons of
 			// the window could not be reached by Tab.
 			KeyboardNavigation.SetIsTabStop(view, false);
 			KeyboardNavigation.SetTabNavigation(view, KeyboardNavigationMode.None);
 
-			_views.Add(view);
+			_views.Add((language, view));
 			Items.Add(new TabItem { Header = language.DisplayName, Content = view });
 		}
 
 		owner.DraftChanged += HandleDraftChanged;
+	}
+
+	/// <summary>
+	/// Gives the previews the code colors of another theme.
+	/// </summary>
+	/// <param name="theme">The theme, or <see langword="null"/> for the colors of the editor.</param>
+	public void ShowTheme(ColorTheme? theme)
+	{
+		foreach ((_, ScriptEditorView view) in _views)
+			view.Theme = theme;
 	}
 
 	/// <inheritdoc/>
@@ -54,7 +64,7 @@ internal sealed class SettingsPreview : TabControl, IDisposable
 	{
 		_owner.DraftChanged -= HandleDraftChanged;
 
-		foreach (ScriptEditorView view in _views)
+		foreach ((_, ScriptEditorView view) in _views)
 			view.Dispose();
 
 		_views.Clear();
@@ -64,7 +74,10 @@ internal sealed class SettingsPreview : TabControl, IDisposable
 	{
 		ScriptEditorSettings settings = EditorSettings.Create(_owner.GetEffectiveValue);
 
-		foreach (ScriptEditorView view in _views)
-			view.ApplySettings(settings);
+		foreach ((IScriptLanguage language, ScriptEditorView view) in _views)
+		{
+			EditorPreviewFactory.Apply(view, settings);
+			EditorPreviewFactory.SetText(view, PreviewSamples.For(language.Id.Value, _owner.GetEffectiveValue));
+		}
 	}
 }

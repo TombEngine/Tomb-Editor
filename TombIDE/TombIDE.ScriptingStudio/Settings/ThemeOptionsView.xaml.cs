@@ -1,9 +1,6 @@
-using Nickelony.CodeKit.ColorThemes;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using System;
-using System.Collections.Generic;
 using System.Windows.Controls;
-using TombLib.Scripting.Wpf.Editor;
 
 namespace TombIDE.ScriptingStudio.Settings;
 
@@ -13,10 +10,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 {
 	private readonly ThemePageViewModel _model;
-	private readonly List<ScriptEditorView> _previews = [];
-
-	// One tab for each language of the workspace, beside the list of the picker.
-	private readonly TabControl _previewTabs = new();
+	private readonly SettingsPreview _previewTabs;
 
 	private IDisposable? _colors;
 
@@ -24,19 +18,14 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 	/// Initializes a new instance of the <see cref="ThemeOptionsView"/> class.
 	/// </summary>
 	/// <param name="model">The model of the page.</param>
-	/// <param name="previews">The previews, one for each language, with their titles.</param>
-	public ThemeOptionsView(ThemePageViewModel model, IReadOnlyList<(string Title, ScriptEditorView View)> previews)
+	/// <param name="previews">The previews, one tab for each language of the workspace, which follow the settings of the window too.</param>
+	public ThemeOptionsView(ThemePageViewModel model, SettingsPreview previews)
 	{
 		InitializeComponent();
 
 		_model = model;
+		_previewTabs = previews;
 		DataContext = model;
-
-		foreach ((string title, ScriptEditorView view) in previews)
-		{
-			_previews.Add(view);
-			_previewTabs.Items.Add(new TabItem { Header = title, Content = view });
-		}
 
 		Picker.SideContent = _previewTabs;
 
@@ -58,20 +47,14 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 		_colors?.Dispose();
 		_colors = null;
 
-		foreach (ScriptEditorView view in _previews)
-			view.Dispose();
-
-		_previews.Clear();
+		_previewTabs.Dispose();
 	}
 
 	private void HandleSelectionChanged(object? sender, EventArgs e)
 	{
 		ApplyColors();
 
-		ColorTheme? theme = _model.PreviewTheme;
-
-		foreach (ScriptEditorView view in _previews)
-			view.Theme = theme;
+		_previewTabs.ShowTheme(_model.PreviewTheme);
 	}
 
 	// The view of a theme sets the colors of the text (Theme), and the colors of the editor itself (background, selection, margins) come from the resources: the application's

@@ -39,8 +39,7 @@
 	"IrisScript": {
 		"ManualCaption": "Scripting documentation",
 		"ManualMissing": "The script manual is not installed: {0}",
-		"NotAIrisScriptDocument": "The active document is not an IrisScript document.",
-		"NotAStringTable": "The active document is not a language file."
+		"NotAIrisScriptDocument": "The active document is not an IrisScript document."
 	},
 	"IrisScriptLanguage": {
 		"StringTableEditor": "String Table"
@@ -52,9 +51,7 @@
 		"irisScript": {
 			"newInclude": "New File at Caret Position...",
 			"openManual": "Scripting Documentation...",
-			"openStringTable": "View as String Table",
-			"typeFirstAvailableId": "Type First Available ID",
-			"viewCode": "View Code"
+			"typeFirstAvailableId": "Type First Available ID"
 		},
 		"document": {
 			"changeTabSize": "Change Tab Size",
@@ -123,7 +120,9 @@
 			"rename": "Rename",
 			"revealActiveFile": "Reveal Active File in Explorer",
 			"showAllFiles": "Show All Files",
-			"undo": "Undo File Operation"
+			"undo": "Undo File Operation",
+			"viewCode": "View Code",
+			"viewDesigner": "View Designer"
 		},
 		"file": {
 			"close": "Close",
@@ -186,6 +185,7 @@
 			"closeOthers": "Close Others",
 			"closeSaved": "Close Saved",
 			"closeToTheRight": "Close to the Right",
+			"keepOpen": "Keep Open",
 			"leastRecent": "Go to Least Recently Used Tab",
 			"openContainingFolder": "Open Containing Folder",
 			"pin": "Pin Tab",
@@ -193,6 +193,8 @@
 			"unpin": "Unpin Tab"
 		},
 		"view": {
+			"code": "View Code",
+			"designer": "View Designer",
 			"focusNextPart": "Focus Next Part",
 			"focusPreviousPart": "Focus Previous Part",
 			"layout": {
@@ -671,6 +673,16 @@
 				}
 			}
 		},
+		"catalog": {
+			"itemsOpenIn": {
+				"Choice": {
+					"preview": "One preview tab",
+					"tabs": "Their own tabs"
+				},
+				"Description": "One preview tab shows one item of the Script Catalog at a time, and the next item replaces it. Their own tabs shows an item you click or look up in a preview tab, and keeps the tab of an item you open with a double click, Enter or the menu, or with Keep Open on the tab, so the next item opens beside it.",
+				"Title": "Script catalog items open in"
+			}
+		},
 		"documents": {
 			"autoSave": {
 				"Description": "Saves a changed file shortly after you stop typing and when the window loses the focus. It never starts a build on save.",
@@ -941,7 +953,13 @@
 			"Workbench": "Window"
 		},
 		"Theme": {
-			"Keywords": "colour color theme scheme syntax highlighting dark light window code",
+			"Keywords": "colour color theme scheme syntax highlighting dark light window code text rendering aliased smooth anti-aliasing classic",
+			"TextRendering": "Text rendering",
+			"TextRendering_Aliased": "Aliased",
+			"TextRendering_Smooth": "Smooth",
+			"TextRendering_SmoothInScriptEditor": "Smooth in the script editor",
+			"TextRenderingClassicOnly": "Applies to the Classic theme. The other themes always draw smooth text.",
+			"TextRenderingDescription": "How the Classic theme draws text. Aliased is the look of Windows XP, Smooth is the anti-aliased text of the other themes, and Smooth in the script editor keeps the window aliased and smooths the code.",
 			"WindowThemeDescription": "The colors of the whole window: the panels, the editors and the code. Drop a VS Code color theme file in the themes folder to add one."
 		},
 		"trx": {
@@ -965,7 +983,12 @@
 			}
 		}
 	},
+	"ViewSwitch": {
+		"CodeTip": "Show this file as text",
+		"DesignerTip": "Show this file in its designer"
+	},
 	"Tabs": {
+		"AlreadyKept": "The tab is kept open already.",
 		"AlreadyPinned": "The tab is pinned already.",
 		"NoFile": "The tab shows no file.",
 		"NoOtherTab": "There is no other tab in this group.",

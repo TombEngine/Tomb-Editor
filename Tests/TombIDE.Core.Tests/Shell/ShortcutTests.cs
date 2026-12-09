@@ -42,7 +42,8 @@ public class ShortcutTests
 		Assert.AreEqual("Ctrl+P", ShellShortcuts.GetDefaultText(ShellCommandIds.GoToAnything));
 		Assert.AreEqual("Alt+Left", ShellShortcuts.GetDefaultText(ShellCommandIds.NavigateBack));
 		Assert.AreEqual("Alt+Right", ShellShortcuts.GetDefaultText(ShellCommandIds.NavigateForward));
-		CollectionAssert.AreEqual(new[] { "Ctrl+Shift+P", "F1" }, ShellShortcuts.GetDefaults(ShellCommandIds.ShowAllCommands).ToArray());
+		CollectionAssert.AreEqual(new[] { "Ctrl+Shift+P" }, ShellShortcuts.GetDefaults(ShellCommandIds.ShowAllCommands).ToArray(), "F1 is \"Type first available ID\" of the script editor (owner round 6, F101), so the Quick Pick keeps Ctrl+Shift+P only.");
+		Assert.IsFalse(ShellShortcuts.Defaults.Values.Any(static texts => texts.Contains("F1")), "No command of the shell has F1.");
 	}
 
 	[TestMethod]

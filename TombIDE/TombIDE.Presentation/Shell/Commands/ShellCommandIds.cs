@@ -70,7 +70,7 @@ public static class ShellCommandIds
 	/// <summary>Opens the Command Center in its first mode: go to a page of the project in front (Ctrl+P).</summary>
 	public const string GoToAnything = "shell.goToAnything";
 
-	/// <summary>Opens the Command Center in the mode that lists every command (Ctrl+Shift+P, F1).</summary>
+	/// <summary>Opens the Command Center in the mode that lists every command (Ctrl+Shift+P).</summary>
 	public const string ShowAllCommands = "shell.showAllCommands";
 
 	/// <summary>Opens the Command Center in the mode that searches the open and recent projects.</summary>

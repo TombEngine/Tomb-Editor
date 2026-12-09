@@ -74,14 +74,9 @@ internal sealed class OptionsService(
 	public OptionsViewModel CreateModel(WorkbenchKeyBindings keys, IReadOnlyList<IShortcutSource>? shortcuts = null)
 	{
 		IReadOnlyList<IShortcutSource> sources = shortcuts ?? [StudioShortcutCommands.CreateSource(keys, localization)];
-		OptionsViewModel? model = null;
+		var themePage = new ThemeOptionsPage(appThemes, localization, previews);
 
-		ScriptEditorSettings Draft()
-			=> model is null ? ScriptEditorSettings.Default : EditorSettings.Create(model.GetEffectiveValue);
-
-		var themePage = new ThemeOptionsPage(appThemes, localization, previews, Draft);
-
-		model = new OptionsViewModel(
+		var model = new OptionsViewModel(
 			registry,
 			settings,
 			localization,

@@ -49,6 +49,6 @@ internal sealed class StringTableEditorFactory(IUiDispatcher dispatcher, ILocali
 	private static async Task ViewCodeAsync(DocumentSession session, StringTableDocumentView document)
 	{
 		if (document.DocumentUri?.LocalPath is { } path)
-			_ = await session.OpenAsync(path, editorId: TextStudioEditor.Id).ConfigureAwait(true);
+			_ = await session.ViewCodeAsync(path).ConfigureAwait(true);
 	}
 }

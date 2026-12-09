@@ -68,6 +68,11 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<TabCommands>());
 		services.AddKeyBindingContributor<TabKeyBindings>();
 
+		// View Code and View Designer: the way between the two views of a file that has a designer.
+		services.AddKeyBindingContributor<DesignerKeyBindings>();
+		services.AddScoped<DesignerCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<DesignerCommands>());
+
 		// The Edit and Document menus, then Options (the menu order is the order of the first registration: File, Edit, Document, Options, View).
 		services.AddScoped<EditCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<EditCommands>());

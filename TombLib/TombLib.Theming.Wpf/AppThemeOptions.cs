@@ -47,4 +47,10 @@ public sealed record AppThemeOptions(IThemeSelectionStore Store, string UserFold
     /// itself (the default, and what the tests use).
     /// </summary>
     public SuiteThemeOptions? Suite { get; init; }
+
+    /// <summary>
+    /// Gets where the application keeps the <see cref="TextRenderingChoice"/> ("Text rendering": aliased or smooth text on a theme that draws aliased text), or <see langword="null"/>
+    /// for an application that offers no such choice (the default): its themes then draw the text as they say.
+    /// </summary>
+    public ITextRenderingStore? TextRendering { get; init; }
 }

@@ -27,6 +27,11 @@ namespace TombIDE.Shared
 		/// </summary>
 		public string ColorTheme { get; set; } = string.Empty;
 
+		/// <summary>
+		/// The choice "Text rendering" of the Classic theme, by name (<c>Aliased</c>, <c>Smooth</c> or <c>SmoothInScriptEditor</c>). Empty means aliased text, as the theme draws it.
+		/// </summary>
+		public string TextRendering { get; set; } = string.Empty;
+
 		/* ProjectMaster */
 
 		public bool ViewFileNames { get; set; } = true;

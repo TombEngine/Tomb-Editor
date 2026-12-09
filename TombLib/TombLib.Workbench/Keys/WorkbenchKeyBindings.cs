@@ -39,7 +39,7 @@ namespace TombLib.Workbench.Keys;
 /// two declarations of the same chord, from any two contributors, make <see cref="CreateAsync(CommandHost, IEnumerable{WorkbenchKeyBinding}, string, IEditorFocusProbe, WorkbenchKeyBindingsOptions?, CancellationToken)"/>
 /// throw an <see cref="ArgumentException"/> that names both commands. A key that means different things in different places (F2
 /// for rename in the editor and in the explorer, Delete) is one command that dispatches by the focus
-/// (<see cref="FocusDispatchedCommand"/>), or is left to the controls. The palette claims Ctrl+Shift+P, F1, Ctrl+P, Ctrl+G,
+/// (<see cref="FocusDispatchedCommand"/>), or is left to the controls. The palette claims Ctrl+Shift+P, Ctrl+P, Ctrl+G,
 /// Ctrl+Shift+O and Ctrl+T (<see cref="Palette.PaletteCommands"/>), so go to line is <c>palette.line</c>.
 /// </para>
 /// </remarks>
