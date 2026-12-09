@@ -8,7 +8,6 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Interop;
 using TombLib.Services;
 using TombLib.WPF.Services;
 
@@ -23,7 +22,8 @@ namespace TombLib.WPF.Dialogs;
 /// </para>
 /// <para>
 /// An owner given as an <see cref="IWindowOwner"/> whose handle is a shown WPF window owns the dialog as that WPF window, as
-/// <c>WindowExtensions.SetOwner</c> did, so the dialog centers on it; any other handle owns it natively.
+/// <c>WindowExtensions.SetOwner</c> did, so the dialog centers on it; any other handle owns it natively. A dialog that names no owner is owned by the registered
+/// owner (<see cref="DialogOwner"/>) in the same way, so a WPF host gets the same window as its owner.
 /// </para>
 /// </remarks>
 public sealed class DialogHost
@@ -190,17 +190,15 @@ public sealed class DialogHost
         return (null, options with { NativeOwner = DialogOwner.NativeOwnerOf(owner is IWindowOwner nativeOwner ? nativeOwner.Handle : DialogOwner.Handle) });
     }
 
+    // The WPF window of a handle owns the dialog as a WPF window, so the dialog centers on it and closes with it; the registered owner is the one for a dialog that names none.
     private static Window? FindOwnerWindow(object? owner)
-    {
-        if (owner is Window window)
-            return window;
-
-        if (owner is not IWindowOwner { Handle: var handle } || handle == IntPtr.Zero)
-            return null;
-
-        // The WPF window of the handle owns the dialog as a WPF window, so the dialog centers on it.
-        return WPFUtils.GetOwnerWindow(handle) is { IsVisible: true } candidate && new WindowInteropHelper(candidate).Handle == handle ? candidate : null;
-    }
+        => owner switch
+        {
+            Window window => window,
+            IWindowOwner { Handle: var handle } => DialogOwner.FindWindow(handle),
+            null => DialogOwner.GetWindow(),
+            _ => null
+        };
 }
 
 /// <summary>Names where the window of a dialog keeps its size, position and maximized state between sessions.</summary>

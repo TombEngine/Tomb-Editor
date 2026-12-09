@@ -29,6 +29,22 @@ public static class DialogOwner
     public static IntPtr Handle => s_handle != IntPtr.Zero && IsWindow(s_handle) ? s_handle : IntPtr.Zero;
 
     /// <summary>
+    /// Gets the shown WPF window that a handle names.
+    /// </summary>
+    /// <param name="handle">The handle of a window, such as <see cref="Handle"/>.</param>
+    /// <returns>The window, or <see langword="null"/> when the handle is zero or names a window that is not a shown WPF window of the application, such as a WinForms form.</returns>
+    /// <remarks>A dialog that a WPF window owns as its <see cref="Window.Owner"/> centers over it and closes with it, which an owner that is only a handle does not give.</remarks>
+    public static Window? FindWindow(IntPtr handle)
+        => handle != IntPtr.Zero && WPFUtils.GetOwnerWindow(handle) is { IsVisible: true } candidate && new WindowInteropHelper(candidate).Handle == handle ? candidate : null;
+
+    /// <summary>
+    /// Gets the WPF window of the registered owner.
+    /// </summary>
+    /// <returns>The window, or <see langword="null"/> when no owner is registered or it is not a shown WPF window (the WinForms form of TombIDE).</returns>
+    public static Window? GetWindow()
+        => FindWindow(Handle);
+
+    /// <summary>
     /// Makes the native owner that a dialog or a message box is given for a handle.
     /// </summary>
     /// <param name="handle">The handle of the owner, such as <see cref="Handle"/>.</param>
