@@ -355,14 +355,14 @@
 		</ToggleButton>
 
 		<!--
-			The middle of the bar: the Command Center box, centered on the axis of the bar (the two outer columns have one width). It takes the free width of the middle column, between 160 px and 600 px
+			The middle of the bar: the Command Center box, centered on the axis of the bar (the two outer columns have one width). It takes the free width of the middle column, between 120 px and 600 px
 			(the width of the quick pick that opens over it, F90), with Back and Forward hanging at its left (design R7, V07b): two flat 28 px buttons, 2 px apart and 8 px from the box. Nothing is clipped,
 			so they take clicks over the empty part of the left column.
 		-->
 		<Grid
 			Grid.Column="1"
 			MaxWidth="600"
-			MinWidth="160"
+			MinWidth="120"
 			VerticalAlignment="Center">
 			<StackPanel
 				HorizontalAlignment="Left"

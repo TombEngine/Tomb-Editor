@@ -264,7 +264,7 @@ public class ShellViewsTests
 		});
 	}
 
-	// F90: the box takes the free width of the middle column, between 160 px and the 600 px of the quick pick that opens over it. At the narrowest window (1000 px) it is as wide as it was
+	// F90: the box takes the free width of the middle column, between 120 px and the 600 px of the quick pick that opens over it. At the narrowest window (1000 px) it is as wide as it was
 	// before the change (the middle column), and the parts at its sides do not move.
 	[TestMethod]
 	public void TheCommandCenterBoxGrowsWithTheWindowBetweenItsMinimumAndTheWidthOfTheQuickPick()
@@ -293,7 +293,7 @@ public class ShellViewsTests
 
 				widths[window] = box.ActualWidth;
 
-				Assert.IsTrue(box.ActualWidth >= 160, window + " px: the box keeps its minimum.");
+				Assert.IsTrue(box.ActualWidth >= 120, window + " px: the box keeps its minimum.");
 				Assert.IsTrue(box.ActualWidth <= 600, window + " px: the box is at most as wide as the quick pick.");
 
 				if (window >= 1000)
@@ -318,7 +318,7 @@ public class ShellViewsTests
 			Assert.IsTrue(widths[1000] < widths[1150] && widths[1150] < widths[1300], "The box is wider in a wider window, until it has the width of the quick pick.");
 			Assert.IsTrue(widths[1300] <= widths[1600] && widths[1600] <= widths[2000], "The box never shrinks as the window grows.");
 			Assert.AreEqual(600.0, widths[2400], 0.5, "A wide window gives the box the width of the quick pick.");
-			Assert.AreEqual(160.0, widths[500], 0.5, "A window that is too narrow for the bar leaves the box at its minimum.");
+			Assert.AreEqual(120.0, widths[500], 0.5, "A window that is too narrow for the bar leaves the box at its minimum.");
 		});
 	}
 
