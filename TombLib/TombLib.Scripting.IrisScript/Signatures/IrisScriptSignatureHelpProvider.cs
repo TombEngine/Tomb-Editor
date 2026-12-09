@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.IrisScript.Services;
 
 namespace TombLib.Scripting.IrisScript.Signatures;
@@ -66,21 +66,30 @@ public sealed class IrisScriptSignatureHelpProvider : ISignatureHelpProvider
 	/// Splits a syntax into its arguments, each with its range in the syntax text.
 	/// </summary>
 	/// <param name="syntax">The syntax, such as <c>Level= Name, Data, Mode</c>.</param>
-	/// <returns>The arguments in order; the first one starts after the <c>=</c> of the command.</returns>
+	/// <returns>The arguments in order; the first one starts after the <c>=</c> of the command, and the last one ends before a <c>;</c> comment.</returns>
 	private static List<ParameterInformation> GetParameters(string syntax)
 	{
 		var parameters = new List<ParameterInformation>();
+		int equalsIndex = syntax.IndexOf('=');
+		int firstComma = syntax.IndexOf(',');
+
+		// The sign belongs to the command only when it stands before the first comma.
+		if (firstComma >= 0 && equalsIndex > firstComma)
+			equalsIndex = -1;
+
+		// A comment after the arguments (Cut= .TR4 ; Default value) is shown, but it is no argument and never highlighted.
+		int end = equalsIndex >= 0 && syntax.IndexOf(';', equalsIndex) is var commentStart and >= 0 ? commentStart : syntax.Length;
 		int segmentStart = 0;
 
-		while (segmentStart <= syntax.Length)
+		while (segmentStart <= end)
 		{
-			int comma = syntax.IndexOf(',', segmentStart);
-			int segmentEnd = comma < 0 ? syntax.Length : comma;
+			int comma = syntax.IndexOf(',', segmentStart, end - segmentStart);
+			int segmentEnd = comma < 0 ? end : comma;
 			int start = segmentStart;
 
 			// The command and its sign stand before the first argument.
-			if (parameters.Count == 0 && syntax.IndexOf('=', segmentStart, segmentEnd - segmentStart) is var equals and >= 0)
-				start = equals + 1;
+			if (parameters.Count == 0 && equalsIndex >= 0 && equalsIndex < segmentEnd)
+				start = equalsIndex + 1;
 
 			string argument = syntax[start..segmentEnd];
 			string trimmed = argument.Trim();

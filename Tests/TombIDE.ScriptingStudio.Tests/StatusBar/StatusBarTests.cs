@@ -247,28 +247,44 @@ public class StatusBarTests
 		var provider = new IrisScriptSignatureHelpProvider(new IrisScriptCommandService(lines, new IrisScriptMnemonicCatalogService(), new IrisScriptSyntaxCatalogService()));
 		const string text = "[Level]\nAnimationSlot= 3, 0, 1";
 		string[] markers = ["3,", "0,", " 1"];
+		string[] expected = ["Slot", "AnimSlotFlags (ASF_...)", "AnimIndex"];
 
-		foreach (double density in new[] { 1.0, 1.5 })
+		for (int i = 0; i < markers.Length; i++)
 		{
-			for (int i = 0; i < markers.Length; i++)
-			{
-				int caret = text.IndexOf(markers[i], StringComparison.Ordinal) + 1;
-				ArgumentHint hint = ArgumentHint.From(provider.GetSignatureHelp(new SignatureHelpRequest(Nickelony.Toolkit.LocalPaths.DocumentUri.Untitled("test"), text, caret)))!;
+			int caret = text.IndexOf(markers[i], StringComparison.Ordinal) + 1;
+			ArgumentHint? hint = ArgumentHint.From(provider.GetSignatureHelp(new SignatureHelpRequest(Nickelony.Toolkit.LocalPaths.DocumentUri.Untitled("test"), text, caret)));
 
-				Assert.AreEqual(i, hint.ActiveIndex);
-				Assert.IsTrue(hint.Label.StartsWith("[Level] AnimationSlot= Slot, AnimSlotFlags", StringComparison.Ordinal), hint.Label);
+			Assert.IsNotNull(hint);
+			Assert.AreEqual(i, hint.ActiveIndex);
+			Assert.IsTrue(hint.Label.StartsWith("[Level] AnimationSlot= Slot, AnimSlotFlags", StringComparison.Ordinal), hint.Label);
 
-				var box = new ArgumentHintBox();
+			var box = new ArgumentHintBox();
 
-				box.SetHint(hint);
+			box.SetHint(hint);
 
-				(int start, string underlined) = box.FindUnderlinedSpan();
-				string[] expected = ["Slot", "AnimSlotFlags (ASF_...)", "AnimIndex"];
+			(int start, string underlined) = box.FindUnderlinedSpan();
 
-				Assert.AreEqual(expected[i], underlined, $"The argument {i} is underlined.");
-				Assert.AreEqual(hint.Label.IndexOf(expected[i], hint.Label.IndexOf('=', StringComparison.Ordinal), StringComparison.Ordinal), start, $"It is the argument past the equals sign, not the text in the name of the command ({density}).");
-			}
+			Assert.AreEqual(expected[i], underlined, $"The argument {i} is underlined.");
+			Assert.AreEqual(hint.Label.IndexOf(expected[i], hint.Label.IndexOf('=', StringComparison.Ordinal), StringComparison.Ordinal), start, "It is the argument past the equals sign, not the text in the name of the command.");
 		}
+	});
+
+	[TestMethod]
+	public void TheHintDoesNotUnderlineTheCommentAfterTheLastArgument() => WpfTestHost.Run(() =>
+	{
+		var lines = new IrisScriptLineService();
+		var provider = new IrisScriptSignatureHelpProvider(new IrisScriptCommandService(lines, new IrisScriptMnemonicCatalogService(), new IrisScriptSyntaxCatalogService()));
+		const string text = "[PCExtensions]\nCut= ";
+		ArgumentHint? hint = ArgumentHint.From(provider.GetSignatureHelp(new SignatureHelpRequest(Nickelony.Toolkit.LocalPaths.DocumentUri.Untitled("test"), text, text.Length)));
+
+		Assert.IsNotNull(hint);
+		StringAssert.Contains(hint.Label, "; Default value");
+
+		var box = new ArgumentHintBox();
+
+		box.SetHint(hint);
+
+		Assert.AreEqual(".TR4", box.FindUnderlinedSpan().Text, "The comment is shown but is not underlined.");
 	});
 
 	[TestMethod]

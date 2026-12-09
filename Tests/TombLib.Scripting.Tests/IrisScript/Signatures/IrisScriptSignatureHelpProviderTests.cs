@@ -1,8 +1,10 @@
+using IrisScript.LanguageService;
 using Moq;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.IrisScript.Mnemonics;
+using TombLib.Scripting.IrisScript.ReferenceData;
 using TombLib.Scripting.IrisScript.Services;
 using TombLib.Scripting.IrisScript.Signatures;
 using TombLib.Scripting.IrisScript.Syntaxes;
@@ -73,7 +75,7 @@ public class IrisScriptSignatureHelpProviderTests
 
 		Assert.IsNotNull(info);
 
-		TextRange range = info.ActiveSignature.GetParameterLabelRange(0)!.Value;
+		TextRange range = GetRange(info, 0);
 
 		Assert.AreEqual("Slot", info.ActiveSignature.Label.Substring(range.Offset, range.Length));
 		Assert.IsTrue(range.Offset > info.ActiveSignature.Label.IndexOf('='), "The argument stands past the equals sign.");
@@ -131,37 +133,98 @@ public class IrisScriptSignatureHelpProviderTests
 	[TestMethod]
 	public void GetSignatureHelp_EveryArgumentOfEverySyntaxOfTheCatalog_IsLocatedAfterTheEqualsSignInOrder()
 	{
-		IReadOnlyList<IrisScriptSyntaxDefinition> definitions = new IrisScriptSyntaxCatalogService().GetCommandSyntaxDefinitions();
+		var catalog = new IrisScriptSyntaxCatalogService();
+		List<(string Key, string Syntax)> syntaxes = [.. catalog.GetCommandSyntaxDefinitions().Select(static definition => (definition.Key, definition.SyntaxText))];
+
+		Assert.IsTrue(syntaxes.Count > 100, "The catalog has the commands of the language.");
+
+		// The Customize and Parameters subcommands have their own syntaxes.
+		int commands = syntaxes.Count;
+
+		foreach (string name in new[] { "Customize", "Parameters" })
+		{
+			Assert.IsTrue(IrisScriptReferenceSource.Default.Reference.TryGetCommand(name, out ReferenceCommand? command), name + " is a command.");
+
+			foreach (ReferenceSubcommand subcommand in command.Subcommands)
+			{
+				string? syntax = name == "Customize" ? catalog.GetCustomizeSyntax(subcommand.Name) : catalog.GetParameterSyntax(subcommand.Name);
+
+				Assert.IsNotNull(syntax, $"{name} {subcommand.Name} has a syntax.");
+
+				syntaxes.Add((name + " " + subcommand.Name, syntax));
+			}
+		}
+
+		Assert.IsTrue(syntaxes.Count > commands, "The subcommands have syntaxes.");
+
 		var failures = new List<string>();
 
-		Assert.IsTrue(definitions.Count > 100, "The catalog has the commands of the language.");
-
-		foreach (IrisScriptSyntaxDefinition definition in definitions)
+		foreach ((string key, string syntax) in syntaxes)
 		{
-			string syntax = definition.SyntaxText;
-
 			if (string.IsNullOrWhiteSpace(syntax))
 				continue;
 
+			// The arguments stand after the equals sign of the command, and a comment after a semicolon is none of them.
 			int equals = syntax.IndexOf('=');
-			string[] arguments = [.. (equals >= 0 ? syntax[(equals + 1)..] : syntax).Split(',').Select(static argument => argument.Trim())];
-			int searchStart = equals + 1;
+			bool hasCommand = equals >= 0 && (syntax.IndexOf(',') is var comma && (comma < 0 || equals < comma));
+			string text = hasCommand ? syntax[(equals + 1)..] : syntax;
+
+			if (hasCommand && text.IndexOf(';') is var comment and >= 0)
+				text = text[..comment];
+
+			string[] arguments = [.. text.Split(',').Select(static argument => argument.Trim())];
+			SignatureHelpInformation info = GetSignatureHelp(syntax, 0);
+
+			if (info.ActiveSignature.Parameters.Count != arguments.Length)
+			{
+				failures.Add($"{key}: {info.ActiveSignature.Parameters.Count} parameters, expected {arguments.Length}");
+
+				continue;
+			}
+
+			int searchStart = hasCommand ? equals + 1 : 0;
 
 			for (int i = 0; i < arguments.Length; i++)
 			{
-				SignatureHelpInformation info = GetSignatureHelp(syntax, i);
+				if (arguments[i].Length == 0)
+					continue;
+
 				TextRange? range = info.ActiveSignature.GetParameterLabelRange(i);
-				int expected = arguments[i].Length == 0 ? -1 : syntax.IndexOf(arguments[i], searchStart, StringComparison.Ordinal);
+				int expected = syntax.IndexOf(arguments[i], searchStart, StringComparison.Ordinal);
 
-				if (arguments[i].Length > 0 && (range is null || range.Value.Offset != expected || syntax.Substring(range.Value.Offset, range.Value.Length) != arguments[i]))
-					failures.Add($"{definition.Key} argument {i} ({arguments[i]}): {range}, expected {expected}");
+				if (range is null || range.Value.Offset != expected || range.Value.Length != arguments[i].Length)
+					failures.Add($"{key} argument {i} ({arguments[i]}): {range}, expected {expected}");
 
-				if (expected >= 0)
-					searchStart = expected + arguments[i].Length;
+				searchStart = expected + arguments[i].Length;
 			}
 		}
 
 		Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures.Take(10)));
+	}
+
+	[TestMethod]
+	public void GetSignatureHelp_ACommentAfterTheLastArgument_IsShownButNotHighlighted()
+	{
+		string? syntax = new IrisScriptSyntaxCatalogService().GetCommandSyntax("CutPC");
+
+		Assert.IsNotNull(syntax);
+		Assert.AreEqual("[PCExtensions] Cut= .TR4 ; Default value", syntax);
+
+		SignatureHelpInformation info = GetSignatureHelp(syntax, 0);
+		TextRange range = GetRange(info, 0);
+
+		Assert.AreEqual(1, info.ActiveSignature.Parameters.Count);
+		Assert.AreEqual(syntax, info.ActiveSignature.Label, "The comment stays in the label.");
+		Assert.AreEqual(".TR4", syntax.Substring(range.Offset, range.Length), "The argument ends before the comment.");
+		Assert.AreEqual(".TR4", info.ActiveSignature.Parameters[0].Label);
+
+		// Several arguments: the comment ends the last one, and a comma in it adds no argument.
+		const string several = "Cmd= A, B ; note, with a comma";
+
+		info = GetSignatureHelp(several, 1);
+
+		Assert.AreEqual(2, info.ActiveSignature.Parameters.Count);
+		AssertSpans(info, several, "A", "B");
 	}
 
 	private static SignatureHelpInformation GetSignatureHelp(string syntax, int argumentIndex)
@@ -186,9 +249,18 @@ public class IrisScriptSignatureHelpProviderTests
 
 		for (int i = 0; i < expected.Length; i++)
 		{
-			TextRange range = signature.GetParameterLabelRange(i)!.Value;
+			TextRange range = GetRange(info, i);
 
 			Assert.AreEqual(expected[i], syntax.Substring(range.Offset, range.Length), $"Argument {i} is found where it stands.");
 		}
+	}
+
+	private static TextRange GetRange(SignatureHelpInformation info, int index)
+	{
+		TextRange? range = info.ActiveSignature.GetParameterLabelRange(index);
+
+		Assert.IsNotNull(range, $"Argument {index} has a range.");
+
+		return range.Value;
 	}
 }
