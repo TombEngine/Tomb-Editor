@@ -853,4 +853,75 @@ public class OptionsTests
 		await settings.ReloadAsync();
 		await WpfTestHost.WaitUntilAsync(() => model.FindItem("editor.fontSize")!.NumberValue == 26.0, "the hand edit shows in the window");
 	});
+
+	[TestMethod]
+	public void TheMinimapScale_ReadsStoredIntsAndFractions_AndRefusesAScaleOutsideItsRange() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
+		{
+			_ = Directory.CreateDirectory(studio.UserFolder);
+
+			// The old form stored an int from 1 to 3.
+			File.WriteAllText(Path.Combine(studio.UserFolder, "settings.json"), "{ \"version\": 1, \"editor.minimap.scale\": 2 }");
+		});
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		Assert.AreEqual(2.0, settings.Get(EditorSettings.MinimapScale), "A stored int 2 reads as 2.0, with no loss.");
+
+		File.WriteAllText(Path.Combine(studio.UserFolder, "settings.json"), "{ \"version\": 1, \"editor.minimap.scale\": 0.75 }");
+		await settings.ReloadAsync();
+
+		Assert.AreEqual(0.75, settings.Get(EditorSettings.MinimapScale), "A stored fraction is read as it is.");
+
+		_ = await settings.SetValueAsync(EditorSettings.MinimapScale, 1.25);
+
+		StringAssert.Contains(File.ReadAllText(Path.Combine(studio.UserFolder, "settings.json")), "\"editor.minimap.scale\": 1.25");
+		Assert.AreEqual(1.25, settings.Get(EditorSettings.MinimapScale), "A fraction round-trips through the file.");
+
+		File.WriteAllText(Path.Combine(studio.UserFolder, "settings.json"), "{ \"version\": 1, \"editor.minimap.scale\": 5 }");
+		await settings.ReloadAsync();
+
+		Assert.AreEqual(1.0, settings.Get(EditorSettings.MinimapScale), "A stored scale outside 0.5 to 3 gives the default.");
+
+		Assert.IsNull(EditorSettings.MinimapScale.ValidateValue(0.5));
+		Assert.IsNull(EditorSettings.MinimapScale.ValidateValue(3.0));
+		Assert.IsNotNull(EditorSettings.MinimapScale.ValidateValue(0.25));
+		Assert.IsNotNull(EditorSettings.MinimapScale.ValidateValue(3.25));
+		Assert.IsNotNull(EditorSettings.MinimapScale.ValidateValue(double.NaN));
+	});
+
+	[TestMethod]
+	public void TheMinimapScaleOfTheEditorOptions_ClampsToItsRange_AndNaNGivesOne()
+	{
+		Assert.AreEqual(2.0, EditorSettings.ClampMinimapScale(2.0));
+		Assert.AreEqual(0.75, EditorSettings.ClampMinimapScale(0.75));
+		Assert.AreEqual(0.5, EditorSettings.ClampMinimapScale(0.1));
+		Assert.AreEqual(3.0, EditorSettings.ClampMinimapScale(7.0));
+		Assert.AreEqual(3.0, EditorSettings.ClampMinimapScale(double.PositiveInfinity));
+		Assert.AreEqual(1.0, EditorSettings.ClampMinimapScale(double.NaN));
+		Assert.AreEqual(1.0, EditorSettings.ClampMinimapScale(null));
+	}
+
+	[TestMethod]
+	public void TheMinimapScale_IsAFractionalNumberBox_ThatKeepsAQuarter() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+		OptionItemViewModel scale = model.FindItem("editor.minimap.scale")!;
+
+		Assert.AreEqual(OptionKind.Number, scale.Kind);
+		Assert.AreEqual(0.5, scale.Minimum);
+		Assert.AreEqual(3.0, scale.Maximum);
+		Assert.AreEqual(0.25, scale.Step);
+		Assert.AreEqual(2, scale.DecimalPlaces, "A step of a quarter needs two decimals.");
+
+		scale.NumberValue = 0.75;
+
+		Assert.AreEqual(0.75, scale.NumberValue, "A double setting is not rounded to a whole number.");
+		Assert.IsTrue(await model.ApplyAsync());
+		Assert.AreEqual(0.75, studio.Services.GetRequiredService<ISettings>().Get(EditorSettings.MinimapScale));
+		Assert.AreEqual(0, model.FindItem("editor.fontSize")!.DecimalPlaces, "A whole step keeps whole numbers.");
+	});
 }

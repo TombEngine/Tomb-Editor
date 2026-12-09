@@ -31,6 +31,10 @@ public static class EditorSettings
 	private static readonly string[] s_minimapSizes = ["proportional", "fill", "fit"];
 	private static readonly string[] s_minimapSliders = ["always", "mouseOver"];
 
+	// The scale of the minimap that its options accept (a cell is that many device-independent pixels wide).
+	private const double MinimapScaleMinimum = 0.5;
+	private const double MinimapScaleMaximum = 3.0;
+
 	public static SettingDescriptor<string> FontFamily { get; } = new(
 		"editor.fontFamily",
 		Font,
@@ -79,7 +83,7 @@ public static class EditorSettings
 
 	public static SettingDescriptor<bool> MinimapHideWhenNarrow { get; } = Flag("editor.minimap.hideWhenNarrow", MinimapGroup, false, "Hide in a narrow editor", "Hides the minimap when the editor is too narrow to leave it room. Off keeps it always, however narrow the editor is.");
 
-	public static SettingDescriptor<bool> MinimapRenderCharacters { get; } = Flag("editor.minimap.renderCharacters", MinimapGroup, false, "Draw the characters", "Draws the shape of each character in the minimap, two pixels by four, instead of a block of one pixel. The minimap takes four pixel rows for each line.");
+	public static SettingDescriptor<bool> MinimapRenderCharacters { get; } = Flag("editor.minimap.renderCharacters", MinimapGroup, false, "Draw the characters", "Draws the shape of each character in the minimap instead of a block. It does not change the width: a cell is as wide as the scale in both modes. The shapes read clearly from about scale 2.");
 
 	public static SettingDescriptor<string> MinimapSize { get; } = new(
 		"editor.minimap.size",
@@ -101,15 +105,15 @@ public static class EditorSettings
 		new SettingEditorHint.Choice(s_minimapSliders, Labels("editor.minimap.slider", s_minimapSliders, "Always", "Only while the pointer is over it")),
 		static value => s_minimapSliders.Contains(value, StringComparer.Ordinal) ? null : "The slider of the minimap is always or mouseOver.");
 
-	public static SettingDescriptor<int> MinimapScale { get; } = new(
+	public static SettingDescriptor<double> MinimapScale { get; } = new(
 		"editor.minimap.scale",
 		MinimapGroup,
-		1,
+		1.0,
 		Text("editor.minimap.scale", "Title", "Scale"),
-		Text("editor.minimap.scale", "Description", "How many times the minimap magnifies its blocks and characters (1 to 3). The minimap is as many times wider and taller."),
+		Text("editor.minimap.scale", "Description", "How wide a cell of the minimap is, in device-independent pixels (0.5 to 3, in steps of 0.25), the same with blocks and with characters; a line is as many times taller. The shapes of characters read clearly from about scale 2."),
 		SettingScopes.UserAndProject,
-		new SettingEditorHint.Range(1.0, 3.0, 1.0),
-		static value => value is >= 1 and <= 3 ? null : "The scale of the minimap is between 1 and 3.");
+		new SettingEditorHint.Range(MinimapScaleMinimum, MinimapScaleMaximum, 0.25),
+		static value => value is >= MinimapScaleMinimum and <= MinimapScaleMaximum ? null : "The scale of the minimap is between 0.5 and 3.");
 
 	public static SettingDescriptor<bool> IndentationGuides { get; } = Flag("editor.indentationGuides", View, ScriptEditorSettings.Default.IndentationGuides, "Indentation guides", "Draws a vertical line at each level of the indentation, and marks the line of the block that the caret is in.");
 
@@ -250,8 +254,12 @@ public static class EditorSettings
 				_ => MinimapSizeMode.Proportional
 			},
 			SliderVisibility = read(MinimapSlider) as string == "mouseOver" ? MinimapSliderVisibilityMode.MouseOver : MinimapSliderVisibilityMode.Always,
-			Scale = Math.Clamp((int)(read(MinimapScale) ?? 1), 1, 3)
+			Scale = ClampMinimapScale(read(MinimapScale))
 		};
+
+	// A stored scale outside 0.5 to 3 (or not a number) must not reach the options, which refuse it; an unusable value gives the default 1.
+	internal static double ClampMinimapScale(object? value)
+		=> value is double scale && !double.IsNaN(scale) ? Math.Clamp(scale, MinimapScaleMinimum, MinimapScaleMaximum) : 1.0;
 
 	private static SettingDescriptor<bool> Flag(string id, string category, bool defaultValue, string title, string description)
 		=> new(id, category, defaultValue, Text(id, "Title", title), Text(id, "Description", description), SettingScopes.UserAndProject);

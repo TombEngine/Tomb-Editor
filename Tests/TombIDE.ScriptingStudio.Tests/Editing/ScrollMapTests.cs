@@ -127,7 +127,7 @@ public class ScrollMapTests
 		_ = await settings.SetValueAsync(EditorSettings.MinimapRenderCharacters, true);
 		_ = await settings.SetValueAsync(EditorSettings.MinimapSize, "fill");
 		_ = await settings.SetValueAsync(EditorSettings.MinimapSlider, "mouseOver");
-		_ = await settings.SetValueAsync(EditorSettings.MinimapScale, 2);
+		_ = await settings.SetValueAsync(EditorSettings.MinimapScale, 2.0);
 		_ = await settings.SetValueAsync(EditorSettings.MinimapHideWhenNarrow, true);
 
 		await WpfTestHost.WaitUntilAsync(() => view.Overview.MinimapOptions.Scale == 2 && view.Overview.MinimapOptions.Visibility == MinimapVisibilityMode.Automatic, "the minimap options to arrive");
@@ -146,7 +146,7 @@ public class ScrollMapTests
 		Assert.IsNotNull(EditorSettings.MinimapSize.ValidateValue("huge"));
 		Assert.IsNull(EditorSettings.MinimapSlider.ValidateValue("mouseOver"));
 		Assert.IsNotNull(EditorSettings.MinimapSlider.ValidateValue("never"));
-		Assert.IsNotNull(EditorSettings.MinimapScale.ValidateValue(4));
+		Assert.IsNotNull(EditorSettings.MinimapScale.ValidateValue(4.0));
 	}
 
 	[TestMethod]

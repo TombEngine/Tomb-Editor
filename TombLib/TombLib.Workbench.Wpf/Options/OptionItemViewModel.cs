@@ -114,7 +114,7 @@ public sealed partial class OptionItemViewModel : ObservableObject
     /// <summary>
     /// Gets the number of decimals that a numeric setting shows.
     /// </summary>
-    public int DecimalPlaces => Descriptor.ValueType == typeof(double) && Step < 1.0 ? 1 : 0;
+    public int DecimalPlaces => Descriptor.ValueType == typeof(double) ? DecimalPlacesOf(Step) : 0;
 
     /// <summary>
     /// Gets the values of a setting with a list.
@@ -230,6 +230,20 @@ public sealed partial class OptionItemViewModel : ObservableObject
 
     internal void Reset()
         => _owner.ResetItem(this);
+
+    // The decimals a step needs, up to three: 0.5 shows one, 0.25 two.
+    private static int DecimalPlacesOf(double step)
+    {
+        var places = 0;
+
+        while (places < 3 && Math.Abs(step - Math.Round(step)) > 1e-9)
+        {
+            step *= 10.0;
+            places++;
+        }
+
+        return places;
+    }
 
     private static OptionKind KindOf(SettingDescriptor descriptor)
     {
