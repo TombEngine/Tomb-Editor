@@ -29,7 +29,7 @@ public sealed class ExecutableIconConverter : IValueConverter
 	/// <summary>The size in pixels that the icon is asked for.</summary>
 	public const int IconSize = 48;
 
-	// A program larger than this is not read for its icon resource (the file would be read whole): the shell gives its icon.
+	// A program larger than this is not read for its icon resource (the reader takes only the headers and the resource section, but the limit stays as a guard for the size of what is parsed): the shell gives its icon.
 	private const long MaxResourceFileSize = 32L * 1024 * 1024;
 
 	private const int ImageCapacity = 256;
