@@ -527,18 +527,12 @@ public partial class MainWindow : Window
                 _flyoutMinimums[anchorable.ContentId] = GetFlyoutMinimum(view);
         }
 
-        ApplyFlyoutSizes();
+        _flyoutSizing.Refresh();
 
         // Floating windows of a restored layout exist by now.
         FloatingWindowRescuer.RescueAll(dockManager);
         FloatingWindowRescuer.RescueAll(editorDockManager);
     }
-
-    /// <summary>
-    /// Gives every pane's auto-hide flyout a useful size. AvalonDock opens a flyout at the width stored in the
-    /// anchorable, which is zero for a pane that was never auto-hidden, so it fell back to its tiny minimum.
-    /// </summary>
-    private void ApplyFlyoutSizes() => _flyoutSizing.Refresh();
 
     private static bool HasDesiredSize(FrameworkElement view)
         => view.DesiredSize.Width > 0 || view.DesiredSize.Height > 0;

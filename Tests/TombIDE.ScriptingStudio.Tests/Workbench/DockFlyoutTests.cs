@@ -17,7 +17,7 @@ namespace TombIDE.ScriptingStudio.Tests.Workbench;
 /// <summary>
 /// The size of the flyout of an auto-hidden pane (owner feedback F73): a pane that is collapsed to the side bar opens at the size it had while docked, a pane with no
 /// size opens at the default of its side (the Script Catalog wider, for its table), a stored size that is too small is raised to the minimum, and a dragged size is kept
-/// through a save and a restore of the layout.
+/// through a save and a restore of the layout, until the pane is docked and collapsed again (its docked size wins then).
 /// </summary>
 [TestClass]
 public partial class DockFlyoutTests
@@ -37,7 +37,7 @@ public partial class DockFlyoutTests
 		WpfTestHost.Flush();
 		studio.View.UpdateLayout();
 
-		return (studio, studio.Services.GetRequiredService<StudioLayoutService>().Dock!);
+		return (studio, studio.Services.GetRequiredService<StudioLayoutService>().Dock ?? throw new InvalidOperationException("The studio has no dock."));
 	}
 
 	private static IEnumerable<DependencyObject> Descendants(DependencyObject root)

@@ -11,8 +11,8 @@ namespace DarkUI.WPF.Tests;
 
 /// <summary>
 /// The one rule that sizes the auto-hide flyout of every dock pane (<see cref="DockFlyoutSizing.Attach"/>): a collapsing pane opens at the size it had while
-/// docked, a pane with no size opens at the default of its side, an unusable stored size is raised to the minimum, and a size that the user dragged is kept,
-/// also through a save and a restore of the layout.
+/// docked, a pane with no size opens at the default of its side, an unusable stored size is raised to the minimum, and a size that the user dragged is kept
+/// through a save and a restore of the layout, until the pane is docked and collapsed again (its docked size wins then).
 /// </summary>
 [TestClass]
 public class DockFlyoutSizingAttachTests

@@ -3,9 +3,9 @@ using AvalonDock.Controls;
 using AvalonDock.Layout;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
-using System.Windows.Media;
 
 namespace DarkUI.WPF.AvalonDock;
 
@@ -15,7 +15,8 @@ namespace DarkUI.WPF.AvalonDock;
 /// <remarks>
 /// A pane that leaves its docked place for the side bar announces it with a <c>PropertyChanging</c> of <c>Parent</c> while it still stands in its
 /// <see cref="LayoutAnchorablePane"/>; that is the moment the size of the pane is copied into <c>AutoHideWidth</c> and <c>AutoHideHeight</c>.
-/// A size that the user dragged on the flyout is stored there by AvalonDock and written with the layout, so it is kept as long as it reaches the minimum.
+/// A size that the user dragged on the flyout is stored there by AvalonDock and written with the layout, so it is kept across a save and a restore as long as it reaches
+/// the minimum, until the pane is docked and collapsed again: then the size it has while docked wins.
 /// </remarks>
 public sealed class DockFlyoutSizingAttachment : IDisposable
 {
@@ -43,9 +44,12 @@ public sealed class DockFlyoutSizingAttachment : IDisposable
     /// </summary>
     public void Refresh()
     {
+        if (_isDisposed)
+            return;
+
         Follow();
 
-        if (_isDisposed || _isRefreshing || _root is not { } root)
+        if (_isRefreshing || _root is not { } root)
             return;
 
         _isRefreshing = true;
@@ -60,7 +64,7 @@ public sealed class DockFlyoutSizingAttachment : IDisposable
                 Apply(anchorable);
             }
 
-            Forget(anchorables);
+            Forget([.. anchorables]);
         }
         finally
         {
@@ -116,7 +120,7 @@ public sealed class DockFlyoutSizingAttachment : IDisposable
             anchorable.PropertyChanging += HandlePropertyChanging;
     }
 
-    private void Forget(LayoutAnchorable[] present)
+    private void Forget(HashSet<LayoutAnchorable> present)
     {
         foreach (LayoutAnchorable gone in _watched.Where(watched => !present.Contains(watched)).ToArray())
         {
@@ -131,7 +135,7 @@ public sealed class DockFlyoutSizingAttachment : IDisposable
     private void HandleLayoutUpdated(object? sender, EventArgs e)
         => Refresh();
 
-    private void HandlePropertyChanging(object? sender, System.ComponentModel.PropertyChangingEventArgs e)
+    private void HandlePropertyChanging(object? sender, PropertyChangingEventArgs e)
     {
         if (e.PropertyName == nameof(LayoutContent.Parent) && sender is LayoutAnchorable { Parent: LayoutAnchorablePane pane } anchorable)
             Capture(anchorable, pane);
@@ -153,25 +157,9 @@ public sealed class DockFlyoutSizingAttachment : IDisposable
     // The control of the pane is the docked size; a pane whose control is not drawn (a layout that was never shown) falls back to its content.
     private Size? DockedSizeOf(LayoutAnchorable anchorable, LayoutAnchorablePane pane)
     {
-        if (FindPaneControl(_manager, pane) is { ActualWidth: > 0.0, ActualHeight: > 0.0 } control)
+        if (_manager.FindVisualChildren<LayoutAnchorablePaneControl>().FirstOrDefault(control => ReferenceEquals(control.Model, pane)) is { ActualWidth: > 0.0, ActualHeight: > 0.0 } control)
             return new Size(control.ActualWidth, control.ActualHeight);
 
         return anchorable.Content is FrameworkElement { ActualWidth: > 0.0, ActualHeight: > 0.0 } content ? new Size(content.ActualWidth, content.ActualHeight) : null;
-    }
-
-    private static LayoutAnchorablePaneControl? FindPaneControl(DependencyObject parent, LayoutAnchorablePane pane)
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            DependencyObject child = VisualTreeHelper.GetChild(parent, i);
-
-            if (child is LayoutAnchorablePaneControl control && ReferenceEquals(control.Model, pane))
-                return control;
-
-            if (FindPaneControl(child, pane) is { } found)
-                return found;
-        }
-
-        return null;
     }
 }

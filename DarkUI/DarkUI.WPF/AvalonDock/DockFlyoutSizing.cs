@@ -65,7 +65,8 @@ public static class DockFlyoutSizing
 
     /// <summary>
     /// Applies the rule to every pane of a docking manager, now and from then on: to panes that are added later, to a layout that is restored
-    /// (the layout object is replaced), and to a pane that is collapsed (it takes the size it has while docked). Call it once per manager.
+    /// (the layout object is replaced), and to a pane that is collapsed (it takes the size it has while docked). A size that the user dragged on a flyout is kept across a save
+    /// and a restore, until the pane is docked and collapsed again, when its docked size wins. Call it once per manager.
     /// </summary>
     /// <param name="manager">The docking manager.</param>
     /// <param name="defaults">The sizes of the rule, or <see langword="null"/> for <see cref="Defaults.Standard"/>.</param>
