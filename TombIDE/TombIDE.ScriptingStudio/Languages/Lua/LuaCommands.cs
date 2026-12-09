@@ -30,7 +30,6 @@ internal sealed class LuaCommands(IReadOnlyList<ActiveBinding> bindings, Documen
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(LuaCommandIds.RestartServer, CommandKind.Action, (_, cancellationToken) => RestartAsync(cancellationToken))
-			.WithIcon("Actions/refresh")
 			.WithAvailability(() => bindings.Any(static binding => binding.HasFeatures) ? null : localization["~TombIDE.Lua.NoServerRunning"]);
 	}
 

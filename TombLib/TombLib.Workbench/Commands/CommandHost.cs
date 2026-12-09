@@ -86,7 +86,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contributor);
 
-        return Catalog.Register(PlaceInMenus(WithAccessKeys(commands)), contributor);
+        return Catalog.Register(PlaceInMenus(WithIcons(WithAccessKeys(commands))), contributor);
     }
 
     /// <summary>
@@ -198,6 +198,14 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
         Func<string, char?>? getAccessKey = _options.GetAccessKey;
 
         return [.. commands.Select(command => getAccessKey is not null && command.AccessKey is null && getAccessKey(command.Id) is { } key ? command.WithAccessKey(key) : command)];
+    }
+
+    // A command that declares no icon gets the one that the table of the host gives its id.
+    private CommandDescriptor[] WithIcons(CommandDescriptor[] commands)
+    {
+        Func<string, string?>? getIcon = _options.GetIcon;
+
+        return getIcon is null ? commands : [.. commands.Select(command => command.IconKey is null && getIcon(command.Id) is { } icon ? command.WithIcon(icon) : command)];
     }
 
     private IDisposable? OpenUndoGroups(CommandDescriptor descriptor)

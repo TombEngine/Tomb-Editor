@@ -85,33 +85,27 @@ internal sealed class FileCommands(
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileNew, CommandKind.Interactive, async (_, cancellationToken) => await newFiles.CreateAsync(cancellationToken).ConfigureAwait(true))
-			.WithToolbarPlacement(Toolbar, beginsGroup: true)
-			.WithIcon("General/create_new");
+			.WithToolbarPlacement(Toolbar, beginsGroup: true);
 
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.FileOpen, CommandKind.Interactive, async (_, cancellationToken) => await OpenAsync(cancellationToken).ConfigureAwait(true))
-			.WithIcon("General/folder");
+			.CreateWithoutResult(StudioCommandIds.FileOpen, CommandKind.Interactive, async (_, cancellationToken) => await OpenAsync(cancellationToken).ConfigureAwait(true));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileSave, CommandKind.Interactive, async (_, cancellationToken) => await SaveAsync(cancellationToken).ConfigureAwait(true))
 			.WithToolbarPlacement(Toolbar, beginsGroup: true)
-			.WithIcon("General/Save")
 			.WithAvailability(SaveReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileSaveAs, CommandKind.Interactive, async (_, cancellationToken) => await SaveAsAsync(cancellationToken).ConfigureAwait(true))
-			.WithIcon("General/Save_As")
 			.WithAvailability(NoFileReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileSaveAll, CommandKind.Interactive, async (_, cancellationToken) => await SaveAllAsync(cancellationToken).ConfigureAwait(true))
 			.WithToolbarPlacement(Toolbar)
-			.WithIcon("General/SaveAll")
 			.WithAvailability(() => documents.GetModifiedDocuments().Count > 0 ? null : localization["~TombIDE.Files.NothingToSave"]);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileClose, CommandKind.Interactive, async (_, _) => await CloseActiveAsync().ConfigureAwait(true))
-			.WithIcon("General/close")
 			.WithAvailability(CloseReason);
 
 		yield return CommandDescriptor
@@ -125,8 +119,7 @@ internal sealed class FileCommands(
 				scope.RequestExit();
 
 				return Task.CompletedTask;
-			})
-			.WithIcon("Misc/exit");
+			});
 	}
 
 	private async Task OpenAsync(CancellationToken cancellationToken)

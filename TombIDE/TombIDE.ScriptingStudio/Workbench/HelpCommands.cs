@@ -56,8 +56,7 @@ internal sealed class HelpCommands(CommandHost host, IAboutDialog about, IFileSh
 					shell.Open(LuaBasicsAddress);
 
 					return Task.CompletedTask;
-				})
-				.WithIcon("General/help");
+				});
 		}
 
 		yield return CommandDescriptor
@@ -66,7 +65,6 @@ internal sealed class HelpCommands(CommandHost host, IAboutDialog about, IFileSh
 				about.Show();
 
 				return Task.CompletedTask;
-			})
-			.WithIcon("General/AboutIcon");
+			});
 	}
 }

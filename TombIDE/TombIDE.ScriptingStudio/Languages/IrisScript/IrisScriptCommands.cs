@@ -56,7 +56,6 @@ internal sealed class IrisScriptCommands(
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(IrisScriptCommandIds.NewInclude, CommandKind.Interactive, (_, cancellationToken) => NewIncludeAsync(cancellationToken))
-			.WithIcon("General/create_new")
 			.WithAvailability(NotIrisScriptReason);
 
 		// The two views of a language file: the string table and the text, each beside the other, on one document.
@@ -71,8 +70,7 @@ internal sealed class IrisScriptCommands(
 			.WithAvailability(() => FindStringTableDocument() is null ? localization["~TombIDE.IrisScript.NotAStringTable"] : null);
 
 		yield return CommandDescriptor
-			.CreateWithoutResult(IrisScriptCommandIds.OpenManual, CommandKind.Action, (_, _) => OpenManual())
-			.WithIcon("General/help");
+			.CreateWithoutResult(IrisScriptCommandIds.OpenManual, CommandKind.Action, (_, _) => OpenManual());
 	}
 
 	private string? NotIrisScriptReason()
