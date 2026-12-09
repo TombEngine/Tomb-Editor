@@ -112,12 +112,13 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	/// </summary>
 	/// <param name="category">The category of the row.</param>
 	/// <param name="row">The row.</param>
+	/// <param name="activate">Whether the description takes the focus (a request from the table, whose own tab has it); by default the focus stays where it is.</param>
 	/// <returns>The reference tab.</returns>
-	public EditorTab OpenEntry(CatalogCategory category, CatalogRowItem row)
+	public EditorTab OpenEntry(CatalogCategory category, CatalogRowItem row, bool activate = false)
 	{
 		string text = DescribeRow(category, row) is { Length: > 0 } described ? described : MissingText(row.Identity);
 
-		return _group.Open(ReferenceUri.Create(category.Catalog.Id, row.Identity), new ReferenceTabContent(_renderer.Render(text), row.Identity));
+		return _group.Open(ReferenceUri.Create(category.Catalog.Id, row.Identity), new ReferenceTabContent(_renderer.Render(text), row.Identity), activate);
 	}
 
 	/// <summary>
@@ -130,17 +131,24 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 		=> _group.Open(ReferenceUri.Create("lookup", keyword), new ReferenceTabContent(_renderer.Render(message), keyword));
 
 	/// <summary>
-	/// Shows the table of a category in the reference split.
+	/// Shows the table of a category in the reference split: the table that is open is shown again, and one that shows the rows of an earlier reading of the catalog is closed
+	/// and made again in its place.
 	/// </summary>
 	/// <param name="category">The category.</param>
 	/// <returns>The reference tab.</returns>
-	public EditorTab OpenTable(CatalogCategory category)
+	public async Task<EditorTab> OpenTableAsync(CatalogCategory category)
 	{
 		DocumentUri uri = ReferenceUri.Create(category.Catalog.Id, "table");
+		int? index = null;
 
-		// The table of a category that is open is shown again, not built again.
-		if (_group.Find(uri) is { Tag: ReferenceTabContent existing })
-			return _group.Open(uri, existing, keep: true);
+		if (_group.Find(uri) is { } open)
+		{
+			if (open.Tag is ReferenceTabContent { View: CatalogTableView shown } content && ReferenceEquals(shown.Category, category))
+				return _group.Open(uri, content, keep: true);
+
+			index = open.Group?.Tabs.ToList().IndexOf(open);
+			_ = await _documents.Closer.CloseAsync(open).ConfigureAwait(true);
+		}
 
 		var table = new CatalogTableView(
 			category,
@@ -148,9 +156,10 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 			index => _catalog.GetCopyLabel(category, index),
 			_catalog.CopyRowLabel,
 			_catalog.GetShortHeader,
-			row => OpenEntry(category, row));
+			row => OpenEntry(category, row, activate: true),
+			_catalog.OpenDescriptionLabel);
 
-		return _group.Open(uri, new ReferenceTabContent(table, category.Catalog.Title), keep: true);
+		return _group.Open(uri, new ReferenceTabContent(table, category.Catalog.Title), keep: true, index: index);
 	}
 
 	/// <inheritdoc/>
@@ -317,14 +326,17 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	}
 
 	private void HandleTableRequested(object? sender, CatalogCategoryEventArgs e)
+		=> _ = ShowTableAsync(e.Category);
+
+	private async Task ShowTableAsync(CatalogCategory category)
 	{
 		try
 		{
-			_ = OpenTable(e.Category);
+			_ = await OpenTableAsync(category).ConfigureAwait(true);
 		}
 		catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
 		{
-			_logger.LogWarning(exception, "The table of {Category} could not be shown.", e.Category.Catalog.Title);
+			_logger.LogWarning(exception, "The table of {Category} could not be shown.", category.Catalog.Title);
 		}
 	}
 }

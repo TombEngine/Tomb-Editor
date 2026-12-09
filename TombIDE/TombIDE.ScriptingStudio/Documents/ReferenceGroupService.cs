@@ -98,10 +98,11 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 	/// <param name="activate">Whether the reference tab takes the focus; by default the focus stays in the code.</param>
 	/// <param name="keep">
 	/// Whether the tab is kept (not a preview tab): a later lookup opens beside it instead of replacing it, and opening the same URI again shows
-	/// the tab that is there. A lookup from a tab of the reference group (a double click in a table) takes the focus there, so what it opens is shown.
+	/// the tab that is there.
 	/// </param>
+	/// <param name="index">The place of a new tab in the strip of the group, or <see langword="null"/> for the end; a preview tab that replaces another takes its place.</param>
 	/// <returns>The reference tab.</returns>
-	public EditorTab Open(DocumentUri uri, ReferenceTabContent content, bool activate = false, bool keep = false)
+	public EditorTab Open(DocumentUri uri, ReferenceTabContent content, bool activate = false, bool keep = false, int? index = null)
 	{
 		ArgumentNullException.ThrowIfNull(uri);
 		ArgumentNullException.ThrowIfNull(content);
@@ -110,13 +111,10 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 		EditorTab? previous = layout.ActiveTab;
 		EditorTab tab;
 
-		// The focus is in the reference group already when the lookup comes from one of its tabs, and the reference that it opens is then the one to show.
-		activate |= previous is not null && IsReference(previous);
-
 		if (ReferenceGroup is { } existing)
 		{
 			// The open preview tab of the group is replaced, and the tab is shown without leaving the code.
-			tab = layout.Open(uri, tag: content, group: existing, activate: false, isPreview: !keep);
+			tab = layout.Open(uri, tag: content, group: existing, activate: false, index: index, isPreview: !keep);
 			layout.Select(tab);
 		}
 		else
@@ -199,7 +197,8 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 	// has settled; a tab that the user chose meanwhile is left alone.
 	private void KeepFocusIn(EditorTab? previous)
 	{
-		if (previous is null)
+		// A reference tab that is active says nothing about where the focus is (the catalog pane keeps the last one active), so it is not given back.
+		if (previous is null || IsReference(previous))
 			return;
 
 		EditorLayout layout = _documents.Layout;

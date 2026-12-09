@@ -20,6 +20,7 @@ internal sealed class CatalogTableView : UserControl
 	private readonly Func<int, string> _copyLabel;
 	private readonly string _copyRowLabel;
 	private readonly Action<CatalogRowItem>? _open;
+	private readonly string _openLabel;
 	private readonly Dictionary<DataGridColumn, int> _indexes = [];
 
 	/// <summary>
@@ -30,16 +31,19 @@ internal sealed class CatalogTableView : UserControl
 	/// <param name="copyLabel">Gives the label of the item that copies a column, from the position of the column.</param>
 	/// <param name="copyRowLabel">The label of the item that copies the row.</param>
 	/// <param name="shortHeader">Gives the localized short label of a column, from its id.</param>
-	/// <param name="open">Shows the definition of a row when it is double-clicked, or <see langword="null"/> for none.</param>
+	/// <param name="open">Shows the definition of a row when it is double-clicked or Enter is pressed, or <see langword="null"/> for none.</param>
+	/// <param name="openLabel">The label of the context menu item that shows the definition.</param>
 	public CatalogTableView(
 		CatalogCategory category,
 		Action<string> copy,
 		Func<int, string> copyLabel,
 		string copyRowLabel,
 		Func<string, string?>? shortHeader = null,
-		Action<CatalogRowItem>? open = null)
+		Action<CatalogRowItem>? open = null,
+		string openLabel = "")
 	{
 		_open = open;
+		_openLabel = openLabel;
 
 		_category = category;
 		_copy = copy;
@@ -71,6 +75,7 @@ internal sealed class CatalogTableView : UserControl
 
 		Grid.InputBindings.Add(new KeyBinding(new RelayCommand(CopyCell), Key.C, ModifierKeys.Control));
 		Grid.InputBindings.Add(new KeyBinding(new RelayCommand(CopyRow), Key.C, ModifierKeys.Control | ModifierKeys.Shift));
+		Grid.InputBindings.Add(new KeyBinding(new RelayCommand(OpenSelected), Key.Return, ModifierKeys.None));
 		Grid.ContextMenuOpening += HandleContextMenuOpening;
 		Grid.PreviewMouseRightButtonDown += HandleRightButtonDown;
 		Grid.MouseDoubleClick += HandleDoubleClick;
@@ -106,6 +111,15 @@ internal sealed class CatalogTableView : UserControl
 			_copy(string.Join('\t', row.Values));
 	}
 
+	/// <summary>
+	/// Shows the definition of the selected row, as a double click and Enter do.
+	/// </summary>
+	public void OpenSelected()
+	{
+		if (Grid.SelectedItem is CatalogRowItem row)
+			_open?.Invoke(row);
+	}
+
 	private void HandleDoubleClick(object sender, MouseButtonEventArgs e)
 	{
 		// A double click on a row (not on a header or a scroll bar) shows its definition beside the table.
@@ -137,12 +151,20 @@ internal sealed class CatalogTableView : UserControl
 
 	private void HandleContextMenuOpening(object sender, ContextMenuEventArgs e)
 	{
-		if (Grid.SelectedItem is not CatalogRowItem row)
-		{
+		if (CreateRowMenu() is { } menu)
+			Grid.ContextMenu = menu;
+		else
 			e.Handled = true;
+	}
 
-			return;
-		}
+	/// <summary>
+	/// Makes the context menu of the selected row: one <c>Copy</c> item for each column, "Copy row" and "Open description".
+	/// </summary>
+	/// <returns>The menu, or <see langword="null"/> when no row is selected.</returns>
+	internal ContextMenu? CreateRowMenu()
+	{
+		if (Grid.SelectedItem is not CatalogRowItem row)
+			return null;
 
 		var menu = new ContextMenu();
 
@@ -156,7 +178,10 @@ internal sealed class CatalogTableView : UserControl
 		menu.Items.Add(new Separator());
 		menu.Items.Add(CreateItem(_copyRowLabel, CopyRow));
 
-		Grid.ContextMenu = menu;
+		if (_open is not null)
+			menu.Items.Add(CreateItem(_openLabel, OpenSelected));
+
+		return menu;
 	}
 
 	private static MenuItem CreateItem(string header, Action action)
