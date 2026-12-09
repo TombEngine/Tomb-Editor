@@ -4,6 +4,7 @@ using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,6 +27,8 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 {
 	// The version of the last snapshot that a preview was given: a view ignores a snapshot that is not newer than the one it holds.
 	private static long s_version;
+
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	/// <summary>
 	/// Gets the languages that the workspace uses, each once, in the order of the profile.
@@ -72,7 +75,8 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 	}
 
 	/// <summary>
-	/// Shows another text in a preview, as the saved text of its document, so the change markers still see an unmodified file.
+	/// Shows another text in a preview, as the saved text of its document, so the change markers still see an unmodified file. A preview that does not take the text at once
+	/// keeps the text it shows, and the reason is logged: this runs from setting changes, where a throw would leave the Options window.
 	/// </summary>
 	/// <param name="view">The preview.</param>
 	/// <param name="text">The text to show.</param>
@@ -84,7 +88,7 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 		ValueTask<DocumentViewRefreshResult> refreshing = view.DocumentView.RefreshAsync(CreateSnapshot(key, uri, text));
 
 		if (!refreshing.IsCompletedSuccessfully || refreshing.Result.Outcome != DocumentViewRefreshOutcome.Refreshed)
-			throw new InvalidOperationException("The preview document did not take its new text at once; the preview cannot wait for it on the UI thread.");
+			s_logger.Warn("The preview of {0} did not take its new text at once, so it keeps the text it shows.", uri);
 	}
 
 	/// <summary>

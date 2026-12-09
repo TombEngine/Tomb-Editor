@@ -66,7 +66,7 @@ public sealed class IrisScriptDocumentFormatter : IDocumentFormatter
 	}
 
 	/// <summary>
-	/// Formats one line: the spacing rules around <c>=</c> and <c>,</c>, collapsed spaces, and no trailing whitespace. A comment (from the <c>;</c> to the end of the line) is left
+	/// Formats one line: the spacing rules around <c>=</c> and <c>,</c>, collapsed spaces, and no trailing whitespace on a line without a comment. A comment (from the <c>;</c> to the end of the line) is left
 	/// exactly as written, and so is the whitespace between the code and a trailing comment; no rule aligns trailing comments.
 	/// </summary>
 	/// <param name="line">The text of the line, without its line terminator.</param>
