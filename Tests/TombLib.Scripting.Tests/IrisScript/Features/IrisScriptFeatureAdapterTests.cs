@@ -485,6 +485,36 @@ public class IrisScriptFeatureAdapterTests
 	}
 
 	[TestMethod]
+	public async Task SemanticTokens_ATrngScript_GivesANewCommandAndAnOldCommandDifferentKindsAndScopes()
+	{
+		using var harness = new Harness(IrisScriptDialect.Trng);
+
+		const string text = "[Options]\r\nLoadSave= ENABLED\r\nSnow= SNOW_ALL_OUTSIDE\r\n[Level]\r\nName= First Level\r\nLevel= data\\first,1\r\n"
+			+ "Customize= CUST_KEEP_LARA_HP, 5\r\nTriggerGroup= 1, $2000\r\n";
+
+		harness.Project.WriteScript(text);
+
+		IReadOnlyList<SemanticToken> tokens = await harness.WaitForTokensAsync(harness.ScriptPath, text);
+		Dictionary<string, SemanticToken> byWord = tokens.GroupBy(token => TextOf(token, text)).ToDictionary(group => group.Key, group => group.First());
+
+		// The commands of the classic TR4 script, and the ones that TRNG added.
+		string[] oldCommands = ["LoadSave", "Name", "Level"];
+		string[] newCommands = ["Snow", "Customize", "TriggerGroup"];
+
+		foreach (string word in oldCommands)
+		{
+			Assert.AreEqual("classicCommand", byWord[word].Type, word);
+			Assert.AreEqual("support.function.command.irisscript", IrisScriptSemanticTokenScopes.GetScope(byWord[word].Type, byWord[word].Modifiers), word);
+		}
+
+		foreach (string word in newCommands)
+		{
+			Assert.AreEqual("ngCommand", byWord[word].Type, word);
+			Assert.AreEqual("entity.other.attribute-name.command.irisscript", IrisScriptSemanticTokenScopes.GetScope(byWord[word].Type, byWord[word].Modifiers), word);
+		}
+	}
+
+	[TestMethod]
 	public async Task SemanticTokens_APluginConstantOfTheProject_IsAPluginConstant()
 	{
 		using var harness = new Harness(pluginScript: "<START_CONSTANTS>\r\nPLUGIN_DEMO_FLAG:$40\r\n<END>\r\n");

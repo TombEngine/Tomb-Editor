@@ -36,6 +36,11 @@ internal static class ThemeProbe
 	public static IReadOnlyList<ThemeCatalogEntry> Themes => s_bundled.Value.Entries;
 
 	/// <summary>
+	/// Gets every theme that the application ships, the DarkUI themes of the window and the bundled files, each with its code theme.
+	/// </summary>
+	public static IReadOnlyList<ShippedTheme> ShippedThemes => s_bundled.Value.Shipped;
+
+	/// <summary>
 	/// Gets the files of the bundled folder that could not be read.
 	/// </summary>
 	public static IReadOnlyList<ThemeFileIssue> Issues => s_bundled.Value.Issues;
@@ -92,11 +97,21 @@ internal static class ThemeProbe
 		using var service = new AppThemeService(new AppThemeOptions(ThemeSelectionStore.InMemory(), Path.Combine(Path.GetTempPath(), "tomb-theme-probe-" + Guid.NewGuid().ToString("N"))));
 
 		ThemeCatalogEntry[] entries = [.. service.Catalog.Entries.Where(static entry => entry.Source == ThemeSource.Bundled)];
+		ShippedTheme[] shipped = [.. service.Catalog.Entries.Where(static entry => entry.Source != ThemeSource.User).Select(entry => new ShippedTheme(entry.Id, entry.Label, entry.Source, service.GetCodeTheme(entry)!))];
 
-		return new Bundled(entries, service.Catalog.Issues, entries.ToDictionary(static entry => entry.Id, entry => service.GetCodeTheme(entry)!, StringComparer.OrdinalIgnoreCase));
+		return new Bundled(entries, service.Catalog.Issues, entries.ToDictionary(static entry => entry.Id, entry => service.GetCodeTheme(entry)!, StringComparer.OrdinalIgnoreCase), shipped);
 	}
 
-	private sealed record Bundled(IReadOnlyList<ThemeCatalogEntry> Entries, IReadOnlyList<ThemeFileIssue> Issues, Dictionary<string, ColorTheme> Themes);
+	/// <summary>
+	/// A theme that the application ships.
+	/// </summary>
+	/// <param name="Id">The id of the theme in the catalog.</param>
+	/// <param name="Name">The label of the theme.</param>
+	/// <param name="Source">Whether the window has the theme built in or bundles it as a file.</param>
+	/// <param name="Theme">The code theme: the token rules and the semantic styles.</param>
+	public sealed record ShippedTheme(string Id, string Name, ThemeSource Source, ColorTheme Theme);
+
+	private sealed record Bundled(IReadOnlyList<ThemeCatalogEntry> Entries, IReadOnlyList<ThemeFileIssue> Issues, Dictionary<string, ColorTheme> Themes, IReadOnlyList<ShippedTheme> Shipped);
 
 	private static Look Convert(TokenStyle style)
 		=> new(style.Foreground is { } color ? Hex(color) : null, style.IsBold, style.IsItalic);
