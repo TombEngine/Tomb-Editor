@@ -208,6 +208,98 @@ public class OptionsViewModelTests
     });
 
     [TestMethod]
+    public void AStoredValueThatEqualsTheDefault_IsNotMarked_AndHasNoResetButton() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": false, "editor.undoStackSize": 256, "editor.fontFamily": "Consolas" }""");
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+
+        foreach (string id in new[] { "editor.wordWrap", "editor.undoStackSize", "editor.fontFamily" })
+        {
+            OptionItemViewModel item = model.FindItem(id)!;
+
+            Assert.IsTrue(fixture.Settings.IsSet(item.Descriptor, SettingScopes.User), id + " is in the file.");
+            Assert.IsFalse(item.IsModified, id + " equals its default, so it is not a change, whatever the file holds.");
+            Assert.IsFalse(item.ResetCommand.CanExecute(null), id + " has nothing to reset.");
+        }
+
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true }""");
+
+        WpfTestHost.Await(fixture.Settings.ReloadAsync());
+
+        Assert.IsTrue(model.FindItem("editor.wordWrap")!.IsModified, "A value that differs from the default is marked.");
+    });
+
+    [TestMethod]
+    public void AChangeMadeElsewhere_AndMadeBack_ClearsTheMarkerWhileTheWindowIsOpen() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel wrap = model.FindItem("editor.wordWrap")!;
+        var changed = new List<string?>();
+
+        wrap.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        // The View menu writes the value, on and then off; the second write leaves the key in the file with the default as its value.
+        _ = WpfTestHost.Await(fixture.Settings.SetAsync(s_wrap, true));
+
+        Assert.IsTrue(wrap.IsModified);
+        Assert.IsTrue(wrap.ToggleValue);
+        Assert.IsTrue(wrap.ResetCommand.CanExecute(null));
+
+        _ = WpfTestHost.Await(fixture.Settings.SetAsync(s_wrap, false));
+
+        Assert.IsTrue(fixture.Settings.IsSet(s_wrap, SettingScopes.User), "The key stays in the file.");
+        Assert.IsFalse(wrap.ToggleValue);
+        Assert.IsFalse(wrap.IsModified, "The marker follows the value, not the key.");
+        Assert.IsFalse(wrap.ResetCommand.CanExecute(null));
+        Assert.IsTrue(changed.Contains(nameof(OptionItemViewModel.IsModified)), "The row was told to read the marker again.");
+    });
+
+    [TestMethod]
+    public void ResetOnAChangedValue_ClearsTheMarkerAndTheResetButton() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.undoStackSize": 64 }""");
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel undo = model.FindItem("editor.undoStackSize")!;
+
+        Assert.IsTrue(undo.IsModified);
+        Assert.IsTrue(undo.ResetCommand.CanExecute(null));
+
+        undo.ResetCommand.Execute(null);
+
+        Assert.IsFalse(undo.IsModified);
+        Assert.IsFalse(undo.ResetCommand.CanExecute(null));
+        Assert.AreEqual(256, (int)undo.NumberValue);
+
+        Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
+
+        Assert.IsFalse(File.ReadAllText(fixture.UserFile).Contains("undoStackSize", StringComparison.Ordinal), "Apply takes the entry out of the file.");
+        Assert.IsFalse(undo.IsModified);
+    });
+
+    [TestMethod]
+    public void AnEntryInTheProjectFile_IsAChangeOfTheProject_EvenWhenItEqualsWhatTheUserHas() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        _ = WpfTestHost.Await(fixture.Settings.SetAsync(s_wrap, false, SettingScopes.Project));
+
+        OptionsViewModel model = fixture.CreateModel();
+
+        model.IsProjectScope = true;
+
+        OptionItemViewModel wrap = model.FindItem("editor.wordWrap")!;
+
+        Assert.IsTrue(wrap.IsModified, "The project pins the value: a later change of the user value does not move it.");
+        Assert.IsTrue(wrap.ResetCommand.CanExecute(null), "Reset takes the pin out.");
+    });
+
+    [TestMethod]
     public void Cancel_DropsTheDrafts_AndWritesNothing() => WpfTestHost.Run(() =>
     {
         using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));

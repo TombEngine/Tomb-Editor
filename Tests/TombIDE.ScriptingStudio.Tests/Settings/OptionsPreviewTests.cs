@@ -275,6 +275,40 @@ public class OptionsPreviewTests
 	});
 
 	[TestMethod]
+	public void ShowSpaces_ToggledFromTheViewMenuAndBack_ClearsTheMarkerWhileOptionsIsOpen() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		OptionsViewModel model = await CreateModelAsync(studio);
+
+		try
+		{
+			OptionItemViewModel spaces = model.FindItem("editor.visualSpaces")!;
+
+			Assert.IsFalse(spaces.IsModified);
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleRenderWhitespace));
+			await WpfTestHost.WaitUntilAsync(() => spaces.IsModified, "the marker to show the value that the View menu wrote");
+
+			Assert.IsTrue(spaces.ToggleValue);
+			Assert.IsTrue(spaces.ResetCommand.CanExecute(null));
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleRenderWhitespace));
+			await WpfTestHost.WaitUntilAsync(() => !spaces.ToggleValue, "the row to show the value that the View menu wrote back");
+
+			Assert.IsTrue(settings.IsSet(EditorSettings.VisualSpaces, SettingScopes.User), "The View menu left the default value in the file.");
+			Assert.IsFalse(spaces.IsModified, "Show spaces is at its default: no marker.");
+			Assert.IsFalse(spaces.ResetCommand.CanExecute(null), "And no Reset button.");
+			Assert.IsFalse(model.FindItem("editor.visualTabs")!.IsModified, "The tabs were toggled with the spaces and went back with them.");
+		}
+		finally
+		{
+			model.Dispose();
+		}
+	});
+
+	[TestMethod]
 	public void TheOptionsWindow_ShowsThePreviewsWithoutTheMinimap_AndTheReindentedScript_InDark() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
