@@ -260,10 +260,11 @@ public static class ThemeResolver
                 target = LeastContrast(Colors.White, surfaces) >= LeastContrast(Colors.Black, surfaces) ? Colors.White : Colors.Black;
             }
 
-            var seen = Over(color, surface);
-
-            if (LeastContrast(seen, surfaces) >= minimum)
+            // A translucent color is measured as it is drawn over each surface, and moves as the opaque color that it is drawn as over the first one.
+            if (LeastContrast(color, surfaces) >= minimum)
                 return color;
+
+            var seen = Over(color, surface);
 
             if (LeastContrast(target, surfaces) < minimum)
                 return color;
@@ -286,7 +287,7 @@ public static class ThemeResolver
         }
 
         private static double LeastContrast(Color color, List<Color> surfaces)
-            => surfaces.Min(surface => Contrast(color, surface));
+            => surfaces.Min(surface => Contrast(Over(color, surface), surface));
 
         private static Color Lerp(Color from, Color to, double amount)
             => Color.FromArgb(

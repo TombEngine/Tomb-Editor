@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -214,6 +215,114 @@ public class WindowCaptionButtonTests
 
             foreach (Line line in ElementKit.Descendants(close).OfType<Line>())
                 Assert.AreEqual(Colors.White, ElementKit.ColorOf(line.Stroke), "The glyph.");
+        });
+    }
+
+    [TestMethod]
+    public void TheCaptionButtons_HaveNoRestingOutlineInAHighContrastTheme_AndKeepTheHoverOutlineAndTheRedOfClose()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            try
+            {
+                ThemeDefinition definition = ThemeResolver.Resolve(
+                    "Probe",
+                    VsCodeThemeKind.HighContrastLight,
+                    new Dictionary<string, Color>
+                    {
+                        ["contrastBorder"] = Color.FromRgb(0x0F, 0x4A, 0x85),
+                        ["contrastActiveBorder"] = Color.FromRgb(0xB5, 0x20, 0x0D)
+                    },
+                    new Dictionary<string, Color>());
+
+                ThemeManager.Apply(definition);
+
+                Assert.IsTrue(definition.Colors["Color_Outline"].A > 0, "The probe theme outlines its buttons.");
+                Assert.IsTrue(definition.Colors["Color_Outline_Hover"].A > 0, "The probe theme outlines a hovered button.");
+
+                using var host = new CaptionHost();
+
+                host.Window.Content = new Button { Content = "Plain" };
+                host.Window.UpdateLayout();
+
+                Assert.IsTrue(ElementKit.ColorOf(ElementKit.FindRequired<ControlChrome>(host.Window.Content as Button ?? throw new AssertFailedException("The plain button.")).OutlineBrush).A > 0, "A plain button has its outline at rest.");
+
+                foreach (string name in new[] { "btnMinimize", "btnRestore", "btnClose" })
+                {
+                    Assert.AreEqual(0, ElementKit.ColorOf(ElementKit.FindRequired<ControlChrome>(host.Button(name)).OutlineBrush).A, name + " rests without an outline.");
+                }
+
+                foreach (string name in new[] { "btnMinimize", "btnRestore", "btnClose" })
+                {
+                    using var hovered = new CaptionHost();
+                    Button button = hovered.Button(name);
+
+                    ElementKit.ForceState(button, PrimitiveState.Hover);
+                    ElementKit.Settle();
+
+                    ControlChrome chrome = ElementKit.FindRequired<ControlChrome>(button);
+
+                    Assert.AreEqual(definition.Colors["Color_Outline_Hover"], ElementKit.ColorOf(chrome.OutlineBrush), name + " keeps the hover outline.");
+
+                    if (name == "btnClose")
+                        Assert.AreEqual(Color.FromRgb(0xF0, 0x14, 0x28), ElementKit.ColorOf(chrome.OverlayBrush), "Close stays red.");
+                }
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheTitleBarBorder_IsTheContrastBorderOfAHighContrastTheme_AndNothingInTheOthers_AndTakesNoRoom()
+    {
+        DarkUiTestHost.Run(() =>
+        {
+            try
+            {
+                Color blue = Color.FromRgb(0x0F, 0x4A, 0x85);
+
+                ThemeDefinition dark = ThemeResolver.Resolve("Probe", VsCodeThemeKind.Dark, new Dictionary<string, Color> { ["contrastBorder"] = blue }, new Dictionary<string, Color>());
+                ThemeDefinition contrast = ThemeResolver.Resolve("Probe", VsCodeThemeKind.HighContrastLight, new Dictionary<string, Color> { ["contrastBorder"] = blue }, new Dictionary<string, Color>());
+
+                Assert.AreEqual(0, dark.Colors["Color_TitleBar_Border"].A, "VS Code draws no title bar border in a dark theme.");
+                Assert.AreEqual(blue, contrast.Colors["Color_TitleBar_Border"], "A high contrast theme draws it in the contrast border.");
+
+                ThemeManager.Apply(dark);
+
+                using var plain = new CaptionHost();
+                double barHeight = plain.Part<FrameworkElement>("titleBar").ActualHeight;
+
+                ThemeManager.Apply(contrast);
+
+                using var host = new CaptionHost();
+                var line = host.Part<Border>("titleBarBorder");
+
+                Assert.AreEqual(blue, ElementKit.ColorOf(line.Background));
+                Assert.AreEqual(1.0, line.ActualHeight);
+                Assert.AreEqual(VerticalAlignment.Bottom, line.VerticalAlignment);
+                Assert.AreEqual(barHeight, host.Part<FrameworkElement>("titleBar").ActualHeight, "The line takes no room.");
+                Assert.AreEqual(host.Part<FrameworkElement>("titleBar").ActualHeight, line.TranslatePoint(new Point(0.0, 1.0), host.Part<FrameworkElement>("titleBar")).Y, 0.5, "The line is inside the bottom of the bar.");
+            }
+            finally
+            {
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheCaptionButtons_HaveNamesForAScreenReader()
+    {
+        DarkUiTestHost.WithTheme(Theme.Dark, () =>
+        {
+            using var host = new CaptionHost();
+
+            Assert.AreEqual("Minimize", AutomationProperties.GetName(host.Button("btnMinimize")));
+            Assert.AreEqual("Maximize", AutomationProperties.GetName(host.Button("btnRestore")));
+            Assert.AreEqual("Close", AutomationProperties.GetName(host.Button("btnClose")));
         });
     }
 

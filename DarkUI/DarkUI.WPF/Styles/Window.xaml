@@ -2,12 +2,21 @@
 	x:Class="DarkUI.WPF.Styles.CustomWindow"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:local="clr-namespace:DarkUI.WPF"
+	xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
 		<ResourceDictionary Source="/DarkUI.WPF;component/Styles/Button.xaml" />
 	</ResourceDictionary.MergedDictionaries>
+
+	<!--
+		The names of the caption buttons for a screen reader. A host that has its own language replaces them in the resources of the application (TombLib.WPF does, from its localization files).
+	-->
+	<sys:String x:Key="Text_Caption_Minimize">Minimize</sys:String>
+	<sys:String x:Key="Text_Caption_Maximize">Maximize</sys:String>
+	<sys:String x:Key="Text_Caption_Restore">Restore</sys:String>
+	<sys:String x:Key="Text_Caption_Close">Close</sys:String>
 
 	<Style x:Key="CustomWindowStyle" TargetType="{x:Type Window}">
 		<!--  Window properties  -->
@@ -109,6 +118,7 @@
 										Orientation="Horizontal">
 										<Button
 											x:Name="btnMinimize"
+											AutomationProperties.Name="{DynamicResource Text_Caption_Minimize}"
 											Click="Minimize_Event"
 											Style="{DynamicResource CaptionButtonStyle}">
 											<Rectangle
@@ -118,6 +128,7 @@
 										</Button>
 										<Button
 											x:Name="btnRestore"
+											AutomationProperties.Name="{DynamicResource Text_Caption_Maximize}"
 											Click="AutoMinimize_Event"
 											Style="{DynamicResource CaptionButtonStyle}">
 											<Grid Width="{StaticResource Metric_Path_MaxIconWidth}" Height="{StaticResource Metric_Path_MaxIconHeight}">
@@ -142,6 +153,7 @@
 										</Button>
 										<Button
 											x:Name="btnClose"
+											AutomationProperties.Name="{DynamicResource Text_Caption_Close}"
 											Click="CloseWindow_Event"
 											Style="{DynamicResource CloseCaptionButtonStyle}">
 											<Grid>
@@ -166,6 +178,13 @@
 											</Grid>
 										</Button>
 									</StackPanel>
+									<!--  The title bar border (titleBar.border; contrastBorder in the high contrast themes): a line inside the bottom of the bar, above its content, that takes no room.  -->
+									<Border
+										x:Name="titleBarBorder"
+										Height="1"
+										VerticalAlignment="Bottom"
+										Background="{DynamicResource Brush_TitleBar_Border}"
+										IsHitTestVisible="False" />
 								</Grid>
 							</Grid>
 						</Border>
@@ -201,6 +220,7 @@
 						</Trigger>
 
 						<Trigger Property="WindowState" Value="Maximized">
+							<Setter TargetName="btnRestore" Property="AutomationProperties.Name" Value="{DynamicResource Text_Caption_Restore}" />
 							<Setter TargetName="iconMaximize" Property="Visibility" Value="Collapsed" />
 							<Setter TargetName="iconRestore" Property="Visibility" Value="Visible" />
 						</Trigger>
@@ -237,6 +257,11 @@
 		<Setter Property="Foreground" Value="{Binding Path=(local:WindowOptions.TitleBarForeground), RelativeSource={RelativeSource Self}}" />
 		<Setter Property="Focusable" Value="False" />
 		<Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+
+		<!--  A high contrast theme draws an outline around every button; a caption button has none at rest (the hover outline stays), so that the three do not look like boxes.  -->
+		<Style.Resources>
+			<SolidColorBrush x:Key="Brush_Outline" Color="Transparent" />
+		</Style.Resources>
 	</Style>
 
 	<!--  Close differs from the other caption buttons by its fills: the red of the system close button on hover and a dark red when pressed. They replace the hover and press fills of the template, which take their brushes from these keys.  -->

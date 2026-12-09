@@ -90,6 +90,7 @@
     "textLink.foreground": "#6897BB",
     "titleBar.activeBackground": "#313335",
     "titleBar.activeForeground": "#E2E2E2",
+    "titleBar.border": "#00000000",
     "titleBar.inactiveBackground": "#313335",
     "titleBar.inactiveForeground": "#E2E2E2",
     "toolbar.activeBackground": "#313335",

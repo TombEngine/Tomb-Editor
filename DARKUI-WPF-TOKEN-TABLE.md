@@ -11,7 +11,7 @@ writes into the JSON (`TokenConsumers`). The tests of `TokenConsumersTests` fail
 reader changes, run `TokenConsumersTests` with `DARKUI_REGENERATE=1` and commit the JSON and this file.
 
 <!-- generated:summary -->
-**Summary:** 100 tokens (31 surface, 24 overlay, 20 border, 20 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
+**Summary:** 101 tokens (31 surface, 24 overlay, 21 border, 20 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
 <!-- /generated:summary -->
 
 ## Rules applied
@@ -196,6 +196,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_TitleBar_Foreground` | text | - | `titleBar.activeForeground` | - | #E2E2E2 | #3B3B3B | #D6D6D6 | #000000 | 1 |
 | `Color_TitleBar_Background_Inactive` | surface | `Color_Surface` | `titleBar.inactiveBackground` | `@Color_TitleBar_Background` | #313335 | #E7E7E7 | #080808 | #7C7C7C | 1 |
 | `Color_TitleBar_Foreground_Inactive` | text | - | `titleBar.inactiveForeground` | `@Color_TitleBar_Foreground` | #E2E2E2 | #3B3B3B | #D6D6D6 | #000000 | 1 |
+| `Color_TitleBar_Border` | border | - | `titleBar.border` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 1 |
 
 ### Button
 

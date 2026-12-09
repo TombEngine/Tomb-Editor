@@ -2345,7 +2345,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Window.xaml"
       ],
-      "notes": "The title bar of the active window: the bar of the DarkUI Window and what a title bar content (TombIDE) sits on. The built-in themes keep the color that the bar had when it took the window frame (Color_Window_Frame); the frame is no longer the bar."
+      "notes": "The title bar of the active window: the bar of the DarkUI Window and what a title bar content (TombIDE) sits on. The built-in themes keep the color that the bar had when it took the window frame (Color_Window_Frame); the frame is no longer the bar. Black takes the #080808 of titleBar.activeBackground in its file, a little darker than the #0D0D0D frame that the bar had. Not the legacy Classic palette keys Color_TitleBar_Active, Color_TitleBar_Inactive and Color_TitleBar_Text (a navy bar with white text, read by nothing): those are compat values of the old palette, and Classic keeps its gray bar."
     },
     {
       "name": "Color_TitleBar_Foreground",
@@ -2366,7 +2366,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Window.xaml"
       ],
-      "notes": "Title, caption button glyphs and title bar content text of the active window. Always the pair of Color_TitleBar_Background, never Color_Text (a high contrast theme draws the bar and the text of the window in unrelated colors). minContrast 4.5 over the bar and over the hover and pressed fills of the caption buttons and the tool bar buttons: a theme file that draws it dimmer (Tokyo Night, Ayu Light, VS Code Dark+ when inactive) gets it moved toward black or white, whichever reads better on the bar (not high contrast themes, not a darkui override). Dark is #E2E2E2 so that it reads 4.5:1 on the tool bar hover fill #5F6566."
+      "notes": "Title, caption button glyphs and title bar content text of the active window. Always the pair of Color_TitleBar_Background, never Color_Text (a high contrast theme draws the bar and the text of the window in unrelated colors). minContrast 4.5 over the bar and over the hover and pressed fills of the caption buttons and the tool bar buttons: a theme file that draws it dimmer (Tokyo Night, Ayu Light, VS Code Dark+ when inactive) gets it moved toward black or white, whichever reads better on the bar (not high contrast themes, not a darkui override). Dark is #E2E2E2 so that it reads 4.5:1 on the tool bar hover fill #5F6566. Not the legacy Classic palette keys Color_TitleBar_Active, Color_TitleBar_Inactive and Color_TitleBar_Text (a navy bar with white text, read by nothing): those are compat values of the old palette, and Classic keeps its gray bar."
     },
     {
       "name": "Color_TitleBar_Background_Inactive",
@@ -2385,7 +2385,7 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Window.xaml"
       ],
-      "notes": "The title bar of a window that is not the active one. The built-in themes draw it as the active bar; a theme file that sets titleBar.inactiveBackground (or the VS Code default, the active color at 60 percent) shows the difference."
+      "notes": "The title bar of a window that is not the active one. The built-in themes draw it as the active bar; a theme file that sets titleBar.inactiveBackground (or the VS Code default, the active color at 60 percent) shows the difference. Not the legacy Classic palette keys Color_TitleBar_Active, Color_TitleBar_Inactive and Color_TitleBar_Text (a navy bar with white text, read by nothing): those are compat values of the old palette, and Classic keeps its gray bar."
     },
     {
       "name": "Color_TitleBar_Foreground_Inactive",
@@ -2406,7 +2406,25 @@
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Window.xaml"
       ],
-      "notes": "Title, glyphs and title bar content text of a window that is not the active one; the pair of Color_TitleBar_Background_Inactive. The same minContrast as the active foreground."
+      "notes": "Title, glyphs and title bar content text of a window that is not the active one; the pair of Color_TitleBar_Background_Inactive. The same minContrast as the active foreground. Not the legacy Classic palette keys Color_TitleBar_Active, Color_TitleBar_Inactive and Color_TitleBar_Text (a navy bar with white text, read by nothing): those are compat values of the old palette, and Classic keeps its gray bar."
+    },
+    {
+      "name": "Color_TitleBar_Border",
+      "kind": "border",
+      "vscode": [
+        "titleBar.border"
+      ],
+      "rule": "#00000000",
+      "values": {
+        "Dark": "#00000000",
+        "Light": "#00000000",
+        "Black": "#00000000",
+        "Classic": "#00000000"
+      },
+      "consumers": [
+        "DarkUI/DarkUI.WPF/Styles/Window.xaml"
+      ],
+      "notes": "A 1 px line inside the bottom of the title bar. VS Code draws none in its dark and light themes and the contrast border in the high contrast ones, and so do the built-in themes. Not the legacy Classic palette keys Color_TitleBar_Active, Color_TitleBar_Inactive and Color_TitleBar_Text (a navy bar with white text, read by nothing): those are compat values of the old palette, and Classic keeps its gray bar."
     },
     {
       "name": "Color_Edge_Highlight",

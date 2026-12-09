@@ -56,28 +56,32 @@ public class TitleBarContrastTests
 
         foreach ((string name, ThemeDefinition definition) in Themes())
         {
-            Color bar = definition.Colors["Color_TitleBar_Background"];
-            Color foreground = Over(definition.Colors["Color_TitleBar_Foreground"], bar);
-
-            // The caption buttons draw glyphs (3:1) on the button overlays, and the buttons of a title bar content (TombIDE) draw text (4.5:1) on the tool bar overlays.
-            (string Fill, string Token, double Target)[] fills =
-            [
-                ("caption hover", "Color_Button_Overlay_Hover", GlyphTarget),
-                ("caption pressed", "Color_Button_Overlay_Pressed", GlyphTarget),
-                ("bar button hover", "Color_Toolbar_Overlay_Hover", TextTarget),
-                ("bar button pressed", "Color_Toolbar_Overlay_Pressed", TextTarget)
-            ];
-
-            foreach ((string fill, string token, double target) in fills)
+            foreach (string state in new[] { string.Empty, "_Inactive" })
             {
-                Color face = Over(definition.Colors[token], bar);
-                Color ink = Over(foreground, face);
-                double ratio = Ratio(ink, face);
+                string window = state.Length == 0 ? "active" : "inactive";
+                Color bar = definition.Colors["Color_TitleBar_Background" + state];
+                Color foreground = Over(definition.Colors["Color_TitleBar_Foreground" + state], bar);
 
-                table.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{name,-34} {fill,-18} {ink} on {face}: {ratio:0.00}:1"));
+                // The caption buttons draw glyphs (3:1) on the button overlays, and the buttons of a title bar content (TombIDE) draw text (4.5:1) on the tool bar overlays.
+                (string Fill, string Token, double Target)[] fills =
+                [
+                    ("caption hover", "Color_Button_Overlay_Hover", GlyphTarget),
+                    ("caption pressed", "Color_Button_Overlay_Pressed", GlyphTarget),
+                    ("bar button hover", "Color_Toolbar_Overlay_Hover", TextTarget),
+                    ("bar button pressed", "Color_Toolbar_Overlay_Pressed", TextTarget)
+                ];
 
-                if (ratio < target)
-                    failures.Add(string.Create(CultureInfo.InvariantCulture, $"{name}, {fill}: {ratio:0.00}:1 ({ink} on {face}), needs {target:0.0}:1"));
+                foreach ((string fill, string token, double target) in fills)
+                {
+                    Color face = Over(definition.Colors[token], bar);
+                    Color ink = Over(foreground, face);
+                    double ratio = Ratio(ink, face);
+
+                    table.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{name,-34} {window,-8} {fill,-18} {ink} on {face}: {ratio:0.00}:1"));
+
+                    if (ratio < target)
+                        failures.Add(string.Create(CultureInfo.InvariantCulture, $"{name}, {window} {fill}: {ratio:0.00}:1 ({ink} on {face}), needs {target:0.0}:1"));
+                }
             }
         }
 

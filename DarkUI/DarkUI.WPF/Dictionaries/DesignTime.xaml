@@ -119,6 +119,7 @@
 	<SolidColorBrush x:Key="Brush_Text_Warning" Color="#FFFFB200" />
 	<SolidColorBrush x:Key="Brush_TitleBar_Background" Color="#FF313335" />
 	<SolidColorBrush x:Key="Brush_TitleBar_Background_Inactive" Color="#FF313335" />
+	<SolidColorBrush x:Key="Brush_TitleBar_Border" Color="#00000000" />
 	<SolidColorBrush x:Key="Brush_TitleBar_Foreground" Color="#FFE2E2E2" />
 	<SolidColorBrush x:Key="Brush_TitleBar_Foreground_Inactive" Color="#FFE2E2E2" />
 	<SolidColorBrush x:Key="Brush_ToolTip_Background" Color="#FF313335" />
@@ -237,6 +238,7 @@
 	<Color x:Key="Color_Text_Warning">#FFFFB200</Color>
 	<Color x:Key="Color_TitleBar_Background">#FF313335</Color>
 	<Color x:Key="Color_TitleBar_Background_Inactive">#FF313335</Color>
+	<Color x:Key="Color_TitleBar_Border">#00000000</Color>
 	<Color x:Key="Color_TitleBar_Foreground">#FFE2E2E2</Color>
 	<Color x:Key="Color_TitleBar_Foreground_Inactive">#FFE2E2E2</Color>
 	<Color x:Key="Color_ToolTip_Background">#FF313335</Color>

@@ -54,6 +54,7 @@ public static class WindowOptions
     public static Brush? GetTitleBarForeground(DependencyObject obj) => (Brush?)obj.GetValue(TitleBarForegroundProperty);
 
     public static void SetTitleBarForeground(DependencyObject obj, Brush? value) => obj.SetValue(TitleBarForegroundProperty, value);
+
     private static void OnTitleBarContentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         => d.SetValue(HasTitleBarContentPropertyKey, e.NewValue is not null);
 }
