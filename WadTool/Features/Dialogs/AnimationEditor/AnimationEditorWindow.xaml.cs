@@ -20,6 +20,7 @@ public partial class AnimationEditorWindow : DialogView
     private readonly AnimationTrackBar _timeline;
     private readonly BezierCurveEditor _bezier;
     private readonly DockLayoutHelper _dock;
+    private readonly DockFlyoutSizingAttachment _flyoutSizing;
     private AnimationEditorWindowViewModel? _vm;
 
     public AnimationEditorWindow()
@@ -31,6 +32,7 @@ public partial class AnimationEditorWindow : DialogView
         _bezier = blendingPanel.Curve;
         _dock = new DockLayoutHelper(dockManager);
         _dock.CaptureDefault();
+        _flyoutSizing = DockFlyoutSizing.Attach(dockManager);
 
         _bezier.ValueChanged += OnBezierValueChanged;
         _panel.PointerEntered += OnPanelPointerEntered;
@@ -156,6 +158,8 @@ public partial class AnimationEditorWindow : DialogView
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _flyoutSizing.Dispose();
+
         if (_vm is not null)
         {
             _vm.Configuration.AnimationEditor_DockLayout = _dock.Serialize();

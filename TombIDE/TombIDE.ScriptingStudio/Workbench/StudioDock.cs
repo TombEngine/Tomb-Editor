@@ -34,9 +34,13 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// </remarks>
 internal sealed class StudioDock : IDisposable
 {
+	/// <summary>The width that the flyout of the Script Catalog opens at when the pane has no docked size to take.</summary>
+	public const double CatalogFlyoutWidth = 340.0;
+
 	private readonly IDisposable _floatingWindows;
 	private readonly IDisposable _themeIcons;
 	private readonly IDisposable _rescue;
+	private readonly IDisposable _flyouts;
 	private readonly AutoHideSides _autoHideSides;
 
 	/// <summary>
@@ -103,6 +107,9 @@ internal sealed class StudioDock : IDisposable
 			Presenter.AddPanel(panel);
 
 		_rescue = FloatingWindowRescuer.Attach(Manager);
+
+		// A pane that is collapsed to the side bar opens at the size it had while docked; a pane with no size opens at the default of its side. The Script Catalog is a table.
+		_flyouts = DockFlyoutSizing.Attach(Manager, overrides: static pane => pane.ContentId == StudioPaneIds.ScriptCatalog ? new DockFlyoutSizing.Override(PreferredWidth: CatalogFlyoutWidth) : null);
 		_autoHideSides = new AutoHideSides(Manager);
 		_autoHideSides.Remember();
 		Manager.Loaded += (_, _) => _autoHideSides.Remember();
@@ -243,6 +250,7 @@ internal sealed class StudioDock : IDisposable
 		_themeIcons.Dispose();
 		_floatingWindows.Dispose();
 		_rescue.Dispose();
+		_flyouts.Dispose();
 		_autoHideSides.Dispose();
 		Presenter.Dispose();
 	}

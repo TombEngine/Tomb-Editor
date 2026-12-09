@@ -1,3 +1,4 @@
+using AvalonDock.Layout;
 using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
@@ -404,6 +405,302 @@ public class ScriptCatalogViewTests
 
 		Assert.AreEqual(1, group.ReferenceGroup.Tabs.Count);
 	});
+
+	private static IEnumerable<T> Descendants<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T descendant in Descendants<T>(child))
+				yield return descendant;
+		}
+	}
+
+	private static EditorGroup ReferenceGroupOf(ReferenceGroupService references)
+		=> references.ReferenceGroup ?? throw new InvalidOperationException("No reference group is open.");
+
+	private static EditorTab ShownIn(EditorGroup group)
+		=> group.ActiveTab ?? throw new InvalidOperationException("The group shows no tab.");
+
+	private static CatalogTableView ViewOf(EditorTab tab)
+		=> tab.Tag is ReferenceTabContent { View: CatalogTableView view } ? view : throw new InvalidOperationException("The tab is no table.");
+
+	private static async Task SettleAsync(StudioHarness studio)
+	{
+		await IdleAsync(studio);
+		await IdleAsync(studio);
+	}
+
+	[TestMethod]
+	public void ADefinitionOpensBesideTheTableAndNeverReplacesIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		await IdleAsync(studio);
+
+		EditorTab table = ReferenceGroupOf(references).Tabs.Single();
+
+		Assert.IsFalse(table.IsPreview, "A table is a kept tab: a definition does not replace it.");
+
+		// A double click on an item of the pane shows its definition, selected, beside the table.
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		EditorTab first = ShownIn(ReferenceGroupOf(references));
+
+		Assert.AreNotSame(table, first, "The definition is the tab that the group shows.");
+		Assert.AreEqual(category.Rows[0].Identity, DocumentSession.GetTitle(first));
+		Assert.IsTrue(first.IsPreview);
+		Assert.IsTrue(table.IsOpen, "The table is still there.");
+		Assert.IsTrue(IsSelectedInDock(studio, first), "The dock shows the definition.");
+
+		// The next definition replaces the first one, not the table.
+		catalog.SelectedRow = category.Rows[1];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		EditorTab second = ShownIn(ReferenceGroupOf(references));
+
+		Assert.IsFalse(first.IsOpen);
+		Assert.IsTrue(table.IsOpen);
+		Assert.AreEqual(category.Rows[1].Identity, DocumentSession.GetTitle(second));
+		Assert.AreEqual(2, ReferenceGroupOf(references).Tabs.Count);
+
+		// The table of the category is reachable again: opening it selects the tab that is there.
+		catalog.OpenAsTable();
+		await SettleAsync(studio);
+
+		Assert.AreEqual(2, ReferenceGroupOf(references).Tabs.Count);
+		Assert.AreSame(table, ShownIn(ReferenceGroupOf(references)), "The existing table tab is shown, not a new one.");
+		Assert.IsTrue(second.IsOpen, "The definition stays as the preview tab.");
+		Assert.IsTrue(IsSelectedInDock(studio, table));
+	});
+
+	[TestMethod]
+	public void OpeningTheTableAgain_ShowsTheViewThatIsThere_AndBuildsNoNewTable() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithLongText(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		await SettleAsync(studio);
+
+		EditorTab table = ReferenceGroupOf(references).Tabs.Single();
+		CatalogTableView view = ViewOf(table);
+
+		catalog.OpenAsTable();
+		await SettleAsync(studio);
+
+		EditorTab again = ReferenceGroupOf(references).Tabs.Single();
+
+		Assert.AreSame(table, again);
+		Assert.AreSame(view, ViewOf(again), "The table that is open is shown again, not built again.");
+	});
+
+	[TestMethod]
+	public void ATableOfAnEarlierReading_IsMadeAgainInItsPlace_WithTheRowsOfTheRefreshedCatalog() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		await SettleAsync(studio);
+
+		EditorTab stale = ReferenceGroupOf(references).Tabs.Single();
+
+		// A definition makes the strip two tabs, with the table first.
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		await catalog.RefreshAsync();
+
+		CatalogCategory refreshed = catalog.Categories.First(candidate => candidate.Catalog.Id == category.Catalog.Id);
+
+		Assert.AreNotSame(category, refreshed, "The refresh read the catalog again.");
+
+		catalog.SelectedCategory = refreshed;
+		catalog.OpenAsTable();
+		await SettleAsync(studio);
+
+		EditorTab fresh = ShownIn(ReferenceGroupOf(references));
+
+		Assert.IsFalse(stale.IsOpen, "The table of the earlier reading was closed.");
+		Assert.AreSame(refreshed, ViewOf(fresh).Category, "The new table shows the rows of the refreshed catalog.");
+		Assert.AreEqual(refreshed.Rows.Count, ViewOf(fresh).Grid.Items.Count);
+		Assert.AreEqual(0, ReferenceGroupOf(references).Tabs.ToList().IndexOf(fresh), "It stands where the old table stood.");
+	});
+
+	[TestMethod]
+	public void ADoubleClickOnARowOfTheTable_ShowsItsDefinitionBesideTheTable() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		await IdleAsync(studio);
+
+		EditorTab table = ReferenceGroupOf(references).Tabs.Single();
+		CatalogTableView view = ViewOf(table);
+
+		// The user works in the table: its tab is the active one.
+		documents.Layout.Activate(table);
+
+		// The table is shown in a window of its own here, so its rows exist.
+		var window = new Window { Width = 900, Height = 500 };
+
+		try
+		{
+			Detach(view);
+			window.Content = view;
+			window.Show();
+			window.UpdateLayout();
+
+			if (view.Grid.ItemContainerGenerator.ContainerFromIndex(1) is not DataGridRow { Item: CatalogRowItem item } row)
+				throw new InvalidOperationException("The row was not made.");
+
+			// A control raises its own double click (the event is direct), with the element under the pointer as its source.
+			view.Grid.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = Control.MouseDoubleClickEvent, Source = row });
+			await SettleAsync(studio);
+
+			Assert.IsTrue(table.IsOpen);
+			Assert.AreEqual(item.Identity, DocumentSession.GetTitle(ShownIn(ReferenceGroupOf(references))), "The definition of the row is the tab that the group shows.");
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void EnterAndTheContextMenuOnARowOfTheTable_ShowTheDefinition() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		await IdleAsync(studio);
+
+		CatalogTableView view = ViewOf(ReferenceGroupOf(references).Tabs.Single());
+
+		view.Grid.SelectedItem = category.Rows[2];
+		view.Grid.InputBindings.OfType<KeyBinding>().Single(static binding => binding.Key == Key.Return && binding.Modifiers == ModifierKeys.None).Command.Execute(null);
+		await SettleAsync(studio);
+
+		Assert.AreEqual(category.Rows[2].Identity, DocumentSession.GetTitle(ShownIn(ReferenceGroupOf(references))), "Enter shows the definition of the selected row.");
+
+		// The context menu has the item of the pane, with the same label.
+		view.Grid.SelectedItem = category.Rows[3];
+
+		ContextMenu menu = view.CreateRowMenu() ?? throw new InvalidOperationException("The row has no menu.");
+		var item = (MenuItem)menu.Items[^1];
+
+		Assert.AreEqual(catalog.OpenDescriptionLabel, item.Header);
+
+		item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+		await SettleAsync(studio);
+
+		Assert.AreEqual(category.Rows[3].Identity, DocumentSession.GetTitle(ShownIn(ReferenceGroupOf(references))));
+	});
+
+	[TestMethod]
+	public void EnterInTheCatalogSearchBox_AfterATableWasActive_LeavesTheFocusWhereItIs() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		studio.Show();
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		await SettleAsync(studio);
+
+		// The user worked in the table, then went to the pane: the layout still has the table as the active tab, which says nothing about the focus.
+		EditorTab table = ReferenceGroupOf(references).Tabs.Single();
+
+		documents.Layout.Activate(table);
+		await SettleAsync(studio);
+
+		// The focus is in the search box of the pane.
+		var view = Descendants<ScriptCatalogView>(studio.View).Single();
+
+		Assert.IsTrue(view.Search.Focus(), "The search box takes the focus.");
+		Assert.IsTrue(view.Search.IsKeyboardFocusWithin, "The search box has the keyboard focus.");
+
+		// Enter in the search box is the command that opens the description of the selected row.
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescriptionCommand.Execute(null);
+		await SettleAsync(studio);
+
+		Assert.AreEqual(category.Rows[0].Identity, DocumentSession.GetTitle(ShownIn(ReferenceGroupOf(references))), "The definition is shown.");
+		Assert.IsTrue(view.Search.IsKeyboardFocusWithin, "The definition did not take the focus from the search box.");
+	});
+
+	[TestMethod]
+	public void TheTableAndADefinitionShareTheReferenceGroup_RenderedOnDark() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory category = WithLongText(catalog);
+
+		studio.Show();
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+		WpfTestHost.Flush();
+		studio.View.UpdateLayout();
+
+		_ = studio.Render("reference-group-table-and-definition", DarkUI.WPF.Theme.Dark);
+	});
+
+	private static void Detach(FrameworkElement view)
+	{
+		if (view.Parent is ContentPresenter presenter)
+			presenter.Content = null;
+		else if (view.Parent is ContentControl control)
+			control.Content = null;
+		else if (view.Parent is Decorator decorator)
+			decorator.Child = null;
+	}
+
+	private static bool IsSelectedInDock(StudioHarness studio, EditorTab tab)
+		=> studio.View.Dock.Manager.Layout.Descendents().OfType<LayoutDocument>().Any(page => page.IsSelected && page.Title == DocumentSession.GetTitle(tab));
 
 	[TestMethod]
 	public void TheColumnsOfTheGrid_SortByNumberOrText_FromTheirSortKeys() => WpfTestHost.RunAsync(async () =>

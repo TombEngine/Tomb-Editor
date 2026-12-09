@@ -236,7 +236,7 @@ public static class DataGridColumnPriority
 	/// <param name="item">The row.</param>
 	/// <returns>The header and the value of each hidden column.</returns>
 	public static IReadOnlyList<HiddenColumnValue> GetHiddenValues(DataGrid grid, object item)
-		=> [.. GetHiddenColumns(grid).Select(column => new HiddenColumnValue(column.Header?.ToString() ?? string.Empty, column.OnCopyingCellClipboardContent(item)?.ToString() ?? string.Empty, column))];
+		=> [.. GetHiddenColumns(grid).Where(grid.Columns.Contains).Select(column => new HiddenColumnValue(column.Header?.ToString() ?? string.Empty, column.OnCopyingCellClipboardContent(item)?.ToString() ?? string.Empty, column))];
 
 	/// <summary>
 	/// Measures the columns of a grid against its width now (the behavior calls this itself when the grid is resized).
@@ -248,7 +248,16 @@ public static class DataGridColumnPriority
 
 		DataGridColumn[] columns = [.. grid.Columns];
 
-		if (columns.Length == 0 || grid.ActualWidth <= 0.0)
+		// A grid whose columns were all removed has nothing hidden and no details to show.
+		if (columns.Length == 0)
+		{
+			grid.ClearValue(HiddenColumnsPropertyKey);
+			grid.RowDetailsVisibilityMode = DataGridRowDetailsVisibilityMode.Collapsed;
+
+			return;
+		}
+
+		if (grid.ActualWidth <= 0.0)
 			return;
 
 		// The scroll bar and the row header take their share of the width.
