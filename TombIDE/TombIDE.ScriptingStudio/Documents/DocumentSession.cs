@@ -539,7 +539,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 			ViewOpened?.Invoke(this, new DocumentViewEventArgs(view, binding));
 
-			return Place(snapshot.DocumentUri, CreateTextEditor(view, binding));
+			return Place(snapshot.DocumentUri, CreateTextEditor(view));
 		}
 		finally
 		{
@@ -798,6 +798,9 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			view.Attach(documentUri, FeaturesOf(binding), binding?.Language ?? PlainTextLanguage.Instance);
 			_viewBindings[view] = binding;
 		}
+
+		// Whether the file has a designer depends on its name and its binding, so the strip above the text asks again.
+		RefreshSwitchHosts(documentUri);
 	}
 
 	private void HandleLayoutChanged(object? sender, EventArgs e)

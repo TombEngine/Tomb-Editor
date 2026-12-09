@@ -24,48 +24,136 @@ internal sealed partial class DocumentSession
 	// The answers are kept for the version of the text: the menus ask on every change of state, and the check reads the text.
 	private const int MaxDesignerAnswers = 32;
 
+	// A language file is some kilobytes; a bigger .txt is a log or a document and is never read to find a designer.
+	private const long MaxDesignerFileLength = 4 * 1024 * 1024;
+
+	private readonly HashSet<string> _pendingDesignerReads = new(StringComparer.OrdinalIgnoreCase);
+
 	private readonly Dictionary<string, DesignerAnswer> _designerAnswers = new(StringComparer.OrdinalIgnoreCase);
 
 	// The answer for the last text editor that was asked about (the availability of a command is queried on every change of state, and the check copies the text of the editor).
 	private (ScriptEditorView View, string Path, ITextSourceVersion Version, CustomEditorContribution? Designer)? _liveDesignerAnswer;
 
 	/// <summary>
+	/// Raised, on the UI thread, when a file that was read in the background has an answer, so a menu that asked before it was known asks again.
+	/// </summary>
+	public event EventHandler? DesignerAnswersChanged;
+
+	/// <summary>
 	/// Finds the designer of a file: the custom editor of its language that matches its name and, when the editor checks the text, its content.
 	/// </summary>
-	/// <param name="path">The full path of the file; it need not be open, and a file that is not open is read from the disk.</param>
-	/// <returns>The contribution of the designer, or <see langword="null"/> when the file has none (a plain file, or a language whose designer is not loaded).</returns>
+	/// <param name="path">The full path of the file; it need not be open.</param>
+	/// <returns>
+	/// The contribution of the designer, or <see langword="null"/> when the file has none (a plain file, or a language whose designer is not loaded), or while the answer for a file that is
+	/// not open is not known yet: that file is read off the UI thread, and <see cref="DesignerAnswersChanged"/> tells when the answer is there.
+	/// </returns>
 	public CustomEditorContribution? FindDesigner(string path)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
+		if (TryAnswer(path, out CustomEditorContribution? designer, out DesignerQuery query))
+			return designer;
+
+		StartDesignerRead(query);
+
+		return null;
+	}
+
+	/// <summary>
+	/// Finds the designer of a file like <see cref="FindDesigner(string)"/>, and waits for the answer of a file that is not open: the file is read off the UI thread.
+	/// </summary>
+	/// <param name="path">The full path of the file.</param>
+	/// <returns>The contribution of the designer, or <see langword="null"/> when the file has none.</returns>
+	public async Task<CustomEditorContribution?> FindDesignerAsync(string path)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+		return TryAnswer(path, out CustomEditorContribution? designer, out DesignerQuery query) ? designer : await ReadAndClassifyAsync(query).ConfigureAwait(true);
+	}
+
+	// The answer from the name, the open document or what was kept; false when the file has to be read first (the query says which).
+	private bool TryAnswer(string path, out CustomEditorContribution? designer, out DesignerQuery query)
+	{
 		string fileName = Path.GetFileName(path);
 
+		designer = null;
+		query = default;
+
 		if (DesignerCandidates(path, fileName) is not { Candidates: { Length: > 0 } candidates, Binding: { } binding })
-			return null;
+			return true;
 
 		// An editor that goes by the name alone needs no text.
 		if (candidates.FirstOrDefault(static contribution => !contribution.RequiresContent) is { } byName)
-			return byName;
+		{
+			designer = byName;
+
+			return true;
+		}
 
 		(string key, long version, long length, ITextSnapshot? openText) = Stamp(path);
 
-		if (length < 0)
-			return null;
+		// A file that is not there, or too big to be a table, has no designer; the check never reads it.
+		if (length < 0 || length > MaxDesignerFileLength)
+			return true;
 
 		if (_designerAnswers.TryGetValue(key, out DesignerAnswer known) && known.Version == version && known.Length == length && ReferenceEquals(known.Binding, binding))
-			return known.Designer;
+		{
+			designer = known.Designer;
 
-		if ((openText ?? ReadFile(key)) is not { } text)
-			return null;
+			return true;
+		}
 
-		CustomEditorContribution? found = candidates.FirstOrDefault(contribution => contribution.Matches(fileName, text));
+		query = new DesignerQuery(key, fileName, version, length, binding, candidates);
+
+		if (openText is null)
+			return false;
+
+		designer = Classify(query, openText);
+
+		return true;
+	}
+
+	private CustomEditorContribution? Classify(DesignerQuery query, ITextSnapshot text)
+	{
+		CustomEditorContribution? found = query.Candidates.FirstOrDefault(contribution => contribution.Matches(query.FileName, text));
 
 		if (_designerAnswers.Count >= MaxDesignerAnswers)
 			_designerAnswers.Clear();
 
-		_designerAnswers[key] = new DesignerAnswer(version, length, binding, found);
+		_designerAnswers[query.Key] = new DesignerAnswer(query.Version, query.Length, query.Binding, found);
 
 		return found;
+	}
+
+	// The file is read and classified on a pool thread, so a menu that asks about a big file never waits for the disk; the answer is kept for the stamp of the file.
+	private async Task<CustomEditorContribution?> ReadAndClassifyAsync(DesignerQuery query)
+	{
+		ITextSnapshot? text = await Task.Run(() => ReadFile(query.Key)).ConfigureAwait(true);
+
+		return text is null ? null : Classify(query, text);
+	}
+
+	private void StartDesignerRead(DesignerQuery query)
+	{
+		if (!_pendingDesignerReads.Add(query.Key + "|" + query.Version + "|" + query.Length))
+			return;
+
+		_ = RunDesignerReadAsync(query);
+	}
+
+	private async Task RunDesignerReadAsync(DesignerQuery query)
+	{
+		try
+		{
+			_ = await ReadAndClassifyAsync(query).ConfigureAwait(true);
+
+			if (!_isDisposed)
+				DesignerAnswersChanged?.Invoke(this, EventArgs.Empty);
+		}
+		finally
+		{
+			_ = _pendingDesignerReads.Remove(query.Key + "|" + query.Version + "|" + query.Length);
+		}
 	}
 
 	/// <summary>
@@ -126,7 +214,7 @@ internal sealed partial class DocumentSession
 	/// <param name="cancellationToken">A token that cancels the open.</param>
 	/// <returns>The tab, or <see langword="null"/> when the file has no designer or could not be opened.</returns>
 	public async Task<EditorTab?> ViewDesignerAsync(string path, CancellationToken cancellationToken = default)
-		=> FindDesigner(path) is { } designer ? await OpenAsync(path, editorId: designer.EditorId, cancellationToken: cancellationToken).ConfigureAwait(true) : null;
+		=> await FindDesignerAsync(path).ConfigureAwait(true) is { } designer ? await OpenAsync(path, editorId: designer.EditorId, cancellationToken: cancellationToken).ConfigureAwait(true) : null;
 
 	// The binding of a file and the contributions of its language that a module registered and whose pattern matches the name; the binding is null when no binding owns the file.
 	private (CustomEditorContribution[] Candidates, ActiveBinding? Binding) DesignerCandidates(string path, string fileName)
@@ -167,16 +255,22 @@ internal sealed partial class DocumentSession
 		}
 	}
 
-	// The text editor of a file: alone, or under the strip with the way into the designer when its language offers one.
-	private TextStudioEditor CreateTextEditor(ScriptEditorView view, ActiveBinding? binding)
+	// The text editor of a file, under the strip with the way into the designer. Every text editor has the host, collapsed while its file has no designer, because a rename can move a file into
+	// a language that has one; RefreshSwitchHosts asks again then.
+	private TextStudioEditor CreateTextEditor(ScriptEditorView view)
+		=> new(view, new EditorViewSwitchHost(view, new EditorViewSwitchViewModel(this, view)));
+
+	// Asks the strip of every text editor of a document whether the file has a designer now, after a rename or a change of binding.
+	private void RefreshSwitchHosts(DocumentUri documentUri)
 	{
-		if (binding is null || !binding.Language.CustomEditors.Any(contribution => _editors.Find(contribution.EditorId) is not null))
-			return new TextStudioEditor(view);
-
-		var viewModel = new EditorViewSwitchViewModel(this, view);
-
-		return new TextStudioEditor(view, new EditorViewSwitchHost(view, viewModel));
+		foreach (EditorTab tab in Layout.FindTabs(documentUri))
+		{
+			if (EditorOf(tab) is TextStudioEditor { Host: { } host })
+				host.ViewModel.Refresh();
+		}
 	}
 
 	private readonly record struct DesignerAnswer(long Version, long Length, ActiveBinding Binding, CustomEditorContribution? Designer);
+
+	private readonly record struct DesignerQuery(string Key, string FileName, long Version, long Length, ActiveBinding Binding, CustomEditorContribution[] Candidates);
 }

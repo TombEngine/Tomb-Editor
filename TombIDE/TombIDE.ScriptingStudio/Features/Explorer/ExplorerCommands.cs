@@ -93,6 +93,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		explorer.Controller.StateChanged += HandleStateChanged;
 		explorer.PropertyChanged += HandleExplorerChanged;
 		explorer.ShowRequested += HandleShowRequested;
+		documents.DesignerAnswersChanged += HandleDesignerAnswersChanged;
 		_history.Changed += HandleHistoryChanged;
 
 		return Task.CompletedTask;
@@ -109,6 +110,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		explorer.Controller.StateChanged -= HandleStateChanged;
 		explorer.PropertyChanged -= HandleExplorerChanged;
 		explorer.ShowRequested -= HandleShowRequested;
+		documents.DesignerAnswersChanged -= HandleDesignerAnswersChanged;
 		_history.Changed -= HandleHistoryChanged;
 
 		_registration?.Dispose();
@@ -116,6 +118,13 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 
 	private void HandleStateChanged(object? sender, EventArgs e)
 		=> host.RaiseCommandStateChanged();
+
+	// A file that the explorer asked about is read in the background; when its answer is there, the entries of the menu ask again.
+	private void HandleDesignerAnswersChanged(object? sender, EventArgs e)
+	{
+		host.RaiseCommandStateChanged(StudioCommandIds.ExplorerViewCode);
+		host.RaiseCommandStateChanged(StudioCommandIds.ExplorerViewDesigner);
+	}
 
 	private void HandleExplorerChanged(object? sender, PropertyChangedEventArgs e)
 		=> host.RaiseCommandStateChanged(StudioCommandIds.ExplorerShowAllFiles);

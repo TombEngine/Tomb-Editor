@@ -86,6 +86,11 @@ internal sealed class TextStudioEditor(ScriptEditorView view, EditorViewSwitchHo
 	/// <inheritdoc/>
 	public ScriptEditorView? TextView => view;
 
+	/// <summary>
+	/// Gets the strip with the button to the designer that holds the view, or <see langword="null"/> when the view stands alone.
+	/// </summary>
+	public EditorViewSwitchHost? Host => host;
+
 	/// <inheritdoc/>
 	public bool HasPendingEdits => view.DocumentView.HasPendingEdits;
 
