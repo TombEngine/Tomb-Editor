@@ -38,9 +38,9 @@ public sealed class ShellCommandCatalog
 		Add(ShellCommandIds.CloseProject, "CloseProject", ShellCommandCategories.Project, "General/close", shell.CloseActiveSessionCommand);
 		Add(ShellCommandIds.Exit, "Exit", ShellCommandCategories.Project, "Misc/exit", shell.ExitCommand);
 		Add(ShellCommandIds.NavigateBack, "NavigateBack", ShellCommandCategories.Navigation, "Actions/back", shell.NavigateBackCommand);
-		Add(ShellCommandIds.NavigateForward, "NavigateForward", ShellCommandCategories.Navigation, "Actions/back", shell.NavigateForwardCommand);
-		Add(ShellCommandIds.CheckForUpdates, "CheckForUpdates", ShellCommandCategories.Help, "General/help", shell.TitleBar.CheckForUpdatesCommand);
-		Add(ShellCommandIds.About, "About", ShellCommandCategories.Help, "General/help", shell.TitleBar.AboutCommand);
+		Add(ShellCommandIds.NavigateForward, "NavigateForward", ShellCommandCategories.Navigation, "Actions/forward", shell.NavigateForwardCommand);
+		Add(ShellCommandIds.CheckForUpdates, "CheckForUpdates", ShellCommandCategories.Help, "Actions/refresh", shell.TitleBar.CheckForUpdatesCommand);
+		Add(ShellCommandIds.About, "About", ShellCommandCategories.Help, "General/AboutIcon", shell.TitleBar.AboutCommand);
 		Add(ShellCommandIds.ShowShortcuts, "ShowShortcuts", ShellCommandCategories.Help, "General/keyboard", shell.ShowShortcutsCommand);
 		Add(ShellCommandIds.GoToAnything, "GoToAnything", ShellCommandCategories.Navigation, "General/search", shell.TitleBar.CommandCenter.OpenGoToCommand);
 		Add(ShellCommandIds.ShowAllCommands, "ShowAllCommands", ShellCommandCategories.Navigation, "General/search", shell.TitleBar.CommandCenter.OpenCommandsCommand);

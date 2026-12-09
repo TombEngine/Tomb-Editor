@@ -436,7 +436,7 @@
 																Header="{Binding RemoveMenuText}"
 																InputGestureText="Del">
 																<MenuItem.Icon>
-																	<Image Source="{Binding Source=General/close, Converter={StaticResource IconImage}}" />
+																	<Image Source="{Binding RemoveIconKey, Converter={StaticResource IconImage}}" />
 																</MenuItem.Icon>
 															</MenuItem>
 														</ContextMenu>
