@@ -124,7 +124,8 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
 
         using var closer = new CancellationCloser(dispatcher, cancellationToken);
 
-        Window? owner = _options.GetOwner?.Invoke();
+        // The registered owner is a WPF window in a WPF host: the box then owns itself as that window, which it centers over and closes with, and a native owner is left to the WinForms host.
+        Window? owner = _options.GetOwner?.Invoke() ?? DialogOwner.GetWindow();
         T result = await show(owner, CreateOptions(owner, closer));
 
         if (closer.WasClosedByCancellation)
