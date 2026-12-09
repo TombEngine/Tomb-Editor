@@ -373,6 +373,10 @@ public sealed class LauncherIconService : ILauncherIconService
 
 			return null;
 		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			throw new LauncherIconException(LauncherIconFailure.Unreadable, "The launcher " + launcher + " cannot be read.", exception);
+		}
 	}
 
 	private static RasterImage? TryDecode(IconImage image)

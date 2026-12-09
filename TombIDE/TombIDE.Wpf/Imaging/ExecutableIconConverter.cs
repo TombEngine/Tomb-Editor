@@ -160,11 +160,27 @@ public sealed class ExecutableIconConverter : IValueConverter
 			if (s_resources.TryGet(key, out IconImageSet? kept))
 				return kept;
 
-			IconImageSet? icons = new FileInfo(path).Length > MaxResourceFileSize ? null : ExecutableIconReader.Read(path);
+			IconImageSet? icons = ReadFile(path);
 
 			s_resources.Set(key, icons);
 
 			return icons;
+		}
+	}
+
+	// Only the headers and the resource section are read. A file whose resources are damaged (or that cannot be opened) has no icon resource for every size alike, so the failure is kept like an empty answer and the
+	// shell gives the icon.
+	private static IconImageSet? ReadFile(string path)
+	{
+		try
+		{
+			return new FileInfo(path).Length > MaxResourceFileSize ? null : ExecutableIconReader.Read(path);
+		}
+		catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
+		{
+			s_logger.Debug(exception, "The icon resource of {0} could not be read.", path);
+
+			return null;
 		}
 	}
 
