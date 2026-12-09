@@ -35,9 +35,6 @@ public class ContextMenuIconTests
 	private static IEnumerable<(string Name, TRVersion.Game Game, string MainScript, bool HasLanguageFile)> MenuEngines
 		=> s_engines.Where(static engine => engine.Name is "TR4" or "TombEngine");
 
-	// The commands of the lanes that add their own entries (View Code and View Designer of the explorer and the string table, Keep Open of the catalog) get their icons when the lanes merge.
-	private static readonly string[] s_pending = ["viewCode", "viewDesigner", "keepOpen"];
-
 	// The groups of ids that mean one thing in different families of commands: the table must give each group one icon.
 	private static readonly string[][] s_sameVerb =
 	[
@@ -57,6 +54,8 @@ public class ContextMenuIconTests
 		["edit.findPrevious", "search.previousResult", "edit.moveLineUp"],
 		["explorer.collapseAll", "outline.collapseAll"],
 		["file.save", "view.layout.save"],
+		["view.code", "explorer.viewCode"],
+		["view.designer", "explorer.viewDesigner"],
 		["irisScript.openManual", "gameFlow.openManual", "gameFlow.openExtraCommandsManual", "help.luaBasics"]
 	];
 
@@ -70,9 +69,6 @@ public class ContextMenuIconTests
 	// A title of an item that opens a dialog or the palette ends with an ellipsis that the title of the command may lack.
 	private static string Plain(string title)
 		=> title.TrimEnd('.');
-
-	private static bool IsPending(string commandId)
-		=> s_pending.Any(part => commandId.Contains(part, StringComparison.OrdinalIgnoreCase));
 
 	// The items of a menu and of its submenus, each with the path of the menu that holds it (empty for the menu bar).
 	private static IEnumerable<(string Menu, MenuItem Item)> AllItems(ItemsControl menu, string path = "")
@@ -147,7 +143,7 @@ public class ContextMenuIconTests
 					problems.Add($"{engine.Name}: {descriptor.Id} has an icon and is in Bare.");
 				else if (descriptor.IconKey != expected)
 					problems.Add($"{engine.Name}: {descriptor.Id} shows {descriptor.IconKey ?? "no icon"}, the table says {expected ?? "none"}.");
-				else if (expected is null && !bare && !IsPending(descriptor.Id) && inMenus.Contains(descriptor.Id))
+				else if (expected is null && !bare && inMenus.Contains(descriptor.Id))
 					problems.Add($"{engine.Name}: {descriptor.Id} is in a menu and has neither an icon nor a place in Bare.");
 			}
 		}
@@ -268,10 +264,10 @@ public class ContextMenuIconTests
 	});
 
 	[TestMethod]
-	public void TheTabMenu_HasAnIconForEveryCommandThatHasAGlyph_AndOnlyTheThreeCloseRulesAreBare()
+	public void TheTabMenu_HasAnIconForEveryCommandThatHasAGlyph_AndOnlyTheCloseRulesAndKeepOpenAreBare()
 	{
 		string[] bare = [.. TabCommands.ContextMenuCommandIds.Where(static id => StudioCommandIcons.Of(id) is null)];
 
-		CollectionAssert.AreEquivalent(new[] { StudioCommandIds.TabCloseOthers, StudioCommandIds.TabCloseToTheRight, StudioCommandIds.TabCloseSaved }, bare);
+		CollectionAssert.AreEquivalent(new[] { StudioCommandIds.TabCloseOthers, StudioCommandIds.TabCloseToTheRight, StudioCommandIds.TabCloseSaved, StudioCommandIds.TabKeepOpen }, bare);
 	}
 }

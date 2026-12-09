@@ -66,13 +66,11 @@ internal sealed class DesignerCommands(CommandHost host, DocumentSession documen
 		// The two views of a file, each beside the other. View Code is for a designer in front, View Designer for a text editor in front whose file has one; either is hidden otherwise.
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewCode, CommandKind.Action, (_, _) => ViewCodeAsync())
-			.WithIcon("Misc/ide-script")
 			.WithFormerIds("irisScript.viewCode")
 			.WithSupport(() => documents.IsDesigner(documents.ActiveEditor));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.ViewDesigner, CommandKind.Action, (_, _) => ViewDesignerAsync())
-			.WithIcon("General/Multiline-text")
 			.WithFormerIds("irisScript.openStringTable")
 			.WithSupport(() => documents.ActiveView is { } view && documents.FindDesigner(view) is not null);
 	}

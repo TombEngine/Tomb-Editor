@@ -88,6 +88,8 @@ internal static class StudioCommandIcons
 		["tab.pin"] = "General/pin",
 		["tab.unpin"] = "General/pinned",
 		["tab.openContainingFolder"] = "General/folder",
+		["view.code"] = "Misc/ide-script",
+		["view.designer"] = "General/Multiline-text",
 
 		// The File Explorer
 		["explorer.newFile"] = "General/create_new",
@@ -98,6 +100,8 @@ internal static class StudioCommandIcons
 		["explorer.showAllFiles"] = "General/Invisible",
 		["explorer.openContainingFolder"] = "General/folder",
 		["explorer.openProjectFolder"] = "General/folder",
+		["explorer.viewCode"] = "Misc/ide-script",
+		["explorer.viewDesigner"] = "General/Multiline-text",
 		["explorer.rename"] = "General/edit",
 		["explorer.delete"] = "General/trash",
 		["explorer.cut"] = "Actions/cut",
@@ -159,13 +163,15 @@ internal static class StudioCommandIcons
 		"edit.openLink",
 		"edit.lookUpInCatalog",
 		"palette.*",
-		"irisScript.openStringTable",
 		"irisScript.typeFirstAvailableId",
 
 		// The three close rules of a tab: Visual Studio Code has no icon for them, and a picture of a tab strip with an arrow does not read at 16 pixels.
 		"tab.closeOthers",
 		"tab.closeToTheRight",
-		"tab.closeSaved"
+		"tab.closeSaved",
+
+		// Keep Open: Visual Studio Code has none, and a pin-like picture beside Pin and Unpin would read as Pin.
+		"tab.keepOpen"
 	];
 
 	/// <summary>
