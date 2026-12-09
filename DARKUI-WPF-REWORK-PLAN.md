@@ -680,6 +680,11 @@ insets) are part of the control and mostly stay; the audit targets the view layo
 Plan when it starts: pick the panel (the Toolkit package or DarkUI's own), add a guard test that counts one-sided sibling
 margins per view and only lets the count go down, then convert view by view with pixel renders before and after.
 
+Already in place from round 5 (F75, 2026-12-09): wrapping rows use the Toolkit's SpacedWrapPanel (package
+Nickelony.Toolkit.SpacedPanels.Wpf, referenced by TombIDE.ScriptingStudio; DarkUI has no wrap panel), and stacks keep
+DarkUI's SpacedStack (the Problems toggles). R11 decides whether DarkUI gets its own wrap panel or the package becomes the one
+source for spaced panels.
+
 ## Review
 
 - Before R3: an Opus review of this file. Check the token levels, the state-layer model, the
