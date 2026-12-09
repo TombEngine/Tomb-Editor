@@ -1,6 +1,7 @@
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Xml.Linq;
@@ -190,6 +191,154 @@ public class IconLoadingTests
             IconSources.InvertColors = inverted;
         }
     });
+
+    // The restore-defaults glyph reads as a stronger form of Reset (General/undo): a circular arrow that runs counterclockwise, with a clear head at its end (F76).
+    [TestMethod]
+    public void TheResetAllIcon_IsACounterclockwiseArrow_WhoseHeadPointsAlongTheArc() => RunOnOwnThread(() =>
+    {
+        string[] paths = ReadPaths("TombLib.Icons.Svg.Misc.general-reset.svg");
+
+        Assert.AreEqual(2, paths.Length, "An arc and its head, with no clock hands.");
+
+        PathFigure arcFigure = PathGeometry.CreateFromGeometry(Geometry.Parse(paths[0])).Figures.Single();
+        ArcSegment arc = arcFigure.Segments.OfType<ArcSegment>().Single();
+        Point start = arcFigure.StartPoint;
+        Point[] head = PointsOf(PathGeometry.CreateFromGeometry(Geometry.Parse(paths[1])).Figures.Single());
+
+        Assert.AreEqual(SweepDirection.Counterclockwise, arc.SweepDirection, "The arc runs counterclockwise on the screen.");
+        Assert.IsTrue(arc.IsLargeArc, "Most of a circle.");
+        Assert.AreEqual(3, head.Length, "The head is a chevron: two arms and a tip.");
+
+        Point tip = head[1];
+
+        Assert.AreEqual(0.0, (tip - arc.Point).Length, 0.01, "The head sits at the end of the arc.");
+
+        // The head points where the arc is going: the counterclockwise tangent of the circle at the end of the arc.
+        Point center = ArcCenter(start, arc);
+        double angle = Math.Atan2(arc.Point.Y - center.Y, arc.Point.X - center.X);
+        var tangent = new Vector(Math.Sin(angle), -Math.Cos(angle));
+        Vector pointing = tip - new Point((head[0].X + head[2].X) / 2, (head[0].Y + head[2].Y) / 2);
+
+        pointing.Normalize();
+
+        Assert.IsTrue(pointing * tangent > 0.9, $"The head points along the motion of the arc, not against it or across it: {pointing * tangent:0.00}.");
+        Assert.IsTrue(Math.Abs((head[0] - tip).Length - (head[2] - tip).Length) < 0.01, "The two arms have one length.");
+        Assert.IsTrue((head[0] - tip).Length >= 1.9, "The arms are long enough to read at 16 pixels.");
+
+        // The arrow does not close the circle: the arc starts well away from the head.
+        Assert.IsTrue(head.All(point => (point - start).Length >= 4.0), "A visible gap between the head and the start of the arc.");
+
+        // Every coordinate and the radius are on the half-pixel grid of a 16 pixel icon.
+        double[] coordinates =
+        [
+            start.X, start.Y, arc.Point.X, arc.Point.Y, arc.Size.Width, arc.Size.Height,
+            .. head.SelectMany(static point => new[] { point.X, point.Y })
+        ];
+
+        foreach (double value in coordinates)
+            Assert.AreEqual(0.0, value * 2 - Math.Round(value * 2), 0.0001, "on the half-pixel grid: " + value);
+    });
+
+    // The checked-in bitmaps of the icon are the rendering of its vector, so the keys table and the options window show the new arrow at every scale.
+    [TestMethod]
+    public void TheBucketsOfTheResetAllIcon_AreTheRenderingOfItsVector() => RunOnOwnThread(() =>
+    {
+        bool inverted = IconSources.InvertColors;
+
+        try
+        {
+            IconSources.InvertColors = false;
+
+            var id = IconId.Parse("Misc/general-reset");
+
+            for (int bucket = 1; bucket <= 4; bucket++)
+            {
+                int size = 16 * bucket;
+                var visual = new DrawingVisual();
+
+                using (DrawingContext context = visual.RenderOpen())
+                    context.DrawImage(IconSources.Load(id), new Rect(0, 0, size, size));
+
+                var rendering = new RenderTargetBitmap(size, size, 96.0, 96.0, PixelFormats.Pbgra32);
+                byte[] pixels = new byte[size * size * 4];
+
+                rendering.Render(visual);
+                rendering.CopyPixels(pixels, size * 4, 0);
+
+                var checkedIn = IconBitmaps.LoadBucket(id, bucket);
+                double difference = 0;
+
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                        difference += Math.Abs(pixels[(y * size + x) * 4 + 3] - checkedIn.GetPixel(x, y).A);
+                }
+
+                Assert.IsTrue(difference / (size * size) < 4.0, $"@{bucket}x differs from the vector by {difference / (size * size):0.0} of 255 on average.");
+            }
+        }
+        finally
+        {
+            IconSources.InvertColors = inverted;
+        }
+    });
+
+    private static string[] ReadPaths(string resource)
+    {
+        using Stream stream = typeof(IconSources).Assembly.GetManifestResourceStream(resource) ?? throw new InvalidOperationException(resource);
+
+        return [.. XDocument.Load(stream).Descendants().Where(static element => element.Name.LocalName == "path").Select(static element => element.Attribute("d")?.Value ?? string.Empty)];
+    }
+
+    private static Point[] PointsOf(PathFigure figure)
+    {
+        var points = new List<Point> { figure.StartPoint };
+
+        foreach (PathSegment segment in figure.Segments)
+        {
+            switch (segment)
+            {
+                case LineSegment line:
+                    points.Add(line.Point);
+                    break;
+
+                case PolyLineSegment poly:
+                    points.AddRange(poly.Points);
+                    break;
+            }
+        }
+
+        return [.. points];
+    }
+
+    // The center of the circle of an arc: of the two circles through its ends, the one on which the arc has the size and the direction that the segment says.
+    private static Point ArcCenter(Point start, ArcSegment arc)
+    {
+        double radius = arc.Size.Width;
+        Vector chord = arc.Point - start;
+        Point middle = start + chord / 2;
+        double offset = Math.Sqrt(Math.Max(0, radius * radius - chord.LengthSquared / 4));
+        var normal = new Vector(-chord.Y, chord.X);
+
+        normal.Normalize();
+
+        foreach (double side in new[] { 1.0, -1.0 })
+        {
+            Point center = middle + normal * offset * side;
+            double from = Math.Atan2(start.Y - center.Y, start.X - center.X);
+            double to = Math.Atan2(arc.Point.Y - center.Y, arc.Point.X - center.X);
+
+            // The screen has y down, so an increasing angle is clockwise.
+            double sweep = arc.SweepDirection == SweepDirection.Clockwise ? to - from : from - to;
+
+            sweep = ((sweep % (2 * Math.PI)) + (2 * Math.PI)) % (2 * Math.PI);
+
+            if ((sweep > Math.PI) == arc.IsLargeArc)
+                return center;
+        }
+
+        throw new InvalidOperationException("No circle fits the arc.");
+    }
 
     private static bool HasPen(Drawing drawing)
         => drawing switch
