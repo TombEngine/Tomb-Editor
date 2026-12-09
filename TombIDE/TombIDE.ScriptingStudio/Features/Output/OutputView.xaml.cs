@@ -91,7 +91,7 @@ internal sealed partial class OutputView : UserControl
 	// selection itself is not read, because the surface extends it on the release, from the real position of the pointer.
 	private void HandleMouseDown(object sender, MouseButtonEventArgs e)
 	{
-		bool isPlainClick = e.ClickCount <= 1 && Keyboard.Modifiers == ModifierKeys.None;
+		bool isPlainClick = e.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None;
 
 		_pressedLink = isPlainClick ? FindLink(e) : null;
 		_pressedPoint = PointerPosition(e);

@@ -1,5 +1,6 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Rendering;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
 
@@ -46,6 +47,9 @@ internal static class SurfaceMouse
 
 		RaiseButton(under, Mouse.PreviewMouseDownEvent);
 		RaiseButton(under, Mouse.MouseDownEvent);
+
+		// The release only proves the fix while the text area holds the capture, as it does for a real press.
+		Assert.AreSame(editor.TextArea, Mouse.Captured, "The text area takes the capture of the mouse on a press.");
 	}
 
 	/// <summary>
@@ -87,6 +91,15 @@ internal static class SurfaceMouse
 		target.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseMoveEvent, Source = target });
 	}
 
+	// A real single click has a click count of 1; the count has no public setter, so it is set as the input system sets it.
+	private static readonly PropertyInfo s_clickCount = typeof(MouseButtonEventArgs).GetProperty(nameof(MouseButtonEventArgs.ClickCount))
+		?? throw new MissingMemberException(nameof(MouseButtonEventArgs), nameof(MouseButtonEventArgs.ClickCount));
+
 	private static void RaiseButton(UIElement target, RoutedEvent routedEvent)
-		=> target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = routedEvent, Source = target });
+	{
+		var args = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = routedEvent, Source = target };
+
+		s_clickCount.SetValue(args, 1);
+		target.RaiseEvent(args);
+	}
 }
