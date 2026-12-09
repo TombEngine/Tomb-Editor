@@ -4,8 +4,6 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using TombLib.Scripting.Languages;
-using TombLib.Scripting.Wpf.Editor;
 using TombLib.Theming.Wpf;
 using TombLib.Workbench.Wpf.Options;
 using TombLib.WPF.Services;
@@ -27,7 +25,6 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 	private readonly AppThemeService _appThemes;
 	private readonly ILocalizationService _localization;
 	private readonly EditorPreviewFactory _previews;
-	private readonly Func<ScriptEditorSettings> _editorSettings;
 
 	private ThemePageViewModel? _model;
 
@@ -37,13 +34,11 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 	/// <param name="appThemes">The themes of the application: the catalog and the theme of the shell.</param>
 	/// <param name="localization">The texts.</param>
 	/// <param name="previews">Makes the preview editors.</param>
-	/// <param name="editorSettings">Gives the settings of the editor as the window holds them, so the preview shows the font that is being chosen.</param>
-	public ThemeOptionsPage(AppThemeService appThemes, ILocalizationService localization, EditorPreviewFactory previews, Func<ScriptEditorSettings> editorSettings)
+	public ThemeOptionsPage(AppThemeService appThemes, ILocalizationService localization, EditorPreviewFactory previews)
 	{
 		_appThemes = appThemes;
 		_localization = localization;
 		_previews = previews;
-		_editorSettings = editorSettings;
 	}
 
 	/// <inheritdoc/>
@@ -73,13 +68,8 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 	public FrameworkElement CreateContent(OptionsViewModel owner)
 	{
 		ThemePageViewModel model = Model;
-		ScriptEditorSettings settings = _editorSettings();
-		var views = new List<(string Title, ScriptEditorView View)>();
 
-		foreach (IScriptLanguage language in _previews.Languages)
-			views.Add((language.DisplayName, _previews.Create(language, settings, model.PreviewTheme)));
-
-		return new ThemeOptionsView(model, views);
+		return new ThemeOptionsView(model, new SettingsPreview(_previews, _previews.Languages, owner, model.PreviewTheme));
 	}
 
 	/// <inheritdoc/>

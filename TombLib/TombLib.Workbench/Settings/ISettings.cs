@@ -79,7 +79,7 @@ public interface ISettings
     /// </summary>
     /// <param name="descriptor">The declaration of the setting.</param>
     /// <param name="scope"><see cref="SettingScopes.User"/> or <see cref="SettingScopes.Project"/>.</param>
-    /// <returns><see langword="true"/> when the file of the scope has a usable value; the Options window shows it as modified.</returns>
+    /// <returns><see langword="true"/> when the file of the scope has a usable value, even one that equals the default (the Options window marks a setting by its value, not by this).</returns>
     bool IsSet(SettingDescriptor descriptor, SettingScopes scope);
 
     /// <summary>

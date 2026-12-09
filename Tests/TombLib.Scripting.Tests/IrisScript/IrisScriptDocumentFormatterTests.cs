@@ -50,6 +50,63 @@ public class IrisScriptDocumentFormatterTests
 		}
 	}
 
+	// F98: everything from the ; to the end of the line is a comment and stays as written; the rules apply to the code before it.
+	private static IrisScriptDocumentFormatter CreateRuleFormatter()
+		=> new() { SpaceBeforeEquals = true, SpaceAfterEquals = true, SpaceBeforeComma = true, SpaceAfterComma = true, CollapseMultipleSpaces = true };
+
+	[TestMethod]
+	public void ATrailingComment_IsKeptAsWritten_AndSoIsTheGapBeforeIt()
+	{
+		IrisScriptDocumentFormatter formatter = CreateRuleFormatter();
+		const string line = "Legend=1,2   ; keep  a=b,c  d  ";
+		const string expected = "Legend = 1 , 2   ; keep  a=b,c  d  ";
+
+		Assert.AreEqual(expected, formatter.FormatSingleLine(line), "The comment keeps its spaces, its commas and its trailing whitespace; the gap before it stays.");
+		Assert.AreEqual(expected, formatter.FormatDocument(line));
+	}
+
+	[TestMethod]
+	public void AWholeLineComment_IsKeptAsWritten_WithItsIndentation()
+	{
+		IrisScriptDocumentFormatter formatter = CreateRuleFormatter();
+
+		foreach (string line in new[] { "; a=b,c  d", "  ;a=b,c  d  ", "\t;  Legend=1,2", ";" })
+		{
+			Assert.AreEqual(line, formatter.FormatSingleLine(line), line);
+			Assert.AreEqual(line, formatter.FormatDocument(line), line);
+		}
+	}
+
+	[TestMethod]
+	public void ASemicolonInsideQuotes_StartsAComment_BecauseIrisScriptHasNoStringLiterals()
+	{
+		// The rule of the language service, the diagnostics and the NG compiler: a ; starts a comment wherever it stands.
+		IrisScriptDocumentFormatter formatter = CreateRuleFormatter();
+
+		Assert.AreEqual("Legend = \"a;b=c,d  e\"", formatter.FormatSingleLine("Legend=\"a;b=c,d  e\""));
+		Assert.AreEqual("Name = \"x\" , y ;  \"z\"  =1", formatter.FormatSingleLine("Name=\"x\",  y ;  \"z\"  =1"), "Only the code before the first ; is formatted.");
+	}
+
+	[TestMethod]
+	public void ACommentedOutBlock_IsKeptExactlyAsWritten_AndTheCodeAroundItIsFormatted()
+	{
+		IrisScriptDocumentFormatter formatter = CreateRuleFormatter();
+		string input = string.Join("\r\n", "Name=A,B", ";[Level]", ";Name=  x,y   z", ";   Legend =1,2  ", "  ;Level= DATA\\KARNAK,105", "Legend=2");
+		string expected = string.Join(Environment.NewLine, "Name = A , B", ";[Level]", ";Name=  x,y   z", ";   Legend =1,2  ", "  ;Level= DATA\\KARNAK,105", "Legend = 2");
+
+		Assert.AreEqual(expected, formatter.FormatDocument(input));
+	}
+
+	[TestMethod]
+	public void EveryLineOfARangeThatIncludesAComment_IsFormattedByTheSameRule_ForAFormatSelection()
+	{
+		// IrisScript registers no range formatter yet; a Format Selection formats the lines of the range with FormatSingleLine, as the document formatter does.
+		IrisScriptDocumentFormatter formatter = CreateRuleFormatter();
+		string[] range = ["Legend=1,2 ;a=b,c  d", ";x=1,2", "Name=1,2"];
+
+		CollectionAssert.AreEqual(new[] { "Legend = 1 , 2 ;a=b,c  d", ";x=1,2", "Name = 1 , 2" }, range.Select(formatter.FormatSingleLine).ToArray());
+	}
+
 	[TestMethod]
 	public void FormatCompilerOutput_RemovesSpacesBeforeEqualsWithoutChangingSpacesAfterEquals()
 	{
