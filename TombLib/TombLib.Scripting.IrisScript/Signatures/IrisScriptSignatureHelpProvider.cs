@@ -46,19 +46,9 @@ public sealed class IrisScriptSignatureHelpProvider : ISignatureHelpProvider
 
 		// The list-based model resolves the effective active parameter against the signature's
 		// parameter list, so the syntax text's comma-separated argument fragments become the
-		// parameters; the fragments are literal substrings of the label.
-		string[] argumentTexts = syntax.Split(',');
-		var parameters = new List<ParameterInformation>(argumentTexts.Length);
-
-		for (int i = 0; i < argumentTexts.Length; i++)
-		{
-			string argument = argumentTexts[i].Trim();
-
-			if (i == 0 && argument.Contains('='))
-				argument = argument[(argument.IndexOf('=') + 1)..].Trim();
-
-			parameters.Add(new ParameterInformation(argument));
-		}
+		// parameters. Each one carries its own range in the label: a search by text would find
+		// the text of the first argument in the name of the command first (Slot in AnimationSlot).
+		List<ParameterInformation> parameters = GetParameters(syntax);
 
 		// A caret past the last argument selects the last parameter here; the shared payload applies
 		// the LSP default (first parameter) to an out-of-range index, so the provider clamps its own
@@ -70,5 +60,40 @@ public sealed class IrisScriptSignatureHelpProvider : ISignatureHelpProvider
 		return new SignatureHelpInformation(
 			[new SignatureInformation(syntax, parameters: parameters)],
 			activeParameter: SignatureActiveParameterSelection.At(activeParameterIndex));
+	}
+
+	/// <summary>
+	/// Splits a syntax into its arguments, each with its range in the syntax text.
+	/// </summary>
+	/// <param name="syntax">The syntax, such as <c>Level= Name, Data, Mode</c>.</param>
+	/// <returns>The arguments in order; the first one starts after the <c>=</c> of the command.</returns>
+	private static List<ParameterInformation> GetParameters(string syntax)
+	{
+		var parameters = new List<ParameterInformation>();
+		int segmentStart = 0;
+
+		while (segmentStart <= syntax.Length)
+		{
+			int comma = syntax.IndexOf(',', segmentStart);
+			int segmentEnd = comma < 0 ? syntax.Length : comma;
+			int start = segmentStart;
+
+			// The command and its sign stand before the first argument.
+			if (parameters.Count == 0 && syntax.IndexOf('=', segmentStart, segmentEnd - segmentStart) is var equals and >= 0)
+				start = equals + 1;
+
+			string argument = syntax[start..segmentEnd];
+			string trimmed = argument.Trim();
+			int offset = start + (argument.Length - argument.TrimStart().Length);
+
+			parameters.Add(trimmed.Length == 0 ? new ParameterInformation(trimmed) : new ParameterInformation(trimmed, labelRange: new TextRange(offset, trimmed.Length)));
+
+			if (comma < 0)
+				break;
+
+			segmentStart = comma + 1;
+		}
+
+		return parameters;
 	}
 }
