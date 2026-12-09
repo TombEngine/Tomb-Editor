@@ -116,6 +116,10 @@ public class IrisScriptDefinitionTests
 	private static string ActiveFileName(DocumentSession documents)
 		=> Path.GetFileName(ActiveView(documents).DocumentUri?.LocalPath);
 
+	// The files that the text editors show; the reference beside the code is no text editor, and it may hold the focus.
+	private static string[] OpenFileNames(DocumentSession documents)
+		=> [.. documents.Views.Select(static view => Path.GetFileName(view.DocumentUri?.LocalPath)).Order()];
+
 	private static int OffsetOf(ScriptEditorView view, string word, string after = "")
 		=> view.Editor.Text.IndexOf(word, after.Length == 0 ? 0 : view.Editor.Text.IndexOf(after, StringComparison.Ordinal), StringComparison.Ordinal);
 
@@ -185,7 +189,7 @@ public class IrisScriptDefinitionTests
 		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.EditGoToDefinition));
 
 		Assert.AreEqual("DefaultWindowsFont", CatalogTitle(studio));
-		Assert.AreEqual("Script.txt", ActiveFileName(documents), "The code stays where it was.");
+		CollectionAssert.AreEqual(new[] { "Script.txt" }, OpenFileNames(documents), "The code stays where it was, and no other file opened.");
 	});
 
 	[TestMethod]
@@ -198,7 +202,7 @@ public class IrisScriptDefinitionTests
 
 		Assert.IsTrue(await view.GoToDefinitionAtAsync(OffsetOf(view, "DefaultWindowsFont") + 4));
 		Assert.AreEqual("DefaultWindowsFont", CatalogTitle(studio));
-		Assert.AreEqual("Script.txt", ActiveFileName(documents));
+		CollectionAssert.AreEqual(new[] { "Script.txt" }, OpenFileNames(documents));
 	});
 
 	[TestMethod]
@@ -211,7 +215,7 @@ public class IrisScriptDefinitionTests
 
 		Assert.IsFalse(await view.GoToDefinitionAtAsync(OffsetOf(view, "First Level") + 2));
 		Assert.IsNull(CatalogTitle(studio));
-		Assert.AreEqual("Script.txt", ActiveFileName(documents));
+		CollectionAssert.AreEqual(new[] { "Script.txt" }, OpenFileNames(documents));
 	});
 
 	[TestMethod]
