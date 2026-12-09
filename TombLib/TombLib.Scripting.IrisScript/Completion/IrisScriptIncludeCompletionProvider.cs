@@ -39,7 +39,11 @@ public sealed class IrisScriptIncludeCompletionProvider : ICompletionProvider, I
 		=> _inner = inner;
 
 	/// <inheritdoc/>
-	public IReadOnlyList<char> TriggerCharacters { get; } = ['"'];
+	/// <remarks>
+	/// The quote opens the files of an include; a space after an operator such as the comma opens the values of the argument at the caret,
+	/// which the inner provider answers (<see cref="IrisScriptCompletionProvider"/>), and any other space opens nothing.
+	/// </remarks>
+	public IReadOnlyList<char> TriggerCharacters { get; } = ['"', ' '];
 
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)

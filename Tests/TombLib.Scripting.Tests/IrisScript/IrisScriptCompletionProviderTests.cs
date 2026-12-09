@@ -160,4 +160,46 @@ public class IrisScriptCompletionProviderTests
 
 		Assert.ThrowsException<ArgumentNullException>(() => provider.GetCompletionItemsAsync(null!).GetAwaiter().GetResult());
 	}
+
+	// F105: a space typed after an operator opens the values of the argument that starts at the caret.
+
+	[TestMethod]
+	public void ATypedSpaceAfterTheEqualsSign_OpensTheValuesOfTheFirstArgument()
+	{
+		IReadOnlyList<CompletionItem> items = Typed("[Options]\r\nHorizon= ", ' ');
+
+		Assert.IsTrue(items.Any(static item => item.Label == "ENABLED"));
+	}
+
+	[DataTestMethod]
+	[DataRow("[Level]\r\nCustomize= CUST_BACKGROUND, ", ' ', "BKGDT_")]
+	[DataRow("[Level]\r\nEnemy= 1, 100, ", ' ', "NEF_")]
+	[DataRow("[Level]\r\nEnemy= 1, 100, NEF_EXPLODE+ ", ' ', "NEF_")]
+	public void ASpaceAfterAnOperator_OpensTheValuesOfTheArgument(string text, char typed, string prefix)
+	{
+		IReadOnlyList<CompletionItem> items = Typed(text, typed);
+
+		Assert.IsTrue(items.Count > 0 && items.All(item => item.Label.StartsWith(prefix, StringComparison.Ordinal)), string.Join(" ", items.Select(static item => item.Label)));
+	}
+
+	[DataTestMethod]
+	[DataRow("[Level]\r\nName= First ")]
+	[DataRow("[Level]\r\n; Horizon= ")]
+	[DataRow("[Level]\r\n#INCLUDE ")]
+	[DataRow("[Level]\r\nHorizon= ENABLED, ")]
+	public void ATypedSpaceAnywhereElse_OpensNothing(string text)
+	{
+		Assert.AreEqual(0, Typed(text, ' ').Count);
+	}
+
+	[TestMethod]
+	public void TheProvider_TriggersOnASpace_AndOnTheQuoteOfAnInclude()
+	{
+		var provider = new IrisScriptIncludeCompletionProvider(CreateProvider());
+
+		CollectionAssert.AreEquivalent(new[] { '"', ' ' }, provider.TriggerCharacters.ToArray());
+	}
+
+	private static IReadOnlyList<CompletionItem> Typed(string text, char typed)
+		=> CreateProvider().GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), text, text.Length, CompletionContext.ForCharacter(typed))).GetAwaiter().GetResult();
 }

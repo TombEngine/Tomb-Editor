@@ -75,6 +75,11 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		if (trigger == IrisScriptCompletionTriggers.Word)
 			return GetWordCompletionItems(request.DocumentText, request.CaretOffset);
 
+		// A space typed after an operator (the comma of the next argument, the '=' of the first, the '+' of a flag sum) opens the values of the
+		// argument at the caret, as the WinForms editor did (F105). Any other space opens nothing, so a space in a name or a comment shows no list.
+		if (trigger.TriggerCharacter == ' ')
+			return IsSpaceAfterOperator(source, request.CaretOffset) ? GetContextualCompletionItems(source, request.CaretOffset) : [];
+
 		// The generic editor host asks with an invoked request (Ctrl+Space, a typed word) or with a trigger character, so the provider
 		// resolves from the caret what the session coordinator of the legacy editor decided before it asked.
 		return GetCaretCompletionItems(source, request);
@@ -96,6 +101,19 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		IReadOnlyList<CompletionItem> contextual = GetContextualCompletionItems(source, request.CaretOffset);
 
 		return contextual.Count > 0 ? contextual : GetWordCompletionItems(request.DocumentText, request.CaretOffset);
+	}
+
+	// The caret follows a typed space, and the character before it is one of the operators after which the WinForms editor asked for the values
+	// of the argument; the line has its '=', no comment and no include path.
+	private static bool IsSpaceAfterOperator(ITextSnapshot source, int caretOffset)
+	{
+		ITextLine line = source.GetLineByOffset(caretOffset);
+		string beforeCaret = source.GetText(line.Offset, caretOffset - line.Offset);
+
+		if (beforeCaret.Length < 2 || beforeCaret[^1] != ' ' || beforeCaret.Contains(';', StringComparison.Ordinal) || IncludeArgumentRegex.IsMatch(beforeCaret))
+			return false;
+
+		return beforeCaret.Contains('=', StringComparison.Ordinal) && beforeCaret[^2] is '=' or ',' or '_' or '+' or '-' or '*' or '/';
 	}
 
 	private IReadOnlyList<CompletionItem> GetNewLineCompletionItems(ITextSnapshot source, int caretOffset)
