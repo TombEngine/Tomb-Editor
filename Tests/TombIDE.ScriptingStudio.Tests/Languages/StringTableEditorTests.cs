@@ -361,8 +361,8 @@ public class StringTableEditorTests
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
 		(_, EditorTab tabOfTable) = await OpenTableAsync(studio);
 
-		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.ViewCode));
-		_ = await commands.RunAsync(new CommandRunRequest(IrisScriptCommandIdsForTests.ViewCode));
+		Assert.IsTrue(commands.CanRun(DesignerCommandIdsForTests.ViewCode));
+		_ = await commands.RunAsync(new CommandRunRequest(DesignerCommandIdsForTests.ViewCode));
 
 		IReadOnlyList<EditorTab> tabs = documents.Layout.FindTabs(tabOfTable.DocumentUri);
 
@@ -380,28 +380,28 @@ public class StringTableEditorTests
 		// The file can be shown as a table again from the text tab.
 		documents.Layout.Activate(tabs.Single(static tab => DocumentSession.GetView(tab) is not null));
 
-		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable));
+		Assert.IsTrue(commands.CanRun(DesignerCommandIdsForTests.ViewDesigner));
 	});
 
 	[TestMethod]
-	public void TheAvailabilityOfOpenStringTable_FollowsTheText_AndNotAStaleAnswer() => WpfTestHost.RunAsync(async () =>
+	public void TheAvailabilityOfViewDesigner_FollowsTheText_AndNotAStaleAnswer() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
 		ScriptEditorView code = await OpenCodeAsync(studio);
 
-		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable));
-		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable), "The same text asks the same question twice.");
+		Assert.IsTrue(commands.CanRun(DesignerCommandIdsForTests.ViewDesigner));
+		Assert.IsTrue(commands.CanRun(DesignerCommandIdsForTests.ViewDesigner), "The same text asks the same question twice.");
 
 		// The text of a script is no string table: the answer is not kept across a change.
 		code.Editor.Text = "[Level]\r\nName=Temple\r\n";
 
-		Assert.IsFalse(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable));
+		Assert.IsFalse(commands.CanRun(DesignerCommandIdsForTests.ViewDesigner));
 
 		code.Editor.Text = English;
 
-		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable));
+		Assert.IsTrue(commands.CanRun(DesignerCommandIdsForTests.ViewDesigner));
 	});
 
 	[TestMethod]
@@ -505,10 +505,12 @@ public class StringTableEditorTests
 	}
 
 	// The ids of the commands, spelled out here so the test fails when the id changes unnoticed.
-	private static class IrisScriptCommandIdsForTests
+	private static class DesignerCommandIdsForTests
 	{
-		public const string ViewCode = "irisScript.viewCode";
-		public const string OpenStringTable = "irisScript.openStringTable";
+		public const string ViewCode = "view.code";
+		public const string FormerViewCode = "irisScript.viewCode";
+		public const string FormerOpenStringTable = "irisScript.openStringTable";
+		public const string ViewDesigner = "view.designer";
 	}
 
 	[TestMethod]
@@ -699,7 +701,7 @@ public class StringTableEditorTests
 			System.Windows.Controls.Button[] buttons = [.. FindDescendants<System.Windows.Controls.Button>(view).Where(static button => button.Content is System.Windows.Controls.StackPanel)];
 			TombIDE.ScriptingStudio.Icons.SvgIconImage[] icons = [.. buttons.SelectMany(static button => ((System.Windows.Controls.StackPanel)button.Content).Children.OfType<TombIDE.ScriptingStudio.Icons.SvgIconImage>())];
 
-			CollectionAssert.AreEquivalent(new[] { "General/plus_math", "Misc/minus_math" }, icons.Select(static icon => icon.Icon).ToArray(), "Add and Remove each show an icon of TombLib.Icons.");
+			CollectionAssert.AreEquivalent(new[] { "General/plus_math", "Misc/minus_math", "Misc/ide-script" }, icons.Select(static icon => icon.Icon).ToArray(), "Add and Remove each show an icon of TombLib.Icons, and so does the View Code button of the section list.");
 			Assert.IsTrue(icons.All(static icon => icon.Source is not null), "The icons were loaded.");
 		}
 		finally

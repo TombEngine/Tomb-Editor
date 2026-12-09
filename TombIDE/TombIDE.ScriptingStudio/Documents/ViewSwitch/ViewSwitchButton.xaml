@@ -1,0 +1,19 @@
+<UserControl
+	x:Class="TombIDE.ScriptingStudio.Documents.ViewSwitch.ViewSwitchButton"
+	x:ClassModifier="internal"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	Focusable="False"
+	IsTabStop="False">
+
+	<!-- The one button that takes the user from a file to its other view: "View Code" in a designer, "View Designer" in the text editor. The designers and the text editor all show this
+		piece, so they look and read the same; the host gives it the command and says which view it leads to (Kind). The glyph and the texts follow Kind (the code behind). -->
+	<Button x:Name="Switch" Command="{Binding Command, RelativeSource={RelativeSource AncestorType=UserControl}}">
+		<darkUI:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+			<icons:SvgIconImage x:Name="Glyph" VerticalAlignment="Center" />
+			<TextBlock x:Name="Label" darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" />
+		</darkUI:SpacedStack>
+	</Button>
+</UserControl>

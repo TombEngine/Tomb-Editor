@@ -6,6 +6,7 @@
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:viewSwitch="clr-namespace:TombIDE.ScriptingStudio.Documents.ViewSwitch"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	Focusable="False">
 
@@ -98,9 +99,14 @@
 			</Grid.ColumnDefinitions>
 
 			<!-- The sections, as the category list of the settings editor of VS Code: the name, the number of strings, and the worst diagnostic. -->
+			<DockPanel Grid.Column="0">
+				<!-- The way to the code view of the file, below the sections (F84). -->
+				<Border DockPanel.Dock="Bottom" Padding="8" Background="{DynamicResource Brush_Surface}" BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="0,1,1,0">
+					<viewSwitch:ViewSwitchButton Command="{Binding ViewCodeCommand}" IsFlat="False" Kind="Code" />
+				</Border>
+
 			<ListBox
 				x:Name="SectionList"
-				Grid.Column="0"
 				ItemsSource="{Binding Sections}"
 				SelectedItem="{Binding SelectedSection, Mode=TwoWay}"
 				Background="{DynamicResource Brush_Surface}"
@@ -127,6 +133,7 @@
 					</DataTemplate>
 				</ListBox.ItemTemplate>
 			</ListBox>
+			</DockPanel>
 
 			<GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" />
 

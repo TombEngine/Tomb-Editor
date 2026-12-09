@@ -539,7 +539,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 			ViewOpened?.Invoke(this, new DocumentViewEventArgs(view, binding));
 
-			return Place(snapshot.DocumentUri, new TextStudioEditor(view));
+			return Place(snapshot.DocumentUri, CreateTextEditor(view, binding));
 		}
 		finally
 		{

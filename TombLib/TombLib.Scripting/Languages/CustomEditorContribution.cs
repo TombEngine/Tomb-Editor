@@ -48,12 +48,24 @@ public sealed record CustomEditorContribution(
 	/// </returns>
 	public bool Matches(string fileName, ITextSnapshot? content = null, LocalPathComparisonPolicy? pathComparison = null)
 	{
-		LocalPathComparisonPolicy policy = pathComparison ?? LocalPathComparisonPolicy.ForCurrentPlatform;
-
-		if (!s_filters.GetValue(this, static contribution => new FileFilters(contribution.FilePatterns)).Get(policy).Matches(fileName))
+		if (!MatchesFileName(fileName, pathComparison))
 			return false;
 
 		return ContentCheck is null || (content is not null && ContentCheck(content));
+	}
+
+	/// <summary>
+	/// Determines whether a file name matches a pattern of the editor, without the content check: a caller that has to read the file first asks this, so
+	/// it reads only a file that can match.
+	/// </summary>
+	/// <param name="fileName">The name of the file, without its folder.</param>
+	/// <param name="pathComparison">The path comparison policy; defaults to the policy of the current platform.</param>
+	/// <returns><see langword="true"/> when a file pattern matches the name.</returns>
+	public bool MatchesFileName(string fileName, LocalPathComparisonPolicy? pathComparison = null)
+	{
+		LocalPathComparisonPolicy policy = pathComparison ?? LocalPathComparisonPolicy.ForCurrentPlatform;
+
+		return s_filters.GetValue(this, static contribution => new FileFilters(contribution.FilePatterns)).Get(policy).Matches(fileName);
 	}
 
 	private sealed class FileFilters(IReadOnlyList<string> patterns)

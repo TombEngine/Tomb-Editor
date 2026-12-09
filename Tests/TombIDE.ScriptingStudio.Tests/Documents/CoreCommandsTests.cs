@@ -61,7 +61,7 @@ public class CoreCommandsTests
 
 		string[] view = Headers(MenuNamed(studio, "View"));
 
-		CollectionAssert.AreEqual(new[] { "Command Palette...", "Appearance", "File Explorer", "Outline", "Script Catalog", "Problems", "Compiler Output", "Find in Files", "References", "Layout", "Word Wrap" }, view, "View Code and View as String Table show for a language file or a string table only.");
+		CollectionAssert.AreEqual(new[] { "Command Palette...", "Appearance", "File Explorer", "Outline", "Script Catalog", "Problems", "Compiler Output", "Find in Files", "References", "Layout", "Word Wrap" }, view, "View Code and View Designer show for a file that has a designer, and a designer, only.");
 		CollectionAssert.AreEqual(new[] { "Toolbar", "Status Bar", "Minimap", "Scroll Map", "Render Whitespace", "Indentation Guides", "Zoom In", "Zoom Out", "Reset Zoom" }, Headers(MenuHeader.Shown(MenuNamed(studio, "View")).Single(static item => MenuHeader.Of(item.Header) == "Appearance")));
 
 		CollectionAssert.AreEqual(
@@ -90,7 +90,7 @@ public class CoreCommandsTests
 		MenuItem Sub(string menu, string header)
 			=> MenuHeader.Shown(MenuNamed(studio, menu)).Single(item => MenuHeader.Of(item.Header) == header);
 
-		// TRIAGE-2, with what an IrisScript file cannot do left out: Expand and Shrink Selection, Type Definition, Implementation, References, View Code and View as String Table.
+		// TRIAGE-2, with what an IrisScript file cannot do left out: Expand and Shrink Selection, Type Definition, Implementation, References, View Code and View Designer.
 		CollectionAssert.AreEqual(
 			new[] { "New File...", "Open File...", "-", "Save", "Save As...", "Save All", "-", "Preferences", "-", "Close", "Close All", "-", "Exit" },
 			Entries(MenuNamed(studio, "File")));
