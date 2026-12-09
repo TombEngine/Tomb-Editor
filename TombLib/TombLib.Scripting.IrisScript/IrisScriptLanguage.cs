@@ -179,7 +179,7 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 			Completion = new IrisScriptIncludeCompletionProvider(new IrisScriptCompletionProvider(commandService, mnemonicCatalogService, commandCatalogService)),
 			Hover = new IrisScriptHoverProvider(lineService, commandService, mnemonicCatalogService),
 			SignatureHelp = new IrisScriptSignatureHelpProvider(commandService),
-			Definitions = new IrisScriptDefinitionProvider(commandService),
+			Definitions = new IrisScriptDefinitionProvider(commandService, context),
 			Formatting = new IrisScriptFormattingProvider(new IrisScriptDocumentFormatter(_host?.GetFormatOptions)),
 			Folding = new IrisScriptFoldingProvider(context),
 			DocumentSymbols = new IrisScriptSymbolProvider(context),

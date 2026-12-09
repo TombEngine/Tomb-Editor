@@ -3,6 +3,7 @@ using Moq;
 using Nickelony.CodeKit.LanguageFeatures.DocumentLinks;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.Folding;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.LanguageFeatures.Synchronization;
 using Nickelony.CodeKit.Text;
@@ -11,7 +12,9 @@ using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.IrisScript.Building;
 using TombLib.Scripting.IrisScript.Features;
+using TombLib.Scripting.IrisScript.Navigation;
 using TombLib.Scripting.IrisScript.ReferenceData;
+using TombLib.Scripting.IrisScript.Types;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
@@ -842,5 +845,199 @@ public class IrisScriptFeatureAdapterTests
 			// The enum member Text is the legend's string.
 			Assert.IsTrue(names[i].Equals(legend, StringComparison.OrdinalIgnoreCase) || (names[i] == "Text" && legend == "string"), $"{names[i]} / {legend}");
 		}
+	}
+
+	private static async Task<DefinitionLocation?> DefinitionAtAsync(Harness harness, string path, string text, string word, string after = "")
+	{
+		int start = text.IndexOf(word, after.Length == 0 ? 0 : text.IndexOf(after, StringComparison.Ordinal), StringComparison.Ordinal);
+
+		Assert.IsTrue(start >= 0, word);
+
+		// F12 and a Ctrl+click both ask with the word under the caret and its offset, and no discriminator.
+		return await harness.Features.Definitions!.GetDefinitionAsync(new DefinitionRequest(Harness.Uri(path), text, word, symbolOffset: start + 1));
+	}
+
+	[TestMethod]
+	public async Task Definitions_ANameOfADefine_IsTheDefineLineOfTheSameFile()
+	{
+		using var harness = new Harness(withHost: false);
+		string text = "#DEFINE MY_FLAG 5\r\n[Level]\r\nName= A\r\nSnow= MY_FLAG\r\n";
+
+		DefinitionLocation? location = await DefinitionAtAsync(harness, harness.ScriptPath, text, "MY_FLAG", after: "Snow=");
+
+		Assert.IsNotNull(location);
+		Assert.IsNull(location.DocumentUri, "The define is in the document that asked.");
+		Assert.AreEqual(new TextPositionRange(new TextPosition(0, 8), new TextPosition(0, 15)), location.TargetRange, "The name of the define.");
+	}
+
+	[TestMethod]
+	public async Task Definitions_AnIncludedFile_IsTheFile_AndAMissingOneIsNothing()
+	{
+		using var harness = new Harness(withHost: false);
+
+		DefinitionLocation? found = await DefinitionAtAsync(harness, harness.ScriptPath, Script, "levels.txt");
+		DefinitionLocation? missing = await DefinitionAtAsync(harness, harness.ScriptPath, Script, "missing.txt");
+
+		Assert.IsNotNull(found);
+		Assert.AreEqual(Harness.Uri(harness.IncludePath), found.DocumentUri);
+		Assert.IsNull(missing, "There is no file to go to.");
+	}
+
+	[TestMethod]
+	public async Task Definitions_ALevelName_AndItsStringOfALanguageFile_GoToEachOther()
+	{
+		using var harness = new Harness(withHost: false);
+
+		DefinitionLocation? toScript = await DefinitionAtAsync(harness, harness.LanguagePath, NgProjectFixture.ValidLanguage, "First Level");
+		DefinitionLocation? toString = await DefinitionAtAsync(harness, harness.ScriptPath, Script, "First Level");
+
+		Assert.IsNotNull(toScript);
+		Assert.AreEqual(Harness.Uri(harness.ScriptPath), toScript.DocumentUri, "A level name of a language file goes to the Name= of the level.");
+		Assert.AreEqual(Script.Split("\r\n").ToList().FindIndex(line => line.StartsWith("Name= First Level", StringComparison.Ordinal)), toScript.TargetRange.Start.Line);
+
+		Assert.IsNotNull(toString);
+		Assert.AreEqual(Harness.Uri(harness.LanguagePath), toString.DocumentUri, "The Name= of a level goes to its string.");
+		Assert.AreEqual(1, toString.TargetRange.Start.Line);
+	}
+
+	[TestMethod]
+	public async Task Definitions_APluginAndItsConstant_GoToTheScriptOfThePlugin()
+	{
+		using var harness = new Harness(pluginScript: "<START_CONSTANTS>\r\nPLUGIN_OTHER:$40\r\n  PLUGIN_DEMO_FLAG : $41\r\n<END>\r\n", withHost: false);
+		string text = "[Options]\r\nPlugin= 1, Plugin_Demo, 0\r\n[Level]\r\nName= A\r\nSnow= PLUGIN_DEMO_FLAG\r\n";
+
+		DefinitionLocation? plugin = await DefinitionAtAsync(harness, harness.ScriptPath, text, "Plugin_Demo");
+		DefinitionLocation? constant = await DefinitionAtAsync(harness, harness.ScriptPath, text, "PLUGIN_DEMO_FLAG");
+
+		Assert.IsNotNull(plugin);
+		Assert.AreEqual(Harness.Uri(harness.PluginScriptPath), plugin.DocumentUri);
+		Assert.AreEqual(new TextPosition(0, 0), plugin.TargetRange.Start, "The plugin opens at the top of its script.");
+
+		Assert.IsNotNull(constant);
+		Assert.AreEqual(Harness.Uri(harness.PluginScriptPath), constant.DocumentUri);
+		Assert.AreEqual(new TextPositionRange(new TextPosition(2, 2), new TextPosition(2, 18)), constant.TargetRange, "The line of the constant in the script.");
+	}
+
+	[TestMethod]
+	public async Task Definitions_AnItemOfTheLanguage_IsNoPlaceInTheProject()
+	{
+		using var harness = new Harness(withHost: false);
+		string text = "[Options]\r\nDefaultWindowsFont= ENABLED\r\n[Level]\r\nName= A\r\nSnow= SNOW_ALL_OUTSIDE\r\n";
+
+		Assert.IsNull(await DefinitionAtAsync(harness, harness.ScriptPath, text, "DefaultWindowsFont"), "A command.");
+		Assert.IsNull(await DefinitionAtAsync(harness, harness.ScriptPath, text, "SNOW_ALL_OUTSIDE"), "A constant.");
+		Assert.IsNull(await DefinitionAtAsync(harness, harness.ScriptPath, text, "[Options]"), "A header.");
+	}
+
+	[TestMethod]
+	public async Task Definitions_ARequestWithADiscriminator_IsStillLookedUpByNameInTheDocument()
+	{
+		using var harness = new Harness(withHost: false);
+
+		DefinitionLocation? location = await harness.Features.Definitions!.GetDefinitionAsync(
+			new DefinitionRequest(Harness.Uri(harness.ScriptPath), Script, "MY_FLAG", new IrisScriptObjectDiscriminator(IrisScriptObjectType.Define)));
+
+		Assert.IsNotNull(location);
+		Assert.AreEqual(Script.Split("\r\n").ToList().FindIndex(line => line.StartsWith("#DEFINE MY_FLAG", StringComparison.Ordinal)), location.TargetRange.Start.Line);
+	}
+
+	[TestMethod]
+	public async Task Definitions_ALevelName_IsFoundWithoutRegardToLetterCase_InBothDirections()
+	{
+		using var harness = new Harness(withHost: false);
+
+		DefinitionLocation? toScript = await DefinitionAtAsync(harness, harness.LanguagePath, "[Strings]\r\nFIRST LEVEL\r\n", "FIRST LEVEL");
+		DefinitionLocation? toString = await DefinitionAtAsync(harness, harness.ScriptPath, "[Level]\r\nName= first level\r\n", "first level");
+
+		Assert.IsNotNull(toScript);
+		Assert.AreEqual(Harness.Uri(harness.ScriptPath), toScript.DocumentUri);
+		Assert.IsNotNull(toString);
+		Assert.AreEqual(Harness.Uri(harness.LanguagePath), toString.DocumentUri);
+		Assert.AreEqual(1, toString.TargetRange.Start.Line);
+	}
+
+	[TestMethod]
+	public async Task Definitions_AFirstLevelOfTheScript_WinsOverALaterOneOfTheSameName_IncludesReadWhereTheyStand()
+	{
+		using var harness = new Harness(withHost: false);
+
+		harness.Project.WriteScript("[Language]\r\nFile= 0,English.txt\r\n\r\n[Level]\r\nName= First Level\r\n#INCLUDE \"levels.txt\"\r\n[Level]\r\nName= first level\r\n");
+		harness.Project.WriteScriptFile("levels.txt", "[Level]\r\nName= FIRST LEVEL\r\n");
+
+		DefinitionLocation? location = await DefinitionAtAsync(harness, harness.LanguagePath, NgProjectFixture.ValidLanguage, "First Level");
+
+		Assert.IsNotNull(location);
+		Assert.AreEqual(Harness.Uri(harness.ScriptPath), location.DocumentUri, "The first Name= is the one before the include.");
+		Assert.AreEqual(4, location.TargetRange.Start.Line);
+	}
+
+	[TestMethod]
+	public async Task Definitions_AStringOfASecondLanguage_StandsForTheStringOfTheMainLanguageAtTheSameIndex()
+	{
+		using var harness = new Harness(withHost: false);
+		const string french = "[Strings]\r\nPremier Niveau\r\n\r\n[PSXStrings]\r\nTexte PSX\r\n\r\n[PCStrings]\r\nTexte PC\r\n";
+
+		harness.Project.WriteScript("[Language]\r\nFile= 0,English.txt\r\nFile= 1,French.txt\r\n\r\n[Level]\r\nName= First Level\r\n");
+		harness.Project.WriteScriptFile("French.txt", french);
+
+		string frenchPath = Path.Combine(harness.Project.ScriptFolder, "French.txt");
+		DefinitionLocation? level = await DefinitionAtAsync(harness, frenchPath, french, "Premier Niveau");
+		DefinitionLocation? other = await DefinitionAtAsync(harness, frenchPath, french, "Texte PC");
+
+		Assert.IsNotNull(level);
+		Assert.AreEqual(Harness.Uri(harness.ScriptPath), level.DocumentUri, "The text of index 0 stands for the level of the main file.");
+		Assert.AreEqual(5, level.TargetRange.Start.Line);
+		Assert.IsNull(other, "The main file names no level at that index.");
+	}
+
+	[TestMethod]
+	public void Definitions_ALookup_LeavesTheCacheAndTheFilesVersionOfTheContextAsTheDocumentThatAskedLeftThem()
+	{
+		using var project = new NgProjectFixture();
+		var context = new IrisScriptProjectContext(NgDialect.Trng, () => NgScripterOptionsBuilder.Create(project.CreateWorkspace()), new IrisScriptOpenBuffers());
+		var sources = new IrisScriptSourceDefinitions(context);
+
+		project.WriteScriptFile("levels.txt", "[Level]\r\nName= Second Level\r\n");
+
+		string text = NgProjectFixture.ValidLanguage;
+		DocumentUri language = Harness.Uri(Path.Combine(project.ScriptFolder, "English.txt"));
+		DefinitionLocation? location = sources.Find(language, text, text.IndexOf("First Level", StringComparison.Ordinal) + 1);
+
+		Assert.IsNotNull(location, "The level of the script is found, which reads the script and the language file.");
+		Assert.AreEqual(1, context.CachedDocumentCount, "Only the document that asked is cached; the files that were read for it are not.");
+		Assert.AreEqual(1, context.FilesVersion, "The project was read once, and no document that was merely read resets it.");
+	}
+
+	[TestMethod]
+	public async Task Definitions_APluginConstantThatAConstantOfTheLanguageShadows_IsTheConstantOfTheLanguage()
+	{
+		using var harness = new Harness(pluginScript: "<START_CONSTANTS>\r\nSNOW_ALL_OUTSIDE:$40\r\nPLUGIN_DEMO_FLAG:$41\r\n<END>\r\n", withHost: false);
+		string text = "[Level]\r\nName= A\r\nSnow= SNOW_ALL_OUTSIDE\r\nSnow= PLUGIN_DEMO_FLAG\r\n";
+
+		DefinitionLocation? shadowed = await DefinitionAtAsync(harness, harness.ScriptPath, text, "SNOW_ALL_OUTSIDE");
+		DefinitionLocation? own = await DefinitionAtAsync(harness, harness.ScriptPath, text, "PLUGIN_DEMO_FLAG");
+
+		Assert.IsNull(shadowed, "The compiler resolves the constant of the language first, so its entry of the catalog is the definition.");
+		Assert.IsNotNull(own);
+	}
+
+	[TestMethod]
+	public async Task Definitions_APluginOfASubfolder_IsTheOneOfTheFirstFolderInTheOrderOfTheNamesWithoutRegardToCase()
+	{
+		using var harness = new Harness(pluginScript: "<START_CONSTANTS>\r\n<END>\r\n", withHost: false);
+		string plugins = Path.GetDirectoryName(harness.PluginScriptPath) ?? string.Empty;
+
+		File.Delete(harness.PluginScriptPath);
+
+		foreach (string folder in new[] { "B", "a" })
+		{
+			Directory.CreateDirectory(Path.Combine(plugins, folder));
+			File.WriteAllText(Path.Combine(plugins, folder, "Plugin_Demo.script"), "<START_CONSTANTS>\r\n<END>\r\n");
+		}
+
+		DefinitionLocation? location = await DefinitionAtAsync(harness, harness.ScriptPath, "[Options]\r\nPlugin= 1, Plugin_Demo, 0\r\n", "Plugin_Demo");
+
+		Assert.IsNotNull(location);
+		Assert.AreEqual(Harness.Uri(Path.Combine(plugins, "a", "Plugin_Demo.script")), location.DocumentUri);
 	}
 }

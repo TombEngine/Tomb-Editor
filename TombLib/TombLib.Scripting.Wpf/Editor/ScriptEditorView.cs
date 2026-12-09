@@ -559,6 +559,14 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	public Task<bool> GoToDefinitionAsync()
 		=> _session?.Navigation.GoToDefinitionAsync() ?? Task.FromResult(false);
 
+	/// <summary>
+	/// Goes to the definition of the item at an offset, with the call that a Ctrl+click on the item makes (the caret does not have to be there).
+	/// </summary>
+	/// <param name="offset">The offset of the item.</param>
+	/// <returns><see langword="true"/> when the caret or the application moved to a definition.</returns>
+	public Task<bool> GoToDefinitionAtAsync(int offset)
+		=> _session?.Navigation.GoToDefinitionAtAsync(offset) ?? Task.FromResult(false);
+
 	/// <inheritdoc/>
 	public Task<bool> GoToTypeDefinitionAsync()
 		=> _session?.Navigation.GoToTypeDefinitionAsync() ?? Task.FromResult(false);
