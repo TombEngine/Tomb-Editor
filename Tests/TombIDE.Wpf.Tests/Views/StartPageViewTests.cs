@@ -427,6 +427,34 @@ public class StartPageViewTests
 		});
 	}
 
+	// The menu and the button of a row remove the same thing under one name, so they show one picture: the list-remove glyph for Remove from List and the X for Close Project (F99: the menu showed the X for both).
+	[TestMethod]
+	public void TheRemoveItemOfTheRowMenu_ShowsThePictureOfTheRemoveButtonOfTheRow()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", parts.Clock.Now.UtcDateTime));
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+
+			_ = WpfTestHost.Render(view, 1200, 700, "start-page-menu-icons");
+
+			ListBoxItem row = FindAll<ListBoxItem>(view).Single(static item => item.DataContext is StartPageProjectRow);
+			MenuItem[] items = [.. row.ContextMenu.Items.OfType<MenuItem>()];
+
+			Assert.AreEqual(nameof(StartPageProjectRow.RemoveIconKey), BindingOperations.GetBinding((Image)items[^1].Icon, Image.SourceProperty)?.Path.Path, "The last item takes the picture of the row, as the button does.");
+			Assert.AreEqual("General/list-remove", StartPageProjectRow.RemoveFromListIconKey);
+			Assert.AreEqual("General/close", StartPageProjectRow.CloseProjectIconKey);
+
+			// Rename and Open Folder show the pictures that mean the same in the Level Manager and the Plugin Manager.
+			Assert.IsNotNull(items[1].Icon, "Rename Project has an icon.");
+			Assert.IsNotNull(items[2].Icon, "Open Project Folder has an icon.");
+		});
+	}
+
 	// The double click of a ListBox is a direct event of the list itself: the list raises it with the element that was clicked as its original source.
 	private static void DoubleClick(StartPageView view, UIElement clicked)
 	{

@@ -42,9 +42,6 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 {
 	// Back and Forward lead the main toolbar: the placement order puts them before the buttons that registered earlier, and the menus keep the order of the catalog.
 	private const string Toolbar = "Main";
-	// Chevrons of the icon library: white glyphs that the icon source turns dark on the light palettes, so they follow the palette.
-	private const string BackIcon = "General/angle_left";
-	private const string ForwardIcon = "General/angle_right";
 
 	private IDisposable? _registration;
 
@@ -79,13 +76,11 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 			yield return CommandDescriptor
 				.CreateWithoutResult(StudioCommandIds.NavigationBack, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginBack, cancellationToken))
 				.WithToolbarPlacement(Toolbar, order: -2)
-				.WithIcon(BackIcon)
 				.WithAvailability(() => history.CanGoBack ? null : localization["~TombIDE.Navigation.NoBack"]);
 
 			yield return CommandDescriptor
 				.CreateWithoutResult(StudioCommandIds.NavigationForward, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginForward, cancellationToken))
 				.WithToolbarPlacement(Toolbar, order: -1)
-				.WithIcon(ForwardIcon)
 				.WithAvailability(() => history.CanGoForward ? null : localization["~TombIDE.Navigation.NoForward"]);
 		}
 

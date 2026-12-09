@@ -283,6 +283,147 @@ public class IconLoadingTests
         }
     });
 
+    // The glyphs that the menus of the studio got in F99: the thumbtack of Pin Tab, its filled twin for Unpin Tab, two crossed-out marks for Close All and the Forward of the shell.
+    private static readonly string[] s_menuIcons = ["General/pin", "General/pinned", "General/close-all", "Actions/forward"];
+
+    // Like their neighbors they are white lines, so the library turns them black on a light palette (and the high contrast palettes use the same two states) and nothing else needs to change.
+    [TestMethod]
+    public void TheMenuIconsOfTheStudio_AreWhiteGlyphs_ThatTurnBlackOnALightPalette() => RunOnOwnThread(() =>
+    {
+        bool inverted = IconSources.InvertColors;
+
+        try
+        {
+            foreach (string id in s_menuIcons)
+            {
+                IconSources.InvertColors = false;
+
+                CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0xFF, 0xFF, 0xFF) }, ColorsOf(IconSources.Load(id).Drawing).ToArray(), id + " is white on a dark palette");
+
+                IconSources.InvertColors = true;
+
+                CollectionAssert.AreEquivalent(new[] { Color.FromRgb(0x00, 0x00, 0x00) }, ColorsOf(IconSources.Load(id).Drawing).ToArray(), id + " is black on a light palette");
+            }
+        }
+        finally
+        {
+            IconSources.InvertColors = inverted;
+        }
+    });
+
+    [TestMethod]
+    public void TheMenuIconsOfTheStudio_AreDrawnOnTheGridOfTheirNeighbors()
+    {
+        foreach (string id in s_menuIcons)
+        {
+            XElement root = ReadSvg($"TombLib.Icons.Svg.{id.Replace('/', '.')}.svg");
+
+            Assert.AreEqual("0 0 16 16", root.Attribute("viewBox")?.Value, id);
+            Assert.AreEqual("none", root.Attribute("fill")?.Value, id + " is a line drawing.");
+            Assert.AreEqual("#FFFFFF", root.Attribute("stroke")?.Value, id);
+            Assert.AreEqual("round", root.Attribute("stroke-linecap")?.Value, id);
+            Assert.AreEqual("round", root.Attribute("stroke-linejoin")?.Value, id);
+        }
+    }
+
+    // Forward is the Back of the title bar mirrored, so the two buttons and the two entries of the Command Center agree.
+    [TestMethod]
+    public void TheForwardIcon_IsTheBackIconMirrored()
+    {
+        XElement back = ReadSvg("TombLib.Icons.Svg.Actions.back.svg");
+        XElement forward = ReadSvg("TombLib.Icons.Svg.Actions.forward.svg");
+
+        Assert.AreEqual(Circle(back), Circle(forward), "The ring is the same.");
+
+        double[] backPoints = Polyline(back);
+        double[] forwardPoints = Polyline(forward);
+
+        Assert.AreEqual(backPoints.Length, forwardPoints.Length);
+
+        for (int i = 0; i < backPoints.Length; i += 2)
+        {
+            Assert.AreEqual(16.0 - backPoints[i], forwardPoints[i], 0.0001, "x is mirrored about the middle of the icon.");
+            Assert.AreEqual(backPoints[i + 1], forwardPoints[i + 1], 0.0001, "y is the same.");
+        }
+
+        static string Circle(XElement root)
+            => string.Join(",", root.Descendants().Single(static element => element.Name.LocalName == "circle").Attributes().Select(static attribute => attribute.Name.LocalName + "=" + attribute.Value));
+
+        static double[] Polyline(XElement root)
+            => [.. root.Descendants().Single(static element => element.Name.LocalName == "polyline").Attribute("points")!.Value.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries).Select(static value => double.Parse(value, CultureInfo.InvariantCulture))];
+    }
+
+    // The thumbtack of Unpin Tab is the one of Pin Tab with its body filled, as Visual Studio Code draws pinned and unpinned.
+    [TestMethod]
+    public void ThePinnedIcon_IsThePinWithAFilledBody()
+    {
+        string[] pin = ReadPaths("TombLib.Icons.Svg.General.pin.svg");
+        string[] pinned = ReadPaths("TombLib.Icons.Svg.General.pinned.svg");
+
+        CollectionAssert.AreEqual(pin, pinned, "One silhouette.");
+        Assert.AreEqual(3, pin.Length, "A cap, a body and a needle.");
+
+        XElement[] pinParts = [.. ReadSvg("TombLib.Icons.Svg.General.pin.svg").Descendants().Where(static element => element.Name.LocalName == "path")];
+        XElement[] pinnedParts = [.. ReadSvg("TombLib.Icons.Svg.General.pinned.svg").Descendants().Where(static element => element.Name.LocalName == "path")];
+
+        Assert.IsTrue(pinParts.All(static part => part.Attribute("fill") is null), "The pin is an outline.");
+        Assert.AreEqual(1, pinnedParts.Count(static part => part.Attribute("fill")?.Value == "#FFFFFF"), "Only the body of the pinned one is filled.");
+    }
+
+    // The checked-in bitmaps are the rendering of the vector, so the places that read a bitmap (the WinForms tools) show the same glyph.
+    [TestMethod]
+    public void TheBucketsOfTheMenuIcons_AreTheRenderingOfTheirVectors() => RunOnOwnThread(() =>
+    {
+        bool inverted = IconSources.InvertColors;
+
+        try
+        {
+            IconSources.InvertColors = false;
+
+            foreach (string path in s_menuIcons)
+            {
+                var id = IconId.Parse(path);
+
+                for (int bucket = 1; bucket <= 4; bucket++)
+                {
+                    int size = 16 * bucket;
+                    var visual = new DrawingVisual();
+
+                    using (DrawingContext context = visual.RenderOpen())
+                        context.DrawImage(IconSources.Load(id), new Rect(0, 0, size, size));
+
+                    var rendering = new RenderTargetBitmap(size, size, 96.0, 96.0, PixelFormats.Pbgra32);
+                    byte[] pixels = new byte[size * size * 4];
+
+                    rendering.Render(visual);
+                    rendering.CopyPixels(pixels, size * 4, 0);
+
+                    var checkedIn = IconBitmaps.LoadBucket(id, bucket);
+                    double difference = 0;
+
+                    for (int y = 0; y < size; y++)
+                    {
+                        for (int x = 0; x < size; x++)
+                            difference += Math.Abs(pixels[(y * size + x) * 4 + 3] - checkedIn.GetPixel(x, y).A);
+                    }
+
+                    Assert.IsTrue(difference / (size * size) < 4.0, $"{path} @{bucket}x differs from the vector by {difference / (size * size):0.0} of 255 on average.");
+                }
+            }
+        }
+        finally
+        {
+            IconSources.InvertColors = inverted;
+        }
+    });
+
+    private static XElement ReadSvg(string resource)
+    {
+        using Stream stream = typeof(IconSources).Assembly.GetManifestResourceStream(resource) ?? throw new InvalidOperationException(resource);
+
+        return XDocument.Load(stream).Root ?? throw new InvalidOperationException(resource);
+    }
+
     private static string[] ReadPaths(string resource)
     {
         using Stream stream = typeof(IconSources).Assembly.GetManifestResourceStream(resource) ?? throw new InvalidOperationException(resource);

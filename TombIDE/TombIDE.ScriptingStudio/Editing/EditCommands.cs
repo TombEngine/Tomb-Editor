@@ -118,38 +118,32 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditUndo, CommandKind.Action, (_, _) => UndoAsync())
 			.WithToolbarPlacement(MainToolbar, beginsGroup: true)
-			.WithIcon("General/undo")
 			.WithAvailability(() => NoDocumentReason() ?? (_history is { CanUndo: true } ? null : localization["~TombIDE.Edit.NothingToUndo"]));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditRedo, CommandKind.Action, (_, _) => RedoAsync())
 			.WithToolbarPlacement(MainToolbar)
-			.WithIcon("General/redo")
 			.WithAvailability(() => NoDocumentReason() ?? (_history is { CanRedo: true } ? null : localization["~TombIDE.Edit.NothingToRedo"]));
 
-		yield return Clipboard(StudioCommandIds.EditCut, ApplicationCommands.Cut).WithToolbarPlacement(MainToolbar, beginsGroup: true).WithIcon("Actions/cut");
-		yield return Clipboard(StudioCommandIds.EditCopy, ApplicationCommands.Copy).WithToolbarPlacement(MainToolbar).WithIcon("General/copy");
-		yield return Clipboard(StudioCommandIds.EditPaste, ApplicationCommands.Paste).WithToolbarPlacement(MainToolbar).WithIcon("General/paste");
+		yield return Clipboard(StudioCommandIds.EditCut, ApplicationCommands.Cut).WithToolbarPlacement(MainToolbar, beginsGroup: true);
+		yield return Clipboard(StudioCommandIds.EditCopy, ApplicationCommands.Copy).WithToolbarPlacement(MainToolbar);
+		yield return Clipboard(StudioCommandIds.EditPaste, ApplicationCommands.Paste).WithToolbarPlacement(MainToolbar);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFind, CommandKind.Action, (_, _) => Run(static view => view.OpenFindBar(showReplace: false)))
-			.WithIcon("General/search")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditReplace, CommandKind.Action, (_, _) => Run(static view => view.OpenFindBar(showReplace: true)))
-			.WithIcon("General/Find-and-replace")
 			.WithAvailability(NoEditorReason);
 
 		// F3 with the bar closed opens it (there is no search to repeat yet).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFindNext, CommandKind.Action, (_, _) => RunAsync(static view => FindStepAsync(view, forward: true)))
-			.WithIcon("General/ArrowDown")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditFindPrevious, CommandKind.Action, (_, _) => RunAsync(static view => FindStepAsync(view, forward: false)))
-			.WithIcon("General/ArrowUp")
 			.WithAvailability(NoEditorReason);
 
 		// Lists the matches of the scope of the find widget in the Find in Files pane (Alt+Enter; the widget opens when it is closed, seeded as Ctrl+F seeds it).
@@ -208,38 +202,32 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.CreateWithoutResult(StudioCommandIds.DocumentCommentLines, CommandKind.Action, (_, _) => Run(static view => view.CommentLines()))
 			.WithSupport(SupportsComments)
 			.WithToolbarPlacement(DocumentToolbar, beginsGroup: true)
-			.WithIcon("Misc/script-comment")
 			.WithAvailability(CommentReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentUncommentLines, CommandKind.Action, (_, _) => Run(static view => view.UncommentLines()))
 			.WithSupport(SupportsComments)
 			.WithToolbarPlacement(DocumentToolbar)
-			.WithIcon("Misc/script-uncomment")
 			.WithAvailability(CommentReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditToggleBookmark, CommandKind.Action, (_, _) => Run(static view => view.ToggleBookmark()))
 			.WithToolbarPlacement(DocumentToolbar, beginsGroup: true)
-			.WithIcon("Misc/script-bookmark")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditPreviousBookmark, CommandKind.Action, (_, _) => Run(static view => _ = view.GoToPreviousBookmark()))
 			.WithToolbarPlacement(DocumentToolbar)
-			.WithIcon("Misc/script-prevbookmark")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditNextBookmark, CommandKind.Action, (_, _) => Run(static view => _ = view.GoToNextBookmark()))
 			.WithToolbarPlacement(DocumentToolbar)
-			.WithIcon("Misc/script-nextbookmark")
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditClearBookmarks, CommandKind.Action, (_, _) => RunAsync(static view => view.ClearBookmarksAsync()))
 			.WithToolbarPlacement(DocumentToolbar)
-			.WithIcon("Misc/script-clearbookmarks")
 			.WithAvailability(NoEditorReason);
 	}
 

@@ -46,21 +46,17 @@ internal sealed class SearchCommands(CommandHost host, FindInFilesViewModel sear
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.SearchFindInFiles, CommandKind.Action, (_, _) => Open(replace: false))
-			.WithIcon("General/search");
+			.CreateWithoutResult(StudioCommandIds.SearchFindInFiles, CommandKind.Action, (_, _) => Open(replace: false));
 
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.SearchReplaceInFiles, CommandKind.Action, (_, _) => Open(replace: true))
-			.WithIcon("General/Find-and-replace");
+			.CreateWithoutResult(StudioCommandIds.SearchReplaceInFiles, CommandKind.Action, (_, _) => Open(replace: true));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.SearchNextResult, CommandKind.Action, (_, _) => Run(results.Next))
-			.WithIcon("General/ArrowDown")
 			.WithAvailability(Availability);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.SearchPreviousResult, CommandKind.Action, (_, _) => Run(results.Previous))
-			.WithIcon("General/ArrowUp")
 			.WithAvailability(Availability);
 	}
 

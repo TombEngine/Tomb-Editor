@@ -17,6 +17,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Icons;
 using TombLib.Scripting.Catalogs;
 using TombLib.Scripting.IrisScript.Types;
 using TombLib.Scripting.Wpf.Editor;
@@ -186,6 +187,10 @@ public class ScriptCatalogViewTests
 		MenuItem[] items = [.. menu.Items.OfType<MenuItem>()];
 
 		Assert.AreEqual(category.Catalog.Columns.Count + 2, items.Length);
+
+		// F99: the copies show the Copy icon of the Edit menu, and Open Description the icon of the description toggle.
+		Assert.IsTrue(items[..^1].All(static item => item.Icon is Image { Source: { } source } && ReferenceEquals(source, IconSources.Load(IconId.Parse(CatalogMenuIcons.Copy)))), "The copy items show the Copy icon.");
+		Assert.IsTrue(items[^1].Icon is Image { Source: { } description } && ReferenceEquals(description, IconSources.Load(IconId.Parse(CatalogMenuIcons.Description))), "Open Description shows the description icon.");
 
 		for (int i = 0; i < category.Catalog.Columns.Count; i++)
 		{
@@ -628,6 +633,8 @@ public class ScriptCatalogViewTests
 		var item = (MenuItem)menu.Items[^1];
 
 		Assert.AreEqual(catalog.OpenDescriptionLabel, item.Header);
+		Assert.IsTrue(item.Icon is Image { Source: { } icon } && ReferenceEquals(icon, IconSources.Load(IconId.Parse(CatalogMenuIcons.Description))), "The table menu shows the same icon as the pane menu.");
+		Assert.IsTrue(menu.Items.OfType<MenuItem>().Take(menu.Items.OfType<MenuItem>().Count() - 1).All(static copy => copy.Icon is Image), "The copy items of the table menu have the icon too.");
 
 		item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 		await SettleAsync(studio);

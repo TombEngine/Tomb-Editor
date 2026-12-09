@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using TombIDE.ScriptingStudio.Icons;
 
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
@@ -119,7 +120,7 @@ internal sealed partial class ScriptCatalogView : UserControl
 
 		menu.Items.Add(new Separator());
 		menu.Items.Add(CreateItem(_viewModel.CopyRowLabel, _viewModel.CopyRow));
-		menu.Items.Add(CreateItem(_viewModel.OpenDescriptionLabel, _viewModel.OpenDescription));
+		menu.Items.Add(CreateItem(_viewModel.OpenDescriptionLabel, _viewModel.OpenDescription, CatalogMenuIcons.Description));
 
 		return menu;
 	}
@@ -132,9 +133,9 @@ internal sealed partial class ScriptCatalogView : UserControl
 			e.Handled = true;
 	}
 
-	private static MenuItem CreateItem(string header, System.Action action)
+	private static MenuItem CreateItem(string header, System.Action action, string icon = CatalogMenuIcons.Copy)
 	{
-		var item = new MenuItem { Header = header };
+		var item = new MenuItem { Header = header, Icon = new SvgIconImage { Icon = icon } };
 
 		item.Click += (_, _) => action();
 

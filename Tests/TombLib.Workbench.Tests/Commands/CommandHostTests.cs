@@ -49,6 +49,26 @@ public class CommandHostTests
     }
 
     [TestMethod]
+    public void Register_GivesACommandTheIconOfTheTable_UnlessItDeclaresItsOwn()
+    {
+        using var host = new CommandHost(new CommandHostOptions { GetIcon = static id => id == "file.save" ? "General/Save" : id == "file.open" ? "General/folder" : null });
+
+        host.Register(
+            "file",
+            [
+                Action("file.save", () => { }).WithTitle("Save"),
+                Action("file.open", () => { }).WithTitle("Open").WithIcon("General/Open"),
+                Action("file.close", () => { }).WithTitle("Close")
+            ]);
+
+        CommandDescriptor[] commands = [.. host.Catalog.Descriptors];
+
+        Assert.AreEqual("General/Save", commands.Single(static command => command.Id == "file.save").IconKey, "The table gives the icon.");
+        Assert.AreEqual("General/Open", commands.Single(static command => command.Id == "file.open").IconKey, "An icon that the command declares is kept.");
+        Assert.IsNull(commands.Single(static command => command.Id == "file.close").IconKey, "A command that the table does not know has none.");
+    }
+
+    [TestMethod]
     public async Task Run_SaysWhyACommandDidNotRun()
     {
         using var host = new CommandHost();

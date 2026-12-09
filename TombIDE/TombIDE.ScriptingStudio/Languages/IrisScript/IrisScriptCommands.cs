@@ -50,12 +50,10 @@ internal sealed class IrisScriptCommands(
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(IrisScriptCommandIds.NewInclude, CommandKind.Interactive, (_, cancellationToken) => NewIncludeAsync(cancellationToken))
-			.WithIcon("General/create_new")
 			.WithAvailability(NotIrisScriptReason);
 
 		yield return CommandDescriptor
-			.CreateWithoutResult(IrisScriptCommandIds.OpenManual, CommandKind.Action, (_, _) => OpenManual())
-			.WithIcon("General/help");
+			.CreateWithoutResult(IrisScriptCommandIds.OpenManual, CommandKind.Action, (_, _) => OpenManual());
 	}
 
 	private string? NotIrisScriptReason()

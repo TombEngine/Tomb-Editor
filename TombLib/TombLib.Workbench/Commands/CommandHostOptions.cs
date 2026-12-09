@@ -31,6 +31,13 @@ public sealed record CommandHostOptions
     public Func<string, char?>? GetAccessKey { get; init; }
 
     /// <summary>
+    /// Gets the table of the icons of the catalog, or <see langword="null"/> for none: it answers the icon key of a command (<c>Category/Name</c> of <c>TombLib.Icons</c>) by the id of the command, or
+    /// <see langword="null"/> when the command has no icon. A command that declares its own icon keeps it.
+    /// </summary>
+    /// <remarks>The icons of the menus, the context menus and the toolbars are one table that can be checked for gaps and for two names of one verb, instead of a key in each of the many places that declare a command.</remarks>
+    public Func<string, string?>? GetIcon { get; init; }
+
+    /// <summary>
     /// Gets the table of the menus, or <see langword="null"/> for none: with it the host gives each command the menu and the group of its row when the command is registered, and places it among the others
     /// by the order of the rows. A command that no row names has no menu, and one that declares a menu of its own is refused.
     /// </summary>

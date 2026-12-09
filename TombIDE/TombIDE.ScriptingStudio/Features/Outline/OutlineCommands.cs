@@ -40,8 +40,7 @@ internal sealed class OutlineCommands(CommandHost host, OutlineViewModel outline
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.OutlineExpandAll, CommandKind.Action, (_, _) => outline.Tree.ExpandAllAsync())
-			.WithToolbarPlacement(ToolbarName)
-			.WithIcon("General/expand-all");
+			.WithToolbarPlacement(ToolbarName);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.OutlineCollapseAll, CommandKind.Action, (_, _) =>
@@ -50,7 +49,6 @@ internal sealed class OutlineCommands(CommandHost host, OutlineViewModel outline
 
 				return Task.CompletedTask;
 			})
-			.WithToolbarPlacement(ToolbarName)
-			.WithIcon("General/collapse-all");
+			.WithToolbarPlacement(ToolbarName);
 	}
 }

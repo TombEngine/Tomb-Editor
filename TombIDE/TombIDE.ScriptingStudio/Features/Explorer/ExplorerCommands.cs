@@ -156,20 +156,18 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
-		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFile, () => explorer.BeginCreateAsync(isFolder: false)), "General/create_new", beginsGroup: false);
-		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFolder, () => explorer.BeginCreateAsync(isFolder: true)), "General/new-folder", beginsGroup: false);
-		yield return Toolbar(Create(StudioCommandIds.ExplorerRefresh, () => Run(explorer.Refresh)), "Actions/refresh", beginsGroup: true);
-		yield return Toolbar(Create(StudioCommandIds.ExplorerCollapseAll, () => Run(explorer.CollapseAll)), "General/collapse-all", beginsGroup: false);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFile, () => explorer.BeginCreateAsync(isFolder: false)), beginsGroup: false);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFolder, () => explorer.BeginCreateAsync(isFolder: true)), beginsGroup: false);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerRefresh, () => Run(explorer.Refresh)), beginsGroup: true);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerCollapseAll, () => Run(explorer.CollapseAll)), beginsGroup: false);
 
 		yield return Toolbar(
 			Create(StudioCommandIds.ExplorerRevealActiveFile, RevealAsync)
 				.WithAvailability(() => explorer.ActiveFilePath is null ? localization["~TombIDE.Explorer.NoActiveFile"] : null),
-			"General/target",
 			beginsGroup: true);
 
 		yield return Toolbar(
 			Create(StudioCommandIds.ExplorerShowAllFiles, () => Run(() => explorer.ShowAllFiles = !explorer.ShowAllFiles)).WithChecked(() => explorer.ShowAllFiles),
-			"General/Invisible",
 			beginsGroup: false);
 
 		yield return Create(StudioCommandIds.ExplorerOpenProjectFolder, () => Run(explorer.OpenProjectFolder));
@@ -177,30 +175,27 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		yield return Toolbar(
 			Create(StudioCommandIds.ExplorerOpenContainingFolder, () => Run(() => explorer.OpenContainingFolder()))
 				.WithAvailability(() => explorer.SelectedPath is null && explorer.ActiveFilePath is null ? localization["~TombIDE.Explorer.NothingSelected"] : null),
-			"General/folder",
 			beginsGroup: false);
 
 		// The two views of a file that has a designer (the string table of a language file); a file that has none shows neither entry.
-		yield return Create(StudioCommandIds.ExplorerViewCode, () => ViewAsync(path => documents.ViewCodeAsync(path))).WithIcon("Misc/ide-script").WithSupport(SelectedFileHasDesigner);
-		yield return Create(StudioCommandIds.ExplorerViewDesigner, () => ViewAsync(path => documents.ViewDesignerAsync(path))).WithIcon("General/Multiline-text").WithSupport(SelectedFileHasDesigner);
+		yield return Create(StudioCommandIds.ExplorerViewCode, () => ViewAsync(path => documents.ViewCodeAsync(path))).WithSupport(SelectedFileHasDesigner);
+		yield return Create(StudioCommandIds.ExplorerViewDesigner, () => ViewAsync(path => documents.ViewDesignerAsync(path))).WithSupport(SelectedFileHasDesigner);
 
-		yield return Create(StudioCommandIds.ExplorerRename, () => Run(() => explorer.BeginRename())).WithIcon("General/edit").WithAvailability(NeedsSelection);
-		yield return Create(StudioCommandIds.ExplorerDelete, () => explorer.DeleteSelectedAsync(), CommandKind.Interactive).WithIcon("General/trash").WithAvailability(NeedsSelection);
-		yield return Create(StudioCommandIds.ExplorerCut, () => explorer.RunClipboardAsync(TreeListClipboardKind.Cut)).WithIcon("Actions/cut").WithAvailability(NeedsSelection);
-		yield return Create(StudioCommandIds.ExplorerCopy, () => explorer.RunClipboardAsync(TreeListClipboardKind.Copy)).WithIcon("General/copy").WithAvailability(NeedsSelection);
-		yield return Create(StudioCommandIds.ExplorerPaste, () => explorer.RunClipboardAsync(TreeListClipboardKind.Paste), CommandKind.Interactive).WithIcon("General/paste");
+		yield return Create(StudioCommandIds.ExplorerRename, () => Run(() => explorer.BeginRename())).WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerDelete, () => explorer.DeleteSelectedAsync(), CommandKind.Interactive).WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerCut, () => explorer.RunClipboardAsync(TreeListClipboardKind.Cut)).WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerCopy, () => explorer.RunClipboardAsync(TreeListClipboardKind.Copy)).WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerPaste, () => explorer.RunClipboardAsync(TreeListClipboardKind.Paste), CommandKind.Interactive);
 
 		yield return Create(StudioCommandIds.ExplorerUndo, () => UndoAsync(redo: false), CommandKind.Interactive)
-			.WithIcon("General/undo")
 			.WithAvailability(() => _history.CanUndo ? null : localization["~TombIDE.Explorer.NothingToUndo"]);
 
 		yield return Create(StudioCommandIds.ExplorerRedo, () => UndoAsync(redo: true), CommandKind.Interactive)
-			.WithIcon("General/redo")
 			.WithAvailability(() => _history.CanRedo ? null : localization["~TombIDE.Explorer.NothingToRedo"]);
 	}
 
-	private static CommandDescriptor Toolbar(CommandDescriptor descriptor, string icon, bool beginsGroup)
-		=> descriptor.WithToolbarPlacement(ToolbarName, beginsGroup).WithIcon(icon);
+	private static CommandDescriptor Toolbar(CommandDescriptor descriptor, bool beginsGroup)
+		=> descriptor.WithToolbarPlacement(ToolbarName, beginsGroup);
 
 	private static CommandDescriptor Create(string id, Func<Task> run, CommandKind kind = CommandKind.Action)
 		=> CommandDescriptor.CreateWithoutResult(id, kind, (_, _) => run());

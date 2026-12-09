@@ -392,13 +392,8 @@
 					Style="{StaticResource ShellBarIconButton}"
 					ToolTip="{Binding ForwardTooltip}">
 					<Image
-						RenderTransformOrigin="0.5,0.5"
-						Source="{Binding Source=Actions/back, Converter={StaticResource IconImage}}"
-						Style="{StaticResource ShellBarIcon}">
-						<Image.RenderTransform>
-							<ScaleTransform ScaleX="-1" />
-						</Image.RenderTransform>
-					</Image>
+						Source="{Binding Source=Actions/forward, Converter={StaticResource IconImage}}"
+						Style="{StaticResource ShellBarIcon}" />
 				</Button>
 			</StackPanel>
 
