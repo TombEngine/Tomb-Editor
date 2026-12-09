@@ -241,6 +241,53 @@ public class StatusBarTests
 	});
 
 	[TestMethod]
+	public void TheHintUnderlinesTheFirstArgument_NotTheSameTextInTheNameOfTheCommand_F81() => WpfTestHost.Run(() =>
+	{
+		var lines = new IrisScriptLineService();
+		var provider = new IrisScriptSignatureHelpProvider(new IrisScriptCommandService(lines, new IrisScriptMnemonicCatalogService(), new IrisScriptSyntaxCatalogService()));
+		const string text = "[Level]\nAnimationSlot= 3, 0, 1";
+		string[] markers = ["3,", "0,", " 1"];
+		string[] expected = ["Slot", "AnimSlotFlags (ASF_...)", "AnimIndex"];
+
+		for (int i = 0; i < markers.Length; i++)
+		{
+			int caret = text.IndexOf(markers[i], StringComparison.Ordinal) + 1;
+			ArgumentHint? hint = ArgumentHint.From(provider.GetSignatureHelp(new SignatureHelpRequest(Nickelony.Toolkit.LocalPaths.DocumentUri.Untitled("test"), text, caret)));
+
+			Assert.IsNotNull(hint);
+			Assert.AreEqual(i, hint.ActiveIndex);
+			Assert.IsTrue(hint.Label.StartsWith("[Level] AnimationSlot= Slot, AnimSlotFlags", StringComparison.Ordinal), hint.Label);
+
+			var box = new ArgumentHintBox();
+
+			box.SetHint(hint);
+
+			(int start, string underlined) = box.FindUnderlinedSpan();
+
+			Assert.AreEqual(expected[i], underlined, $"The argument {i} is underlined.");
+			Assert.AreEqual(hint.Label.IndexOf(expected[i], hint.Label.IndexOf('=', StringComparison.Ordinal), StringComparison.Ordinal), start, "It is the argument past the equals sign, not the text in the name of the command.");
+		}
+	});
+
+	[TestMethod]
+	public void TheHintDoesNotUnderlineTheCommentAfterTheLastArgument() => WpfTestHost.Run(() =>
+	{
+		var lines = new IrisScriptLineService();
+		var provider = new IrisScriptSignatureHelpProvider(new IrisScriptCommandService(lines, new IrisScriptMnemonicCatalogService(), new IrisScriptSyntaxCatalogService()));
+		const string text = "[PCExtensions]\nCut= ";
+		ArgumentHint? hint = ArgumentHint.From(provider.GetSignatureHelp(new SignatureHelpRequest(Nickelony.Toolkit.LocalPaths.DocumentUri.Untitled("test"), text, text.Length)));
+
+		Assert.IsNotNull(hint);
+		StringAssert.Contains(hint.Label, "; Default value");
+
+		var box = new ArgumentHintBox();
+
+		box.SetHint(hint);
+
+		Assert.AreEqual(".TR4", box.FindUnderlinedSpan().Text, "The comment is shown but is not underlined.");
+	});
+
+	[TestMethod]
 	public void TheHintOfALongGlobalTriggerSignature_KeepsTheCurrentAndTheNextArgumentInView_At100And150Percent() => WpfTestHost.Run(() =>
 	{
 		var lines = new IrisScriptLineService();
@@ -487,6 +534,22 @@ internal static class ArgumentHintBoxTestExtensions
 {
 	public static Run FindUnderlined(this ArgumentHintBox box)
 		=> box.FindUnderlinedOrNull() ?? throw new AssertFailedException("No underlined text.");
+
+	public static (int Start, string Text) FindUnderlinedSpan(this ArgumentHintBox box)
+	{
+		var text = (TextBlock)box.Child;
+		int start = 0;
+
+		foreach (Run run in text.Inlines.OfType<Run>())
+		{
+			if (run.TextDecorations.Count > 0)
+				return (start, run.Text);
+
+			start += run.Text.Length;
+		}
+
+		throw new AssertFailedException("No underlined text.");
+	}
 
 	public static Run? FindUnderlinedOrNull(this ArgumentHintBox box)
 	{

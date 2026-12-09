@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.IrisScript.Services;
 
 namespace TombLib.Scripting.IrisScript.Signatures;
@@ -46,19 +46,9 @@ public sealed class IrisScriptSignatureHelpProvider : ISignatureHelpProvider
 
 		// The list-based model resolves the effective active parameter against the signature's
 		// parameter list, so the syntax text's comma-separated argument fragments become the
-		// parameters; the fragments are literal substrings of the label.
-		string[] argumentTexts = syntax.Split(',');
-		var parameters = new List<ParameterInformation>(argumentTexts.Length);
-
-		for (int i = 0; i < argumentTexts.Length; i++)
-		{
-			string argument = argumentTexts[i].Trim();
-
-			if (i == 0 && argument.Contains('='))
-				argument = argument[(argument.IndexOf('=') + 1)..].Trim();
-
-			parameters.Add(new ParameterInformation(argument));
-		}
+		// parameters. Each one carries its own range in the label: a search by text would find
+		// the text of the first argument in the name of the command first (Slot in AnimationSlot).
+		List<ParameterInformation> parameters = GetParameters(syntax);
 
 		// A caret past the last argument selects the last parameter here; the shared payload applies
 		// the LSP default (first parameter) to an out-of-range index, so the provider clamps its own
@@ -70,5 +60,49 @@ public sealed class IrisScriptSignatureHelpProvider : ISignatureHelpProvider
 		return new SignatureHelpInformation(
 			[new SignatureInformation(syntax, parameters: parameters)],
 			activeParameter: SignatureActiveParameterSelection.At(activeParameterIndex));
+	}
+
+	/// <summary>
+	/// Splits a syntax into its arguments, each with its range in the syntax text.
+	/// </summary>
+	/// <param name="syntax">The syntax, such as <c>Level= Name, Data, Mode</c>.</param>
+	/// <returns>The arguments in order; the first one starts after the <c>=</c> of the command, and the last one ends before a <c>;</c> comment.</returns>
+	private static List<ParameterInformation> GetParameters(string syntax)
+	{
+		var parameters = new List<ParameterInformation>();
+		int equalsIndex = syntax.IndexOf('=');
+		int firstComma = syntax.IndexOf(',');
+
+		// The sign belongs to the command only when it stands before the first comma.
+		if (firstComma >= 0 && equalsIndex > firstComma)
+			equalsIndex = -1;
+
+		// A comment after the arguments (Cut= .TR4 ; Default value) is shown, but it is no argument and never highlighted.
+		int end = equalsIndex >= 0 && syntax.IndexOf(';', equalsIndex) is var commentStart and >= 0 ? commentStart : syntax.Length;
+		int segmentStart = 0;
+
+		while (segmentStart <= end)
+		{
+			int comma = syntax.IndexOf(',', segmentStart, end - segmentStart);
+			int segmentEnd = comma < 0 ? end : comma;
+			int start = segmentStart;
+
+			// The command and its sign stand before the first argument.
+			if (parameters.Count == 0 && equalsIndex >= 0 && equalsIndex < segmentEnd)
+				start = equalsIndex + 1;
+
+			string argument = syntax[start..segmentEnd];
+			string trimmed = argument.Trim();
+			int offset = start + (argument.Length - argument.TrimStart().Length);
+
+			parameters.Add(trimmed.Length == 0 ? new ParameterInformation(trimmed) : new ParameterInformation(trimmed, labelRange: new TextRange(offset, trimmed.Length)));
+
+			if (comma < 0)
+				break;
+
+			segmentStart = comma + 1;
+		}
+
+		return parameters;
 	}
 }
