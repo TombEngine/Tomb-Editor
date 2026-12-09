@@ -25,6 +25,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using TombIDE.ScriptingStudio.Features.Explorer;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Icons;
 using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Settings;
@@ -262,10 +263,11 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		return FeaturesDecorator?.Invoke(binding, features) ?? features;
 	}
 
-	// A location that names a link (the entry of the Script Catalog) is opened by the link opener; every other location is a place in a file.
-	private Task<bool> NavigateToLocationAsync(DefinitionLocation location, CancellationToken cancellationToken)
+	// A location that names the link of the Script Catalog is opened by the link opener; every other location, whatever its scheme, is a place in a file.
+	internal Task<bool> NavigateToLocationAsync(DefinitionLocation location, CancellationToken cancellationToken)
 	{
-		if (HoverLinkOpener is { } opener && location.DocumentUri is { LocalPath: null } target && Uri.TryCreate(target.ToString(), UriKind.Absolute, out Uri? link))
+		if (HoverLinkOpener is { } opener && location.DocumentUri is { LocalPath: null } target && Uri.TryCreate(target.ToString(), UriKind.Absolute, out Uri? link)
+			&& string.Equals(link.Scheme, ReferenceDescriptionService.LinkScheme, StringComparison.OrdinalIgnoreCase))
 			return opener(link, cancellationToken);
 
 		return Navigation?.NavigateToLocationAsync(location, cancellationToken) ?? Task.FromResult(false);

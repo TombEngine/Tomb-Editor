@@ -83,13 +83,37 @@ internal class IrisScriptProjectContext
 	public string PluginDirectory => _createOptions().PluginDirectory;
 
 	/// <summary>
-	/// Gets the script files of the project that exist: <c>Script.txt</c> and the files its includes open, in reading order, and the language files.
+	/// Gets the number of documents whose parse the context keeps.
 	/// </summary>
-	/// <returns>The full paths of the script files and the full paths of the language files.</returns>
+	public int CachedDocumentCount
+	{
+		get
+		{
+			lock (_gate)
+				return _documents.Count;
+		}
+	}
+
+	/// <summary>
+	/// Gets the number of times the files of the project were read, which every cached parse is tied to.
+	/// </summary>
+	public int FilesVersion
+	{
+		get
+		{
+			lock (_gate)
+				return _filesVersion;
+		}
+	}
+
+	/// <summary>
+	/// Gets the files of the project: <c>Script.txt</c>, the files its includes open and the language files.
+	/// </summary>
+	/// <returns>The files, which never change after they were read.</returns>
 	/// <remarks>
 	/// It reads files when the project has not been read yet, so call it on a pool thread.
 	/// </remarks>
-	public (IReadOnlyList<string> Scripts, IReadOnlyList<string> Languages) GetProjectFilePaths()
+	public IrisScriptProjectFiles GetFiles()
 	{
 		bool changed;
 		IrisScriptProjectFiles files;
@@ -103,9 +127,7 @@ internal class IrisScriptProjectContext
 		if (changed)
 			ProjectChanged?.Invoke(this, EventArgs.Empty);
 
-		string[] scripts = [files.ScriptFile, .. files.Includes.Where(include => include.TargetExists).Select(include => include.TargetPath)];
-
-		return ([.. scripts.Where(path => path.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)], files.LanguageFiles);
+		return files;
 	}
 
 	/// <summary>

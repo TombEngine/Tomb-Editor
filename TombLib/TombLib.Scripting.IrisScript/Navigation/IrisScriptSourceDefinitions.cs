@@ -3,6 +3,7 @@ using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombLib.Scripting.IO;
@@ -16,9 +17,20 @@ namespace TombLib.Scripting.IrisScript.Navigation;
 /// script of a plugin and the line of a plugin constant in it.
 /// </summary>
 /// <remarks>
+/// <para>
 /// An item of the language itself, such as a command or a constant, has no place in the files of the project, so nothing is found for it; the application
 /// shows what it knows of such an item (the Script Catalog). A name resolves as the compiler resolves it: a <c>#DEFINE</c> of the same file first,
-/// then a constant of a plugin.
+/// then a constant of the language, then a constant of a plugin, so a plugin constant that a constant of the language shadows is the language's.
+/// </para>
+/// <para>
+/// A level name is found as the compiler finds it: the text of the main language file (the first one) that equals the name, without regard to letter case,
+/// and the first <c>Name=</c> of the script, includes read where they stand. A string of another language file stands for the string of the main file at the
+/// same index among the classic strings (<c>[Strings]</c>, <c>[PSXStrings]</c>, <c>[PCStrings]</c> in that order).
+/// </para>
+/// <para>
+/// The files of the project other than the document that asks are read straight from the open buffers or the disk and parsed for this call alone, so a
+/// lookup never changes what the context caches.
+/// </para>
 /// </remarks>
 internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext context)
 {
@@ -44,7 +56,7 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 		return line.Kind switch
 		{
 			SyntaxLineKind.Include => FindIncludedFile(parsed, path, offset),
-			SyntaxLineKind.Text => FindLevelOfString(parsed, line),
+			SyntaxLineKind.Text => FindLevelOfString(parsed, path, line),
 			_ => FindOnCommandLine(parsed, line, offset) ?? FindName(parsed, offset)
 		};
 	}
@@ -64,27 +76,46 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 	}
 
 	// The text of a language file that names a level is the name of the level in a script of the project.
-	private DefinitionLocation? FindLevelOfString(IrisScriptParsedDocument parsed, SyntaxLine line)
+	private DefinitionLocation? FindLevelOfString(IrisScriptParsedDocument parsed, string path, SyntaxLine line)
 	{
-		if (parsed.Kind != IrisScriptDocumentKind.Language || line.Arguments.Count == 0 || line.Arguments[^1].Text is not { Length: > 0 } name)
+		if (parsed.Kind != IrisScriptDocumentKind.Language)
 			return null;
 
-		foreach (string scriptPath in context.GetProjectFilePaths().Scripts)
-		{
-			if (ReadDocument(scriptPath) is not { } script)
-				continue;
+		int index = ClassicStrings(parsed).ToList().IndexOf(line);
 
-			foreach (SyntaxLine candidate in script.Document.Lines.Where(candidate => IsLevelName(script, candidate)))
-			{
-				if (string.Equals(candidate.Arguments[0].Text, name, StringComparison.Ordinal))
-					return new DefinitionLocation(ToRange(candidate.Arguments[0].Range), DocumentUri.FromLocalPath(scriptPath));
-			}
+		if (index < 0)
+			return null;
+
+		IrisScriptProjectFiles files = context.GetFiles();
+		string name = TextOf(line);
+
+		// A string of a language other than the main one stands for the string of the main file at the same index.
+		if (files.LanguageFiles.ToList().FindIndex(language => IsSamePath(language, path)) > 0)
+		{
+			if (ReadDocument(files.LanguageFiles[0], IrisScriptDocumentKind.Language) is not { } main)
+				return null;
+
+			IReadOnlyList<SyntaxLine> mainStrings = ClassicStrings(main);
+
+			if (index >= mainStrings.Count)
+				return null;
+
+			name = TextOf(mainStrings[index]);
+		}
+
+		if (name.Length == 0)
+			return null;
+
+		foreach ((string scriptPath, IrisScriptParsedDocument script, SyntaxLine candidate) in ScriptLines(files))
+		{
+			if (IsLevelName(script, candidate) && string.Equals(candidate.Arguments[0].Text, name, StringComparison.OrdinalIgnoreCase))
+				return new DefinitionLocation(ToRange(candidate.Arguments[0].Range), DocumentUri.FromLocalPath(scriptPath));
 		}
 
 		return null;
 	}
 
-	// The name of a level is a text that a language file holds, and the plugin of a Plugin= line is a script of the plugin folder.
+	// The name of a level is a text that the main language file holds, and the plugin of a Plugin= line is a script of the plugin folder.
 	private DefinitionLocation? FindOnCommandLine(IrisScriptParsedDocument parsed, SyntaxLine line, int offset)
 	{
 		if (line.Kind != SyntaxLineKind.Command)
@@ -101,22 +132,15 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 
 	private DefinitionLocation? FindStringOfLevel(string name)
 	{
-		foreach (string languagePath in context.GetProjectFilePaths().Languages)
-		{
-			if (ReadDocument(languagePath) is not { } language)
-				continue;
+		if (name.Length == 0 || context.GetFiles().LanguageFiles.FirstOrDefault() is not { } mainPath || ReadDocument(mainPath, IrisScriptDocumentKind.Language) is not { } main)
+			return null;
 
-			foreach (SyntaxLine candidate in language.Document.Lines.Where(candidate => candidate.Kind == SyntaxLineKind.Text && candidate.Arguments.Count > 0))
-			{
-				if (string.Equals(candidate.Arguments[^1].Text, name, StringComparison.Ordinal))
-					return new DefinitionLocation(ToRange(candidate.Arguments[^1].Range), DocumentUri.FromLocalPath(languagePath));
-			}
-		}
+		SyntaxLine? found = ClassicStrings(main).FirstOrDefault(candidate => string.Equals(TextOf(candidate), name, StringComparison.OrdinalIgnoreCase));
 
-		return null;
+		return found is null ? null : new DefinitionLocation(ToRange(found.Arguments[0].Range), DocumentUri.FromLocalPath(mainPath));
 	}
 
-	// A name in an expression: a #DEFINE of the same file, then a constant of a plugin script.
+	// A name in an expression: a #DEFINE of the same file, then a constant of the language (which the catalog shows), then a constant of a plugin script.
 	private DefinitionLocation? FindName(IrisScriptParsedDocument parsed, int offset)
 	{
 		foreach (SyntaxToken token in parsed.Document.Tokens)
@@ -131,7 +155,10 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 
 			string name = parsed.Text.Substring(range.Offset, range.Length);
 
-			return FindDefine(parsed, name) ?? FindPluginConstant(name);
+			if (FindDefine(parsed, name) is { } define)
+				return define;
+
+			return IsConstantOfLanguage(name) ? null : FindPluginConstant(name);
 		}
 
 		return null;
@@ -144,6 +171,9 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 
 		return define is null ? null : new DefinitionLocation(ToRange(define.Arguments[0].Range));
 	}
+
+	private bool IsConstantOfLanguage(string name)
+		=> context.Reference.Reference.Constants.Any(constant => constant.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
 	private DefinitionLocation? FindPluginConstant(string name)
 	{
@@ -171,7 +201,7 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 		return AtStartOf(DocumentUri.FromLocalPath(script));
 	}
 
-	// The compiler reads the scripts at the top of the plugin folder first, and those of its immediate subfolders after them.
+	// The compiler reads the scripts at the top of the plugin folder first, and those of its immediate subfolders after them, in the order of their names.
 	private string? FindPluginScript(string pluginName)
 	{
 		string directory = context.PluginDirectory;
@@ -188,7 +218,10 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 			if (File.Exists(top))
 				return top;
 
-			return Directory.EnumerateDirectories(directory).Select(folder => Path.Combine(folder, fileName)).FirstOrDefault(File.Exists);
+			return Directory.EnumerateDirectories(directory)
+				.Order(StringComparer.OrdinalIgnoreCase)
+				.Select(folder => Path.Combine(folder, fileName))
+				.FirstOrDefault(File.Exists);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
 		{
@@ -197,7 +230,38 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 		}
 	}
 
-	private IrisScriptParsedDocument? ReadDocument(string path)
+	// The lines of the script and of the files it includes, in the order the compiler reads them: an include is read where it stands.
+	private IEnumerable<(string Path, IrisScriptParsedDocument Parsed, SyntaxLine Line)> ScriptLines(IrisScriptProjectFiles files)
+		=> files.ScriptFile.Length == 0 ? [] : WalkScript(files.ScriptFile, files, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+	private IEnumerable<(string Path, IrisScriptParsedDocument Parsed, SyntaxLine Line)> WalkScript(string path, IrisScriptProjectFiles files, HashSet<string> visited)
+	{
+		if (!visited.Add(path) || ReadDocument(path, IrisScriptDocumentKind.Script) is not { } parsed)
+			yield break;
+
+		foreach (SyntaxLine line in parsed.Document.Lines)
+		{
+			yield return (path, parsed, line);
+
+			if (line.Kind != SyntaxLineKind.Include)
+				continue;
+
+			IrisScriptInclude? include = files.Includes.FirstOrDefault(
+				candidate => candidate.TargetExists
+					&& IsSamePath(candidate.IncludingFile, path)
+					&& candidate.Range.Start.Line >= line.Range.Start.Line
+					&& candidate.Range.Start.Line <= line.Range.End.Line);
+
+			if (include is null)
+				continue;
+
+			foreach ((string Path, IrisScriptParsedDocument Parsed, SyntaxLine Line) inner in WalkScript(include.TargetPath, files, visited))
+				yield return inner;
+		}
+	}
+
+	// The text of an open document, else the file: parsed for this call as the kind that the project gives the file, and kept nowhere.
+	private IrisScriptParsedDocument? ReadDocument(string path, IrisScriptDocumentKind kind)
 	{
 		string? text = context.Buffers.GetDocuments().FirstOrDefault(open => string.Equals(open.Uri.LocalPath, path, StringComparison.OrdinalIgnoreCase))?.Text;
 
@@ -211,7 +275,7 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 			return null;
 		}
 
-		return context.GetDocument(DocumentUri.FromLocalPath(path), text);
+		return new IrisScriptParsedDocument(text, kind, IrisScriptDocument.Parse(text, kind));
 	}
 
 	private static string[] ReadLines(string path)
@@ -226,6 +290,31 @@ internal sealed class IrisScriptSourceDefinitions(IrisScriptProjectContext conte
 			return [];
 		}
 	}
+
+	// The strings of a language file in the order of their indexes: the [Strings] lines, the [PSXStrings] lines and the [PCStrings] lines.
+	private static IReadOnlyList<SyntaxLine> ClassicStrings(IrisScriptParsedDocument parsed)
+	{
+		return
+		[
+			.. parsed.Document.Lines
+				.Where(line => line.Kind == SyntaxLineKind.Text && ClassicRank(parsed.Document.SectionOf(line)?.Kind) >= 0)
+				.OrderBy(line => ClassicRank(parsed.Document.SectionOf(line)?.Kind)),
+		];
+	}
+
+	private static int ClassicRank(ScriptSectionKind? kind) => kind switch
+	{
+		ScriptSectionKind.Strings => 0,
+		ScriptSectionKind.PsxStrings => 1,
+		ScriptSectionKind.PcStrings => 2,
+		_ => -1
+	};
+
+	private static string TextOf(SyntaxLine line)
+		=> line.Arguments.Count > 0 ? line.Arguments[^1].Text : string.Empty;
+
+	private static bool IsSamePath(string first, string second)
+		=> string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
 
 	private static bool IsLevelName(IrisScriptParsedDocument parsed, SyntaxLine line)
 	{

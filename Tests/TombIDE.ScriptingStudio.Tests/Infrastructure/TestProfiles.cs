@@ -30,6 +30,17 @@ internal static class TestProfiles
 		}
 		""";
 
+	// A Lua project whose catalog names no language, so the Script Catalog serves every language of the project, Lua included.
+	private const string LuaWithUnscopedCatalogJson = """
+		{
+		  "id": "testLuaCatalog",
+		  "languages": [
+		    { "language": "lua", "rootFolder": ".", "include": [ "**/*.lua" ] }
+		  ],
+		  "catalogs": [ { "source": "ngReference" } ]
+		}
+		""";
+
 	private const string Tr4Json = """
 		{
 		  "id": "testTr4",
@@ -76,6 +87,8 @@ internal static class TestProfiles
 	public static ScriptEngineProfile IrisScriptAndLua => Read(IrisScriptAndLuaJson);
 
 	public static ScriptEngineProfile TwoLuaBindings => Read(TwoLuaBindingsJson);
+
+	public static ScriptEngineProfile LuaWithUnscopedCatalog => Read(LuaWithUnscopedCatalogJson);
 
 	public static ScriptEngineProfile Tr4 => Read(Tr4Json);
 

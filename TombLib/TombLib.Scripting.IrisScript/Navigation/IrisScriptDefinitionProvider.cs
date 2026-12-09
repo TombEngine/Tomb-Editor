@@ -1,7 +1,7 @@
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Nickelony.CodeKit.Text;
-using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.IrisScript.Features;
 using TombLib.Scripting.IrisScript.Services;
 using TombLib.Scripting.IrisScript.Types;

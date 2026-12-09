@@ -85,9 +85,17 @@ internal sealed class NavigationFeature : IDisposable
 	/// </summary>
 	/// <returns><see langword="true"/> when the caret or the application moved to a definition.</returns>
 	public Task<bool> GoToDefinitionAsync()
+		=> GoToDefinitionAtAsync(_editor.CaretOffset);
+
+	/// <summary>
+	/// Moves the caret to the definition of the name at an offset: the call that a Ctrl+click makes, and that the go to definition command makes for the caret.
+	/// </summary>
+	/// <param name="offset">The offset of the name.</param>
+	/// <returns><see langword="true"/> when the caret or the application moved to a definition.</returns>
+	public Task<bool> GoToDefinitionAtAsync(int offset)
 	{
 		return _definitions is { } provider
-			? _editor.GetCodeEditor().GoToDefinitionAsync(_documentUri, provider, _editor.CaretOffset, _navigateAsync)
+			? _editor.GetCodeEditor().GoToDefinitionAsync(_documentUri, provider, offset, _navigateAsync)
 			: Task.FromResult(false);
 	}
 
