@@ -230,7 +230,7 @@ public class ScriptTypingLatencyTests
 
 				long layoutEnd = Stopwatch.GetTimestamp();
 
-				// The document view of the studio reports the text to the language after the publish delay; here it is at once.
+				// In the studio a DocumentSynchronizer reports each change of the text to the language; here the test reports it at once.
 				sync.Update(uri, view.Editor.Text, version);
 
 				long frameTimestamp = await frames.FrameAfterAsync(start);

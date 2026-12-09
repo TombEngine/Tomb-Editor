@@ -18,7 +18,7 @@ namespace TombIDE.ScriptingStudio.Tests.Languages;
 [TestClass]
 public class IrisScriptCommandColorTests
 {
-	private const string ScriptText = "[Options]\r\nLoadSave= ENABLED\r\nSnow= SNOW_ALL_OUTSIDE\r\n[Level]\r\nName= First Level\r\nLevel= data\first,1\r\nCustomize= CUST_KEEP_LARA_HP, 5\r\n";
+	private const string ScriptText = "[Options]\r\nLoadSave= ENABLED\r\nSnow= SNOW_ALL_OUTSIDE\r\n[Level]\r\nName= First Level\r\nLevel= data\\first,1\r\nCustomize= CUST_KEEP_LARA_HP, 5\r\n";
 
 	[TestMethod]
 	public void ANewCommandOfATrngScript_HasItsOwnColor_ApartFromAnOldCommand() => WpfTestHost.RunAsync(async () =>
@@ -34,7 +34,8 @@ public class IrisScriptCommandColorTests
 		// VS15 gave the old commands MediumAquamarine and the new ones SpringGreen.
 		await studio.ShowThemeAsync("tombide.vs15");
 
-		ScriptEditorView view = DocumentSession.GetView(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)!;
+		ScriptEditorView view = DocumentSession.GetView(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)
+			?? throw new AssertFailedException("The script is open in an editor.");
 
 		await WpfTestHost.WaitUntilAsync(() => ColorAt(view, "Snow") == "#00FF7F", "the new command Snow= to take the color of the new commands (the tokens of the language service reach the editor)");
 

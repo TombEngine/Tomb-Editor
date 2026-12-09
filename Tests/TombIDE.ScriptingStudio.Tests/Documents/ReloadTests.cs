@@ -291,6 +291,7 @@ public class ReloadTests
 		static bool HasUnknownWords(IReadOnlyList<SemanticToken> list)
 			=> list.Any(static token => token.Type is "unknownCommand" or "unknownName");
 
+		// The file is not listed in the script yet, so the studio does not sync it; the test reports its text itself.
 		features.DocumentSynchronization!.UpdateDocument(uri, frenchText, 1);
 
 		await WpfTestHost.WaitUntilAsync(() => tokens.Count > 0 && HasUnknownWords(tokens[^1]), "the file is read as a script: unknown words");
