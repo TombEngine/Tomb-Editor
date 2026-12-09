@@ -52,6 +52,10 @@ public static class WPFInitializer
             Source = new Uri("pack://application:,,,/DarkUI.WPF;component/Generic.xaml")
         });
 
+        // The caption buttons of the window style name themselves from these resources, for a screen reader.
+        ApplyCaptionButtonNames(wpfApp);
+        Localizer.Instance.PropertyChanged += (_, _) => ApplyCaptionButtonNames(wpfApp);
+
         // White glyphs turn dark on light palettes, so icons follow the palette.
         ThemeManager.ThemeDefinitionChanged += ApplyIconInversion;
 
@@ -91,6 +95,22 @@ public static class WPFInitializer
         services.AddTransient<ILocalizationService, LocalizationService>();
 
         return services;
+    }
+
+    // The resources of the application win over the English defaults of the window style (DarkUI.WPF has no localization of its own).
+    private static void ApplyCaptionButtonNames(Application application)
+    {
+        if (!application.Dispatcher.CheckAccess())
+        {
+            _ = application.Dispatcher.BeginInvoke(new Action(() => ApplyCaptionButtonNames(application)));
+
+            return;
+        }
+
+        application.Resources["Text_Caption_Minimize"] = Localizer.Instance["Common.Minimize"];
+        application.Resources["Text_Caption_Maximize"] = Localizer.Instance["Common.Maximize"];
+        application.Resources["Text_Caption_Restore"] = Localizer.Instance["Common.Restore"];
+        application.Resources["Text_Caption_Close"] = Localizer.Instance["Common.Close"];
     }
 
     // No stored choice: the built-in Dark theme, with the user themes folder of the program.

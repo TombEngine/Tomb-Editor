@@ -7,5 +7,9 @@
 	"Cut": "Cut",
 	"Copy": "Copy",
 	"Paste": "Paste",
-	"SelectAll": "Select All"
+	"SelectAll": "Select All",
+	"Minimize": "Minimize",
+	"Maximize": "Maximize",
+	"Restore": "Restore",
+	"Close": "Close"
 }

@@ -254,7 +254,7 @@ public static class ThemeResolver
                 color = ComposeSurface(token, color);
 
             if (token.MinContrast is { } minimum && source != TokenSource.Override && !IsHighContrast)
-                color = KeepMinimumContrast(color, minimum);
+                color = KeepMinimumContrast(color, minimum, token.MinContrastOver, token.MinContrastStates ?? []);
 
             if (ControlEdgeFills.TryGetValue(token.Name, out var fills) && source != TokenSource.Override)
                 color = KeepEdgeVisible(token.Name, given, color, source, fills);
@@ -377,20 +377,47 @@ public static class ThemeResolver
 
         // A separator that a theme draws at about the color of the surface under it is not seen (Tokyo Night draws its pane borders at 1.06:1, which VS Code can do because the
         // panes sit on the editor). It is mixed toward the text color until it reaches the least ratio over the surface; a fully transparent border stays, as the theme meant it.
-        private Color KeepMinimumContrast(Color color, double minimum)
+        //
+        // A token that is text on another token (the title bar foreground on the title bar background) names that token and moves toward black or white, whichever reads better on it: the text color
+        // of the theme belongs to the surface of the window, and a theme can draw its title bar in an unrelated color.
+        private Color KeepMinimumContrast(Color color, double minimum, string? over, IReadOnlyList<string> states)
         {
-            if (color.A == 0 || Get("Color_Surface") is not { } surface || Get("Color_Text") is not { } text)
+            if (color.A == 0 && over is null)
+                return color;
+
+            if (Get(over ?? "Color_Surface") is not { } surface)
+                return color;
+
+            var surfaces = new List<Color> { surface };
+
+            foreach (string state in states)
+            {
+                if (Get(state) is { } overlay)
+                    surfaces.Add(ComposeOver(overlay, surface));
+            }
+
+            Color target;
+
+            if (over is null)
+            {
+                if (Get("Color_Text") is not { } text)
+                    return color;
+
+                // The text color is the farthest reach; when even that is not enough the color is left as it is.
+                target = ComposeOver(text, surface);
+            }
+            else
+            {
+                target = LeastContrast(Colors.White, surfaces) >= LeastContrast(Colors.Black, surfaces) ? Colors.White : Colors.Black;
+            }
+
+            // A translucent color is measured as it is drawn over each surface, and moves as the opaque color that it is drawn as over the first one.
+            if (LeastContrast(color, surfaces) >= minimum)
                 return color;
 
             var seen = ComposeOver(color, surface);
 
-            if (Contrast(seen, surface) >= minimum)
-                return color;
-
-            // The text color is the farthest reach; when even that is not enough the color is left as it is.
-            var target = ComposeOver(text, surface);
-
-            if (Contrast(target, surface) < minimum)
+            if (LeastContrast(target, surfaces) < minimum)
                 return color;
 
             double low = 0.0;
@@ -400,7 +427,7 @@ public static class ThemeResolver
             {
                 double middle = (low + high) / 2.0;
 
-                if (Contrast(Lerp(seen, target, middle), surface) >= minimum)
+                if (LeastContrast(Lerp(seen, target, middle), surfaces) >= minimum)
                     high = middle;
                 else
                     low = middle;
@@ -409,6 +436,9 @@ public static class ThemeResolver
             // The result is opaque: a translucent border becomes the color that it was seen as, moved toward the text.
             return Lerp(seen, target, high);
         }
+
+        private static double LeastContrast(Color color, List<Color> surfaces)
+            => surfaces.Min(surface => Contrast(ComposeOver(color, surface), surface));
 
         private static Color Lerp(Color from, Color to, double amount)
             => Color.FromArgb(

@@ -22,6 +22,7 @@ tab.inactiveBackground #E7E7E7 (the sunken tone of the splitters, tab strips and
 (1.4:1 on the panes, softer than the #A0A0A0 of the old Light), list.activeSelectionBackground #CCE4F7 (a selection that reads apart
 from the hover and from the inactive selection) and list.hoverBackground #E8E8E8. editorGroupHeader.tabsBackground is the one editor
 key of the file that differs from Light Modern (VsCodeThemeWriterTests lists it as a chrome key).
+The title bar keys of the file (titleBar.activeBackground, activeForeground, inactiveBackground and inactiveForeground) are the other chrome keys that differ: Light Modern draws the bar at #F8F8F8 with #1E1E1E text and a dimmed inactive bar (#8B949E, 2.9:1), and the Light file keeps the #E7E7E7 bar and the #3B3B3B text that the window had before the bar took its own tokens, active or not.
 
 The status colors (the faces and frames of an input, a row or a button that reports a state) that VS Code has a key for are VS Code keys: Light takes the
 defaults of VS Code (inputValidation.* and testing.iconPassed), Black sets them in "colors", so a user who edits them in a copy of the file sees the change

@@ -14,11 +14,29 @@ public class TokenTableTests
     private static readonly Theme[] s_themes = [Theme.Dark, Theme.Black, Theme.Light, Theme.WinRoomEdit];
 
     [TestMethod]
+    public void EveryTokenNamedByAMinimumContrast_IsInTheTable()
+    {
+        var table = TokenTable.Instance;
+        var names = table.Tokens.Select(static token => token.Name).ToHashSet(StringComparer.Ordinal);
+
+        foreach (ColorToken token in table.Tokens)
+        {
+            if (token.MinContrastOver is { } over)
+                Assert.IsTrue(names.Contains(over), $"{token.Name}: minContrastOver names {over}, which is not a token.");
+
+            foreach (string state in token.MinContrastStates ?? [])
+                Assert.IsTrue(names.Contains(state), $"{token.Name}: minContrastStates names {state}, which is not a token.");
+
+            if (token.MinContrastOver is not null || token.MinContrastStates is { Count: > 0 })
+                Assert.IsNotNull(token.MinContrast, $"{token.Name}: it names what the contrast is measured over but has no minContrast.");
+        }
+    }
+    [TestMethod]
     public void TheTable_HasTheCountsOfTheTokenTable()
     {
         var table = TokenTable.Instance;
 
-        Assert.AreEqual(96, table.Tokens.Count);
+        Assert.AreEqual(101, table.Tokens.Count);
         Assert.AreEqual(116, table.Aliases.Count);
         Assert.AreEqual(5, table.LegacyTokens.Count);
     }

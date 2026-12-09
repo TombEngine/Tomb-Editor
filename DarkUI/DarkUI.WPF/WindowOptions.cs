@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using System.Windows.Media;
 
 namespace DarkUI.WPF;
 
@@ -40,6 +41,19 @@ public static class WindowOptions
 
     /// <summary>Gets whether the window has content in its title bar (<see cref="TitleBarContentProperty"/>).</summary>
     public static bool GetHasTitleBarContent(DependencyObject obj) => (bool)obj.GetValue(HasTitleBarContentProperty);
+
+    /// <summary>Identifies the <c>TitleBarForeground</c> attached property. It is set on the title bar of the window style and inherited by everything in the bar.</summary>
+    public static readonly DependencyProperty TitleBarForegroundProperty = DependencyProperty.RegisterAttached(
+        "TitleBarForeground", typeof(Brush), typeof(WindowOptions), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits));
+
+    /// <summary>
+    /// Gets the foreground of the title bar: the foreground that goes with the title bar background (<c>titleBar.activeForeground</c> of an active window, <c>titleBar.inactiveForeground</c> of
+    /// the others). The title, the caption buttons and a content of the title bar (<see cref="TitleBarContentProperty"/>) read it where they draw text or glyphs on the bar, because the
+    /// bar is not the surface of the window and a theme can draw them in unrelated colors. It is <see langword="null"/> outside a title bar.
+    /// </summary>
+    public static Brush? GetTitleBarForeground(DependencyObject obj) => (Brush?)obj.GetValue(TitleBarForegroundProperty);
+
+    public static void SetTitleBarForeground(DependencyObject obj, Brush? value) => obj.SetValue(TitleBarForegroundProperty, value);
 
     private static void OnTitleBarContentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         => d.SetValue(HasTitleBarContentPropertyKey, e.NewValue is not null);

@@ -11,7 +11,7 @@ writes into the JSON (`TokenConsumers`). The tests of `TokenConsumersTests` fail
 reader changes, run `TokenConsumersTests` with `DARKUI_REGENERATE=1` and commit the JSON and this file.
 
 <!-- generated:summary -->
-**Summary:** 96 tokens (29 surface, 24 overlay, 20 border, 18 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
+**Summary:** 101 tokens (31 surface, 24 overlay, 21 border, 20 text, 4 outline, 1 shadow), 116 aliases, 5 Legacy tokens.
 <!-- /generated:summary -->
 
 ## Rules applied
@@ -114,8 +114,8 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 | `Color_Surface` | surface | root | `sideBar.background`, `panel.background`, `editor.background` | - | #3C3F41 | #F8F8F8 | #0D0D0D | #989898 | 103 |
 | `Color_Surface_Header` | surface | `Color_Surface` | `sideBarSectionHeader.background`, `panelSectionHeader.background` | `@Color_Surface` | #393C3E | #F2F2F2 | #121212 | #989898 | 15 |
 | `Color_Surface_Sunken` | surface | `Color_Surface` | `editorGroupHeader.tabsBackground` | `@Color_Surface` | #313335 | #E7E7E7 | #0D0D0D | #7C7C7C | 32 |
-| `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 8 |
-| `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #EAF2F7 | #121A25 | #FFFFFF | 3 |
+| `Color_Surface_Raised` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Text, 0.25)` | #5F6566 | #C8C8C8 | #3F3F3F | #FFFFFF | 7 |
+| `Color_Surface_Accent` | surface | `Color_Surface` | - | `mix(@Color_Surface, @Color_Selection, 0.3)` | #424D5F | #EAF2F7 | #121A25 | #FFFFFF | 2 |
 | `Color_Popup_Background` | surface | root | `menu.background`, `editorWidget.background`, `quickInput.background` | `@Color_Surface` | #3C3F41 | #F8F8F8 | #141414 | #989898 | 7 |
 | `Color_ToolTip_Background` | surface | root | `editorHoverWidget.background` | `@Color_Popup_Background` | #313335 | #F8F8F8 | #141414 | #7C7C7C | 1 |
 | `Color_Selection` | surface | `Color_Surface` | `list.activeSelectionBackground` | `@Color_Surface` | #4B6EAF | #CCE4F7 | #1E3A5F | #000000 | 11 |
@@ -127,7 +127,7 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 
 | Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
 |---|---|---|---|---|---|---|---|---|---|
-| `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #D4D4D4 | #262626 | #000000 | 68 |
+| `Color_Border` | border | - | `panel.border`, `editorGroup.border` | `mix(@Color_Surface, @Color_Text, 0.25)` | #4F5355 | #D4D4D4 | #262626 | #000000 | 67 |
 | `Color_Border_Strong` | border | - | - | `mix(@Color_Surface, @Color_Text, 0.75)` | #B2B2B2 | #6A6A6A | #A3A3A3 | #FFFFFF | 9 |
 | `Color_Border_Subtle` | border | - | - | dark: `ifDefinedThenElse(@sideBar.border, @sideBar.border, ifDefinedThenElse(@editorGroup.border, @editorGroup.border, ifDefinedThenElse(@panel.border, @panel.border, mix(@Color_Surface_Sunken, @Color_Text, 0.12))))`; light: `ifDefinedThenElse(@sideBar.border, @sideBar.border, ifDefinedThenElse(@editorGroup.border, @editorGroup.border, ifDefinedThenElse(@panel.border, @panel.border, mix(@Color_Surface_Sunken, @Color_Text, 0.12))))`; hcDark: `@Color_Border`; hcLight: `@Color_Border` | #313335 | #E7E7E7 | #0D0D0D | #888888 | 22 |
 | `Color_Focus` | border | - | `focusBorder` | - | #6897BB | #005FB8 | #3B82F6 | #333333 | 26 |
@@ -187,6 +187,16 @@ the table's literals (review "Later" 8: the built-in path must not load the VS C
 |---|---|---|---|---|---|---|---|---|---|
 | `Color_Badge_Background` | surface | `Color_Surface` | `badge.background` | - | #45494A | #CCCCCC | #262626 | #404040 | 1 |
 | `Color_Badge_Text` | text | - | `badge.foreground` | - | #DCDCDC | #3B3B3B | #D6D6D6 | #FFFFFF | 1 |
+
+### Title bar
+
+| Token | Kind | Parent | VS Code chain | Rule | Dark | Light | Black | Classic | Reader files |
+|---|---|---|---|---|---|---|---|---|---|
+| `Color_TitleBar_Background` | surface | `Color_Surface` | `titleBar.activeBackground` | - | #313335 | #E7E7E7 | #080808 | #7C7C7C | 1 |
+| `Color_TitleBar_Foreground` | text | - | `titleBar.activeForeground` | - | #E2E2E2 | #3B3B3B | #D6D6D6 | #000000 | 1 |
+| `Color_TitleBar_Background_Inactive` | surface | `Color_Surface` | `titleBar.inactiveBackground` | `@Color_TitleBar_Background` | #313335 | #E7E7E7 | #080808 | #7C7C7C | 1 |
+| `Color_TitleBar_Foreground_Inactive` | text | - | `titleBar.inactiveForeground` | `@Color_TitleBar_Foreground` | #E2E2E2 | #3B3B3B | #D6D6D6 | #000000 | 1 |
+| `Color_TitleBar_Border` | border | - | `titleBar.border` | `#00000000` | #00000000 | #00000000 | #00000000 | #00000000 | 1 |
 
 ### Button
 
