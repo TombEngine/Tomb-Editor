@@ -12,16 +12,19 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
+using TombIDE.ScriptingStudio.Settings;
 using TombLib.Scripting;
 using TombLib.Scripting.Catalogs;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
 /// <summary>
 /// Shows the description of a reference and the table of a category in the reference split (plan T18), beside the code: a description is the preview tab that every
-/// lookup reuses, and a table is a kept tab that a description never replaces (the preview model of VS Code).
+/// lookup reuses, and a table is a kept tab that a description never replaces (the preview model of VS Code). With the setting that gives each item a tab of its own
+/// (<see cref="StudioSettings.CatalogItemsOpenIn"/>), the description of an item that the user opens (a double click, Enter, the menu) is a kept tab too.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -40,6 +43,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	private readonly DocumentSession _documents;
 	private readonly ScriptWorkspace _workspace;
 	private readonly ILocalizationService _localization;
+	private readonly ISettings _settings;
 	private readonly ILogger _logger;
 
 	/// <summary>
@@ -51,6 +55,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	/// <param name="documents">The documents, whose navigation history records a lookup.</param>
 	/// <param name="workspace">The workspace, whose profile says which languages a catalog serves.</param>
 	/// <param name="localization">The localization service.</param>
+	/// <param name="settings">The settings, which say whether an item of the catalog opens in the preview tab or in a tab of its own.</param>
 	/// <param name="logger">The logger.</param>
 	public ReferenceDescriptionService(
 		ScriptCatalogViewModel catalog,
@@ -59,6 +64,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 		DocumentSession documents,
 		ScriptWorkspace workspace,
 		ILocalizationService localization,
+		ISettings settings,
 		ILogger<ReferenceDescriptionService> logger)
 	{
 		_catalog = catalog;
@@ -67,6 +73,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 		_documents = documents;
 		_workspace = workspace;
 		_localization = localization;
+		_settings = settings;
 		_logger = logger;
 
 		catalog.DescriptionRequested += HandleDescriptionRequested;
@@ -113,12 +120,18 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	/// <param name="category">The category of the row.</param>
 	/// <param name="row">The row.</param>
 	/// <param name="activate">Whether the description takes the focus (a request from the table, whose own tab has it); by default the focus stays where it is.</param>
+	/// <param name="isOpenRequest">
+	/// Whether the user opened the row (a double click, Enter or the menu) rather than looked at it (a lookup, the search, a selection that follows). With the setting
+	/// <see cref="StudioSettings.CatalogItemsOpenIn"/> at <see cref="StudioSettings.CatalogOwnTabs"/> the tab of an opened row is kept, so the next row opens beside it; a look is always
+	/// the preview tab, which the next one replaces. With the other value an open request is a look too.
+	/// </param>
 	/// <returns>The reference tab.</returns>
-	public EditorTab OpenEntry(CatalogCategory category, CatalogRowItem row, bool activate = false)
+	public EditorTab OpenEntry(CatalogCategory category, CatalogRowItem row, bool activate = false, bool isOpenRequest = false)
 	{
 		string text = DescribeRow(category, row) is { Length: > 0 } described ? described : MissingText(row.Identity);
+		bool keep = isOpenRequest && string.Equals(_settings.Get(StudioSettings.CatalogItemsOpenIn), StudioSettings.CatalogOwnTabs, StringComparison.Ordinal);
 
-		return _group.Open(ReferenceUri.Create(category.Catalog.Id, row.Identity), new ReferenceTabContent(_renderer.Render(text), row.Identity), activate);
+		return _group.Open(ReferenceUri.Create(category.Catalog.Id, row.Identity), new ReferenceTabContent(_renderer.Render(text), row.Identity), activate, keep);
 	}
 
 	/// <summary>
@@ -156,7 +169,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 			index => _catalog.GetCopyLabel(category, index),
 			_catalog.CopyRowLabel,
 			_catalog.GetShortHeader,
-			row => OpenEntry(category, row, activate: true),
+			row => OpenEntry(category, row, activate: true, isOpenRequest: true),
 			_catalog.OpenDescriptionLabel);
 
 		return _group.Open(uri, new ReferenceTabContent(table, category.Catalog.Title), keep: true, index: index);
@@ -317,7 +330,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	{
 		try
 		{
-			_ = OpenEntry(e.Category, e.Row);
+			_ = OpenEntry(e.Category, e.Row, isOpenRequest: e.IsOpenRequest);
 		}
 		catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
 		{

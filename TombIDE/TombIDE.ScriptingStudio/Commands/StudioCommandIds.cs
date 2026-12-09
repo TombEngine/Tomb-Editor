@@ -166,6 +166,9 @@ public static class StudioCommandIds
 	/// <summary>Closes the unpinned tabs whose documents have no unsaved text.</summary>
 	public const string TabCloseSaved = "tab.closeSaved";
 
+	/// <summary>Makes the active preview tab a tab that the next preview does not replace.</summary>
+	public const string TabKeepOpen = "tab.keepOpen";
+
 	/// <summary>Pins the active tab.</summary>
 	public const string TabPin = "tab.pin";
 

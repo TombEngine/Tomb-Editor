@@ -15,12 +15,14 @@ using System.Windows.Media;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
+using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Catalogs;
 using TombLib.Scripting.IrisScript.Types;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
@@ -687,6 +689,320 @@ public class ScriptCatalogViewTests
 		studio.View.UpdateLayout();
 
 		_ = studio.Render("reference-group-table-and-definition", DarkUI.WPF.Theme.Dark);
+	});
+
+	private static async Task SetOpenModeAsync(StudioHarness studio, string mode)
+		=> _ = await studio.Services.GetRequiredService<ISettings>().SetAsync(StudioSettings.CatalogItemsOpenIn, mode);
+
+	private static string[] TitlesIn(EditorGroup group)
+		=> [.. group.Tabs.Select(DocumentSession.GetTitle)];
+
+	[TestMethod]
+	public void WithOnePreviewTab_ADoubleClickOnItemsKeepsNoTab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		Assert.AreEqual(StudioSettings.CatalogOnePreviewTab, studio.Services.GetRequiredService<ISettings>().Get(StudioSettings.CatalogItemsOpenIn), "One preview tab is the default.");
+
+		catalog.SelectedCategory = category;
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		catalog.SelectedRow = category.Rows[1];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		EditorGroup group = ReferenceGroupOf(references);
+
+		CollectionAssert.AreEqual(new[] { category.Rows[1].Identity }, TitlesIn(group), "The second item replaced the first.");
+		Assert.IsTrue(ShownIn(group).IsPreview);
+	});
+
+	[TestMethod]
+	public void WithTheirOwnTabs_TwoItemsOpenedByDoubleClickAreTwoKeptTabs() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		await SetOpenModeAsync(studio, StudioSettings.CatalogOwnTabs);
+
+		catalog.SelectedCategory = category;
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		catalog.SelectedRow = category.Rows[1];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		EditorGroup group = ReferenceGroupOf(references);
+
+		CollectionAssert.AreEqual(new[] { category.Rows[0].Identity, category.Rows[1].Identity }, TitlesIn(group));
+		Assert.IsTrue(group.Tabs.All(static tab => !tab.IsPreview), "A double click keeps the tab.");
+		Assert.IsTrue(IsSelectedInDock(studio, group.Tabs[1]), "The item that was opened last is shown.");
+	});
+
+	[TestMethod]
+	public void WithTheirOwnTabs_ASingleClickReplacesOnlyThePreviewTab_AndADoubleClickKeepsIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		await SetOpenModeAsync(studio, StudioSettings.CatalogOwnTabs);
+
+		catalog.SelectedCategory = category;
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		// With the Description toggle on, the selection is a single click: it shows the item in the preview tab.
+		catalog.IsDescriptionOpen = true;
+		catalog.SelectedRow = category.Rows[1];
+		await SettleAsync(studio);
+
+		EditorGroup group = ReferenceGroupOf(references);
+
+		CollectionAssert.AreEqual(new[] { category.Rows[0].Identity, category.Rows[1].Identity }, TitlesIn(group));
+		Assert.IsFalse(group.Tabs[0].IsPreview);
+		Assert.IsTrue(group.Tabs[1].IsPreview, "A single click shows the item in the preview tab.");
+
+		catalog.SelectedRow = category.Rows[2];
+		await SettleAsync(studio);
+
+		CollectionAssert.AreEqual(new[] { category.Rows[0].Identity, category.Rows[2].Identity }, TitlesIn(group), "The next single click replaced only the preview tab.");
+
+		// The double click on the item that the preview tab shows keeps that tab, and the next item opens beside it.
+		EditorTab preview = group.Tabs[1];
+
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		Assert.IsFalse(preview.IsPreview);
+		Assert.AreEqual(2, group.Tabs.Count, "No tab was added: the preview tab itself was kept.");
+
+		catalog.SelectedRow = category.Rows[3];
+		await SettleAsync(studio);
+
+		CollectionAssert.AreEqual(new[] { category.Rows[0].Identity, category.Rows[2].Identity, category.Rows[3].Identity }, TitlesIn(group));
+		Assert.IsTrue(preview.IsOpen);
+	});
+
+	[TestMethod]
+	public void WithTheirOwnTabs_ALookupIsAPreviewTab_AndKeepOpenKeepsIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		var descriptions = studio.Services.GetRequiredService<ReferenceDescriptionService>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		await SetOpenModeAsync(studio, StudioSettings.CatalogOwnTabs);
+
+		EditorTab lookedUp = descriptions.OpenEntry(category, category.Rows[0]);
+
+		await SettleAsync(studio);
+
+		Assert.IsTrue(lookedUp.IsPreview, "A lookup shows the item in the preview tab.");
+
+		// The Keep Open command of the tab menu keeps the tab that is active.
+		documents.Layout.Activate(lookedUp);
+
+		var host = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.IsTrue(host.CanRun(StudioCommandIds.TabKeepOpen));
+		Assert.AreEqual(CommandRunOutcome.Completed, (await host.RunAsync(new CommandRunRequest(StudioCommandIds.TabKeepOpen))).Outcome);
+		Assert.IsFalse(lookedUp.IsPreview);
+		Assert.IsFalse(host.CanRun(StudioCommandIds.TabKeepOpen), "A kept tab has nothing to keep.");
+
+		_ = descriptions.OpenEntry(category, category.Rows[1]);
+		await SettleAsync(studio);
+
+		CollectionAssert.AreEqual(new[] { category.Rows[0].Identity, category.Rows[1].Identity }, TitlesIn(ReferenceGroupOf(references)));
+		Assert.IsTrue(lookedUp.IsOpen);
+	});
+
+	[TestMethod]
+	public void SwitchingTheSetting_LeavesTheOpenTabsAlone() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		catalog.SelectedCategory = category;
+
+		// One preview tab: the item is the preview tab.
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		EditorGroup group = ReferenceGroupOf(references);
+		EditorTab first = group.Tabs.Single();
+
+		// To their own tabs: the preview tab stays a preview tab, and each item that is opened from now on is a tab beside it.
+		await SetOpenModeAsync(studio, StudioSettings.CatalogOwnTabs);
+
+		Assert.IsTrue(first.IsOpen);
+		Assert.IsTrue(first.IsPreview, "The tab that is open is not touched by the switch.");
+
+		catalog.SelectedRow = category.Rows[1];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+		catalog.SelectedRow = category.Rows[2];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		CollectionAssert.AreEqual(new[] { category.Rows[0].Identity, category.Rows[1].Identity, category.Rows[2].Identity }, TitlesIn(group), "An open request adds a tab; it replaces no preview tab.");
+		Assert.IsTrue(first.IsPreview);
+
+		EditorTab second = group.Tabs[1];
+		EditorTab third = group.Tabs[2];
+
+		// Back to one preview tab: the two kept tabs stay, and the next item replaces the preview tab that is there.
+		await SetOpenModeAsync(studio, StudioSettings.CatalogOnePreviewTab);
+
+		Assert.IsFalse(second.IsPreview);
+		Assert.IsFalse(third.IsPreview);
+
+		catalog.SelectedRow = category.Rows[3];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+		catalog.SelectedRow = category.Rows[4];
+		catalog.OpenDescription();
+		await SettleAsync(studio);
+
+		CollectionAssert.AreEqual(new[] { category.Rows[4].Identity, category.Rows[1].Identity, category.Rows[2].Identity }, TitlesIn(group), "The preview tab was replaced in its place, twice; the kept tabs stayed.");
+		Assert.IsFalse(first.IsOpen);
+		Assert.IsTrue(second.IsOpen && third.IsOpen);
+		Assert.IsTrue(group.Tabs[0].IsPreview);
+	});
+
+	[TestMethod]
+	public void TheirOwnTabs_ATableRowOpensAKeptTab_AndTwoRowsAreTwoTabs() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithDescriptions(catalog);
+
+		await SetOpenModeAsync(studio, StudioSettings.CatalogOwnTabs);
+
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+		await SettleAsync(studio);
+
+		CatalogTableView table = ViewOf(ReferenceGroupOf(references).Tabs.Single());
+
+		// A double click or Enter on a row of the table opens the definition; the table is one tab and each row another.
+		table.Grid.SelectedItem = category.Rows[0];
+		table.OpenSelected();
+		await SettleAsync(studio);
+
+		table.Grid.SelectedItem = category.Rows[1];
+		table.OpenSelected();
+		await SettleAsync(studio);
+
+		EditorGroup group = ReferenceGroupOf(references);
+
+		Assert.AreEqual(3, group.Tabs.Count);
+		Assert.IsTrue(group.Tabs.All(static tab => !tab.IsPreview));
+		CollectionAssert.AreEqual(new[] { category.Rows[0].Identity, category.Rows[1].Identity }, TitlesIn(group).Skip(1).ToArray());
+	});
+
+	[TestMethod]
+	public void VariablePlaceholders_ShowTheTextFirstAndTheCodeNextToIt_InThePaneTheTableAndTheTitle() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = catalog.Categories.Single(static category => category.Catalog.Id == "variablePlaceholders");
+
+		Assert.AreEqual("Text1", category.Rows[0].Identity, "The text is the name of the entry, in the order of the source.");
+		CollectionAssert.AreEqual(new[] { "Text1", "#0020" }, category.Rows[0].Values.ToArray());
+		Assert.AreEqual(1, category.DefaultCopyIndex, "Ctrl+C copies the code, which is what a script writes.");
+
+		// The pane: the text is the first column and the code the second.
+		var view = new ScriptCatalogView(catalog);
+		var window = new Window { Content = view, Width = 330, Height = 640 };
+
+		catalog.SelectedCategory = category;
+		window.Show();
+		await SettleAsync(studio);
+
+		Assert.AreEqual("Description", view.RowGrid.Columns[0].Header);
+		Assert.AreEqual("Variable", view.RowGrid.Columns[1].Header);
+
+		_ = ThemeTestKit.Render(view, 330.0, 640.0, "r6e-variable-placeholders-pane", DarkUI.WPF.Theme.Dark);
+
+		Detach(view);
+		window.Close();
+
+		// The table and the title of the definition.
+		studio.Show();
+		catalog.OpenAsTable();
+		await SettleAsync(studio);
+
+		CatalogTableView table = ViewOf(ReferenceGroupOf(references).Tabs.Single());
+
+		Assert.AreEqual("Description", table.Grid.Columns[0].Header);
+		Assert.AreEqual("Variable", table.Grid.Columns[1].Header);
+
+		WpfTestHost.Flush();
+		studio.View.UpdateLayout();
+
+		_ = studio.Render("r6e-variable-placeholders-table", DarkUI.WPF.Theme.Dark);
+
+		table.Grid.SelectedItem = category.Rows[0];
+		table.OpenSelected();
+		await SettleAsync(studio);
+		WpfTestHost.Flush();
+		studio.View.UpdateLayout();
+
+		Assert.AreEqual("Text1", DocumentSession.GetTitle(ShownIn(ReferenceGroupOf(references))), "The title of the definition is the text.");
+
+		_ = studio.Render("r6e-variable-placeholders-definition", DarkUI.WPF.Theme.Dark);
+	});
+
+	[TestMethod]
+	public void TheTwoOpenModes_RenderedOnDark() => WpfTestHost.RunAsync(async () =>
+	{
+		foreach (string mode in new[] { StudioSettings.CatalogOnePreviewTab, StudioSettings.CatalogOwnTabs })
+		{
+			await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+			ScriptCatalogViewModel catalog = await LoadAsync(studio);
+			CatalogCategory category = WithDescriptions(catalog);
+
+			await SetOpenModeAsync(studio, mode);
+			studio.Show();
+			catalog.SelectedCategory = category;
+			catalog.SelectedRow = category.Rows[0];
+			catalog.OpenDescription();
+			await SettleAsync(studio);
+			catalog.SelectedRow = category.Rows[1];
+			catalog.OpenDescription();
+			await SettleAsync(studio);
+			WpfTestHost.Flush();
+			studio.View.UpdateLayout();
+
+			_ = studio.Render("r6e-open-mode-" + mode, DarkUI.WPF.Theme.Dark);
+		}
 	});
 
 	private static void Detach(FrameworkElement view)

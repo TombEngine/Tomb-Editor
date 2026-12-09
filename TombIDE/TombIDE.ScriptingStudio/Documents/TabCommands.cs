@@ -45,6 +45,7 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 		StudioCommandIds.TabCloseSaved,
 		StudioCommandIds.FileCloseAll,
 		null,
+		StudioCommandIds.TabKeepOpen,
 		StudioCommandIds.TabPin,
 		StudioCommandIds.TabUnpin,
 		null,
@@ -113,6 +114,10 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabCloseSaved, CommandKind.Interactive, (_, cancellationToken) => CloseAsync(static (closer, _) => closer.CloseSavedAsync()))
 			.WithAvailability(() => ActiveTabOrReason().Reason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabKeepOpen, CommandKind.Action, (_, _) => Run(tab => documents.Layout.KeepOpen(tab)))
+			.WithAvailability(() => ActiveTabOrReason() is { Tab: { IsPreview: false } } ? localization["~TombIDE.Tabs.AlreadyKept"] : ActiveTabOrReason().Reason);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabPin, CommandKind.Action, (_, _) => Run(tab => documents.Layout.Pin(tab)))
