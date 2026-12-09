@@ -3,6 +3,9 @@ using TombIDE.Core.Recents;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.StartPage;
+using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.Shell;
 
@@ -420,6 +423,55 @@ public class RenameProjectTests
 		// Nothing holds the folder any more: the lock ended with the session.
 		Directory.Move(newRoot, oldRoot);
 		Assert.IsTrue(Directory.Exists(oldRoot));
+	}
+
+	[TestMethod]
+	public async Task TheRowsOfTheOpenSwitcherAndTheStartPageFollowAProjectThatIsRenamedOnTheList()
+	{
+		ProjectSessionViewModel first = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+
+		await _parts.OpenAsync("Copper Mines", EngineIds.Trng);
+
+		string oldFile = first.ProjectFile;
+		string newRoot = Path.Combine(Path.GetDirectoryName(first.Root) ?? string.Empty, "Sunken Vault");
+
+		_ = await _parts.Shell.CloseSessionAsync(first);
+
+		// The list of the logo button is open: it reads the recent projects again when the list of projects changes.
+		_parts.Switcher.IsOpen = true;
+
+		await _parts.Switcher.SettledAsync();
+		await _parts.StartPage.RefreshAsync();
+
+		Assert.AreEqual(oldFile, _parts.Switcher.Entries.OfType<SwitcherRecentViewModel>().Single().ProjectFile);
+
+		_dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "Sunken Vault";
+
+			return true;
+		};
+
+		Assert.IsTrue(await _parts.Shell.RenameProjectAsync(oldFile));
+
+		await _parts.Switcher.SettledAsync();
+		await _parts.StartPage.SettledAsync();
+
+		string newFile = Path.Combine(newRoot, "Sunken Vault.trproj");
+		SwitcherRecentViewModel recent = _parts.Switcher.Entries.OfType<SwitcherRecentViewModel>().Single();
+
+		Assert.AreEqual(newFile, recent.ProjectFile);
+		Assert.AreEqual("Sunken Vault", recent.Name);
+		Assert.AreEqual(newRoot, recent.Folder);
+		Assert.AreEqual(Path.Combine(newRoot, "PLAY.exe"), recent.LauncherPath);
+		Assert.IsTrue(File.Exists(recent.LauncherPath));
+
+		StartPageProjectRow row = _parts.StartPage.Items.OfType<StartPageProjectRow>().Single(static candidate => !candidate.IsOpen);
+
+		Assert.AreEqual(newFile, row.ProjectFile);
+		Assert.AreEqual("Sunken Vault", row.Name);
+		Assert.AreEqual(Path.Combine(newRoot, "PLAY.exe"), row.LauncherPath);
+		Assert.AreEqual(newFile, (await _parts.Recents.LoadAsync()).Single(static entry => entry.ProjectFile.Contains("Sunken", StringComparison.Ordinal)).ProjectFile);
 	}
 
 	[TestMethod]

@@ -21,6 +21,10 @@ public sealed class ExecutableIconImage : Image
 	public static readonly DependencyProperty LauncherPathProperty = DependencyProperty.Register(
 		nameof(LauncherPath), typeof(string), typeof(ExecutableIconImage), new PropertyMetadata(null, static (d, _) => ((ExecutableIconImage)d).Refresh()));
 
+	/// <summary>Identifies the <see cref="IconVersion"/> dependency property.</summary>
+	public static readonly DependencyProperty IconVersionProperty = DependencyProperty.Register(
+		nameof(IconVersion), typeof(int), typeof(ExecutableIconImage), new PropertyMetadata(0, static (d, _) => ((ExecutableIconImage)d).Refresh()));
+
 	/// <summary>Identifies the <see cref="IconSize"/> dependency property.</summary>
 	public static readonly DependencyProperty IconSizeProperty = DependencyProperty.Register(
 		nameof(IconSize), typeof(double), typeof(ExecutableIconImage), new PropertyMetadata(32.0, static (d, _) => ((ExecutableIconImage)d).OnIconSizeChanged()));
@@ -44,6 +48,15 @@ public sealed class ExecutableIconImage : Image
 	{
 		get => (string?)GetValue(LauncherPathProperty);
 		set => SetValue(LauncherPathProperty, value);
+	}
+
+	/// <summary>
+	/// Gets or sets a number that a view changes when the icon inside the program changed and the path did not (the Game page writes an icon into the launcher): the icon is read again.
+	/// </summary>
+	public int IconVersion
+	{
+		get => (int)GetValue(IconVersionProperty);
+		set => SetValue(IconVersionProperty, value);
 	}
 
 	/// <summary>Gets or sets the size of the icon in device independent pixels; the element is that wide and that tall.</summary>

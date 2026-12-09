@@ -10,6 +10,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Core.Recents;
@@ -41,6 +42,7 @@ public sealed class SwitcherViewModel : ObservableObject
 	private readonly ObservableCollection<SwitcherEntry> _entries = [];
 	private readonly List<SwitcherProjectViewModel> _allOpenProjects = [];
 	private readonly List<SwitcherRecentViewModel> _allRecentProjects = [];
+	private readonly SemaphoreSlim _recentTurn = new(1, 1);
 
 	private ShellViewModel? _shell;
 	private bool _isOpen;
@@ -53,7 +55,7 @@ public sealed class SwitcherViewModel : ObservableObject
 	/// <param name="recents">The list of projects of the start page.</param>
 	/// <param name="summaries">Reads the name and the engine of a recent project.</param>
 	/// <param name="shortcuts">The shortcuts that the list names.</param>
-	/// <param name="dispatcher">Brings what a row finds out on a pool thread to the UI thread.</param>
+	/// <param name="dispatcher">Brings a change of the list of projects, which can be made on any thread, to the UI thread.</param>
 	public SwitcherViewModel(Localizer text, IRecentProjectsStore recents, IRecentProjectSummaryReader summaries, IShortcutTexts shortcuts, IUiDispatcher dispatcher)
 	{
 		_text = text;
@@ -67,6 +69,9 @@ public sealed class SwitcherViewModel : ObservableObject
 		ClearFilterCommand = new RelayCommand(() => FilterText = string.Empty);
 
 		shortcuts.Changed += (_, _) => OnShortcutsChanged();
+
+		// A project that was renamed, added or removed changes the list while it is open: its rows are read again at once. A closed list reads them when it opens.
+		recents.Changed += (_, _) => _dispatcher.Post(OnRecentsChanged);
 	}
 
 	/// <summary>Gets the rows of the list, in order.</summary>
@@ -154,11 +159,32 @@ public sealed class SwitcherViewModel : ObservableObject
 		RebuildOpenProjects();
 	}
 
+	/// <summary>Gets the newest read of the recent projects: a task that ends when the rows that it made are shown.</summary>
+	public Task RecentsRefreshed { get; private set; } = Task.CompletedTask;
+
 	/// <summary>
 	/// Reads the recent projects again and shows the list that the filter lets through.
 	/// </summary>
 	/// <returns>A task that ends when the list is up to date.</returns>
-	public async Task RefreshRecentsAsync()
+	public Task RefreshRecentsAsync()
+		=> RecentsRefreshed = RefreshRecentsCoreAsync();
+
+	private async Task RefreshRecentsCoreAsync()
+	{
+		// One read at a time, in the order they were asked for: the one that finishes last is the newest, so the rows are never replaced by older ones.
+		await _recentTurn.WaitAsync();
+
+		try
+		{
+			await ReadRecentsAsync();
+		}
+		finally
+		{
+			_ = _recentTurn.Release();
+		}
+	}
+
+	private async Task ReadRecentsAsync()
 	{
 		IReadOnlyList<RecentProject> recents;
 
@@ -184,10 +210,20 @@ public sealed class SwitcherViewModel : ObservableObject
 
 		List<SwitcherRecentViewModel> rows = await Task.Run(() => wanted.Select(project => new SwitcherRecentViewModel(project, _summaries.Read(project.ProjectFile), Shell)).ToList());
 
-		_allRecentProjects.Clear();
-		_allRecentProjects.AddRange(rows);
+		// The rows are shown on the UI thread: the list is bound to the view.
+		await _dispatcher.InvokeAsync(() =>
+		{
+			_allRecentProjects.Clear();
+			_allRecentProjects.AddRange(rows);
 
-		BuildEntries();
+			BuildEntries();
+		});
+	}
+
+	private void OnRecentsChanged()
+	{
+		if (_isOpen && _shell is not null)
+			_ = RefreshRecentsAsync();
 	}
 
 	private async Task OnOpenedAsync()
@@ -235,8 +271,12 @@ public sealed class SwitcherViewModel : ObservableObject
 
 	private void RebuildOpenProjects()
 	{
+		// The rows that are replaced stop following their sessions.
+		foreach (SwitcherProjectViewModel row in _allOpenProjects)
+			row.Dispose();
+
 		_allOpenProjects.Clear();
-		_allOpenProjects.AddRange(Shell.Sessions.Select(session => new SwitcherProjectViewModel(session, Shell, _text, _dispatcher)));
+		_allOpenProjects.AddRange(Shell.Sessions.Select(session => new SwitcherProjectViewModel(session, Shell, _text)));
 
 		OnPropertyChanged(nameof(HasFilter));
 		OnPropertyChanged(nameof(Label));

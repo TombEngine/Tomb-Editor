@@ -129,13 +129,13 @@ public class ExecutableIconConverterTests
 
 		try
 		{
-			// A launcher that is not there yet: the miss is kept while it is missing, and not after it appears.
+			// A launcher that is not there yet is not remembered: a path that was only stale for a moment is asked again.
 			Assert.IsNull(ExecutableIconConverter.LoadAsync(path, 32).GetAwaiter().GetResult());
-			Assert.IsTrue(ExecutableIconConverter.TryGetCached(path, 32, out BitmapSource? miss) && miss is null);
+			Assert.IsFalse(ExecutableIconConverter.TryGetCached(path, 32, out _));
 
 			File.Copy(program, path);
 
-			Assert.IsFalse(ExecutableIconConverter.TryGetCached(path, 32, out _), "The launcher appeared: the old miss does not count.");
+			Assert.IsFalse(ExecutableIconConverter.TryGetCached(path, 32, out _), "The launcher appeared: nothing was read for it yet.");
 			Assert.IsNotNull(ExecutableIconConverter.LoadAsync(path, 32).GetAwaiter().GetResult());
 			Assert.IsTrue(ExecutableIconConverter.TryGetCached(path, 32, out _));
 
@@ -143,6 +143,50 @@ public class ExecutableIconConverterTests
 			File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(5));
 
 			Assert.IsFalse(ExecutableIconConverter.TryGetCached(path, 32, out _), "The file was written after the icon was read.");
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	[TestMethod]
+	public void TheCacheKeepsTheMostRecentlyUsedEntriesUpToItsCapacity()
+	{
+		var cache = new BoundedCache<string, int>(3, StringComparer.OrdinalIgnoreCase);
+
+		cache.Set("a", 1);
+		cache.Set("b", 2);
+		cache.Set("c", 3);
+
+		Assert.IsTrue(cache.TryGet("A", out int a), "The comparer of the keys is used.");
+		Assert.AreEqual(1, a);
+
+		cache.Set("d", 4);
+
+		Assert.AreEqual(3, cache.Count);
+		Assert.IsFalse(cache.TryGet("b", out _), "The least recently used entry went.");
+		Assert.IsTrue(cache.TryGet("a", out _) && cache.TryGet("c", out _) && cache.TryGet("d", out _));
+	}
+
+	[TestMethod]
+	public void ManyProgramsAndSizesOfOneProgramAreAnsweredAndTheSizesShareTheIconResources()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		string path = Path.Combine(Path.GetTempPath(), "icon-sizes-" + Guid.NewGuid().ToString("N") + ".exe");
+
+		File.Copy(program, path);
+
+		try
+		{
+			BitmapSource?[] icons = Task.WhenAll(new[] { 16, 32, 48 }.Select(size => ExecutableIconConverter.LoadAsync(path, size))).GetAwaiter().GetResult();
+
+			CollectionAssert.AreEqual(new[] { 16, 32, 48 }, icons.Select(static icon => icon?.PixelWidth ?? 0).ToArray(), "Each size has a frame of its own.");
+			Assert.IsTrue(ExecutableIconConverter.TryGetCached(path, 16, out _) && ExecutableIconConverter.TryGetCached(path, 48, out _));
 		}
 		finally
 		{

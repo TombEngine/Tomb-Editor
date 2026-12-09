@@ -1,9 +1,10 @@
+using Nickelony.Toolkit.NativeIcons;
 using Nickelony.Toolkit.NativeIcons.Platform;
 using NLog;
 using System;
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Data;
 using System.Windows.Media;
@@ -18,20 +19,32 @@ namespace TombIDE.Wpf.Imaging;
 /// an icon that was changed (the Game page writes one into the launcher), or a launcher that was not there before, is read again and never taken from an older entry.
 /// </summary>
 /// <remarks>
-/// The icon is the one that the Windows shell shows for the file (<see cref="FileIconService"/> of the Toolkit): the icon resource of a program, or the icon of the type of a file that has
-/// none.
+/// The icon of a program is read from the icon resource of the file itself (<see cref="ExecutableIconReader"/>), the image of it that fits the size best. The Windows shell keeps the icon of a path in
+/// its image lists, and it keeps showing the old icon after a program was changed (the Game page writes an icon into the launcher), so the shell is asked (<see cref="FileIconService"/> of the Toolkit)
+/// only for a file that has no icon resource (or is too large to be read for it): the icon of its type. The icon resources of a file are read once for all the sizes, and the caches keep the most
+/// recently used entries up to a number.
 /// </remarks>
 public sealed class ExecutableIconConverter : IValueConverter
 {
 	/// <summary>The size in pixels that the icon is asked for.</summary>
 	public const int IconSize = 48;
 
+	// A program larger than this is not read for its icon resource (the file would be read whole): the shell gives its icon.
+	private const long MaxResourceFileSize = 32L * 1024 * 1024;
+
+	private const int ImageCapacity = 256;
+	private const int ResourceCapacity = 32;
+
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 	private static readonly FileIconService s_icons = new();
 
 	// The shell answers one icon request at a time: rows that ask together (the list of the switcher) are answered one after the other, so that none of them is refused.
 	private static readonly object s_askLock = new();
-	private static readonly ConcurrentDictionary<string, BitmapSource?> s_cache = new(StringComparer.OrdinalIgnoreCase);
+	private static readonly BoundedCache<string, BitmapSource?> s_cache = new(ImageCapacity, StringComparer.OrdinalIgnoreCase);
+
+	// The icon resources of a program, kept for each path and time that it was written, so that the sizes of one program share one read of the file.
+	private static readonly object s_resourceLock = new();
+	private static readonly BoundedCache<string, IconImageSet?> s_resources = new(ResourceCapacity, StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// Gets the icon of a program if it was read before, without reading anything.
@@ -39,9 +52,9 @@ public sealed class ExecutableIconConverter : IValueConverter
 	/// <param name="path">The path of the program.</param>
 	/// <param name="pixelSize">The size of the icon in pixels.</param>
 	/// <param name="icon">The icon, or <see langword="null"/> when the program has none or is gone.</param>
-	/// <returns><see langword="true"/> when the icon (or its absence) was read before.</returns>
+	/// <returns><see langword="true"/> when the icon (or its absence for a program that has none) was read before; a program that is not there is never remembered.</returns>
 	public static bool TryGetCached(string path, int pixelSize, out BitmapSource? icon)
-		=> s_cache.TryGetValue(KeyOf(path, pixelSize), out icon);
+		=> s_cache.TryGet(KeyOf(path, pixelSize, WriteTicks(path)), out icon);
 
 	/// <summary>
 	/// Reads the icon of a program on a pool thread, and keeps it for the next time.
@@ -50,11 +63,11 @@ public sealed class ExecutableIconConverter : IValueConverter
 	/// <param name="pixelSize">The size of the icon in pixels.</param>
 	/// <returns>The frozen icon, or <see langword="null"/> when the program has none or is gone.</returns>
 	public static Task<BitmapSource?> LoadAsync(string path, int pixelSize)
-		=> Task.Run(() => s_cache.GetOrAdd(KeyOf(path, pixelSize), _ => Load(path, pixelSize)));
+		=> Task.Run(() => Get(path, pixelSize));
 
 	/// <inheritdoc/>
 	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-		=> value is string { Length: > 0 } path ? s_cache.GetOrAdd(KeyOf(path, SizeOf(parameter)), _ => Load(path, SizeOf(parameter))) : null;
+		=> value is string { Length: > 0 } path ? Get(path, SizeOf(parameter)) : null;
 
 	/// <inheritdoc/>
 	public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -68,15 +81,37 @@ public sealed class ExecutableIconConverter : IValueConverter
 			_ => IconSize
 		};
 
-	// A file that is not there has the same time every time, so a miss is kept for as long as the file is missing, and the file that appears later has a key of its own.
-	private static string KeyOf(string path, int pixelSize)
-		=> pixelSize.ToString(CultureInfo.InvariantCulture) + "|" + WriteTicks(path).ToString(CultureInfo.InvariantCulture) + "|" + path;
+	// A program that is not there has no icon to keep: the answer is not kept, so a launcher that appears, or a path that was only stale for a moment, is asked again.
+	private static BitmapSource? Get(string path, int pixelSize)
+	{
+		long ticks = WriteTicks(path);
+
+		if (ticks < 0)
+			return null;
+
+		string key = KeyOf(path, pixelSize, ticks);
+
+		if (s_cache.TryGet(key, out BitmapSource? kept))
+			return kept;
+
+		BitmapSource? icon = Load(path, pixelSize, ticks);
+
+		s_cache.Set(key, icon);
+
+		return icon;
+	}
+
+	private static string KeyOf(string path, int pixelSize, long writeTicks)
+		=> pixelSize.ToString(CultureInfo.InvariantCulture) + "|" + writeTicks.ToString(CultureInfo.InvariantCulture) + "|" + path;
 
 	private static long WriteTicks(string path)
 	{
 		try
 		{
-			return File.GetLastWriteTimeUtc(path).Ticks;
+			// File.GetLastWriteTimeUtc gives a fixed date for a file that is not there; here "not there" is -1.
+			var file = new FileInfo(path);
+
+			return file.Exists ? file.LastWriteTimeUtc.Ticks : -1;
 		}
 		catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException or UnauthorizedAccessException)
 		{
@@ -84,7 +119,56 @@ public sealed class ExecutableIconConverter : IValueConverter
 		}
 	}
 
-	private static BitmapSource? Load(string path, int pixelSize)
+	private static BitmapSource? Load(string path, int pixelSize, long writeTicks)
+		=> ReadResource(path, pixelSize, writeTicks) ?? ReadFromShell(path, pixelSize);
+
+	// The image of the icon resource of a program that fits the size best: the exact size when the icon has it, else the next larger one, else the largest. The view scales it to the size it shows.
+	private static BitmapSource? ReadResource(string path, int pixelSize, long writeTicks)
+	{
+		if (!string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
+			return null;
+
+		try
+		{
+			IconImageSet? icons = ReadResources(path, writeTicks);
+
+			if (icons is null or { Count: 0 })
+				return null;
+
+			using var stream = new MemoryStream(IcoCodec.Encode(new IconImageSet([icons.FindBestFit(pixelSize)])));
+
+			BitmapDecoder decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+
+			return decoder.Frames.Count == 0 ? null : Detach(decoder.Frames[0]);
+		}
+		catch (Exception exception) when (exception is IOException or InvalidDataException or ArgumentException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException or FileFormatException or ExternalException)
+		{
+			// A program whose resources cannot be read gets the icon that the shell has for it.
+			s_logger.Debug(exception, "The icon resource of {0} could not be read.", path);
+
+			return null;
+		}
+	}
+
+	// One read of the file for every size: the images of the icon are kept for the path and the time that the file was written. A file above the limit is not read at all.
+	private static IconImageSet? ReadResources(string path, long writeTicks)
+	{
+		string key = writeTicks.ToString(CultureInfo.InvariantCulture) + "|" + path;
+
+		lock (s_resourceLock)
+		{
+			if (s_resources.TryGet(key, out IconImageSet? kept))
+				return kept;
+
+			IconImageSet? icons = new FileInfo(path).Length > MaxResourceFileSize ? null : ExecutableIconReader.Read(path);
+
+			s_resources.Set(key, icons);
+
+			return icons;
+		}
+	}
+
+	private static BitmapSource? ReadFromShell(string path, int pixelSize)
 	{
 		try
 		{
@@ -102,7 +186,7 @@ public sealed class ExecutableIconConverter : IValueConverter
 
 			return decoder.Frames.Count == 0 ? null : Detach(decoder.Frames[0]);
 		}
-		catch (Exception exception) when (exception is IOException or ArgumentException or InvalidOperationException or NotSupportedException or FileFormatException)
+		catch (Exception exception) when (exception is IOException or ArgumentException or InvalidOperationException or NotSupportedException or FileFormatException or ExternalException)
 		{
 			s_logger.Warn(exception, "The icon of {0} could not be read.", path);
 

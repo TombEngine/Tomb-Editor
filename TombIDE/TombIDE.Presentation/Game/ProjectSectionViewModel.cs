@@ -199,6 +199,9 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 			return;
 		}
 
+		// The lists of projects show the icon of the launcher: they follow it to its new name.
+		await _session.RefreshLauncherAsync();
+
 		Refresh();
 		ProjectChanged?.Invoke(this, EventArgs.Empty);
 
@@ -216,6 +219,8 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 		{
 			using (_busy.Begin())
 				_ = await _services.LauncherNames.RenameAsync(Current, oldName);
+
+			await _session.RefreshLauncherAsync();
 
 			Refresh();
 			ProjectChanged?.Invoke(this, EventArgs.Empty);

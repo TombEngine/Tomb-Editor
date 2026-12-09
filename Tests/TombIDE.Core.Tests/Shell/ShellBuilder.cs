@@ -303,3 +303,49 @@ internal sealed class ShellParts : IDisposable
 		Workspace.Dispose();
 	}
 }
+
+/// <summary>Waits for the work of the lists that follow a project, which runs on pool threads, by its real completion tasks and not by a time.</summary>
+internal static class SettleExtensions
+{
+	/// <summary>Waits until the newest look for the launcher of the session is done (a look that a change started meanwhile is waited for too).</summary>
+	public static async Task SettledAsync(this ProjectSessionViewModel session)
+	{
+		Task task;
+
+		do
+		{
+			task = session.LauncherReady;
+
+			await task;
+		}
+		while (!ReferenceEquals(task, session.LauncherReady));
+	}
+
+	/// <summary>Waits until the newest read of the rows of the start page is shown.</summary>
+	public static async Task SettledAsync(this StartPageViewModel page)
+	{
+		Task task;
+
+		do
+		{
+			task = page.Refreshed;
+
+			await task;
+		}
+		while (!ReferenceEquals(task, page.Refreshed));
+	}
+
+	/// <summary>Waits until the newest read of the recent projects of the list of the logo button is shown.</summary>
+	public static async Task SettledAsync(this SwitcherViewModel switcher)
+	{
+		Task task;
+
+		do
+		{
+			task = switcher.RecentsRefreshed;
+
+			await task;
+		}
+		while (!ReferenceEquals(task, switcher.RecentsRefreshed));
+	}
+}

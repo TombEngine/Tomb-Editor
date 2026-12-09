@@ -16,7 +16,6 @@
 	<converters:SeverityToInfoBarConverter x:Key="SeverityToInfoBar" />
 	<imaging:ShellImageConverter x:Key="BadgeImage" Kind="Badge" />
 	<imaging:ShellImageConverter x:Key="ModeImage" Kind="Mode" />
-	<imaging:ExecutableIconConverter x:Key="ExeIcon" />
 
 	<!--  A toolbar button with an icon and a text (Launch Game): the 24 px bar height of DarkUI, 6 px at each side.  -->
 	<Style

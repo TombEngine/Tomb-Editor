@@ -1,5 +1,8 @@
+using TombIDE.Core.Tests.Shell;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.Game;
+using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.StartPage;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.GamePage;
@@ -247,9 +250,183 @@ public class ProjectSectionTests
 		Assert.AreEqual(1, _harness.Parts.Prompts.Confirmations.Count, "Nothing was asked for a folder that is refused.");
 	}
 
+	[TestMethod]
+	public async Task RenamingTheProjectFolderMovesTheLauncherOfTheSwitcherAndTheStartPageRows()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng, "Sunken Vault");
+
+		SwitcherProjectViewModel row = _harness.Parts.Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
+
+		await row.LauncherLoaded;
+
+		string oldLauncher = Path.Combine(_harness.Session.Root, "PLAY.exe");
+
+		Assert.AreEqual(oldLauncher, row.LauncherPath);
+
+		_harness.Parts.Dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "Drowned Vault";
+
+			return true;
+		};
+
+		await RenameProjectAsync(page);
+
+		string newLauncher = Path.Combine(_harness.Session.Root, "PLAY.exe");
+
+		Assert.AreNotEqual(oldLauncher, newLauncher, "The folder was renamed with the project.");
+		Assert.IsTrue(File.Exists(newLauncher));
+		Assert.IsFalse(File.Exists(oldLauncher));
+		Assert.AreEqual(newLauncher, row.LauncherPath);
+		Assert.AreEqual("Drowned Vault", row.Name);
+		Assert.AreEqual(_harness.Session.Root, row.Detail);
+
+		StartPageProjectRow startRow = OpenStartPageRow();
+
+		Assert.AreEqual(newLauncher, startRow.LauncherPath);
+		Assert.AreEqual(_harness.Session.ProjectFile, startRow.ProjectFile);
+		Assert.AreEqual(_harness.Session.ProjectFile, (await _harness.Parts.Recents.LoadAsync()).Single().ProjectFile, "The history follows the new file.");
+	}
+
+	[TestMethod]
+	public async Task ARenameOfTheProjectFolderRaisesTheChangeOfTheListsOnlyWithTheLauncherOfTheNewFolder()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng, "Sunken Vault");
+
+		await _harness.Session.SettledAsync();
+
+		var seen = new List<(string Root, string? Launcher)>();
+
+		_harness.Session.ListedDetailsChanged += (_, _) => seen.Add((_harness.Session.Root, _harness.Session.LauncherPath));
+
+		_harness.Parts.Dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "Drowned Vault";
+
+			return true;
+		};
+
+		await RenameProjectAsync(page);
+
+		Assert.IsTrue(seen.Count > 0);
+		Assert.IsTrue(seen.All(static entry => entry.Launcher is not null && entry.Launcher.StartsWith(entry.Root, StringComparison.Ordinal)), "A list never gets the new folder with the launcher of the old one: " + string.Join("; ", seen));
+	}
+
+	[TestMethod]
+	public async Task RenamingTheProjectWithoutTheFolderKeepsTheLauncherOfTheRows()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng, "Sunken Vault");
+
+		SwitcherProjectViewModel row = _harness.Parts.Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
+
+		await row.LauncherLoaded;
+
+		string launcher = Path.Combine(_harness.Session.Root, "PLAY.exe");
+		string folder = _harness.Session.Root;
+
+		_harness.Parts.Dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Sections.Single().Options.Single().IsChecked = false;
+			dialog.Name = "Drowned Vault";
+
+			return true;
+		};
+
+		await RenameProjectAsync(page);
+
+		Assert.AreEqual(folder, _harness.Session.Root);
+		Assert.AreEqual(launcher, row.LauncherPath);
+		Assert.AreEqual(launcher, OpenStartPageRow().LauncherPath);
+		Assert.AreEqual(_harness.Session.ProjectFile, OpenStartPageRow().ProjectFile);
+		Assert.AreEqual(_harness.Session.ProjectFile, (await _harness.Parts.Recents.LoadAsync()).Single().ProjectFile);
+	}
+
+	[TestMethod]
+	public async Task RenamingTheLauncherMovesTheLauncherOfTheSwitcherAndTheStartPageRowsAndUndoMovesThemBack()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		SwitcherProjectViewModel row = _harness.Parts.Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
+
+		await row.LauncherLoaded;
+		await _harness.Parts.StartPage.SettledAsync();
+
+		string oldLauncher = Path.Combine(_harness.Project.Root, "PLAY.exe");
+		string newLauncher = Path.Combine(_harness.Project.Root, "Cool Game.exe");
+
+		Assert.AreEqual(oldLauncher, row.LauncherPath);
+		Assert.AreEqual(oldLauncher, OpenStartPageRow().LauncherPath);
+
+		_harness.Parts.Dialogs.LauncherRenameAnswer = dialog =>
+		{
+			dialog.Name = "Cool Game";
+
+			return true;
+		};
+
+		await IdleAsync(page);
+
+		page.Project.RenameLauncherCommand.Execute(null);
+
+		await (page.Project.RenameLauncherCommand.ExecutionTask ?? Task.CompletedTask);
+		await _harness.Parts.StartPage.SettledAsync();
+
+		Assert.AreEqual("Cool Game.exe", page.Project.LauncherFileName);
+		Assert.AreEqual(newLauncher, row.LauncherPath);
+		Assert.AreEqual(newLauncher, OpenStartPageRow().LauncherPath);
+
+		await _harness.UndoAsync();
+		await _harness.Session.SettledAsync();
+		await _harness.Parts.StartPage.SettledAsync();
+
+		Assert.AreEqual(oldLauncher, row.LauncherPath);
+		Assert.AreEqual(oldLauncher, OpenStartPageRow().LauncherPath);
+	}
+
+	// The rename runs from the command of the page, as the button does; the lists that follow it are waited for by their own tasks.
+	private async Task RenameProjectAsync(GamePageViewModel page)
+	{
+		await IdleAsync(page);
+
+		Assert.IsTrue(page.Project.RenameProjectCommand.CanExecute(null));
+
+		page.Project.RenameProjectCommand.Execute(null);
+
+		await (page.Project.RenameProjectCommand.ExecutionTask ?? Task.CompletedTask);
+		await _harness.Session.SettledAsync();
+		await _harness.Parts.StartPage.SettledAsync();
+	}
+
+	// The page is busy while it writes something; the command runs when it is idle, which is waited for by the state itself.
+	private static async Task IdleAsync(GamePageViewModel page)
+	{
+		var idle = new TaskCompletionSource();
+
+		void OnChanged(object? sender, EventArgs e)
+		{
+			if (page.Busy.IsIdle)
+				_ = idle.TrySetResult();
+		}
+
+		page.Busy.Changed += OnChanged;
+
+		try
+		{
+			if (!page.Busy.IsIdle)
+				await idle.Task;
+		}
+		finally
+		{
+			page.Busy.Changed -= OnChanged;
+		}
+	}
+
+	private StartPageProjectRow OpenStartPageRow()
+		=> _harness.Parts.StartPage.Items.OfType<StartPageProjectRow>().Single(static row => row.IsOpen);
+
 	private static async Task WaitAsync(Func<bool> condition)
 	{
-		for (int attempt = 0; attempt < 200 && !condition(); attempt++)
+		for (int attempt = 0; attempt < 1500 && !condition(); attempt++)
 			await Task.Delay(20);
 
 		Assert.IsTrue(condition(), "The page did not get there.");

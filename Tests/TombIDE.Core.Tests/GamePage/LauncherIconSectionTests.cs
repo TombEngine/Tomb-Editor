@@ -1,9 +1,12 @@
 using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.NativeIcons;
 using TombIDE.Core.Game;
+using TombIDE.Core.Tests.Shell;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.Shell.Notices;
+using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.StartPage;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.GamePage;
@@ -177,6 +180,40 @@ public class LauncherIconSectionTests
 		CollectionAssert.AreEqual(before, File.ReadAllBytes(_harness.Project.FindProjectLauncher()!));
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.Default", page.Icon.SourceText);
 	}
+
+	[TestMethod]
+	public async Task AnIconThatIsWrittenOrTakenBackTellsTheRowsThatShowItThoughTheLauncherKeepsItsPath()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		SwitcherProjectViewModel row = _harness.Parts.Switcher.Entries.OfType<SwitcherProjectViewModel>().Single();
+		string launcher = _harness.Project.FindProjectLauncher() ?? throw new AssertFailedException("No launcher.");
+
+		await row.LauncherLoaded;
+
+		Assert.AreEqual(0, row.LauncherIconVersion);
+
+		var changed = new List<string?>();
+
+		row.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+		await page.Icon.ChooseFileAsync(_harness.UserFile("mine.ico", IcoBytes((256, 10), (48, 11), (32, 12), (16, 13))));
+		await _harness.Parts.StartPage.SettledAsync();
+
+		Assert.AreEqual(1, row.LauncherIconVersion);
+		Assert.AreEqual(launcher, row.LauncherPath, "The path stays; the icon inside the launcher is what changed.");
+		CollectionAssert.Contains(changed, nameof(SwitcherProjectViewModel.LauncherIconVersion));
+		Assert.AreEqual(1, OpenStartPageRow().LauncherIconVersion, "The row of the start page is made again with the new version.");
+
+		await _harness.UndoAsync();
+		await _harness.Parts.StartPage.SettledAsync();
+
+		Assert.AreEqual(2, row.LauncherIconVersion, "Taking the change back changes the icon again.");
+		Assert.AreEqual(2, OpenStartPageRow().LauncherIconVersion);
+	}
+
+	private StartPageProjectRow OpenStartPageRow()
+		=> _harness.Parts.StartPage.Items.OfType<StartPageProjectRow>().Single(static candidate => candidate.IsOpen);
 
 	[TestMethod]
 	public async Task AnIconThatLacksTheSmallSizesWaitsAndTheFixMakesThemFromTheLargeImage()
