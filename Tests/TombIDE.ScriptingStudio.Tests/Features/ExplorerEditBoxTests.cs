@@ -4,6 +4,7 @@ using Nickelony.Toolkit.TreeList.Wpf;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
@@ -18,8 +19,6 @@ namespace TombIDE.ScriptingStudio.Tests.Features;
 [TestClass]
 public class ExplorerEditBoxTests
 {
-	private const double Tolerance = 0.5;
-
 	[TestMethod]
 	[DataRow(Theme.Dark)]
 	[DataRow(Theme.Black)]
@@ -48,6 +47,9 @@ public class ExplorerEditBoxTests
 			var window = new Window { Content = view, Width = 320, Height = 400, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
 
 			window.Show();
+
+			// Half a pixel, or one device pixel where the display is scaled down (the text is placed on device pixels).
+			double tolerance = Math.Max(0.5, 1.0 / VisualTreeHelper.GetDpi(window).DpiScaleX);
 
 			try
 			{
@@ -83,14 +85,14 @@ public class ExplorerEditBoxTests
 				explorer.Controller.SelectKeys([backup]);
 				Assert.IsTrue(explorer.BeginRename(), "rename at depth 0");
 				await WpfTestHost.WaitUntilAsync(() => BoxIsOpen(tree), "the rename box opens");
-				Assert.AreEqual(rootLabel, TextX(tree), Tolerance, $"{theme}: the rename box at depth 0.");
+				Assert.AreEqual(rootLabel, TextX(tree), tolerance, $"{theme}: the rename box at depth 0.");
 				AssertOutOfTheIcon(tree);
 				explorer.Controller.CancelEdit();
 
 				explorer.Controller.SelectKeys([Path.Combine(studio.ScriptFolder, "Script.txt")]);
 				Assert.IsTrue(await explorer.BeginCreateAsync(isFolder: false), "create at depth 0");
 				await WpfTestHost.WaitUntilAsync(() => BoxIsOpen(tree), "the create box opens");
-				Assert.AreEqual(rootLabel, TextX(tree), Tolerance, $"{theme}: the create box at depth 0.");
+				Assert.AreEqual(rootLabel, TextX(tree), tolerance, $"{theme}: the create box at depth 0.");
 				explorer.Controller.CancelEdit();
 
 				// Depth 2: the rename of a folder and the new folder in a folder of depth 1, against the label of a file at depth 2.
@@ -101,14 +103,14 @@ public class ExplorerEditBoxTests
 				explorer.Controller.SelectKeys([Path.Combine(inner, "Deep")]);
 				Assert.IsTrue(explorer.BeginRename(), "rename at depth 2");
 				await WpfTestHost.WaitUntilAsync(() => BoxIsOpen(tree), "the rename box opens at depth 2");
-				Assert.AreEqual(deepLabel, TextX(tree), Tolerance, $"{theme}: the rename box at depth 2.");
+				Assert.AreEqual(deepLabel, TextX(tree), tolerance, $"{theme}: the rename box at depth 2.");
 				AssertOutOfTheIcon(tree);
 				explorer.Controller.CancelEdit();
 
 				explorer.Controller.SelectKeys([inner]);
 				Assert.IsTrue(await explorer.BeginCreateAsync(isFolder: true), "create at depth 2");
 				await WpfTestHost.WaitUntilAsync(() => BoxIsOpen(tree), "the create box opens at depth 2");
-				Assert.AreEqual(deepLabel, TextX(tree), Tolerance, $"{theme}: the create box at depth 2.");
+				Assert.AreEqual(deepLabel, TextX(tree), tolerance, $"{theme}: the create box at depth 2.");
 				AssertOutOfTheIcon(tree);
 				explorer.Controller.CancelEdit();
 			}

@@ -281,12 +281,10 @@ public class ExecutableIconConverterTests
 
 			try
 			{
-				ExecutableIconReader.Read(path);
+				_ = ExecutableIconReader.Read(path);
 				Assert.Inconclusive("The account can read a file that it was denied (a backup or administrator right).");
 			}
-			catch (UnauthorizedAccessException)
-			{
-			}
+			catch (UnauthorizedAccessException) { }
 
 			BitmapSource?[] icons = Task.WhenAll(new[] { 16, 32 }.Select(size => ExecutableIconConverter.LoadAsync(path, size))).GetAwaiter().GetResult();
 
@@ -295,11 +293,18 @@ public class ExecutableIconConverterTests
 		}
 		finally
 		{
-			FileSecurity security = FileSystemAclExtensions.GetAccessControl(file);
+			// The rights come back first, so that the delete does not depend on them, and the delete runs whatever the restore does.
+			try
+			{
+				FileSecurity security = FileSystemAclExtensions.GetAccessControl(file);
 
-			_ = security.RemoveAccessRule(deny);
-			FileSystemAclExtensions.SetAccessControl(file, security);
-			File.Delete(path);
+				_ = security.RemoveAccessRule(deny);
+				FileSystemAclExtensions.SetAccessControl(file, security);
+			}
+			finally
+			{
+				File.Delete(path);
+			}
 		}
 	}
 
@@ -351,6 +356,9 @@ public class ExecutableIconConverterTests
 		int directories = optional + (BitConverter.ToUInt16(image, optional) == 0x20B ? 112 : 96);
 		uint resourceAddress = BitConverter.ToUInt32(image, directories + (2 * 8));
 
+		if (resourceAddress == 0)
+			throw new AssertInconclusiveException("The program " + program + " has no resource directory.");
+
 		for (int i = 0; i < sections; i++)
 		{
 			int header = sectionTable + (i * 40);
@@ -360,12 +368,19 @@ public class ExecutableIconConverterTests
 			if (resourceAddress < address || resourceAddress >= address + length)
 				continue;
 
-			int root = (int)(BitConverter.ToUInt32(image, header + 20) + (resourceAddress - address));
+			uint rawPointer = BitConverter.ToUInt32(image, header + 20);
+			uint rawSize = BitConverter.ToUInt32(image, header + 16);
+			long root = rawPointer + (resourceAddress - address);
 
-			BitConverter.GetBytes((ushort)0).CopyTo(image, root + 12);
-			BitConverter.GetBytes((ushort)1).CopyTo(image, root + 14);
-			BitConverter.GetBytes(14u).CopyTo(image, root + 16);
-			BitConverter.GetBytes(0x80000000u).CopyTo(image, root + 20);
+			if (root + 24 > rawPointer + rawSize || root + 24 > image.Length)
+				throw new AssertInconclusiveException("The resource directory of " + program + " lies outside the raw data of its section.");
+
+			int at = (int)root;
+
+			BitConverter.GetBytes((ushort)0).CopyTo(image, at + 12);
+			BitConverter.GetBytes((ushort)1).CopyTo(image, at + 14);
+			BitConverter.GetBytes(14u).CopyTo(image, at + 16);
+			BitConverter.GetBytes(0x80000000u).CopyTo(image, at + 20);
 
 			string path = Path.Combine(Path.GetTempPath(), "icon-loop-" + Guid.NewGuid().ToString("N") + ".exe");
 
@@ -375,6 +390,57 @@ public class ExecutableIconConverterTests
 		}
 
 		throw new InvalidOperationException("The program has no resource section.");
+	}
+
+	[TestMethod]
+	public void AProgramThatWasLockedIsReadAgainWhenItIsFreeAndItsWriteTimeIsTheSame()
+	{
+		string program = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
+		if (!File.Exists(program))
+			Assert.Inconclusive("The program " + program + " is not on this machine.");
+
+		string path = Path.Combine(Path.GetTempPath(), "icon-retry-" + Guid.NewGuid().ToString("N") + ".exe");
+
+		File.Copy(program, path);
+
+		try
+		{
+			BitmapSource? expected = ExecutableIconConverter.LoadAsync(program, 32).GetAwaiter().GetResult();
+			DateTime written = File.GetLastWriteTimeUtc(path);
+
+			Assert.IsNotNull(expected, "The program has an icon.");
+
+			using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+			{
+				BitmapSource? whileHeld = ExecutableIconConverter.LoadAsync(path, 32).GetAwaiter().GetResult();
+
+				Assert.IsTrue(whileHeld is null || whileHeld.IsFrozen);
+				Assert.IsFalse(ExecutableIconConverter.TryGetCached(path, 32, out _), "A read that failed because the file is locked is not kept.");
+			}
+
+			Assert.AreEqual(written, File.GetLastWriteTimeUtc(path), "The file was not written.");
+
+			BitmapSource? released = ExecutableIconConverter.LoadAsync(path, 32).GetAwaiter().GetResult();
+
+			Assert.IsNotNull(released);
+			CollectionAssert.AreEqual(Pixels(expected), Pixels(released), "The icon of the resource is read once the file is free.");
+			Assert.IsTrue(ExecutableIconConverter.TryGetCached(path, 32, out _));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	private static byte[] Pixels(BitmapSource image)
+	{
+		int stride = (image.PixelWidth * image.Format.BitsPerPixel + 7) / 8;
+		byte[] pixels = new byte[stride * image.PixelHeight];
+
+		image.CopyPixels(pixels, stride, 0);
+
+		return pixels;
 	}
 
 	[TestMethod]
