@@ -2,6 +2,7 @@ Version 2.0.3
 =============
 
 Tomb Editor:
+ * Added sound radius for sound sources when selected.
  * Fixed slowdowns when copypasting lights.
 
 Version 2.0.2
