@@ -11,7 +11,7 @@ namespace TombLib.LevelData.Compilers.Util;
 public static class TrxInjector
 {
     private const uint _magic = 'T' | 'R' << 8 | 'X' << 16 | 'J' << 24;
-    private const uint _version = 9;
+    private const uint _version = 12;
     private const uint _injectionType = 0; // Implies no link to a TRX config option
 
     public static void Serialize(TrxInjectionData data, BinaryWriterEx outWriter)
@@ -46,6 +46,7 @@ public static class TrxInjector
             CreateChunk(TrxChunkType.CameraData, data, WriteCameraData),
             CreateChunk(TrxChunkType.DataEdits, data, WriteEdits),
             CreateChunk(TrxChunkType.SFX, data, WriteSFXData),
+            CreateChunk(TrxChunkType.PathingData, data, WritePathingData),
         };
 
         chunks.RemoveAll(c => c.BlockCount == 0);
@@ -127,6 +128,12 @@ public static class TrxInjector
             s => data.SFX.ForEach(f => f.Serialize(s)));
     }
 
+    private static int WritePathingData(TrxInjectionData data, BinaryWriterEx writer)
+    {
+        return WriteBlock(TrxBlockType.OverlapIndices, data.OverlapIndices.Count, writer,
+            w => data.OverlapIndices.ForEach(i => w.Write(i)));
+    }
+
     private static int WriteBlock(TrxBlockType type, int elementCount,
         BinaryWriterEx writer, Action<BinaryWriterEx> subCallback)
     {
@@ -170,6 +177,7 @@ public static class TrxInjector
         SFX = 5,
         DataEdits = 6,
         CameraData = 7,
+        PathingData = 9,
     }
 
     private enum TrxBlockType
@@ -180,6 +188,7 @@ public static class TrxInjector
         ItemNameEdits = 37,
         FlybyCameras = 38,
         PropertyEdits = 39,
+        OverlapIndices = 44,
     }
 }
 
@@ -191,6 +200,7 @@ public class TrxInjectionData
     public List<TrxSFXData> SFX { get; set; } = new();
     public List<TrxItemNameEdit> ItemNameEdits = new();
     public List<TrxPropertyEdit> PropertyEdits { get; set; } = new();
+    public List<uint> OverlapIndices { get; set; } = new();
 }
 
 public abstract class TrxSectorEdit
@@ -307,11 +317,13 @@ public class TRXRoomPropertyEntry : TrxSectorEdit
 
     public short Flags { get; set; }
     public byte ReverbInfo { get; set; }
+    public byte AlternateGroup { get; set; }
 
     protected override void SerializeImpl(BinaryWriterEx writer)
     {
         writer.Write(Flags);
         writer.Write(ReverbInfo);
+        writer.Write(AlternateGroup);
     }
 }
 
@@ -415,6 +427,7 @@ public enum TrxPropertyType
     Double,
     Bool,
     XYZ,
+    RGB,
 }
 
 public abstract class TrxPropertyEdit
@@ -528,5 +541,20 @@ public class TrxXYZProperty : TrxProperty
         writer.Write(X);
         writer.Write(Y);
         writer.Write(Z);
+    }
+}
+
+public class TrxRGBProperty : TrxProperty
+{
+    public override TrxPropertyType Type => TrxPropertyType.RGB;
+    public byte R { get; set; }
+    public byte G { get; set; }
+    public byte B { get; set; }
+
+    protected override void SerializeImpl(BinaryWriterEx writer)
+    {
+        writer.Write(R);
+        writer.Write(G);
+        writer.Write(B);
     }
 }
