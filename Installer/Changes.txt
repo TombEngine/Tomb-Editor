@@ -1,3 +1,9 @@
+Version 2.0.3
+===========
+
+Tomb Editor:
+ * Added sound radius for sound sources when selected.
+
 Version 2.0
 ===========
 
