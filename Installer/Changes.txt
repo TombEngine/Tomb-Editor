@@ -1,10 +1,12 @@
 Version 2.0.3
+=============
 
 Tomb Editor:
  * Added sound radius for sound sources when selected.
  * Fixed slowdowns when copypasting lights.
 
 Version 2.0.2
+=============
 
 Tomb Editor:
  * Fixed slide direction indication for TEN.
@@ -20,6 +22,7 @@ TEN property system updates:
  * Added WRECKING_BALL properties.
 
 Version 2.0.1
+=============
 
 Tomb Editor:
  * Added new Object Placement editor mode with a new set of tools for easy object placement and selection.
