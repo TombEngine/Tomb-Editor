@@ -1257,7 +1257,7 @@ namespace TombEditor.Controls.Panel3D
 
                         DrawOrQueueServiceObject(instance, _littleCube, color, effect, sprites);
 
-                        if (_editor.SelectedObject == instance)
+                        if (_editor.SelectedObject == instance && _editor.CameraPreviewMode == CameraPreviewType.None)
                         {
                             var soundInfo = instance.GetSoundInfo(_editor.Level);
                             if (soundInfo != null && soundInfo.RangeInSectors > 0)
