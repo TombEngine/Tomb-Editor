@@ -2,9 +2,12 @@ using IrisScript;
 using IrisScript.Hosting;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
+using System.Text;
 using TombLib.Scripting.Building;
+using TombLib.Scripting.IO;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.IrisScript.Building;
 using DiagnosticSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
@@ -34,11 +37,11 @@ public class NgScripterDiagnosticsSourceTests
 		private readonly List<DiagnosticsChangedEventArgs> _updates = [];
 		private TaskCompletionSource _updated = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-		public Harness(NgProjectFixture project, Func<IReadOnlyDictionary<string, string>>? getOpenBuffers = null, NgDiagnosticsProvider? provider = null)
+		public Harness(NgProjectFixture project, Func<IReadOnlyDictionary<string, string>>? getOpenBuffers = null, NgDiagnosticsProvider? provider = null, Func<IReadOnlyDictionary<string, string>>? getOpenTexts = null)
 		{
 			Project = project;
 			Source = _dispatcher.Invoke(() => provider is null
-				? new NgScripterDiagnosticsSource(project.CreateWorkspace(), null, getOpenBuffers ?? (() => new Dictionary<string, string>()), _dispatcher, sourceOptions: s_noSettle)
+				? new NgScripterDiagnosticsSource(project.CreateWorkspace(), null, getOpenBuffers ?? (() => new Dictionary<string, string>()), _dispatcher, sourceOptions: s_noSettle, getOpenTexts: getOpenTexts)
 				: new NgScripterDiagnosticsSource(() => NgScripterOptionsBuilder.Create(project.CreateWorkspace()), getOpenBuffers ?? (() => new Dictionary<string, string>()), provider, _dispatcher, sourceOptions: s_noSettle));
 
 			Source.DiagnosticsChanged += (_, e) =>
@@ -170,10 +173,131 @@ public class NgScripterDiagnosticsSourceTests
 
 		string includePath = Path.Combine(project.ScriptFolder, "extra.txt");
 		IReadOnlyDictionary<DocumentUri, IReadOnlyList<WorkspaceDiagnostic>> workspace = harness.Source.GetWorkspaceDiagnostics();
-		KeyValuePair<DocumentUri, IReadOnlyList<WorkspaceDiagnostic>> entry = workspace.Single(pair => pair.Key.LocalPath!.Equals(includePath, StringComparison.OrdinalIgnoreCase));
+		KeyValuePair<DocumentUri, IReadOnlyList<WorkspaceDiagnostic>> entry = workspace.Single(pair => IsPath(pair.Key, includePath));
 
 		Assert.AreEqual(DiagnosticSeverity.Error, entry.Value.Single().Severity);
 		Assert.AreEqual(0, entry.Value.Single().Range.Start.Line);
+	}
+
+	// F112: the compiler reads a file of UTF-8 without a byte-order mark as Windows-1252, the editor decodes the UTF-8; the squiggle is drawn in the text of the editor.
+	private static void WriteUtf8Script(NgProjectFixture project, string levelLines)
+		=> File.WriteAllBytes(project.ScriptPath, new UTF8Encoding(false).GetBytes(NgProjectFixture.ValidScript + "; arrow \u2192 and caf\u00e9\r\n" + levelLines));
+
+	private static bool IsPath(DocumentUri documentUri, string path)
+		=> string.Equals(documentUri.LocalPath, path, StringComparison.OrdinalIgnoreCase);
+
+	private static string TextOfRange(string text, Diagnostic diagnostic)
+		=> text.Substring(diagnostic.Range.Offset, diagnostic.Range.Length);
+
+	[TestMethod]
+	public async Task Analysis_WarningOfALineAfterNonAsciiUtf8Text_MarksTheLineOfTheEditorText()
+	{
+		using var project = new NgProjectFixture();
+		WriteUtf8Script(project, "TriggerGroup= 22, 5, 406, 1, 2, 3\r\n");
+		using var harness = new Harness(project);
+
+		await harness.AnalyzeAsync();
+
+		string editorText = ScriptTextFile.Read(project.ScriptPath);
+		Diagnostic warning = harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning && diagnostic.Code == DiagnosticIds.ArrayPartialGroup);
+
+		Assert.AreEqual("TriggerGroup= 22, 5, 406, 1, 2, 3", TextOfRange(editorText, warning));
+	}
+
+	[TestMethod]
+	public async Task Analysis_TokenAfterAnEqualsSignOfAnIndentedLine_IsMarkedExactly()
+	{
+		using var project = new NgProjectFixture();
+		WriteUtf8Script(project, "\tTriggerGroup= 1, 70000, 406, 1\r\n");
+		using var harness = new Harness(project);
+
+		await harness.AnalyzeAsync();
+
+		string editorText = ScriptTextFile.Read(project.ScriptPath);
+		Diagnostic error = harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+		Assert.AreEqual("70000", TextOfRange(editorText, error));
+	}
+
+	[TestMethod]
+	public async Task Analysis_FileWithAByteThatWindows1252LeavesUndefined_StillMarksItsDiagnostics()
+	{
+		using var project = new NgProjectFixture();
+		byte[] bytes = [.. Encoding.ASCII.GetBytes(NgProjectFixture.ValidScript + "; Z"), 0x9D, .. "\r\n\tTriggerGroup= 1, 70000, 406, 1\r\n"u8];
+
+		File.WriteAllBytes(project.ScriptPath, bytes);
+		using var harness = new Harness(project);
+
+		await harness.AnalyzeAsync();
+
+		// The editor opens such a file as Windows-1250, which reads one character per byte as the compiler does.
+		string text = ScriptEncodings.Windows1252.GetString(bytes);
+		Diagnostic error = harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+		Assert.AreEqual("70000", TextOfRange(text, error));
+	}
+
+	[TestMethod]
+	public async Task Analysis_OpenFileReopenedAsWindows1252_MarksTheTokenOfThatText()
+	{
+		using var project = new NgProjectFixture();
+		WriteUtf8Script(project, "\tTriggerGroup= 1, 70000, 406, 1\r\n");
+
+		// The open document equals its file, so it is not a buffer; the editor reports its text, decoded as Windows-1252.
+		string reopened = ScriptEncodings.Windows1252.GetString(File.ReadAllBytes(project.ScriptPath));
+		using var harness = new Harness(project, getOpenTexts: () => new Dictionary<string, string> { [project.ScriptPath] = reopened });
+
+		await harness.AnalyzeAsync();
+
+		Diagnostic error = harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+		Assert.AreEqual("70000", TextOfRange(reopened, error));
+	}
+
+	[TestMethod]
+	public async Task Analysis_OpenFileReopenedAsWindows1252_HasTheProblemsListPositionOfThatText()
+	{
+		using var project = new NgProjectFixture();
+		WriteUtf8Script(project, "\tTriggerGroup= 1, 70000, 406, 1\r\n");
+
+		// The open document equals its file, so it is no buffer and the workspace list reads it; the editor holds the Windows-1252 text.
+		string reopened = ScriptEncodings.Windows1252.GetString(File.ReadAllBytes(project.ScriptPath));
+		using var harness = new Harness(project, getOpenTexts: () => new Dictionary<string, string> { [project.ScriptPath] = reopened });
+
+		await harness.AnalyzeAsync();
+
+		WorkspaceDiagnostic entry = harness.Source.GetWorkspaceDiagnostics().Single(pair => IsPath(pair.Key, project.ScriptPath)).Value.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+		string[] lines = reopened.Split("\r\n");
+		int line = Array.FindIndex(lines, text => text.Contains("70000", StringComparison.Ordinal));
+		int column = lines[line].IndexOf("70000", StringComparison.Ordinal);
+
+		Assert.AreEqual(new TextPosition(line, column), entry.Range.Start);
+		Assert.AreEqual(new TextPosition(line, column + "70000".Length), entry.Range.End);
+	}
+
+	[TestMethod]
+	public async Task Analysis_UnopenedUtf8Include_HasTheWorkspacePositionOfTheEditorText()
+	{
+		using var project = new NgProjectFixture();
+		project.WriteScript(NgProjectFixture.ValidScript.Replace("LoadCamera= 0,0,0,0,0,0,0\r\n[", "LoadCamera= 0,0,0,0,0,0,0\r\n#INCLUDE \"extra.txt\"\r\n[", StringComparison.Ordinal)
+			+ "#INCLUDE \"extra.txt\"\r\n");
+		string include = "; \u2192 \u2192\r\n\tKey= 4, Caf\u00e9 \u2192, 70000, 2, 3, 4, 5, 6\r\n";
+
+		File.WriteAllBytes(Path.Combine(project.ScriptFolder, "extra.txt"), new UTF8Encoding(false).GetBytes(include));
+		using var harness = new Harness(project);
+
+		await harness.AnalyzeAsync();
+
+		string includePath = Path.Combine(project.ScriptFolder, "extra.txt");
+		WorkspaceDiagnostic entry = harness.Source.GetWorkspaceDiagnostics().Single(pair => IsPath(pair.Key, includePath)).Value.Single();
+
+		// The marked argument holds non-ASCII text, so its end moves with the characters of the editor text (the compiler counts its bytes).
+		string line = include.Split("\r\n")[1];
+		int start = line.IndexOf("Caf", StringComparison.Ordinal);
+
+		Assert.AreEqual(new TextPosition(1, start), entry.Range.Start);
+		Assert.AreEqual("Caf\u00e9 \u2192", line[entry.Range.Start.Character..entry.Range.End.Character]);
 	}
 
 	[TestMethod]
@@ -185,7 +309,7 @@ public class NgScripterDiagnosticsSourceTests
 
 		await harness.AnalyzeAsync();
 
-		Assert.AreEqual(0, harness.Source.GetWorkspaceDiagnostics().Count(pair => pair.Key.LocalPath!.Equals(project.ScriptPath, StringComparison.OrdinalIgnoreCase)));
+		Assert.AreEqual(0, harness.Source.GetWorkspaceDiagnostics().Count(pair => IsPath(pair.Key, project.ScriptPath)));
 	}
 
 	[TestMethod]

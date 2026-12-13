@@ -38,7 +38,7 @@ internal sealed class IrisScriptModule(IrisScriptLabels labels, IUiDispatcher di
 	public ScriptLanguageId LanguageId => IrisScriptIds.Language;
 
 	/// <inheritdoc/>
-	public IScriptLanguage Language { get; } = new IrisScriptLanguage(new IrisScriptLanguageHost(dispatcher, access.GetOpenBuffers, () => IrisScriptSettings.ReadFormatOptions(services.GetRequiredService<ISettings>())), labels);
+	public IScriptLanguage Language { get; } = new IrisScriptLanguage(new IrisScriptLanguageHost(dispatcher, access.GetOpenBuffers, () => IrisScriptSettings.ReadFormatOptions(services.GetRequiredService<ISettings>()), access.GetOpenTexts), labels);
 
 	/// <inheritdoc/>
 	public IDisposable Register(StudioModuleContext context)

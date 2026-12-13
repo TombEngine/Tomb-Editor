@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
-using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using System;
@@ -15,7 +14,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Building;
-using TombLib.Scripting.IO;
 using TombLib.Scripting.Languages;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 using NgDiagnosticsProvider = IrisScript.Hosting.IDiagnosticsProvider;
@@ -35,7 +33,10 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// </description></item>
 /// <item><description>
 /// The open buffers go to the compiler as the overlay, so unsaved edits are analyzed. Files that are not open are read by the
-/// compiler from disk. Text that the source reads from disk for a range is decoded as Windows-1252.
+/// compiler from disk. The ranges of the diagnostics are counted in the text of the compiler, which reads UTF-8 without a byte-order
+/// mark as Windows-1252, and are moved to the text of the editor (<see cref="NgScripterText"/>): the text that an open editor shows when the host
+/// reports it, else UTF-8 when the file is valid UTF-8 (the first guess of the editor for a file without a mark). An open file that the user
+/// reopened in another encoding is exact only when the host reports the open texts.
 /// </description></item>
 /// <item><description>
 /// A diagnostic with a file and a line marks that line (the whole line when its column and length are <c>0</c>). A diagnostic
@@ -62,6 +63,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 	private readonly Func<IrisScriptCompilerOptions> _createOptions;
 	private readonly Func<IReadOnlyDictionary<string, string>> _getOpenBuffers;
+	private readonly Func<IReadOnlyDictionary<string, string>>? _getOpenTexts;
 	private readonly NgDiagnosticsProvider _provider;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly ILogger _logger;
@@ -69,6 +71,9 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 	// The open documents of the analysis that is current; it only decides which files the workspace read skips.
 	private volatile HashSet<string> _openPaths = new(StringComparer.OrdinalIgnoreCase);
+
+	// The text of the editors of the open documents in the analysis that is current; the Problems list converts offsets with the text that the workspace read returns.
+	private volatile IReadOnlyDictionary<string, string> _openTexts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 	private volatile IReadOnlyList<ScriptProblem> _projectProblems = [];
 
 	// Counts the changes reported to the source, so a run that a later change superseded publishes no project problems (CodeKit drops its
@@ -87,14 +92,19 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// <param name="dispatcher">The dispatcher of the thread that creates the source.</param>
 	/// <param name="logger">The logger, or <see langword="null"/> to log nothing.</param>
 	/// <param name="sourceOptions">The options of the project source, or <see langword="null"/> for <see cref="DefaultSourceOptions"/> (a settle delay of 200 ms).</param>
+	/// <param name="getOpenTexts">
+	/// Gets the text that the editors show for all open documents, keyed by full path, on the dispatcher thread, or <see langword="null"/> to
+	/// assume that the editors decode a file as UTF-8 when it is valid UTF-8 without a byte-order mark.
+	/// </param>
 	public NgScripterDiagnosticsSource(
 		ScriptWorkspace workspace,
 		IrisScriptOptions? options,
 		Func<IReadOnlyDictionary<string, string>> getOpenBuffers,
 		IUiDispatcher dispatcher,
 		ILogger? logger = null,
-		ProjectDiagnosticsSourceOptions? sourceOptions = null)
-		: this(() => NgScripterOptionsBuilder.Create(workspace, options), getOpenBuffers, new CompilationHost(), dispatcher, logger, sourceOptions)
+		ProjectDiagnosticsSourceOptions? sourceOptions = null,
+		Func<IReadOnlyDictionary<string, string>>? getOpenTexts = null)
+		: this(() => NgScripterOptionsBuilder.Create(workspace, options), getOpenBuffers, new CompilationHost(), dispatcher, logger, sourceOptions, getOpenTexts)
 	{ }
 
 	/// <summary>
@@ -108,13 +118,18 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// </param>
 	/// <param name="dispatcher">The dispatcher of the thread that creates the source.</param>
 	/// <param name="sourceOptions">The options of the project source, or <see langword="null"/> for <see cref="DefaultSourceOptions"/> (a settle delay of 200 ms).</param>
+	/// <param name="getOpenTexts">
+	/// Gets the text that the editors show for all open documents, keyed by full path, on the dispatcher thread, or <see langword="null"/> to
+	/// assume that the editors decode a file as UTF-8 when it is valid UTF-8 without a byte-order mark.
+	/// </param>
 	public NgScripterDiagnosticsSource(
 		LanguageBindingContext binding,
 		IrisScriptOptions? options,
 		Func<IReadOnlyDictionary<string, string>> getOpenBuffers,
 		IUiDispatcher dispatcher,
-		ProjectDiagnosticsSourceOptions? sourceOptions = null)
-		: this(() => NgScripterOptionsBuilder.Create(binding, options), getOpenBuffers, new CompilationHost(), dispatcher, binding.Logger, sourceOptions)
+		ProjectDiagnosticsSourceOptions? sourceOptions = null,
+		Func<IReadOnlyDictionary<string, string>>? getOpenTexts = null)
+		: this(() => NgScripterOptionsBuilder.Create(binding, options), getOpenBuffers, new CompilationHost(), dispatcher, binding.Logger, sourceOptions, getOpenTexts)
 	{ }
 
 	internal NgScripterDiagnosticsSource(
@@ -123,10 +138,12 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		NgDiagnosticsProvider provider,
 		IUiDispatcher dispatcher,
 		ILogger? logger = null,
-		ProjectDiagnosticsSourceOptions? sourceOptions = null)
+		ProjectDiagnosticsSourceOptions? sourceOptions = null,
+		Func<IReadOnlyDictionary<string, string>>? getOpenTexts = null)
 	{
 		_createOptions = createOptions;
 		_getOpenBuffers = getOpenBuffers;
+		_getOpenTexts = getOpenTexts;
 		_provider = provider;
 		_dispatcher = dispatcher;
 		_logger = logger ?? NullLogger.Instance;
@@ -231,9 +248,11 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		// The hook runs on the dispatcher thread: the buffers are read here, before the analysis moves to the thread pool, and the count of
 		// changes is taken on the same turn as the generation of the project source, so both agree on what supersedes this run.
 		var buffers = new Dictionary<string, string>(_getOpenBuffers(), StringComparer.OrdinalIgnoreCase);
+		var openTexts = _getOpenTexts is null ? null : new Dictionary<string, string>(_getOpenTexts(), StringComparer.OrdinalIgnoreCase);
 		int changes = Volatile.Read(ref _changes);
 
 		_openPaths = new HashSet<string>(buffers.Keys, StringComparer.OrdinalIgnoreCase);
+		_openTexts = openTexts ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
 		IrisScriptCompilerOptions options = _createOptions();
 		DiagnosticsResult result = await _provider.GetDiagnosticsAsync(options, buffers, cancellationToken).ConfigureAwait(false);
@@ -246,7 +265,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 		var perFile = new Dictionary<DocumentUri, List<Diagnostic>>(s_identity.Comparer);
 		var projectProblems = new List<ScriptProblem>();
-		var texts = new NgScripterTextCache(buffers);
+		var texts = new NgScripterTextCache(buffers, openTexts);
 
 		foreach (CompilerDiagnostic diagnostic in result.Diagnostics)
 		{
@@ -256,7 +275,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 				continue;
 			}
 
-			ITextSnapshot? text = await texts.GetAsync(sourceFile, cancellationToken).ConfigureAwait(false);
+			NgScripterText? text = await texts.GetAsync(sourceFile, cancellationToken).ConfigureAwait(false);
 
 			if (text is null || NgScripterDiagnosticMapper.ToDiagnostic(diagnostic, text) is not { } editorDiagnostic)
 			{
@@ -303,7 +322,10 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 		try
 		{
-			return await File.ReadAllTextAsync(path, ScriptEncodings.Windows1252, cancellationToken).ConfigureAwait(false);
+			// The workspace list reads the ranges of the diagnostics against the text as the editor shows it (or will show it); reading the bytes never throws.
+			byte[] bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+
+			return NgScripterText.FromBytes(bytes, _openTexts.GetValueOrDefault(path)).EditorText;
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

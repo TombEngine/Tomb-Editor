@@ -16,6 +16,9 @@ public class NgScripterTextCacheTests
 		return path;
 	}
 
+	private static string TextOf(NgScripterText text)
+		=> TextOf(text.Editor);
+
 	private static string TextOf(ITextSnapshot snapshot)
 		=> string.Concat(snapshot.Lines.Select(line => snapshot.GetText(line.Offset, line.Length)));
 
