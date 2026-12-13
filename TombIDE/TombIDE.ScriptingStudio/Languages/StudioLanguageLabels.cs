@@ -16,6 +16,11 @@ internal static class StudioLanguageLabels
 	public const string FileNotFoundTooltipKey = "~TombIDE.Controls.IrisScriptFileNotFoundTooltip";
 
 	/// <summary>
+	/// The key of the description of an entry of the Variable Placeholders catalog.
+	/// </summary>
+	public const string VariablePlaceholderDescriptionKey = "~TombIDE.Controls.IrisScriptVariablePlaceholderDescription";
+
+	/// <summary>
 	/// Creates the labels of the IrisScript language.
 	/// </summary>
 	/// <param name="localization">The localization service.</param>
@@ -24,11 +29,17 @@ internal static class StudioLanguageLabels
 	{
 		ArgumentNullException.ThrowIfNull(localization);
 
-		// The localizer answers the last segment of a key it cannot find; a format without the placeholder is not a translation.
+		// The localizer answers the last segment of a key it cannot find; a format without its placeholders is not a translation.
 		string tooltip = localization[FileNotFoundTooltipKey];
+		string placeholder = localization[VariablePlaceholderDescriptionKey];
+		var defaults = new IrisScriptLabels();
 
-		return tooltip.Contains("{0}", StringComparison.Ordinal)
-			? new IrisScriptLabels { FileNotFoundTooltipFormat = tooltip }
-			: new IrisScriptLabels();
+		return new IrisScriptLabels
+		{
+			FileNotFoundTooltipFormat = tooltip.Contains("{0}", StringComparison.Ordinal) ? tooltip : defaults.FileNotFoundTooltipFormat,
+			VariablePlaceholderDescriptionFormat = placeholder.Contains("{0}", StringComparison.Ordinal) && placeholder.Contains("{1}", StringComparison.Ordinal)
+				? placeholder
+				: defaults.VariablePlaceholderDescriptionFormat
+		};
 	}
 }

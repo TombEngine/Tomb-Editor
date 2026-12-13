@@ -6,6 +6,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.QuickPick;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -14,6 +15,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Palette;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -24,6 +26,7 @@ using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
@@ -345,6 +348,26 @@ public class ScriptCatalogViewTests
 		var content = (ReferenceTabContent)group.ReferenceGroup!.Tabs[0].Tag!;
 
 		Assert.AreEqual($"No description found for the {row.Identity.ToUpperInvariant()} flag.", ((TextBlock)content.View).Text);
+	});
+
+	[TestMethod]
+	public void AVariablePlaceholder_ShowsItsCodeInTheDefinition_NotTheMissingDescriptionText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = catalog.Categories.Single(static category => category.Catalog.Id == "variablePlaceholders");
+
+		catalog.SelectedCategory = category;
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+
+		var content = (ReferenceTabContent)group.ReferenceGroup!.Tabs[0].Tag!;
+		string body = ((TextBlock)content.View).Text;
+
+		Assert.AreEqual("Variable placeholder Text1. Its code is #0020: a script writes the code where it uses the placeholder.", body);
+		Assert.IsFalse(body.Contains("No description found", StringComparison.Ordinal));
 	});
 
 	private static async Task IdleAsync(StudioHarness studio)
@@ -1008,8 +1031,65 @@ public class ScriptCatalogViewTests
 			WpfTestHost.Flush();
 			studio.View.UpdateLayout();
 
-			_ = studio.Render("r6e-open-mode-" + mode, DarkUI.WPF.Theme.Dark);
+			// The Open request of the pane opens the item the way the setting says: one preview tab that the second item replaced, or a kept tab for each.
+			EditorGroup group = ReferenceGroupOf(studio.Services.GetRequiredService<ReferenceGroupService>());
+
+			if (mode == StudioSettings.CatalogOnePreviewTab)
+			{
+				CollectionAssert.AreEqual(new[] { category.Rows[1].Identity }, TitlesIn(group));
+				Assert.IsTrue(group.Tabs[0].IsPreview);
+			}
+			else
+			{
+				CollectionAssert.AreEqual(new[] { category.Rows[0].Identity, category.Rows[1].Identity }, TitlesIn(group));
+				Assert.IsTrue(group.Tabs.All(static tab => !tab.IsPreview));
+			}
+
+			Assert.IsTrue(studio.Render("r6e-open-mode-" + mode, DarkUI.WPF.Theme.Dark).PixelWidth > 0);
 		}
+	});
+
+	[TestMethod]
+	public void WithTheirOwnTabs_APalettePick_AndTheSelectionThatFollowsTheSearch_AreLooks_ThatReplaceThePreviewTab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var references = studio.Services.GetRequiredService<ReferenceGroupService>();
+		var descriptions = studio.Services.GetRequiredService<ReferenceDescriptionService>();
+		var provider = new ScriptCatalogQuickPickProvider(catalog, descriptions, studio.Services.GetRequiredService<ILocalizationService>());
+		CatalogCategory category = WithDescriptions(catalog);
+
+		await SetOpenModeAsync(studio, StudioSettings.CatalogOwnTabs);
+
+		// The pick of the palette: a preview tab, which the next pick replaces.
+		IReadOnlyList<QuickPickItem> items = await provider.GetItemsAsync(new QuickPickRequest(string.Empty, []), CancellationToken.None);
+		QuickPickItem[] picks = [.. items.Where(item => item.Tag is CatalogPick { Category: var picked } && ReferenceEquals(picked, category)).Take(2)];
+
+		await provider.AcceptAsync(new QuickPickAcceptRequest(picks[0], "%" + picks[0].Label), CancellationToken.None);
+		await SettleAsync(studio);
+
+		EditorGroup group = ReferenceGroupOf(references);
+
+		Assert.IsTrue(group.Tabs.Single().IsPreview, "A pick of the palette is a look.");
+
+		await provider.AcceptAsync(new QuickPickAcceptRequest(picks[1], "%" + picks[1].Label), CancellationToken.None);
+		await SettleAsync(studio);
+
+		Assert.AreEqual(1, group.Tabs.Count, "The next pick replaced the preview tab.");
+		Assert.IsTrue(group.Tabs.Single().IsPreview);
+
+		// The search box narrows the rows, and the row that the user lands on while the Description toggle is on is a look too.
+		catalog.SelectedCategory = category;
+		catalog.IsDescriptionOpen = true;
+		catalog.SearchText = category.Rows[2].Identity;
+		catalog.ApplySearch();
+		catalog.SelectedRow = catalog.Rows.First(row => row.Identity == category.Rows[2].Identity);
+		await SettleAsync(studio);
+
+		Assert.AreEqual(1, group.Tabs.Count, "The search did not add a tab.");
+		Assert.AreEqual(category.Rows[2].Identity, TitlesIn(group).Single());
+		Assert.IsTrue(group.Tabs.Single().IsPreview);
 	});
 
 	private static void Detach(FrameworkElement view)

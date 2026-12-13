@@ -15,7 +15,7 @@ namespace TombLib.Scripting.Tests.IrisScript.Catalogs;
 [TestClass]
 public class NgReferenceCatalogSourceTests
 {
-	private static NgReferenceCatalogSource CreateSource(NgProjectFixture project, IrisScriptDialect dialect, string? pluginsFolder = null)
+	private static NgReferenceCatalogSource CreateSource(NgProjectFixture project, IrisScriptDialect dialect, string? pluginsFolder = null, IrisScriptLabels? labels = null)
 	{
 		var binding = new LanguageBinding(IrisScriptIds.Language, ".", ["*.txt"], []);
 		var profile = new ScriptEngineProfile(new("trng"), [binding], [], [], [], null);
@@ -24,7 +24,7 @@ public class NgReferenceCatalogSourceTests
 			PluginsFolder = pluginsFolder
 		};
 
-		return NgReferenceCatalogSource.Create(LanguageBindingContext.Create(workspace, binding, new IrisScriptOptions(dialect), Mock.Of<IDocumentSnapshotSource>(), NullLogger.Instance));
+		return NgReferenceCatalogSource.Create(LanguageBindingContext.Create(workspace, binding, new IrisScriptOptions(dialect), Mock.Of<IDocumentSnapshotSource>(), NullLogger.Instance), labels);
 	}
 
 	[TestMethod]
@@ -89,6 +89,35 @@ public class NgReferenceCatalogSourceTests
 		Assert.IsTrue(placeholders.Columns.Any(column => column.Id == placeholders.CopyColumnId));
 		CollectionAssert.AreEqual(new[] { "Text1", "#0020" }, placeholders.Rows[0].Values.ToArray(), "The first entry of scripter_constants.txt.");
 		Assert.IsTrue(placeholders.Rows.All(row => row.Values.Count == 2 && row.Values[1].StartsWith('#')));
+	}
+
+	[TestMethod]
+	public void GetCatalogs_VariablePlaceholders_DescribeEachEntryByItsCode_AndOtherRowsKeepTheirOwnDescription()
+	{
+		using var project = new NgProjectFixture();
+
+		IReadOnlyList<ScriptCatalog> catalogs = CreateSource(project, IrisScriptDialect.Trng).GetCatalogs();
+		ScriptCatalog placeholders = catalogs.Single(catalog => catalog.Id == "variablePlaceholders");
+
+		Assert.IsTrue(placeholders.HasDescriptions);
+		Assert.AreEqual("Variable placeholder Text1. Its code is #0020: a script writes the code where it uses the placeholder.", placeholders.Rows[0].Description);
+		Assert.IsTrue(placeholders.Rows.All(row => row.Description!.Contains(row.Values[0], StringComparison.Ordinal) && row.Description.Contains(row.Values[1], StringComparison.Ordinal)));
+
+		// A catalog of another kind is not touched.
+		Assert.IsNotNull(catalogs.Single(catalog => catalog.Id == "oldCommandsList").Rows.Single(row => row.Values[0] == "Legend=").Description);
+		Assert.IsNull(catalogs.Single(catalog => catalog.Id == "keyboardScancodes").Rows[0].Description);
+	}
+
+	[TestMethod]
+	public void GetCatalogs_VariablePlaceholders_UseTheFormatOfTheLabels()
+	{
+		using var project = new NgProjectFixture();
+		var labels = new IrisScriptLabels { VariablePlaceholderDescriptionFormat = "Platzhalter {0} ({1})" };
+
+		ScriptCatalog placeholders = CreateSource(project, IrisScriptDialect.Trng, labels: labels).GetCatalogs().Single(catalog => catalog.Id == "variablePlaceholders");
+
+		Assert.AreEqual("Platzhalter Text1 (#0020)", placeholders.Rows[0].Description);
+		Assert.ThrowsException<ArgumentException>(() => new IrisScriptLabels { VariablePlaceholderDescriptionFormat = "Platzhalter {0}" });
 	}
 
 	[TestMethod]
