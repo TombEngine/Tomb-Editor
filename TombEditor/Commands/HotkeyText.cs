@@ -4,6 +4,7 @@ using Keys = TombLib.Input.EditorKey;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
 namespace TombEditor.Commands;
 
@@ -60,6 +61,28 @@ internal static class HotkeyText
         return true;
     }
 
+    /// <summary>
+    /// Reads a list of hotkeys, separated by a comma and a space (the comma key has a text of its own, so a comma alone does not separate). A hotkey that is not valid is left out and
+    /// its error is added to <paramref name="errors"/>; the result is never <see langword="null"/>.
+    /// </summary>
+    /// <param name="text">The text of the hotkeys.</param>
+    /// <param name="names">The names that the machine gives to keys.</param>
+    /// <param name="errors">Receives the reason of each hotkey that was left out.</param>
+    /// <returns>The valid hotkeys, in the order of the keys.</returns>
+    public static SortedSet<Hotkey> ParseList(string text, IReadOnlyDictionary<Keys, string> names, ICollection<string> errors)
+    {
+        var hotkeys = new SortedSet<Hotkey>();
+
+        foreach (string group in text.Split(", ", StringSplitOptions.None).Where(static group => !string.IsNullOrWhiteSpace(group)))
+        {
+            if (TryParse(group, names, out Keys keys, out string? error))
+                hotkeys.Add(new Hotkey { Keys = keys });
+            else
+                errors.Add(error);
+        }
+
+        return hotkeys;
+    }
     // The text split at the plus signs; a plus that ends the text after a separator ("Ctrl++", or "+" alone) is the key, as the text of Hotkey.ToString has it.
     private static IEnumerable<string> Split(string text)
     {

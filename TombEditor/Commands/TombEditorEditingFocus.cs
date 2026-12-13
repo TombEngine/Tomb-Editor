@@ -22,7 +22,7 @@ namespace TombEditor.Commands;
 /// </para>
 /// <para>
 /// The key bindings decide that for each command and not for each key: a command is declared <see cref="KeyScope.Global"/> only when every default key of it is not text relevant,
-/// and <see cref="KeyScope.Editor"/> otherwise (the key contributor of the editor), and this probe is false in those three controls. The scope of a command therefore
+/// and <see cref="KeyScope.Editor"/> otherwise (<see cref="TombEditorKeyContributor"/>), and this probe is false in those three controls. The scope of a command therefore
 /// reproduces the old filter for the default keys, and a key that the user binds later follows the scope of its command. The probe is not wired to any key yet: the old filter is
 /// still the only path of a key.
 /// </para>

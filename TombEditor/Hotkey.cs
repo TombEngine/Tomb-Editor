@@ -221,22 +221,13 @@ namespace TombEditor
         /// <param name="errorMessage">What was left out, or <see langword="null"/> when every hotkey was valid.</param>
         public static SortedSet<Hotkey> ParseHotkeys(string str, out string? errorMessage)
         {
-            SortedSet<Hotkey> hotkeys = new SortedSet<Hotkey>();
             var errors = new List<string>();
-            string[] keyGroups = str.Split(new[] { ", " }, StringSplitOptions.None);
-            foreach (string keyGroup in keyGroups)
-            {
-                if (string.IsNullOrWhiteSpace(keyGroup))
-                    continue;
+            SortedSet<Hotkey> hotkeys = HotkeyText.ParseList(str, Hotkey.FriendlyKeyNameTable, errors);
 
-                if (HotkeyText.TryParse(keyGroup, Hotkey.FriendlyKeyNameTable, out Keys keys, out string? error))
-                    hotkeys.Add(new Hotkey { Keys = keys });
-                else
-                    errors.Add(error);
-            }
             errorMessage = errors.Count == 0 ? null : string.Join("; ", errors);
             return hotkeys;
         }
+
         private void GenerateDefault(KeyboardLayout layout)
         {
             Keys Q = Keys.Q;

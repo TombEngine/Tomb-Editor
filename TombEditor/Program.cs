@@ -14,8 +14,10 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using TombEditor.BatchBuild;
+using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
+using TombEditor.Settings;
 using TombLib.Graphics;
 using TombLib.NG;
 using TombLib.Services;
@@ -63,6 +65,10 @@ public static class Program
         configuration.EnsureDefaults();
         configuration.MigrateLegacyColorTheme();
         configuration.MigrateLegacyBrightness();
+
+        // The keys of the XML configuration move to the file of the key bindings once, before anything rewrites the XML (the theme store and the first save do).
+        if (!doBatchCompile)
+            HotkeyMigrationStartup.RunWhenMissing(configuration.GetDefaultPath(), TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
 
         // Tomb Editor keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;

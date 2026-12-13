@@ -6,6 +6,7 @@ using NLog;
 using NLog.Extensions.Logging;
 using System;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
@@ -21,10 +22,11 @@ public static class TombEditorServiceCollectionExtensions
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Registers the editor accessor, the focus probe of the key bindings, the command host of the workbench and the legacy commands.
+    /// Registers the editor accessor, the focus probe of the key bindings, the command host of the workbench, the legacy commands and the key bindings of the editor.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="getEditor">Returns the editor, or <see langword="null"/> to use <see cref="Editor.Instance"/>; a test gives the editor it owns.</param>
+    /// <param name="keyBindingsFile">The full path of the file of the keys that the user changed, or <see langword="null"/> for <c>TombEditorKeyBindings.json</c> beside the configuration; a test gives a file of its own.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <para>
@@ -39,11 +41,15 @@ public static class TombEditorServiceCollectionExtensions
     /// </para>
     /// <para>
     /// The probe that tells where the editor tier of the key bindings applies is registered before <c>AddWorkbenchWpf</c>, which keeps what is there
-    /// (see <see cref="TombEditorEditingFocus"/>). No key is bound to the host yet, and the commands of the host (<see cref="LegacyCommandContributor"/>) are not
-    /// bound to a menu, a button or a key either.
+    /// (see <see cref="TombEditorEditingFocus"/>).
+    /// </para>
+    /// <para>
+    /// The key bindings are declared (<see cref="TombEditorKeyContributor"/>) and loaded on demand, but nothing routes a key to the host yet: the old filter of the main window is still the
+    /// only path of a key, and the commands of the host (<see cref="LegacyCommandContributor"/>) are not bound to a menu or a button either. The keys that the user saved in the XML
+    /// configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
     /// </para>
     /// </remarks>
-    public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null)
+    public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null, string? keyBindingsFile = null)
     {
         services.AddLogging(static builder => builder.AddNLog());
 
@@ -53,6 +59,8 @@ public static class TombEditorServiceCollectionExtensions
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddCommandContributor<LegacyCommandContributor>();
+        services.AddWorkbenchKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile);
+        services.AddKeyBindingContributor<TombEditorKeyContributor>();
 
         return services;
     }
