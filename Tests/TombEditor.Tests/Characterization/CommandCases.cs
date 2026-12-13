@@ -109,6 +109,11 @@ public static class CommandCases
 
         // The object list deletes a selection of an object and a trigger that points at it; the command deletes one selected object only.
         Add("Delete", "object-and-trigger", Selection.Object("Door"), action: (editor, handles) => EditorActions.DeleteObjects([handles.Get("Door"), handles.Get("SwitchTrigger")], null));
+
+        // A portal exists on both sides of a wall, so its delete is a room structure step; with an object it is still one step.
+        Add("Delete", "portal", Selection.Object("WallPortal"));
+        Add("Delete", "portal-and-object", Selection.Object("WallPortal"), action: (editor, handles) => EditorActions.DeleteObjects([handles.Get("WallPortal"), handles.Get("Door")], null));
+
         Add("Delete", "rooms", Selection.InMap);
         Add("Delete", "sectors", Selection.InSectors);
         Add("SelectAll", "rooms", Selection.InMap);

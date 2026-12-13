@@ -22,7 +22,10 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         _record = record;
         _removed = removed;
 
-        Valid = () => _removed ? _record.CanRestore(Parent.Editor.Level) : _record.AllPresent();
+        // A delete (the redo) is refused when a trigger that the step does not know points at one of its objects: it would be left dangling.
+        Valid = () => _removed
+            ? _record.CanRestore(Parent.Editor.Level)
+            : _record.AllPresent() && !_record.IsTargetedByOtherTriggers(Parent.Editor.Level);
         UndoAction = _removed ? Restore : Delete;
         RedoInstance = () => new ObjectsDeletionUndoInstance(Parent, _record, !_removed);
     }
@@ -60,6 +63,11 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         return new ObjectsDeletionUndoInstance(parent, ObjectDeletionRecord.Capture(parent.Editor.Level, objects, triggers), removed: true);
     }
 
+    // The editor drops a deleted item from a selected group when the remove event arrives, and clears a group that ends up empty. It never drops
+    // other members (lights, imported geometry), so the selection is cleared first if the selected object is deleted or a group holds such a member.
+    private bool ClearsSelection(ObjectInstance selected)
+        => _record.Contains(selected) || (selected is ObjectGroup group && group.Any(member => member is not ItemInstance && _record.Contains(member)));
+
     private void Restore()
     {
         var editor = Parent.Editor;
@@ -75,12 +83,17 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
             editor.SelectedObject = restored[^1];
     }
 
-    private void Delete()
+    /// <summary>
+    /// Deletes the recorded objects and triggers now, as one batch. This is what the redo does, and what a caller that records the
+    /// objects first does for the first time. A selection that holds a deleted object is cleared.
+    /// </summary>
+    public void Delete()
     {
-        // A group that holds a deleted object must not stay selected.
-        if (Parent.Editor.SelectedObject is ObjectGroup group && group.Any(_record.Contains))
-            Parent.Editor.SelectedObject = null;
+        var editor = Parent.Editor;
 
-        _record.Delete();
+        if (editor.SelectedObject is { } selected && ClearsSelection(selected))
+            editor.SelectedObject = null;
+
+        _record.Delete(editor);
     }
 }

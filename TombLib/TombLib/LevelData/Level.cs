@@ -220,7 +220,7 @@ namespace TombLib.LevelData
             if (instance is ObjectGroup)
                 return ((ObjectGroup)instance).SelectMany(DeleteTriggersForObject).Distinct().ToList();
 
-            var result = new List<Room>();
+            var affected = new HashSet<Room>();
 
             if (IsTriggerTarget(instance))
             {
@@ -231,16 +231,17 @@ namespace TombLib.LevelData
                         {
                             if (trigger.Target == instance)
                                 triggersToRemove.Add(trigger);
-
-                            if (!result.Contains(r))
-                                result.Add(r);
                         }
 
+                // Only the rooms that lost a trigger are affected.
                 foreach (var t in triggersToRemove)
+                {
+                    affected.Add(t.Room);
                     t.Room.RemoveObject(this, t);
+                }
             }
 
-            return result;
+            return [.. affected];
         }
 
         public void MergeFrom(Level otherLevel, bool unifyData, Action<LevelSettings> applyLevelSettings = null)

@@ -1366,19 +1366,8 @@ namespace TombEditor
 
             if (undo)
             {
-                // Prepare undo: objects and triggers are one entry, ghost blocks have their own.
-                var undoList = new List<UndoRedoInstance>();
-
-                if (ObjectsDeletionUndoInstance.Capture(_editor.UndoManager, objects) is { } deletion)
-                    undoList.Add(deletion);
-
-                undoList.AddRange(objects.OfType<GhostBlockInstance>().Select(ghost => new AddRemoveGhostBlockUndoInstance(_editor.UndoManager, ghost, false)));
-
-                // Push undo. A delete that leaves nothing to undo (portals) still ends the redo of the steps before it.
-                if (undoList.Count > 0)
-                    _editor.UndoManager.Push(undoList);
-                else
-                    _editor.UndoManager.RedoClear();
+                // Prepare undo: one step for the whole delete (ghost blocks, portals as a room structure step, objects and triggers).
+                ObjectsDeletionStep.Capture(_editor.UndoManager, objects.ToList()).Push();
             }
 
             // Delete objects

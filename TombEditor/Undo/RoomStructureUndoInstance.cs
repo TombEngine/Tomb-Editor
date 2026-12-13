@@ -39,15 +39,19 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
     /// together with the current selection.
     /// </summary>
     public RoomStructureUndoInstance(EditorUndoManager parent, IEnumerable<Room> rooms)
-        : this(parent, rooms, null)
+        : this(parent, rooms, null, null)
     { }
 
-    private RoomStructureUndoInstance(EditorUndoManager parent, IEnumerable<Room> rooms, IEnumerable<Room>? lightRooms)
+    private RoomStructureUndoInstance(
+        EditorUndoManager parent,
+        IEnumerable<Room> rooms,
+        IEnumerable<Room>? lightRooms,
+        IEnumerable<ObjectInstance>? extraObjects)
         : base(parent, null)
     {
         var editor = parent.Editor;
 
-        _snapshot = RoomStructureSnapshot.Capture(editor.Level, rooms, lightRooms);
+        _snapshot = RoomStructureSnapshot.Capture(editor.Level, rooms, lightRooms, extraObjects);
         _selectedRooms = editor.SelectedRooms ?? [];
         _selectedSectors = editor.SelectedSectors;
         _selectedObject = editor.SelectedObject;
@@ -68,11 +72,13 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         };
 
         // The redo instance is created before the undo action runs, so it records the state the operation left.
-        // The rooms that were primary stay primary (with the rooms the operation created); the others stay light.
+        // The rooms that were primary stay primary (with the rooms the operation created); the others stay light. The objects the operation
+        // removed are recorded too, so that the redo gives them back their "removed" state (their room link) when it restores this state.
         RedoInstance = () => _redo = new RoomStructureUndoInstance(
             Parent,
             _snapshot.PrimaryRooms.Concat(_snapshot.CreatedRooms),
-            _snapshot.Rooms.Skip(_snapshot.PrimaryRooms.Count));
+            _snapshot.Rooms.Skip(_snapshot.PrimaryRooms.Count),
+            _snapshot.CapturedObjects);
     }
 
     /// <summary>
@@ -118,7 +124,10 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         }
     }
 
-    private void Commit()
+    /// <summary>
+    /// Ends the operation like <see cref="Push"/> does, for a caller that pushes this instance as part of a longer step.
+    /// </summary>
+    internal void Commit()
     {
         _finished = true;
         _snapshot.Commit();
