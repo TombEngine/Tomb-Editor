@@ -18,14 +18,22 @@ namespace TombLib.Scripting.IrisScript.Building;
 internal sealed class NgScripterTextCache
 {
 	private readonly IReadOnlyDictionary<string, string>? _buffers;
+	private readonly IReadOnlyDictionary<string, string>? _openTexts;
 	private readonly Dictionary<string, NgScripterText?> _texts = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NgScripterTextCache"/> class.
 	/// </summary>
 	/// <param name="buffers">The unsaved text of the open documents, keyed by full path, or <see langword="null"/> for none.</param>
-	public NgScripterTextCache(IReadOnlyDictionary<string, string>? buffers = null)
-		=> _buffers = buffers;
+	/// <param name="openTexts">
+	/// The text that the editors show for the open documents, keyed by full path, or <see langword="null"/> for none; the text of a document
+	/// that equals its file tells how the editor decoded the file.
+	/// </param>
+	public NgScripterTextCache(IReadOnlyDictionary<string, string>? buffers = null, IReadOnlyDictionary<string, string>? openTexts = null)
+	{
+		_buffers = buffers;
+		_openTexts = openTexts;
+	}
 
 	/// <summary>
 	/// Gets the text of a file.
@@ -44,7 +52,7 @@ internal sealed class NgScripterTextCache
 
 		try
 		{
-			text = NgScripterText.FromBytes(File.ReadAllBytes(filePath));
+			text = NgScripterText.FromBytes(File.ReadAllBytes(filePath), GetOpenText(filePath));
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -75,7 +83,7 @@ internal sealed class NgScripterTextCache
 
 		try
 		{
-			text = NgScripterText.FromBytes(await File.ReadAllBytesAsync(filePath, cancellationToken).ConfigureAwait(false));
+			text = NgScripterText.FromBytes(await File.ReadAllBytesAsync(filePath, cancellationToken).ConfigureAwait(false), GetOpenText(filePath));
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -86,6 +94,9 @@ internal sealed class NgScripterTextCache
 
 		return text;
 	}
+
+	private string? GetOpenText(string filePath)
+		=> _openTexts is not null && _openTexts.TryGetValue(filePath, out string? openText) ? openText : null;
 
 	// The text of a file that was read before, or the unsaved buffer of the application.
 	private bool TryGetKnown(string filePath, out NgScripterText? text)

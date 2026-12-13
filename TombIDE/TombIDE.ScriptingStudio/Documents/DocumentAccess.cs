@@ -89,6 +89,27 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 	}
 
 	/// <summary>
+	/// Gets the text that the editors show for all open documents, keyed by full path, modified or not. An unmodified document's text tells how its file
+	/// was decoded when it was opened or reopened. It belongs to the UI thread.
+	/// </summary>
+	/// <returns>The text of every open document.</returns>
+	public IReadOnlyDictionary<string, string> GetOpenTexts()
+	{
+		var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+		if (_session is not { } session)
+			return texts;
+
+		foreach (ScriptEditorView view in session.Views)
+		{
+			if (view.DocumentUri is { LocalPath: { } path })
+				texts[path] = view.Editor.Document.Text;
+		}
+
+		return texts;
+	}
+
+	/// <summary>
 	/// Gets the text of a document that is open: the editor text when an editor shows it (it can lead the store by the publish delay), else the store.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>

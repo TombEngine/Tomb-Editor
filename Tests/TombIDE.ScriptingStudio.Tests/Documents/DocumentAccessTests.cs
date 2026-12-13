@@ -35,6 +35,33 @@ public class DocumentAccessTests
 	});
 
 	[TestMethod]
+	public void TheOpenTexts_HoldTheEditorTextOfEveryOpenFile_CleanOrModified_AndNothingForAClosedOne() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
+		{
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "A.txt"), "a\r\n");
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "B.txt"), "b\r\n");
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "C.txt"), "c\r\n");
+		});
+
+		var access = studio.Services.GetRequiredService<DocumentAccess>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string a = Path.Combine(studio.ScriptFolder, "A.txt");
+		string b = Path.Combine(studio.ScriptFolder, "B.txt");
+
+		_ = await documents.OpenAsync(a);
+		DocumentSession.GetView(await documents.OpenAsync(b))!.Editor.Document.Insert(0, "typed ");
+
+		IReadOnlyDictionary<string, string> texts = access.GetOpenTexts();
+
+		// The decoding of a clean document is told by its text, which is why the clean ones are not left out as they are of the buffers.
+		Assert.AreEqual("a\r\n", texts[a]);
+		Assert.AreEqual("typed b\r\n", texts[b]);
+		Assert.IsFalse(texts.ContainsKey(Path.Combine(studio.ScriptFolder, "C.txt")));
+		Assert.IsFalse(access.GetOpenBuffers().ContainsKey(a), "A clean document is no buffer.");
+	});
+
+	[TestMethod]
 	public void ThePathLookup_DoesNotCopyTheTextOfTheOtherModifiedDocuments() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>

@@ -1,7 +1,6 @@
 using Nickelony.Toolkit.TextFiles;
 using System;
 using System.IO;
-using System.Text;
 
 namespace TombLib.Scripting.IO;
 
@@ -10,37 +9,28 @@ namespace TombLib.Scripting.IO;
 /// </summary>
 public static class ScriptTextFile
 {
-	private static readonly TextEncoding[] s_noBomEncodings = [TextEncoding.Utf8, TextEncoding.Windows1252];
+	// The candidates of the editor for a file without a byte-order mark (DocumentFormats.Candidates of the studio): UTF-8, Windows-1252, then
+	// Windows-1250 for a file with a byte that Windows-1252 leaves undefined. The code page provider must be registered before the list is made.
+	private static readonly TextEncoding[] s_noBomEncodings = CreateNoBomEncodings();
 
 	/// <summary>
 	/// Reads a text file in its detected encoding: a byte-order mark decides (UTF-8, UTF-16), and a file without one is read as strict
-	/// UTF-8 when it is valid UTF-8 and as Windows-1252 otherwise.
+	/// UTF-8 when it is valid UTF-8, else as Windows-1252, else as Windows-1250 (the detection of the editor).
 	/// </summary>
 	/// <param name="filePath">The file to read.</param>
 	/// <returns>The text of the file.</returns>
 	public static string Read(string filePath)
 	{
-		return Decode(File.ReadAllBytes(filePath), out _);
+		_ = ScriptEncodings.Windows1252;
+
+		return TextFileCodec.Decode(File.ReadAllBytes(filePath), s_noBomEncodings, out _, out _);
 	}
 
-	/// <summary>
-	/// Decodes the bytes of a text file as <see cref="Read"/> does, and tells whether the text came from UTF-8 that no byte-order mark marks.
-	/// </summary>
-	/// <param name="bytes">The bytes of the file.</param>
-	/// <param name="isUnmarkedUtf8">
-	/// <see langword="true"/> when the file holds characters outside ASCII, no byte-order mark, and valid UTF-8, so that the text has fewer
-	/// characters than the file has bytes (a compiler that reads every byte as one Windows-1252 character counts the file differently).
-	/// </param>
-	/// <returns>The text of the file.</returns>
-	public static string Decode(ReadOnlySpan<byte> bytes, out bool isUnmarkedUtf8)
+	private static TextEncoding[] CreateNoBomEncodings()
 	{
 		_ = ScriptEncodings.Windows1252;
 
-		string text = TextFileCodec.Decode(bytes, s_noBomEncodings, out TextEncoding encoding, out bool hasBom);
-
-		isUnmarkedUtf8 = !hasBom && encoding == TextEncoding.Utf8 && !Ascii.IsValid(bytes);
-
-		return text;
+		return [TextEncoding.Utf8, TextEncoding.Windows1252, TextEncoding.FromCodePage(1250)];
 	}
 
 	/// <summary>
