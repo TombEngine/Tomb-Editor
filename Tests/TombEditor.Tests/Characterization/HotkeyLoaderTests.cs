@@ -1,12 +1,14 @@
 using System.IO;
 using System.Text;
+using TombEditor.Commands;
 using TombLib.Input;
 
 namespace TombEditor.Tests.Characterization;
 
 /// <summary>
-/// What the existing loader of <c>UI_Hotkeys</c> does with the odd inputs that a migration to JSON must either keep or fix on purpose: OEM keys, the friendly key
-/// names, the aliases, unknown commands, invalid key strings and an empty element. The known bugs are frozen here with a comment, not fixed.
+/// What the loader of <c>UI_Hotkeys</c> does with the odd inputs that a migration to JSON must either keep or fix on purpose: OEM keys, the friendly key
+/// names, the aliases, unknown commands, invalid key strings and an empty element. The three loader bugs of the log (the plus key, an invalid key, a set without its
+/// attribute) were fixed on purpose in the step that migrates the keys; the tests that froze them now pin the fixed behavior and say so.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -23,26 +25,46 @@ public class HotkeyLoaderTests
     }
 
     [TestMethod]
-    public void ABindingWithAPlusKeyIsLostAsKeyNames()
+    public void ABindingWithAPlusKeyKeepsItsKey()
     {
-        // KNOWN BUG, frozen: Hotkey.FromString splits the text at every '+' and drops the empty parts, so "Ctrl++" (the text that Hotkey.ToString writes for the
-        // key that the machine names '+') is read as "Ctrl" alone and the key is lost.
-        Configuration configuration = Load("""<HotkeySet CommandName="RotateTexture" Hotkeys="Ctrl++" />""");
+        // FIXED (was a known bug): Hotkey.FromString split the text at every '+' and dropped the empty parts, so "Ctrl++" (the text that Hotkey.ToString writes for the
+        // key that the machine names '+') was read as "Ctrl" alone and the key was lost. A '+' that ends the text after a separator is the key.
+        Configuration configuration = Load("""<HotkeySet CommandName="RotateTexture" Hotkeys="Ctrl++, Shift+Oem5" />""");
+        EditorKey plus = Hotkey.FriendlyKeyNameTable.Where(pair => pair.Value == "+").Select(pair => pair.Key).DefaultIfEmpty(EditorKey.Oemplus).First();
 
-        CollectionAssert.AreEqual(new[] { EditorKey.Control }, configuration.UI_Hotkeys["RotateTexture"].Select(hotkey => hotkey.Keys).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { EditorKey.Control | plus, EditorKey.Shift | EditorKey.Oem5 }.OrderBy(key => (uint)key).ToArray(),
+            configuration.UI_Hotkeys["RotateTexture"].Select(hotkey => hotkey.Keys).ToArray());
+    }
+
+    [DataTestMethod]
+    [DataRow("Ctrl++", EditorKey.Control | EditorKey.Oemplus)]
+    [DataRow("+", EditorKey.Oemplus)]
+    [DataRow("Shift+Alt++", EditorKey.Shift | EditorKey.Alt | EditorKey.Oemplus)]
+    [DataRow("Ctrl+Shift+S", EditorKey.Control | EditorKey.Shift | EditorKey.S)]
+    [DataRow("Ctrl+", EditorKey.Control)]
+    public void ThePlusKeyIsReadWhateverTheNamesOfTheMachine(string text, EditorKey expected)
+    {
+        // The names come in as a table, so this does not depend on the keyboard layout of the machine: with no key that is named '+', the key is Oemplus.
+        Assert.IsTrue(HotkeyText.TryParse(text, new Dictionary<EditorKey, string>(), out EditorKey keys, out _));
+        Assert.AreEqual(expected, keys);
     }
 
     [TestMethod]
-    public void TheTextOfAnOemHotkeyRoundTripsExactlyWhenItsKeyNameIsNotAPlus()
+    public void ThePlusKeyIsTheKeyThatTheTableNamesPlus()
+    {
+        Assert.IsTrue(HotkeyText.TryParse("Ctrl++", new Dictionary<EditorKey, string> { [EditorKey.Oem5] = "+" }, out EditorKey keys, out _));
+        Assert.AreEqual(EditorKey.Control | EditorKey.Oem5, keys);
+    }
+
+    [TestMethod]
+    public void TheTextOfAnOemHotkeyRoundTripsExactly()
     {
         var hotkey = new Hotkey { Keys = EditorKey.Control | EditorKey.Oemplus };
         string text = hotkey.ToString();
 
-        // The name of the OEM keys comes from the keyboard layout of the machine (MapVirtualKey), so the text is checked against this machine.
-        if (text.EndsWith("++", StringComparison.Ordinal))
-            Assert.AreEqual(EditorKey.Control, Hotkey.FromString(text).Keys, "The known bug of the '+' key (see ABindingWithAPlusKeyIsLostAsKeyNames) is gone: freeze the new behavior.");
-        else
-            Assert.AreEqual(hotkey.Keys, Hotkey.FromString(text).Keys, "The text '" + text + "' does not round trip.");
+        // The name of the OEM keys comes from the keyboard layout of the machine (MapVirtualKey), so the text is checked against this machine; the plus key round trips too now.
+        Assert.AreEqual(hotkey.Keys, Hotkey.FromString(text).Keys, "The text '" + text + "' does not round trip.");
     }
 
     [TestMethod]
@@ -86,14 +108,34 @@ public class HotkeyLoaderTests
     }
 
     [TestMethod]
-    public void AnInvalidKeyStringStoresNullForTheCommand()
+    public void AnInvalidKeyIsLeftOutAndTheOtherKeysOfTheCommandStay()
     {
-        // KNOWN BUG, frozen: HotkeySets.ParseHotkeys returns null for an invalid key string and ReadXml stores that null for the command, so the next use of
-        // UI_Hotkeys["Undo"] throws a NullReferenceException. The user gets no message.
-        Configuration configuration = Load("""<HotkeySet CommandName="Undo" Hotkeys="Ctrl+NoSuchKey" />""");
+        // FIXED (was a known bug): ParseHotkeys returned null for an invalid key string and ReadXml stored that null for the command, so the next use of UI_Hotkeys["Undo"]
+        // threw a NullReferenceException. The invalid key is left out (the log has a warning) and the rest of the command's keys are read.
+        Configuration configuration = Load("""<HotkeySet CommandName="Undo" Hotkeys="Ctrl+NoSuchKey, F9" /><HotkeySet CommandName="Redo" Hotkeys="Ctrl+AlsoNoKey" />""");
 
-        Assert.IsNull(configuration.UI_Hotkeys["Undo"]);
-        Assert.IsNotNull(configuration.UI_Hotkeys["Redo"]);
+        CollectionAssert.AreEqual(new[] { EditorKey.F9 }, configuration.UI_Hotkeys["Undo"].Select(hotkey => hotkey.Keys).ToArray());
+        Assert.AreEqual(0, configuration.UI_Hotkeys["Redo"].Count, "A set that holds no valid key leaves the command without a key.");
+        Assert.AreEqual(CommandHandler.Commands.Count(), configuration.UI_Hotkeys.Count);
+    }
+
+    [TestMethod]
+    public void AnInvalidKeyDoesNotResetTheRestOfTheConfiguration()
+    {
+        Configuration configuration = LoadDocument(
+            "<Configuration><Editor_AllowMultipleInstances>true</Editor_AllowMultipleInstances><UI_Hotkeys><HotkeySet CommandName=\"Undo\" Hotkeys=\"Ctrl+NoSuchKey\" /></UI_Hotkeys></Configuration>");
+
+        Assert.IsTrue(configuration.Editor_AllowMultipleInstances, "One damaged hotkey set must not make the load fall back to the defaults of every setting.");
+    }
+
+    [TestMethod]
+    public void TwoKeysWithoutTheSpaceOfTheSeparatorAreNotOneKey()
+    {
+        // The list is split at a comma and a space (the comma key has a text of its own), so "F9,F10" is one text. The old reader parsed it as the flags of F9 and F10 or'ed
+        // together, a key code that is neither; it is not a key.
+        Configuration configuration = Load("""<HotkeySet CommandName="Undo" Hotkeys="F9,F10" />""");
+
+        Assert.AreEqual(0, configuration.UI_Hotkeys["Undo"].Count);
     }
 
     [TestMethod]
@@ -108,12 +150,15 @@ public class HotkeyLoaderTests
     }
 
     [TestMethod]
-    public void ASetWithoutTheHotkeysAttributeCannotBeLoaded()
+    public void ASetWithoutTheHotkeysAttributeMeansTheDefault()
     {
-        // KNOWN BUG, frozen: ReadXml calls hotkeys.Equals(...) on the missing attribute, so one bad element fails the load of the whole configuration.
-        InvalidOperationException failure = Assert.ThrowsException<InvalidOperationException>(() => Load("""<HotkeySet CommandName="Undo" />"""));
+        // FIXED (was a known bug): ReadXml called Equals on the missing attribute, so one bad element failed the load of the whole configuration, which then fell back to the
+        // defaults of every setting. A set without the attribute, or without a command name, is not read: the command keeps its default and the next sets are read.
+        Configuration configuration = Load("""<HotkeySet CommandName="Undo" /><HotkeySet Hotkeys="F2" /><HotkeySet CommandName="Redo" Hotkeys="F3" />""");
+        var defaults = new HotkeySets();
 
-        Assert.IsInstanceOfType(failure.InnerException, typeof(NullReferenceException));
+        CollectionAssert.AreEqual(defaults["Undo"].ToArray(), configuration.UI_Hotkeys["Undo"].ToArray());
+        CollectionAssert.AreEqual(new[] { EditorKey.F3 }, configuration.UI_Hotkeys["Redo"].Select(hotkey => hotkey.Keys).ToArray());
     }
 
     private static Configuration Load(string hotkeySets)
