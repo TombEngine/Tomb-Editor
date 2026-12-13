@@ -4,8 +4,11 @@ using SoundTool.Services;
 using SoundTool.Settings;
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Tests;
@@ -17,10 +20,13 @@ internal sealed class MemorySoundToolSettings(SoundToolSettings? initial = null)
 
     public int Updates { get; private set; }
 
+    public event EventHandler? Changed;
+
     public void Update(Func<SoundToolSettings, SoundToolSettings> change)
     {
         Current = change(Current);
         Updates++;
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 }
 
@@ -174,5 +180,21 @@ internal sealed class FakeSoundPlayer : ISoundPlayer
             throw StopFailure;
 
         Stops++;
+    }
+}
+
+/// <summary>The question that asks the user before an agent runs a command, answered by a test.</summary>
+internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
+{
+    public AgentApprovalDecision Decision { get; set; } = AgentApprovalDecision.AllowForSession;
+
+    public List<AgentApprovalRequest> Requests { get; } = [];
+
+    public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
+    {
+        lock (Requests)
+            Requests.Add(request);
+
+        return Task.FromResult(Decision);
     }
 }
