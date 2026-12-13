@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using TombEditor.BatchBuild;
+using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
 using TombLib.Graphics;
 using TombLib.NG;
@@ -80,6 +81,7 @@ public static class Program
         var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) }, EditorDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
+        services.AddTombEditor();
         ServiceLocator.Configure(services.BuildServiceProvider());
 
         if (configuration.Editor_AllowMultipleInstances || doBatchCompile || InstanceMutex.WaitOne(TimeSpan.Zero, true))
