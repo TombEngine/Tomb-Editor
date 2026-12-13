@@ -4671,12 +4671,24 @@ namespace TombEditor
             _editor.LoadedTexturesChange(results.FirstOrDefault(result => result != null));
             return results.Where(result => result != null);
         }
+            var rooms = level.ExistingRooms;
+
+            // Clearing switches a room to a skybox, if the option is on and the room is none yet (an empty texture counts as invisible).
+            var switchingRooms = rooms.Where(room => ShouldAutoSwitchToSkybox(room, emptyTexture)).ToList();
+
+            // One undo step for the geometry of every room and the properties of the rooms that switch, taken before anything changes.
+            if (switchingRooms.Count > 0 || rooms.Any(room => room.Sectors.Cast<Sector>().Any(sector => sector.GetFaceTextures().Values.Any(texture => texture.Texture != null))))
+            {
+                var undoList = rooms.Select(room => (UndoRedoInstance)new GeometryUndoInstance(_editor.UndoManager, room)).ToList();
+
+                undoList.AddRange(switchingRooms.Select(room => new RoomPropertyUndoInstance(_editor.UndoManager, room)));
+                _editor.UndoManager.Push(undoList);
+                switchingRooms.ForEach(SwitchToSkybox);
+            }
+
 
         public static void ClearAllTexturesInLevel(Level level)
         {
-            // One undo step for the geometry of every room, taken before any texture changes.
-            _editor.UndoManager.PushGeometryChanged(level.ExistingRooms);
-
             var emptyTexture = new TextureArea() { Texture = null };
             foreach (var room in level.Rooms)
             {
