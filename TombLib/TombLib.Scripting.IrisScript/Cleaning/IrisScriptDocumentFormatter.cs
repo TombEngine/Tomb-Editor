@@ -52,17 +52,32 @@ public sealed class IrisScriptDocumentFormatter : IDocumentFormatter
 	/// Formats the given editor content.
 	/// </summary>
 	/// <param name="editorContent">The content to format.</param>
-	/// <returns>The formatted content.</returns>
+	/// <returns>The formatted content; the line breaks (CR LF, a lone CR or a lone LF) are kept as the document has them.</returns>
 	public string FormatDocument(string editorContent)
 	{
 		Refresh();
 
-		string[] lines = editorContent.Replace("\r", string.Empty).Split('\n');
+		var builder = new StringBuilder(editorContent.Length);
+		int lineStart = 0;
 
-		for (int i = 0; i < lines.Length; i++)
-			lines[i] = FormatLineKeepingComment(lines[i]);
+		while (true)
+		{
+			int lineEnd = editorContent.AsSpan(lineStart).IndexOfAny('\r', '\n');
 
-		return string.Join(Environment.NewLine, lines);
+			if (lineEnd < 0)
+			{
+				builder.Append(FormatLineKeepingComment(editorContent[lineStart..]));
+				return builder.ToString();
+			}
+
+			lineEnd += lineStart;
+			builder.Append(FormatLineKeepingComment(editorContent[lineStart..lineEnd]));
+
+			// A line break is a CR LF pair, a lone CR or a lone LF, and stays as the document has it.
+			int breakLength = editorContent[lineEnd] == '\r' && lineEnd + 1 < editorContent.Length && editorContent[lineEnd + 1] == '\n' ? 2 : 1;
+			builder.Append(editorContent, lineEnd, breakLength);
+			lineStart = lineEnd + breakLength;
+		}
 	}
 
 	/// <summary>

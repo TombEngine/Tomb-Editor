@@ -108,6 +108,26 @@ public class IrisScriptDocumentFormatterTests
 	}
 
 	[TestMethod]
+	public void ALoneCarriageReturn_IsALineBreak_AndTheLineAfterItIsNotJoinedIntoAComment()
+	{
+		IrisScriptDocumentFormatter formatter = CreateRuleFormatter();
+
+		// Dropping the CR would join "c" onto the comment of the first line and leave "c" as part of it.
+		Assert.AreEqual("a = 1\r; keep\rc = 2", formatter.FormatDocument("a=1\r; keep\rc=2"));
+		Assert.AreEqual("a = 1 ; keep\rc = 2", formatter.FormatDocument("a=1 ; keep\rc=2"));
+	}
+
+	[TestMethod]
+	public void FormatDocument_KeepsEachLineBreakAsTheDocumentHasIt()
+	{
+		IrisScriptDocumentFormatter formatter = CreateRuleFormatter();
+
+		Assert.AreEqual("a = 1\r\nb = 2\nc = 3\rd = 4\r\n", formatter.FormatDocument("a=1\r\nb=2\nc=3\rd=4\r\n"));
+		Assert.AreEqual("a = 1\n\n\nb = 2", formatter.FormatDocument("a=1  \n\n\nb=2"));
+		Assert.AreEqual("\r\r", formatter.FormatDocument("\r\r"));
+	}
+
+	[TestMethod]
 	public void FormatCompilerOutput_RemovesSpacesBeforeEqualsWithoutChangingSpacesAfterEquals()
 	{
 		string formatted = IrisScriptDocumentFormatter.FormatCompilerOutput("Legend =1   \r\nCustomize =  CUST_BAR\t");
