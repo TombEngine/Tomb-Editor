@@ -181,18 +181,18 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         yield return new(Interactive(WadToolCommandIds.ObjectChangeSlot, "ObjectChangeSlot", "CategoryObject", _shell.ChangeSlot), KeyScope.Editor);
 
         // The key Delete and the button are this command: it asks for a confirmation, removes the selected objects and clears the selected object. The key works in the
-        // destination tree only (see WadTreeFocus).
+        // destination tree only (see WadTreeFocus). Like the buttons of the toolbars before, Delete and the copies stay available and tell what is missing themselves.
         yield return new(
-            Interactive(WadToolCommandIds.ObjectDelete, "ObjectDelete", "CategoryObject", _shell.DeleteSelected, NeedsDestinationSelection),
+            Interactive(WadToolCommandIds.ObjectDelete, "ObjectDelete", "CategoryObject", _shell.DeleteSelected),
             KeyScope.Editor,
             static _ => [new KeyStroke(KeyCode.Delete, KeyModifiers.None)]);
 
         yield return new(
-            Interactive(WadToolCommandIds.ObjectCopyFromSource, "ObjectCopyFromSource", "CategoryObject", () => _shell.CopyFromSource(otherSlot: false), NeedsSourceSelection),
+            Interactive(WadToolCommandIds.ObjectCopyFromSource, "ObjectCopyFromSource", "CategoryObject", () => _shell.CopyFromSource(otherSlot: false)),
             KeyScope.Editor);
 
         yield return new(
-            Interactive(WadToolCommandIds.ObjectCopyFromSourceToSlot, "ObjectCopyFromSourceToSlot", "CategoryObject", () => _shell.CopyFromSource(otherSlot: true), NeedsSourceSelection),
+            Interactive(WadToolCommandIds.ObjectCopyFromSourceToSlot, "ObjectCopyFromSourceToSlot", "CategoryObject", () => _shell.CopyFromSource(otherSlot: true)),
             KeyScope.Editor);
 
         // The Actions with ids, which an agent may run: the core of Delete and of Change slot, and the conversions of the Selection menu. They require their ids, so no key can
@@ -419,9 +419,6 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
     private string? NeedsDestinationSelection()
         => _document.DestinationWad is not null && _selection.GetSelectedObjects(WadArea.Destination).Count > 0 ? null : Text("NoDestinationSelection");
-
-    private string? NeedsSourceSelection()
-        => _document.DestinationWad is not null && _document.SourceWad is not null && _selection.GetSelectedObjects(WadArea.Source).Count > 0 ? null : Text("NoSourceSelection");
 
     private string Text(string key)
         => _text["~WadToolCommands." + key];

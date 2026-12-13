@@ -113,7 +113,7 @@ public class WadToolCommandTests
             var text = host.Provider.GetRequiredService<ILocalizationService>();
 
             // The texts for the reasons that the availability gives.
-            string[] reasons = ["NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoSourceSelection", "NoDestinationSelection"];
+            string[] reasons = ["NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationSelection"];
             var used = new HashSet<string>(reasons, StringComparer.Ordinal);
 
             foreach (var (id, _, titleKey, _) in s_commands)
@@ -175,7 +175,7 @@ public class WadToolCommandTests
 
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ToolsMeshEditor));
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileSave), "A wad that has no file can be saved.");
-            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectDelete), "No object is selected.");
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectDelete), "Delete stays available and does nothing without a selection, as the button did.");
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton));
 
             tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
@@ -188,7 +188,7 @@ public class WadToolCommandTests
             tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
 
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton), "Only a moveable has a skeleton.");
-            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectCopyFromSource), "There is no source wad.");
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectCopyFromSource), "Copy stays available and tells what is missing.");
         });
     }
 

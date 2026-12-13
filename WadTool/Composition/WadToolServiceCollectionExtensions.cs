@@ -10,6 +10,7 @@ using System;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using WadTool.Commands;
 using WadTool.Features.Main;
@@ -60,8 +61,20 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
         services.AddSingleton<ShortcutTexts>();
+        services.AddSingleton<HostCommands>();
+        services.AddSingleton<WadToolCommandBindings>();
+        services.AddSingleton<CommandFailureReporter>();
+        services.AddSingleton<ConversionResultReporter>();
 
-        services.AddSingleton<MainWindow>();
+        // The reporters listen from their construction, so the window is built after them: a failed run that a user starts, and the result of a conversion, are shown from the
+        // first moment.
+        services.AddSingleton(static provider =>
+        {
+            _ = provider.GetRequiredService<CommandFailureReporter>();
+            _ = provider.GetRequiredService<ConversionResultReporter>();
+
+            return ActivatorUtilities.CreateInstance<MainWindow>(provider);
+        });
 
         return services;
     }

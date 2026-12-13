@@ -53,7 +53,6 @@
   "NothingToSave": "There is nothing to save.",
   "NoReferenceLevel": "No reference level is loaded.",
   "NoMoveableSelected": "No moveable is selected.",
-  "NoSourceSelection": "No object is selected in the source wad, or a wad is missing.",
   "NoDestinationSelection": "No object is selected in the destination tree.",
   "FileClearRecentDescription": "Empties the list of the recent wads.",
   "ReferenceUnloadDescription": "Unloads the reference level, if one is loaded."

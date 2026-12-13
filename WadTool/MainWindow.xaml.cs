@@ -21,6 +21,7 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
 using WadTool.Controls;
+using WadTool.Commands;
 using WadTool.Features.Main;
 using WadTool.Services;
 
@@ -46,14 +47,16 @@ public partial class MainWindow : Window, IWadToolWindow
     private readonly ContextMenu _contextMenuStatics;
 
 
-    public MainWindow(WadToolClass tool, WadToolShell shell, WadToolWindowSlot slot)
+    public MainWindow(WadToolClass tool, WadToolShell shell, WadToolWindowSlot slot, WadToolCommandBindings commands, ShortcutTexts shortcuts)
     {
         _tool = tool;
         _shell = shell;
+        Commands = commands;
+        Shortcuts = shortcuts;
         slot.Window = this;
 
         InitializeComponent();
-        _viewModel = new MainWindowViewModel(tool, CreateActions());
+        _viewModel = new MainWindowViewModel();
         DataContext = _viewModel;
 
         // Only show debug menu when a debugger is attached (mirrors FormMain).
@@ -103,39 +106,6 @@ public partial class MainWindow : Window, IWadToolWindow
         ContentRendered += (_, _) => Dispatcher.InvokeAsync(() => treeDestWad.FocusTree(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
-    private Dictionary<string, Action> CreateActions() => new()
-    {
-        ["AboutMenu_Click"] = () => AboutMenu_Click(this, new RoutedEventArgs()),
-        ["AddObjectButton_Click"] = () => AddObjectButton_Click(this, new RoutedEventArgs()),
-        ["AddObjectToDifferentSlotButton_Click"] = () => AddObjectToDifferentSlotButton_Click(this, new RoutedEventArgs()),
-        ["AnimatedTexturesMenu_Click"] = () => AnimatedTexturesMenu_Click(this, new RoutedEventArgs()),
-        ["ChangeSlotButton_Click"] = () => ChangeSlotButton_Click(this, new RoutedEventArgs()),
-        ["CloseReferenceLevelMenu_Click"] = () => CloseReferenceLevelMenu_Click(this, new RoutedEventArgs()),
-        ["ConsolidateTexturesMenu_Click"] = () => ConsolidateTexturesMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertToDynamicLightingMenu_Click"] = () => ConvertToDynamicLightingMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertToStaticLightingMenu_Click"] = () => ConvertToStaticLightingMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertToTiledMenu_Click"] = () => ConvertToTiledMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertToUVMappedMenu_Click"] = () => ConvertToUVMappedMenu_Click(this, new RoutedEventArgs()),
-        ["ConvertWadToTombEngineMenu_Click"] = () => ConvertWadToTombEngineMenu_Click(this, new RoutedEventArgs()),
-        ["DebugMeshEditorMenu_Click"] = () => DebugMeshEditorMenu_Click(this, new RoutedEventArgs()),
-        ["DebugReloadCatalogMenu_Click"] = () => DebugReloadCatalogMenu_Click(this, new RoutedEventArgs()),
-        ["DeleteObjectButton_Click"] = () => DeleteObjectButton_Click(this, new RoutedEventArgs()),
-        ["EditItemButton_Click"] = () => EditItemButton_Click(this, new RoutedEventArgs()),
-        ["EditSkeletonButton_Click"] = () => EditSkeletonButton_Click(this, new RoutedEventArgs()),
-        ["ExitMenu_Click"] = () => ExitMenu_Click(this, new RoutedEventArgs()),
-        ["ItemPropertiesMenu_Click"] = () => ItemPropertiesMenu_Click(this, new RoutedEventArgs()),
-        ["MeshEditorMenu_Click"] = () => MeshEditorMenu_Click(this, new RoutedEventArgs()),
-        ["NewMoveableMenu_Click"] = () => NewMoveableMenu_Click(this, new RoutedEventArgs()),
-        ["NewSpriteSequenceMenu_Click"] = () => NewSpriteSequenceMenu_Click(this, new RoutedEventArgs()),
-        ["NewStaticMenu_Click"] = () => NewStaticMenu_Click(this, new RoutedEventArgs()),
-        ["NewWad2Menu_Click"] = () => NewWad2Menu_Click(this, new RoutedEventArgs()),
-        ["OpenDestinationWadMenu_Click"] = () => OpenDestinationWadMenu_Click(this, new RoutedEventArgs()),
-        ["OpenReferenceLevelMenu_Click"] = () => OpenReferenceLevelMenu_Click(this, new RoutedEventArgs()),
-        ["OpenSourceWadMenu_Click"] = () => OpenSourceWadMenu_Click(this, new RoutedEventArgs()),
-        ["OptionsMenu_Click"] = () => OptionsMenu_Click(this, new RoutedEventArgs()),
-        ["SaveAsMenu_Click"] = () => SaveAsMenu_Click(this, new RoutedEventArgs()),
-        ["SaveMenu_Click"] = () => SaveMenu_Click(this, new RoutedEventArgs()),
-    };
 
     /// <inheritdoc />
     Window IWadToolWindow.Window => this;
@@ -154,39 +124,41 @@ public partial class MainWindow : Window, IWadToolWindow
         _panel3D.Invalidate();
     }
 
+    /// <summary>Gets the commands that the menus, the toolbars and the context menus bind to.</summary>
+    public WadToolCommandBindings Commands { get; }
+
+    /// <summary>Gets the shortcuts that the menus show.</summary>
+    public ShortcutTexts Shortcuts { get; }
+
     private class InitEvent : IEditorEvent { };
 
     private ContextMenu BuildMoveableContextMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(NewContextMenuItem("Edit animations...", "Misc/animations", (s, e) => EditItemButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Edit skeleton...", "Misc/skeleton", (s, e) => EditSkeletonButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Edit meshes...", "Misc/wireframe", (s, e) => _shell.ShowMeshEditor()));
-        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", (s, e) => EditSelectedObjectProperties()));
+        menu.Items.Add(NewContextMenuItem("Edit animations...", "Misc/animations", WadToolCommandIds.ObjectEdit));
+        menu.Items.Add(NewContextMenuItem("Edit skeleton...", "Misc/skeleton", WadToolCommandIds.ObjectEditSkeleton));
+        menu.Items.Add(NewContextMenuItem("Edit meshes...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
+        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
         menu.Items.Add(new Separator());
-        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", (s, e) => ChangeSlotButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", (s, e) => DeleteObjectButton_Click(null, null)));
+        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
+        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
         return menu;
     }
 
     private ContextMenu BuildStaticsContextMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(NewContextMenuItem("Edit object...", "General/edit", (s, e) => EditItemButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Edit mesh...", "Misc/wireframe", (s, e) => _shell.ShowMeshEditor()));
-        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", (s, e) => EditSelectedObjectProperties()));
+        menu.Items.Add(NewContextMenuItem("Edit object...", "General/edit", WadToolCommandIds.ObjectEdit));
+        menu.Items.Add(NewContextMenuItem("Edit mesh...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
+        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
         menu.Items.Add(new Separator());
-        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", (s, e) => ChangeSlotButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", (s, e) => DeleteObjectButton_Click(null, null)));
+        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
+        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
         return menu;
     }
 
-    private static MenuItem NewContextMenuItem(string text, string iconId, RoutedEventHandler onClick)
-    {
-        var item = new MenuItem { Header = text, Icon = new Image { Source = IconSources.LoadLive(iconId) } };
-        item.Click += onClick;
-        return item;
-    }
+    private MenuItem NewContextMenuItem(string text, string iconId, string commandId)
+        => new() { Header = text, Icon = new Image { Source = IconSources.LoadLive(iconId) }, Command = Commands[commandId] };
 
     private void Tool_EditorEventRaised(IEditorEvent obj)
     {
@@ -350,16 +322,12 @@ public partial class MainWindow : Window, IWadToolWindow
             if (!File.Exists(fileName)) // Skip nonexistent wads
                 continue;
 
-            var item = new MenuItem { Header = fileName.Replace("_", "__") };
-            item.Click += (s, e) => _shell.OpenDestination(fileName);
-            openRecentMenu.Items.Add(item);
+            openRecentMenu.Items.Add(new MenuItem { Header = fileName.Replace("_", "__"), Command = Commands.Create(WadToolCommandIds.FileOpenDestination, new OpenWadArguments(fileName)) });
         }
 
         // Add "Clear recent files" option
         openRecentMenu.Items.Add(new Separator());
-        var item2 = new MenuItem { Header = "Clear recent file list" };
-        item2.Click += (s, e) => _shell.ClearRecentFiles();
-        openRecentMenu.Items.Add(item2);
+        openRecentMenu.Items.Add(new MenuItem { Header = "Clear recent file list", Command = Commands[WadToolCommandIds.FileClearRecent] });
 
         // Disable menu item, if list is empty
         openRecentMenu.IsEnabled = openRecentMenu.Items.Count > 2;
@@ -403,7 +371,6 @@ public partial class MainWindow : Window, IWadToolWindow
     {
         _tool.EditorEventRaised -= Tool_EditorEventRaised;
         _tool.Settings.Store.Changed -= OnRecentFilesChanged;
-        _viewModel.Dispose();
 
         _popup?.Dispose();
         _panel3D?.Dispose();

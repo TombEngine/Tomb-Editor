@@ -594,12 +594,12 @@ namespace WadTool
 
             if (counter == 0)
             {
-                tool.SendMessage("There was no mesh data in selected objects.\nNothing was done.", PopupType.Info);
+                tool.SendMessage(ConversionMessages.UvMapping(0, uvMapped), PopupType.Info);
                 return;
             }
 
             tool.WadChanged(WadArea.Destination);
-            tool.SendMessage(counter + " mesh" + (counter > 1 ? "es were" : " was") + " converted to " + (uvMapped ? "UV-mapped" : "tiled") + " texture mapping mode.", PopupType.Info);
+            tool.SendMessage(ConversionMessages.UvMapping(counter, uvMapped), PopupType.Info);
         }
 
         public static void ConvertSelectedObjectLighting(WadToolClass tool, IWindowOwner owner, List<IWadObjectId> objects, WadMeshLightingType type)
@@ -611,12 +611,12 @@ namespace WadTool
 
             if (counter == 0)
             {
-                tool.SendMessage("All selected objects already have specified lighting type.\nNothing was done.", PopupType.Info);
+                tool.SendMessage(ConversionMessages.Lighting(0), PopupType.Info);
                 return;
             }
 
             tool.WadChanged(WadArea.Destination);
-            tool.SendMessage(counter + " mesh" + (counter > 1 ? "es were" : " was") + " converted to specified light model.", PopupType.Info);
+            tool.SendMessage(ConversionMessages.Lighting(counter), PopupType.Info);
         }
 
         public static void ConsolidateSelectedObjectTextures(WadToolClass tool, IWindowOwner owner, List<IWadObjectId> objects)
@@ -629,12 +629,12 @@ namespace WadTool
 
             if (!WadObjectOperations.ConsolidateTextures(tool.DestinationWad, objects, out int counter))
             {
-                tool.SendMessage("There was no packable mesh data in selected objects.\nNothing was done.", PopupType.Info);
+                tool.SendMessage(ConversionMessages.Consolidation(0), PopupType.Info);
                 return;
             }
 
             tool.WadChanged(WadArea.Destination);
-            tool.SendMessage(counter + " object" + (counter > 1 ? "s were" : " was") + " consolidated into shared texture pages.", PopupType.Info);
+            tool.SendMessage(ConversionMessages.Consolidation(counter), PopupType.Info);
         }
 
         public static List<IWadObjectId> CopyObject(WadToolClass tool, IWindowOwner owner, List<IWadObjectId> objectIdsToMove, bool alwaysChooseId)

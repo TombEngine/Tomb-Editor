@@ -10,6 +10,7 @@ using TombLib.Input;
 using TombLib.Wad;
 using TombLib.WPF;
 using TombLib.WPF.Input;
+using WadTool.Commands;
 
 namespace WadTool;
 
@@ -32,14 +33,12 @@ public partial class MainWindow
         else
             _treeDestWad.ContextMenu = null;
 
-        _viewModel.HasDestinationSelection = _treeDestWad.SelectedWadObjectIds.Any();
     }
 
     private void treeSourceWad_SelectedWadObjectIdsChanged(object? sender, EventArgs e)
     {
         _tool.SetSelectedObjects(WadArea.Source, _treeSourceWad.SelectedWadObjectIds);
 
-        _viewModel.HasSourceSelection = _treeSourceWad.SelectedWadObjectIds.Any();
         var currentSelection = _treeSourceWad.SelectedWadObjectIds.FirstOrDefault();
         if (currentSelection is not null)
             _tool.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = currentSelection };
@@ -48,18 +47,18 @@ public partial class MainWindow
     private void treeDestWad_DoubleClick(object? sender, EventArgs e)
     {
         if (_treeDestWad.ItemSelected)
-            EditItemButton_Click(null, null);
+            Commands.Start(WadToolCommandIds.ObjectEdit);
     }
 
     private void treeSourceWad_DoubleClick(object? sender, EventArgs e)
     {
         if (_treeSourceWad.SelectedWadObjectIds.Count() > 0)
-            _shell.CopyFromSource(KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt));
+            Commands.Start(KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt) ? WadToolCommandIds.ObjectCopyFromSourceToSlot : WadToolCommandIds.ObjectCopyFromSource);
     }
 
-    private void treeDestWad_ClickOnEmpty(object? sender, EventArgs e) => _shell.OpenDestination();
+    private void treeDestWad_ClickOnEmpty(object? sender, EventArgs e) => Commands.Start(WadToolCommandIds.FileOpenDestination);
 
-    private void treeSourceWad_ClickOnEmpty(object? sender, EventArgs e) => _shell.OpenSource();
+    private void treeSourceWad_ClickOnEmpty(object? sender, EventArgs e) => Commands.Start(WadToolCommandIds.FileOpenSource);
 
     private void treeDestWad_MetadataChanged(object? sender, EventArgs e)
     {
