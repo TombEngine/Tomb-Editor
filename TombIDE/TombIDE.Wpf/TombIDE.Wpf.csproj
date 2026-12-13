@@ -167,4 +167,16 @@
     </ItemGroup>
   </Target>
 
+  <!-- The extraction above writes the Lua language server into the build output after Build, where a publish (dotnet publish -o, which Pack-Suite.ps1 stages the Velopack package from) never
+       looks: the files are not items, and TIDE\LuaLS is set to Never above. So they are added to the files to publish here, at the path that the studio resolves the server at
+       (LuaServerSetup.GetExecutablePath: <program folder>\TIDE\LuaLS\bin\lua-language-server.exe), and Pack-Suite.ps1 requires that file. -->
+  <Target Name="PublishLuaLanguageServer" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="ExtractLuaLanguageServer">
+    <ItemGroup>
+      <_LuaLanguageServerPublishFile Include="$(TargetDir)TIDE\LuaLS\**\*" Exclude="$(TargetDir)TIDE\LuaLS\.extracted" />
+      <ResolvedFileToPublish Include="@(_LuaLanguageServerPublishFile)"
+                             RelativePath="TIDE\LuaLS\%(RecursiveDir)%(Filename)%(Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
 </Project>
