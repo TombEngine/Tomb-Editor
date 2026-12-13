@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:conv="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
+	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -21,6 +22,16 @@
 			</ResourceDictionary.MergedDictionaries>
 
 			<conv:InverseBoolConverter x:Key="InverseBool" />
+
+			<!--
+				The switcher is at most 420 px wide, and at most half of the bar less the 66 px that Back and Forward hang to the left of the box and the half of its 120 px minimum: the two outer columns
+				share one width, so a wider switcher would take the room of the box and put Back and Forward over its name (F109).
+			-->
+			<converters:FractionConverter
+				x:Key="SwitcherMaxWidth"
+				Fraction="0.5"
+				Maximum="420"
+				Offset="126" />
 			<GridLength x:Key="SwitcherIconColumnWidth">40</GridLength>
 			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 
@@ -288,13 +299,17 @@
 			<ColumnDefinition Width="Auto" SharedSizeGroup="TitleBarSide" />
 		</Grid.ColumnDefinitions>
 
-		<!--  The logo button: the logo over the sidebar column, the name of the project in front, its badge, its state and the chevron.  -->
+		<!--
+			The logo button: the logo over the sidebar column, the name of the project in front, its badge, its state and the chevron. Its right margin is the 66 px that Back and Forward hang over the left
+			column (see the middle of the bar): the column is as wide as the button and the margin, so they never reach the name.
+		-->
 		<ToggleButton
 			x:Name="SwitcherButton"
 			AutomationProperties.AutomationId="Switcher"
 			Grid.Column="0"
 			Height="40"
-			MaxWidth="420"
+			Margin="0,0,66,0"
+			MaxWidth="{Binding ActualWidth, ElementName=Root, Converter={StaticResource SwitcherMaxWidth}}"
 			Padding="0"
 			HorizontalAlignment="Left"
 			HorizontalContentAlignment="Left"
@@ -364,10 +379,13 @@
 			MaxWidth="600"
 			MinWidth="120"
 			VerticalAlignment="Center">
+			<!--  The panel is enabled whatever its buttons are, and the chrome counts it as client: the area of a disabled Back or Forward is not the caption, so a double-click on it does not maximize the window (F110).  -->
 			<StackPanel
 				HorizontalAlignment="Left"
 				VerticalAlignment="Center"
-				Orientation="Horizontal">
+				Background="Transparent"
+				Orientation="Horizontal"
+				WindowChrome.IsHitTestVisibleInChrome="True">
 				<StackPanel.Margin>
 					<Thickness Left="-66" />
 				</StackPanel.Margin>
@@ -398,47 +416,52 @@
 			</StackPanel>
 
 			<!--  The Command Center: a box that looks like a search field and is a button; the quick pick opens over it, so the bar does not move.  -->
-			<Button
-				x:Name="CommandCenterBox"
-				Height="24"
+			<Border
 				VerticalAlignment="Center"
-				AutomationProperties.AutomationId="CommandCenter"
-				Command="{Binding CommandCenter.OpenGoToCommand}"
-				Cursor="Hand"
-				Style="{StaticResource ShellCommandCenterButton}"
-				ToolTip="{Binding CommandCenter.Tooltip}"
+				Background="Transparent"
 				WindowChrome.IsHitTestVisibleInChrome="True">
-				<Grid>
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="Auto" />
-						<ColumnDefinition Width="*" />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
+				<Button
+					x:Name="CommandCenterBox"
+					Height="24"
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="CommandCenter"
+					Command="{Binding CommandCenter.OpenGoToCommand}"
+					Cursor="Hand"
+					Style="{StaticResource ShellCommandCenterButton}"
+					ToolTip="{Binding CommandCenter.Tooltip}"
+					WindowChrome.IsHitTestVisibleInChrome="True">
+					<Grid>
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="Auto" />
+							<ColumnDefinition Width="*" />
+							<ColumnDefinition Width="Auto" />
+						</Grid.ColumnDefinitions>
 
-					<Image
-						Width="14"
-						Height="14"
-						Source="{Binding Source=General/search, Converter={StaticResource IconImage}}"
-						Style="{StaticResource ShellBarIcon}" />
-					<TextBlock
-						Grid.Column="1"
-						VerticalAlignment="Center"
-						Foreground="{DynamicResource Brush_Text_Muted}"
-						Text="{Binding CommandCenter.Placeholder}"
-						TextTrimming="CharacterEllipsis">
-						<TextBlock.Margin>
-							<Thickness Left="6" Right="6" />
-						</TextBlock.Margin>
-					</TextBlock>
-					<TextBlock
-						Grid.Column="2"
-						VerticalAlignment="Center"
-						FontFamily="Consolas"
-						FontSize="{StaticResource Metric_DefaultFontSize}"
-						Foreground="{DynamicResource Brush_Text_Muted}"
-						Text="{Binding CommandCenter.Hint}" />
-				</Grid>
-			</Button>
+						<Image
+							Width="14"
+							Height="14"
+							Source="{Binding Source=General/search, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+						<TextBlock
+							Grid.Column="1"
+							VerticalAlignment="Center"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding CommandCenter.Placeholder}"
+							TextTrimming="CharacterEllipsis">
+							<TextBlock.Margin>
+								<Thickness Left="6" Right="6" />
+							</TextBlock.Margin>
+						</TextBlock>
+						<TextBlock
+							Grid.Column="2"
+							VerticalAlignment="Center"
+							FontFamily="Consolas"
+							FontSize="{StaticResource Metric_DefaultFontSize}"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding CommandCenter.Hint}" />
+					</Grid>
+				</Button>
+			</Border>
 		</Grid>
 
 		<!--  The project actions and the Help button, with room under them for the caption buttons of the window.  -->
@@ -450,9 +473,12 @@
 				<Thickness Right="{StaticResource Metric_TitleBar_ButtonsWidth}" />
 			</StackPanel.Margin>
 
+			<!--  Enabled whatever the buttons are, and client for the chrome: a disabled Launch Game or Open Folder does not hand its area to the caption (F110).  -->
 			<StackPanel
+				Background="Transparent"
 				Orientation="Horizontal"
-				Visibility="{Binding HasProject, Converter={StaticResource VisibleIfTrue}}">
+				Visibility="{Binding HasProject, Converter={StaticResource VisibleIfTrue}}"
+				WindowChrome.IsHitTestVisibleInChrome="True">
 				<Button
 					AutomationProperties.AutomationId="LaunchGame"
 					Command="{Binding LaunchGameCommand}"

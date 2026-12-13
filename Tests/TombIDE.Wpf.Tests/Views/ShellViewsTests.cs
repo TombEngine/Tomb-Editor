@@ -322,6 +322,64 @@ public class ShellViewsTests
 		});
 	}
 
+	// F109: the box and the Back and Forward buttons beside it take the room between the switcher and the project actions, on every page and for every width of the window (the shell is at least 1000 px
+	// wide) and of the name of the project: they never reach the switcher or the parts at the right.
+	[TestMethod]
+	public void TheCommandCenterBoxAndTheNavigationButtonsNeverOverlapTheSwitcherOrTheRightSideOfTheBar()
+	{
+		const string LongName = "A project whose name is a good deal wider than four hundred pixels, for certain, so that the switcher is at its limit";
+
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			_ = WpfTestHost.Await(parts.OpenAsync(LongName, EngineIds.Ten));
+
+			// The project page with the long name, then the Start Page with the same project open (the switcher reads "Start Page" and the project actions are gone).
+			foreach (bool startPage in new[] { false, true })
+			{
+				if (startPage)
+					parts.Shell.ShowStartPage();
+
+				foreach (double window in new[] { 1000.0, 1024.0, 1100.0, 1280.0, 1600.0, 2560.0 })
+				{
+					var view = new TitleBarView { DataContext = parts.TitleBar };
+
+					_ = WpfTestHost.Render(view, window, 40, "title-bar-overlap-" + (startPage ? "start-" : "project-") + window);
+
+					string where = (startPage ? "Start Page" : "project page") + ", " + window + " px: ";
+					ToggleButton switcher = Find<ToggleButton>(view, static button => AutomationProperties.GetAutomationId(button) == "Switcher") ?? throw new AssertFailedException("The switcher.");
+					Button back = FindButton(view, "Back");
+					Button forward = FindButton(view, "Forward");
+					Button box = FindButton(view, "CommandCenter");
+					ToggleButton help = Find<ToggleButton>(view, static button => AutomationProperties.GetAutomationId(button) == "Help") ?? throw new AssertFailedException("The Help button.");
+
+					double switcherRight = Right(switcher, view);
+					double rightSideLeft = Left(help, view);
+
+					foreach (Button action in new[] { FindButton(view, "LaunchGame"), FindButton(view, "OpenFolder") }.Where(static action => action.IsVisible))
+						rightSideLeft = Math.Min(rightSideLeft, Left(action, view));
+
+					Assert.AreEqual(startPage, !parts.TitleBar.HasProject, where + "the page is the one that was asked for.");
+					Assert.IsTrue(Left(back, view) >= switcherRight - 0.5, where + "Back starts after the switcher: " + Left(back, view) + " against " + switcherRight);
+					Assert.IsTrue(Left(box, view) >= Right(forward, view) - 0.5, where + "the box starts after Forward.");
+					Assert.IsTrue(Right(box, view) <= rightSideLeft + 0.5, where + "the box ends before the parts at the right: " + Right(box, view) + " against " + rightSideLeft);
+					Assert.IsTrue(box.ActualWidth >= 120 - 0.5 && box.ActualWidth <= 600 + 0.5, where + "the box keeps its range of widths: " + box.ActualWidth);
+					Assert.AreEqual(window / 2.0, box.TranslatePoint(new Point(box.ActualWidth / 2, 0), view).X, 1.0, where + "the box is on the axis of the bar.");
+				}
+			}
+		});
+	}
+
+	private static Button FindButton(DependencyObject root, string automationId)
+		=> Find<Button>(root, button => AutomationProperties.GetAutomationId(button) == automationId) ?? throw new AssertFailedException("The " + automationId + " button.");
+
+	private static double Left(FrameworkElement element, UIElement ancestor)
+		=> element.TranslatePoint(new Point(0, 0), ancestor).X;
+
+	private static double Right(FrameworkElement element, UIElement ancestor)
+		=> element.TranslatePoint(new Point(element.ActualWidth, 0), ancestor).X;
+
 	[TestMethod]
 	public void ThePathColumnOfTheRecentRowsOfTheSwitcherStartsAtOneXWhateverTheNames()
 	{
