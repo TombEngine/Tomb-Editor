@@ -42,6 +42,7 @@ namespace TombLib.Workbench.Wpf.Input;
 public sealed class WorkbenchKeyRouter : IDisposable
 {
     private readonly WorkbenchKeyBindings _bindings;
+    private readonly KeyDownHandlingOptions? _keyDownOptions;
     private readonly ModifierDoubleTapDetector _doubleTaps = new();
     private readonly List<Attachment> _attachments = [];
     private readonly List<IDisposable> _observations = [];
@@ -53,9 +54,15 @@ public sealed class WorkbenchKeyRouter : IDisposable
     /// Initializes a new instance of the <see cref="WorkbenchKeyRouter"/> class.
     /// </summary>
     /// <param name="bindings">The key bindings that receive the presses.</param>
-    public WorkbenchKeyRouter(WorkbenchKeyBindings bindings)
+    /// <param name="keyDownOptions">
+    /// Which key-down events the router hands to the bindings (auto-repeat, AltGr), or <see langword="null"/> for
+    /// <see cref="KeyDownHandlingOptions.Default"/>: a held key runs its command once and an AltGr stroke is no Ctrl+Alt binding. A host whose
+    /// commands repeat, or that binds Ctrl+Alt deliberately, passes its own options.
+    /// </param>
+    public WorkbenchKeyRouter(WorkbenchKeyBindings bindings, KeyDownHandlingOptions? keyDownOptions = null)
     {
         _bindings = bindings;
+        _keyDownOptions = keyDownOptions;
     }
 
     /// <summary>
@@ -157,7 +164,7 @@ public sealed class WorkbenchKeyRouter : IDisposable
             return;
         }
 
-        if (_bindings.Dispatcher.HandleKeyDown(e, context: null) != KeyStrokeDispatchOutcome.NotHandled)
+        if (_bindings.Dispatcher.HandleKeyDown(e, context: null, _keyDownOptions) != KeyStrokeDispatchOutcome.NotHandled)
             e.Handled = true;
     }
 

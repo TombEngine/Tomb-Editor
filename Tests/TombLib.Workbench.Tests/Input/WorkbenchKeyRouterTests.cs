@@ -6,6 +6,8 @@ using AvalonDock;
 using AvalonDock.Layout;
 using AvalonDock.Serializer.Xml;
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.KeyBindings.Wpf;
+using TestSupport;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Input;
@@ -337,6 +339,90 @@ public class WorkbenchKeyRouterTests
     }
 
     [TestMethod]
+    public void PreviewKeyDown_RunsAHeldKeyOnceByDefault()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(Synthetic(window, Key.F5));
+
+            KeyEventArgs repeat = Synthetic(window, Key.F5, isRepeat: true);
+
+            window.RaiseEvent(repeat);
+
+            Assert.AreEqual(1, kit.RunsOf("build.run"), "The repeat of a held key does not run the command again.");
+            Assert.IsTrue(repeat.Handled, "The repeat of a consumed press stays consumed, so a control does not act on it.");
+        }));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_RunsAHeldKeyAgainWhenTheOptionsDoNotIgnoreAutoRepeat()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(Synthetic(window, Key.F5));
+
+            KeyEventArgs repeat = Synthetic(window, Key.F5, isRepeat: true);
+
+            window.RaiseEvent(repeat);
+            window.RaiseEvent(Synthetic(window, Key.F5, isRepeat: true));
+
+            Assert.AreEqual(3, kit.RunsOf("build.run"), "Every repeat of the held key runs the command.");
+            Assert.IsTrue(repeat.Handled);
+        }, options: new KeyDownHandlingOptions { IgnoreAutoRepeat = false }));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_DoesNotTakeAnAltGrPressForACtrlAltBindingByDefault()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            BindCtrlAltE(kit);
+
+            KeyEventArgs altGr = Synthetic(window, Key.E, altGr: true);
+
+            window.RaiseEvent(altGr);
+
+            Assert.AreEqual(0, kit.RunsOf("tab.back"), "AltGr types a character, so it is no Ctrl+Alt binding.");
+            Assert.IsFalse(altGr.Handled, "The control gets the character.");
+
+            KeyEventArgs genuine = Synthetic(window, Key.E, ModifierKeys.Control | ModifierKeys.Alt);
+
+            window.RaiseEvent(genuine);
+
+            Assert.AreEqual(1, kit.RunsOf("tab.back"), "A left Control and a left Alt key are a genuine Ctrl+Alt chord.");
+            Assert.IsTrue(genuine.Handled);
+        }));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_LetsACtrlAltBindingRunOnAnAltGrPressWhenTheOptionsDoNotIgnoreAltGr()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            BindCtrlAltE(kit);
+
+            KeyEventArgs altGr = Synthetic(window, Key.E, altGr: true);
+
+            window.RaiseEvent(altGr);
+
+            Assert.AreEqual(1, kit.RunsOf("tab.back"), "A host that binds Ctrl+Alt on purpose gets the AltGr press as that chord.");
+            Assert.IsTrue(altGr.Handled);
+        }, options: new KeyDownHandlingOptions { IgnoreAltGr = false }));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_TakesNullOptionsAsTheDefaultOptions()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(Synthetic(window, Key.F5));
+            window.RaiseEvent(Synthetic(window, Key.F5, isRepeat: true));
+
+            Assert.AreEqual(1, kit.RunsOf("build.run"));
+        }, options: null));
+    }
+
+    [TestMethod]
     public void MouseDown_RunsTheCommandOfAMouseGesture()
     {
         WpfTestHost.Run(() => WithRouter((kit, router, window) =>
@@ -354,14 +440,14 @@ public class WorkbenchKeyRouterTests
         }, extra: [WorkbenchKeyBinding.Create("view.middle", KeyScope.Global, s_middleButton)]));
     }
 
-    private static void WithRouter(Action<KeyTestKit, WorkbenchKeyRouter, Window> test, IEnumerable<WorkbenchKeyBinding>? extra = null)
+    private static void WithRouter(Action<KeyTestKit, WorkbenchKeyRouter, Window> test, IEnumerable<WorkbenchKeyBinding>? extra = null, KeyDownHandlingOptions? options = null)
     {
         var kit = new KeyTestKit();
 
         kit.CreateAsync(extra: extra).GetAwaiter().GetResult();
 
         var window = CreateWindow();
-        var router = new WorkbenchKeyRouter(kit.Keys);
+        var router = new WorkbenchKeyRouter(kit.Keys, options);
 
         try
         {
@@ -392,6 +478,17 @@ public class WorkbenchKeyRouterTests
 
         return window;
     }
+
+    // Binds Ctrl+Alt+E, a chord of a letter key, to a command that has no default key.
+    private static void BindCtrlAltE(KeyTestKit kit)
+    {
+        var chord = new KeyChord(new KeyStroke(KeyCode.E, KeyModifiers.Control | KeyModifiers.Alt));
+
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(kit.Keys.Service.ApplyAsync("tab.back", [chord], KeyBindingConflictPolicy.Reject)));
+    }
+
+    private static KeyEventArgs Synthetic(Window window, Key key, ModifierKeys modifiers = ModifierKeys.None, bool isRepeat = false, bool altGr = false)
+        => SyntheticKeyEvents.KeyDown(PresentationSource.FromVisual(window) ?? throw new InvalidOperationException("The window has no presentation source."), key, modifiers, isRepeat, altGr);
 
     private static KeyEventArgs KeyDown(Window window, Key key)
     {
