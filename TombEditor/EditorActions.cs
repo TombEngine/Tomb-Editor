@@ -1367,8 +1367,7 @@ namespace TombEditor
             if (undo)
             {
                 // Prepare undo: one step for the whole delete (ghost blocks, portals as a room structure step, objects and triggers).
-                using var step = ObjectsDeletionStep.Capture(_editor.UndoManager, objects.ToList());
-                step.Push();
+                ObjectsDeletionStep.Capture(_editor.UndoManager, objects.ToList()).Push();
             }
 
             // Delete objects

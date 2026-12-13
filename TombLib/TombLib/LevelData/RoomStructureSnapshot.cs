@@ -73,6 +73,7 @@ public sealed class RoomStructureSnapshot
     private readonly List<SectorLinks> _sectorLinks;
     private readonly HashSet<object> _capturedObjects;
     private readonly HashSet<string> _capturedLuaNames;
+    private readonly HashSet<string> _sharedLuaNames;
     private readonly HashSet<Room> _slotRooms;
     private readonly HashSet<Room> _roomSet;
     private List<Room> _createdRooms = [];
@@ -96,6 +97,31 @@ public sealed class RoomStructureSnapshot
         _closureSlots = [.. rooms.Select(room => (Index: Array.IndexOf(level.Rooms, room), Room: room)).Where(entry => entry.Index >= 0)];
         _scriptIds = level.GlobalScriptingIdsTable.Capture();
         _capturedLuaNames = [.. capturedObjects.OfType<IHasLuaName>().Select(instance => instance.LuaName).Where(name => !string.IsNullOrEmpty(name))];
+        _sharedLuaNames = FindSharedLuaNames();
+    }
+
+    // The captured Lua names that objects outside the recorded rooms carried already. An old level can hold such duplicates, and a restore
+    // that brings back the same duplicate is no reason to refuse; only a name that an outside object takes later is.
+    private HashSet<string> FindSharedLuaNames()
+    {
+        var shared = new HashSet<string>();
+
+        if (_capturedLuaNames.Count == 0)
+            return shared;
+
+        foreach (var room in Level.Rooms)
+        {
+            if (room is null || _roomSet.Contains(room))
+                continue;
+
+            foreach (var instance in room.Objects.OfType<IHasLuaName>())
+            {
+                if (!string.IsNullOrEmpty(instance.LuaName) && _capturedLuaNames.Contains(instance.LuaName))
+                    shared.Add(instance.LuaName);
+            }
+        }
+
+        return shared;
     }
 
     /// <summary>
@@ -209,7 +235,8 @@ public sealed class RoomStructureSnapshot
     /// <summary>
     /// Tells whether <see cref="Restore"/> can run without damaging the level. It cannot when a room that arrived after the
     /// operation holds one of the slots the snapshot rooms need, when an object outside the snapshot rooms took over a script ID
-    /// of a captured object, or when such an object took over the Lua name of a captured object.
+    /// of a captured object, or when such an object took over the Lua name of a captured object
+    /// (a name that outside objects already carried when the snapshot was taken does not count).
     /// </summary>
     public bool CanRestore()
     {
@@ -244,7 +271,7 @@ public sealed class RoomStructureSnapshot
 
             foreach (var instance in room.Objects.OfType<IHasLuaName>())
             {
-                if (!string.IsNullOrEmpty(instance.LuaName) && _capturedLuaNames.Contains(instance.LuaName))
+                if (!string.IsNullOrEmpty(instance.LuaName) && _capturedLuaNames.Contains(instance.LuaName) && !_sharedLuaNames.Contains(instance.LuaName))
                     return false;
             }
         }

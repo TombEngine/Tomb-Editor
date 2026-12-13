@@ -1,6 +1,5 @@
 #nullable enable
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData;
@@ -18,8 +17,9 @@ namespace TombEditor;
 /// A ghost block is placed before the structure restore writes the sector links, and removed before the structure restore of the redo
 /// takes the sector away from it. The structure step restores the rooms of the portals, including their objects and triggers, and the
 /// last entry only brings back what lives in other rooms: it skips what is part of a room already.
+/// The step is pushed before the deletion runs, and the structure instance is committed by the push, so nothing is left to roll back.
 /// </remarks>
-internal sealed class ObjectsDeletionStep : IDisposable
+internal sealed class ObjectsDeletionStep
 {
     private readonly RoomStructureUndoInstance? _structure;
     private readonly List<UndoRedoInstance> _before;
@@ -78,10 +78,4 @@ internal sealed class ObjectsDeletionStep : IDisposable
         if (steps.Count > 0)
             _manager.Push(steps);
     }
-
-    /// <summary>
-    /// Rolls the room structure back if the step ends without a push, which means that the capture or the push threw.
-    /// </summary>
-    public void Dispose()
-        => _structure?.Dispose();
 }

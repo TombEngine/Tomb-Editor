@@ -131,12 +131,13 @@ public class PortalDeleteUndoTests
         var flip = scenario.AddFlipRoomWithoutTriggers(scenario.Room1);
         var portal = scenario.Room0.Portals.Single();
         var flipPortals = flip.Portals.ToList();
+        var flipPortalsToRoom0 = flipPortals.Where(candidate => candidate.AdjoiningRoom == scenario.Room0).ToList();
 
-        Assert.IsTrue(flipPortals.Count > 0, "The flip room has no portals.");
+        Assert.IsTrue(flipPortalsToRoom0.Count > 0, "The flip room has no portal to room 0 to delete with the portal.");
 
         scenario.AssertRoundTrip(() => EditorActions.DeleteObject(portal, null));
 
-        Assert.IsTrue(flipPortals.All(candidate => candidate.Room is null || candidate.AdjoiningRoom != scenario.Room0));
+        Assert.IsTrue(flipPortalsToRoom0.All(candidate => candidate.Room is null), "The portals of the flip room were not deleted with the portal.");
 
         scenario.Editor.UndoManager.Undo();
 
@@ -155,6 +156,52 @@ public class PortalDeleteUndoTests
         scenario.Editor.UndoManager.Undo();
 
         Assert.AreSame(flip, portal.Room);
+    }
+
+    [TestMethod]
+    public void LuaNameThatObjectsOutsideTheRoomsSharedBeforeTheDeleteDoesNotBlockTheUndo()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        var messages = new List<string>();
+        var portal = scenario.Room0.Portals.Single();
+
+        scenario.Camera.LuaName = "shared";
+        AddOutsideTwin(scenario, "shared");
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        // An old level can hold duplicate names; the portal delete and its undo keep working there.
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(portal, null));
+
+        Assert.AreEqual(0, messages.Count, string.Join("; ", messages));
+    }
+
+    [TestMethod]
+    public void LuaNameThatAnObjectOutsideTheRoomsTookAfterTheDeleteRefusesTheUndo()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        var messages = new List<string>();
+        var portal = scenario.Room0.Portals.Single();
+
+        scenario.Camera.LuaName = "unique";
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        EditorActions.DeleteObject(portal, null);
+        AddOutsideTwin(scenario, "unique");
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsNull(portal.Room);
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "ignored");
+    }
+
+    // A camera in a room that no portal or trigger of the portal's rooms reaches.
+    private static void AddOutsideTwin(RoomStructureScenario scenario, string luaName)
+    {
+        var outside = new Room(scenario.Level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.Zero, "Room 4") { Position = new VectorInt3(0, 0, 80) };
+
+        scenario.Level.Rooms[4] = outside;
+        outside.AddObject(scenario.Level, new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f), LuaName = luaName });
     }
 
     [TestMethod]
