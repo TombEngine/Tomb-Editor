@@ -21,32 +21,18 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
     </UserControl.Resources>
 
-    <spaced:SpacedGrid Margin="{StaticResource Metric_MediumThickness}" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+    <spaced:SpacedGrid
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowDefinitions="*,Auto"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
         <Border BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="{StaticResource Metric_BorderThickness}">
             <spaced:SpacedGrid
                 Margin="{StaticResource Metric_MediumThickness}"
+                ColumnDefinitions="*,*"
                 ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
+                RowDefinitions="*,Auto"
                 RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
+                <spaced:SpacedGrid RowDefinitions="*,Auto" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
                     <GroupBox Header="{tombLib:Localize Axis}">
                         <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <CheckBox Content="{tombLib:Localize SwapXYAxes}" IsChecked="{Binding SwapXYAxes}" />
@@ -63,12 +49,7 @@
                     </GroupBox>
 
                     <GroupBox Grid.Row="1" Header="{tombLib:Localize Size}">
-                        <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
+                        <spaced:SpacedGrid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
                             <Label
                                 VerticalAlignment="Center"
                                 Content="{tombLib:Localize Scale}"
@@ -87,12 +68,10 @@
                     </GroupBox>
                 </spaced:SpacedGrid>
 
-                <spaced:SpacedGrid Grid.Column="1" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
+                <spaced:SpacedGrid
+                    Grid.Column="1"
+                    RowDefinitions="Auto,*"
+                    RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
                     <GroupBox Header="{tombLib:Localize TextureMapping}" IsEnabled="{Binding CanProcessTextures}">
                         <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <CheckBox Content="{tombLib:Localize InvertVCoordinate}" IsChecked="{Binding InvertVCoordinate}" />
@@ -128,55 +107,43 @@
                     </GroupBox>
                 </spaced:SpacedGrid>
 
-                <Grid Grid.Row="1" Grid.ColumnSpan="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
+                <!--  The buttons dock before the combo box, which fills the rest; the tab indices keep the order of the row: combo box, save, delete.  -->
+                <spaced:SpacedDockPanel
+                    Grid.Row="1"
+                    Grid.ColumnSpan="2"
+                    HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
                     <Label
                         VerticalAlignment="Center"
                         Content="{tombLib:Localize Preset}"
-                        Target="{Binding ElementName=presetComboBox}">
-                        <Label.Margin>
-                            <Thickness Right="{StaticResource Metric_SmallThicknessWidth}" />
-                        </Label.Margin>
-                    </Label>
-
-                    <ComboBox
-                        x:Name="presetComboBox"
-                        Grid.Column="1"
-                        ItemsSource="{Binding AvailablePresets}"
-                        SelectedItem="{Binding SelectedPreset}" />
+                        DockPanel.Dock="Left"
+                        Target="{Binding ElementName=presetComboBox}" />
 
                     <Button
-                        Grid.Column="2"
-                        Command="{Binding SavePresetCommand}"
-                        Style="{DynamicResource ButtonWithIconOnly}"
-                        ToolTip="{tombLib:Localize SavePresetTooltip}"
-                        Visibility="{Binding IsSelectedPresetUnsaved, Converter={StaticResource BoolToVisConverter}}">
-                        <Button.Margin>
-                            <Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
-                        </Button.Margin>
-
-                        <Image Source="{tomb:Icon General/Save}" />
-                    </Button>
-
-                    <Button
-                        Grid.Column="3"
                         Command="{Binding DeletePresetCommand}"
+                        DockPanel.Dock="Right"
+                        KeyboardNavigation.TabIndex="2"
                         Style="{DynamicResource ButtonWithIconOnly}"
                         ToolTip="{tombLib:Localize DeletePresetTooltip}"
                         Visibility="{Binding IsSelectedPresetCustom, Converter={StaticResource BoolToVisConverter}}">
-                        <Button.Margin>
-                            <Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
-                        </Button.Margin>
-
                         <Image Source="{tomb:Icon General/trash}" />
                     </Button>
-                </Grid>
+
+                    <Button
+                        Command="{Binding SavePresetCommand}"
+                        DockPanel.Dock="Right"
+                        KeyboardNavigation.TabIndex="1"
+                        Style="{DynamicResource ButtonWithIconOnly}"
+                        ToolTip="{tombLib:Localize SavePresetTooltip}"
+                        Visibility="{Binding IsSelectedPresetUnsaved, Converter={StaticResource BoolToVisConverter}}">
+                        <Image Source="{tomb:Icon General/Save}" />
+                    </Button>
+
+                    <ComboBox
+                        x:Name="presetComboBox"
+                        KeyboardNavigation.TabIndex="0"
+                        ItemsSource="{Binding AvailablePresets}"
+                        SelectedItem="{Binding SelectedPreset}" />
+                </spaced:SpacedDockPanel>
             </spaced:SpacedGrid>
         </Border>
 
