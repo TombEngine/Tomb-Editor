@@ -20,8 +20,8 @@ Scope:
   `Tests/TombLib.Scripting.Wpf.Tests` and `Tests/TombLib.Workbench.Tests`. The scripting folders of `Tests/TombLib.Tests`
   and `Tests/TombEditor.Tests/ScriptingStudio` belonged to the old studio and went with it (phase 5, T23).
 - Adoption of the sister libraries `Nickelony.Toolkit.*`, `Nickelony.CodeKit.*` and `Nickelony.Lsp.*`
-  (source: `../LanguageServer`, local feed: `../LanguageServer/artifacts/packages`, all at
-  `1.0.0-preview.63` since 2026-11-23). They are in active development and TombIDE is their proving ground (T44).
+  (source: `../LanguageServer`; since 2026-12-13 the packages are checked in under `Libs/Nickelony` and
+  refreshed with `Libs/Update-NickelonyPackages.ps1`; at `1.0.0-preview.83.9` on 2026-12-13). They are in active development and TombIDE is their proving ground (T44).
 - A shared command, palette and agent-bridge layer that Tomb Editor can adopt later.
 
 Companion documents:
@@ -127,11 +127,11 @@ Companion documents:
   (Release). Run `Build (x64)\net8.0-windows\TombIDE.exe`. Content folders `Configs`, `Resources` and `TIDE`
   must be present next to it. Projects that move to `net8.0` build to `Build (x64)\net8.0\`; verify their
   content files still land next to `TombIDE.exe` (see 7.1).
-- Feeds and sibling repos: `NuGet.config` (that spelling) adds `LanguageServerLocal` =
-  `../LanguageServer/artifacts/packages`. NG_Scripter.NET is consumed as a `ProjectReference` to
-  `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj` (T13, D7 decided), so building needs a
-  sibling `../NG_Scripter.NET` checkout next to `../LanguageServer`. Both exist only on the owner's machine,
-  so the branch builds locally only; CI cannot build it (CI test paths are also stale).
+- Feeds (since the Velopack merge, 2026-12-13): `NuGet.config` (that spelling) clears every source and maps
+  `Nickelony.*` to the in-repo folder `Libs/Nickelony` and `IrisScript.*` to `Libs/NGScripter`, with
+  `packageSourceMapping`, so no build needs `../LanguageServer` or a sibling `../NG_Scripter.NET` checkout.
+  Refresh them with `Libs/Update-NickelonyPackages.ps1` (version in `NickelonyVersion` of
+  `Directory.Build.props`) and `Libs/Update-NGScripterPackages.ps1` (`IrisScriptVersion`).
 - Tests: MSTest 2.2.10. `dotnet test Tests/TombLib.Tests/TombLib.Tests.csproj -p:Platform=x64`, then
   `Tests/TombLib.Scripting.Tests`, `Tests/TombEditor.Tests`, `WadTool.Tests`, `SoundTool.Tests`. STA helpers:
   `Tests/TombLib.Tests/StaTest.cs`, `Tests/TombEditor.Tests/ScriptingStudio/StaTestHelper.cs`.
@@ -151,7 +151,8 @@ Companion documents:
   state lives in `<project root>\.tide` (T46): `settings.json` (shareable) and `state\` (machine-local, git
   ignored). Drafts of unsaved text live in user data, not in the project: `%LocalAppData%\TombIDE\drafts`
   (phase 5 confirms the exact folder).
-- NG_Scripter.NET (`../NG_Scripter.NET`) is referenced as a project (T13). It has its own `global.json`
+- NG_Scripter.NET (`../NG_Scripter.NET`) was referenced as a project (T13) until 2026-12-13; it is now consumed as
+  the `IrisScript.*` packages of `Libs/NGScripter` (see the feeds above), and the notes below are history. It has its own `global.json`
   (.NET SDK 10.0.100), `Directory.Build.props`/`.targets` (multi-target `net8.0;net10.0`, `LangVersion` 12,
   analyzers, `GenerateDocumentationFile`, warnings as errors for XML docs); phase 0 checks that these do not
   break the tomb-gate4 build. Record the NG_Scripter.NET commit the branch was verified against (pin by
@@ -170,7 +171,7 @@ Companion documents:
   `TRNGScriptCompiler.Tests/Language/LanguageParserTests.cs` failed the Stanza gate (ZA0013, line 20) of
   NG_Scripter.NET's own builds, so `TRNGScriptCompiler.Tests` may not build there, and `dotnet test`, the parity
   tests and the documentation gates that phase 2 (T48) relies on cannot run there, until the owner fixes or
-  unstages it. The sibling checkout `../NG_Scripter.NET` is required next to `../LanguageServer`. Stanza now
+  unstages it. (History: the sibling checkout `../NG_Scripter.NET` was required until the packages of `Libs/NGScripter`.) Stanza now
   gates only NG_Scripter.NET's own builds: TombIDE builds never run NG_Scripter.NET's Stanza analyzers unless
   `StanzaRepoRoot` is set explicitly, so do not set the `StanzaRepoRoot` environment variable in a shell that
   builds TombIDE (and never switch analyzers off here to hide drift; drift is fixed in NG_Scripter.NET).
@@ -408,9 +409,10 @@ Consequences for the plan:
   `LastCompilerLog.txt` flow, which behaves entirely differently.
 - NG_Center (NGC.exe) stays for the first release as the old compiler, unchanged, selected only by a
   temporary build-only option; build on save is unavailable while it is selected (T13).
-- Consumption: a `ProjectReference` to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`
-  (D7 decided, option b), pinned by commit; no NuGet pack step. T48 adds `TRNGScriptCompiler.LanguageService`
-  the same way.
+- Consumption: the `IrisScript.*` packages in `Libs/NGScripter`, packed from NG_Scripter.NET and refreshed with
+  `Libs/Update-NGScripterPackages.ps1` (since 2026-12-13; before that a `ProjectReference` to
+  `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`, D7 option b, pinned by commit, with
+  `TRNGScriptCompiler.LanguageService` added the same way by T48).
 - Language features (T48): stage A (phase 2) gives ClassicScript a UI-free language service in NG_Scripter.NET
   with the reference data, the TextMate grammar, a tolerant syntax model, outline symbols, folding, `#INCLUDE`
   links, semantic tokens and the `tr4` / `trng` dialect flag. Stage B (after release 1) moves completion, hover,
@@ -1024,8 +1026,8 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
   engine profile (T17) decides which builders run.
 - T13. (Owner) ClassicScript on TRNG: NG_Scripter.NET is the default compiler and always the diagnostics
   source; NG_Center stays for the first release behind a temporary build-only switch.
-  - Consumption: a `ProjectReference` to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`
-    (not a NuGet package; D7 = option b), pinned by commit.
+  - Consumption: the `IrisScript.*` packages of `Libs/NGScripter` since 2026-12-13 (before: a `ProjectReference`
+    to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`, D7 = option b, pinned by commit).
   - Diagnostics as you type (the in-process "fake LSP" over `CompilationHost`) always use NG_Scripter.NET,
     whichever compiler builds.
   - Build: NG_Scripter.NET by default. Its build flow is designed from scratch; it does not mirror NG_Center's
