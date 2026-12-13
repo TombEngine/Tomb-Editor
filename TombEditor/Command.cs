@@ -1964,9 +1964,7 @@ namespace TombEditor
                 if (result == null)
                     return;
 
-                args.Editor.SelectedRoom.Name = result;
-                args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                args.Editor.RoomListChange();
+                EditorActions.RenameRoom(args.Editor.SelectedRoom, result);
             });
 
             AddCommand("SetFloor", "Set floor", CommandType.Sectors, delegate (CommandArgs args)

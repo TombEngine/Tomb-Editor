@@ -2677,6 +2677,18 @@ namespace TombEditor
                 GridWallsSquares(newRoom, newRoom.LocalArea, false, false);
         }
 
+        public static void RenameRoom(Room room, string name)
+        {
+            if (room.Name == name)
+                return;
+
+            _editor.UndoManager.PushRoomNameChanged(room);
+
+            room.Name = name;
+            _editor.RoomPropertiesChange(room);
+            _editor.RoomListChange();
+        }
+
         public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null)
         {
             if (!rooms_.Any())

@@ -563,6 +563,11 @@ namespace TombEditor
         /// </summary>
         public void PushRoomPropertiesChanged(Room room) => Push(new RoomPropertyUndoInstance(this, room));
 
+        /// <summary>
+        /// Snapshots the name of a room and pushes it as one undo step. Call it before the name changes.
+        /// </summary>
+        public void PushRoomNameChanged(Room room) => Push(new RoomNameUndoInstance(this, room));
+
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));
 
