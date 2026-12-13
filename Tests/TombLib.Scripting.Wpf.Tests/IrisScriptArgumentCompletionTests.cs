@@ -1,7 +1,13 @@
+using ICSharpCode.AvalonEdit.CodeCompletion;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
@@ -18,7 +24,24 @@ namespace TombLib.Scripting.Wpf.Tests;
 public class IrisScriptArgumentCompletionTests
 {
 	[TestMethod]
-	public void TypingACommaAndASpace_AfterACommandWhoseNextArgumentHasKnownValues_OpensTheList() => WpfTest.Run(async () =>
+	public void TypingACommaAndASpace_AfterACommandWhoseNextArgumentHasKnownValues_OpensTheList() => WpfTest.Run(()
+		=> TypeInAnIrisScriptEditor("[Level]\r\nCustomize= CUST_BACKGROUND", ", ", static view
+			=> WpfTest.WaitUntilAsync(() => view.RequireSession().Completion?.Presenter.PopupPresenter.IsPopupOpen == true, because: "the values of the background argument to open")));
+
+	[TestMethod]
+	public void TheListOfTheValuesOfAnArgument_IsAlphabetical_WhenNothingIsTyped() => WpfTest.Run(()
+		=> TypeInAnIrisScriptEditor("[Level]\r\nEnemy= 1, 100", ", ", static async view =>
+		{
+			await WpfTest.WaitUntilAsync(() => ReadOpenList().Count > 1, because: "the flags of the argument to be listed");
+
+			// The legacy order: the lower-cased ordinal one, in which '_' comes before the letters.
+			string[] labels = [.. ReadOpenList()];
+
+			CollectionAssert.AreEqual(labels.OrderBy(static label => label.ToLowerInvariant(), StringComparer.Ordinal).ToArray(), labels, string.Join(" ", labels));
+		}));
+
+	// Opens an editor of an IrisScript document of a TRNG engine folder, types at the end of the text and runs the assertion over the view.
+	private static async Task TypeInAnIrisScriptEditor(string text, string typed, Func<ScriptEditorView, Task> assertAsync)
 	{
 		string root = Path.Combine(Path.GetTempPath(), "TombLibScriptingWpfTests", Guid.NewGuid().ToString("N"));
 		string engine = Path.Combine(root, "Engine");
@@ -38,21 +61,20 @@ public class IrisScriptArgumentCompletionTests
 
 			await using ILanguageFeatureSet set = language.CreateFeatures(context);
 
-			const string Text = "[Level]\r\nCustomize= CUST_BACKGROUND";
 			DocumentUri uri = DocumentUri.FromLocalPath(Path.Combine(scripts, "script.txt"));
 
 			using ScriptEditorFixture fixture = new();
 			using ScriptEditorView view = new("script.txt #1", language, resources);
 
 			fixture.Show(view);
-			view.Editor.Text = Text;
+			view.Editor.Text = text;
 			view.Attach(uri, set.Features);
 			view.Editor.TextArea.Focus();
-			view.Editor.CaretOffset = Text.Length;
+			view.Editor.CaretOffset = text.Length;
 
-			EditorInput.Type(view.Editor, ", ");
+			EditorInput.Type(view.Editor, typed);
 
-			await WpfTest.WaitUntilAsync(() => view.RequireSession().Completion?.Presenter.PopupPresenter.IsPopupOpen == true, because: "the values of the background argument to open");
+			await assertAsync(view);
 		}
 		finally
 		{
@@ -62,5 +84,31 @@ public class IrisScriptArgumentCompletionTests
 			}
 			catch (IOException) { }
 		}
-	});
+	}
+
+	// The texts of the items of the open completion list, found in the popup that the presenter shows (the popup is a window of its own).
+	private static IReadOnlyList<string> ReadOpenList()
+	{
+		foreach (PresentationSource source in PresentationSource.CurrentSources)
+		{
+			if (source.RootVisual is DependencyObject root && FindCompletionList(root) is { } list)
+				return [.. list.Items.OfType<ICompletionData>().Select(static item => item.Text)];
+		}
+
+		return [];
+	}
+
+	private static ListBox? FindCompletionList(DependencyObject parent)
+	{
+		if (parent is ListBox listBox && AutomationProperties.GetName(listBox) == "Completions")
+			return listBox;
+
+		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+		{
+			if (FindCompletionList(VisualTreeHelper.GetChild(parent, i)) is { } found)
+				return found;
+		}
+
+		return null;
+	}
 }

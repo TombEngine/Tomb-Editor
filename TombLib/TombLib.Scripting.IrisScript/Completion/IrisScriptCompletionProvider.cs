@@ -133,7 +133,7 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		items.Add(CreateItem("#DEFINE ", "#DEFINE ", CompletionItemKind.Directive));
 		items.Add(CreateItem("#FIRST_ID ", "#FIRST_ID ", CompletionItemKind.Directive));
 
-		return items;
+		return SortAlphabetically(items);
 	}
 
 	private IReadOnlyList<CompletionItem> GetContextualCompletionItems(ITextSnapshot source, int caretOffset)
@@ -173,7 +173,7 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 			items.Add(CreateItem("DISABLED", "DISABLED", CompletionItemKind.Constant));
 		}
 
-		return items;
+		return SortAlphabetically(items);
 	}
 
 	private IReadOnlyList<CompletionItem> GetWordCompletionItems(string documentText, int caretOffset)
@@ -195,8 +195,13 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 				items.Add(CreateItem(mnemonicConstant, mnemonicConstant, CompletionItemKind.Constant));
 		}
 
-		return items;
+		return SortAlphabetically(items);
 	}
+
+	// The list is A-Z, as the WinForms editor showed it (the lower-cased sort text, so '_' comes before the letters), and the new-line list keeps
+	// its groups (commands, sections, directives). The sort text is the one key of the unfiltered order and of the ties of a fuzzy ranking.
+	private static List<CompletionItem> SortAlphabetically(List<CompletionItem> items)
+		=> [.. items.Order(CompletionItem.SortTextComparer)];
 
 	private static void AddItems(List<CompletionItem> items, IEnumerable<string> values, string suffix, CompletionItemKind kind)
 	{
@@ -209,8 +214,12 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		{
 			InsertText = insertText,
 			Kind = kind,
-			Detail = GetDetail(kind)
+			Detail = GetDetail(kind),
+			SortText = GetGroupRank(kind) + label.ToLowerInvariant()
 		};
+
+	private static string GetGroupRank(CompletionItemKind kind)
+		=> kind == CompletionItemKind.Section ? "1" : kind == CompletionItemKind.Directive ? "2" : "0";
 
 	private static string GetDetail(CompletionItemKind kind) => kind.Identifier switch
 	{
