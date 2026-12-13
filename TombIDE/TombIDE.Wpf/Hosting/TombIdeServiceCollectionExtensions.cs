@@ -104,6 +104,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IRecentProjectSummaryReader, RecentProjectSummaryReader>();
 		services.AddSingleton<IGameLauncher, GameLauncher>();
 		services.AddSingleton<ILauncherFiles, WindowsLauncherFiles>();
+		services.AddSingleton<IShellChangeNotifier, WindowsShellChangeNotifier>();
 		services.AddSingleton<ILauncherUpdater, LauncherUpdater>();
 		services.AddSingleton<IProjectRenamer, ProjectRenamer>();
 		services.AddSingleton<ProjectFolderService>();

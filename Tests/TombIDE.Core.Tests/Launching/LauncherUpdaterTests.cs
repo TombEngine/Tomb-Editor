@@ -13,7 +13,26 @@ namespace TombIDE.Core.Tests.Launching;
 [TestClass]
 public class LauncherUpdaterTests
 {
-	private sealed class FakeLauncherFiles : ILauncherFiles
+	// The order of the replacement and the shell notice, as they happened.
+	private readonly List<string> _events = [];
+
+	private sealed class FakeShell(List<string> events) : IShellChangeNotifier
+	{
+		public List<string> Notified { get; } = [];
+
+		public Exception? Failure { get; set; }
+
+		public void NotifyItemUpdated(string path)
+		{
+			events.Add("notify");
+			Notified.Add(path);
+
+			if (Failure is not null)
+				throw Failure;
+		}
+	}
+
+	private sealed class FakeLauncherFiles(List<string> events) : ILauncherFiles
 	{
 		public Dictionary<string, string?> OriginalNames { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -34,11 +53,13 @@ public class LauncherUpdaterTests
 			if (ReplaceFailure is not null)
 				throw ReplaceFailure;
 
+			events.Add("replace");
 			Replacements.Add((launcher, bundled));
 		}
 	}
 
-	private readonly FakeLauncherFiles _files = new();
+	private FakeLauncherFiles _files = null!;
+	private FakeShell _shell = null!;
 
 	private FixtureWorkspace _workspace = null!;
 	private IdeResources _resources = null!;
@@ -48,6 +69,8 @@ public class LauncherUpdaterTests
 	public void Create()
 	{
 		_workspace = new FixtureWorkspace();
+		_files = new FakeLauncherFiles(_events);
+		_shell = new FakeShell(_events);
 
 		string templates = Path.Combine(_workspace.Root, "templates");
 
@@ -57,7 +80,7 @@ public class LauncherUpdaterTests
 
 		File.WriteAllText(_resources.LauncherFile, "bundled");
 
-		_updater = new LauncherUpdater(_resources, _files);
+		_updater = new LauncherUpdater(_resources, _files, _shell);
 	}
 
 	[TestCleanup]
@@ -163,5 +186,45 @@ public class LauncherUpdaterTests
 
 		Assert.AreEqual(LauncherUpdateStatus.Failed, result.Status);
 		Assert.AreEqual("in use", result.Error?.Message);
+	}
+
+	[TestMethod]
+	public async Task TheShellIsToldAboutTheNewLauncherAfterTheReplace()
+	{
+		(Project project, string launcher) = await OpenAsync();
+
+		Describe(launcher, "launch.exe", new Version(1, 0, 0), new Version(1, 2, 0));
+
+		_ = await _updater.UpdateAsync(project);
+
+		Assert.AreEqual(launcher, _shell.Notified.Single());
+		CollectionAssert.AreEqual(new[] { "replace", "notify" }, _events);
+	}
+
+	[TestMethod]
+	public async Task TheShellIsNotToldWhenNothingChanged()
+	{
+		(Project project, string launcher) = await OpenAsync();
+
+		Describe(launcher, "launch.exe", new Version(1, 2, 0), new Version(1, 2, 0));
+		_ = await _updater.UpdateAsync(project);
+
+		Describe(launcher, "launch.exe", new Version(1, 0, 0), new Version(1, 2, 0));
+		_files.ReplaceFailure = new IOException("in use");
+		_ = await _updater.UpdateAsync(project);
+
+		Assert.AreEqual(0, _shell.Notified.Count);
+	}
+
+	[TestMethod]
+	public async Task AShellThatCannotBeToldDoesNotFailTheUpdate()
+	{
+		(Project project, string launcher) = await OpenAsync();
+
+		Describe(launcher, "launch.exe", new Version(1, 0, 0), new Version(1, 2, 0));
+
+		_shell.Failure = new EntryPointNotFoundException("SHChangeNotify");
+
+		Assert.AreEqual(LauncherUpdateStatus.Updated, (await _updater.UpdateAsync(project)).Status);
 	}
 }
