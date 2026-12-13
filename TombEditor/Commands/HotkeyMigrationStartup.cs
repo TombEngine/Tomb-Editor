@@ -19,13 +19,18 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// <para>
-/// It runs at the start of the program, before anything writes the XML file (the theme store and the first save of the configuration do), and only when
+/// <b>Not wired in yet.</b> Nothing calls <see cref="RunWhenMissing"/> in this step. The program must call it in the same commit that makes the file of the key bindings the only store of
+/// the keys (step W2b), which retires every reader and writer of <c>UI_Hotkeys</c> (the old key filter, the key dialog, the menus, the toolbar, the tool tips and the 3D panel). Until
+/// then the XML is the live store: a migration that ran now would freeze a snapshot, and every key that the user changed afterwards in the old dialog would be lost when the switch comes.
+/// </para>
+/// <para>
+/// When it runs, it runs at the start of the program, before anything writes the XML file (the theme store and the first save of the configuration do), and only when
 /// <c>TombEditorKeyBindings.json</c> does not exist. It reads the element <c>UI_Hotkeys</c> of the XML as it is on the disk, with no help of the loader, and it never changes
 /// the XML: the element stays in the file as it was, so an older version of the editor still finds its keys.
 /// </para>
 /// <para>
 /// A file with nothing customized gives no override and so no JSON file; the next start reads the XML again, which costs one parse. Nothing here stops the start of the program: a
-/// file that cannot be read or written is logged and the editor goes on with the default keys.
+/// file that cannot be read or written, and any other failure, is logged and the editor goes on with the default keys; the next start tries again.
 /// </para>
 /// </remarks>
 internal static class HotkeyMigrationStartup
@@ -61,14 +66,21 @@ internal static class HotkeyMigrationStartup
             if (result.Overrides.Count == 0)
                 return false;
 
-            Directory.CreateDirectory(Path.GetDirectoryName(keyBindingsFile) ?? ".");
-            JsonKeyBindingOverrideStore.Create(keyBindingsFile).SaveAsync(CreateOverrides(result.Overrides), CancellationToken.None).GetAwaiter().GetResult();
+            // The store creates the folder. A save that fails (a locked or unwritable file, a rejected one) answers false and throws nothing.
+            if (!JsonKeyBindingOverrideStore.Create(keyBindingsFile).SaveAsync(CreateOverrides(result.Overrides), CancellationToken.None).GetAwaiter().GetResult())
+            {
+                log.Add(new LogEventInfo(LogLevel.Warn, LoggerName, $"The {result.Overrides.Count} customized hotkeys could not be written to \"{keyBindingsFile}\"; the next start tries again."));
+
+                return false;
+            }
+
             log.Add(new LogEventInfo(LogLevel.Info, LoggerName, $"{result.Overrides.Count} customized hotkeys were migrated to \"{keyBindingsFile}\"."));
 
             return true;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
+            // This is a boundary of the start: whatever goes wrong, the editor starts with the default keys and the next start tries again.
             log.Add(new LogEventInfo(LogLevel.Warn, LoggerName, null, "The hotkeys of the configuration could not be migrated to the file of the key bindings.", null, exception));
 
             return false;

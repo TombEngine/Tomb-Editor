@@ -29,8 +29,9 @@ internal sealed record HotkeyMigrationResult(IReadOnlyList<MigratedBinding> Over
 /// <list type="number">
 /// <item>
 /// <description>
-/// <b>What the file says.</b> Each <c>HotkeySet</c> child is read like the loader reads it. <c>Hotkeys="UseDefault"</c> (in any case), no <c>Hotkeys</c> attribute at all, and a command
-/// that does not exist mean no override (the last two are logged). A set without <c>CommandName</c> is skipped. If a command has two sets, the last one counts, as in the loader.
+/// <b>What the file says.</b> Every element under <c>UI_Hotkeys</c> is read like the loader reads it (the loader looks at every element, whatever its name). <c>Hotkeys="UseDefault"</c> (in any case),
+/// no <c>Hotkeys</c> attribute at all, and a command that does not exist mean that the element changes nothing (the last two are logged). A set without <c>CommandName</c> is skipped. If a command has two
+/// explicit sets, the last one counts, as in the loader; a <c>UseDefault</c> after an explicit set does not undo it, because the loader skips such an element.
 /// </description>
 /// </item>
 /// <item>
@@ -49,7 +50,7 @@ internal sealed record HotkeyMigrationResult(IReadOnlyList<MigratedBinding> Over
 /// <item>
 /// <description>
 /// <b>The keys.</b> A hotkey becomes a stroke of the kind <see cref="KeyStrokeKind.Character"/> (the legacy keys are the characters of the layout) with the same modifiers
-/// (<see cref="EditorKeyMap"/>). A hotkey is left out, with a warning, when its key cannot be held by the key bindings (CapsLock, ScrollLock, NumLock, mouse buttons), when it has no key
+/// (<see cref="EditorKeyMap"/>). A hotkey is left out, with a warning, when its key cannot be held by the key bindings (CapsLock, ScrollLock, NumLock, the Windows keys, mouse buttons), when it has no key
 /// (<c>Ctrl+</c>), or when it is one of the camera keys that the old filter never ran as a hotkey (the arrow keys and PageUp and PageDown with no modifier,
 /// <see cref="KeyboardInput.DirectionalCameraKeys"/>). A set that loses all its keys this way is an override with no key.
 /// </description>
@@ -90,9 +91,9 @@ internal static class HotkeyXmlMigration
 
         foreach (CommandObj command in CommandHandler.Commands)
         {
-            bool isExplicit = explicitSets.TryGetValue(command.Name, out SortedSet<Hotkey>? set);
-
-            final[command.Name] = ToChords(command.Name, isExplicit ? set! : defaults[command.Name], isExplicit ? warnings : null);
+            final[command.Name] = explicitSets.TryGetValue(command.Name, out SortedSet<Hotkey>? set)
+                ? ToChords(command.Name, set, warnings)
+                : ToChords(command.Name, defaults[command.Name], null);
         }
 
         ResolveSharedChords(commands, explicitSets.Keys.ToHashSet(StringComparer.Ordinal), final, warnings);
@@ -120,7 +121,7 @@ internal static class HotkeyXmlMigration
     {
         var sets = new Dictionary<string, SortedSet<Hotkey>>(StringComparer.Ordinal);
 
-        foreach (XElement element in uiHotkeys?.Elements("HotkeySet") ?? [])
+        foreach (XElement element in uiHotkeys?.Descendants() ?? [])
         {
             string? commandName = (string?)element.Attribute("CommandName");
             string? text = (string?)element.Attribute("Hotkeys");
@@ -143,12 +144,9 @@ internal static class HotkeyXmlMigration
                 continue;
             }
 
-            // The loader lets a later set replace an earlier one; so does this. A UseDefault after an explicit set puts the command back to its default.
+            // The loader lets a later set replace an earlier one; so does this. It skips a UseDefault, so an explicit set before it stays.
             if (text.Equals("UseDefault", StringComparison.OrdinalIgnoreCase))
-            {
-                sets.Remove(command.Name);
                 continue;
-            }
 
             var errors = new List<string>();
             SortedSet<Hotkey> hotkeys = HotkeyText.ParseList(text, names, errors);

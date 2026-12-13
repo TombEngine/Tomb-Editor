@@ -42,13 +42,21 @@ internal static class HotkeyText
         foreach (string token in Split(text.Trim()))
         {
             if (token.Equals("Ctrl", StringComparison.OrdinalIgnoreCase) || token.Equals("Control", StringComparison.OrdinalIgnoreCase))
+            {
                 keys |= Keys.Control;
+            }
             else if (token.Equals("Shift", StringComparison.OrdinalIgnoreCase))
+            {
                 keys |= Keys.Shift;
+            }
             else if (token.Equals("Alt", StringComparison.OrdinalIgnoreCase))
+            {
                 keys |= Keys.Alt;
+            }
             else if (TryParseKey(token, names, out Keys key))
+            {
                 keys = (key & Keys.KeyCode) | (keys & ~Keys.KeyCode);
+            }
             else
             {
                 keys = Keys.None;
@@ -83,6 +91,7 @@ internal static class HotkeyText
 
         return hotkeys;
     }
+
     // The text split at the plus signs; a plus that ends the text after a separator ("Ctrl++", or "+" alone) is the key, as the text of Hotkey.ToString has it.
     private static IEnumerable<string> Split(string text)
     {

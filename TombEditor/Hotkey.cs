@@ -93,7 +93,7 @@ namespace TombEditor
         }
 
         public bool Equals(Hotkey other) => Keys == other.Keys;
-        public override bool Equals(object? other) => other is Hotkey && Equals((Hotkey)other);
+        public override bool Equals(object? other) => other is Hotkey hotkey && Equals(hotkey);
         public override int GetHashCode() => (int)MainKey;
         public static implicit operator Hotkey(Keys keys) => new Hotkey { Keys = keys };
 
@@ -121,7 +121,9 @@ namespace TombEditor
 
     public class HotkeySets : IXmlSerializable, ICloneable, IEnumerable<KeyValuePair<string, SortedSet<Hotkey>>>
     {
-        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+        // The warning of an invalid key reaches the log only when the logging is configured, and the configuration is loaded before it is, so the warning of a damaged set is not seen at the
+        // start; it is seen when the configuration is loaded again. The migration of the keys (HotkeyMigrationStartup) logs its own warnings through the lines of the start.
+        private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
         private readonly SortedList<string, SortedSet<Hotkey>> _list = new SortedList<string, SortedSet<Hotkey>>(StringComparer.InvariantCultureIgnoreCase);
 
         public HotkeySets()
@@ -184,15 +186,17 @@ namespace TombEditor
                 // whole configuration (the exception made the loader fall back to the defaults of every setting).
                 if (commandName is null || hotkeys is null)
                     continue;
+
                 if (hotkeys.Equals("UseDefault", StringComparison.InvariantCultureIgnoreCase))
                     continue;
+
                 if (!_list.ContainsKey(commandName))
                     continue;
 
                 this[commandName] = ParseHotkeys(hotkeys, out string? errorMessage);
 
                 if (errorMessage is not null)
-                    logger.Warn("The hotkeys of the command '" + commandName + "' were read without the keys that are not valid: " + errorMessage);
+                    s_logger.Warn("The hotkeys of the command '" + commandName + "' were read without the keys that are not valid: " + errorMessage);
             }
             reader.ReadEndElement();
         }

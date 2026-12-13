@@ -250,14 +250,38 @@ public partial class HotkeyXmlMigrationTests
     }
 
     [TestMethod]
-    public void TheLastSetOfACommandCounts_AsInTheLoader()
+    public void TheLastExplicitSetOfACommandCounts_AndAUseDefaultAfterItChangesNothing_AsInTheLoader()
     {
-        HotkeyMigrationResult result = Convert("""<HotkeySet CommandName="AddItem" Hotkeys="F8" /><HotkeySet CommandName="AddItem" Hotkeys="F9" /><HotkeySet CommandName="SwitchBlendMode" Hotkeys="F7" /><HotkeySet CommandName="SwitchBlendMode" Hotkeys="UseDefault" />""");
+        // The loader replaces an explicit set by a later explicit set and skips a UseDefault, so F11 stays for SwitchBlendMode and F9 replaces F8 for AddItem.
+        HotkeyMigrationResult result = Convert("""<HotkeySet CommandName="AddItem" Hotkeys="F8" /><HotkeySet CommandName="AddItem" Hotkeys="F9" /><HotkeySet CommandName="SwitchBlendMode" Hotkeys="F11" /><HotkeySet CommandName="SwitchBlendMode" Hotkeys="UseDefault" />""");
 
         AssertChords(result, "AddItem", Chord(KeyCode.F9));
-        Assert.AreEqual(1, result.Overrides.Count);
+        AssertChords(result, "SwitchBlendMode", Chord(KeyCode.F11));
+        Assert.AreEqual(2, result.Overrides.Count);
     }
 
+    [TestMethod]
+    public void AnElementOfAnyNameAndDepthUnderTheElementIsReadAsTheLoaderReadsIt()
+    {
+        // The loader looks at every element under UI_Hotkeys, whatever its name; only a hand-edited file has any other.
+        HotkeyMigrationResult result = Convert("""<Other CommandName="AddItem" Hotkeys="F9"><HotkeySet CommandName="AddMemo" Hotkeys="F12" /></Other>""");
+
+        AssertChords(result, "AddItem", Chord(KeyCode.F9));
+        AssertChords(result, "AddMemo", Chord(KeyCode.F12));
+    }
+
+    [DataTestMethod]
+    [DataRow("LWin")]
+    [DataRow("RWin")]
+    public void TheWindowsKeysAreDroppedWithAWarning(string key)
+    {
+        // The old filter could run them, but the key bindings have no key for them (the Windows key is a modifier there).
+        HotkeyMigrationResult result = Convert($"""<HotkeySet CommandName="AddItem" Hotkeys="{key}, F9" />""");
+
+        AssertChords(result, "AddItem", Chord(KeyCode.F9));
+        Assert.AreEqual(1, result.Warnings.Count);
+        StringAssert.Contains(result.Warnings[0], "cannot hold");
+    }
     [TestMethod]
     public void TheOemKeysAreMappedByTheUnshiftedUsCharacter()
     {
@@ -314,7 +338,7 @@ public partial class HotkeyXmlMigrationTests
         => HotkeyXmlMigration.Convert(element, layout, names ?? s_names);
 
     private static XElement Fixture(string sample)
-        => XDocument.Load(Path.Combine(CharacterizationPaths.HotkeyFixtures, sample + ".xml")).Root!.Element("UI_Hotkeys")!;
+        => XDocument.Load(Path.Combine(CharacterizationPaths.HotkeyFixtures, sample + ".xml")).Root?.Element("UI_Hotkeys") ?? throw new AssertFailedException(sample + " has no UI_Hotkeys element.");
 
     private static HotkeySets LoadWithTheLoader(string sample)
     {

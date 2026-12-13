@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.KeyBindings;
 using NLog;
+using System.Collections;
 using System.IO;
 using System.Security.Cryptography;
 using TestSupport;
@@ -138,18 +139,52 @@ public class HotkeyMigrationStartupTests
     }
 
     [TestMethod]
-    public void TheProgramMigratesBeforeAnythingThatCanRewriteTheXml()
+    public void AFailedSaveIsAWarningAndNotASuccess_AndTheNextStartTriesAgain()
     {
-        string source = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Program.cs"));
-        int migration = source.IndexOf("HotkeyMigrationStartup.RunWhenMissing", StringComparison.Ordinal);
+        // A directory where the file of the key bindings should be: nothing can be written there. The store answers false or throws; either way the start goes on, the log has a
+        // warning and no line says that the keys were migrated.
+        string xml = CopyFixture("customized");
+        string json = Path.Combine(_folder, "TombEditorKeyBindings.json");
+        var log = new List<LogEventInfo>();
 
-        Assert.IsTrue(migration > 0, "Program.cs starts the migration.");
-        Assert.IsTrue(migration > source.IndexOf("LoadOrUseDefault<Configuration>", StringComparison.Ordinal), "The path of the file is known after the load.");
+        Directory.CreateDirectory(json);
 
-        foreach (string writer in new[] { "ThemeSelectionStore.FromDelegates", "InitializeWPF", "SaveTry()" })
-            Assert.IsTrue(migration < source.IndexOf(writer, StringComparison.Ordinal), writer + " can write the XML, so the migration comes first.");
+        Assert.IsFalse(HotkeyMigrationStartup.RunWhenMissing(xml, json, KeyboardLayout.Qwerty, s_names, log));
+        Assert.IsFalse(log.Any(static line => line.Level == LogLevel.Info), "No line says that the keys were migrated.");
+        Assert.IsTrue(log.Any(static line => line.Level == LogLevel.Warn && line.FormattedMessage.Contains("could not", StringComparison.Ordinal)));
 
-        Assert.IsTrue(source.Contains("if (!doBatchCompile)", StringComparison.Ordinal), "Batch mode starts nothing new.");
+        Directory.Delete(json);
+
+        Assert.IsTrue(HotkeyMigrationStartup.RunWhenMissing(xml, json, KeyboardLayout.Qwerty, s_names, []), "Once the file can be written, the next start migrates.");
+    }
+
+    [TestMethod]
+    public void AnUnexpectedFailureIsLoggedAndTheStartGoesOn()
+    {
+        // The boundary of the start catches whatever goes wrong, not only the failures of the files.
+        string xml = CopyFixture("customized");
+        var log = new List<LogEventInfo>();
+
+        Assert.IsFalse(HotkeyMigrationStartup.RunWhenMissing(xml, Path.Combine(_folder, "TombEditorKeyBindings.json"), KeyboardLayout.Qwerty, new ThrowingNames(), log));
+        Assert.AreEqual(1, log.Count(static line => line.Level == LogLevel.Warn && line.Exception is InvalidOperationException));
+    }
+    private sealed class ThrowingNames : IReadOnlyDictionary<EditorKey, string>
+    {
+        public string this[EditorKey key] => throw new InvalidOperationException("names");
+
+        public IEnumerable<EditorKey> Keys => throw new InvalidOperationException("names");
+
+        public IEnumerable<string> Values => throw new InvalidOperationException("names");
+
+        public int Count => throw new InvalidOperationException("names");
+
+        public bool ContainsKey(EditorKey key) => throw new InvalidOperationException("names");
+
+        public bool TryGetValue(EditorKey key, out string value) => throw new InvalidOperationException("names");
+
+        public IEnumerator<KeyValuePair<EditorKey, string>> GetEnumerator() => throw new InvalidOperationException("names");
+
+        IEnumerator IEnumerable.GetEnumerator() => throw new InvalidOperationException("names");
     }
 
     private string CopyFixture(string sample)

@@ -1,4 +1,7 @@
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.KeyBindings.Wpf;
+using System.Globalization;
+using System.Windows.Input;
 using TombEditor.Commands;
 using TombLib.Input;
 
@@ -26,8 +29,8 @@ public class EditorKeyMapTests
     {
         foreach ((int code, KeyCode expected) in s_specials)
         {
-            Assert.IsTrue(EditorKeyMap.TryGetKeyCode((EditorKey)code, out KeyCode actual), "0x" + code.ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
-            Assert.AreEqual(expected, actual, "0x" + code.ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
+            Assert.IsTrue(EditorKeyMap.TryGetKeyCode((EditorKey)code, out KeyCode actual), "0x" + code.ToString("X2", CultureInfo.InvariantCulture));
+            Assert.AreEqual(expected, actual, "0x" + code.ToString("X2", CultureInfo.InvariantCulture));
         }
     }
 
@@ -55,10 +58,25 @@ public class EditorKeyMapTests
         }
     }
 
+    [TestMethod]
+    public void EveryMappedKeyIsTheKeyThatTheRouterOfTheKeyBindingsMakesOfThatVirtualKey()
+    {
+        // The router turns the WPF key of a press into a key code with the table of the Toolkit. A key that the editor maps differently would be a key that never dispatches.
+        foreach (EditorKey key in EditorKeyMap.MappedKeys)
+        {
+            Key wpfKey = KeyInterop.KeyFromVirtualKey((int)key);
+
+            Assert.IsTrue(EditorKeyMap.TryGetKeyCode(key, out KeyCode mapped));
+            Assert.AreEqual(mapped, KeyCodeConversion.ToKeyCode(wpfKey), $"{key} ({(int)key}) is the WPF key {wpfKey}.");
+        }
+    }
+
     [DataTestMethod]
     [DataRow(EditorKey.Capital)]
     [DataRow(EditorKey.Scroll)]
     [DataRow(EditorKey.NumLock)]
+    [DataRow(EditorKey.LWin)]
+    [DataRow(EditorKey.RWin)]
     [DataRow(EditorKey.LButton)]
     [DataRow(EditorKey.ShiftKey)]
     [DataRow(EditorKey.ControlKey)]

@@ -4,8 +4,8 @@ using Nickelony.Toolkit.Commands;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
-using System.Windows.Threading;
 using System.Text.RegularExpressions;
+using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
@@ -125,7 +125,7 @@ public partial class LegacyCommandContributorTests
             try
             {
                 using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
-                var timer = (DispatcherTimer)timerField.GetValue(editor)!;
+                var timer = timerField.GetValue(editor) as DispatcherTimer ?? throw new InvalidOperationException("The autosave timer is not a DispatcherTimer.");
 
                 timer.IsEnabled = true;
 
