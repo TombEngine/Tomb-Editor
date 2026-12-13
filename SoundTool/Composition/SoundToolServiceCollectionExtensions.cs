@@ -52,6 +52,8 @@ public static class SoundToolServiceCollectionExtensions
 
         services.AddSingleton(settings);
         services.TryAddSingleton<ISoundToolDialogs, SoundToolDialogs>();
+        services.TryAddSingleton<ISoundClipboard, WpfSoundClipboard>();
+        services.TryAddSingleton<ISoundPlayer, WadSoundPlayerAdapter>();
         services.AddSingleton<MainViewModel>();
 
         services.AddSingleton<IEditorFocusProbe, SoundEditingFocus>();
@@ -65,7 +67,15 @@ public static class SoundToolServiceCollectionExtensions
 
         services.AddSingleton<HostCommands>();
         services.AddSingleton<ShortcutTexts>();
-        services.AddSingleton<MainWindow>();
+        services.AddSingleton<CommandFailureReporter>();
+
+        // The reporter listens from its construction, so the window is built after it: a failed run that a user starts is shown from the first moment.
+        services.AddSingleton(static provider =>
+        {
+            _ = provider.GetRequiredService<CommandFailureReporter>();
+
+            return ActivatorUtilities.CreateInstance<MainWindow>(provider);
+        });
 
         return services;
     }

@@ -287,7 +287,7 @@ public class CatalogEditingTests
         public TestDialogs Dialogs { get; } = new();
         public TestMessages Messages { get; } = new();
 
-        public EditorContext() => ViewModel = new MainViewModel(new MemorySoundToolSettings(), Dialogs, Messages);
+        public EditorContext() => ViewModel = new MainViewModel(new MemorySoundToolSettings(), Dialogs, Messages, new FakeSoundClipboard(), new FakeSoundPlayer());
 
         public SoundInfoViewModel AddSound(int id)
         {

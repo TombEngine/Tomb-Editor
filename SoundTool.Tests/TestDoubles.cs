@@ -4,6 +4,8 @@ using SoundTool.Services;
 using SoundTool.Settings;
 using System;
 using System.Collections.Generic;
+using TombLib.LevelData;
+using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Tests;
@@ -22,57 +24,93 @@ internal sealed class MemorySoundToolSettings(SoundToolSettings? initial = null)
     }
 }
 
-/// <summary>The dialogs of the program with the answers a test sets, and a count of the requests.</summary>
+/// <summary>
+/// The dialogs of the program with the answers a test sets, and a count of the requests. A strict instance fails on every request, which is how a test
+/// proves that a command of the kind Action or Query never opens a dialog.
+/// </summary>
 internal sealed class TestDialogs : ISoundToolDialogs
 {
     public Queue<string?> Prompts { get; } = new();
     public string? SavePath { get; set; }
     public string? OpenPath { get; set; }
     public string? FolderPath { get; set; }
+    public bool Strict { get; set; }
+    public int Calls { get; private set; }
     public int OpenRequests { get; private set; }
     public int SaveRequests { get; private set; }
     public int PromptRequests { get; private set; }
 
     public string? OpenFile(string title, string filter, string? initialPath = null)
     {
+        Count();
         OpenRequests++;
         return OpenPath;
     }
 
-    public string[] OpenSamples(string? initialDirectory = null) => [];
+    public string[] OpenSamples(string? initialDirectory = null)
+    {
+        Count();
+        return [];
+    }
 
     public string? SaveFile(string title, string filter, string? initialPath = null)
     {
+        Count();
         SaveRequests++;
         return SavePath;
     }
 
-    public string? SelectFolder(string title, string? initialPath = null) => FolderPath;
+    public string? SelectFolder(string title, string? initialPath = null)
+    {
+        Count();
+        return FolderPath;
+    }
 
     public string? Prompt(string title, string label, string value = "")
     {
+        Count();
         PromptRequests++;
         return Prompts.Dequeue();
     }
 
-    public void ShowOptions() { }
-    public void ShowAbout() { }
-    public void Close() { }
+    public void ShowOptions() => Count();
+    public void ShowAbout() => Count();
+    public void Close() => Count();
+
+    private void Count()
+    {
+        Calls++;
+
+        if (Strict)
+            throw new InvalidOperationException("A dialog was asked for.");
+    }
 }
 
-/// <summary>The message boxes of the program with the answer a test sets, and the texts that were shown.</summary>
+/// <summary>The message boxes of the program with the answer a test sets, and the texts that were shown. A strict instance fails on every call.</summary>
 internal sealed class TestMessages : IMessageService
 {
     public int Answer { get; set; }
+    public bool Strict { get; set; }
+    public int Calls { get; private set; }
     public List<string> Errors { get; } = [];
     public List<string> Information { get; } = [];
     public int Confirmations { get; private set; }
 
-    public void ShowInformation(string message, string caption = "Information") => Information.Add(message);
-    public void ShowError(string message, string caption = "Error") => Errors.Add(message);
+    public void ShowInformation(string message, string caption = "Information")
+    {
+        Count();
+        Information.Add(message);
+    }
+
+    public void ShowError(string message, string caption = "Error")
+    {
+        Count();
+        Errors.Add(message);
+    }
 
     public bool ShowConfirmation(string message, string caption = "Are you sure?", bool? defaultValue = null, bool isRisky = false)
     {
+        Count();
         Confirmations++;
         return true;
     }
@@ -80,7 +118,60 @@ internal sealed class TestMessages : IMessageService
     public T ShowConfirmation<T>(string message, string caption, T yesValue, T noValue,
         T? cancelValue = null, T? defaultValue = null, bool isRisky = false) where T : struct
     {
+        Count();
         Confirmations++;
         return (T)(object)Answer;
+    }
+
+    private void Count()
+    {
+        Calls++;
+
+        if (Strict)
+            throw new InvalidOperationException("A message box was asked for.");
+    }
+}
+
+/// <summary>A clipboard in memory that a test can make fail or fill with a payload of its choice.</summary>
+internal sealed class FakeSoundClipboard : ISoundClipboard
+{
+    public byte[]? Data { get; set; }
+    public Exception? SetFailure { get; set; }
+    public Exception? GetFailure { get; set; }
+
+    public void SetSound(byte[] data)
+    {
+        if (SetFailure is not null)
+            throw SetFailure;
+
+        Data = data;
+    }
+
+    public byte[]? GetSound()
+        => GetFailure is not null ? throw GetFailure : Data;
+}
+
+/// <summary>A player that counts the plays and can be made to fail.</summary>
+internal sealed class FakeSoundPlayer : ISoundPlayer
+{
+    public Exception? PlayFailure { get; set; }
+    public Exception? StopFailure { get; set; }
+    public int Plays { get; private set; }
+    public int Stops { get; private set; }
+
+    public void Play(Level level, WadSoundInfo sound)
+    {
+        if (PlayFailure is not null)
+            throw PlayFailure;
+
+        Plays++;
+    }
+
+    public void Stop()
+    {
+        if (StopFailure is not null)
+            throw StopFailure;
+
+        Stops++;
     }
 }

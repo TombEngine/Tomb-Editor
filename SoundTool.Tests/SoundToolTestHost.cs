@@ -32,6 +32,8 @@ internal sealed class SoundToolTestHost : IDisposable
 
         services.AddSingleton<IMessageService>(Messages);
         services.AddSingleton<ISoundToolDialogs>(Dialogs);
+        services.AddSingleton<ISoundClipboard>(Clipboard);
+        services.AddSingleton<ISoundPlayer>(Player);
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddSoundTool(Settings, KeyBindingsFile);
 
@@ -41,6 +43,10 @@ internal sealed class SoundToolTestHost : IDisposable
     public TestDialogs Dialogs { get; } = new();
 
     public TestMessages Messages { get; } = new();
+
+    public FakeSoundClipboard Clipboard { get; } = new();
+
+    public FakeSoundPlayer Player { get; } = new();
 
     public MemorySoundToolSettings Settings { get; }
 

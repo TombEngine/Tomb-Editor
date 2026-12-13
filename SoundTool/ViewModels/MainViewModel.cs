@@ -10,7 +10,6 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using System.Windows;
 using System.Xml.Serialization;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -23,8 +22,16 @@ namespace SoundTool.ViewModels;
 /// Coordinates catalog editing, sample preview and persistence independently of the view.
 /// </summary>
 /// <remarks>
-/// The public methods are the operations of the application. The views and the agents do not call them directly: the commands of
-/// <see cref="SoundToolCommandContributor"/> do, so every run goes through the command host.
+/// <para>
+/// The public methods are the operations of the application. Menus, buttons, keys and agents reach them only through the commands of
+/// <see cref="SoundToolCommandContributor"/>, so every run goes through the command host; the program calls <see cref="Initialize"/> at startup and the window calls
+/// <see cref="CanClose"/> when it closes, which are not commands.
+/// </para>
+/// <para>
+/// An operation of a command of the kind Action or Query throws when it fails and never opens a dialog or a message, so an agent that runs it never waits for the user:
+/// the host reports the failure as the failed run, and the window shows it to the user when the run came from the UI. Only the operations of Interactive commands ask the user and
+/// show their own errors.
+/// </para>
 /// </remarks>
 public partial class MainViewModel : ObservableObject
 {
@@ -33,6 +40,8 @@ public partial class MainViewModel : ObservableObject
     private readonly ISoundToolSettingsStore _settings;
     private readonly ISoundToolDialogs _dialogs;
     private readonly IMessageService _messages;
+    private readonly ISoundClipboard _clipboard;
+    private readonly ISoundPlayer _player;
     private string? _currentArchive;
     private Level? _referenceLevel;
     private bool _saved = true;
@@ -54,11 +63,13 @@ public partial class MainViewModel : ObservableObject
     public string Title => "SoundTool - " + (_currentArchive ?? "Untitled") + (_saved ? string.Empty : "*");
     public string Status => "Sound Infos: " + Sounds.Count + (_referenceLevel is null ? string.Empty : " | Reference project: " + _settings.Current.ReferenceProject);
 
-    public MainViewModel(ISoundToolSettingsStore settings, ISoundToolDialogs dialogs, IMessageService messages)
+    public MainViewModel(ISoundToolSettingsStore settings, ISoundToolDialogs dialogs, IMessageService messages, ISoundClipboard clipboard, ISoundPlayer player)
     {
         _settings = settings;
         _dialogs = dialogs;
         _messages = messages;
+        _clipboard = clipboard;
+        _player = player;
         RefreshRecentFiles();
     }
 
@@ -245,27 +256,35 @@ public partial class MainViewModel : ObservableObject
             return;
 
         Run(() => {
-            _referenceLevel = Prj2Loader.LoadFromPrj2(filename, null, CancellationToken.None,
+            var level = Prj2Loader.LoadFromPrj2(filename, null, CancellationToken.None,
                 new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true });
             _settings.Update(settings => settings with { ReferenceProject = filename });
-            RefreshState();
+            SetReferenceLevel(level);
         });
     }
 
     public void UnloadReference()
     {
-        _referenceLevel = null;
         _settings.Update(settings => settings with { ReferenceProject = string.Empty });
-        RefreshState();
+        SetReferenceLevel(null);
     }
 
+    /// <summary>Plays the preview of the selected sound. It throws when the sound cannot be played, and shows nothing.</summary>
     public void Play()
     {
         if (_referenceLevel is not null && SelectedSound is not null)
-            Run(() => WadSoundPlayer.PlaySoundInfo(_referenceLevel, SelectedSound.ToSound()));
+            _player.Play(_referenceLevel, SelectedSound.ToSound());
     }
 
-    public void Stop() => WadSoundPlayer.StopSample();
+    /// <summary>Stops the preview. It throws when the player fails, and shows nothing.</summary>
+    public void Stop() => _player.Stop();
+
+    // The reference project is loaded by LoadReference; the tests of the commands set one without a project file.
+    internal void SetReferenceLevel(Level? level)
+    {
+        _referenceLevel = level;
+        RefreshState();
+    }
 
     public void AddSample()
     {
@@ -315,34 +334,29 @@ public partial class MainViewModel : ObservableObject
             SelectedSound.Samples.Remove(sample);
     }
 
+    /// <summary>Puts the selected sound on the clipboard. It throws when the clipboard cannot be used, and shows nothing.</summary>
     public void Copy()
     {
         if (SelectedSound is null)
             return;
 
-        Run(() => {
-            using var stream = new MemoryStream();
-            new XmlSerializer(typeof(WadSoundInfo)).Serialize(stream, SelectedSound.ToSound());
-            Clipboard.SetData("SoundInfo", stream.ToArray());
-        });
+        using var stream = new MemoryStream();
+        new XmlSerializer(typeof(WadSoundInfo)).Serialize(stream, SelectedSound.ToSound());
+        _clipboard.SetSound(stream.ToArray());
     }
 
+    /// <summary>Replaces the selected sound with the one on the clipboard, keeping its id. It throws when the clipboard cannot be used or holds no valid sound, and shows nothing.</summary>
     public void Paste()
     {
-        if (SelectedSound is null)
+        if (SelectedSound is null || _clipboard.GetSound() is not { } data)
             return;
 
-        Run(() => {
-            if (Clipboard.GetData("SoundInfo") is not byte[] data)
-                return;
-
-            using var stream = new MemoryStream(data, false);
-            if (new XmlSerializer(typeof(WadSoundInfo)).Deserialize(stream) is WadSoundInfo sound)
-            {
-                sound.Id = SelectedSound.Id;
-                ReplaceSelected(sound);
-            }
-        });
+        using var stream = new MemoryStream(data, false);
+        if (new XmlSerializer(typeof(WadSoundInfo)).Deserialize(stream) is WadSoundInfo sound)
+        {
+            sound.Id = SelectedSound.Id;
+            ReplaceSelected(sound);
+        }
     }
 
     public void Reset()
