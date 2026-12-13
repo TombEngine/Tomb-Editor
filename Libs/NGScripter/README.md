@@ -4,7 +4,7 @@ This folder is a NuGet feed. It holds the IrisScript libraries of the NG_Scripte
 and IrisScript.LanguageService, each with its symbols (`.snupkg`). TombLib.Scripting.IrisScript uses them, so a clone of this repository
 and CI build without NG_Scripter.NET next to it. `NuGet.config` maps `IrisScript.*` to this folder only.
 
-Source: NG_Scripter.NET commit d2e7e49ae3baa45b6fa31be222933e0bf75531db (branch develop), version 1.0.0-ng.25.gd2e7e49.
+Source: NG_Scripter.NET commit d2e7e49ae3baa45b6fa31be222933e0bf75531db (develop), version 1.0.0-ng.25.gd2e7e49.
 
 The version is `IrisScriptVersion` in `Directory.Build.props`. It names its source: `<version>-ng.<number of commits>.g<short commit>`.
 
@@ -32,5 +32,14 @@ Refresh at real milestones, not for every commit. Each refresh adds about 1 MB t
 
 ## Working on both repositories at once
 
-Build with `-p:UseLocalNGScripter=true` to use the projects of a NG_Scripter.NET checkout next to this repository in place of the
-packages. Changes there then show up without a refresh. That checkout's path is `..\NG_Scripter.NET`, relative to this repository.
+Build with `-p:UseLocalNGScripter=true` to use the projects of a NG_Scripter.NET checkout in place of the packages. Changes there then
+show up without a refresh.
+
+- The checkout is `..\NG_Scripter.NET` next to this repository. From a worktree or another layout, name it with
+  `-p:NGScripterRoot=C:\path\to\NG_Scripter.NET`.
+- Visual Studio takes no `-p` switch. Set the environment variables `UseLocalNGScripter=true` (and `NGScripterRoot`) before you
+  start it.
+
+Packing refuses to reuse the version that `IrisScriptVersion` already names, because NuGet never extracts a cached version again.
+Commit the change in NG_Scripter.NET first; `-Force` is only for a version nobody has restored yet. `-AllowDirty` packs uncommitted
+changes for a trial, under a `.dirty.<time>` version that is never committed.
