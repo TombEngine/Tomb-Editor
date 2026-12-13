@@ -567,7 +567,18 @@ namespace TombEditor
         /// Snapshots the properties of several rooms and pushes them as one undo step. Call it before the properties change.
         /// </summary>
         public void PushRoomPropertiesChanged(IEnumerable<Room> rooms)
-            => Push(rooms.Select(room => (UndoRedoInstance)new RoomPropertyUndoInstance(this, room)).ToList());
+        {
+            var instances = rooms.Select(room => (UndoRedoInstance)new RoomPropertyUndoInstance(this, room)).ToList();
+
+            if (instances.Count > 0)
+                Push(instances);
+        }
+
+        /// <summary>
+        /// Pushes the geometry of one room and the properties of another room as one undo step. Call it before they change.
+        /// </summary>
+        public void PushGeometryAndRoomPropertiesChanged(Room geometryRoom, Room propertiesRoom)
+            => Push([new GeometryUndoInstance(this, geometryRoom), new RoomPropertyUndoInstance(this, propertiesRoom)]);
 
         /// <summary>
         /// Snapshots the name of a room and pushes it as one undo step. Call it before the name changes.
@@ -600,7 +611,12 @@ namespace TombEditor
         /// Snapshots the properties of several objects and pushes them as one undo step. Call it before the properties change.
         /// </summary>
         public void PushObjectPropertiesChanged(IEnumerable<PositionBasedObjectInstance> objs)
-            => Push(objs.Select(obj => (UndoRedoInstance)new ChangeObjectPropertyUndoInstance(this, obj)).ToList());
+        {
+            var instances = objs.Select(obj => (UndoRedoInstance)new ChangeObjectPropertyUndoInstance(this, obj)).ToList();
+
+            if (instances.Count > 0)
+                Push(instances);
+        }
 
         public void PushObjectTransformed(PositionBasedObjectInstance obj)
         {

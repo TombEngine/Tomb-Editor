@@ -1717,16 +1717,38 @@ namespace TombEditor
         private static bool _textureAtrributeMessageState = false;
         private static int  _textureAttributeMessageCount = 0;
 
+        private static bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
+            => _editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
+                !room.Properties.FlagHorizon && texture.TextureIsInvisible;
+
+        private static void SwitchToSkybox(Room room)
+        {
+            room.Properties.FlagHorizon = true;
+            _editor.RoomPropertiesChange(room);
+        }
+
+        // Pushes the undo step of a texture application. When the application switches the room to a skybox, the
+        // step holds the geometry and the room properties, so one undo restores both, and the switch happens here.
+        private static void PushTextureUndo(Room room, TextureArea texture)
+        {
+            if (!ShouldAutoSwitchToSkybox(room, texture))
+            {
+                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                return;
+            }
+
+            _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(_editor.SelectedRoom, room);
+            SwitchToSkybox(room);
+        }
+
         private static bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true)
         {
-            if (_editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
-                !room.Properties.FlagHorizon && texture.TextureIsInvisible)
+            // Callers that push their own undo step switch the room before this point. Only callers that disabled
+            // undo (brush and grid-paint drags) get here with the switch pending, and it gets its own step.
+            if (ShouldAutoSwitchToSkybox(room, texture))
             {
-                // The geometry undo step of the caller does not hold the room properties, so the flag gets its own step.
                 _editor.UndoManager.PushRoomPropertiesChanged(room);
-
-                room.Properties.FlagHorizon = true;
-                _editor.RoomPropertiesChange(room);
+                SwitchToSkybox(room);
             }
 
             Sector sector = room.GetSector(pos);
@@ -1946,7 +1968,7 @@ namespace TombEditor
         public static bool ApplyTexture(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool disableUndo = false)
         {
             if(!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                PushTextureUndo(room, texture);
 
             texture.ParentArea = new Rectangle2();
 
@@ -2282,7 +2304,7 @@ namespace TombEditor
         public static void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false)
         {
             if (!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                PushTextureUndo(room, texture);
 
             if (pickedFace.IsCeiling()) texture.Mirror();
             RectangleInt2 area = selection != SectorSelection.None ? selection.Area : _editor.SelectedRoom.LocalArea;
@@ -2375,7 +2397,7 @@ namespace TombEditor
 
         public static void TexturizeAll(Room room, SectorSelection selection, TextureArea texture, SectorFaceType type)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            PushTextureUndo(room, texture);
 
             if (type == SectorFaceType.Ceiling) texture.Mirror();
             RectangleInt2 area = selection.Valid ? selection.Area : _editor.SelectedRoom.LocalArea;

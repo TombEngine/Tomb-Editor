@@ -66,15 +66,64 @@ public class SilentRoomPropertyWriterUndoTests
 
         Assert.IsTrue(room.Properties.FlagHorizon);
 
-        // The texture application holds its own geometry step; the flag is the newest step.
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
+        // One undo restores the texture and the flag.
         editor.UndoManager.Undo();
 
         Assert.IsFalse(room.Properties.FlagHorizon);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsNull(room.GetSector(new VectorInt2(3, 3)).GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
 
         editor.UndoManager.Redo();
 
         Assert.IsTrue(room.Properties.FlagHorizon);
+        Assert.AreSame(TextureInvisible.Instance, room.GetSector(new VectorInt2(3, 3)).GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(editor.UndoManager.RedoPossible);
+    }
+
+    [TestMethod]
+    public void AutoSkyboxOnTexturizeAllUndoesTheFlagWithTheTextures()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+
+        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+
+        var texture = new TextureArea { Texture = TextureInvisible.Instance };
+
+        EditorActions.TexturizeAll(room, SectorSelection.None, texture, SectorFaceType.Floor);
+
+        Assert.IsTrue(room.Properties.FlagHorizon);
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Undo();
+
+        Assert.IsFalse(room.Properties.FlagHorizon);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+
+        Assert.IsTrue(room.Properties.FlagHorizon);
+        Assert.IsFalse(editor.UndoManager.RedoPossible);
+    }
+
+    [TestMethod]
+    public void AutoSkyboxAppliedBeforeDoesNotAddAStep()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+
+        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+        room.Properties.FlagHorizon = true;
+
+        EditorActions.ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, new TextureArea { Texture = TextureInvisible.Instance });
+        editor.UndoManager.Undo();
+
+        Assert.IsTrue(room.Properties.FlagHorizon);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
 
     [TestMethod]
