@@ -1259,12 +1259,14 @@ namespace TombEditor
                     EditColor(owner, (ImportedGeometryInstance)instance);
                 else
                 {
+                    // The dialog changes the model of the instance, so the undo step of the settings carries the old model along.
+                    var modelUndo = new ChangeObjectPropertyUndoInstance(_editor.UndoManager, (ImportedGeometryInstance)instance);
                     var geometryViewModel = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindowViewModel((ImportedGeometryInstance)instance, _editor.Level.Settings);
                     DialogHost.Show(geometryViewModel, owner);
 
                     if (geometryViewModel.DialogResult != true)
                         return;
-                    _editor.UpdateLevelSettings(geometryViewModel.NewLevelSettings);
+                    _editor.UpdateLevelSettingsWithUndo(geometryViewModel.NewLevelSettings, modelUndo);
                 }
                 _editor.ObjectChange(instance, ObjectChangeType.Change);
             }

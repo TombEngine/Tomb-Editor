@@ -609,6 +609,25 @@ namespace TombEditor
             return true;
         }
 
+        /// <summary>
+        /// Pushes one undo step that restores the level settings, and what applying new settings destroyed, to a snapshot taken before
+        /// the new settings were applied. The companions are further steps of the same user action, for example the change of an object.
+        /// Nothing is pushed if the settings did not change. Returns whether a step was pushed.
+        /// </summary>
+        public bool PushLevelSettingsChanged(LevelSettingsSnapshot before, IEnumerable<UndoRedoInstance> companions = null)
+        {
+            if (before.IsSameAs(Editor.Level.Settings))
+                return false;
+
+            var steps = new List<UndoRedoInstance> { new LevelSettingsUndoInstance(this, before) };
+
+            if (companions is not null)
+                steps.AddRange(companions);
+
+            Push(steps);
+            return true;
+        }
+
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));
 
