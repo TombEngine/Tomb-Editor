@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 
@@ -161,11 +162,28 @@ public class WadActionsCoverageTests
     public void EveryPublicAnimationEditorMethodIsInExactlyOneList()
     {
         AssertEveryMethodIsListed(
-            PublicMethodNames(typeof(AnimationEditor), BindingFlags.Instance),
+            PublicMethodNames(typeof(AnimationEditor), BindingFlags.Instance | BindingFlags.Static),
             s_animationEditorCovered.Keys,
             s_animationEditorSkipped.Keys);
     }
 
+
+    [TestMethod]
+    public void ThereAreNoGoldensOfCasesThatDoNotExist()
+    {
+        // The golden of a case is named like its test method.
+        var cases = new[] { typeof(WadOperationCharacterizationTests), typeof(WadSaveReloadCharacterizationTests), typeof(WadTextDumpTests) }
+            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(method => method.GetCustomAttribute<TestMethodAttribute>() is not null)
+            .Select(method => method.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        List<string> orphans = Directory.Exists(WadGoldens.Folder)
+            ? Directory.GetFiles(WadGoldens.Folder, "*.txt").Select(path => Path.GetFileNameWithoutExtension(path)).Where(name => !cases.Contains(name)).OrderBy(name => name, StringComparer.Ordinal).ToList()
+            : [];
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), orphans, "These golden files belong to no case. Delete them.");
+    }
     [TestMethod]
     public void EveryNamedCaseExists()
     {

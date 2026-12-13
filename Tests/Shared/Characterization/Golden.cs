@@ -31,6 +31,8 @@ public static class Golden
     /// <param name="extension">The extension of the file, with the dot.</param>
     public static void Write(string folder, string caseName, string text, string extension = ".txt")
     {
+        ValidateCaseName(caseName);
+
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, caseName + extension), Normalize(text).Replace("\n", "\r\n"), new UTF8Encoding(false));
     }
@@ -57,6 +59,8 @@ public static class Golden
     /// <param name="extension">The extension of the golden file, with the dot.</param>
     public static void Verify(string folder, string caseName, string actual, string extension = ".txt")
     {
+        ValidateCaseName(caseName);
+
         string path = Path.Combine(folder, caseName + extension);
         string normalized = Normalize(actual);
 
@@ -83,17 +87,23 @@ public static class Golden
             + DescribeDifference(expected, normalized) + Environment.NewLine + HowToRegenerate);
     }
 
+    private static void ValidateCaseName(string caseName)
+    {
+        if (caseName.Length == 0 || caseName.Contains("..", StringComparison.Ordinal) || caseName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ArgumentException($"The case name \"{caseName}\" is no plain file name (no path separators, no \"..\").", nameof(caseName));
+    }
+
     private static string HowToRegenerate
         => $"If the change is intended, set {UpdateVariable}=1 and run the tests of the project (the run fails on purpose), then review and commit the diff of the golden folder.";
 
-    /// <summary>Makes a text independent of the line endings and of the final line feeds: LF only, exactly one final LF.</summary>
+    /// <summary>Makes a text independent of the line endings and of the final line feeds: LF only (a lone CR counts as a line ending), exactly one final LF.</summary>
     /// <param name="text">The text.</param>
     public static string Normalize(string text)
-        => text.Replace("\r\n", "\n").TrimEnd('\n') + "\n";
+        => text.Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd('\n') + "\n";
 
     private static string WriteActual(string caseName, string normalized)
     {
-        string folder = Path.Combine(Path.GetTempPath(), "GoldenActual");
+        string folder = Path.Combine(Path.GetTempPath(), "GoldenActual", typeof(Golden).Assembly.GetName().Name ?? "tests");
         Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, caseName + ".actual.txt");
         File.WriteAllText(path, normalized, new UTF8Encoding(false));

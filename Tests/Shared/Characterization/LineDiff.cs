@@ -55,15 +55,16 @@ public static class LineDiff
                 a++;
                 b++;
             }
-            else if (b < secondCount && (a == firstCount || lengths[a, b + 1] >= lengths[a + 1, b]))
+            else if (a < firstCount && (b == secondCount || lengths[a + 1, b] >= lengths[a, b + 1]))
             {
-                result.Add("+ " + second[start + b]);
-                b++;
+                // A removed line comes before the added line that replaces it.
+                result.Add("- " + first[start + a]);
+                a++;
             }
             else
             {
-                result.Add("- " + first[start + a]);
-                a++;
+                result.Add("+ " + second[start + b]);
+                b++;
             }
         }
 

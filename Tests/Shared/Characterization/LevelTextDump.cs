@@ -289,7 +289,7 @@ public static class LevelTextDump
             {
                 TriggerNode node = nodes[i];
                 string arguments = string.Join(", ", node.Arguments.Select(argument => Format(argument.Name) + "=" + Format(argument.Value)));
-                string members = FormatMembers(node, 1, "Next", "Previous");
+                string members = FormatMembers(node, 1, "Else", "Next", "Previous");
                 string elseNode = node is TriggerNodeCondition condition ? " else=" + Reference(condition.Else) : string.Empty;
 
                 Line($"{prefix} node[{i}] {node.GetType().Name} {members} arguments=[{arguments}] previous={Reference(node.Previous)} next={Reference(node.Next)}{elseNode}");
@@ -460,7 +460,7 @@ public static class LevelTextDump
                     return FormatFloat(single);
 
                 case double number:
-                    return FormatFloat(number);
+                    return FormatFloat((float)number);
 
                 case Enum item:
                     return item.ToString();
@@ -555,17 +555,14 @@ public static class LevelTextDump
         private static bool IsPlainData(Type type)
             => (type.IsClass || type.IsValueType) && type.Namespace?.StartsWith("Tomb", StringComparison.Ordinal) == true;
 
-        private static string FormatFloat(double value)
-        {
-            if (double.IsNaN(value))
-                return "NaN";
-
-            if (double.IsInfinity(value))
-                return value > 0.0 ? "Infinity" : "-Infinity";
-
-            // Adding zero turns negative zero into zero.
-            return (Math.Round(value, 3, MidpointRounding.AwayFromZero) + 0.0).ToString("0.000", CultureInfo.InvariantCulture);
-        }
+        // The largest and smallest float are the markers of an unset position (see Event.NodePosition), not numbers to read.
+        private static string FormatFloat(float value)
+            => value switch
+            {
+                float.MaxValue => "max",
+                float.MinValue => "min",
+                _ => Invariant.F(value, 3)
+            };
 
         private string FormatSurface(SectorSurface surface)
             => $"(XnZp={Invariant.I(surface.XnZp)} XpZp={Invariant.I(surface.XpZp)} XpZn={Invariant.I(surface.XpZn)} XnZn={Invariant.I(surface.XnZn)}"

@@ -362,7 +362,7 @@ internal static class WadTextDump
         => "(" + AngleComponent(degrees.X, decimals) + "," + AngleComponent(degrees.Y, decimals) + "," + AngleComponent(degrees.Z, decimals) + ")";
 
     private static string AngleComponent(float degrees, int decimals)
-        => F(MathF.Round(degrees, decimals) >= 360.0f ? 0.0f : degrees, decimals);
+        => F(MathF.Round(degrees, decimals, MidpointRounding.AwayFromZero) >= 360.0f ? 0.0f : degrees, decimals);
 
     private static void AppendLua(StringBuilder body, string indent, IEnumerable<KeyValuePair<string, string>> properties)
     {
@@ -377,5 +377,5 @@ internal static class WadTextDump
         => "[" + V(box.Minimum, decimals) + ".." + V(box.Maximum, decimals) + "]";
 
     private static string Quote(string? text)
-        => text is null ? "null" : "\"" + text.Replace("\r", "\\r").Replace("\n", "\\n") + "\"";
+        => text is null ? "null" : "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "\\r").Replace("\n", "\\n") + "\"";
 }
