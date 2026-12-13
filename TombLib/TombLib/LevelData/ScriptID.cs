@@ -86,6 +86,37 @@ namespace TombLib.LevelData
             otherTable._table = null; // Prevent accidental accesses to the old table.
         }
 
+        /// <summary>
+        /// Copies the current table entries. Pair it with <see cref="Restore"/>.
+        /// </summary>
+        public T[] Capture()
+        {
+            lock (_table)
+                return (T[])_table.Clone();
+        }
+
+        /// <summary>
+        /// Writes the entries of a <see cref="Capture"/> result back into this table, keeping its identity.
+        /// An entry whose current object satisfies <paramref name="keepCurrent"/> is left alone.
+        /// </summary>
+        public void Restore(T[] snapshot, Predicate<T> keepCurrent)
+        {
+            if (snapshot.Length != _table.Length)
+                throw new ArgumentException("The snapshot does not belong to a table of this size.", nameof(snapshot));
+
+            lock (_table)
+                for (int i = 0; i < _table.Length; i++)
+                {
+                    if (ReferenceEquals(_table[i], snapshot[i]))
+                        continue;
+
+                    if (_table[i] != null && keepCurrent(_table[i]))
+                        continue;
+
+                    _table[i] = snapshot[i];
+                }
+        }
+
         public ScriptIdTable<T> Clone() => new ScriptIdTable<T> { _table = (T[])_table.Clone() };
         object ICloneable.Clone() => Clone();
     }
