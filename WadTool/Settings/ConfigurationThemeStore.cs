@@ -1,13 +1,15 @@
 #nullable enable
 
-using System;
 using System.Threading.Tasks;
 using TombLib.Theming.Wpf;
 
 namespace WadTool.Settings;
 
 /// <summary>Keeps the choice of the color theme in the settings of the application.</summary>
-/// <remarks>The class keeps its name from the XML configuration that held the choice before, so the lines of the program that make the theme options stay as they were.</remarks>
+/// <remarks>
+/// It takes the place of the delegates that the program built over the XML configuration (<see cref="Configuration.UI_ColorTheme"/>), and has the name that the same class has in the other tools of the suite.
+/// The live configuration and the settings of the store both hold the choice.
+/// </remarks>
 public static class ConfigurationThemeStore
 {
     /// <summary>Makes the store of the theme choice: it reads and writes <see cref="Configuration.UI_ColorTheme"/> of the session and saves the session.</summary>
@@ -15,8 +17,6 @@ public static class ConfigurationThemeStore
     /// <returns>The store.</returns>
     public static IThemeSelectionStore Create(WadToolSettingsSession session)
     {
-        ArgumentNullException.ThrowIfNull(session);
-
         return ThemeSelectionStore.FromDelegates(
             () => session.Configuration.UI_ColorTheme,
             (id, _) =>

@@ -7,11 +7,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using System.Threading;
+using TombLib.Utils;
 
 namespace SoundTool.Settings;
 
@@ -84,8 +85,11 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     /// Gets the steps that bring an older file up to the current shape. The version of the file is the number of steps; the first step takes a file
     /// that was written before it carried a version.
     /// </summary>
-    /// <remarks>Version 1 is the first shape, so its step changes nothing. A later change of the shape appends a step.</remarks>
-    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [static _ => { }];
+    /// <remarks>
+    /// Version 1 is the first shape, so its step changes nothing. Version 2 keeps each recent file with the time of its opening (see <see cref="RecentFileList"/>): the step turns the
+    /// list of paths of version 1, which was meant to be the newest first, into entries whose times fall along that order. A later change of the shape appends a step.
+    /// </remarks>
+    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [static _ => { }, ConvertRecentFilesToEntries];
 
     /// <inheritdoc />
     public event EventHandler? Changed;
@@ -191,9 +195,34 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
             LastMainSfxPath = settings.LastMainSfxPath ?? string.Empty,
             LogMinLevel = s_logLevels.TryGetValue(settings.LogMinLevel ?? string.Empty, out string? level) ? level : "Debug",
             LogArchiveCount = Math.Max(0, settings.LogArchiveCount),
-            RecentFiles = [.. (settings.RecentFiles ?? []).Where(static file => !string.IsNullOrWhiteSpace(file)).Distinct(StringComparer.OrdinalIgnoreCase).Take(SoundToolSettings.MaxRecentFiles)],
+            RecentFiles = RecentFileList.Normalize(settings.RecentFiles, SoundToolSettings.MaxRecentFiles),
             Window = settings.Window ?? new SoundToolWindowPlacement()
         };
+
+    // The step from version 1 to 2: a path of the old list becomes an entry, and the first path (the newest) gets the time now and each next one a second less. An entry that is one already stays.
+    private static void ConvertRecentFilesToEntries(JsonObject root)
+    {
+        if (root["recentFiles"] is not JsonArray files)
+            return;
+
+        var now = DateTime.UtcNow;
+        var entries = new JsonArray();
+
+        foreach (var node in files.ToList())
+        {
+            if (node is JsonValue value && value.TryGetValue(out string? path))
+            {
+                if (!string.IsNullOrWhiteSpace(path))
+                    entries.Add(new JsonObject { ["path"] = path, ["opened"] = now.AddSeconds(-entries.Count) });
+            }
+            else if (node is JsonObject entry)
+            {
+                entries.Add(entry.DeepClone());
+            }
+        }
+
+        root["recentFiles"] = entries;
+    }
 
     // The file is of a newer version when its "version" is more than the steps of this build. The Toolkit store reads such a file under the merge policy, which this program does not want.
     // A file that cannot be parsed is not told: the load that follows decides whether it is damaged.
@@ -223,10 +252,12 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     private void Commit(Func<SoundToolSettings, SoundToolSettings> change)
     {
         _current = Normalize(change(_current));
-        _unwritten.Add(change);
 
+        // A session that never writes has nothing to remember for a retry.
         if (_isReadOnly)
             return;
+
+        _unwritten.Add(change);
 
         try
         {

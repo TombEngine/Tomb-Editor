@@ -7,11 +7,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using System.Threading;
+using TombLib.Utils;
 
 namespace WadTool.Settings;
 
@@ -47,6 +48,11 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
 
     // The lowest depth of the undo of the animation editor that makes sense; the dialog of the options allows no less.
     private const int MinUndoDepth = 1;
+
+    // The ranges that the dialog of the options allows for the font and the field of view; a value outside is not a setting of the user but a damaged file.
+    private const int MinFontSize = 1;
+    private const float MinFieldOfView = 10.0f;
+    private const float MaxFieldOfView = 179.0f;
 
     private static readonly WadToolSettings s_defaults = new();
 
@@ -134,8 +140,6 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     /// <returns>The store, loaded.</returns>
     public static WadToolSettingsStore Open(string filePath, Func<WadToolSettings> readLegacy, ICollection<LogEventInfo>? startupLog = null)
     {
-        ArgumentNullException.ThrowIfNull(readLegacy);
-
         var store = new WadToolSettingsStore(filePath, startupLog);
 
         if (store.FileIsOfANewerVersion())
@@ -179,12 +183,30 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     /// </remarks>
     public void Update(Func<WadToolSettings, WadToolSettings> change)
     {
-        ArgumentNullException.ThrowIfNull(change);
-
         lock (_gate)
             Commit(change);
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    public void Flush()
+    {
+        lock (_gate)
+        {
+            if (!_isReadOnly && _unwritten.Count > 0)
+                Write();
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a change is in <see cref="Current"/> and not in the file, because the write of it failed.</summary>
+    public bool HasUnwrittenChanges
+    {
+        get
+        {
+            lock (_gate)
+                return _unwritten.Count > 0;
+        }
     }
 
     private static WadToolSettings Normalize(WadToolSettings settings)
@@ -198,14 +220,22 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
             AnimationEditorDockLayoutVersion = Math.Max(0, settings.AnimationEditorDockLayoutVersion),
             AnimationEditorSoundPreviewType = NormalizeSoundPreviewType(settings.AnimationEditorSoundPreviewType),
             Rendering3DFontName = string.IsNullOrWhiteSpace(settings.Rendering3DFontName) ? s_defaults.Rendering3DFontName : settings.Rendering3DFontName,
+            Rendering3DFontSize = Math.Max(MinFontSize, settings.Rendering3DFontSize),
+            RenderingItemNavigationSpeedMouseWheelZoom = NormalizeSpeed(settings.RenderingItemNavigationSpeedMouseWheelZoom, s_defaults.RenderingItemNavigationSpeedMouseWheelZoom),
+            RenderingItemNavigationSpeedMouseZoom = NormalizeSpeed(settings.RenderingItemNavigationSpeedMouseZoom, s_defaults.RenderingItemNavigationSpeedMouseZoom),
+            RenderingItemNavigationSpeedMouseTranslate = NormalizeSpeed(settings.RenderingItemNavigationSpeedMouseTranslate, s_defaults.RenderingItemNavigationSpeedMouseTranslate),
+            RenderingItemNavigationSpeedMouseRotate = NormalizeSpeed(settings.RenderingItemNavigationSpeedMouseRotate, s_defaults.RenderingItemNavigationSpeedMouseRotate),
+            RenderingItemFieldOfView = float.IsFinite(settings.RenderingItemFieldOfView)
+                ? Math.Clamp(settings.RenderingItemFieldOfView, MinFieldOfView, MaxFieldOfView)
+                : s_defaults.RenderingItemFieldOfView,
             RenderingItemBackgroundColor = settings.RenderingItemBackgroundColor ?? s_defaults.RenderingItemBackgroundColor,
             Windows = NormalizeWindows(settings.Windows),
-            RecentFiles = NormalizeRecentFiles(settings.RecentFiles)
+            RecentFiles = RecentFileList.Normalize(settings.RecentFiles, WadToolSettings.MaxRecentFiles)
         };
 
-    // The newest file is the last one, so a file that is listed twice keeps its last place and the cap drops the oldest.
-    private static string[] NormalizeRecentFiles(IReadOnlyList<string>? files)
-        => [.. (files ?? []).Where(static file => !string.IsNullOrWhiteSpace(file)).Reverse().Distinct(StringComparer.OrdinalIgnoreCase).Take(WadToolSettings.MaxRecentFiles).Reverse()];
+    // A speed is not negative; a value that is not a number is the default.
+    private static float NormalizeSpeed(float speed, float fallback)
+        => float.IsFinite(speed) ? Math.Max(0.0f, speed) : fallback;
 
     // An unknown name of a surface (a typing error in the file) is the default, and a known one gets the spelling of the enum.
     private static string NormalizeSoundPreviewType(string? name)
@@ -267,11 +297,18 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     private void Commit(Func<WadToolSettings, WadToolSettings> change)
     {
         _current = Normalize(change(_current));
-        _unwritten.Add(change);
 
+        // A session that never writes has nothing to remember for a retry.
         if (_isReadOnly)
             return;
 
+        _unwritten.Add(change);
+        Write();
+    }
+
+    // Writes the document of the session. A failure leaves the changes on the list, and the next write or Flush tries again.
+    private void Write()
+    {
         try
         {
             var result = _store.Save(_current);

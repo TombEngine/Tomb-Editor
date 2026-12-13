@@ -3,8 +3,8 @@
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using TombLib.Theming.Wpf;
+using TombLib.Utils;
 
 namespace SoundTool.Settings;
 
@@ -50,8 +50,9 @@ public static class SoundToolSettingsMigration
     /// <summary>Converts the old settings.</summary>
     /// <param name="configuration">The XML configuration of the earlier versions, or its defaults.</param>
     /// <param name="recentFiles">The recent files of the earlier versions, newest first, or <see langword="null"/> for none.</param>
+    /// <param name="nowUtc">The time that the newest recent file gets, or <see langword="null"/> for the time now; the older files fall by one second each, so their order is kept.</param>
     /// <returns>The settings, with the values that the old configuration held.</returns>
-    public static SoundToolSettings FromLegacy(Configuration configuration, IEnumerable<string>? recentFiles)
+    public static SoundToolSettings FromLegacy(Configuration configuration, IEnumerable<string>? recentFiles, DateTime? nowUtc = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
@@ -80,7 +81,7 @@ public static class SoundToolSettingsMigration
             LogMinLevel = configuration.Log_MinLevel.Name,
             LogWriteToFile = configuration.Log_WriteToFile,
             LogArchiveCount = configuration.Log_ArchiveN,
-            RecentFiles = [.. (recentFiles ?? []).Where(static file => !string.IsNullOrWhiteSpace(file)).Take(SoundToolSettings.MaxRecentFiles)]
+            RecentFiles = RecentFileList.FromNewestFirst(recentFiles, nowUtc ?? DateTime.UtcNow, SoundToolSettings.MaxRecentFiles)
         };
     }
 

@@ -89,7 +89,7 @@ public class SoundToolSettingsTests
         Assert.AreEqual("Warn", settings.LogMinLevel);
         Assert.IsFalse(settings.LogWriteToFile);
         Assert.AreEqual(3, settings.LogArchiveCount);
-        CollectionAssert.AreEqual(new[] { @"C:\Sounds\catalog.xml", @"C:\Sounds\other.xml" }, settings.RecentFiles.ToArray());
+        CollectionAssert.AreEqual(new[] { @"C:\Sounds\catalog.xml", @"C:\Sounds\other.xml" }, RecentFileList.NewestFirst(settings.RecentFiles).ToArray());
         Assert.IsFalse(settings.AgentBridgeEnabled);
     }
 
@@ -131,7 +131,7 @@ public class SoundToolSettingsTests
         {
             migrations++;
 
-            return new SoundToolSettings { ReferenceProject = "ref.prj2", RecentFiles = ["a.xml"] };
+            return new SoundToolSettings { ReferenceProject = "ref.prj2", RecentFiles = Entries("a.xml") };
         });
 
         Assert.AreEqual(1, migrations);
@@ -140,13 +140,13 @@ public class SoundToolSettingsTests
 
         string text = File.ReadAllText(file);
 
-        StringAssert.Contains(text, "\"version\": 1");
+        StringAssert.Contains(text, "\"version\": 2");
         StringAssert.Contains(text, "\"referenceProject\": \"ref.prj2\"");
 
         var reopened = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("The file exists, so nothing is migrated."));
 
         Assert.AreEqual("ref.prj2", reopened.Current.ReferenceProject);
-        CollectionAssert.AreEqual(new[] { "a.xml" }, reopened.Current.RecentFiles.ToArray());
+        CollectionAssert.AreEqual(new[] { "a.xml" }, RecentFileList.NewestFirst(reopened.Current.RecentFiles).ToArray());
     }
 
     [TestMethod]
@@ -168,7 +168,7 @@ public class SoundToolSettingsTests
             LogMinLevel = "Error",
             LogWriteToFile = false,
             LogArchiveCount = 5,
-            RecentFiles = ["x.xml", "y.xml"],
+            RecentFiles = Entries("x.xml", "y.xml"),
             AgentBridgeEnabled = true
         });
 
@@ -185,7 +185,7 @@ public class SoundToolSettingsTests
         Assert.AreEqual("Error", current.LogMinLevel);
         Assert.IsFalse(current.LogWriteToFile);
         Assert.AreEqual(5, current.LogArchiveCount);
-        CollectionAssert.AreEqual(new[] { "x.xml", "y.xml" }, current.RecentFiles.ToArray());
+        CollectionAssert.AreEqual(new[] { "x.xml", "y.xml" }, RecentFileList.NewestFirst(current.RecentFiles).ToArray());
         Assert.IsTrue(current.AgentBridgeEnabled);
     }
 
@@ -200,13 +200,13 @@ public class SoundToolSettingsTests
         {
             LogMinLevel = "Loud",
             LogArchiveCount = -4,
-            RecentFiles = [.. Enumerable.Range(0, 14).Select(index => "f" + (index % 12) + ".xml")]
+            RecentFiles = [.. Enumerable.Range(0, 14).Select(index => new RecentFileEntry("f" + (index % 12) + ".xml", Now.AddSeconds(index)))]
         });
 
         Assert.AreEqual("Debug", store.Current.LogMinLevel, "An unknown level is the default.");
         Assert.AreEqual(0, store.Current.LogArchiveCount);
         Assert.AreEqual(10, store.Current.RecentFiles.Count, "At most ten, and no file twice.");
-        Assert.AreEqual(10, store.Current.RecentFiles.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.AreEqual(10, store.Current.RecentFiles.Select(static entry => entry.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     [TestMethod]
@@ -378,25 +378,102 @@ public class SoundToolSettingsTests
     }
 
     [TestMethod]
-    public void TheRecentFilesOfTwoInstancesAreMerged_AndCapped()
+    public void TheRecentFilesOfTwoInstancesAreMergedInTheOrderOfTheirTimes_AndCapped()
     {
         using var folder = new TemporaryFolder();
         string file = Path.Combine(folder.Path, "SoundToolSettings.json");
         var first = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
         var second = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
 
-        first.Update(settings => settings with { RecentFiles = ["a.xml", "b.xml"] });
-        second.Update(settings => settings with { RecentFiles = ["c.xml"] });
-        first.Update(settings => settings with { AllowMultipleInstances = true });
+        first.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "a.xml", Now) });
+        second.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "b.xml", Now.AddMinutes(1)) });
+        first.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "c.xml", Now.AddMinutes(2)) });
+        second.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "a.xml", Now.AddMinutes(3)) });
 
-        string[] merged = [.. SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles];
+        CollectionAssert.AreEqual(
+            new[] { "a.xml", "c.xml", "b.xml" },
+            RecentFileList.NewestFirst(SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles).ToArray(),
+            "The newest time wins for a file that both opened, and the rest is in the order of the times.");
 
-        CollectionAssert.AreEquivalent(new[] { "a.xml", "b.xml", "c.xml" }, merged, "The file that the other instance added is kept.");
+        for (int index = 0; index < 12; index++)
+            second.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "s" + index + ".xml", Now.AddMinutes(10 + index)) });
 
-        second.Update(settings => settings with { RecentFiles = [.. Enumerable.Range(0, 9).Select(index => "s" + index + ".xml")] });
-        first.Update(settings => settings with { RecentFiles = [.. Enumerable.Range(0, 9).Select(index => "f" + index + ".xml")] });
+        Assert.AreEqual(SoundToolSettings.MaxRecentFiles, SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles.Count);
+    }
 
-        Assert.IsTrue(SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles.Count <= SoundToolSettings.MaxRecentFiles);
+    [TestMethod]
+    public void ReopeningACatalogMovesItToTheTop_InTheSameCase_AndTheOrderSurvivesARestart()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        foreach (var (name, minutes) in new[] { ("a.xml", 0), ("b.xml", 1), ("c.xml", 2), ("a.xml", 3) })
+            store.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, name, Now.AddMinutes(minutes)) });
+
+        var restarted = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        CollectionAssert.AreEqual(new[] { "a.xml", "c.xml", "b.xml" }, RecentFileList.NewestFirst(restarted.Current.RecentFiles).ToArray(), "The catalog that was opened again is on top after a restart.");
+    }
+
+    [TestMethod]
+    public void ACatalogThatWasOpenedAgainSurvivesTheNextNewCatalogOfAFullListAfterARestart()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        for (int index = 0; index < 10; index++)
+            store.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "f" + index + ".xml", Now.AddMinutes(index)) });
+
+        store.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "f0.xml", Now.AddMinutes(10)) });
+
+        var restarted = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        restarted.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "new.xml", Now.AddMinutes(11)) });
+
+        string[] kept = [.. RecentFileList.NewestFirst(SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles)];
+
+        Assert.AreEqual(10, kept.Length);
+        Assert.AreEqual("new.xml", kept[0]);
+        Assert.AreEqual("f0.xml", kept[1], "The catalog that was used last is not the one that is dropped.");
+        CollectionAssert.DoesNotContain(kept, "f1.xml", "The oldest is dropped.");
+    }
+
+    [TestMethod]
+    public void AFileOfTheFirstVersionKeepsTheOrderOfItsRecentFilesWhenItIsUpgraded()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        // Version 1 kept the paths, the newest first.
+        File.WriteAllText(file, "{ \"version\": 1, \"referenceProject\": \"ref.prj2\", \"recentFiles\": [ \"newest.xml\", \"middle.xml\", \"oldest.xml\" ] }");
+
+        var store = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("The file exists."));
+
+        Assert.AreEqual("ref.prj2", store.Current.ReferenceProject);
+        CollectionAssert.AreEqual(new[] { "newest.xml", "middle.xml", "oldest.xml" }, RecentFileList.NewestFirst(store.Current.RecentFiles).ToArray());
+        Assert.IsFalse(store.IsReadOnly);
+
+        store.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "oldest.xml", DateTime.UtcNow.AddMinutes(1)) });
+
+        var restarted = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        StringAssert.Contains(File.ReadAllText(file), "\"version\": 2");
+        CollectionAssert.AreEqual(new[] { "oldest.xml", "newest.xml", "middle.xml" }, RecentFileList.NewestFirst(restarted.Current.RecentFiles).ToArray());
+    }
+
+    [TestMethod]
+    public void TheOrderOfTheRecentFilesOfTheEarlierVersionsSurvivesTheMigration()
+    {
+        string[] oldList = ["new.xml", "middle.xml", "old.xml"];
+
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        SoundToolSettingsStore.Open(file, () => SoundToolSettingsMigration.FromLegacy(new Configuration(), oldList, Now));
+
+        CollectionAssert.AreEqual(oldList, RecentFileList.NewestFirst(SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles).ToArray());
     }
 
     [TestMethod]
@@ -450,6 +527,11 @@ public class SoundToolSettingsTests
         Assert.AreEqual(new SoundToolSettings().LastMainSfxPath, settings.LastMainSfxPath);
         Assert.AreEqual(1, installed.Count(logEvent => logEvent.Level == LogLevel.Warn && logEvent.Exception is InvalidOperationException));
     }
+
+    private static readonly DateTime Now = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+
+    private static IReadOnlyList<RecentFileEntry> Entries(params string[] newestFirst)
+        => RecentFileList.FromNewestFirst(newestFirst, Now);
 
     private sealed class TemporaryFolder : IDisposable
     {

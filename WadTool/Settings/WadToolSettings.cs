@@ -2,6 +2,7 @@
 
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using TombLib.Utils;
 
 namespace WadTool.Settings;
 
@@ -23,7 +24,7 @@ namespace WadTool.Settings;
 public sealed record WadToolSettings
 {
     /// <summary>The most recent files that the list keeps.</summary>
-    public const int MaxRecentFiles = 10;
+    public const int MaxRecentFiles = RecentFileList.DefaultMaxCount;
 
     /// <summary>The name that <see cref="AnimationEditorSoundPreviewType"/> has by default (a name of <see cref="SoundPreviewType"/>).</summary>
     public const string DefaultSoundPreviewType = nameof(SoundPreviewType.Land);
@@ -232,13 +233,13 @@ public sealed record WadToolSettings
     public IReadOnlyDictionary<string, WadToolWindowPlacement> Windows { get; init; } = WadToolWindowPlacement.Defaults;
 
     /// <summary>
-    /// Gets the wads that were saved or opened last, the oldest first and the newest last, at most <see cref="MaxRecentFiles"/>. It has no counterpart in <see cref="Configuration"/>.
+    /// Gets the wads that were saved or opened last, each with the time of that opening, at most <see cref="MaxRecentFiles"/>. It has no counterpart in <see cref="Configuration"/>.
     /// </summary>
     /// <remarks>
-    /// The list is a set for the merge of two instances (<see cref="WadToolSettingsStore"/>), and a merge keeps the order of the file and appends what another instance added, so the order of
-    /// the file is the order of arrival: the newest last. <see cref="WadToolSettingsSession.RecentFiles"/> shows the list the other way round, as the menu needs it.
+    /// The list is a set for the merge of two instances (<see cref="WadToolSettingsStore"/>), which keeps no order. The time in each entry carries the order: opening a wad again
+    /// replaces its entry with a newer one. <see cref="WadToolSettingsSession.RecentFiles"/> gives the paths, the newest first.
     /// </remarks>
-    public IReadOnlyList<string> RecentFiles { get; init; } = [];
+    public IReadOnlyList<RecentFileEntry> RecentFiles { get; init; } = [];
 }
 
 /// <summary>

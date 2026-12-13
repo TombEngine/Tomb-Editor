@@ -42,8 +42,6 @@ public static class WadToolSettingsMapper
     /// <returns>The settings, with an entry for every window of the configuration and no recent files.</returns>
     public static WadToolSettings FromConfiguration(Configuration configuration)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
-
         var windows = new Dictionary<string, WadToolWindowPlacement>(StringComparer.Ordinal);
 
         foreach (var window in s_windows)
@@ -121,9 +119,6 @@ public static class WadToolSettingsMapper
     /// <param name="target">The configuration that takes every value; a window that the settings have no entry for keeps its place and size.</param>
     public static void ToConfiguration(WadToolSettings settings, Configuration target)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(target);
-
         target.Log_MinLevel = ParseLogLevel(settings.LogMinLevel);
         target.Log_WriteToFile = settings.LogWriteToFile;
         target.Log_ArchiveN = settings.LogArchiveCount;

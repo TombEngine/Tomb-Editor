@@ -57,7 +57,7 @@ namespace WadTool
             SynchronizationContext.Current.Send(eventObj_ => EditorEventRaised?.Invoke((IEditorEvent)eventObj_), eventObj);
         }
 
-        // The configuration of the session, and the settings session that keeps it in step with the settings file
+        // The configuration of the session, and the settings session that keeps it in step with the settings file.
         public Configuration Configuration { get; }
         public WadToolSettingsSession Settings { get; }
 
@@ -372,8 +372,7 @@ namespace WadTool
         // A tool whose settings are kept in memory only: the configuration is what the caller gives.
         public WadToolClass(Configuration configuration)
             : this(WadToolSettingsSession.CreateDetached(configuration))
-        {
-        }
+        { }
 
         public void Dispose()
         {

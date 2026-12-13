@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using TestSupport;
+using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services.Abstract;
@@ -207,7 +208,7 @@ public class SoundToolCommandTests
                 host.Dialogs.SavePath = catalog;
                 Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.FileSaveAs).Outcome);
                 Assert.IsTrue(File.Exists(catalog));
-                CollectionAssert.AreEqual(new[] { catalog }, host.Settings.Current.RecentFiles.ToArray(), "A saved catalog is a recent file of the settings.");
+                CollectionAssert.AreEqual(new[] { catalog }, RecentFileList.NewestFirst(host.Settings.Current.RecentFiles).ToArray(), "A saved catalog is a recent file of the settings.");
 
                 Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.FileNew).Outcome);
                 Assert.AreEqual(0, host.ViewModel.Sounds.Count);

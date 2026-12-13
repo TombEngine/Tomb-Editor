@@ -3,8 +3,8 @@
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using TombLib.Theming.Wpf;
+using TombLib.Utils;
 
 namespace WadTool.Settings;
 
@@ -54,18 +54,15 @@ public static class WadToolSettingsMigration
     /// <summary>Converts the old settings.</summary>
     /// <param name="configuration">The XML configuration of the earlier versions, or its defaults. It is not changed.</param>
     /// <param name="recentFiles">The recent files of the earlier versions, newest first, or <see langword="null"/> for none.</param>
+    /// <param name="nowUtc">The time that the newest recent file gets, or <see langword="null"/> for the time now; the older files fall by one second each, so their order is kept.</param>
     /// <returns>The settings, with the values that the old configuration held.</returns>
-    public static WadToolSettings FromLegacy(Configuration configuration, IEnumerable<string>? recentFiles)
+    public static WadToolSettings FromLegacy(Configuration configuration, IEnumerable<string>? recentFiles, DateTime? nowUtc = null)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
-
         return WadToolSettingsMapper.FromConfiguration(configuration) with
         {
             // The brightness of the earliest versions is a theme now: a dimmed Dark becomes Black (the rule of Configuration.MigrateLegacyBrightness, without changing the argument).
             ColorThemeId = LegacyThemeMigration.FromDarkBrightness(configuration.UI_ColorTheme, configuration.UI_FormColor_Brightness),
-
-            // The earlier versions list the newest first; the settings list the newest last.
-            RecentFiles = [.. (recentFiles ?? []).Where(static file => !string.IsNullOrWhiteSpace(file)).Take(WadToolSettings.MaxRecentFiles).Reverse()]
+            RecentFiles = RecentFileList.FromNewestFirst(recentFiles, nowUtc ?? DateTime.UtcNow, WadToolSettings.MaxRecentFiles)
         };
     }
 

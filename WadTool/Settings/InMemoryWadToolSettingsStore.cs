@@ -31,11 +31,14 @@ public sealed class InMemoryWadToolSettingsStore : IWadToolSettingsStore
     /// <inheritdoc />
     public void Update(Func<WadToolSettings, WadToolSettings> change)
     {
-        ArgumentNullException.ThrowIfNull(change);
-
         lock (_gate)
             _current = change(_current);
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    public void Flush()
+    {
     }
 }

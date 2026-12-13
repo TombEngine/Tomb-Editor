@@ -204,7 +204,7 @@ public class WadToolSettingsTests
         Assert.AreEqual("darkui.classic", settings.ColorThemeId);
         Assert.AreEqual("Error", settings.LogMinLevel);
         Assert.AreEqual("Water", settings.AnimationEditorSoundPreviewType);
-        CollectionAssert.AreEqual(new[] { @"C:\Wads\two.wad2", @"C:\Wads\one.wad2" }, settings.RecentFiles.ToArray(), "The earlier versions list the newest first, the settings the newest last.");
+        CollectionAssert.AreEqual(new[] { @"C:\Wads\one.wad2", @"C:\Wads\two.wad2" }, RecentFileList.NewestFirst(settings.RecentFiles).ToArray(), "The order of the earlier versions, the newest first, is kept.");
     }
 
     [TestMethod]
@@ -217,11 +217,11 @@ public class WadToolSettingsTests
 
         string[] many = [.. Enumerable.Range(0, 15).Select(index => @"C:\Wads\" + index + ".wad2"), "  ", string.Empty];
 
-        var migrated = WadToolSettingsMigration.FromLegacy(new Configuration(), many).RecentFiles;
+        var migrated = RecentFileList.NewestFirst(WadToolSettingsMigration.FromLegacy(new Configuration(), many).RecentFiles);
 
         Assert.AreEqual(10, migrated.Count);
-        Assert.AreEqual(@"C:\Wads\0.wad2", migrated[^1], "The newest file of the earlier versions is the last one now, and the oldest five are dropped.");
-        Assert.AreEqual(@"C:\Wads\9.wad2", migrated[0]);
+        Assert.AreEqual(@"C:\Wads\0.wad2", migrated[0], "The newest file of the earlier versions stays the newest, and the oldest five are dropped.");
+        Assert.AreEqual(@"C:\Wads\9.wad2", migrated[^1]);
     }
 
     [TestMethod]
@@ -270,7 +270,7 @@ public class WadToolSettingsTests
         Assert.AreEqual("Warn", settings.LogMinLevel);
         Assert.AreEqual(new WadToolWindowPlacement(40, 60, 1000, 650, true), settings.Windows["FormMain"]);
         Assert.AreEqual(new WadToolColor(0.5f, 0.25f, 0.125f, 1.0f), settings.RenderingItemBackgroundColor);
-        CollectionAssert.AreEqual(new[] { @"C:\Wads\last.wad2" }, settings.RecentFiles.ToArray());
+        CollectionAssert.AreEqual(new[] { @"C:\Wads\last.wad2" }, RecentFileList.NewestFirst(settings.RecentFiles).ToArray());
     }
 
     [TestMethod]
@@ -300,7 +300,7 @@ public class WadToolSettingsTests
             static () => [@"C:\Wads\x.wad2"]);
 
         Assert.AreEqual(string.Empty, settings.ReferenceProject);
-        CollectionAssert.AreEqual(new[] { @"C:\Wads\x.wad2" }, settings.RecentFiles.ToArray(), "The recent files are another source and do not depend on the XML file.");
+        CollectionAssert.AreEqual(new[] { @"C:\Wads\x.wad2" }, RecentFileList.NewestFirst(settings.RecentFiles).ToArray(), "The recent files are another source and do not depend on the XML file.");
         Assert.AreEqual(1, startupLog.Count(logEvent => logEvent.Level == LogLevel.Warn));
     }
 
@@ -352,7 +352,7 @@ public class WadToolSettingsTests
         {
             migrations++;
 
-            return new WadToolSettings { ReferenceProject = "ref.prj2", RecentFiles = ["a.wad2"] };
+            return new WadToolSettings { ReferenceProject = "ref.prj2", RecentFiles = Entries("a.wad2") };
         });
 
         Assert.AreEqual(1, migrations);
@@ -367,7 +367,7 @@ public class WadToolSettingsTests
         var reopened = WadToolSettingsStore.Open(file, () => throw new AssertFailedException("The file exists, so nothing is migrated."));
 
         Assert.AreEqual("ref.prj2", reopened.Current.ReferenceProject);
-        CollectionAssert.AreEqual(new[] { "a.wad2" }, reopened.Current.RecentFiles.ToArray());
+        CollectionAssert.AreEqual(new[] { "a.wad2" }, RecentFileList.NewestFirst(reopened.Current.RecentFiles).ToArray());
     }
 
     [TestMethod]
@@ -383,7 +383,8 @@ public class WadToolSettingsTests
         var reopened = WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current;
 
         CollectionAssert.AreEqual(Array.Empty<string>(), SettingsDifferences(reopened, everything), "Every setting of the file is read back as it was written.");
-        CollectionAssert.AreEqual(new[] { "x.wad2", "y.wad2" }, reopened.RecentFiles.ToArray(), "The order of the list is kept.");
+        CollectionAssert.AreEqual(everything.RecentFiles.ToArray(), reopened.RecentFiles.ToArray(), "The entries of the list are kept, with their times.");
+        CollectionAssert.AreEqual(new[] { "x.wad2", "y.wad2" }, RecentFileList.NewestFirst(reopened.RecentFiles).ToArray());
         Assert.AreEqual(new WadToolColor(0.1f, 0.2f, 0.3f, 0.4f), reopened.RenderingItemBackgroundColor);
         Assert.AreEqual(new WadToolWindowPlacement(11, 22, 333, 444, true), reopened.Windows["FormMain"]);
         Assert.AreEqual("Water", reopened.AnimationEditorSoundPreviewType);
@@ -417,8 +418,17 @@ public class WadToolSettingsTests
             AnimationEditorUndoDepth = 0,
             AnimationEditorSoundPreviewType = "Lava",
             AnimationEditorDockLayoutVersion = -2,
-            RecentFiles = [.. Enumerable.Range(0, 14).Select(index => "f" + (index % 12) + ".wad2")]
+            RecentFiles = [.. Enumerable.Range(0, 14).Select(index => new RecentFileEntry("f" + (index % 12) + ".wad2", Now.AddSeconds(index)))],
+            Rendering3DFontSize = 0,
+            RenderingItemFieldOfView = 400.0f,
+            RenderingItemNavigationSpeedMouseZoom = -3.0f,
+            RenderingItemNavigationSpeedMouseRotate = float.NaN
         });
+
+        Assert.AreEqual(1, store.Current.Rendering3DFontSize);
+        Assert.AreEqual(179.0f, store.Current.RenderingItemFieldOfView, "The field of view stays in the range of the dialog.");
+        Assert.AreEqual(0.0f, store.Current.RenderingItemNavigationSpeedMouseZoom, "A speed is not negative.");
+        Assert.AreEqual(new WadToolSettings().RenderingItemNavigationSpeedMouseRotate, store.Current.RenderingItemNavigationSpeedMouseRotate, "A value that is not a number is the default.");
 
         Assert.AreEqual("Debug", store.Current.LogMinLevel, "An unknown level is the default.");
         Assert.AreEqual(0, store.Current.LogArchiveCount);
@@ -426,13 +436,20 @@ public class WadToolSettingsTests
         Assert.AreEqual("Land", store.Current.AnimationEditorSoundPreviewType, "An unknown surface is the default.");
         Assert.AreEqual(0, store.Current.AnimationEditorDockLayoutVersion);
         Assert.AreEqual(10, store.Current.RecentFiles.Count, "At most ten, and no file twice.");
-        Assert.AreEqual(10, store.Current.RecentFiles.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        CollectionAssert.AreEqual(new[] { "f4.wad2", "f5.wad2", "f6.wad2", "f7.wad2", "f8.wad2", "f9.wad2", "f10.wad2", "f11.wad2", "f0.wad2", "f1.wad2" }, store.Current.RecentFiles.ToArray(), "A file that is listed twice keeps its last place, and the oldest files are dropped.");
+        Assert.AreEqual(10, store.Current.RecentFiles.Select(static entry => entry.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        CollectionAssert.AreEqual(
+            new[] { "f1.wad2", "f0.wad2", "f11.wad2", "f10.wad2", "f9.wad2", "f8.wad2", "f7.wad2", "f6.wad2", "f5.wad2", "f4.wad2" },
+            RecentFileList.NewestFirst(store.Current.RecentFiles).ToArray(),
+            "A file that is listed twice keeps its newest time, and the oldest files are dropped.");
 
         store.Update(settings => settings with { LogMinLevel = "warn", AnimationEditorSoundPreviewType = "underwater" });
 
         Assert.AreEqual("Warn", store.Current.LogMinLevel, "A known level in another case gets its spelling.");
         Assert.AreEqual("Underwater", store.Current.AnimationEditorSoundPreviewType);
+
+        store.Update(settings => settings with { RenderingItemFieldOfView = 2.0f });
+
+        Assert.AreEqual(10.0f, store.Current.RenderingItemFieldOfView);
     }
 
     [TestMethod]
@@ -579,7 +596,7 @@ public class WadToolSettingsTests
     }
 
     [TestMethod]
-    public void TheWindowsOfTwoInstancesAreMergedEntryByEntry()
+    public void TheWindowsThatTwoInstancesMovedAreBothKept()
     {
         using var folder = new TemporaryFolder();
         string file = Path.Combine(folder.Path, "WadToolSettings.json");
@@ -660,28 +677,6 @@ public class WadToolSettingsTests
     }
 
     [TestMethod]
-    public void TheRecentFilesOfTwoInstancesAreMerged_AndCapped()
-    {
-        using var folder = new TemporaryFolder();
-        string file = Path.Combine(folder.Path, "WadToolSettings.json");
-        var first = WadToolSettingsStore.Open(file, static () => new WadToolSettings());
-        var second = WadToolSettingsStore.Open(file, static () => new WadToolSettings());
-
-        first.Update(settings => settings with { RecentFiles = ["a.wad2", "b.wad2"] });
-        second.Update(settings => settings with { RecentFiles = ["c.wad2"] });
-        first.Update(settings => settings with { MakeEmptyWadAtStartup = true });
-
-        string[] merged = [.. WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.RecentFiles];
-
-        CollectionAssert.AreEquivalent(new[] { "a.wad2", "b.wad2", "c.wad2" }, merged, "The file that the other instance added is kept.");
-
-        second.Update(settings => settings with { RecentFiles = [.. Enumerable.Range(0, 9).Select(index => "s" + index + ".wad2")] });
-        first.Update(settings => settings with { RecentFiles = [.. Enumerable.Range(0, 9).Select(index => "f" + index + ".wad2")] });
-
-        Assert.IsTrue(WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.RecentFiles.Count <= WadToolSettings.MaxRecentFiles);
-    }
-
-    [TestMethod]
     public void AMigrationThatFailsInAnyWayGivesTheDefaults_AndOpenDoesNotThrow()
     {
         using var folder = new TemporaryFolder();
@@ -719,7 +714,7 @@ public class WadToolSettingsTests
     {
         var baseline = new WadToolSettings();
         var edited = baseline with { MeshEditorDrawGrid = true, Windows = With(baseline.Windows, "FormMain", new WadToolWindowPlacement(1, 2, 3, 4, true)) };
-        var current = baseline with { ReferenceProject = "from another instance", AnimationEditorShowGrid = false, Windows = With(baseline.Windows, "FormMeshEditor", new WadToolWindowPlacement(9, 9, 9, 9, false)), RecentFiles = ["r.wad2"] };
+        var current = baseline with { ReferenceProject = "from another instance", AnimationEditorShowGrid = false, Windows = With(baseline.Windows, "FormMeshEditor", new WadToolWindowPlacement(9, 9, 9, 9, false)), RecentFiles = Entries("r.wad2") };
 
         var result = WadToolSettingsChanges.Apply(baseline, edited, current);
 
@@ -728,7 +723,7 @@ public class WadToolSettingsTests
         Assert.IsFalse(result.AnimationEditorShowGrid);
         Assert.AreEqual(new WadToolWindowPlacement(1, 2, 3, 4, true), result.Windows["FormMain"]);
         Assert.AreEqual(new WadToolWindowPlacement(9, 9, 9, 9, false), result.Windows["FormMeshEditor"], "The window that we did not move keeps the place that the store has.");
-        CollectionAssert.AreEqual(new[] { "r.wad2" }, result.RecentFiles.ToArray());
+        CollectionAssert.AreEqual(new[] { "r.wad2" }, RecentFileList.NewestFirst(result.RecentFiles).ToArray());
         Assert.IsTrue(WadToolSettingsChanges.HasChanges(baseline, edited));
     }
 
@@ -893,24 +888,31 @@ public class WadToolSettingsTests
     {
         using var folder = new TemporaryFolder();
         string file = Path.Combine(folder.Path, "WadToolSettings.json");
-        var session = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()));
+        var clock = new StepClock();
+        var session = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
 
         session.AddRecentFile(@"C:\Wads\a.wad2");
+        clock.Step();
         session.AddRecentFile(@"C:\Wads\b.wad2");
+        clock.Step();
         session.AddRecentFile(@"C:\WADS\A.wad2");
 
         CollectionAssert.AreEqual(new[] { @"C:\WADS\A.wad2", @"C:\Wads\b.wad2" }, session.RecentFiles.ToArray(), "A file that is in the list moves to the top, whatever its case.");
 
         for (int index = 0; index < 15; index++)
+        {
+            clock.Step();
             session.AddRecentFile(@"C:\Wads\" + index + ".wad2");
+        }
 
         Assert.AreEqual(10, session.RecentFiles.Count);
         Assert.AreEqual(@"C:\Wads\14.wad2", session.RecentFiles[0]);
+        Assert.AreEqual(@"C:\Wads\5.wad2", session.RecentFiles[^1], "The oldest are dropped.");
 
         CollectionAssert.AreEqual(
-            session.RecentFiles.Reverse().ToArray(),
-            WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.RecentFiles.ToArray(),
-            "The list is written at once, in the order of arrival, which the file keeps (the newest last).");
+            session.RecentFiles.ToArray(),
+            RecentFileList.NewestFirst(WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.RecentFiles).ToArray(),
+            "The list is written at once.");
 
         session.ClearRecentFiles();
 
@@ -919,23 +921,191 @@ public class WadToolSettingsTests
     }
 
     [TestMethod]
-    public void TheRecentFilesOfTwoSessionsAreMerged_AndASaveOfTheConfigurationLeavesThemAlone()
+    public void ReopeningAFileMovesItToTheTop_InTheSameCase_AndTheOrderSurvivesARestart()
     {
         using var folder = new TemporaryFolder();
         string file = Path.Combine(folder.Path, "WadToolSettings.json");
-        var first = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()));
-        var second = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()));
+        var clock = new StepClock();
+        var session = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+
+        foreach (string name in new[] { "a.wad2", "b.wad2", "c.wad2" })
+        {
+            clock.Step();
+            session.AddRecentFile(name);
+        }
+
+        clock.Step();
+        session.AddRecentFile("a.wad2");
+
+        CollectionAssert.AreEqual(new[] { "a.wad2", "c.wad2", "b.wad2" }, session.RecentFiles.ToArray());
+
+        var restarted = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+
+        CollectionAssert.AreEqual(new[] { "a.wad2", "c.wad2", "b.wad2" }, restarted.RecentFiles.ToArray(), "The file that was opened again is still on top after a restart.");
+    }
+
+    [TestMethod]
+    public void AFileThatWasOpenedAgainSurvivesTheNextNewFileOfAFullListAfterARestart()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+        var clock = new StepClock();
+        var session = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+
+        for (int index = 0; index < 10; index++)
+        {
+            clock.Step();
+            session.AddRecentFile("f" + index + ".wad2");
+        }
+
+        clock.Step();
+        session.AddRecentFile("f0.wad2");
+
+        var restarted = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+
+        clock.Step();
+        restarted.AddRecentFile("new.wad2");
+
+        string[] expected = ["new.wad2", "f0.wad2", "f9.wad2", "f8.wad2", "f7.wad2", "f6.wad2", "f5.wad2", "f4.wad2", "f3.wad2", "f2.wad2"];
+
+        CollectionAssert.AreEqual(expected, restarted.RecentFiles.ToArray(), "The oldest file is dropped, not the one that was used last.");
+        CollectionAssert.AreEqual(expected, RecentFileList.NewestFirst(WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.RecentFiles).ToArray());
+    }
+
+    [TestMethod]
+    public void TheRecentFilesOfTwoInstancesAreMergedInTheOrderOfTheirTimes()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+        var clock = new StepClock();
+        var first = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+        var second = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
 
         first.AddRecentFile("a.wad2");
+        clock.Step();
         second.AddRecentFile("b.wad2");
+        clock.Step();
+        first.AddRecentFile("c.wad2");
+        clock.Step();
+        second.AddRecentFile("a.wad2");
 
+        CollectionAssert.AreEqual(
+            new[] { "a.wad2", "c.wad2", "b.wad2" },
+            RecentFileList.NewestFirst(WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.RecentFiles).ToArray(),
+            "The newest time wins for a file that both opened, and the rest is in the order of the times.");
+
+        // A save of the configuration of an instance leaves the list alone.
         first.Configuration.MeshEditor_Wireframe = true;
         first.Save();
 
-        CollectionAssert.AreEquivalent(new[] { "a.wad2", "b.wad2" }, WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.RecentFiles.ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "a.wad2", "c.wad2", "b.wad2" },
+            RecentFileList.NewestFirst(WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.RecentFiles).ToArray());
+    }
+
+    [TestMethod]
+    public void TheOrderOfTheRecentFilesOfTheEarlierVersionsSurvivesTheMigrationAndARestart()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+        string[] oldList = ["new.wad2", "middle.wad2", "old.wad2"];
+
+        WadToolSettingsStore.Open(file, () => WadToolSettingsMigration.FromLegacy(new Configuration(), oldList, Now));
+
+        var restarted = WadToolSettingsStore.Open(file, static () => new WadToolSettings());
+
+        CollectionAssert.AreEqual(oldList, RecentFileList.NewestFirst(restarted.Current.RecentFiles).ToArray());
+        Assert.IsTrue(restarted.Current.RecentFiles.Zip(restarted.Current.RecentFiles.Skip(1)).All(pair => pair.First.Opened > pair.Second.Opened), "The times fall along the old order.");
+    }
+
+    [TestMethod]
+    public void AChangeThatCouldNotBeWrittenIsWrittenWhenTheSessionSavesAtTheClose()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+        var store = WadToolSettingsStore.Open(file, static () => new WadToolSettings());
+        var session = new WadToolSettingsSession(store);
+
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            session.Configuration.UI_ColorTheme = "darkui.light";
+            session.Save();
+            session.AddRecentFile("locked.wad2");
+
+            Assert.IsTrue(store.HasUnwrittenChanges, "The write failed, and the change waits.");
+        }
+
+        Assert.IsNull(WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.ColorThemeId);
+
+        // Nothing else changed since; the call at the close writes it.
+        session.Save();
+
+        var onDisk = WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current;
+
+        Assert.IsFalse(store.HasUnwrittenChanges);
+        Assert.AreEqual("darkui.light", onDisk.ColorThemeId);
+        CollectionAssert.AreEqual(new[] { "locked.wad2" }, RecentFileList.NewestFirst(onDisk.RecentFiles).ToArray());
+    }
+
+    [TestMethod]
+    public void AStoreThatNeverWritesKeepsNoListOfUnwrittenChanges()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+
+        File.WriteAllText(file, "{ \"version\": 99 }");
+
+        var store = WadToolSettingsStore.Open(file, static () => new WadToolSettings());
+
+        store.Update(settings => settings with { MeshEditorWireframe = true });
+        store.Flush();
+
+        Assert.IsTrue(store.IsReadOnly);
+        Assert.IsFalse(store.HasUnwrittenChanges, "A read-only session has nothing to retry, so the list does not grow.");
+        Assert.IsTrue(store.Current.MeshEditorWireframe);
+    }
+
+    [TestMethod]
+    public void TheListOfRecentFilesFollowsTheTimesAndNotTheOrderOfTheEntries()
+    {
+        var entries = new[]
+        {
+            new RecentFileEntry("old.wad2", Now),
+            new RecentFileEntry("NEW.wad2", Now.AddMinutes(5)),
+            new RecentFileEntry("new.wad2", Now.AddMinutes(1)),
+            new RecentFileEntry(" ", Now.AddHours(1)),
+            new RecentFileEntry("local.wad2", DateTime.SpecifyKind(Now.AddMinutes(2), DateTimeKind.Utc))
+        };
+
+        CollectionAssert.AreEqual(new[] { "NEW.wad2", "local.wad2", "old.wad2" }, RecentFileList.NewestFirst(entries).ToArray(), "No blank path, no path twice (the newest entry stays), the newest first.");
+
+        var opened = RecentFileList.Open(entries, "OLD.wad2", Now.AddMinutes(-30));
+
+        Assert.AreEqual("OLD.wad2", opened[0].Path, "The spelling of the last opening is kept.");
+        Assert.IsTrue(opened[0].Opened > opened[1].Opened, "A clock that went back still puts the file on top.");
+        Assert.AreEqual(3, opened.Count);
+        Assert.AreEqual(2, RecentFileList.Open(entries, "x.wad2", Now.AddDays(1), maxCount: 2).Count);
     }
 
     // Helpers.
+
+    private static readonly DateTime Now = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+
+    // Entries whose order is the one of the arguments, the newest first.
+    private static IReadOnlyList<RecentFileEntry> Entries(params string[] newestFirst)
+        => RecentFileList.FromNewestFirst(newestFirst, Now);
+
+    // A clock that stands still until a test moves it, so the openings of a test have times that it controls.
+    private sealed class StepClock : TimeProvider
+    {
+        private DateTimeOffset _now = new(Now);
+
+        public void Step()
+            => _now = _now.AddMinutes(1);
+
+        public override DateTimeOffset GetUtcNow()
+            => _now;
+    }
 
     // The properties of the configuration that a setting stands for, in a fixed order.
     private static List<PropertyInfo> MappedConfigurationProperties()
@@ -1009,7 +1179,7 @@ public class WadToolSettingsTests
         foreach (var (property, index) in typeof(WadToolSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static property => property.Name != nameof(WadToolSettings.RecentFiles)).Select((property, index) => (property, index)))
             settings = WithNonDefault(settings, property, index);
 
-        return settings with { RecentFiles = ["x.wad2", "y.wad2"] };
+        return settings with { RecentFiles = Entries("x.wad2", "y.wad2") };
     }
 
     private static IReadOnlyDictionary<string, WadToolWindowPlacement> With(IReadOnlyDictionary<string, WadToolWindowPlacement> windows, string key, WadToolWindowPlacement placement)
@@ -1044,7 +1214,7 @@ public class WadToolSettingsTests
                     break;
 
                 case nameof(WadToolSettings.RecentFiles):
-                    if (!((IReadOnlyList<string>)a!).SequenceEqual((IReadOnlyList<string>)b!))
+                    if (!((IReadOnlyList<RecentFileEntry>)a!).SequenceEqual((IReadOnlyList<RecentFileEntry>)b!))
                         names.Add(property.Name);
 
                     break;

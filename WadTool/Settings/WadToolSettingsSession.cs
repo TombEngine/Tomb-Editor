@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using TombLib.Utils;
 
 namespace WadTool.Settings;
 
@@ -19,20 +19,19 @@ namespace WadTool.Settings;
 /// </remarks>
 public sealed class WadToolSettingsSession
 {
+    private readonly TimeProvider _time;
     private WadToolSettings _baseline;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolSettingsSession"/> class over a store, with a configuration that it fills from the store.</summary>
     /// <param name="store">The store of the settings.</param>
-    public WadToolSettingsSession(IWadToolSettingsStore store)
-        : this(store, new Configuration(), fillConfiguration: true)
-    {
-    }
+    /// <param name="timeProvider">The clock that stamps the recent files, or <see langword="null"/> for the system clock.</param>
+    public WadToolSettingsSession(IWadToolSettingsStore store, TimeProvider? timeProvider = null)
+        : this(store, new Configuration(), fillConfiguration: true, timeProvider)
+    { }
 
-    private WadToolSettingsSession(IWadToolSettingsStore store, Configuration configuration, bool fillConfiguration)
+    private WadToolSettingsSession(IWadToolSettingsStore store, Configuration configuration, bool fillConfiguration, TimeProvider? timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(store);
-        ArgumentNullException.ThrowIfNull(configuration);
-
+        _time = timeProvider ?? TimeProvider.System;
         Store = store;
         Configuration = configuration;
 
@@ -48,9 +47,9 @@ public sealed class WadToolSettingsSession
     /// <summary>Gets the live configuration of the session.</summary>
     public Configuration Configuration { get; }
 
-    /// <summary>Gets the recent wads, the newest first (the settings keep them the other way round, see <see cref="WadToolSettings.RecentFiles"/>).</summary>
+    /// <summary>Gets the paths of the recent wads, the newest first.</summary>
     public IReadOnlyList<string> RecentFiles
-        => [.. Store.Current.RecentFiles.Reverse()];
+        => RecentFileList.NewestFirst(Store.Current.RecentFiles);
 
     /// <summary>
     /// Makes a session over a configuration and a store that lives in memory only, with the configuration as it is. A call of <see cref="Save"/> writes no file.
@@ -58,23 +57,26 @@ public sealed class WadToolSettingsSession
     /// <param name="configuration">The configuration of the session.</param>
     /// <returns>The session.</returns>
     public static WadToolSettingsSession CreateDetached(Configuration configuration)
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-
-        return new WadToolSettingsSession(new InMemoryWadToolSettingsStore(WadToolSettingsMapper.FromConfiguration(configuration)), configuration, fillConfiguration: false);
-    }
+        => new(new InMemoryWadToolSettingsStore(WadToolSettingsMapper.FromConfiguration(configuration)), configuration, fillConfiguration: false, timeProvider: null);
 
     /// <summary>
     /// Writes what the configuration changed since the last call, and takes back what the store holds, which may include values of another instance.
     /// </summary>
-    /// <remarks>It replaces the <c>SaveTry</c> of the XML configuration. A write that fails is logged by the store and does not throw.</remarks>
+    /// <remarks>
+    /// It replaces the <c>SaveTry</c> of the XML configuration. A write that fails is logged by the store and does not throw. When the configuration changed nothing, the call still asks the
+    /// store to write what an earlier failed write left, so the call at the close of the window saves a change that was made while the file was locked.
+    /// </remarks>
     public void Save()
     {
         var baseline = _baseline;
         var edited = WadToolSettingsMapper.FromConfiguration(Configuration);
 
         if (!WadToolSettingsChanges.HasChanges(baseline, edited))
+        {
+            Store.Flush();
+
             return;
+        }
 
         Store.Update(current => WadToolSettingsChanges.Apply(baseline, edited, current));
 
@@ -84,18 +86,13 @@ public sealed class WadToolSettingsSession
 
     /// <summary>Puts a wad at the top of the list of the recent wads and writes the list.</summary>
     /// <param name="fileName">The path of the wad. A path that is in the list already moves to the top; paths are compared without regard to case, as the file system does.</param>
-    /// <remarks>
-    /// Between two instances the list is a set, so the move to the top of a wad that another instance has in its list as well is not seen by the file: the file keeps the place
-    /// that the wad had when it came in.
-    /// </remarks>
+    /// <remarks>The entry of the wad gets the time now, so the order is kept by the times and survives a restart and the merge with another instance (see <see cref="RecentFileList"/>).</remarks>
     public void AddRecentFile(string fileName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        // The change may run again on a file that another instance changed, and then it must stamp the same time.
+        var opened = _time.GetUtcNow().UtcDateTime;
 
-        Store.Update(current => current with
-        {
-            RecentFiles = [.. current.RecentFiles.Where(file => !string.Equals(file, fileName, StringComparison.OrdinalIgnoreCase)).Append(fileName).TakeLast(WadToolSettings.MaxRecentFiles)]
-        });
+        Store.Update(current => current with { RecentFiles = RecentFileList.Open(current.RecentFiles, fileName, opened, WadToolSettings.MaxRecentFiles) });
     }
 
     /// <summary>Empties the list of the recent wads and writes the list.</summary>

@@ -21,4 +21,10 @@ public interface IWadToolSettingsStore
     /// <paramref name="change"/> may run more than once, so it must make its new settings from its argument alone.
     /// </remarks>
     void Update(Func<WadToolSettings, WadToolSettings> change);
+
+    /// <summary>
+    /// Writes the document again when an earlier write failed (the file was locked at the time, for one) and no change has taken it along since. It does nothing when everything is
+    /// written, or when the store never writes. It does not throw.
+    /// </summary>
+    void Flush();
 }

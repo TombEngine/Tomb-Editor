@@ -28,9 +28,6 @@ public static class WadToolSettingsChanges
     /// <returns><see langword="true"/> when at least one value or window entry differs.</returns>
     public static bool HasChanges(WadToolSettings baseline, WadToolSettings edited)
     {
-        ArgumentNullException.ThrowIfNull(baseline);
-        ArgumentNullException.ThrowIfNull(edited);
-
         return s_values.Any(property => !Equals(property.GetValue(baseline), property.GetValue(edited))) || ChangedWindows(baseline, edited).Count > 0;
     }
 
@@ -41,10 +38,6 @@ public static class WadToolSettingsChanges
     /// <returns>The new settings; <paramref name="current"/> itself when nothing changed. The recent files are those of <paramref name="current"/>.</returns>
     public static WadToolSettings Apply(WadToolSettings baseline, WadToolSettings edited, WadToolSettings current)
     {
-        ArgumentNullException.ThrowIfNull(baseline);
-        ArgumentNullException.ThrowIfNull(edited);
-        ArgumentNullException.ThrowIfNull(current);
-
         // The copy is the only reference to the new settings, so setting its init-only properties by reflection changes nothing that anyone holds.
         var result = current with { };
         bool changed = false;
