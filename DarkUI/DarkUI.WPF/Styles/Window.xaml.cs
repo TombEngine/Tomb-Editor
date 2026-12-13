@@ -146,8 +146,9 @@ namespace DarkUI.WPF.Styles
 				// The window was centered using the inflated size; shift by half the removed
 				// excess so it stays visually centered. A window over its owner is centered by
 				// OwnerCentering, in pixels, once the layout is done; when it cannot (the owner is
-				// hidden or minimized), the shift still applies: WPF centers a window over a minimized
-				// owner on the screen of the owner, with the inflated size.
+				// hidden or minimized), the shift still applies, because WPF has centered it with the
+				// inflated size: over the work area for a minimized WPF owner, and over the last place
+				// of the owner for a hidden one or a minimized native one.
 				if (window.WindowStartupLocation == WindowStartupLocation.CenterScreen
 					|| (window.WindowStartupLocation == WindowStartupLocation.CenterOwner && !OwnerCentering.CanCenter(window)))
 				{
