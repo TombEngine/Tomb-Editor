@@ -5,6 +5,7 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
         xmlns:darkUI="http://schemas.darkui.wpf/xaml"
         xmlns:local="clr-namespace:TombLib.WPF.Views"
+        xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
         xmlns:tomb="clr-namespace:TombLib.WPF"
         Background="{DynamicResource Brush_Surface}"
         WindowWidth="537"
@@ -20,32 +21,21 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-    <Grid Margin="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-
+    <Grid Margin="12" RowDefinitions="Auto,*,Auto,Auto">
         <!-- Source texture. -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,8">
-            <TextBlock Text="{tomb:Localize Texture}" Margin="0,0,0,4"/>
+        <spaced:SpacedStackPanel Grid.Row="0" Margin="0,0,0,8" Spacing="4">
+            <TextBlock Text="{tomb:Localize Texture}"/>
             <ComboBox ItemsSource="{Binding Textures}" SelectedItem="{Binding SelectedTexture}" DisplayMemberPath="Path"/>
-        </StackPanel>
+        </spaced:SpacedStackPanel>
 
         <!-- Texture maps, one block per map with its preview on the right, like the legacy form. -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding CanEdit}">
             <ItemsControl ItemsSource="{Binding Maps}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Grid Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="{Binding Label, StringFormat={}{0}:}" Margin="0,0,0,4"/>
+                        <spaced:SpacedGrid Margin="0,0,0,6" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <spaced:SpacedStackPanel Spacing="4">
+                                <TextBlock Text="{Binding Label, StringFormat={}{0}:}"/>
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Command="{Binding ClearCommand}" Style="{StaticResource MapEditButton}"
                                             Content="{tomb:Localize ClearText}" ToolTip="{tomb:Localize Clear}"/>
@@ -64,12 +54,12 @@
                                         </TextBox.Style>
                                     </TextBox>
                                 </DockPanel>
-                            </StackPanel>
-                            <Border Grid.Column="1" Margin="6,0,0,0" Width="44" Height="44" VerticalAlignment="Bottom"
+                            </spaced:SpacedStackPanel>
+                            <Border Grid.Column="1" Width="44" Height="44" VerticalAlignment="Bottom"
                                     Background="{DynamicResource Brush_Surface_Sunken}">
                                 <Image Source="{Binding Preview}" Stretch="Uniform"/>
                             </Border>
-                        </Grid>
+                        </spaced:SpacedGrid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -77,23 +67,15 @@
 
         <!-- Material type, name and the type specific properties. -->
         <GroupBox Grid.Row="2" Header="{tomb:Localize Properties}" Margin="0,6,0,0" IsEnabled="{Binding CanEdit}">
-            <StackPanel Margin="6,4">
-                <Grid Margin="0,0,0,6">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="110"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+            <spaced:SpacedStackPanel Margin="6,4" Spacing="6">
+                <spaced:SpacedGrid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto" RowSpacing="6">
                     <TextBlock Text="{tomb:Localize Type}" VerticalAlignment="Center"/>
                     <ComboBox Grid.Column="1" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" DisplayMemberPath="Name"/>
-                    <TextBlock Grid.Row="1" Text="{tomb:Localize Name}" VerticalAlignment="Center" Margin="0,6,0,0"/>
-                    <TextBox Grid.Row="1" Grid.Column="1" Margin="0,6,0,0" Text="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}"/>
-                </Grid>
+                    <TextBlock Grid.Row="1" Text="{tomb:Localize Name}" VerticalAlignment="Center"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}"/>
+                </spaced:SpacedGrid>
                 <local:LuaPropertyGridControl DataContext="{Binding PropertyGrid}"/>
-            </StackPanel>
+            </spaced:SpacedStackPanel>
         </GroupBox>
 
         <darkUI:DialogFooter Grid.Row="3" Margin="0,12,0,0">
