@@ -137,10 +137,11 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		// The editor, its text area and its text view take their colors from the keys of the theme.
 		EditorSurface.ApplyStyle(Editor);
 
-		// The text takes the rendering of the code editor: aliased with the window on Classic, or anti-aliased in the choice "Smooth in the script editor" (F82). Where the theme service does
-		// not write the keys (a host without one) the view keeps the rendering of the window.
-		SetResourceReference(TextOptions.TextRenderingModeProperty, TextRenderingKeys.EditorRenderingMode);
-		SetResourceReference(TextOptions.TextFormattingModeProperty, TextRenderingKeys.EditorFormattingMode);
+		// The code takes the rendering of the code editor: aliased with the window on Classic, or anti-aliased in the choice "Smooth in the script editor" (F82). Only the text editor takes it, so the
+		// other parts of the view (the breadcrumbs, the find bar, the overview ruler) keep the rendering of the window. Where the theme service does not write the keys (a host without one) the
+		// editor keeps the rendering of the window too.
+		Editor.SetResourceReference(TextOptions.TextRenderingModeProperty, TextRenderingKeys.EditorRenderingMode);
+		Editor.SetResourceReference(TextOptions.TextFormattingModeProperty, TextRenderingKeys.EditorFormattingMode);
 
 		// The line numbers come first, so the margins that the features add land in front of them.
 		Editor.FontSize = _settings.FontSize;

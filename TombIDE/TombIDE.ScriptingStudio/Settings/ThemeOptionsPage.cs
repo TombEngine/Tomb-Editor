@@ -115,9 +115,9 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 	{
 		try
 		{
-			// The text rendering is stored first, so the way back that the picker takes when only the choice changed finds it stored.
-			await model.CommitTextRenderingAsync(cancellationToken).ConfigureAwait(true);
+			// The theme is stored first: when its store refuses, nothing of the page is half applied, and the choice of the text rendering stays a draft.
 			await model.Picker.CommitAsync(cancellationToken).ConfigureAwait(true);
+			await model.CommitTextRenderingAsync(cancellationToken).ConfigureAwait(true);
 
 			return null;
 		}

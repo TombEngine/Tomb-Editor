@@ -2,6 +2,7 @@ using DarkUI.WPF;
 using DarkUI.WPF.Theming;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.MessageBox;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -119,6 +120,11 @@ public class TextRenderingPageTests
 				AssertModes(window, row.WindowRendering, row.WindowFormatting, row.Choice + " window");
 				AssertModes(plain, row.WindowRendering, row.WindowFormatting, row.Choice + " plain TextBlock");
 				AssertModes(textView, row.EditorRendering, row.EditorFormatting, row.Choice + " code editor text");
+
+				// The parts of the editor view that are not code keep the rendering of the window, whatever the code is drawn with.
+				AssertModes(editor.Breadcrumbs, row.WindowRendering, row.WindowFormatting, row.Choice + " breadcrumbs");
+				AssertModes(editor.FindBar, row.WindowRendering, row.WindowFormatting, row.Choice + " find bar");
+				AssertModes(editor.Overview, row.WindowRendering, row.WindowFormatting, row.Choice + " overview ruler");
 			}
 		}
 		finally
@@ -159,10 +165,11 @@ public class TextRenderingPageTests
 				counts[choice] = CountColors(ThemeTestKit.Render(editor, 420, 220, "text-rendering-editor-" + choice));
 			}
 
-			// Aliased glyph pixels are the ink of a token or the background; smooth ones have every step in between.
-			Assert.IsTrue(counts[TextRenderingChoice.Aliased] < 40, "Aliased code text has few colors: " + counts[TextRenderingChoice.Aliased]);
-			Assert.IsTrue(counts[TextRenderingChoice.Smooth] > 150, "Smooth code text has many: " + counts[TextRenderingChoice.Smooth]);
-			Assert.IsTrue(counts[TextRenderingChoice.SmoothInScriptEditor] > 150, "The code is smooth in the script editor choice: " + counts[TextRenderingChoice.SmoothInScriptEditor]);
+			// Aliased glyph pixels are the ink of a token or the background; smooth ones have every step in between, so they have far more colors (compared with each other, not with a fixed count).
+			int aliased = counts[TextRenderingChoice.Aliased];
+
+			Assert.IsTrue(aliased < counts[TextRenderingChoice.Smooth] / 2, "Smooth code text has many more colors than aliased: " + counts[TextRenderingChoice.Smooth] + " against " + aliased);
+			Assert.IsTrue(aliased < counts[TextRenderingChoice.SmoothInScriptEditor] / 2, "The code is smooth in the script editor choice: " + counts[TextRenderingChoice.SmoothInScriptEditor] + " against " + aliased);
 		}
 		finally
 		{
@@ -220,7 +227,7 @@ public class TextRenderingPageTests
 				Assert.AreEqual(Visibility.Visible, combo.Visibility, id + ": not hidden.");
 				Assert.AreEqual(Visibility.Hidden, values.Visibility, id);
 				Assert.AreEqual(Visibility.Visible, classicOnly.Visibility, id + ": the sentence says what it applies to.");
-				StringAssert.Contains(pageModel.TextRenderingDescription, "Classic");
+				StringAssert.Contains(classicOnly.Text, "Classic");
 
 				pickerTop ??= view.Picker.TranslatePoint(new Point(0, 0), view).Y;
 				comboTop ??= combo.TranslatePoint(new Point(0, 0), view).Y;
@@ -229,7 +236,8 @@ public class TextRenderingPageTests
 				Assert.AreEqual(pickerTop.Value, view.Picker.TranslatePoint(new Point(0, 0), view).Y, 0.5, id + ": the page does not jump.");
 			}
 
-			Assert.AreEqual(classicPickerTop, pickerTop!.Value, 6.0, "Classic and the others differ by the height of the font only.");
+			Assert.IsNotNull(pickerTop);
+			Assert.AreEqual(classicPickerTop, pickerTop.Value, 6.0, "Classic and the others differ by the height of the font only.");
 
 			themes.Preview(BuiltInThemes.Classic.Id);
 			window.UpdateLayout();
@@ -357,6 +365,49 @@ public class TextRenderingPageTests
 			themes.ApplyStored();
 
 			await Task.CompletedTask;
+		}
+	});
+
+	[TestMethod]
+	public void AFailedThemeCommit_StoresNoTextRendering_KeepsTheDraft_AndTheNextApplyStoresBoth() => WpfTestHost.RunAsync(async () =>
+	{
+		AppThemeService themes = WpfTestHost.Themes;
+
+		await themes.SelectAsync(BuiltInThemes.Classic.Id);
+		await themes.StoreTextRenderingAsync(TextRenderingChoice.Aliased);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		(OptionsViewModel model, ThemeOptionsPage page) = await CreateAsync(studio);
+
+		try
+		{
+			ThemePageViewModel pageModel = page.Model;
+
+			pageModel.Picker.SelectedItem = pageModel.Picker.Items.Single(static item => item.Id == BuiltInThemes.Light.Id);
+			SelectChoice(pageModel, TextRenderingChoice.Smooth);
+
+			// The store of the theme refuses: the page says why, and nothing of the page is stored, the text rendering included.
+			WpfTestHost.ThemeStore.FailWith = new IOException("The settings file is locked.");
+
+			string? error = await page.ApplyAsync(CancellationToken.None);
+
+			Assert.AreEqual("The settings file is locked.", error);
+			Assert.AreEqual(TextRenderingChoice.Aliased, themes.StoredTextRendering, "A failed theme commit leaves no half apply.");
+			Assert.IsTrue(page.HasChanges, "The draft stays on the page.");
+
+			WpfTestHost.ThemeStore.FailWith = null;
+
+			Assert.IsNull(await page.ApplyAsync(CancellationToken.None));
+			Assert.AreEqual(TextRenderingChoice.Smooth, themes.StoredTextRendering);
+			Assert.IsFalse(page.HasChanges);
+		}
+		finally
+		{
+			WpfTestHost.ThemeStore.FailWith = null;
+			model.Dispose();
+			await themes.StoreTextRenderingAsync(TextRenderingChoice.Aliased);
+			await themes.SelectAsync(BuiltInThemes.Dark.Id);
 		}
 	});
 

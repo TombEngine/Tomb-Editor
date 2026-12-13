@@ -98,11 +98,6 @@ internal sealed partial class ThemePageViewModel : ObservableObject, IDisposable
 	public bool IsTextRenderingEnabled => _themes.IsTextRenderingApplicable;
 
 	/// <summary>
-	/// Gets the sentence under the choice: what the values do, or, while the choice is disabled, that it applies to the Classic theme.
-	/// </summary>
-	public string TextRenderingDescription => IsTextRenderingEnabled ? TextRenderingValuesText : TextRenderingClassicOnlyText;
-
-	/// <summary>
 	/// Gets the sentence that says what the values do, which the page shows while the choice is enabled.
 	/// </summary>
 	public string TextRenderingValuesText => Localization["~TombIDE.Settings.Theme.TextRenderingDescription"];
@@ -192,7 +187,6 @@ internal sealed partial class ThemePageViewModel : ObservableObject, IDisposable
 	private void HandleThemeChanged(object? sender, EventArgs e)
 	{
 		OnPropertyChanged(nameof(IsTextRenderingEnabled));
-		OnPropertyChanged(nameof(TextRenderingDescription));
 	}
 
 	private void HandlePickerChanged(object? sender, PropertyChangedEventArgs e)

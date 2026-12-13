@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Windows.Threading;
-using TestSupport;
 using TombLib.Theming.Wpf;
 using TombLib.WPF;
 
@@ -21,8 +21,20 @@ internal static class WpfTestHost
 	private static readonly Lazy<Dispatcher> s_dispatcher = new(Start);
 
 	private static AppThemeService? s_themes;
+	private static readonly FaultableThemeStore s_themeStore = new();
 
 	public static Dispatcher Dispatcher => s_dispatcher.Value;
+
+	/// <summary>Gets the store of the theme of the host, which a test makes refuse to save.</summary>
+	public static FaultableThemeStore ThemeStore
+	{
+		get
+		{
+			_ = Dispatcher;
+
+			return s_themeStore;
+		}
+	}
 
 	/// <summary>Gets the theme service that <see cref="WPFInitializer"/> made: the studio takes it from its container, and a test registers the bridge of the Workbench with it.</summary>
 	public static AppThemeService Themes
@@ -119,7 +131,11 @@ internal static class WpfTestHost
 
 		var thread = new Thread(() =>
 		{
-			ServiceCollection services = WPFInitializer.InitializeWPF(ThemingTestHost.CreateOptions());
+			ServiceCollection services = WPFInitializer.InitializeWPF(new AppThemeOptions(s_themeStore, Path.Combine(Path.GetTempPath(), "tomb-theming-test-" + Guid.NewGuid().ToString("N")))
+			{
+				Debounce = TimeSpan.FromMilliseconds(20),
+				TextRendering = TextRenderingStore.InMemory()
+			});
 
 			s_themes = (AppThemeService)services.Single(static descriptor => descriptor.ServiceType == typeof(AppThemeService)).ImplementationInstance!;
 			dispatcher = Dispatcher.CurrentDispatcher;
