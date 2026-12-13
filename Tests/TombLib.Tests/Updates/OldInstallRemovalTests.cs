@@ -66,7 +66,7 @@ public class OldInstallRemovalTests
             Directory.Delete(Path.Combine(_old, "TIDE"), recursive: true);
             File.Delete(_shortcut);
 
-            return Task.FromResult<int?>(0);
+            return Task.FromResult(new UninstallerRun(true, 0));
         });
 
         Assert.AreEqual(OldInstallOutcome.Removed, result.Outcome);
@@ -87,7 +87,7 @@ public class OldInstallRemovalTests
     [TestMethod]
     public async Task ADeclinedAdministratorPrompt_LeavesEverythingAsItWas()
     {
-        OldInstallResult result = await RemoveAsync((_, _) => Task.FromResult<int?>(null));
+        OldInstallResult result = await RemoveAsync((_, _) => Task.FromResult(UninstallerRun.Declined));
 
         Assert.AreEqual(OldInstallOutcome.NotRemoved, result.Outcome);
         Assert.IsNull(result.BackupFolder);
@@ -100,7 +100,7 @@ public class OldInstallRemovalTests
     [TestMethod]
     public async Task AnUninstallerDeclinedOnItsOwnPage_LeavesTheFilesAndDropsTheCopies()
     {
-        OldInstallResult result = await RemoveAsync((_, _) => Task.FromResult<int?>(1));
+        OldInstallResult result = await RemoveAsync((_, _) => Task.FromResult(new UninstallerRun(true, 1)));
 
         Assert.AreEqual(OldInstallOutcome.NotRemoved, result.Outcome);
         Assert.IsNull(result.BackupFolder);
@@ -115,7 +115,7 @@ public class OldInstallRemovalTests
         {
             Directory.Delete(Path.Combine(_old, "TIDE"), recursive: true);
 
-            return Task.FromResult<int?>(2);
+            return Task.FromResult(new UninstallerRun(true, 2));
         });
 
         Assert.AreEqual(OldInstallOutcome.NotRemoved, result.Outcome);
@@ -136,6 +136,17 @@ public class OldInstallRemovalTests
     }
 
     [TestMethod]
+    public async Task AnUninstallerThatCannotBeFollowed_KeepsTheCopiesAndIsFinishedOnTheNextStart()
+    {
+        OldInstallResult result = await RemoveAsync((_, _) => Task.FromResult(new UninstallerRun(true, null)));
+
+        Assert.AreEqual(OldInstallOutcome.Unknown, result.Outcome);
+        Assert.AreEqual(_backup, result.BackupFolder);
+        Assert.IsTrue(File.Exists(Path.Combine(_backup, @"TIDE\Mine.zip")), "It may still delete the originals.");
+        Assert.AreEqual(OldInstallStage.Removing, NewRemoval().Stage);
+    }
+
+    [TestMethod]
     public async Task ABackupFolderThatExists_IsNeverWrittenInto()
     {
         WriteFile(_backup, "other.txt", "something else");
@@ -144,7 +155,7 @@ public class OldInstallRemovalTests
         {
             File.Delete(Path.Combine(_old, "uninstall.exe"));
 
-            return Task.FromResult<int?>(0);
+            return Task.FromResult(new UninstallerRun(true, 0));
         });
 
         Assert.AreEqual(_backup + " (2)", result.BackupFolder);
@@ -158,8 +169,8 @@ public class OldInstallRemovalTests
 
         Assert.AreEqual(OldInstallStage.None, removal.Stage);
 
-        removal.RecordOffered(_old);
-
+        Assert.IsTrue(removal.TryRecordOffered(_old));
+        Assert.IsFalse(NewRemoval().TryRecordOffered(_old), "A second start of Tomb Editor never asks too.");
         Assert.AreEqual(OldInstallStage.Offered, NewRemoval().Stage);
 
         // The tool closed while the uninstaller ran: the state says so, and the shortcut it deleted waits in the temporary folder.
@@ -169,6 +180,18 @@ public class OldInstallRemovalTests
         File.WriteAllText(_stateFile, "{\"Stage\":2,\"Folder\":" + JsonSerializer.Serialize(_old) + ",\"WorkFolder\":" + JsonSerializer.Serialize(work) + "}");
 
         Assert.AreEqual(OldInstallStage.Removing, NewRemoval().Stage);
+
+        // While the uninstaller still runs from its copy, nothing is put back: it could still delete it.
+        string copy = Path.Combine(work, "uninstall.exe");
+        File.WriteAllText(copy, "running");
+
+        using (new FileStream(copy, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            NewRemoval().FinishInterrupted();
+
+            Assert.IsFalse(File.Exists(_shortcut));
+            Assert.AreEqual(OldInstallStage.Removing, NewRemoval().Stage);
+        }
 
         NewRemoval().FinishInterrupted();
 

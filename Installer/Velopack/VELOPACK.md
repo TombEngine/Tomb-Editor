@@ -103,26 +103,33 @@ The NSIS installer of earlier releases installed into `C:\Tomb Editor` (or the f
 `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\TombEditor`), as administrator. Once an installed copy of Tomb Editor has copied
 the old settings, it offers once, never by itself, to run the uninstaller of that install (`OldInstallActions`). The offer comes only from an
 installed copy: never from a portable copy, a build folder, or a run with `TOMBEDITOR_USERDATA_DIR`. No, or no to the administrator prompt, leaves
-everything as it is, and the question is not asked again (the state is in `%AppData%\TombEditor\Shared\OldInstall.json`).
+everything as it is, and the question is not asked again. The state belongs to the machine, not to a roaming profile:
+`%LocalAppData%\TombEngine.TombEditor\OldInstall.json`, beside the install. Only one start of Tomb Editor asks (the state file is created, never
+written over). With `TOMBEDITOR_LEGACY_INSTALL_DIR` set, only that folder is considered.
 
 What the old uninstaller deletes depends on the release that installed it last; all of its builds are assumed to delete all of this:
 
 - the files it installed, by its own list (`Uninstall.dat` in the newest builds);
 - the logs of the tools, `TombIDE*.xml` beside the executables, and the folders `Assets`, `Catalogs`, `Configs`, `Game`, `Rendering`,
   `Resources`, `Runtimes` and `TIDE` whole;
-- `%LocalAppData%\TombEditor`, `\WadTool` and `\SoundTool`: the .NET user settings (recent files) of builds that named no company, which
+- `%LocalAppData%\TombEditor`, `\WadTool`, `\SoundTool` and (some builds) `\ScriptEditor`: the .NET user settings (recent files) of builds that named no company, which
   named their folders after the tool. This version keeps its own in `%LocalAppData%\Tomb_Engine_Team` and its install in
   `%LocalAppData%\TombEngine.TombEditor`, so nothing it uses is there;
 - the uninstall key, its Start menu folder, its desktop shortcuts (including `Tomb Editor.lnk`, the name Velopack gives its own), and the file
   types (`File Association.exe -d`, which also clears the per-user choice of the user);
 - the install folder itself, only when nothing is left in it.
 
-Before the offer, Tomb Editor reads the old folder (`OldInstallScanner`). A file in one of the folders deleted whole that this version does not ship
-byte for byte, and that is not a setting it already copied, is copied to `Documents\Tomb Editor - files of the old install` before the uninstaller
-runs; the offer lists these files. Files elsewhere that the installer did not put there stay where they are, and the offer lists them too. A
-folder that cannot be read is not offered. The uninstaller runs from a temporary copy with `_?=<folder>`, as administrator, and Tomb Editor waits
-for it; then it puts back its own desktop and Start menu shortcuts and registers its file types and shortcuts again. If Tomb Editor closes while
-the uninstaller runs, its next start does that.
+Only a folder that holds `uninstall.exe` and `TombEditor.exe` is offered, and never a folder that is, or holds, the new install, the user data,
+the documents, the profile, Program Files, Windows or ProgramData. Before the offer, Tomb Editor reads the old folder (`OldInstallScanner`). A
+file in one of the folders deleted whole that this version does not ship byte for byte, and that is not a setting it already copied with the
+same content, is copied to `Documents\Tomb Editor - files of the old install` before the uninstaller runs; the offer lists these files. Files
+elsewhere that the installer did not put there stay where they are, and the offer lists them too. A folder that cannot be read is not offered.
+After Yes, the folder is read again, and a change is asked about once more.
+
+The uninstaller runs from a temporary copy with `_?=<folder>`, as administrator, and Tomb Editor waits for it; then it puts back its own
+desktop and Start menu shortcuts and registers its file types and shortcuts again. When the uninstaller started but cannot be followed (Windows
+gave back no process), or Tomb Editor closed while it ran, the copies stay and the next start of Tomb Editor does that, once the uninstaller no
+longer runs.
 
 ## Install hooks
 

@@ -31,6 +31,9 @@
 .PARAMETER ReleaseNotes
     A Markdown file of release notes, or nothing.
 
+.PARAMETER SourceRevisionId
+    The commit, which the product version of every assembly then names (2.1.7+abc1234), as in the builds of CI.
+
 .PARAMETER SkipPack
     Stages only, without vpk.
 
@@ -51,6 +54,9 @@ param(
     [string]$WorkDir,
 
     [string]$ReleaseNotes,
+
+    [ValidatePattern('^[0-9a-fA-F]{0,40}$')]
+    [string]$SourceRevisionId,
 
     [switch]$SkipPack
 )
@@ -194,7 +200,8 @@ foreach ($project in $projects)
 {
     # One build at a time, on two nodes, as the machine rules ask.
     & dotnet publish (Join-Path $repo $project) -c Release -p:Platform=x64 --no-self-contained -o $publishDir -m:2 -nologo -v:q -clp:ErrorsOnly `
-        "-p:Version=$Version" -p:DebugType=none -p:PublishDocumentationFile=false -p:PublishReferencesDocumentationFiles=false
+        "-p:Version=$Version" -p:DebugType=none -p:PublishDocumentationFile=false -p:PublishReferencesDocumentationFiles=false `
+        "-p:SourceRevisionId=$SourceRevisionId"
     if ($LASTEXITCODE -ne 0) { throw "The publish of $project failed." }
 }
 

@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using TombLib.Services;
@@ -51,7 +52,10 @@ public static class OldInstallActions
             return;
 
         string installFolder = AppContext.BaseDirectory;
-        var removal = new OldInstallRemoval(Path.Combine(SuiteUserData.SharedFolder, OldInstallRemoval.StateFileName), installFolder);
+        string installRoot = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(installFolder)) ?? installFolder;
+
+        // The state belongs to this machine, beside the install, not to a roaming profile.
+        var removal = new OldInstallRemoval(Path.Combine(installRoot, OldInstallRemoval.StateFileName), installFolder);
 
         removal.FinishInterrupted();
 
@@ -60,51 +64,79 @@ public static class OldInstallActions
             return;
 
         string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string installRoot = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(installFolder)) ?? installFolder;
+        OldInstallScan? scan = await ScanAsync(installFolder, installRoot, documents);
 
-        OldInstallScan? scan;
-
-        try
-        {
-            scan = await Task.Run(() => OldInstallScanner.FindFirst(LegacyInstallLocator.FindNsisFoldersForCurrentMachine(), installFolder, SuiteUserData.Root,
-                [installRoot, documents, profile]));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // A file that cannot be read cannot be kept either: the next start looks again.
-            s_logger.Info(exception, "The old install could not be read, so its removal is not offered.");
-
-            return;
-        }
-
-        if (scan is null)
+        // Another start of Tomb Editor may be offering it right now: only the one that records the offer asks.
+        if (scan is null || !removal.TryRecordOffered(scan.Folder))
             return;
 
         string backup = OldInstallScanner.GetBackupFolder(documents, path => Directory.Exists(path) || File.Exists(path));
 
-        removal.RecordOffered(scan.Folder);
+        while (true)
+        {
+            if (UserDialogs.Show(owner, DescribeOffer(scan, backup), Caption, DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                return;
 
-        if (UserDialogs.Show(owner, DescribeOffer(scan, backup), Caption, DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
-            return;
+            // The question may have been open for a long time: what the uninstaller would take is read again, and a change is asked about.
+            OldInstallScan? fresh = await ScanAsync(installFolder, installRoot, documents);
+
+            if (fresh is null || !fresh.Folder.Equals(scan.Folder, StringComparison.OrdinalIgnoreCase))
+            {
+                string message = "The old install in " + scan.Folder + " could not be read again, so it was not removed.";
+
+                UserDialogs.Show(owner, message, Caption, DialogIcon.Warning);
+
+                return;
+            }
+
+            bool unchanged = fresh.Saved.SequenceEqual(scan.Saved, StringComparer.OrdinalIgnoreCase)
+                && fresh.Kept.SequenceEqual(scan.Kept, StringComparer.OrdinalIgnoreCase);
+
+            scan = fresh;
+
+            if (unchanged)
+                break;
+        }
 
         OldInstallResult result = await removal.RemoveAsync(scan.Folder, scan.Saved, backup);
+        DialogIcon icon = result.Outcome is OldInstallOutcome.Removed ? DialogIcon.Information : DialogIcon.Warning;
 
-        UserDialogs.Show(owner, DescribeResult(result, scan.Folder), Caption,
-            result.Outcome is OldInstallOutcome.Removed ? DialogIcon.Information : DialogIcon.Warning);
+        UserDialogs.Show(owner, DescribeResult(result, scan.Folder), Caption, icon);
+    }
+
+    // Finds the old install and sorts its files, off the UI thread. A trial run names its own old install (TOMBEDITOR_LEGACY_INSTALL_DIR).
+    private static async Task<OldInstallScan?> ScanAsync(string installFolder, string installRoot, string documents)
+    {
+        string? named = Environment.GetEnvironmentVariable(SuiteDataMigration.LegacyInstallEnvironmentVariable);
+
+        IReadOnlyList<string> candidates = string.IsNullOrWhiteSpace(named)
+            ? LegacyInstallLocator.FindNsisFoldersForCurrentMachine()
+            : LegacyInstallLocator.FindNsisFolders(null, named.Trim().Trim('"'), Directory.Exists);
+
+        try
+        {
+            return await Task.Run(() => OldInstallScanner.FindFirst(candidates, installFolder, SuiteUserData.Root, [installRoot], [documents]));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A file that cannot be read cannot be kept either: nothing is offered.
+            s_logger.Info(exception, "The old install could not be read, so its removal is not offered.");
+
+            return null;
+        }
     }
 
     private static string DescribeOffer(OldInstallScan scan, string backup)
     {
         var text = new StringBuilder();
 
-        text.Append("An install of an earlier version of Tomb Editor is still in ").Append(scan.Folder).Append(". This version copied its settings when ")
-            .Append("it first started, so the old install is not needed anymore.\n\n");
+        text.Append("An install of an earlier version of Tomb Editor is still in ").Append(scan.Folder)
+            .Append(". This version copied its settings when it first started, so the old install is not needed anymore.\n\n");
 
         text.Append("Remove it now? Its own uninstaller runs, and Windows asks for administrator rights first. It deletes the program files it ")
             .Append("installed, its ").Append(string.Join(", ", OldInstallScanner.FoldersDeletedWhole)).Append(" folders, its logs, shortcuts and ")
-            .Append("file types, and the settings of old versions in %LocalAppData%\\TombEditor, \\WadTool and \\SoundTool, which this version does ")
-            .Append("not use. Tomb Editor then registers its own file types and shortcuts again.");
+            .Append("file types, and the settings of old versions in %LocalAppData%\\TombEditor, \\WadTool, \\SoundTool and \\ScriptEditor, which ")
+            .Append("this version does not use. Tomb Editor then registers its own file types and shortcuts again.");
 
         if (scan.Saved.Count > 0)
         {
@@ -138,6 +170,11 @@ public static class OldInstallActions
 
             case OldInstallOutcome.Failed:
                 text.Append("The old install was not removed: ").Append(result.Error);
+                break;
+
+            case OldInstallOutcome.Unknown:
+                text.Append("The uninstaller of the old install started, but Tomb Editor could not follow it. When it is done, start Tomb Editor ")
+                    .Append("again to put its file types and shortcuts back.");
                 break;
 
             default:

@@ -43,7 +43,21 @@ public enum OldInstallOutcome
     NotRemoved,
 
     /// <summary>The removal could not start, and nothing changed.</summary>
-    Failed
+    Failed,
+
+    /// <summary>The uninstaller started, but its end could not be followed: the copies stay, and the next start registers this install again.</summary>
+    Unknown
+}
+
+/// <summary>
+/// What became of the start of an uninstaller.
+/// </summary>
+/// <param name="Started">Whether it started; <see langword="false"/> when the user declined the administrator prompt and nothing ran.</param>
+/// <param name="ExitCode">Its exit code, or <see langword="null"/> when it started but its end could not be followed.</param>
+public sealed record UninstallerRun(bool Started, int? ExitCode)
+{
+    /// <summary>Gets the run that the user declined at the administrator prompt.</summary>
+    public static UninstallerRun Declined { get; } = new(false, null);
 }
 
 /// <summary>
@@ -61,8 +75,8 @@ public sealed record OldInstallResult(OldInstallOutcome Outcome, string? BackupF
 /// </summary>
 /// <param name="executable">The uninstaller to run.</param>
 /// <param name="arguments">Its command line.</param>
-/// <returns>The exit code, or <see langword="null"/> when the user declined the administrator prompt and nothing ran.</returns>
-public delegate Task<int?> UninstallerLauncher(string executable, string arguments);
+/// <returns>What became of it. An exception means that it did not start.</returns>
+public delegate Task<UninstallerRun> UninstallerLauncher(string executable, string arguments);
 
 /// <summary>
 /// Hands over from an install of the old NSIS installer: runs its uninstaller after the files it would take with it were copied away, then
@@ -132,11 +146,30 @@ public sealed class OldInstallRemoval
     }
 
     /// <summary>
-    /// Records that the removal was offered, before the user answers: it is never offered again.
+    /// Records that the removal is offered, before the user answers, so it is never offered again. Only one tool gets to: the state file is
+    /// created, never written over here.
     /// </summary>
     /// <param name="folder">The install folder.</param>
-    public void RecordOffered(string folder)
-        => WriteState(new StateRecord(OldInstallStage.Offered, folder, null));
+    /// <returns><see langword="true"/> when this call made the offer; <see langword="false"/> when it was made before, or the state could not
+    /// be written.</returns>
+    public bool TryRecordOffered(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_stateFile) ?? _stateFile);
+
+            using var stream = new FileStream(_stateFile, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            JsonSerializer.Serialize(stream, new StateRecord(OldInstallStage.Offered, folder, null));
+
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            s_logger.Info(exception, "The removal of the old install was offered already, or its state could not be written to {0}.", _stateFile);
+
+            return false;
+        }
+    }
 
     /// <summary>
     /// Completes a removal whose tool closed while the uninstaller ran: puts back the shortcuts it deleted and registers the file types and
@@ -147,6 +180,10 @@ public sealed class OldInstallRemoval
         StateRecord? state = ReadState();
 
         if (state is not { Stage: OldInstallStage.Removing })
+            return;
+
+        // The uninstaller still runs from its copy: it may still delete the shortcut and the file types, so the next start looks again.
+        if (IsInUse(state.WorkFolder is null ? null : Path.Combine(state.WorkFolder, UninstallerFileName)))
             return;
 
         s_logger.Info("The removal of the old install in {0} was not seen to end; the shell integration is registered again.", state.Folder);
@@ -166,8 +203,8 @@ public sealed class OldInstallRemoval
     /// <param name="cancellationToken">A token that stops the copy. Once the uninstaller runs, the removal is always waited for: the copies and
     /// the shortcuts must outlast it.</param>
     /// <returns>The result.</returns>
-    public async Task<OldInstallResult> RemoveAsync(string folder, IReadOnlyList<string> savedFiles, string backupFolder, UninstallerLauncher? launcher = null,
-        CancellationToken cancellationToken = default)
+    public async Task<OldInstallResult> RemoveAsync(string folder, IReadOnlyList<string> savedFiles, string backupFolder,
+        UninstallerLauncher? launcher = null, CancellationToken cancellationToken = default)
     {
         launcher ??= LaunchElevatedAsync;
 
@@ -187,12 +224,14 @@ public sealed class OldInstallRemoval
                 s_logger.Warn(exception, "The files of the old install could not be copied to {0}; the old install stays.", backup);
                 TryDeleteFolder(backup);
 
-                return new OldInstallResult(OldInstallOutcome.Failed, null, true, "Its files could not be copied to " + backup + ": " + exception.Message);
+                string error = "Its files could not be copied to " + backup + ": " + exception.Message;
+
+                return new OldInstallResult(OldInstallOutcome.Failed, null, true, error);
             }
         }
 
         string work = Path.Combine(Path.GetTempPath(), "TombEditor-OldInstall-" + Guid.NewGuid().ToString("N"));
-        int? exitCode;
+        UninstallerRun run;
 
         try
         {
@@ -205,7 +244,8 @@ public sealed class OldInstallRemoval
             WriteState(new StateRecord(OldInstallStage.Removing, folder, work));
             s_logger.Info("Running the uninstaller of the old install in {0}.", folder);
 
-            exitCode = await launcher(copy, "_?=" + Path.TrimEndingDirectorySeparator(folder));
+            // The launcher throws only when the uninstaller did not start; once it runs, every outcome comes back as a value.
+            run = await launcher(copy, "_?=" + Path.TrimEndingDirectorySeparator(folder));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception)
         {
@@ -215,7 +255,7 @@ public sealed class OldInstallRemoval
             return new OldInstallResult(OldInstallOutcome.Failed, null, true, exception.Message);
         }
 
-        if (exitCode is null)
+        if (!run.Started)
         {
             s_logger.Info("The administrator prompt for the uninstaller of the old install was declined.");
             Rollback(folder, work, backup);
@@ -223,13 +263,23 @@ public sealed class OldInstallRemoval
             return new OldInstallResult(OldInstallOutcome.NotRemoved, null, true, null);
         }
 
+        bool removed = !File.Exists(uninstaller);
+
+        // It started, but where it is cannot be told: the copies stay, and the state stays at removing, so the next start finishes once the
+        // uninstaller no longer runs.
+        if (run.ExitCode is null && !removed)
+        {
+            s_logger.Warn("The uninstaller of the old install in {0} started, but its end could not be followed.", folder);
+
+            return new OldInstallResult(OldInstallOutcome.Unknown, backup, true, null);
+        }
+
         // It ran: its first step takes the file types away, whatever it does after.
         RestoreAndRegister(work);
         TryDeleteFolder(work);
         WriteState(new StateRecord(OldInstallStage.Finished, folder, null));
 
-        bool removed = !File.Exists(uninstaller);
-        s_logger.Info("The uninstaller of the old install ended with {0}; the install is {1}.", exitCode, removed ? "removed" : "still there");
+        s_logger.Info("The uninstaller of the old install ended with {0}; the install is {1}.", run.ExitCode, removed ? "removed" : "still there");
 
         // Declined in the uninstaller: when none of the files it would have taken is gone, the copies are not needed.
         if (!removed && backup is not null && savedFiles.All(file => File.Exists(Path.Combine(folder, file))))
@@ -246,8 +296,9 @@ public sealed class OldInstallRemoval
     /// </summary>
     /// <param name="executable">The program.</param>
     /// <param name="arguments">Its command line.</param>
-    /// <returns>The exit code, or <see langword="null"/> when the user declined the administrator prompt.</returns>
-    public static async Task<int?> LaunchElevatedAsync(string executable, string arguments)
+    /// <returns>What became of it.</returns>
+    /// <exception cref="Win32Exception">The program could not start for another reason than a declined prompt.</exception>
+    public static async Task<UninstallerRun> LaunchElevatedAsync(string executable, string arguments)
     {
         var start = new ProcessStartInfo(executable, arguments)
         {
@@ -264,17 +315,27 @@ public sealed class OldInstallRemoval
         }
         catch (Win32Exception exception) when (exception.NativeErrorCode == ErrorCancelled)
         {
-            return null;
+            return UninstallerRun.Declined;
         }
 
+        // Windows may hand the start to another process and give back no handle: it started, and cannot be followed.
         if (process is null)
-            return null;
+            return new UninstallerRun(true, null);
 
         using (process)
         {
-            await process.WaitForExitAsync();
+            try
+            {
+                await process.WaitForExitAsync();
 
-            return process.ExitCode;
+                return new UninstallerRun(true, process.ExitCode);
+            }
+            catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+            {
+                s_logger.Warn(exception, "The uninstaller started, but it could not be followed.");
+
+                return new UninstallerRun(true, null);
+            }
         }
     }
 
@@ -323,12 +384,37 @@ public sealed class OldInstallRemoval
                 if (File.Exists(shortcut) && SuiteShellIntegration.IsInFolder(ShellShortcut.GetTarget(shortcut), root))
                     File.Copy(shortcut, Path.Combine(work, SavedShortcutName(index)));
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or COMException or InvalidCastException or ArgumentException)
+            catch (Exception exception) when (IsShortcutFailure(exception))
             {
                 s_logger.Warn(exception, "The shortcut {0} could not be saved; the uninstaller may delete it.", shortcut);
             }
         }
     }
+
+    // A file that another process holds open: the copy of an uninstaller that still runs.
+    private static bool IsInUse(string? file)
+    {
+        if (file is null || !File.Exists(file))
+            return false;
+
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
+    private static bool IsShortcutFailure(Exception exception)
+        => exception is IOException or UnauthorizedAccessException or COMException or InvalidCastException or ArgumentException;
 
     private static string SavedShortcutName(int index)
         => "shortcut" + index + ".lnk";

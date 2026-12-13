@@ -66,11 +66,13 @@ public static class OldInstallScanner
     /// <summary>The name of the folder in the documents where the files of the old install are copied before it is removed.</summary>
     public const string BackupFolderName = "Tomb Editor - files of the old install";
 
+    private const string MainExecutableName = "TombEditor.exe";
     private const string ConfigsFolderName = "Configs";
     private const string ConfigurationSuffix = "Configuration.xml";
 
     /// <summary>Gets the folders that a build of the uninstaller deletes whole, whatever they hold.</summary>
-    public static IReadOnlyList<string> FoldersDeletedWhole { get; } = ["Assets", "Catalogs", ConfigsFolderName, "Game", "Rendering", "Resources", "Runtimes", "TIDE"];
+    public static IReadOnlyList<string> FoldersDeletedWhole { get; } =
+        ["Assets", "Catalogs", ConfigsFolderName, "Game", "Rendering", "Resources", "Runtimes", "TIDE"];
 
     private static readonly string[] s_logPrefixes = ["TombEditorLog", "WadToolLog", "SoundToolLog", "TombIDELog", "ScriptEditorLog"];
     private static readonly string[] s_installerRootFiles = [UninstallerFileName, UninstallerDataFileName, "Changes.txt"];
@@ -83,18 +85,26 @@ public static class OldInstallScanner
     /// <param name="candidates">The folders of the NSIS installer (<see cref="LegacyInstallLocator.FindNsisFoldersForCurrentMachine"/>).</param>
     /// <param name="newInstallFolder">The folder of the running executables.</param>
     /// <param name="userDataRoot">The root of the user data (<see cref="SuiteUserData.Root"/>).</param>
-    /// <param name="protectedFolders">Folders that the old install must neither be nor hold, such as the profile and the documents of the user.</param>
+    /// <param name="guardedFolders">More folders that the old install must neither be, nor hold, nor lie in, such as the root of the new
+    /// install.</param>
+    /// <param name="heldFolders">Folders that the old install must neither be nor hold, such as the profile and the documents of the user.</param>
     /// <returns>The install, or <see langword="null"/> when there is none that can be removed.</returns>
     /// <exception cref="IOException">A file of the install could not be read; nothing is offered then.</exception>
     /// <exception cref="UnauthorizedAccessException">A folder of the install could not be read.</exception>
-    public static OldInstallScan? FindFirst(IEnumerable<string> candidates, string newInstallFolder, string userDataRoot, IEnumerable<string> protectedFolders)
+    public static OldInstallScan? FindFirst(IEnumerable<string> candidates, string newInstallFolder, string userDataRoot,
+        IEnumerable<string> guardedFolders, IEnumerable<string> heldFolders)
     {
-        string[] guarded = [newInstallFolder, userDataRoot, .. protectedFolders];
+        string[] guarded = [newInstallFolder, userDataRoot, .. guardedFolders];
+        string[] held = [.. heldFolders, .. SystemFolders()];
 
         foreach (string folder in candidates)
         {
-            if (!IsRemovableFolder(folder, guarded) || !File.Exists(Path.Combine(folder, UninstallerFileName)))
+            // An install of the suite: its uninstaller and its main executable are there.
+            if (!IsRemovableFolder(folder, guarded, held) || !File.Exists(Path.Combine(folder, UninstallerFileName))
+                || !File.Exists(Path.Combine(folder, MainExecutableName)))
+            {
                 continue;
+            }
 
             return Scan(folder, newInstallFolder, userDataRoot);
         }
@@ -128,7 +138,7 @@ public static class OldInstallScanner
             OldInstallFileFate fate = Classify(relative,
                 path => IsSameFile(Path.Combine(folder, path), Path.Combine(newInstallFolder, path)),
                 path => listed.Contains(path) || File.Exists(Path.Combine(newInstallFolder, path)) || IsInstallerRootFile(path),
-                path => GetCopiedSettingPath(path, userDataRoot) is string copy && File.Exists(copy));
+                path => GetCopiedSettingPath(path, userDataRoot) is string copy && IsSameFile(Path.Combine(folder, path), copy));
 
             if (fate is OldInstallFileFate.Saved)
             {
@@ -152,7 +162,8 @@ public static class OldInstallScanner
     /// </summary>
     /// <param name="relativePath">The path of the file in the install folder.</param>
     /// <param name="isSameAsNewInstall">Tells whether this version ships the same file at the same place.</param>
-    /// <param name="isInstallerFile">Tells whether the installer put the file there (its list, or a file of the same name that this version ships).</param>
+    /// <param name="isInstallerFile">Tells whether the installer put the file there (its list, or a file of the same name that this version
+    /// ships).</param>
     /// <param name="isCopiedSetting">Tells whether the file is a setting that this version already copied to the user data.</param>
     /// <returns>The fate of the file.</returns>
     public static OldInstallFileFate Classify(string relativePath, Func<string, bool> isSameAsNewInstall, Func<string, bool> isInstallerFile,
@@ -214,7 +225,8 @@ public static class OldInstallScanner
         if (parts.Length == 1 || (inConfigs && parts.Length == 2))
         {
             string name = parts[^1];
-            string? tool = s_toolsWithConfiguration.FirstOrDefault(candidate => name.Equals(candidate + ConfigurationSuffix, StringComparison.OrdinalIgnoreCase));
+            string? tool = s_toolsWithConfiguration
+                .FirstOrDefault(candidate => name.Equals(candidate + ConfigurationSuffix, StringComparison.OrdinalIgnoreCase));
 
             if (tool is not null)
                 return Path.Combine(userDataRoot, tool, tool + ConfigurationSuffix);
@@ -233,13 +245,14 @@ public static class OldInstallScanner
     }
 
     /// <summary>
-    /// Tells whether an install folder may be handed to its uninstaller: a full path that is not the root of a drive, and that is neither one of
-    /// the guarded folders, nor holds one, nor lies in one.
+    /// Tells whether an install folder may be handed to its uninstaller: a full path that is not the root of a drive, that is neither one of the
+    /// guarded folders, nor holds one, nor lies in one, and that is neither one of the held folders nor holds one.
     /// </summary>
     /// <param name="folder">The install folder.</param>
     /// <param name="guardedFolders">The folders to keep away from, such as the folder of the running executables and the user data.</param>
+    /// <param name="heldFolders">The folders it may lie in but must not be or hold, such as Program Files or the profile of the user.</param>
     /// <returns><see langword="true"/> when the folder may be handed over.</returns>
-    public static bool IsRemovableFolder(string folder, IEnumerable<string> guardedFolders)
+    public static bool IsRemovableFolder(string folder, IEnumerable<string> guardedFolders, IEnumerable<string>? heldFolders = null)
     {
         if (string.IsNullOrWhiteSpace(folder) || !Path.IsPathFullyQualified(folder))
             return false;
@@ -257,6 +270,12 @@ public static class OldInstallScanner
             string other = Normalize(guarded);
 
             if (IsSameOrInside(full, other) || IsSameOrInside(other, full))
+                return false;
+        }
+
+        foreach (string held in heldFolders ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(held) && Path.IsPathFullyQualified(held) && IsSameOrInside(Normalize(held), full))
                 return false;
         }
 
@@ -370,6 +389,21 @@ public static class OldInstallScanner
         }
     }
 
+    // The folders of the system that hold other programs: an install may lie in them, never be one of them or hold one.
+    private static IEnumerable<string> SystemFolders()
+    {
+        Environment.SpecialFolder[] folders =
+        [
+            Environment.SpecialFolder.ProgramFiles,
+            Environment.SpecialFolder.ProgramFilesX86,
+            Environment.SpecialFolder.Windows,
+            Environment.SpecialFolder.CommonApplicationData,
+            Environment.SpecialFolder.UserProfile
+        ];
+
+        return folders.Select(Environment.GetFolderPath).Where(path => !string.IsNullOrEmpty(path));
+    }
+
     private static bool IsInstallerRootFile(string relativePath)
         => Split(relativePath) is [string name] && s_installerRootFiles.Contains(name, StringComparer.OrdinalIgnoreCase);
 
@@ -383,5 +417,10 @@ public static class OldInstallScanner
         => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
 
     private static bool IsSameOrInside(string folder, string other)
-        => folder.Equals(other, StringComparison.OrdinalIgnoreCase) || folder.StartsWith(other + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    {
+        if (folder.Equals(other, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return folder.StartsWith(other + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
 }

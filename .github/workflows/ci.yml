@@ -3,8 +3,7 @@ name: CI
 # Builds, tests and packages a downloadable test build. Pushes to "develop" are
 # covered by the nightly workflow instead, which additionally publishes a
 # snapshot release. Links to pull request builds are posted by comment_build.yml.
-# Pushes to master (and manual runs) also pack a stable Velopack release as an
-# artifact; nothing is published from here (Installer/Velopack/VELOPACK.md).
+# Releases are packed and published by release.yml, not here.
 #
 # Pull requests cover branch work, so pushes are only built for master. Listing
 # both would build every pull request branch twice, once per event.
@@ -25,4 +24,3 @@ jobs:
     uses: ./.github/workflows/job_build.yml
     with:
       retention_days: 15
-      velopack_channel: ${{ github.event_name != 'pull_request' && 'stable' || '' }}
