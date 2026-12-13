@@ -23,13 +23,14 @@ using TombLib.WPF;
 using TombLib.WPF.CustomControls;
 using WadTool.Controls;
 using WadTool.Features.Main;
+using WadTool.Services;
 
 namespace WadTool;
 
 /// <summary>
 /// WPF shell with native object trees, SVG commands and a Direct3D preview surface.
 /// </summary>
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IWadToolWindow
 {
     private readonly MainWindowViewModel _viewModel;
     private readonly WadToolClass _tool;
@@ -45,9 +46,10 @@ public partial class MainWindow : Window
     private readonly ContextMenu _contextMenuStatics;
 
 
-    public MainWindow(WadToolClass tool)
+    public MainWindow(WadToolClass tool, WadToolWindowSlot slot)
     {
         _tool = tool;
+        slot.Window = this;
 
         InitializeComponent();
         _viewModel = new MainWindowViewModel(tool, CreateActions());
@@ -135,6 +137,20 @@ public partial class MainWindow : Window
         ["SaveAsMenu_Click"] = () => SaveAsMenu_Click(this, new RoutedEventArgs()),
         ["SaveMenu_Click"] = () => SaveMenu_Click(this, new RoutedEventArgs()),
     };
+
+    /// <inheritdoc />
+    Window IWadToolWindow.Window => this;
+
+    /// <inheritdoc />
+    void IWadToolWindow.SelectDestination(IReadOnlyList<IWadObjectId> ids)
+        => _treeDestWad.Select(ids.ToList());
+
+    /// <inheritdoc />
+    void IWadToolWindow.ApplyOptions()
+    {
+        _panel3D.AnimatePreview = _tool.Configuration.RenderingItem_Animate;
+        _panel3D.Invalidate();
+    }
 
     private class InitEvent : IEditorEvent { };
 

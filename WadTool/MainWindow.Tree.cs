@@ -18,6 +18,8 @@ public partial class MainWindow
 {
     private void treeDestWad_SelectedWadObjectIdsChanged(object? sender, EventArgs e)
     {
+        _tool.SetSelectedObjects(WadArea.Destination, _treeDestWad.SelectedWadObjectIds);
+
         var currentSelection = _treeDestWad.SelectedWadObjectIds.FirstOrDefault();
         if (currentSelection is not null)
             _tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = currentSelection };
@@ -35,6 +37,8 @@ public partial class MainWindow
 
     private void treeSourceWad_SelectedWadObjectIdsChanged(object? sender, EventArgs e)
     {
+        _tool.SetSelectedObjects(WadArea.Source, _treeSourceWad.SelectedWadObjectIds);
+
         _viewModel.HasSourceSelection = _treeSourceWad.SelectedWadObjectIds.Any();
         var currentSelection = _treeSourceWad.SelectedWadObjectIds.FirstOrDefault();
         if (currentSelection is not null)

@@ -1,0 +1,28 @@
+#nullable enable
+
+using System.Collections.Generic;
+using System.Windows;
+using TombLib.Wad;
+
+namespace WadTool.Services;
+
+/// <summary>What the dialogs of the program need of the main window.</summary>
+public interface IWadToolWindow
+{
+    /// <summary>Gets the window.</summary>
+    Window Window { get; }
+
+    /// <summary>Selects objects in the tree of the destination wad.</summary>
+    /// <param name="ids">The ids to select.</param>
+    void SelectDestination(IReadOnlyList<IWadObjectId> ids);
+
+    /// <summary>Applies the options that the window reads when it draws (the preview animation, the background).</summary>
+    void ApplyOptions();
+}
+
+/// <summary>Holds the main window once it exists, so the dialogs of the program can reach it without the window being a dependency of the container.</summary>
+public sealed class WadToolWindowSlot
+{
+    /// <summary>Gets or sets the main window, or <see langword="null"/> before it is built and in a test.</summary>
+    public IWadToolWindow? Window { get; set; }
+}

@@ -20,6 +20,7 @@ using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using Velopack;
+using WadTool.Composition;
 using WadTool.Features.Dialogs;
 using WadTool.Settings;
 
@@ -52,6 +53,7 @@ internal static class Program
         var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.WadTool) }, WadToolDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService, ColorPickerService>();
+        services.AddWadTool(session, WadToolUserData.KeyBindingsFile);
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
         using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
@@ -62,15 +64,18 @@ internal static class Program
         TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
         var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(application.Dispatcher));
-        Run(application, session, args, log, provider.GetRequiredService<IMessageService>(), provider.GetRequiredService<AppThemeService>());
+        Run(application, provider, args, log);
         application.Shutdown();
 
         // The shared rendering device owns a foreground thread after the application shuts down.
         Environment.Exit(0);
     }
 
-    private static void Run(Application application, WadToolSettingsSession session, string[] args, Logging log, IMessageService messages, AppThemeService themes)
+    private static void Run(Application application, IServiceProvider provider, string[] args, Logging log)
     {
+        var messages = provider.GetRequiredService<IMessageService>();
+        var themes = provider.GetRequiredService<AppThemeService>();
+
         void ReportException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
             log.HandleException(e.Exception);
@@ -79,11 +84,11 @@ internal static class Program
         }
 
         application.DispatcherUnhandledException += ReportException;
-        using var tool = new WadToolClass(session);
+        var tool = provider.GetRequiredService<WadToolClass>();
         try
         {
             var startup = ParseArguments(args);
-            var mainWindow = new MainWindow(tool);
+            var mainWindow = provider.GetRequiredService<MainWindow>();
 
             // An update that another tool runs asks WadTool to save and close. The slot stays taken until the process ends.
             _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.WadTool, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);

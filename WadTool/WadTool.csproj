@@ -54,13 +54,14 @@
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="WT.ico" />
     <Resource Include="Resources\AboutScreen_800.png" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>
