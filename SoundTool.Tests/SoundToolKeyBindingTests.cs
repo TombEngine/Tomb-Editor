@@ -14,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using TestSupport;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 
 namespace SoundTool.Tests;
 

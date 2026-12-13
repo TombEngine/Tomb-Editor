@@ -6,6 +6,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.Input;
 using WadTool.Commands;
 

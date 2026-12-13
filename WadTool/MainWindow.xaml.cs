@@ -18,6 +18,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
 using WadTool.Commands;

@@ -14,6 +14,7 @@ using System.Windows.Interop;
 using TestSupport;
 using TombLib.Wad;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF.Controls.Rendering;
 using WadTool.Commands;

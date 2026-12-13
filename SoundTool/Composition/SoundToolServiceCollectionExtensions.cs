@@ -21,6 +21,7 @@ using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF;
+using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Composition;
 
@@ -80,7 +81,11 @@ public static class SoundToolServiceCollectionExtensions
         services.AddSingleton<HostCommands>();
         services.AddSingleton(static provider => new HostCommandTitles(provider.GetRequiredService<CommandHost>(), AppLocalization.Instance));
         services.AddSingleton<ShortcutTexts>();
-        services.AddSingleton<CommandFailureReporter>();
+        services.AddSingleton(static provider => new CommandFailureReporter(
+            provider.GetRequiredService<CommandHost>(),
+            provider.GetRequiredService<IMessageService>(),
+            "SoundTool",
+            provider.GetService<ILogger<CommandFailureReporter>>()));
 
         AddAgent(services, agentBridgeName);
 

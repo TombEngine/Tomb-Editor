@@ -227,6 +227,35 @@ public class WadToolShellStateTests
     }
 
     [TestMethod]
+    public void AFailedRunThatTheUserStartedShowsOneError_AndAFailedRunOfAnAgentShowsNone()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+
+            _ = host.Provider.GetRequiredService<CommandFailureReporter>();
+
+            // No destination wad is open, so the removal fails (the ids themselves are fine).
+            var request = CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 35)]));
+            var user = host.Host.RunAsync(request).GetAwaiter().GetResult();
+
+            Assert.AreEqual(CommandRunOutcome.Failed, user.Outcome);
+            Assert.AreEqual(1, host.Messages.Errors.Count, "The user is told once.");
+            StringAssert.Contains(host.Messages.Errors[0], "destination wad");
+
+            var agent = host.Host.CreateRunner().RunAsync(request).GetAwaiter().GetResult();
+
+            Assert.AreEqual(CommandRunOutcome.Failed, agent.Outcome);
+            Assert.AreEqual(1, host.Messages.Errors.Count, "An agent gets the failed result and no box.");
+
+            // A run with ids that cannot be used is the mistake of the caller, not a failure that the box reports.
+            host.Host.RunAsync(CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new("sound", 1)]))).GetAwaiter().GetResult();
+
+            Assert.AreEqual(1, host.Messages.Errors.Count);
+        });
+    }
+
+    [TestMethod]
     public void EveryCommandIdThatTheCodeAndTheXamlNameExistsInTheCatalog()
     {
         StaUiThread.Run(() =>
