@@ -1135,6 +1135,23 @@ namespace TombEditor
             UndoManager.PushLevelSettingsChanged(before, companions);
         }
 
+        /// <summary>
+        /// Starts the undo step of a change of the level resources that the caller applies in place, for example adding a wad or a
+        /// texture, or changing the path of a resource. Dispose the returned scope after the change. Use
+        /// <see cref="UpdateLevelSettingsWithUndo"/> instead for a change that removes resources, because it applies a replacement.
+        /// </summary>
+        /// <param name="announceChange">
+        /// Applies the change to a copy of the settings, so the step knows the resources that the change adds. Leave it out for a
+        /// change that only edits the values of resources that already exist.
+        /// </param>
+        public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null)
+        {
+            var replacement = _level.Settings.Clone();
+
+            announceChange?.Invoke(replacement);
+            return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(_level, replacement));
+        }
+
 #nullable restore
 
         // Configuration
