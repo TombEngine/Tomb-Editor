@@ -27,7 +27,8 @@ namespace SoundTool.Agent;
 /// <see cref="AgentBridgeStartOutcome.StillStopping"/>. A failure is shown to the user only when the user asked for the start (the check box); at startup it is logged.
 /// </para>
 /// <para>
-/// The question that asks the user before an agent runs a command speaks the language of the program, and follows a change of the language.
+/// The question that asks the user before an agent runs a command speaks the language of the program, and follows a change of the language. <c>ILocalizationService</c> has no change
+/// event, so the controller listens to <c>AppLocalization</c>, which is where the service reads its texts from; the application has created that instance before any text is asked for.
 /// </para>
 /// </remarks>
 public sealed class SoundToolAgentController : IDisposable
@@ -46,6 +47,7 @@ public sealed class SoundToolAgentController : IDisposable
     private readonly IAgentApprovalPrompt _prompt;
     private readonly ILocalizationService _text;
     private readonly IUiDispatcher _dispatcher;
+    private readonly AgentBridgeUserRequest _request;
 
     private Task _pending = Task.CompletedTask;
     private bool _isStarted;
@@ -60,13 +62,15 @@ public sealed class SoundToolAgentController : IDisposable
     /// <param name="prompt">The question that asks the user before an agent runs a command.</param>
     /// <param name="text">The texts.</param>
     /// <param name="dispatcher">The UI dispatcher, which the changes are applied on.</param>
+    /// <param name="request">Tells which writes of the settings are the user's request in Options.</param>
     public SoundToolAgentController(
         AgentBridgeHost bridge,
         ISoundToolSettingsStore settings,
         IMessageService messages,
         IAgentApprovalPrompt prompt,
         ILocalizationService text,
-        IUiDispatcher dispatcher)
+        IUiDispatcher dispatcher,
+        AgentBridgeUserRequest request)
     {
         _bridge = bridge;
         _settings = settings;
@@ -74,6 +78,7 @@ public sealed class SoundToolAgentController : IDisposable
         _prompt = prompt;
         _text = text;
         _dispatcher = dispatcher;
+        _request = request;
     }
 
     /// <summary>Gets the bridge host, for the tests.</summary>
@@ -99,12 +104,16 @@ public sealed class SoundToolAgentController : IDisposable
         Enqueue(_appliedEnabled, userAsked: false);
     }
 
-    /// <summary>Stops following the settings and stops the bridge.</summary>
+    /// <summary>Stops following the settings, waits for the changes that are still being applied, and stops the bridge.</summary>
     /// <returns>A task that ends when the pipe is closed.</returns>
+    /// <remarks>
+    /// A change that is queued behind a stop in flight finds the controller detached when its turn comes, and does not start the bridge again, so the pipe ends closed.
+    /// </remarks>
     public async Task StopAsync()
     {
         Detach();
 
+        await _pending.ConfigureAwait(true);
         await _bridge.StopAsync().ConfigureAwait(true);
     }
 
@@ -119,16 +128,20 @@ public sealed class SoundToolAgentController : IDisposable
         _isStarted = false;
     }
 
+    // The settings store raises the event on the thread of the write, so the scope of the Options window is read here, before the change is marshaled.
     private void HandleSettingsChanged(object? sender, EventArgs e)
     {
+        bool userAsked = _request.IsActive;
+
         if (_dispatcher.CheckAccess())
-            ApplyChange();
+            ApplyChange(userAsked);
         else
-            _dispatcher.Post(ApplyChange);
+            _dispatcher.Post(() => ApplyChange(userAsked));
     }
 
-    // Only a change of the choice counts; the store reports every write.
-    private void ApplyChange()
+    // Only a change of the choice counts; the store reports every write. Only the user's request in Options is a start that is shown when it fails: the same change that came
+    // from elsewhere (the file of another instance, merged in) is logged.
+    private void ApplyChange(bool userAsked)
     {
         bool enabled = _settings.Current.AgentBridgeEnabled;
 
@@ -137,7 +150,7 @@ public sealed class SoundToolAgentController : IDisposable
 
         _appliedEnabled = enabled;
 
-        Enqueue(enabled, userAsked: true);
+        Enqueue(enabled, userAsked);
     }
 
     private void HandleLanguageChanged(object? sender, EventArgs e)
@@ -149,7 +162,8 @@ public sealed class SoundToolAgentController : IDisposable
             approval.Texts = CreateApprovalTexts();
     }
 
-    // The steps run one after the other. The first one runs at once when nothing is pending, so a change on the UI thread has taken effect when the settings call returns.
+    // The steps run one after the other. The first one runs at once when nothing is pending, so a change on the UI thread has taken effect when the settings call returns. A step
+    // never pumps messages (the box for a failed start is posted, not shown inside the step), so no other step can be queued while one runs, and the chain stays in order.
     private void Enqueue(bool enabled, bool userAsked)
         => _pending = ApplyAsync(_pending, enabled, userAsked);
 
@@ -172,6 +186,10 @@ public sealed class SoundToolAgentController : IDisposable
             // The pipe of an earlier stop may still be closing; the start waits for it.
             await _bridge.StopAsync().ConfigureAwait(true);
 
+            // The controller may have been shut down while the stop was closing the pipe; then nothing starts again.
+            if (!_isStarted)
+                return;
+
             Report(_bridge.Start(), userAsked);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -192,7 +210,7 @@ public sealed class SoundToolAgentController : IDisposable
         s_logger.Warn("The agent bridge did not start: {0} {1}", result.Outcome, result.Message);
 
         if (userAsked)
-            _messages.ShowError(Describe(result), _text["~SoundTool.Agent.StartFailedCaption"]);
+            _dispatcher.Post(() => _messages.ShowError(Describe(result), _text["~SoundTool.Agent.StartFailedCaption"]));
     }
 
     private string Describe(AgentBridgeStartResult result)

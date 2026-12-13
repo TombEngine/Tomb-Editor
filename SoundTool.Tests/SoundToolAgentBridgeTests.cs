@@ -116,7 +116,7 @@ public class SoundToolAgentBridgeTests
 
             host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
             host.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
-            Pump(controller.WhenIdle);
+            Settle(controller);
 
             Assert.IsTrue(controller.Bridge.IsRunning, "The start waited for the stop and then succeeded.");
             Assert.IsTrue(PipeAcceptsConnections(host.PipeName));
@@ -128,7 +128,7 @@ public class SoundToolAgentBridgeTests
     }
 
     [TestMethod]
-    public void ANameInUseIsShownOnlyToTheUserWhoAskedForTheStart_NotAtStartupOrAtOtherWrites()
+    public void ANameInUseIsShownOnlyForTheStartThatTheUserAskedForInOptions()
     {
         StaUiThread.Run(() =>
         {
@@ -136,10 +136,11 @@ public class SoundToolAgentBridgeTests
             using var second = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true }, first.AgentBridgeName);
             var running = first.Provider.GetRequiredService<SoundToolAgentController>();
             var blocked = second.Provider.GetRequiredService<SoundToolAgentController>();
+            var request = second.Provider.GetRequiredService<AgentBridgeUserRequest>();
 
             running.Start();
             blocked.Start();
-            Pump(blocked.WhenIdle);
+            Settle(blocked);
 
             Assert.IsTrue(running.Bridge.IsRunning);
             Assert.IsFalse(blocked.Bridge.IsRunning, "The name is in use by the other instance.");
@@ -152,19 +153,85 @@ public class SoundToolAgentBridgeTests
                 second.Settings.Update(settings => settings with { ColorThemeId = "darkui.light" });
             }
 
-            Pump(blocked.WhenIdle);
+            Settle(blocked);
 
             Assert.AreEqual(0, second.Messages.Calls, "Unrelated writes cause no start and no box.");
 
-            // The user turns it off and on again: that start is asked for, so the failure is shown once.
+            // Another instance turned the bridge off and on in the shared file, and the change was merged in: it is a change of the value, but not the user's request in Options.
             second.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
             second.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
-            Pump(blocked.WhenIdle);
+            Settle(blocked);
+
+            Assert.AreEqual(0, second.Messages.Calls, "A change that did not come from Options shows no box.");
+
+            // The user turns it off and on again in Options: that start is asked for, so the failure is shown once.
+            using (request.Begin())
+                second.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+
+            using (request.Begin())
+                second.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            Settle(blocked);
 
             Assert.AreEqual(1, second.Messages.Errors.Count);
 
             first.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
             Pump(running.Bridge.StopAsync());
+        });
+    }
+
+    [TestMethod]
+    public void AChangeThatArrivesWhileTheBoxIsShownKeepsTheStepsInOrder()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var first = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true });
+            using var second = new SoundToolTestHost(new SoundToolSettings(), first.AgentBridgeName);
+            var running = first.Provider.GetRequiredService<SoundToolAgentController>();
+            var blocked = second.Provider.GetRequiredService<SoundToolAgentController>();
+            var request = second.Provider.GetRequiredService<AgentBridgeUserRequest>();
+
+            running.Start();
+            blocked.Start();
+
+            // While the box of the failed start is open the user turns the bridge off again, as a message that arrives in the loop of the box would.
+            second.Messages.OnError = () => second.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+
+            using (request.Begin())
+                second.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            Settle(blocked);
+
+            Assert.AreEqual(1, second.Messages.Errors.Count);
+            Assert.IsFalse(second.Settings.Current.AgentBridgeEnabled);
+            Assert.IsFalse(blocked.Bridge.IsRunning);
+            Assert.IsTrue(blocked.WhenIdle.IsCompleted, "Every step is covered by WhenIdle.");
+
+            first.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            Pump(running.Bridge.StopAsync());
+        });
+    }
+
+    [TestMethod]
+    public void AShutdownThatComesWhileAStopIsInFlightLeavesThePipeClosed()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true });
+            var controller = host.Provider.GetRequiredService<SoundToolAgentController>();
+
+            controller.Start();
+
+            Assert.IsTrue(controller.Bridge.IsRunning);
+
+            host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            host.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            // The start waits behind the stop; the shutdown comes before the start has its turn.
+            Pump(controller.StopAsync());
+
+            Assert.IsFalse(controller.Bridge.IsRunning);
+            Assert.IsFalse(PipeAcceptsConnections(host.PipeName), "The queued start did not run after the shutdown.");
         });
     }
 
@@ -246,6 +313,14 @@ public class SoundToolAgentBridgeTests
             Dispatcher.PushFrame(frame);
 
         timed.GetAwaiter().GetResult();
+    }
+
+    // Waits for the steps of a controller, then lets the messages that it posted (the box of a failed start) run.
+    private static void Settle(SoundToolAgentController controller)
+    {
+        Pump(controller.WhenIdle);
+        Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+        Pump(controller.WhenIdle);
     }
 
     private static bool PipeAcceptsConnections(string pipeName)

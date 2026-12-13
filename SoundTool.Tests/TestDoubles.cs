@@ -103,6 +103,9 @@ internal sealed class TestMessages : IMessageService
     public List<string> Information { get; } = [];
     public int Confirmations { get; private set; }
 
+    /// <summary>Runs inside every error box, as the messages that arrive while a box is open do.</summary>
+    public Action? OnError { get; set; }
+
     public void ShowInformation(string message, string caption = "Information")
     {
         Count();
@@ -113,6 +116,7 @@ internal sealed class TestMessages : IMessageService
     {
         Count();
         Errors.Add(message);
+        OnError?.Invoke();
     }
 
     public bool ShowConfirmation(string message, string caption = "Are you sure?", bool? defaultValue = null, bool isRisky = false)
