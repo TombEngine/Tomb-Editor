@@ -52,12 +52,21 @@ public class RoomNameUndoTests
 
         var second = level.Rooms[1];
 
+        var messages = new List<string>();
+
+        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
         EditorActions.RenameRoom(second, "Second");
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
         level.DeleteRoom(second);
 
         editor.UndoManager.Undo();
 
         Assert.AreEqual("Second", second.Name);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "ignored");
     }
 }

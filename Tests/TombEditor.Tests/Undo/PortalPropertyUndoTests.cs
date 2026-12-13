@@ -13,7 +13,7 @@ public class PortalPropertyUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var portal = CreateSelectedPortal(editor);
 
-        EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, null!);
+        EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, UndoTestSupport.Owner);
 
         Assert.AreEqual(PortalOpacity.TraversableFaces, portal.Opacity);
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -37,7 +37,7 @@ public class PortalPropertyUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         CreateSelectedPortal(editor);
 
-        EditorActions.SetPortalOpacity(PortalOpacity.None, null!);
+        EditorActions.SetPortalOpacity(PortalOpacity.None, UndoTestSupport.Owner);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -48,7 +48,7 @@ public class PortalPropertyUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var portal = CreateSelectedPortal(editor);
 
-        EditorActions.ToggleClassicPortalMirror(null!);
+        EditorActions.ToggleClassicPortalMirror(UndoTestSupport.Owner);
 
         Assert.AreEqual(PortalEffectType.ClassicMirror, portal.Effect);
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -70,13 +70,22 @@ public class PortalPropertyUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var portal = CreateSelectedPortal(editor);
 
-        EditorActions.ToggleClassicPortalMirror(null!);
+        var messages = new List<string>();
+
+        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        EditorActions.ToggleClassicPortalMirror(UndoTestSupport.Owner);
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
         portal.Room.RemoveObject(editor.Level, portal);
 
         editor.UndoManager.Undo();
 
         Assert.AreEqual(PortalEffectType.ClassicMirror, portal.Effect);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "ignored");
     }
 
     private static PortalInstance CreateSelectedPortal(Editor editor)

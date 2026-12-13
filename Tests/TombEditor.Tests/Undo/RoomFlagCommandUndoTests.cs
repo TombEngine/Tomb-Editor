@@ -45,7 +45,7 @@ public class RoomFlagCommandUndoTests
     }
 
     [TestMethod]
-    public void FlagUndoLeavesTheOtherProperties()
+    public void FlagUndoRestoresTheWholePropertySnapshot()
     {
         using var editor = UndoTestSupport.CreateEditor();
         var room = editor.SelectedRoom;

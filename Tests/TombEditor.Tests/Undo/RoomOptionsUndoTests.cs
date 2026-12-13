@@ -97,7 +97,9 @@ public class RoomOptionsUndoTests
 
         EditorActions.AlternateRoomEnable(baseRoom, 1);
 
-        var flipRoom = baseRoom.AlternateRoom!;
+        Assert.IsNotNull(baseRoom.AlternateRoom);
+
+        var flipRoom = baseRoom.AlternateRoom;
 
         Assert.AreEqual(1, baseRoom.AlternateGroup);
         Assert.AreEqual(1, flipRoom.AlternateGroup);
@@ -133,9 +135,17 @@ public class RoomOptionsUndoTests
 
         EditorActions.AlternateRoomEnable(baseRoom, 1);
 
-        var flipRoom = baseRoom.AlternateRoom!;
+        Assert.IsNotNull(baseRoom.AlternateRoom);
+
+        var flipRoom = baseRoom.AlternateRoom;
+
+        var messages = new List<string>();
+
+        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
 
         viewModel.SelectedFlipMap = 4;
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
 
         editor.Level.DeleteRoom(flipRoom);
         baseRoom.AlternateRoom = null;
@@ -145,6 +155,8 @@ public class RoomOptionsUndoTests
 
         Assert.AreEqual(-1, baseRoom.AlternateGroup);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "ignored");
     }
 
     private static object[] Write(string name, Action<RoomOptionsViewModel> write)

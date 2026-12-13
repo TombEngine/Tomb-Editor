@@ -77,6 +77,33 @@ public class StaticMeshColorUndoTests
     }
 
     [TestMethod]
+    public void PushingNoObjectsPushesNothing()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+
+        EditorActions.SetStaticMeshesColorToRoomAmbientLight();
+        editor.UndoManager.PushObjectPropertiesChanged([]);
+        editor.UndoManager.PushRoomPropertiesChanged(Array.Empty<Room>());
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void EmptyPushDoesNotClearTheRedoStack()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+
+        EditorActions.RenameRoom(room, "Entrance");
+        editor.UndoManager.Undo();
+
+        editor.UndoManager.PushObjectPropertiesChanged([]);
+        editor.UndoManager.PushRoomPropertiesChanged(Array.Empty<Room>());
+
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+    }
+
+    [TestMethod]
     public void PickedColorUndoesAndRedoes()
     {
         var previousProvider = ServiceLocator.Current;
@@ -93,7 +120,7 @@ public class StaticMeshColorUndoTests
             var room = editor.SelectedRoom;
             var mesh = AddStatic(editor, room, new Vector3(1.0f));
 
-            EditorActions.SetStaticMeshesColor(null!);
+            EditorActions.SetStaticMeshesColor(UndoTestSupport.Owner);
 
             Assert.AreEqual(new Vector3(0.2f, 0.4f, 0.6f), mesh.Color);
             Assert.IsTrue(editor.UndoManager.UndoPossible);
