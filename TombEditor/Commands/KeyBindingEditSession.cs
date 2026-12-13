@@ -214,5 +214,24 @@ public sealed record KeyBindingEditResult(KeyBindingOutcome Outcome, IReadOnlyLi
 
     /// <summary>Gets the failure in words for the user: the reason that the file was refused when there is one, else the outcome, with the command when one was refused.</summary>
     public string Description
-        => Reason ?? (FailedCommand is null ? Outcome.ToString() : $"{Outcome}, command {FailedCommand}");
+    {
+        get
+        {
+            if (Reason is not null)
+                return Reason;
+
+            string what = Outcome switch
+            {
+                KeyBindingOutcome.PersistenceFailed => "the file could not be written",
+                KeyBindingOutcome.Conflict => "a key is used by another command",
+                KeyBindingOutcome.PrefixConflict => "a key would hide a longer key of another command",
+                KeyBindingOutcome.InvalidOverrides => "the file holds keys that cannot be applied",
+                KeyBindingOutcome.Canceled => "the save was canceled",
+                KeyBindingOutcome.UnknownCommand or KeyBindingOutcome.HostManagedCommand or KeyBindingOutcome.HostReservedCommand => "the keys of the command cannot be changed",
+                _ => "the keys could not be applied"
+            };
+
+            return FailedCommand is null ? what : $"{what} (command {FailedCommand})";
+        }
+    }
 }

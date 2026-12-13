@@ -105,7 +105,7 @@ public static class TombEditorKeys
             window.Closed += (_, _) => router.Dispose();
 
             // A file that the store refused (not valid, a key that two commands share, unreadable now) leaves the default keys in force and every change unsaved until it is fixed.
-            if (provider.GetService<SharedKeyBindingOverrideStore>()?.RejectionReason is { } reason)
+            if (keys.RejectionReason is { } reason)
             {
                 s_logger.Warn("The key file was refused: {0}", reason);
                 Notify(provider, $"The keyboard shortcuts file was not read, so the default shortcuts apply and changes are not saved until it is fixed: {reason}", PopupType.Warning);

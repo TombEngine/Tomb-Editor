@@ -175,7 +175,8 @@ public class KeyBindingEditSessionTests
         KeyBindingEditResult withoutReason = reset.ApplyAsync().GetAwaiter().GetResult();
 
         Assert.IsFalse(withoutReason.Succeeded);
-        StringAssert.Contains(withoutReason.Description, withoutReason.Outcome.ToString());
+        StringAssert.Contains(withoutReason.Description, "the file could not be written");
+        Assert.IsFalse(withoutReason.Description.Contains(withoutReason.Outcome.ToString(), StringComparison.Ordinal), "The user reads words, not the name of an outcome.");
     }
 
     [TestMethod]

@@ -1,0 +1,135 @@
+using Moq;
+using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.KeyBindings.OverrideEntries;
+using Nickelony.Toolkit.Settings.KeyBindings;
+using System.IO;
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Features.Dialogs.KeyboardLayout;
+using TombEditor.Tests.Characterization;
+using TombLib.LevelData;
+using TombLib.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Tests.KeyBindings;
+
+/// <summary>
+/// The launcher of the keyboard dialog: the keys that another instance changed are the ones that the dialog shows, a file held for a moment keeps the keys in force, and a second command
+/// while the dialog is opening opens no second dialog.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class KeyboardDialogLauncherTests
+{
+    [TestMethod]
+    public void TheDialogShowsTheKeysThatAnotherInstanceWroteMeanwhile()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty, shared: true);
+
+            // Another instance gives Undo a key and saves.
+            WriteUndoKey(rig.KeyFile, "F9");
+
+            string? shown = null;
+
+            Show(rig, dialog => shown = dialog.Rows.Single(static row => row.Command.Name == "Undo").HotkeysText);
+
+            Assert.AreEqual("F9", shown, "The dialog edits the keys of the file, not the picture from the start.");
+        });
+    }
+
+    [TestMethod]
+    public void AFileThatIsHeldForAMomentKeepsTheKeysInForceAndTheDialogOpensOverThem()
+    {
+        StaUiThread.Run(() =>
+        {
+            string initial = FileText("Undo", "F9");
+            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty, initial, shared: true);
+            string? shown = null;
+
+            Assert.AreEqual("F9", rig.Keys.GetDisplayText("Undo"));
+
+            // A backup tool holds the file without sharing.
+            using (new FileStream(rig.KeyFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Show(rig, dialog => shown = dialog.Rows.Single(static row => row.Command.Name == "Undo").HotkeysText);
+
+            Assert.AreEqual("F9", shown, "The customized key is still in force, and the dialog shows it.");
+            Assert.AreEqual("F9", rig.Keys.GetDisplayText("Undo"));
+            Assert.IsNull(rig.Keys.RejectionReason, "A file that is held for a moment is no refused file.");
+        });
+    }
+
+    [TestMethod]
+    public void ASecondCommandWhileTheDialogIsOpeningOpensNoSecondDialog()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty, shared: true);
+            int shown = 0;
+
+            // The dialog is modal: the second command arrives while the first dialog is still on the screen.
+            Show(rig, _ =>
+            {
+                shown++;
+                Show(rig, _ => shown++);
+            });
+
+            Assert.AreEqual(1, shown);
+
+            // Once the dialog is closed, the next command opens one again.
+            Show(rig, _ => shown++);
+
+            Assert.AreEqual(2, shown);
+        });
+    }
+
+    private static void Show(TombEditorKeyRig rig, Action<KeyboardLayoutWindowViewModel> show)
+    {
+        Editor? previous = Editor.Instance;
+
+        try
+        {
+            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+            var messages = new Mock<IMessageService>();
+            var localization = new Mock<ILocalizationService>();
+
+            localization.Setup(static service => service.WithKeysFor(It.IsAny<System.ComponentModel.INotifyPropertyChanged>())).Returns(localization.Object);
+            localization.Setup(static service => service[It.IsAny<string>()]).Returns("text");
+            localization.Setup(static service => service.Format(It.IsAny<string>(), It.IsAny<object[]>())).Returns("text");
+
+            UiPump.Await(KeyboardDialogLauncher.ShowAsync(editor, new Mock<IWindowOwner>().Object, rig.Keys, messages.Object, (dialog, _) => show(dialog), localization.Object));
+        }
+        finally
+        {
+            Editor.Instance = previous;
+        }
+    }
+
+    private static void WriteUndoKey(string file, string key)
+    {
+        File.WriteAllText(file, FileText("Undo", key));
+    }
+
+    private static string FileText(string command, string key)
+    {
+        string path = Path.Combine(Path.GetTempPath(), "te-launcher-" + Guid.NewGuid().ToString("N") + ".json");
+        var overrides = new KeyBindingOverrides();
+        var entry = new KeyBindingOverrideEntry { CommandId = command };
+        var chord = new KeyBindingOverrideChord();
+
+        chord.Strokes.Add(new KeyBindingOverrideStroke { KeyName = key, Modifiers = string.Empty });
+        entry.Bindings.Add(chord);
+        overrides.Entries.Add(entry);
+        JsonKeyBindingOverrideStore.Create(path).SaveAsync(overrides, CancellationToken.None).GetAwaiter().GetResult();
+
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+}

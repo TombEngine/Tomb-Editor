@@ -3,13 +3,13 @@
 using Nickelony.Toolkit.KeyBindings;
 using NLog;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Features.Dialogs.KeyboardLayout;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands;
@@ -22,33 +22,53 @@ public static class KeyboardDialogLauncher
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
+    private static int s_isOpening;
+
     /// <summary>
-    /// Reads the file of the keys again and shows the dialog. A failure is shown to the user and the dialog opens over what is in force.
+    /// Reads the file of the keys again and shows the dialog. A failure is shown to the user and the dialog opens over the keys in force. While the dialog is being opened or is open, a second call does nothing.
     /// </summary>
     /// <param name="editor">The editor, which shows messages.</param>
     /// <param name="owner">The owner window of the dialog.</param>
     /// <param name="keys">The key bindings.</param>
     /// <param name="messages">Tells the user a failure.</param>
-    /// <param name="getRejectionReason">Returns why the file of the keys was refused, or <see langword="null"/>; it is the reason that a failed save names. A test gives none.</param>
     /// <returns>A task that ends when the dialog is on the screen. It never faults.</returns>
-    public static async Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages, Func<string?>? getRejectionReason = null)
+    public static Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages)
+        => ShowAsync(editor, owner, keys, messages, static (dialog, window) => DialogHost.Show(dialog, window));
+
+    /// <summary>
+    /// Reads the file of the keys again and shows the dialog with a delegate; the delegate of a test does not open a window.
+    /// </summary>
+    /// <param name="editor">The editor, which shows messages.</param>
+    /// <param name="owner">The owner window of the dialog.</param>
+    /// <param name="keys">The key bindings.</param>
+    /// <param name="messages">Tells the user a failure.</param>
+    /// <param name="show">Shows the dialog, modally.</param>
+    /// <param name="localization">The localization service of the dialog, or <see langword="null"/> for the one of the application.</param>
+    /// <returns>A task that ends when the dialog was shown. It never faults.</returns>
+    internal static async Task ShowAsync(Editor editor, IWindowOwner owner, WorkbenchKeyBindings keys, IMessageService messages, Action<KeyboardLayoutWindowViewModel, IWindowOwner> show, ILocalizationService? localization = null)
     {
+        // The reload can wait for the turn on the file, and the dialog is modal: a second command while either is under way would stack a second dialog on the first.
+        if (Interlocked.Exchange(ref s_isOpening, 1) == 1)
+            return;
+
         try
         {
             // The reload takes the turn on the file, which waits for another instance that is writing it: not on the thread of the window.
-            KeyBindingOutcome outcome = await Task.Run(() => keys.Service.ReloadAsync());
+            KeyBindingOutcome outcome = await Task.Run(() => keys.ReloadAsync());
 
             if (outcome is not KeyBindingOutcome.Succeeded)
                 s_logger.Warn("The key file could not be read again ({0}), so the dialog edits the keys in force.", outcome);
 
-            getRejectionReason ??= static () => ServiceLocator.GetService<SharedKeyBindingOverrideStore>()?.RejectionReason;
-
-            DialogHost.Show(new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(keys, getRejectionReason), messages), owner);
+            show(new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(keys, () => keys.RejectionReason), messages, localization), owner);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             s_logger.Error(exception, "The keyboard dialog could not be opened.");
             editor.SendMessage("The keyboard dialog could not be opened: " + exception.Message, PopupType.Error);
+        }
+        finally
+        {
+            _ = Interlocked.Exchange(ref s_isOpening, 0);
         }
     }
 }

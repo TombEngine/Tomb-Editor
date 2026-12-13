@@ -20,7 +20,7 @@ internal sealed class TombEditorKeyRig : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-key-rig-" + Guid.NewGuid().ToString("N"));
 
-    private TombEditorKeyRig(KeyboardLayout layout, string? initialFile)
+    private TombEditorKeyRig(KeyboardLayout layout, string? initialFile, bool shared)
     {
         Host = new CommandHost();
         Focus = new TombEditorEditingFocus(() => FocusedElement);
@@ -29,6 +29,8 @@ internal sealed class TombEditorKeyRig : IDisposable
 
         string file = Path.Combine(_folder, "TombEditorKeyBindings.json");
 
+        KeyFile = file;
+
         if (initialFile is not null)
         {
             Directory.CreateDirectory(_folder);
@@ -36,11 +38,16 @@ internal sealed class TombEditorKeyRig : IDisposable
         }
 
         Host.Register("test", [.. declarations.Select(CreateCommand)]);
-        Keys = Task.Run(() => WorkbenchKeyBindings.CreateAsync(Host, declarations, file, Focus)).GetAwaiter().GetResult();
+        Keys = shared
+            ? Task.Run(() => WorkbenchKeyBindings.CreateAsync(Host, declarations, new SharedKeyBindingOverrideStore(file), Focus)).GetAwaiter().GetResult()
+            : Task.Run(() => WorkbenchKeyBindings.CreateAsync(Host, declarations, file, Focus)).GetAwaiter().GetResult();
     }
 
     /// <summary>Gets the command host, whose commands count their runs.</summary>
     public CommandHost Host { get; }
+
+    /// <summary>Gets the full path of the file of the keys.</summary>
+    public string KeyFile { get; }
 
     /// <summary>Gets the key bindings.</summary>
     public WorkbenchKeyBindings Keys { get; }
@@ -57,9 +64,10 @@ internal sealed class TombEditorKeyRig : IDisposable
     /// <summary>Makes the rig for the defaults of a keyboard layout.</summary>
     /// <param name="layout">The layout whose default keys are declared.</param>
     /// <param name="initialFile">The text of the file of the keys that the key bindings read, or <see langword="null"/> for no file.</param>
+    /// <param name="shared"><see langword="true"/> for the store that several instances share (the store of the editor), <see langword="false"/> for the plain store of the Toolkit.</param>
     /// <returns>The rig.</returns>
-    public static TombEditorKeyRig Create(KeyboardLayout layout = KeyboardLayout.Qwerty, string? initialFile = null)
-        => new(layout, initialFile);
+    public static TombEditorKeyRig Create(KeyboardLayout layout = KeyboardLayout.Qwerty, string? initialFile = null, bool shared = false)
+        => new(layout, initialFile, shared);
 
     /// <summary>Counts the runs of a command.</summary>
     /// <param name="commandName">The command.</param>
