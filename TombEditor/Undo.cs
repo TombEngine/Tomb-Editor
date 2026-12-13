@@ -113,16 +113,25 @@ namespace TombEditor
     {
         private PositionBasedObjectInstance UndoObject;
         private bool Created;
+        private readonly ObjectDeletionRecord _deletion;
+
+        /// <summary>The index that the deleted object had in its room, <c>-1</c> if it is not known.</summary>
+        internal int RestoreIndex => _deletion?.Index ?? -1;
 
         public AddRemoveObjectUndoInstance(EditorUndoManager parent, PositionBasedObjectInstance obj, bool created, Room room = null) : base(parent, room ?? obj.Room)
         {
             Created = created;
             UndoObject = obj;
 
+            // Deleting the object also deletes the triggers that point to it: record them and the place of the object while it is still in its room.
+            if (!created)
+                _deletion = ObjectDeletionRecord.Capture(obj, Room);
+
             Valid = () =>
             {
                 var result = UndoObject != null && ((Created && UndoObject.Room != null) ||
-                (!Created && Room.ExistsInLevel && Room.LocalArea.Width > UndoObject.SectorPosition.X && Room.LocalArea.Height > UndoObject.SectorPosition.Y));
+                (!Created && Room.ExistsInLevel && Room.LocalArea.Width > UndoObject.SectorPosition.X && Room.LocalArea.Height > UndoObject.SectorPosition.Y &&
+                 _deletion.CanRestore(Parent.Editor.Level)));
 
                 if (!result) return result;
 
@@ -149,9 +158,9 @@ namespace TombEditor
                 }
                 else
                 {
-                    var backupPos = obj.Position; // Preserve original position and reassign it after placement
-                    EditorActions.PlaceObjectWithoutUpdate(Room, obj.SectorPosition, UndoObject, updateLighting: false);
-                    UndoObject.Position = backupPos;
+                    // Back into the room at its old index, with the triggers that were deleted with it.
+                    _deletion.Restore(Parent.Editor);
+                    Parent.Editor.SelectedObject = UndoObject;
                     EditorActions.RebuildLightsForObject(UndoObject);
                     Parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Change);
                 }

@@ -485,6 +485,19 @@ namespace TombLib.LevelData
         }
 
         public IReadOnlyList<PositionBasedObjectInstance> Objects => _objects;
+
+        /// <summary>
+        /// Moves an object of the room to the given index of <see cref="Objects"/>. An index past the end moves it to the end.
+        /// </summary>
+        public void MoveObjectToIndex(PositionBasedObjectInstance instance, int index)
+        {
+            int current = _objects.IndexOf(instance);
+            if (current < 0)
+                throw new ArgumentException("The object '" + instance + "' is not part of room '" + this + "'.", nameof(instance));
+
+            _objects.RemoveAt(current);
+            _objects.Insert(Math.Clamp(index, 0, _objects.Count), instance);
+        }
         public IEnumerable<VolumeInstance> Volumes => _objects.OfType<VolumeInstance>();
 
         public IEnumerable<ObjectInstance> AnyObjects

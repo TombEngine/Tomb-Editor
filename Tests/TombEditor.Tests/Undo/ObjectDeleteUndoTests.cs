@@ -1,0 +1,187 @@
+using System.Numerics;
+using TombEditor.Tests.RoomStructureUndo;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.Utils;
+
+namespace TombEditor.Tests.Undo;
+
+/// <summary>
+/// Deleting objects and triggers: the undo puts the objects back at their old index in the room's object list and the triggers
+/// that the deletion removed back into their rooms and their old places in the trigger lists of the sectors.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class ObjectDeleteUndoTests
+{
+    [TestMethod]
+    public void DeletedObjectComesBackAtItsIndexWithItsTriggersInEveryRoom()
+    {
+        using var scenario = new RoomStructureScenario();
+        var camera = scenario.Camera;
+
+        Assert.AreEqual(0, scenario.Room1.Objects.ToList().IndexOf(camera));
+
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(camera, null));
+
+        // After the last redo the camera and its three triggers are gone; one more undo brings everything back.
+        Assert.IsNull(camera.Room);
+        Assert.IsFalse(scenario.Room0.Triggers.Contains(scenario.TriggerInRoom0));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, scenario.Room1.Objects.ToList().IndexOf(camera));
+        Assert.AreSame(camera, scenario.Level.GlobalScriptingIdsTable[7]);
+        Assert.AreSame(scenario.Room0, scenario.TriggerInRoom0.Room);
+        Assert.AreSame(scenario.Room1, scenario.TriggerInRoom1.Room);
+        Assert.AreSame(scenario.Room3, scenario.TriggerInRoom3.Room);
+        Assert.AreSame(camera, scenario.TriggerInRoom3.Target);
+    }
+
+    [TestMethod]
+    public void TriggersComeBackAtTheirPlaceInTheTriggerListOfASector()
+    {
+        using var scenario = new RoomStructureScenario();
+        var level = scenario.Level;
+        var area = new RectangleInt2(8, 8, 11, 10);
+
+        // The sector list of room 1 reads: other, deleted, another. Rebuild it so that the deleted trigger is in the middle.
+        scenario.Room1.RemoveObjectAndSingularPortalAndKeepAlive(level, scenario.TriggerInRoom1);
+
+        var first = new TriggerInstance(area) { TargetType = TriggerTargetType.Camera, Target = scenario.FarCamera };
+        var last = new TriggerInstance(area) { TargetType = TriggerTargetType.Camera, Target = scenario.FarCamera };
+
+        scenario.Room1.AddObject(level, first);
+        scenario.Room1.AddObject(level, scenario.TriggerInRoom1);
+        scenario.Room1.AddObject(level, last);
+
+        CollectionAssert.AreEqual(new[] { first, scenario.TriggerInRoom1, last }, scenario.Room1.Sectors[9, 9].Triggers);
+
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(scenario.Camera, null));
+
+        scenario.Editor.UndoManager.Undo();
+
+        CollectionAssert.AreEqual(new[] { first, scenario.TriggerInRoom1, last }, scenario.Room1.Sectors[9, 9].Triggers);
+    }
+
+    [TestMethod]
+    public void SeveralObjectsComeBackInTheirOldOrderWhateverTheOrderOfTheDeletion()
+    {
+        using var scenario = new RoomStructureScenario();
+        var level = scenario.Level;
+        var extra = new CameraInstance { Position = new Vector3(4096.0f, 0.0f, 4096.0f) };
+        var other = new CameraInstance { Position = new Vector3(5120.0f, 0.0f, 4096.0f) };
+
+        scenario.Room1.AddObject(level, extra);
+        scenario.Room1.AddObject(level, other);
+
+        // The room holds camera, light, extra, other. Delete the second and the first object in reverse order.
+        CollectionAssert.AreEqual(new PositionBasedObjectInstance[] { scenario.Camera, scenario.Light, extra, other }, scenario.Room1.Objects.ToList());
+
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObjects([extra, scenario.Camera], null));
+
+        scenario.Editor.UndoManager.Undo();
+
+        CollectionAssert.AreEqual(new PositionBasedObjectInstance[] { scenario.Camera, scenario.Light, extra, other }, scenario.Room1.Objects.ToList());
+    }
+
+    [TestMethod]
+    public void DeletedTriggerComesBackAtItsPlaceAndIsDeletedAgainByTheRedo()
+    {
+        using var scenario = new RoomStructureScenario();
+        var level = scenario.Level;
+        var area = new RectangleInt2(8, 8, 11, 10);
+
+        scenario.Room1.RemoveObjectAndSingularPortalAndKeepAlive(level, scenario.TriggerInRoom1);
+
+        var first = new TriggerInstance(area) { TargetType = TriggerTargetType.Camera, Target = scenario.FarCamera };
+        var last = new TriggerInstance(area) { TargetType = TriggerTargetType.Camera, Target = scenario.FarCamera };
+
+        scenario.Room1.AddObject(level, first);
+        scenario.Room1.AddObject(level, scenario.TriggerInRoom1);
+        scenario.Room1.AddObject(level, last);
+
+        var trigger = scenario.TriggerInRoom1;
+
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(trigger, null));
+
+        Assert.IsNull(trigger.Room);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room1, trigger.Room);
+        CollectionAssert.AreEqual(new[] { first, trigger, last }, scenario.Room1.Sectors[9, 9].Triggers);
+    }
+
+    [TestMethod]
+    public void ObjectAndTriggerOfOneDeletionComeBackOnce()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObjects([scenario.TriggerInRoom1, scenario.Camera], null));
+    }
+
+    [TestMethod]
+    public void UndoIsRefusedWhenAnotherObjectTookOverTheScriptId()
+    {
+        using var scenario = new RoomStructureScenario();
+        var camera = scenario.Camera;
+        var messages = new List<string>();
+
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        EditorActions.DeleteObject(camera, null);
+
+        var thief = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f) };
+
+        scenario.Room2.AddObject(scenario.Level, thief);
+        thief.ScriptId = 7;
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsNull(camera.Room);
+        Assert.AreSame(thief, scenario.Level.GlobalScriptingIdsTable[7]);
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "ignored");
+    }
+
+    [TestMethod]
+    public void UndoIsRefusedWhenAnotherObjectTookOverTheLuaName()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        var camera = scenario.Camera;
+        var messages = new List<string>();
+
+        camera.LuaName = "cam_one";
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        EditorActions.DeleteObject(camera, null);
+
+        var thief = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f), LuaName = "cam_one" };
+
+        scenario.Room2.AddObject(scenario.Level, thief);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsNull(camera.Room);
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "ignored");
+    }
+
+    [TestMethod]
+    public void UndoIsRefusedWhenTheRoomOfATriggerIsGone()
+    {
+        using var scenario = new RoomStructureScenario();
+        var messages = new List<string>();
+
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        EditorActions.DeleteObject(scenario.Camera, null);
+        scenario.Level.DeleteRoom(scenario.Room3);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsNull(scenario.Camera.Room);
+        Assert.AreEqual(1, messages.Count);
+    }
+}

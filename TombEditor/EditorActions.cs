@@ -1374,10 +1374,13 @@ namespace TombEditor
                         undoList.Add(new AddRemoveObjectUndoInstance(_editor.UndoManager, (PositionBasedObjectInstance)instance, false));
                     else if (instance is GhostBlockInstance)
                         undoList.Add(new AddRemoveGhostBlockUndoInstance(_editor.UndoManager, (GhostBlockInstance)instance, false));
+                    else if (instance is TriggerInstance trigger)
+                        undoList.Add(new TriggerRemovalUndoInstance(_editor.UndoManager, trigger));
                 }
 
-                // Push undo
-                _editor.UndoManager.Push(undoList);
+                // Push undo (the objects come back in the order of their old indexes)
+                if (undoList.Count > 0)
+                    _editor.UndoManager.Push(ObjectDeletionRecord.OrderForRestore(undoList));
             }
 
             // Delete objects

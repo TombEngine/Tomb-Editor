@@ -181,6 +181,30 @@ namespace TombLib.LevelData
                 DeleteRoom(room.AlternateOpposite);
         }
 
+        private static bool IsTriggerTarget(ObjectInstance instance)
+            => instance is MoveableInstance || instance is StaticInstance || instance is CameraInstance ||
+               instance is FlybyCameraInstance || instance is SinkInstance || instance is SoundSourceInstance;
+
+        /// <summary>
+        /// Finds the triggers in any room that have the given object as their target, which are the triggers that
+        /// <see cref="DeleteTriggersForObject"/> removes with it.
+        /// </summary>
+        public List<TriggerInstance> GetTriggersForObject(ObjectInstance instance)
+        {
+            var result = new List<TriggerInstance>();
+
+            if (!IsTriggerTarget(instance))
+                return result;
+
+            foreach (var room in Rooms)
+                if (room != null)
+                    foreach (var trigger in room.Triggers)
+                        if (trigger.Target == instance)
+                            result.Add(trigger);
+
+            return result;
+        }
+
         public List<Room> DeleteTriggersForObject(ObjectInstance instance)
         {
             if (instance is ObjectGroup)
@@ -188,10 +212,7 @@ namespace TombLib.LevelData
 
             var result = new List<Room>();
 
-            var isTriggerableObject = instance is MoveableInstance || instance is StaticInstance || instance is CameraInstance ||
-                                      instance is FlybyCameraInstance || instance is SinkInstance || instance is SoundSourceInstance;
-
-            if (isTriggerableObject)
+            if (IsTriggerTarget(instance))
             {
                 var triggersToRemove = new List<TriggerInstance>();
                 foreach (var r in Rooms)
