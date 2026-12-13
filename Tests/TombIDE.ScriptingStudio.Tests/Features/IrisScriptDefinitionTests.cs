@@ -35,7 +35,7 @@ public class IrisScriptDefinitionTests
 		+ "#INCLUDE \"levels.txt\"\r\n"
 		+ "#DEFINE MY_FLAG 5\r\n\r\n"
 		+ "[Options]\r\nDefaultWindowsFont= ENABLED\r\n\r\n"
-		+ "[Level]\r\nName= First Level\r\nSnow= MY_FLAG\r\n";
+		+ "[Level]\r\nName= First Level\r\nSnow= MY_FLAG\r\nCustomize= CUST_BAR, 5\r\n";
 
 	private sealed class TextBlockRenderer : IReferenceDescriptionRenderer
 	{
@@ -203,6 +203,34 @@ public class IrisScriptDefinitionTests
 		Assert.IsTrue(await view.GoToDefinitionAtAsync(OffsetOf(view, "DefaultWindowsFont") + 4));
 		Assert.AreEqual("DefaultWindowsFont", CatalogTitle(studio));
 		CollectionAssert.AreEqual(new[] { "Script.txt" }, OpenFileNames(documents));
+	});
+
+	// Every kind of item that the language itself defines opens its entry of the Script Catalog, as the WinForms lookup did (F111): a command, a section header, a constant and a
+	// directive. The first line of each case is the word, the second the title that the entry shows (a header is listed in brackets, a command with its equals sign).
+	[DataTestMethod]
+	[DataRow("Options", "", "[Options]")]
+	[DataRow("CUST_BAR", "Customize=", "CUST_BAR")]
+	[DataRow("#DEFINE", "", "#DEFINE")]
+	public void F12AndACtrlClickOnAnItemOfTheLanguage_OpenItsCatalogEntryBesideTheCode(string word, string after, string title) => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+		CommandHost commands = studio.Provider.GetRequiredService<CommandHost>();
+		ScriptEditorView view = ActiveView(documents);
+		int offset = OffsetOf(view, word, after) + 2;
+
+		view.Editor.CaretOffset = offset;
+
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.EditGoToDefinition));
+
+		Assert.AreEqual(title, CatalogTitle(studio), "F12 shows the entry.");
+		CollectionAssert.AreEqual(new[] { "Script.txt" }, OpenFileNames(documents), "The code stays where it was, and no other file opened.");
+
+		view.Editor.CaretOffset = 0;
+
+		Assert.IsTrue(await view.GoToDefinitionAtAsync(offset), "A Ctrl+click on the same word is answered the same.");
+		Assert.AreEqual(title, CatalogTitle(studio));
 	});
 
 	[TestMethod]

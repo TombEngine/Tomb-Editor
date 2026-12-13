@@ -1304,7 +1304,7 @@ public class ScriptCatalogViewTests
 
 		Assert.AreEqual("FLAG_NAME", ReferenceDescriptionService.KeywordOf(placed, "$0004"));
 
-		var command = new HoverInformation("For more information about the \"Legend\" Command, Press F12.") { SymbolName = "Legend" };
+		var command = new HoverInformation("The \"Legend\" Command.") { SymbolName = "Legend" };
 
 		Assert.AreEqual("Legend", ReferenceDescriptionService.KeywordOf(command, "Legend"));
 
@@ -1325,12 +1325,12 @@ public class ScriptCatalogViewTests
 
 		Assert.IsNotNull(documents.HoverLinkFactory, "The Script Catalog hooks into the hover cards.");
 
-		var command = new HoverInformation("For more information about the \"Legend\" Command, Press F12.") { SymbolName = "Legend" };
+		var command = new HoverInformation("The \"Legend\" Command.") { SymbolName = "Legend" };
 		ScriptHoverLink link = documents.HoverLinkFactory(script, command)!;
 
 		Assert.AreEqual("Open in Script Catalog", link.Text);
 		Assert.AreEqual("tide-catalog", link.Target.Scheme);
-		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("a section") { SymbolName = "Level", DefinitionDiscriminator = new IrisScriptObjectDiscriminator(IrisScriptObjectType.Section) }), "A header has a definition, not an entry.");
+		Assert.AreEqual("tide-catalog://lookup/%5BLevel%5D", documents.HoverLinkFactory(script, new HoverInformation("a section") { SymbolName = "Level", DefinitionDiscriminator = new IrisScriptObjectDiscriminator(IrisScriptObjectType.Section) })?.Target.AbsoluteUri, "A header has an entry of the catalog, listed in brackets.");
 		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("no symbol")), "A hover with no symbol gets no link.");
 
 		Assert.IsTrue(await documents.HoverLinkOpener!(link.Target, CancellationToken.None));

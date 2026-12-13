@@ -82,7 +82,7 @@ public sealed class IrisScriptHoverProvider : IHoverProvider
 		if (type is WordType.MnemonicConstant or WordType.Hexadecimal or WordType.Decimal)
 			return CreateConstantHoverInfo(source, hoveredOffset, hoveredWord, type);
 
-		return new HoverInformation($"For more information about the \"{hoveredWord}\" {type}, Press F12.")
+		return new HoverInformation($"The \"{hoveredWord}\" {type}.")
 		{
 			SymbolName = hoveredWord,
 			DefinitionDiscriminator = GetDefinitionDiscriminator(type)
@@ -99,14 +99,14 @@ public sealed class IrisScriptHoverProvider : IHoverProvider
 		if (currentFlagPrefix is null)
 		{
 			return type == WordType.MnemonicConstant
-				? new HoverInformation($"For more information about the \"{hoveredWord}\" Constant, Press F12.") { SymbolName = hoveredWord }
+				? new HoverInformation($"The \"{hoveredWord}\" Constant.") { SymbolName = hoveredWord }
 				: null;
 		}
 
 		if (!TryGetMnemonicInfo(hoveredWord, type, currentFlagPrefix, out string flagName, out string hexValue, out string decimalValue))
 			return null;
 
-		string content = $"{flagName}\n{hexValue}\n{decimalValue}\n\nFor more information about the \"{flagName}\" Constant, Press F12.";
+		string content = $"{flagName}\n{hexValue}\n{decimalValue}";
 
 		// The symbol is the flag the value stands for, so the Script Catalog finds its entry without reading the text.
 		return new HoverInformation(content) { SymbolName = flagName };
@@ -120,8 +120,7 @@ public sealed class IrisScriptHoverProvider : IHoverProvider
 
 		bool found = type switch
 		{
-			WordType.MnemonicConstant => _mnemonicCatalogService.TryResolveFlagByValue(hoveredWord, false, null, out flagName)
-				&& _mnemonicCatalogService.TryGetDescription(flagName, out _),
+			WordType.MnemonicConstant => TryResolveConstantByName(hoveredWord, out flagName),
 			WordType.Hexadecimal => _mnemonicCatalogService.TryResolveFlagByValue(hoveredWord, true, currentFlagPrefix, out flagName),
 			WordType.Decimal => _mnemonicCatalogService.TryResolveFlagByValue(hoveredWord, false, currentFlagPrefix, out flagName),
 			_ => false
@@ -136,5 +135,18 @@ public sealed class IrisScriptHoverProvider : IHoverProvider
 		hexValue = entry.HexValue;
 		decimalValue = entry.DecimalValue;
 		return true;
+	}
+
+	// A constant is found by its name, as the lookup of WinForms did (a number is the question of a value, never of a name); the entry gives the name its own letter case.
+	private bool TryResolveConstantByName(string name, out string flagName)
+	{
+		if (_mnemonicCatalogService.TryGetEntry(name, out IrisScriptMnemonicEntry entry))
+		{
+			flagName = entry.FlagName;
+			return true;
+		}
+
+		flagName = string.Empty;
+		return false;
 	}
 }

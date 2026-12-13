@@ -15,6 +15,7 @@ using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Settings;
 using TombLib.Scripting;
 using TombLib.Scripting.Catalogs;
+using TombLib.Scripting.IrisScript.Types;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Services.Abstract;
@@ -251,24 +252,33 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 		return null;
 	}
 
-	// The entry of the catalog is the symbol of the hover (the hover of a value that the language placed in a flag names the flag; a command or a constant names itself): the
-	// text of the hover is never read, so another wording or language of it changes nothing. A header or a directive has no entry. With no hover, a hexadecimal or decimal value
-	// that the language could not place says so, as WinForms did.
+	// The entry of the catalog is the symbol of the hover (the hover of a value that the language placed in a flag names the flag; a command, a constant or a directive names itself,
+	// and a section header names the section, which the catalog lists in brackets as the Reference Browser of WinForms did; the word of a header carries the brackets already): the text of the hover is never read, so another wording
+	// or language of it changes nothing. A header of another kind of object (a definition in the file) has no entry. With no hover, a hexadecimal or decimal value that the language
+	// could not place says so, as WinForms did.
 	internal static string? KeywordOf(HoverInformation? information, string word)
 	{
 		if (information is null)
 			return word.StartsWith('$') || (word.Length > 0 && word.All(char.IsDigit)) ? word : null;
 
-		return information.DefinitionDiscriminator is not null || string.IsNullOrEmpty(information.SymbolName) ? null : information.SymbolName;
-	}
-
-	// A symbol of a language that a catalog serves gets the link; a header or a directive (it has a definition) and a hover with no symbol get none.
-	private ScriptHoverLink? CreateHoverLink(DocumentUri documentUri, HoverInformation information)
-	{
-		if (information.DefinitionDiscriminator is not null || string.IsNullOrEmpty(information.SymbolName) || documentUri.LocalPath is not { } path || !HasCatalogFor(_documents.BindingOfPath(path)))
+		if (string.IsNullOrEmpty(information.SymbolName))
 			return null;
 
-		return new ScriptHoverLink(_localization["~TombIDE.ScriptCatalog.OpenLink"], new Uri($"{LinkScheme}://lookup/{Uri.EscapeDataString(information.SymbolName)}"));
+		return information.DefinitionDiscriminator switch
+		{
+			null => information.SymbolName,
+			IrisScriptObjectDiscriminator { ObjectType: IrisScriptObjectType.Section } => information.SymbolName.StartsWith('[') ? information.SymbolName : $"[{information.SymbolName}]",
+			_ => null
+		};
+	}
+
+	// A symbol of a language that a catalog serves gets the link; a hover with no entry of the catalog gets none.
+	private ScriptHoverLink? CreateHoverLink(DocumentUri documentUri, HoverInformation information)
+	{
+		if (KeywordOf(information, string.Empty) is not { } keyword || documentUri.LocalPath is not { } path || !HasCatalogFor(_documents.BindingOfPath(path)))
+			return null;
+
+		return new ScriptHoverLink(_localization["~TombIDE.ScriptCatalog.OpenLink"], new Uri($"{LinkScheme}://lookup/{Uri.EscapeDataString(keyword)}"));
 	}
 
 	private async Task<bool> OpenHoverLinkAsync(Uri link, CancellationToken cancellationToken)

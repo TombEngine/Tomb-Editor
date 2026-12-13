@@ -78,4 +78,52 @@ public class IrisScriptHoverProviderTests
 
 		Assert.IsNull(hoverInfo);
 	}
+
+	[TestMethod]
+	public void GetHoverInfo_SectionHeader_NamesTheSection()
+	{
+		const string text = "[Options]";
+		HoverInformation? hoverInfo = _hoverProvider.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), text, 3));
+
+		Assert.IsNotNull(hoverInfo);
+		Assert.AreEqual("[Options]", hoverInfo.SymbolName, "The word of a header is the text in its brackets, as the catalog lists a section.");
+	}
+
+	[TestMethod]
+	public void GetHoverInfo_ConstantInAFlagArgument_NamesTheConstant()
+	{
+		// A constant of a flag argument resolves by its name, as the old lookup did; its value is no part of the question.
+		const string text = "Customize= CUST_BAR, 5";
+		HoverInformation? hoverInfo = _hoverProvider.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), text, text.IndexOf("CUST_BAR", StringComparison.Ordinal) + 3));
+
+		Assert.IsNotNull(hoverInfo);
+		Assert.AreEqual("CUST_BAR", hoverInfo.SymbolName);
+	}
+
+	[TestMethod]
+	public void GetHoverInfo_ConstantOutsideAFlagArgument_NamesTheConstant()
+	{
+		const string text = "Legend= CUST_BAR";
+		HoverInformation? hoverInfo = _hoverProvider.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), text, text.IndexOf("CUST_BAR", StringComparison.Ordinal) + 3));
+
+		Assert.IsNotNull(hoverInfo);
+		Assert.AreEqual("CUST_BAR", hoverInfo.SymbolName);
+	}
+
+	[TestMethod]
+	public void GetHoverInfo_NoHoverStringTellsToPressF12()
+	{
+		string[] texts = ["[Options]", "Legend= 42", "#include \"file.txt\"", "Customize= CUST_BAR, 5", "Legend= CUST_BAR"];
+
+		foreach (string text in texts)
+		{
+			for (int offset = 1; offset < text.Length; offset++)
+			{
+				HoverInformation? hoverInfo = _hoverProvider.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), text, offset));
+
+				if (hoverInfo is not null)
+					Assert.IsFalse(hoverInfo.Content.Value.Contains("F12", StringComparison.OrdinalIgnoreCase), $"{text} at {offset}: {hoverInfo.Content.Value}");
+			}
+		}
+	}
 }
