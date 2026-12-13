@@ -49,8 +49,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          # The Nickelony packages come from the checked-in folder Libs/Nickelony (see NuGet.config); a refresh changes its files and the version.
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Libs/Nickelony/*.nupkg') }}
+          # The Nickelony and IrisScript packages come from the checked-in folders Libs/Nickelony and Libs/NGScripter (see NuGet.config); a refresh changes their files and the version.
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Libs/Nickelony/*.nupkg', 'Libs/NGScripter/*.nupkg') }}
           restore-keys: nuget-${{ runner.os }}-
 
       # The version lives in Directory.Build.props (<Version>major.minor</Version>), and MSBuild writes it into every
