@@ -42,8 +42,11 @@ public class PluginSetupAtStartTests
 		return new EngineProjectPreparation(new EngineQuirkProvider(), resources, new PluginSetup(_parts.Plugins, _parts.StatusBar, _parts.Text));
 	}
 
+	private static string PluginsFolderOf(Project project)
+		=> project.PluginsDirectory ?? throw new AssertFailedException("The project has no plugins folder.");
+
 	private static string WritePlugin(Project project, string name, string dllText)
-		=> FixtureProjects.WriteText(Path.Combine(project.PluginsDirectory!, name), name + ".dll", dllText);
+		=> FixtureProjects.WriteText(Path.Combine(PluginsFolderOf(project), name), name + ".dll", dllText);
 
 	[TestMethod]
 	public async Task APluginChangedOutsideTheIde_IsCopiedIntoTheEngineFolderWhenTheProjectStarts_WithoutTheirPluginsPage()
@@ -59,7 +62,7 @@ public class PluginSetupAtStartTests
 		Assert.AreEqual("dll v1", File.ReadAllText(deployed));
 
 		// The plugin is updated by hand in the plugins folder, while the IDE is closed.
-		File.WriteAllText(Path.Combine(project.PluginsDirectory!, "plugin_lanterns", "plugin_lanterns.dll"), "dll v2");
+		File.WriteAllText(Path.Combine(PluginsFolderOf(project), "plugin_lanterns", "plugin_lanterns.dll"), "dll v2");
 
 		await CreatePreparation().PrepareAsync(session.Session);
 
@@ -96,7 +99,7 @@ public class PluginSetupAtStartTests
 
 		await CreatePreparation().PrepareAsync(session.Session);
 
-		string taken = Path.Combine(project.PluginsDirectory!, "plugin_old", "plugin_old.dll");
+		string taken = Path.Combine(PluginsFolderOf(project), "plugin_old", "plugin_old.dll");
 
 		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.PluginManager.Migration.One(1)");
 		Assert.AreEqual("archive copy", File.ReadAllText(taken));
