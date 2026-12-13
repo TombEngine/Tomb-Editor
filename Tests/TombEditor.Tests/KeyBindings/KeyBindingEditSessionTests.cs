@@ -164,7 +164,7 @@ public class KeyBindingEditSessionTests
         KeyBindingEditResult result = session.ApplyAsync().GetAwaiter().GetResult();
 
         Assert.IsFalse(result.Succeeded);
-        Assert.AreEqual(rig.Keys.RejectionReason, result.Description, "The user is told why, not the name of an outcome.");
+        Assert.AreEqual(rig.Keys.RejectionReason, result.Reason, "The user is told why, not the name of an outcome.");
 
         // Every key back to its defaults fails the same way, with no command to name.
         var reset = new KeyBindingEditSession(rig.Keys);
@@ -175,8 +175,7 @@ public class KeyBindingEditSessionTests
         KeyBindingEditResult withoutReason = reset.ApplyAsync().GetAwaiter().GetResult();
 
         Assert.IsFalse(withoutReason.Succeeded);
-        StringAssert.Contains(withoutReason.Description, "the file could not be written");
-        Assert.IsFalse(withoutReason.Description.Contains(withoutReason.Outcome.ToString(), StringComparison.Ordinal), "The user reads words, not the name of an outcome.");
+        Assert.AreEqual("SaveFailedFile", withoutReason.FailureKey, "The words come from the language file, by the outcome.");
     }
 
     [TestMethod]

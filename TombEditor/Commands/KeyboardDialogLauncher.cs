@@ -10,6 +10,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands;
@@ -58,6 +59,13 @@ public static class KeyboardDialogLauncher
 
             if (outcome is not KeyBindingOutcome.Succeeded)
                 s_logger.Warn("The key file could not be read again ({0}), so the dialog edits the keys in force.", outcome);
+
+            // A refused file refuses every save: the user learns it before editing, not when OK throws the edits away.
+            if (keys.RejectionReason is { } reason)
+            {
+                s_logger.Warn("The key file is refused ({0}); the dialog opens over the keys in force and cannot save.", reason);
+                messages.ShowError(ServiceLocator.ResolveService(localization).Format("~TombEditor.KeyboardLayout.RefusedFileNotice", reason));
+            }
 
             show(new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(keys, () => keys.RejectionReason), messages, localization), owner);
         }

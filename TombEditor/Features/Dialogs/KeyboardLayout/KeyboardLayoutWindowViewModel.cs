@@ -247,7 +247,18 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
             return;
         }
 
-        _messageService.ShowError(_localizationService.Format("SaveFailed", result.Description));
+        _messageService.ShowError(_localizationService.Format("SaveFailed", DescribeFailure(result)));
+    }
+
+    // The reason that the key file was refused is the message of the key service; the words of an outcome come from the language file.
+    private string DescribeFailure(KeyBindingEditResult result)
+    {
+        if (result.Reason is not null)
+            return result.Reason;
+
+        string words = _localizationService[result.FailureKey];
+
+        return result.FailedCommand is null ? words : _localizationService.Format("SaveFailedCommand", words, result.FailedCommand);
     }
 
     private static string GetFriendlyName(string commandName)

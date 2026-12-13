@@ -212,26 +212,18 @@ public sealed record KeyBindingEditResult(KeyBindingOutcome Outcome, IReadOnlyLi
     /// <summary>Gets a value that tells whether the keys were written.</summary>
     public bool Succeeded => Outcome is KeyBindingOutcome.Succeeded;
 
-    /// <summary>Gets the failure in words for the user: the reason that the file was refused when there is one, else the outcome, with the command when one was refused.</summary>
-    public string Description
+    /// <summary>
+    /// Gets the key of the words that tell the user what failed, in the keyboard dialog's section of the language file: the dialog says <see cref="Reason"/> when there is one and these words when there is not. The
+    /// words are not here, so they follow the language of the user.
+    /// </summary>
+    public string FailureKey => Outcome switch
     {
-        get
-        {
-            if (Reason is not null)
-                return Reason;
-
-            string what = Outcome switch
-            {
-                KeyBindingOutcome.PersistenceFailed => "the file could not be written",
-                KeyBindingOutcome.Conflict => "a key is used by another command",
-                KeyBindingOutcome.PrefixConflict => "a key would hide a longer key of another command",
-                KeyBindingOutcome.InvalidOverrides => "the file holds keys that cannot be applied",
-                KeyBindingOutcome.Canceled => "the save was canceled",
-                KeyBindingOutcome.UnknownCommand or KeyBindingOutcome.HostManagedCommand or KeyBindingOutcome.HostReservedCommand => "the keys of the command cannot be changed",
-                _ => "the keys could not be applied"
-            };
-
-            return FailedCommand is null ? what : $"{what} (command {FailedCommand})";
-        }
-    }
+        KeyBindingOutcome.PersistenceFailed => "SaveFailedFile",
+        KeyBindingOutcome.Conflict => "SaveFailedKeyInUse",
+        KeyBindingOutcome.PrefixConflict => "SaveFailedHidesKey",
+        KeyBindingOutcome.InvalidOverrides => "SaveFailedInvalidFile",
+        KeyBindingOutcome.Canceled => "SaveFailedCanceled",
+        KeyBindingOutcome.UnknownCommand or KeyBindingOutcome.HostManagedCommand or KeyBindingOutcome.HostReservedCommand => "SaveFailedFixedCommand",
+        _ => "SaveFailedOther"
+    };
 }

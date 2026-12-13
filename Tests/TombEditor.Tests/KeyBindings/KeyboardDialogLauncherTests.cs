@@ -84,14 +84,46 @@ public class KeyboardDialogLauncherTests
         });
     }
 
-    private static void Show(TombEditorKeyRig rig, Action<KeyboardLayoutWindowViewModel> show)
+    [TestMethod]
+    public void AFileThatIsRefusedIsToldToTheUserWhenTheDialogOpens_AndTheDialogStillOpens()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty, "this is not json", shared: true);
+            var messages = new Mock<IMessageService>();
+            int shown = 0;
+
+            Assert.IsNotNull(rig.Keys.RejectionReason);
+
+            Show(rig, _ => shown++, messages);
+
+            Assert.AreEqual(1, shown, "The keys in force can still be looked at.");
+            messages.Verify(static service => service.ShowError(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        });
+    }
+
+    [TestMethod]
+    public void AFileThatIsNotRefusedIsToldToNoOne()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty, shared: true);
+            var messages = new Mock<IMessageService>();
+
+            Show(rig, _ => { }, messages);
+
+            messages.Verify(static service => service.ShowError(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        });
+    }
+
+    private static void Show(TombEditorKeyRig rig, Action<KeyboardLayoutWindowViewModel> show, Mock<IMessageService>? messageMock = null)
     {
         Editor? previous = Editor.Instance;
 
         try
         {
             using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
-            var messages = new Mock<IMessageService>();
+            var messages = messageMock ?? new Mock<IMessageService>();
             var localization = new Mock<ILocalizationService>();
 
             localization.Setup(static service => service.WithKeysFor(It.IsAny<System.ComponentModel.INotifyPropertyChanged>())).Returns(localization.Object);
