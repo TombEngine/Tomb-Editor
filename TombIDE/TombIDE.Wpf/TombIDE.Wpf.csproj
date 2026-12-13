@@ -66,14 +66,12 @@
     <LuaLanguageServerArchivePath>$(MSBuildProjectDirectory)\TIDE\LuaLS.zip</LuaLanguageServerArchivePath>
   </PropertyGroup>
 
-
   <ItemGroup>
     <LuaLanguageServerRepresentativeOutput Include="bin\lua-language-server.exe" />
     <LuaLanguageServerRepresentativeOutput Include="main.lua" />
     <LuaLanguageServerRepresentativeOutput Include="script\cli\check_worker.lua" />
     <LuaLanguageServerRepresentativeOutput Include="locale\en-us\script.lua" />
   </ItemGroup>
-
 
   <ItemGroup>
     <!-- Copy the entire TIDE directory. -->
