@@ -37,17 +37,17 @@ public static class LegacyInstallLocator
     /// </summary>
     /// <param name="programDirectory">The folder of the running executable.</param>
     /// <param name="nsisUninstallString">The <c>UninstallString</c> of the NSIS uninstall key, or <see langword="null"/> when there is none.</param>
-    /// <param name="defaultFolder">The default install folder of the NSIS installer.</param>
+    /// <param name="defaultFolder">The default install folder of the NSIS installer, or <see langword="null"/> to leave it out.</param>
     /// <param name="folderExists">Tells whether a folder exists.</param>
     /// <returns>The folders that exist, without repetition (compared without regard to case or to a trailing separator).</returns>
-    public static IReadOnlyList<string> Find(string programDirectory, string? nsisUninstallString, string defaultFolder, Func<string, bool> folderExists)
+    public static IReadOnlyList<string> Find(string programDirectory, string? nsisUninstallString, string? defaultFolder, Func<string, bool> folderExists)
     {
         string?[] candidates = [programDirectory, GetFolderOfUninstaller(nsisUninstallString), defaultFolder];
         var found = new List<string>();
 
         foreach (string? candidate in candidates)
         {
-            if (string.IsNullOrWhiteSpace(candidate))
+            if (string.IsNullOrWhiteSpace(candidate) || !Path.IsPathFullyQualified(candidate))
                 continue;
 
             string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidate));
@@ -93,7 +93,7 @@ public static class LegacyInstallLocator
     // The 64-bit installer writes to the 64-bit view; an older 32-bit one wrote to the 32-bit view.
     private static string? ReadNsisUninstallString()
     {
-        foreach (RegistryView view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+        foreach (RegistryView view in (RegistryView[])[RegistryView.Registry64, RegistryView.Registry32])
         {
             try
             {

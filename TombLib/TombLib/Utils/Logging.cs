@@ -1,4 +1,6 @@
-﻿using NLog;
+﻿#nullable enable
+
+using NLog;
 using NLog.Config;
 using NLog.Targets;
 using System;
@@ -35,8 +37,8 @@ namespace TombLib.Utils
 
             // Get assembly information
             var entryAssembly = Assembly.GetEntryAssembly();
-            var assemblyProductAttribute = entryAssembly.GetCustomAttribute(typeof(AssemblyProductAttribute)) as AssemblyProductAttribute;
-            var assemblyVersionAttribute = entryAssembly.GetCustomAttribute(typeof(AssemblyFileVersionAttribute)) as AssemblyFileVersionAttribute;
+            var assemblyProductAttribute = entryAssembly?.GetCustomAttribute<AssemblyProductAttribute>();
+            var assemblyVersionAttribute = entryAssembly?.GetCustomAttribute<AssemblyFileVersionAttribute>();
 
             // Setup logging targets
             var config = new LoggingConfiguration();
@@ -57,7 +59,7 @@ namespace TombLib.Utils
             LogManager.Configuration = config;
 
             // Setup application exception handler to use nlog
-            AppDomain.CurrentDomain.UnhandledException += (sender, e) => HandleException(e.ExceptionObject as Exception);
+            AppDomain.CurrentDomain.UnhandledException += (sender, e) => HandleException(e.ExceptionObject as Exception ?? new Exception(e.ExceptionObject.ToString()));
 
             // Give startup information about the application in the log
             logger.Info((assemblyProductAttribute?.Product ?? "TombLib") + " version " + (assemblyVersionAttribute?.Version ?? "?") + " is starting");
@@ -72,7 +74,7 @@ namespace TombLib.Utils
 
         public void Dispose()
         {
-            var assemblyProductAttribute = Assembly.GetEntryAssembly().GetCustomAttribute(typeof(AssemblyProductAttribute)) as AssemblyProductAttribute;
+            var assemblyProductAttribute = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyProductAttribute>();
             logger.Info((assemblyProductAttribute?.Product ?? "TombLib") + " has exited cleanly.");
         }
 
@@ -87,8 +89,7 @@ namespace TombLib.Utils
         {
             get
             {
-                var entryAssembly = Assembly.GetEntryAssembly();
-                var assemblyProductAttribute = entryAssembly.GetCustomAttribute(typeof(AssemblyProductAttribute)) as AssemblyProductAttribute;
+                var assemblyProductAttribute = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyProductAttribute>();
                 string fileName = assemblyProductAttribute?.Product ?? "TombLib";
                 fileName = fileName.Replace(" ", "") + "Log.txt";
                 // The log is user data: it lives in the folder of the tool below the user data of the suite, never in the install folder.
@@ -100,7 +101,7 @@ namespace TombLib.Utils
         {
             get
             {
-                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("version"))
+                using (Stream? stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("version"))
                 {
                     if (stream == null)
                         return "<Information missing>";
@@ -116,7 +117,7 @@ namespace TombLib.Utils
             {
                 var result = Assembly.GetExecutingAssembly()
                                .GetCustomAttributes(false).OfType<TargetFrameworkAttribute>()
-                               .FirstOrDefault().FrameworkName;
+                               .FirstOrDefault()?.FrameworkName ?? string.Empty;
 
                 return result.Substring(result.LastIndexOf("=v") + 2);
             }

@@ -59,6 +59,11 @@ namespace TombIDE
 
 			// The theme is the one that the user chose in the studio, kept in TombIDEConfiguration.xml. The WinForms frame stays on the DarkUI colors of WinForms, so the picker shows its scope note.
 			var ideConfiguration = IDEConfiguration.Load();
+
+			// The suite theme and the user themes are shared below the user data of the suite; the first start copies those of an old install. The settings
+			// of this IDE stay in its program folder (it is not shipped by the updater).
+			SuiteDataMigration.EnsureMigrated(null);
+
 			var themeOptions = new AppThemeOptions(
 				ThemeSelectionStore.FromDelegates(() => ideConfiguration.ColorTheme, (id, _) => SaveColorTheme(ideConfiguration, id)),
 				SuiteUserData.ThemesFolder)

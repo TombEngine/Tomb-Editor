@@ -24,6 +24,15 @@ public class SuiteThemeLocationTests
 	}
 
 	[TestMethod]
+	public void TheDefaultConfigurationFolder_SharesTheUserThemesOfTheSuite_AndANamedOneKeepsItsOwn()
+	{
+		const string Named = @"D:\Isolated\TombIDE";
+
+		Assert.AreEqual(SuiteUserData.ThemesFolder, Program.GetThemesFolder(CreateEnvironment(ConfigFolder.DefaultFolder(), configSwitch: null)));
+		Assert.AreEqual(Path.Combine(Named, "Themes"), Program.GetThemesFolder(CreateEnvironment(Named, configSwitch: Named)));
+	}
+
+	[TestMethod]
 	public void ANamedConfigurationFolder_KeepsAFileOfItsOwn()
 	{
 		const string Named = @"D:\Isolated\TombIDE";

@@ -151,7 +151,7 @@ internal static class Program
 		// same store serves the services of Core afterwards, so there is one reader and writer of the file in this process.
 		var settings = new IdeSettingsStore(environment.ConfigDirectory);
 		IdeSettings startupSettings = IdeSettingsThemeStore.ReadStored(settings);
-		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), Path.Combine(environment.ConfigDirectory, "Themes"))
+		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), GetThemesFolder(environment))
 		{
 			Suite = CreateSuiteTheme(environment),
 			TextRendering = new IdeSettingsTextRenderingStore(settings, IdeSettingsTextRenderingStore.ReadChoice(startupSettings))
@@ -192,6 +192,14 @@ internal static class Program
 			: Path.Combine(environment.ConfigDirectory, SuiteThemeOptions.FileName);
 
 		return new SuiteThemeOptions(file, SuiteThemeOptions.TombIDE);
+	}
+
+	// The user themes are the folder that the tools share, as the suite theme is; a configuration folder that was named keeps its own.
+	internal static string GetThemesFolder(AppEnvironment environment)
+	{
+		return FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder())
+			? SuiteUserData.ThemesFolder
+			: Path.Combine(environment.ConfigDirectory, "Themes");
 	}
 
 	private static int RunWindow(ServiceProvider provider, CommandLineOptions options, StartupCommandGate commands, out ProcessStartInfo? relaunch)

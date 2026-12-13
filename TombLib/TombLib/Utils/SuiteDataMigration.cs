@@ -3,8 +3,10 @@
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 namespace TombLib.Utils;
 
@@ -34,6 +36,11 @@ public sealed class SuiteDataMigration
     public const string LegacyInstallEnvironmentVariable = "TOMBEDITOR_LEGACY_INSTALL_DIR";
 
     private const string ConfigsFolderName = "Configs";
+    private const string ThemesFolderName = "Themes";
+    private const string GeometryIOFolderName = "GeometryIO";
+    private const string CacheFolderName = "Cache";
+    private const string SuiteThemeFileName = "SuiteTheme.json";
+    private const string MutexName = @"Local\TombEditor.SuiteDataMigration";
 
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
     private static readonly object s_gate = new();
@@ -63,41 +70,64 @@ public sealed class SuiteDataMigration
     /// <summary>
     /// Migrates the folder of a tool and the shared folder, once per process, for the user that runs it. A failure is logged and never stops the tool.
     /// </summary>
-    /// <param name="tool">The folder name of the tool, such as <see cref="SuiteUserData.TombEditor"/>.</param>
-    public static void EnsureMigrated(string tool)
+    /// <remarks>
+    /// Tools that start together (TombIDE starts Tomb Editor and WadTool) take turns through a lock of the user session, so they never copy one file
+    /// at once.
+    /// </remarks>
+    /// <param name="tool">The folder name of the tool, such as <see cref="SuiteUserData.TombEditor"/>, or <see langword="null"/> for the shared folder only.</param>
+    public static void EnsureMigrated(string? tool)
     {
         lock (s_gate)
         {
-            if (!s_migratedTools.Add(tool))
+            if (!s_migratedTools.Add(tool ?? string.Empty))
                 return;
+
+            using var mutex = new Mutex(false, MutexName);
+            bool owned = false;
 
             try
             {
+                try
+                {
+                    owned = mutex.WaitOne(TimeSpan.FromSeconds(30));
+                }
+                catch (AbandonedMutexException)
+                {
+                    owned = true;
+                }
+
                 SuiteDataMigration migration = CreateForCurrentUser();
 
-                migration.MigrateShared();
-                migration.MigrateTool(tool);
+                RunStep(() => migration.MigrateShared(), "the shared folder");
+
+                if (tool is not null)
+                    RunStep(() => migration.MigrateTool(tool), tool);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            finally
             {
-                s_logger.Warn(exception, "The settings of an old install could not be copied for {0}.", tool);
+                if (owned)
+                    mutex.ReleaseMutex();
             }
         }
     }
 
     /// <summary>
-    /// Creates the migration of the user that runs the process, from the old install folders of this machine (<see cref="LegacyInstallLocator"/>) or the
-    /// one that <see cref="LegacyInstallEnvironmentVariable"/> names.
+    /// Creates the migration of the user that runs the process, from the old install folders of this machine (<see cref="LegacyInstallLocator"/>).
     /// </summary>
+    /// <remarks>
+    /// A root that <see cref="SuiteUserData.EnvironmentVariable"/> names is a test or a trial run: it copies from the program folder and from the folder
+    /// that <see cref="LegacyInstallEnvironmentVariable"/> names, and never from the installs of the machine or the preview of TombIDE.
+    /// </remarks>
     /// <returns>The migration.</returns>
     public static SuiteDataMigration CreateForCurrentUser()
     {
         string? named = Environment.GetEnvironmentVariable(LegacyInstallEnvironmentVariable);
+        bool isolated = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SuiteUserData.EnvironmentVariable));
 
-        if (string.IsNullOrWhiteSpace(named))
+        if (string.IsNullOrWhiteSpace(named) && !isolated)
             return new SuiteDataMigration(SuiteUserData.Root, LegacyInstallLocator.FindForCurrentMachine(AppContext.BaseDirectory), LegacyTombIdePreviewFolder);
 
-        IReadOnlyList<string> folders = LegacyInstallLocator.Find(AppContext.BaseDirectory, null, named.Trim().Trim('"'), Directory.Exists);
+        IReadOnlyList<string> folders = LegacyInstallLocator.Find(AppContext.BaseDirectory, null, named?.Trim().Trim('"'), Directory.Exists);
 
         return new SuiteDataMigration(SuiteUserData.Root, folders, null);
     }
@@ -107,6 +137,7 @@ public sealed class SuiteDataMigration
     /// </summary>
     /// <param name="tool">The folder name of the tool.</param>
     /// <returns>The files that were copied, as full paths of the copies.</returns>
+    /// <exception cref="IOException">A file could not be copied; the folder is tried again on the next start.</exception>
     public IReadOnlyList<string> MigrateTool(string tool)
     {
         string folder = Path.Combine(_root, tool);
@@ -116,12 +147,16 @@ public sealed class SuiteDataMigration
 
         Directory.CreateDirectory(folder);
 
-        List<string> copied = [];
+        var copy = new CopyRun();
 
         if (tool.Equals(SuiteUserData.TombIDE, StringComparison.OrdinalIgnoreCase))
         {
+            // The preview kept its own themes; they join the themes that the tools share. Its cache of extracted themes is made again.
             if (_legacyTombIdeFolder is not null && Directory.Exists(_legacyTombIdeFolder))
-                CopyTree(_legacyTombIdeFolder, folder, copied);
+            {
+                copy.CopyTree(_legacyTombIdeFolder, folder, skippedFolders: [ThemesFolderName, CacheFolderName]);
+                copy.CopyTree(Path.Combine(_legacyTombIdeFolder, ThemesFolderName), Path.Combine(_root, SuiteUserData.SharedFolderName, ThemesFolderName));
+            }
         }
         else
         {
@@ -129,18 +164,19 @@ public sealed class SuiteDataMigration
             string? source = FindFirst(installFolder => [Path.Combine(installFolder, ConfigsFolderName, configName), Path.Combine(installFolder, configName)], File.Exists);
 
             if (source is not null)
-                CopyFile(source, Path.Combine(folder, configName), copied);
+                copy.CopyFile(source, Path.Combine(folder, configName));
         }
 
-        WriteMarker(folder, copied);
+        copy.Finish(folder);
 
-        return copied;
+        return copy.Copied;
     }
 
     /// <summary>
     /// Migrates the shared folder (the suite theme, the user themes and the geometry presets), unless it was migrated before.
     /// </summary>
     /// <returns>The files that were copied, as full paths of the copies.</returns>
+    /// <exception cref="IOException">A file could not be copied; the folder is tried again on the next start.</exception>
     public IReadOnlyList<string> MigrateShared()
     {
         string folder = Path.Combine(_root, SuiteUserData.SharedFolderName);
@@ -150,55 +186,104 @@ public sealed class SuiteDataMigration
 
         Directory.CreateDirectory(folder);
 
-        List<string> copied = [];
-
-        string? suiteTheme = FindFirst(installFolder => [Path.Combine(installFolder, ConfigsFolderName, "SuiteTheme.json")], File.Exists);
+        var copy = new CopyRun();
+        string? suiteTheme = FindFirst(installFolder => [Path.Combine(installFolder, ConfigsFolderName, SuiteThemeFileName)], File.Exists);
 
         if (suiteTheme is not null)
-            CopyFile(suiteTheme, Path.Combine(folder, "SuiteTheme.json"), copied);
+            copy.CopyFile(suiteTheme, Path.Combine(folder, SuiteThemeFileName));
 
-        foreach (string name in new[] { "Themes", "GeometryIO" })
+        foreach (string name in (string[])[ThemesFolderName, GeometryIOFolderName])
         {
-            string? source = FindFirst(installFolder => [Path.Combine(installFolder, ConfigsFolderName, name)], Directory.Exists);
+            string? source = FindFirst(installFolder => [Path.Combine(installFolder, ConfigsFolderName, name)], IsFolderWithFiles);
 
             if (source is not null)
-                CopyTree(source, Path.Combine(folder, name), copied);
+                copy.CopyTree(source, Path.Combine(folder, name));
         }
 
-        WriteMarker(folder, copied);
+        copy.Finish(folder);
 
-        return copied;
+        return copy.Copied;
+    }
+
+    private static void RunStep(Action step, string what)
+    {
+        try
+        {
+            step();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            s_logger.Warn(exception, "The settings of an old install could not all be copied for {0}; the next start tries again.", what);
+        }
     }
 
     private static bool IsMigrated(string folder)
         => File.Exists(Path.Combine(folder, MarkerFileName));
 
+    private static bool IsFolderWithFiles(string folder)
+        => Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Any();
+
     private string? FindFirst(Func<string, string[]> candidatesOf, Func<string, bool> exists)
         => _legacyInstallFolders.SelectMany(candidatesOf).FirstOrDefault(exists);
 
-    private static void CopyTree(string source, string destination, List<string> copied)
+    // The files of one folder: what was copied, and whether a file failed, which keeps the marker away so the next start tries again.
+    private sealed class CopyRun
     {
-        foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
-            CopyFile(file, Path.Combine(destination, Path.GetRelativePath(source, file)), copied);
-    }
+        private Exception? _failure;
 
-    private static void CopyFile(string source, string destination, List<string> copied)
-    {
-        if (File.Exists(destination))
-            return;
+        public List<string> Copied { get; } = [];
 
-        Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? destination);
-        File.Copy(source, destination);
-        copied.Add(destination);
+        public void CopyTree(string source, string destination, IReadOnlyCollection<string>? skippedFolders = null)
+        {
+            if (!Directory.Exists(source))
+                return;
 
-        s_logger.Info("Copied the old setting {0} to {1}.", source, destination);
-    }
+            foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+            {
+                string relative = Path.GetRelativePath(source, file);
+                string top = relative.Split(Path.DirectorySeparatorChar)[0];
 
-    private static void WriteMarker(string folder, IReadOnlyList<string> copied)
-    {
-        var lines = new List<string> { "Settings of an old install copied on " + DateTime.UtcNow.ToString("u") + "." };
-        lines.AddRange(copied);
+                if (skippedFolders is not null && relative.Contains(Path.DirectorySeparatorChar) && skippedFolders.Contains(top, StringComparer.OrdinalIgnoreCase))
+                    continue;
 
-        File.WriteAllLines(Path.Combine(folder, MarkerFileName), lines);
+                CopyFile(file, Path.Combine(destination, relative));
+            }
+        }
+
+        public void CopyFile(string source, string destination)
+        {
+            // A file that is already there is the user's (or another tool copied it first): it is never written over.
+            if (File.Exists(destination))
+                return;
+
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? destination);
+                File.Copy(source, destination);
+                Copied.Add(destination);
+
+                s_logger.Info("Copied the old setting {0} to {1}.", source, destination);
+            }
+            catch (IOException) when (File.Exists(destination))
+            {
+                // Another tool copied it in the same instant.
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                s_logger.Warn(exception, "The old setting {0} could not be copied.", source);
+                _failure ??= exception;
+            }
+        }
+
+        public void Finish(string folder)
+        {
+            if (_failure is not null)
+                throw new IOException("Not every old setting could be copied to " + folder + ".", _failure);
+
+            var lines = new List<string> { "Settings of an old install copied on " + DateTime.UtcNow.ToString("u", CultureInfo.InvariantCulture) + "." };
+            lines.AddRange(Copied);
+
+            File.WriteAllLines(Path.Combine(folder, MarkerFileName), lines);
+        }
     }
 }

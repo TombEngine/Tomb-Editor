@@ -27,6 +27,8 @@ public class SuiteDataMigrationTests
         Assert.AreEqual(@"C:\Users\A\AppData\Roaming\TombEditor", SuiteUserData.ResolveRoot(null, @"C:\Users\A\AppData\Roaming"));
         Assert.AreEqual(@"C:\Users\A\AppData\Roaming\TombEditor", SuiteUserData.ResolveRoot("  ", @"C:\Users\A\AppData\Roaming"));
         Assert.AreEqual(@"D:\Scratch\Data", SuiteUserData.ResolveRoot("\"D:\\Scratch\\Data\" ", @"C:\Users\A\AppData\Roaming"));
+        Assert.AreEqual(@"C:\Users\A\AppData\Roaming\TombEditor", SuiteUserData.ResolveRoot(@"relative\data", @"C:\Users\A\AppData\Roaming"), "A relative folder depends on the current directory, so it is ignored.");
+        Assert.AreEqual(Path.Combine(Path.GetTempPath(), "TombEditor"), SuiteUserData.ResolveRoot(null, string.Empty), "A user without a roaming folder still gets a fixed folder.");
     }
 
     [TestMethod]
@@ -163,17 +165,57 @@ public class SuiteDataMigrationTests
     }
 
     [TestMethod]
-    public void TombIde_TakesTheWholeFolderOfThePreview()
+    public void TombIde_TakesTheFolderOfThePreview_WithItsThemesSharedAndWithoutItsCache()
     {
         string preview = Path.Combine(_scratch, "WpfPreview");
         WriteFile(preview, "RecentProjects.json", "[]");
         WriteFile(preview, @"drafts\a.lua", "draft");
+        WriteFile(preview, @"Themes\Mine.json", "theme");
+        WriteFile(preview, @"Cache\ThemeExtensions\x\a.json", "cache");
         string root = Path.Combine(_scratch, "UserData");
 
         _ = new SuiteDataMigration(root, [], preview).MigrateTool(SuiteUserData.TombIDE);
 
         Assert.AreEqual("[]", File.ReadAllText(Path.Combine(root, "TombIDE", "RecentProjects.json")));
         Assert.AreEqual("draft", File.ReadAllText(Path.Combine(root, "TombIDE", "drafts", "a.lua")));
+        Assert.AreEqual("theme", File.ReadAllText(Path.Combine(root, SuiteUserData.SharedFolderName, "Themes", "Mine.json")));
+        Assert.IsFalse(Directory.Exists(Path.Combine(root, "TombIDE", "Themes")));
+        Assert.IsFalse(Directory.Exists(Path.Combine(root, "TombIDE", "Cache")));
+    }
+
+    [TestMethod]
+    public void AFileThatCannotBeCopied_KeepsTheMarkerAway_SoTheNextStartTriesAgain()
+    {
+        string install = CreateInstall("Install");
+        WriteFile(install, @"Configs\SuiteTheme.json", "{}");
+        WriteFile(install, @"Configs\Themes\Locked.json", "locked");
+        string root = Path.Combine(_scratch, "UserData");
+        var migration = new SuiteDataMigration(root, [install], null);
+
+        using (new FileStream(Path.Combine(install, @"Configs\Themes\Locked.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.ThrowsException<IOException>(() => migration.MigrateShared());
+
+        Assert.IsTrue(File.Exists(Path.Combine(root, SuiteUserData.SharedFolderName, "SuiteTheme.json")), "What could be copied is kept.");
+        Assert.IsFalse(File.Exists(Path.Combine(root, SuiteUserData.SharedFolderName, SuiteDataMigration.MarkerFileName)));
+
+        _ = migration.MigrateShared();
+
+        Assert.AreEqual("locked", File.ReadAllText(Path.Combine(root, SuiteUserData.SharedFolderName, "Themes", "Locked.json")));
+        Assert.IsTrue(File.Exists(Path.Combine(root, SuiteUserData.SharedFolderName, SuiteDataMigration.MarkerFileName)));
+    }
+
+    [TestMethod]
+    public void AnEmptyFolderOfAnEarlierInstall_DoesNotHideTheFilesOfALaterOne()
+    {
+        string program = CreateInstall("Program");
+        Directory.CreateDirectory(Path.Combine(program, @"Configs\Themes"));
+        string nsis = CreateInstall("Nsis");
+        WriteFile(nsis, @"Configs\Themes\Mine.json", "theme");
+        string root = Path.Combine(_scratch, "UserData");
+
+        _ = new SuiteDataMigration(root, [program, nsis], null).MigrateShared();
+
+        Assert.AreEqual("theme", File.ReadAllText(Path.Combine(root, SuiteUserData.SharedFolderName, "Themes", "Mine.json")));
     }
 
     [TestMethod]

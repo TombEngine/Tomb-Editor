@@ -18,4 +18,8 @@
     <Compile Include="../Tests/Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
     <Compile Include="../Tests/Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Tests\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
+  </ItemGroup>
+
 </Project>

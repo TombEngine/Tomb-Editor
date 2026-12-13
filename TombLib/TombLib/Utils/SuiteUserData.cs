@@ -13,11 +13,11 @@ namespace TombLib.Utils;
 /// <remarks>
 /// Each tool has a folder of its own (<c>%AppData%\TombEditor\&lt;Tool&gt;</c>), and what the tools share (the suite theme, the user themes, the
 /// geometry presets) is in <c>%AppData%\TombEditor\Shared</c>. The environment variable <see cref="EnvironmentVariable"/> names another root, for tests
-/// and for a portable setup.
+/// and for trial runs.
 /// </remarks>
 public static class SuiteUserData
 {
-    /// <summary>The environment variable that names the root folder in place of <c>%AppData%\TombEditor</c>.</summary>
+    /// <summary>The environment variable that names the root folder in place of <c>%AppData%\TombEditor</c>; a path that is not fully qualified is ignored.</summary>
     public const string EnvironmentVariable = "TOMBEDITOR_USERDATA_DIR";
 
     /// <summary>The name of the root folder below the roaming application data.</summary>
@@ -78,10 +78,15 @@ public static class SuiteUserData
     /// <returns>The full path of the root folder.</returns>
     internal static string ResolveRoot(string? overrideFolder, string applicationData)
     {
-        if (!string.IsNullOrWhiteSpace(overrideFolder))
-            return Path.GetFullPath(overrideFolder.Trim().Trim('"'));
+        string named = overrideFolder?.Trim().Trim('"') ?? string.Empty;
 
-        return Path.Combine(applicationData, RootFolderName);
+        if (Path.IsPathFullyQualified(named))
+            return Path.GetFullPath(named);
+
+        // A user without a roaming profile folder (a service account) still gets a fixed folder, never one relative to the current directory.
+        string baseFolder = Path.IsPathFullyQualified(applicationData) ? applicationData : Path.GetTempPath();
+
+        return Path.Combine(baseFolder, RootFolderName);
     }
 
     internal static string GetToolOfAssembly(string? assemblyName)
