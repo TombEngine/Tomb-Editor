@@ -1,13 +1,14 @@
 #nullable enable
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SoundTool.Settings;
 using NLog;
+using SoundTool.Settings;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace SoundTool.Tests;
 
@@ -368,6 +369,102 @@ public class SoundToolSettingsTests
 
         Assert.IsTrue(Path.IsPathRooted(folder));
         Assert.AreEqual(Path.Combine(Path.GetFullPath(@"relative\root"), "SoundTool"), folder);
+    }
+
+    [TestMethod]
+    public void AfterAMergeTheSessionHoldsWhatTheOtherInstanceChanged_AndDoesNotUndoItWithTheNextChange()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var first = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+        var second = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        second.Update(settings => settings with { ReferenceProject = "from the second" });
+        first.Update(settings => settings with { LastCatalogPath = "from the first" });
+
+        Assert.AreEqual("from the second", first.Current.ReferenceProject, "The merge brought the other change into the session.");
+
+        first.Update(settings => settings with { AllowMultipleInstances = true });
+
+        var reopened = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current;
+
+        Assert.AreEqual("from the second", reopened.ReferenceProject, "The next change of the first instance does not set it back.");
+        Assert.AreEqual("from the first", reopened.LastCatalogPath);
+        Assert.IsTrue(reopened.AllowMultipleInstances);
+    }
+
+    [TestMethod]
+    public void TheRecentFilesOfTwoInstancesAreMerged_AndCapped()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var first = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+        var second = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        first.Update(settings => settings with { RecentFiles = ["a.xml", "b.xml"] });
+        second.Update(settings => settings with { RecentFiles = ["c.xml"] });
+        first.Update(settings => settings with { AllowMultipleInstances = true });
+
+        string[] merged = [.. SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles];
+
+        CollectionAssert.AreEquivalent(new[] { "a.xml", "b.xml", "c.xml" }, merged, "The file that the other instance added is kept.");
+
+        second.Update(settings => settings with { RecentFiles = [.. Enumerable.Range(0, 9).Select(index => "s" + index + ".xml")] });
+        first.Update(settings => settings with { RecentFiles = [.. Enumerable.Range(0, 9).Select(index => "f" + index + ".xml")] });
+
+        Assert.IsTrue(SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles.Count <= SoundToolSettings.MaxRecentFiles);
+    }
+
+    [TestMethod]
+    public void AFileOfANewerVersionWithAByteOrderMarkIsStillLeftAlone()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        File.WriteAllText(file, "{ \"version\": 99, \"referenceProject\": \"from the future\" }", new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+        byte[] before = File.ReadAllBytes(file);
+        var store = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("The file exists."));
+
+        store.Update(settings => settings with { AllowMultipleInstances = true });
+
+        Assert.IsTrue(store.IsReadOnly);
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(file), "The file is not merged into.");
+        Assert.AreEqual(0, Directory.GetFiles(folder.Path, "*.corrupt*").Length);
+    }
+
+    [TestMethod]
+    public void ADamagedFileWithAByteOrderMarkStillGoesTheCorruptFileRoute()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        File.WriteAllText(file, "{ not json at all", new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+        var store = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("A damaged file is not a missing one."));
+
+        Assert.IsFalse(store.IsReadOnly);
+        Assert.AreEqual(1, Directory.GetFiles(folder.Path, "SoundToolSettings.json.corrupt-*").Length);
+    }
+
+    [TestMethod]
+    public void AMigrationThatFailsInAnyWayGivesTheDefaults_AndOpenDoesNotThrow()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var startupLog = new List<LogEventInfo>();
+
+        var store = SoundToolSettingsStore.Open(file, () => throw new InvalidOperationException("The old configuration is odd."), startupLog);
+
+        Assert.AreEqual(new SoundToolSettings().LastMainSfxPath, store.Current.LastMainSfxPath);
+        Assert.IsFalse(File.Exists(file), "Nothing is written, so the next start tries the migration again.");
+        Assert.AreEqual(1, startupLog.Count(logEvent => logEvent.Level == LogLevel.Warn && logEvent.Exception is InvalidOperationException));
+
+        var installed = new List<LogEventInfo>();
+        var settings = SoundToolSettingsMigration.ReadInstalled(installed, static () => throw new InvalidOperationException("The loader failed."));
+
+        Assert.AreEqual(new SoundToolSettings().LastMainSfxPath, settings.LastMainSfxPath);
+        Assert.AreEqual(1, installed.Count(logEvent => logEvent.Level == LogLevel.Warn && logEvent.Exception is InvalidOperationException));
     }
 
     private sealed class TemporaryFolder : IDisposable

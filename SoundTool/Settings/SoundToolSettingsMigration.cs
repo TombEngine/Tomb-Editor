@@ -3,10 +3,7 @@
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.Configuration;
-using System.IO;
 using System.Linq;
-using System.Security;
 using TombLib.Theming.Wpf;
 
 namespace SoundTool.Settings;
@@ -29,7 +26,7 @@ public static class SoundToolSettingsMigration
     /// <returns>The settings; the defaults when the earlier versions left nothing or cannot be read.</returns>
     /// <remarks>
     /// The XML configuration is read through its own loader (<c>LoadOrUseDefault</c>), which knows where the file is and migrates its brightness setting. That loader is not a pure read:
-    /// it creates the <c>Configs</c> folder of the program folder and moves an old configuration file into it, so on a read-only install folder it throws. That failure is logged,
+    /// it creates the <c>Configs</c> folder of the program folder and moves an old configuration file into it, so on a read-only install folder it throws. Any failure of the migration is logged,
     /// and the defaults apply, so the first start never crashes on it.
     /// </remarks>
     public static SoundToolSettings ReadInstalled(ICollection<LogEventInfo>? startupLog = null, Func<Configuration>? loadConfiguration = null)
@@ -40,7 +37,7 @@ public static class SoundToolSettingsMigration
         {
             configuration = loadConfiguration?.Invoke() ?? new Configuration().LoadOrUseDefault<Configuration>(startupLog);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+        catch (Exception exception) when (!SoundToolSettingsStore.IsCritical(exception))
         {
             Warn(startupLog, exception, "The XML configuration of the earlier versions cannot be read; the defaults apply.");
 
@@ -94,7 +91,7 @@ public static class SoundToolSettingsMigration
         {
             return Properties.Settings.Default.RecentProjects;
         }
-        catch (ConfigurationErrorsException exception)
+        catch (Exception exception) when (!SoundToolSettingsStore.IsCritical(exception))
         {
             Warn(startupLog, exception, "The list of recent files of the earlier versions cannot be read; it starts empty.");
 

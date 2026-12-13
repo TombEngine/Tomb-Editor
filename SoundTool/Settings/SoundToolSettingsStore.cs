@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
@@ -48,6 +50,8 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     private ICollection<LogEventInfo>? _startupLog;
 
     private SoundToolSettings _current = new();
+    private readonly List<Func<SoundToolSettings, SoundToolSettings>> _unwritten = [];
+
     private bool _isReadOnly;
 
     /// <summary>
@@ -66,7 +70,14 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
             (JsonTypeInfo<SoundToolSettings>)s_options.GetTypeInfo(typeof(SoundToolSettings)),
             static () => new SoundToolSettings(),
             Normalize,
-            new JsonSettingsStoreOptions { Upgrades = Upgrades, ConflictPolicy = JsonSettingsConflictPolicy.Merge });
+            new JsonSettingsStoreOptions
+            {
+                Upgrades = Upgrades,
+                ConflictPolicy = JsonSettingsConflictPolicy.Merge,
+
+                // Two instances add recent files at the same time: a merge keeps the files that each added, and not only the list of the one that saved last.
+                SetValuedProperties = ["recentFiles"]
+            });
     }
 
     /// <summary>
@@ -91,7 +102,10 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
 
     /// <summary>Stops collecting the warnings of the start, once the log is configured and the collection was handed to it; later warnings are logged at once.</summary>
     public void EndStartupLog()
-        => _startupLog = null;
+    {
+        lock (_gate)
+            _startupLog = null;
+    }
 
     /// <summary>Gets a value indicating whether the file is never written in this session, because it is of a newer version or cannot be read.</summary>
     public bool IsReadOnly
@@ -107,7 +121,7 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     /// Opens the settings file, and makes it from the earlier settings when it does not exist yet.
     /// </summary>
     /// <param name="filePath">The path of the settings file.</param>
-    /// <param name="readLegacy">Reads the settings of the earlier versions; it runs only when the file is missing.</param>
+    /// <param name="readLegacy">Reads the settings of the earlier versions; it runs only when the file is missing, and a failure of it gives the defaults.</param>
     /// <param name="startupLog">Receives the warnings of the start (see the constructor), or <see langword="null"/> to log them at once.</param>
     /// <returns>The store, loaded.</returns>
     public static SoundToolSettingsStore Open(string filePath, Func<SoundToolSettings> readLegacy, ICollection<LogEventInfo>? startupLog = null)
@@ -151,19 +165,16 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// <paramref name="change"/> may run more than once (on the document of the session, and again on the file of another instance after a conflict), so it must make its
+    /// new settings from its argument alone.
+    /// </remarks>
     public void Update(Func<SoundToolSettings, SoundToolSettings> change)
     {
         ArgumentNullException.ThrowIfNull(change);
 
         lock (_gate)
-        {
-            _current = Normalize(change(_current));
-
-            if (_isReadOnly)
-                return;
-
-            Write(_current);
-        }
+            Commit(change);
     }
 
     private static SoundToolSettings Normalize(SoundToolSettings settings)
@@ -180,6 +191,7 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
         };
 
     // The file is of a newer version when its "version" is more than the steps of this build. The Toolkit store reads such a file under the merge policy, which this program does not want.
+    // A file that cannot be parsed is not told: the load that follows decides whether it is damaged.
     private bool FileIsOfANewerVersion()
     {
         try
@@ -187,43 +199,71 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
             if (!File.Exists(FilePath))
                 return false;
 
-            return JsonNode.Parse(File.ReadAllBytes(FilePath)) is JsonObject root
+            ReadOnlySpan<byte> bytes = File.ReadAllBytes(FilePath);
+
+            return JsonNode.Parse(bytes.StartsWith(Encoding.UTF8.Preamble) ? bytes[Encoding.UTF8.Preamble.Length..] : bytes) is JsonObject root
                 && root["version"] is JsonValue version
                 && version.TryGetValue(out long number)
                 && number > Upgrades.Count;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
-            // The load that follows reports a file that cannot be read.
             return false;
         }
     }
 
-    // A write that does not take effect is logged; the document of the session is not touched. A save that finds the file changed by another instance merges with it, and a
-    // conflict that remains is tried once more, because the store has read the other file by then.
-    private void Write(SoundToolSettings settings)
+    // The change is in the document of the session first, whatever happens to the write, and stays on the list of the changes that no write has taken yet. A save that finds the
+    // file changed by another instance merges with it, and the document of the session then takes what the merge made, which holds our values and the values the other
+    // instance changed. A conflict that the merge could not settle has reloaded the file; the unwritten changes are applied to what the file holds now and saved.
+    private void Commit(Func<SoundToolSettings, SoundToolSettings> change)
     {
+        _current = Normalize(change(_current));
+        _unwritten.Add(change);
+
+        if (_isReadOnly)
+            return;
+
         try
         {
-            var result = _store.Save(settings);
+            var result = _store.Save(_current);
 
             if (result.Outcome is JsonSettingsSaveOutcome.Conflict)
-                result = _store.Save(settings);
+                result = _store.Update(document => _unwritten.Aggregate(document, static (settings, pending) => pending(settings)));
 
-            if (result.Outcome is not (JsonSettingsSaveOutcome.Saved or JsonSettingsSaveOutcome.Merged))
+            if (result.Outcome is JsonSettingsSaveOutcome.Saved or JsonSettingsSaveOutcome.Merged)
+            {
+                _current = _store.Current;
+                _unwritten.Clear();
+            }
+            else
+            {
                 Warn(result.Exception, "The settings file {0} could not be written ({1}); the change stays in effect until the program ends.", FilePath, result.Outcome);
+            }
         }
-        catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (!IsCritical(exception))
         {
             Warn(exception, "The settings file {0} could not be written; the change stays in effect until the program ends.", FilePath);
         }
     }
 
+    // The settings of the earlier versions are a convenience: a failure to read them gives the defaults for this session, and the file is not written, so the next start tries again.
     private void WriteMigrated(Func<SoundToolSettings> readLegacy)
     {
-        _current = Normalize(readLegacy());
+        SoundToolSettings migrated;
 
-        Write(_current);
+        try
+        {
+            migrated = readLegacy();
+        }
+        catch (Exception exception) when (!IsCritical(exception))
+        {
+            Warn(exception, "The settings of the earlier versions cannot be read; the defaults apply.");
+
+            return;
+        }
+
+        lock (_gate)
+            Commit(_ => migrated);
     }
 
     private void SetAsideAndReload()
@@ -258,12 +298,21 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
         return name;
     }
 
+    // The exceptions that no code recovers from; every other failure of a convenience, such as the migration, is logged and survived.
+    internal static bool IsCritical(Exception exception)
+        => exception is OutOfMemoryException or StackOverflowException or AccessViolationException or ThreadAbortException;
+
     // Before the log is configured the warnings are kept for the program to hand to Logging; afterwards they are logged at once.
     private void Warn(Exception? exception, string message, params object?[] arguments)
     {
-        if (_startupLog is null)
+        ICollection<LogEventInfo>? startupLog;
+
+        lock (_gate)
+            startupLog = _startupLog;
+
+        if (startupLog is null)
             s_logger.Warn(exception, message, arguments);
         else
-            _startupLog.Add(new LogEventInfo(LogLevel.Warn, s_logger.Name, null, message, arguments, exception));
+            startupLog.Add(new LogEventInfo(LogLevel.Warn, s_logger.Name, null, message, arguments, exception));
     }
 }
