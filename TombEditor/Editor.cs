@@ -1116,11 +1116,17 @@ namespace TombEditor
             HasUnsavedChanges = true;
         }
 
-        // Like UpdateLevelSettings, but the user can undo the change. Use it for changes that the user makes, not for pasting.
-        // The companions are further undo steps of the same user action and are pushed together with the settings step.
+#nullable enable
+
+        /// <summary>
+        /// Applies new level settings like <see cref="UpdateLevelSettings"/> and makes the change undoable. Use it for changes that the
+        /// user makes, not for pasting. Nothing is pushed for the settings if they did not change.
+        /// </summary>
+        /// <param name="newSettings">The settings to apply.</param>
+        /// <param name="companions">Further undo steps of the same user action, which are pushed together with the settings step.</param>
         public void UpdateLevelSettingsWithUndo(LevelSettings newSettings, params UndoRedoInstance[] companions)
         {
-            if (_level == null || newSettings == null)
+            if (_level is null)
                 return;
 
             var before = LevelSettingsSnapshot.Capture(_level, newSettings);
@@ -1128,6 +1134,8 @@ namespace TombEditor
             UpdateLevelSettings(newSettings);
             UndoManager.PushLevelSettingsChanged(before, companions);
         }
+
+#nullable restore
 
         // Configuration
         private LevelSettingsWatcher _levelSettingsWatcher;

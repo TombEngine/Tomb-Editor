@@ -130,8 +130,8 @@ namespace TombLib.Utils
             UndoStackChanged?.Invoke(this, new EventArgs());
         }
 
-        public void Redo() => Engage(_redoStack);
-        public void Undo() => Engage(_undoStack);
+        public virtual void Redo() => Engage(_redoStack);
+        public virtual void Undo() => Engage(_undoStack);
         public void UndoClear() => Clear(_undoStack);
         public void RedoClear() => Clear(_redoStack);
         public bool UndoPossible => StackValid(_undoStack) && !_undoStack.Empty;

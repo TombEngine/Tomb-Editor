@@ -51,8 +51,7 @@ public class LevelSettingsUndoTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        editor.Level.Settings.Textures.Add(new LevelTexture());
-        editor.Level.Settings.WadSoundPaths.Add(new WadSoundPath("Extra"));
+        AddEveryKindOfSetting(editor);
 
         editor.UpdateLevelSettingsWithUndo(editor.Level.Settings.Clone());
 
@@ -94,7 +93,7 @@ public class LevelSettingsUndoTests
         PaintFace(room, 4, 2, SectorFace.Floor, kept);
 
         var before = Describe(editor.Level, room);
-        var events = new List<IEditorEvent>();
+        var events = new EditorEventLog();
 
         RemoveTexture(editor, texture);
 
@@ -191,7 +190,7 @@ public class LevelSettingsUndoTests
         var using1 = AddGeometryInstance(editor, room, geometry);
         var using2 = AddGeometryInstance(editor, room, geometry);
         var unrelated = AddGeometryInstance(editor, room, other);
-        var events = new List<IEditorEvent>();
+        var events = new EditorEventLog();
 
         var settings = editor.Level.Settings.Clone();
 
@@ -351,40 +350,220 @@ public class LevelSettingsUndoTests
     }
 
     [TestMethod]
-    public void PastingObjectsPushesNothingForTheSettings()
+    public void PastingObjectsWithResourcesPushesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var room = editor.SelectedRoom;
-        var geometry = new ImportedGeometry();
+        ObjectClipboardData clipboard;
 
-        editor.Level.Settings.ImportedGeometries.Add(geometry);
+        using (var source = UndoTestSupport.CreateEditor())
+        {
+            var geometry = new ImportedGeometry();
 
-        var instance = AddGeometryInstance(editor, room, geometry);
+            source.Level.Settings.ImportedGeometries.Add(geometry);
+            source.SelectedObject = AddGeometryInstance(source, source.SelectedRoom, geometry);
+            clipboard = new ObjectClipboardData(source);
+        }
 
-        editor.SelectedObject = instance;
+        using var target = UndoTestSupport.CreateEditor();
 
-        var clipboard = new ObjectClipboardData(editor);
+        var pasted = clipboard.MergeGetSingleObject(target);
 
-        var pasted = clipboard.MergeGetSingleObject(editor);
-
+        // The paste changed the settings, and still it is not an undo step.
         Assert.IsNotNull(pasted);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.AreEqual(1, target.Level.Settings.ImportedGeometries.Count);
+        Assert.IsFalse(target.UndoManager.UndoPossible);
     }
 
     [TestMethod]
-    public void PastingRoomsPushesNothingForTheSettings()
+    public void PastingRoomsWithResourcesPushesNothing()
+    {
+        RoomClipboardData clipboard;
+
+        using (var source = UndoTestSupport.CreateEditor())
+        {
+            var texture = AddTexture(source);
+
+            PaintFace(source.SelectedRoom, 2, 2, SectorFace.Floor, texture);
+            source.SelectRoom(source.SelectedRoom);
+            clipboard = new RoomClipboardData(source);
+        }
+
+        using var target = UndoTestSupport.CreateEditor();
+
+        clipboard.MergeInto(target, new VectorInt2(20, 0));
+
+        Assert.AreEqual(2, target.Level.ExistingRooms.Count);
+        Assert.AreEqual(1, target.Level.Settings.Textures.Count);
+        Assert.IsFalse(target.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void EditsMadeElsewhereSurviveTheUndo()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var texture = AddTexture(editor);
+
+        editor.Level.Settings.AnimatedTextureSets.Add(new AnimatedTextureSet { Name = "Water", Frames = [new AnimatedTextureFrame { Texture = texture }] });
+
+        var viewModel = new LevelSettingsWindowViewModel(editor);
+
+        viewModel.TenLuaScriptFile = "Scripts/Changed.lua";
+        viewModel.OkCommand.Execute(null);
+
+        // The animated texture window edits the sets in place, the texture map menu sets the default texture, the material menu adds
+        // merge entries and the compiler adds sounds.
+        var live = editor.Level.Settings;
+
+        live.AnimatedTextureSets[0].Fps = 30.0f;
+        live.AnimatedTextureSets.Add(new AnimatedTextureSet { Name = "Lava" });
+        live.DefaultTexture = TextureAreaOf(live.Textures[0]);
+        live.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(9, true, false, true, false, live));
+        live.SelectedSounds.Add(99);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreNotEqual("Scripts/Changed.lua", editor.Level.Settings.TenLuaScriptFile);
+        AssertOutsideEditsSurvive(editor.Level.Settings);
+
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual("Scripts/Changed.lua", editor.Level.Settings.TenLuaScriptFile);
+        AssertOutsideEditsSurvive(editor.Level.Settings);
+    }
+
+    [TestMethod]
+    public void AnimatedTextureFramesComeBackWithTheRemovedTexture()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var removed = AddTexture(editor);
+        var kept = AddTexture(editor);
+
+        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Both", removed, kept));
+        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Only", removed));
+        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Kept", kept));
+
+        RemoveTexture(editor, removed);
+
+        Assert.AreEqual("Both:K|Kept:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual("Both:RK|Only:R|Kept:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual("Both:K|Kept:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+
+        // The animated texture window edits a set after the removal. The undo keeps that edit and still puts the frames back.
+        editor.Level.Settings.AnimatedTextureSets[0].Fps = 30.0f;
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual("Both:RK|Only:R|Kept:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+        Assert.AreEqual(30.0f, editor.Level.Settings.AnimatedTextureSets[0].Fps);
+    }
+
+    [TestMethod]
+    public void OriginalResourceComesBackWhenItWasRemovedWithoutAStep()
     {
         using var editor = UndoTestSupport.CreateEditor();
         var texture = AddTexture(editor);
 
-        PaintFace(editor.SelectedRoom, 2, 2, SectorFace.Floor, texture);
-        editor.SelectRoom(editor.SelectedRoom);
+        texture.BumpPath = "old.png";
 
-        var clipboard = new RoomClipboardData(editor);
+        var settings = editor.Level.Settings.Clone();
 
-        clipboard.MergeInto(editor, new VectorInt2(20, 0));
+        settings.Textures[0].BumpPath = "new.png";
+        editor.UpdateLevelSettingsWithUndo(settings);
 
+        // RemoveTexture and RemoveWads have no undo step. Older entries still hold the original object.
+        editor.Level.Settings.Textures.Remove(texture);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(1, editor.Level.Settings.Textures.Count);
+        Assert.AreSame(texture, editor.Level.Settings.Textures[0]);
+        Assert.AreEqual("old.png", texture.BumpPath);
+    }
+
+    [TestMethod]
+    public void RestoredResourcesKeepTheirPlaceInTheList()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var wads = new[] { new ReferencedWad(), new ReferencedWad(), new ReferencedWad() };
+        var textures = new[] { AddTexture(editor), AddTexture(editor), AddTexture(editor) };
+
+        editor.Level.Settings.Wads.AddRange(wads);
+
+        var settings = editor.Level.Settings.Clone();
+
+        settings.Wads.RemoveAt(1);
+        settings.Textures.RemoveAt(0);
+        editor.UpdateLevelSettingsWithUndo(settings);
+
+        // A resource that arrives later is appended.
+        var later = AddTexture(editor);
+
+        editor.UndoManager.Undo();
+
+        CollectionAssert.AreEqual(wads, editor.Level.Settings.Wads, ReferenceComparer.Instance);
+        CollectionAssert.AreEqual(new[] { textures[0], textures[1], textures[2], later }, editor.Level.Settings.Textures, ReferenceComparer.Instance);
+    }
+
+    [TestMethod]
+    public void CompanionStepIsPushedWhenTheSettingsDidNotChange()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+        var first = new ImportedGeometry();
+        var second = new ImportedGeometry();
+
+        editor.Level.Settings.ImportedGeometries.Add(first);
+        editor.Level.Settings.ImportedGeometries.Add(second);
+
+        var instance = AddGeometryInstance(editor, room, first);
+        var companion = new ChangeObjectPropertyUndoInstance(editor.UndoManager, instance);
+
+        // The dialog picks a model that is loaded already, so the settings stay as they are.
+        instance.Model = second;
+        editor.UpdateLevelSettingsWithUndo(editor.Level.Settings.Clone(), companion);
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreSame(first, instance.Model);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+
+        Assert.AreSame(second, instance.Model);
+    }
+
+    private static void AssertOutsideEditsSurvive(LevelSettings settings)
+    {
+        Assert.AreEqual(2, settings.AnimatedTextureSets.Count);
+        Assert.AreEqual(30.0f, settings.AnimatedTextureSets[0].Fps);
+        Assert.AreSame(settings.Textures[0], settings.DefaultTexture.Texture);
+        Assert.AreEqual(1, settings.AutoStaticMeshMerges.Count);
+        CollectionAssert.AreEqual(new[] { 99 }, settings.SelectedSounds);
+    }
+
+    private static AnimatedTextureSet CreateAnimatedSet(string name, params LevelTexture[] textures)
+        => new() { Name = name, Frames = [.. textures.Select(texture => new AnimatedTextureFrame { Texture = texture })] };
+
+    // For example "Both:RK|Kept:K": the sets in order with the frames of the removed (R) and kept (K) texture.
+    private static string DescribeAnimatedSets(LevelSettings settings, LevelTexture removed, LevelTexture kept)
+        => string.Join("|", settings.AnimatedTextureSets.Select(set => set.Name + ":" +
+            string.Concat(set.Frames.Select(frame => ReferenceEquals(frame.Texture, removed) ? 'R' : ReferenceEquals(frame.Texture, kept) ? 'K' : '?'))));
+
+    private sealed class ReferenceComparer : System.Collections.IComparer
+    {
+        public static ReferenceComparer Instance { get; } = new();
+
+        public int Compare(object? x, object? y)
+        {
+            return ReferenceEquals(x, y) ? 0 : 1;
+        }
     }
 
     [TestMethod]
@@ -408,8 +587,17 @@ public class LevelSettingsUndoTests
         using var editor = UndoTestSupport.CreateEditor();
 
         editor.Level.Settings.SelectedSounds.Add(7);
+        AddEveryKindOfSetting(editor);
+
+        // The window keeps only the merge entries of static meshes that a wad holds.
+        editor.Level.Settings.AutoStaticMeshMerges.Clear();
 
         var viewModel = new LevelSettingsWindowViewModel(editor);
+
+        // Apply and OK without a change push nothing, whatever the level holds.
+        viewModel.ApplyCommand.Execute(null);
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
 
         viewModel.TenLuaScriptFile = "Scripts/Applied.lua";
         viewModel.ApplyCommand.Execute(null);
@@ -462,6 +650,26 @@ public class LevelSettingsUndoTests
         Assert.AreEqual("Scripts/Applied.lua", editor.Level.Settings.TenLuaScriptFile);
     }
 
+    // A wad, a sound catalog, an animated texture set, an automatic merge entry, a default texture and sound paths, so that the
+    // comparison of every kind of setting is part of the test.
+    private static void AddEveryKindOfSetting(Editor editor)
+    {
+        var settings = editor.Level.Settings;
+        var texture = AddTexture(editor);
+
+        settings.Wads.Add(new ReferencedWad());
+        settings.SoundCatalogs.Add(new ReferencedSoundCatalog());
+        settings.ImportedGeometries.Add(new ImportedGeometry());
+        settings.WadSoundPaths.Add(new WadSoundPath("Extra"));
+        settings.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(5, true, false, true, false, settings));
+        settings.DefaultTexture = TextureAreaOf(texture);
+        settings.AnimatedTextureSets.Add(new AnimatedTextureSet
+        {
+            Name = "Water",
+            Frames = [new AnimatedTextureFrame { Texture = texture, TexCoord1 = new Vector2(1.0f, 0.0f), Repeat = 2 }]
+        });
+    }
+
     private static int CountUndoSteps(Editor editor)
     {
         int steps = 0;
@@ -503,8 +711,10 @@ public class LevelSettingsUndoTests
     }
 
     private static void PaintFace(Room room, int x, int z, SectorFace face, Texture texture)
-    {
-        var area = new TextureArea
+        => room.Sectors[x, z].SetFaceTexture(face, TextureAreaOf(texture));
+
+    private static TextureArea TextureAreaOf(Texture texture)
+        => new()
         {
             Texture = texture,
             TexCoord0 = new Vector2(0.0f, 0.0f),
@@ -512,9 +722,6 @@ public class LevelSettingsUndoTests
             TexCoord2 = new Vector2(1.0f, 1.0f),
             TexCoord3 = new Vector2(0.0f, 1.0f)
         };
-
-        room.Sectors[x, z].SetFaceTexture(face, area);
-    }
 
     private static string Describe(LevelSettings settings)
         => $"{settings.GameVersion}|{settings.FastMode}|{settings.TenLuaScriptFile}|{settings.DefaultAmbientLight}|{string.Join(",", settings.SelectedSounds)}|" +
