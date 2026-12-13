@@ -19,8 +19,10 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
+using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.Icons;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Wpf.Input;
 
@@ -86,7 +88,8 @@ internal sealed class StudioDock : IDisposable
 			GetContent = DocumentSession.GetContent,
 			IsDirty = tab => documents.IsModified(tab.DocumentUri),
 			GetFocusTarget = static tab => DocumentSession.GetView(tab)?.Editor.TextArea,
-			GetContextMenu = tabMenu
+			GetContextMenu = tabMenu,
+			GetPanelMenuIcon = GetPanelMenuIcon
 		};
 
 		// A pinned tab has no close button: its pin unpins it, and the tooltip and the accessible name of the pin are the label of the Unpin Tab command. The close
@@ -94,7 +97,8 @@ internal sealed class StudioDock : IDisposable
 		var options = new EditorAvalonDockPresenterOptions
 		{
 			UnpinLabel = localization["~TombIDE.Commands.tab.unpin"],
-			CloseLabel = localization["~TombIDE.Commands.tab.close"]
+			CloseLabel = localization["~TombIDE.Commands.tab.close"],
+			ShowDefaultPanelMenuIcons = true
 		};
 
 		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, options, logger);
@@ -135,6 +139,15 @@ internal sealed class StudioDock : IDisposable
 		Manager.LayoutChanged += HandleArrangementChanged;
 		documents.Layout.Changed += HandleArrangementChanged;
 	}
+
+	/// <summary>
+	/// Gets the icon of an item of the menu of a panel. Close shows the icon that the Close command has everywhere else; the other items show the
+	/// default glyphs of the library (<see cref="EditorAvalonDockPresenterOptions.ShowDefaultPanelMenuIcons"/>), which are drawn for the theme.
+	/// </summary>
+	/// <param name="kind">The item of the menu.</param>
+	/// <returns>The image, or <see langword="null"/> for the glyph of the library.</returns>
+	internal static ImageSource? GetPanelMenuIcon(DockedPanelMenuItemKind kind)
+		=> kind == DockedPanelMenuItemKind.Close && StudioCommandIcons.Of("tab.close") is { } icon ? IconSources.Load(icon) : null;
 
 	/// <summary>
 	/// Gets the documents whose layout the dock shows.
