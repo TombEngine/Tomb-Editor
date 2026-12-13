@@ -576,7 +576,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         }
 
         // Main object erase operation, in two parts: the objects are picked first, so that the caller records the undo while they are
-        // still part of their rooms, and removed afterwards.
+        // still part of their rooms, and deletes them afterwards (ObjectsDeletionUndoInstance.Delete).
 
 #nullable enable
         public static List<PositionBasedObjectInstance> CollectObjectsToErase(Editor editor, Room room,
@@ -613,17 +613,6 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             return picked;
         }
 
-        // Removes the objects the way the delete command does, with the triggers that point at them.
-        public static void EraseObjects(Editor editor, IEnumerable<PositionBasedObjectInstance> objects)
-        {
-            foreach (var obj in objects)
-            {
-                if (editor.SelectedObject == obj)
-                    editor.SelectedObject = null;
-
-                EditorActions.DeleteObjectWithoutUpdate(obj);
-            }
-        }
 #nullable restore
 
         private static List<PositionBasedObjectInstance> CollectObjectsInBrushArea(Room room, float centerWorldX, float centerWorldZ, float radius,

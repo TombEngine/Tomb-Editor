@@ -185,6 +185,83 @@ public class EraserBrushUndoTests
         Assert.IsTrue(watch.ElapsedMilliseconds < 1000, $"The eraser step took {watch.ElapsedMilliseconds} ms.");
     }
 
+    [TestMethod]
+    public void ErasingRaisesOneSectorEventPerRoomThatLostATrigger()
+    {
+        using var editor = CreateEditor(radius: 4.0f * Level.SectorSizeUnit, density: 2.0f);
+        var level = editor.Level;
+        var room = level.Rooms[0];
+        var erased = AddStatics(editor, room, 20, new Vector3(RoomCenter, 0.0f, RoomCenter), spread: 2.0f * Level.SectorSizeUnit);
+
+        // Sixty rooms hold triggers. The triggers of rooms 1 to 20 point at the objects under the brush, the others at an object of their own room.
+        for (int slot = 1; slot <= 60; slot++)
+        {
+            var other = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.Zero, "Room " + slot) { Position = new VectorInt3(0, 0, 40 * slot) };
+
+            level.Rooms[slot] = other;
+
+            ITriggerParameter target = slot <= 20 ? erased[slot - 1] : new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(2048.0f, 0.0f, 2048.0f) };
+
+            if (slot > 20)
+                other.AddObject(level, (StaticInstance)target);
+
+            other.AddObject(level, new TriggerInstance(new RectangleInt2(3, 3, 3, 3)) { TargetType = TriggerTargetType.Object, Target = target });
+        }
+
+        editor.UndoManager.ClearAll();
+
+        var events = new EditorEventLog();
+
+        editor.EditorEventRaised += events.Add;
+        Erase(editor, room, RoomCenter, RoomCenter);
+
+        Assert.AreEqual(0, room.Objects.Count, "The brush did not take every object under it.");
+        Assert.AreEqual(20, events.OfType<Editor.RoomSectorPropertiesChangedEvent>().Count(), "One sector event per room that lost a trigger, not per room that has triggers.");
+        Assert.AreEqual(20, events.OfType<Editor.RoomSectorPropertiesChangedEvent>().Select(changed => changed.Room).Distinct().Count());
+        Assert.AreEqual(40, events.OfType<Editor.ObjectChangedEvent>().Count(changed => changed.ChangeType == ObjectChangeType.Remove), "20 objects and their 20 triggers.");
+
+        events.Clear();
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(20, events.OfType<Editor.RoomSectorPropertiesChangedEvent>().Count(), "The undo is one batch.");
+
+        events.Clear();
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(20, events.OfType<Editor.RoomSectorPropertiesChangedEvent>().Count(), "The redo is one batch.");
+    }
+
+    [TestMethod]
+    public void DeleteCommandRaisesOneSectorEventPerRoomThatLostATrigger()
+    {
+        using var editor = CreateEditor(radius: 256.0f, density: 1.0f);
+        var level = editor.Level;
+        var room = level.Rooms[0];
+        var target = AddStatics(editor, room, 1, new Vector3(RoomCenter, 0.0f, RoomCenter))[0];
+
+        for (int slot = 1; slot <= 60; slot++)
+        {
+            var other = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.Zero, "Room " + slot) { Position = new VectorInt3(0, 0, 40 * slot) };
+            var own = new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(2048.0f, 0.0f, 2048.0f) };
+
+            level.Rooms[slot] = other;
+            other.AddObject(level, own);
+            other.AddObject(level, new TriggerInstance(new RectangleInt2(3, 3, 3, 3)) { TargetType = TriggerTargetType.Object, Target = slot == 7 ? target : own });
+        }
+
+        editor.UndoManager.ClearAll();
+
+        var events = new EditorEventLog();
+
+        editor.EditorEventRaised += events.Add;
+        EditorActions.DeleteObject(target, null);
+
+        var sectorEvents = events.OfType<Editor.RoomSectorPropertiesChangedEvent>().ToList();
+
+        Assert.AreEqual(1, sectorEvents.Count);
+        Assert.AreSame(level.Rooms[7], sectorEvents[0].Room);
+    }
+
     private static Editor CreateEditor(float radius, float density)
     {
         EngineCatalog.EnsureLoaded();
@@ -210,7 +287,7 @@ public class EraserBrushUndoTests
             double angle = random.NextDouble() * Math.PI * 2.0;
             double distance = Math.Sqrt(random.NextDouble()) * spread;
             var position = center + new Vector3((float)(Math.Cos(angle) * distance), 0.0f, (float)(Math.Sin(angle) * distance));
-            var instance = new StaticInstance { WadObjectId = new WadStaticId(0), Position = position + new Vector3(index * 0.0f) };
+            var instance = new StaticInstance { WadObjectId = new WadStaticId(0), Position = position };
 
             room.AddObject(editor.Level, instance);
             result.Add(instance);

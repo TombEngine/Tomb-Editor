@@ -77,10 +77,11 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             if (objects.Count == 0)
                 return;
 
-            if (ObjectsDeletionUndoInstance.Capture(editor.UndoManager, objects) is { } erasure)
-                _strokeUndoList.Insert(0, erasure);
+            if (ObjectsDeletionUndoInstance.Capture(editor.UndoManager, objects) is not { } erasure)
+                return;
 
-            Helpers.EraseObjects(editor, objects);
+            _strokeUndoList.Insert(0, erasure);
+            erasure.Delete();
         }
 #nullable restore
 

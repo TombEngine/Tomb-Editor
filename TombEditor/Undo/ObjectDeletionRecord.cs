@@ -217,22 +217,48 @@ internal sealed class ObjectDeletionRecord
     }
 
     /// <summary>
-    /// Deletes the recorded objects (which deletes the triggers that point at them) and then the recorded triggers that are left.
-    /// What is not part of a room any more is skipped.
+    /// Deletes the recorded triggers (the selected ones and the ones that point at the objects) and the recorded objects as one batch,
+    /// and raises the events once: a remove event per instance, one sector change per room that lost a trigger, and one lighting update
+    /// per room that lost a light. What is not part of a room any more is skipped. The record already knows the triggers, so the level
+    /// is not scanned again per object.
     /// </summary>
-    public void Delete()
+    public void Delete(Editor editor)
     {
-        foreach (var removed in _objects)
-        {
-            if (removed.Instance.Room is not null)
-                EditorActions.DeleteObjectWithoutUpdate(removed.Instance);
-        }
+        var level = editor.Level;
+        var removedInstances = new List<(ObjectInstance Instance, Room Room)>();
+        var triggerRooms = new HashSet<Room>();
+        var lightRooms = new HashSet<Room>();
 
         foreach (var removed in _triggers)
         {
-            if (removed.Trigger.Room is not null)
-                EditorActions.DeleteObjectWithoutUpdate(removed.Trigger);
+            if (removed.Trigger.Room is { } room)
+            {
+                room.RemoveObject(level, removed.Trigger);
+                removedInstances.Add((removed.Trigger, room));
+                triggerRooms.Add(room);
+            }
         }
+
+        foreach (var removed in _objects)
+        {
+            if (removed.Instance.Room is { } room)
+            {
+                room.RemoveObject(level, removed.Instance);
+                removedInstances.Add((removed.Instance, room));
+
+                if (removed.Instance is LightInstance)
+                    lightRooms.Add(room);
+            }
+        }
+
+        foreach (var (instance, room) in removedInstances)
+            editor.ObjectChange(instance, ObjectChangeType.Remove, room);
+
+        foreach (var room in triggerRooms)
+            editor.RoomSectorPropertiesChange(room);
+
+        foreach (var room in lightRooms)
+            editor.UpdateRoomLighting(room);
     }
 
     // The number of objects of the level per non-empty Lua name.

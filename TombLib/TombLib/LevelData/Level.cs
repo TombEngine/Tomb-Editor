@@ -231,13 +231,18 @@ namespace TombLib.LevelData
                         {
                             if (trigger.Target == instance)
                                 triggersToRemove.Add(trigger);
-
-                            if (!result.Contains(r))
-                                result.Add(r);
                         }
 
+                // Only the rooms that lost a trigger are affected.
+                var affected = new HashSet<Room>();
+
                 foreach (var t in triggersToRemove)
+                {
+                    if (affected.Add(t.Room))
+                        result.Add(t.Room);
+
                     t.Room.RemoveObject(this, t);
+                }
             }
 
             return result;

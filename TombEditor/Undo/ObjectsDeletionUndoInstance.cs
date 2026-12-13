@@ -75,12 +75,17 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
             editor.SelectedObject = restored[^1];
     }
 
-    private void Delete()
+    /// <summary>
+    /// Deletes the recorded objects and triggers now, as one batch. This is what the redo does, and what a caller that records the
+    /// objects first does for the first time. A selection that holds a deleted object is cleared.
+    /// </summary>
+    public void Delete()
     {
-        // A group that holds a deleted object must not stay selected.
-        if (Parent.Editor.SelectedObject is ObjectGroup group && group.Any(_record.Contains))
-            Parent.Editor.SelectedObject = null;
+        var editor = Parent.Editor;
 
-        _record.Delete();
+        if (editor.SelectedObject is { } selected && (_record.Contains(selected) || (selected is ObjectGroup group && group.Any(_record.Contains))))
+            editor.SelectedObject = null;
+
+        _record.Delete(editor);
     }
 }
