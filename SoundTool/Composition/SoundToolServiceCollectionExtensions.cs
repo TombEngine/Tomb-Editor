@@ -8,11 +8,13 @@ using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Undo.Commands;
 using NLog;
 using NLog.Extensions.Logging;
+using SoundTool.Agent;
 using SoundTool.Commands;
 using SoundTool.Services;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
@@ -34,6 +36,7 @@ public static class SoundToolServiceCollectionExtensions
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="settings">The settings of the program.</param>
     /// <param name="keyBindingsFile">The full path of the file that holds the shortcuts that the user changed.</param>
+    /// <param name="agentBridgeName">The name of the agent bridge, which its pipe derives from; a test gives a name of its own.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <para>
@@ -45,7 +48,11 @@ public static class SoundToolServiceCollectionExtensions
     /// The agent bridge (<c>AddAgentBridge</c>) and the undo commands are added to this root by their own slices.
     /// </para>
     /// </remarks>
-    public static IServiceCollection AddSoundTool(this IServiceCollection services, ISoundToolSettingsStore settings, string keyBindingsFile)
+    public static IServiceCollection AddSoundTool(
+        this IServiceCollection services,
+        ISoundToolSettingsStore settings,
+        string keyBindingsFile,
+        string agentBridgeName = SoundToolAgentRules.BridgeName)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentException.ThrowIfNullOrWhiteSpace(keyBindingsFile);
@@ -72,6 +79,8 @@ public static class SoundToolServiceCollectionExtensions
         services.AddSingleton<HostCommands>();
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<CommandFailureReporter>();
+
+        AddAgent(services, agentBridgeName);
 
         // The reporter listens from its construction, so the window is built after it: a failed run that a user starts is shown from the first moment.
         services.AddSingleton(static provider =>
@@ -107,6 +116,17 @@ public static class SoundToolServiceCollectionExtensions
         services.AddSingleton<SoundToolUndoContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<SoundToolUndoContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<SoundToolUndoContributor>());
+    }
+
+    // The bridge host is registered and starts nothing; the controller starts it when the setting AgentBridgeEnabled (off by default) says so. An agent reaches the commands of the
+    // kinds Query and Action (see SoundToolAgentRules), and the rule is read from the catalog when the host is first needed, after every contributor has registered.
+    private static void AddAgent(IServiceCollection services, string bridgeName)
+    {
+        services.AddAgentBridge(
+            static provider => SoundToolAgentRules.Create(provider.GetRequiredService<CommandHost>()),
+            _ => new AgentBridgeOptions { Name = bridgeName, Instructions = SoundToolAgentController.Instructions });
+
+        services.AddSingleton<SoundToolAgentController>();
     }
 
     private static CommandHostOptions CreateHostOptions(IServiceProvider provider)

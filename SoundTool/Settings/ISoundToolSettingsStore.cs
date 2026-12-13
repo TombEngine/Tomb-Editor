@@ -10,6 +10,9 @@ public interface ISoundToolSettingsStore
     /// <summary>Gets the settings as they are now, with every change that was made, whether or not it could be written.</summary>
     SoundToolSettings Current { get; }
 
+    /// <summary>Raised after every change, on the thread that made it, once the new settings are in <see cref="Current"/>.</summary>
+    event EventHandler? Changed;
+
     /// <summary>Changes the settings and writes them.</summary>
     /// <param name="change">Makes the new settings from the current ones.</param>
     /// <remarks>

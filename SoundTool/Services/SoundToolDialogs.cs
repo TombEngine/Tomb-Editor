@@ -69,7 +69,7 @@ public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationServic
     }
 
     private void ApplyOptions(OptionsViewModel viewModel)
-        => settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances });
+        => settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances, AgentBridgeEnabled = viewModel.AgentBridgeEnabled });
 
     public void ShowAbout()
     {

@@ -15,6 +15,7 @@ namespace SoundTool.ViewModels;
 public partial class OptionsViewModel : DialogViewModel
 {
     [ObservableProperty] private bool _allowMultipleInstances;
+    [ObservableProperty] private bool _agentBridgeEnabled;
 
     public OptionsViewModel(SoundToolSettings settings, ThemePickerViewModel themePicker)
     {
@@ -24,6 +25,7 @@ public partial class OptionsViewModel : DialogViewModel
         Title = AppLocalization.Instance["SoundTool.Options.Options"];
         ThemePicker = themePicker;
         _allowMultipleInstances = settings.AllowMultipleInstances;
+        _agentBridgeEnabled = settings.AgentBridgeEnabled;
     }
 
     /// <summary>Gets the picker of the color theme. Choosing a theme previews it; Apply and OK store it, and Cancel or closing the window shows the stored one again.</summary>
@@ -60,6 +62,7 @@ public partial class OptionsViewModel : DialogViewModel
     {
         var defaults = new SoundToolSettings();
         AllowMultipleInstances = defaults.AllowMultipleInstances;
+        AgentBridgeEnabled = defaults.AgentBridgeEnabled;
         ThemePicker.SelectDefault();
     }
 }

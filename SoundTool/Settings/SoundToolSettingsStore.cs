@@ -88,6 +88,9 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [static _ => { }];
 
     /// <inheritdoc />
+    public event EventHandler? Changed;
+
+    /// <inheritdoc />
     public SoundToolSettings Current
     {
         get
@@ -175,6 +178,8 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
 
         lock (_gate)
             Commit(change);
+
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private static SoundToolSettings Normalize(SoundToolSettings settings)

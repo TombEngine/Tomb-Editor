@@ -4,7 +4,7 @@
     "Edit": "_Edit", "Copy": "Copy", "Paste": "Paste", "Options": "Options", "Tools": "_Tools", "IndexAll": "Select all sounds for MAIN.SFX", "UnindexAll": "Deselect all sounds for MAIN.SFX", "CompileTr2": "Build MAIN.SFX for TR2", "CompileTr3": "Build MAIN.SFX for TR3", "Unpack": "Unpack MAIN.SFX", "Help": "_Help", "About": "About Sound Tool", "Search": "Find next sound", "AddSound": "Add new sound info", "Delete": "Delete", "Name": "Name", "NameLabel": "Name:", "Id": "ID:", "Sectors": "sectors", "Randomize": "Randomize:", "DeleteSounds": "Delete sound infos", "SoundParameters": "Sound parameters", "Volume": "Volume:", "Pitch": "Pitch:", "Range": "Range:", "Chance": "Chance:", "Loop": "Mode:", "RandomizeVolume": "volume", "RandomizePitch": "pitch", "DisablePanning": "Disable 3D positioning", "Global": "Global", "Indexed": "Include for MAIN.SFX", "Samples": "Samples", "AddSample": "Add new", "Browse": "Browse...", "Filename": "Sample name", "ResolvedPath": "Found in directory", "Preview": "Preview", "Stop": "Stop", "Reset": "Reset parameters", "Undo": "Undo", "Redo": "Redo"
   },
   "Options": {
-    "Options": "Options", "General": "General", "SetPageToDefault": "Set page to default", "AllowMultipleInstances": "Allow multiple instances", "ColorTheme": "Theme:"
+    "Options": "Options", "General": "General", "SetPageToDefault": "Set page to default", "AllowMultipleInstances": "Allow multiple instances", "ColorTheme": "Theme:", "AgentBridgeEnabled": "Allow AI agents to use SoundTool (agent bridge)", "AgentBridgeHint": "A local AI agent can then list and change the sound catalog. You are asked before an agent runs a command, and every change is an undo step."
   },
   "Commands": {
     "CategoryFile": "File", "CategoryReference": "Reference project", "CategoryCatalog": "Catalog", "CategorySound": "Sound", "CategorySample": "Sample", "CategorySfx": "MAIN.SFX", "CategoryTools": "Tools", "CategoryHelp": "Help", "CategoryApplication": "Application", "CategoryEdit": "Edit",
@@ -21,5 +21,12 @@
   "Undo": {
     "EditProperty": "Edit {0}", "CreateSound": "Add sound info", "DeleteSounds": "Delete sound infos", "ReplaceSound": "Replace sound info", "SetIndexed": "Include or exclude sounds for MAIN.SFX", "AddSample": "Add sample", "BrowseSamples": "Add samples", "DeleteSample": "Delete samples",
     "PropertyName": "name", "PropertyVolume": "volume", "PropertyPitchFactor": "pitch", "PropertyRangeInSectors": "range", "PropertyChance": "chance", "PropertyRandomizeVolume": "volume randomization", "PropertyRandomizePitch": "pitch randomization", "PropertyDisablePanning": "3D positioning", "PropertyGlobal": "global", "PropertyIndexed": "inclusion for MAIN.SFX", "PropertyLoopBehaviour": "mode"
+  },
+  "Agent": {
+    "StartFailedCaption": "Agent bridge", "NameInUse": "The agent bridge is already running in another instance of SoundTool.", "NotReady": "The agent bridge cannot start yet.", "StartFailed": "The agent bridge could not start: {0}",
+    "Approval": {
+      "Caption": "Agent request", "AllowOnce": "Allow once", "AllowForSession": "Allow for this session", "Refuse": "Refuse", "Intro": "An AI agent wants to run a command in SoundTool.",
+      "Command": "Command: {0} ({1})", "WhatItDoes": "What it does: {0}", "Arguments": "Arguments: {0}", "Claim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking."
+    }
   }
 }
