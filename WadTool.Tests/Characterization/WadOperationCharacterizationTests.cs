@@ -471,18 +471,37 @@ public class WadOperationCharacterizationTests
     }
 
     [TestMethod]
-    public void AnimationEditor_ReplaceAnimCommandsChangesNothing()
+    public void AnimationEditor_ReplaceAnimCommands()
     {
-        // KNOWN BUG, kept on purpose: ReplaceAnimCommands assigns the clone to the local variable of its lambda, so no command is replaced.
+        // Every command that equals the old one is replaced by its own clone of the new one (this was a bug: the clone was assigned
+        // to the local variable of a lambda, so nothing was replaced).
         using var scope = Begin();
         var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
         var commands = editor.Animations[1].WadAnimation.AnimCommands;
         var oldCommand = commands[1];
         var newCommand = new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter1 = 9, Parameter2 = 8, Parameter3 = 2 };
+        var otherCommands = commands.Where(command => command != oldCommand).ToList();
+
+        // A command of another animation that equals the old one is replaced too.
+        var twin = oldCommand.Clone();
+        editor.Animations[2].WadAnimation.AnimCommands.Add(twin);
 
         editor.ReplaceAnimCommands(oldCommand, newCommand);
 
-        Assert.AreSame(oldCommand, commands[1]);
-        Assert.AreEqual(3, commands[1].Parameter1);
+        Assert.AreNotSame(oldCommand, commands[1]);
+        Assert.AreNotSame(newCommand, commands[1]);
+        Assert.IsTrue(commands[1] == newCommand);
+        Assert.AreEqual(9, commands[1].Parameter1);
+        Assert.AreEqual(4, commands.Count);
+        CollectionAssert.AreEqual(otherCommands, commands.Where((command, index) => index != 1).ToList());
+
+        var replacedTwin = editor.Animations[2].WadAnimation.AnimCommands[^1];
+        Assert.IsTrue(replacedTwin == newCommand);
+        Assert.AreNotSame(commands[1], replacedTwin);
+
+        // Saving hands the replaced commands to the moveable of the wad.
+        editor.SaveChanges(null);
+
+        Verify(nameof(AnimationEditor_ReplaceAnimCommands), scope);
     }
 }

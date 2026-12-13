@@ -329,7 +329,22 @@ namespace WadTool
             UpdateTransform(meshIndex, newPos, QuatStrategy);
         }
 
-        public void ReplaceAnimCommands(WadAnimCommand oldCommand, WadAnimCommand newCommand) => 
-            Animations.ForEach(a => a.WadAnimation.AnimCommands.ForEach(ac => { if (ac == oldCommand) ac = newCommand.Clone(); }));
+        /// <summary>
+        /// Replaces every anim command that equals <paramref name="oldCommand"/> (see <see cref="WadAnimCommand.DistinctiveEquals"/>,
+        /// frames included) in all animations with its own clone of <paramref name="newCommand"/>.
+        /// </summary>
+        public void ReplaceAnimCommands(WadAnimCommand oldCommand, WadAnimCommand newCommand)
+        {
+            foreach (var animation in Animations)
+            {
+                var commands = animation.WadAnimation.AnimCommands;
+
+                for (int i = 0; i < commands.Count; i++)
+                {
+                    if (commands[i] == oldCommand)
+                        commands[i] = newCommand.Clone();
+                }
+            }
+        }
     }
 }

@@ -142,7 +142,7 @@ public class WadActionsCoverageTests
             nameof(WadOperationCharacterizationTests.AnimationEditor_TransformSelectionSmooth),
             nameof(WadOperationCharacterizationTests.AnimationEditor_TransformSelectionWithAQuaternion)
         ],
-        [nameof(AnimationEditor.ReplaceAnimCommands)] = [nameof(WadOperationCharacterizationTests.AnimationEditor_ReplaceAnimCommandsChangesNothing)]
+        [nameof(AnimationEditor.ReplaceAnimCommands)] = [nameof(WadOperationCharacterizationTests.AnimationEditor_ReplaceAnimCommands)]
     };
 
     /// <summary>The public methods of the animation editor model without a case, with the reason. None at the moment.</summary>
