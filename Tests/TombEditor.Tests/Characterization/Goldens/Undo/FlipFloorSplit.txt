@@ -1,0 +1,9 @@
+command: FlipFloorSplit
+case: (primary)
+outcome of the command: completed
+level changed by the command: yes (16 lines)
+undo depth after the command: 1
+redo depth after the undo: 1
+undo restores the fixture: yes
+redo restores the level after the command: yes
+undo and redo possible at the end: True / False

@@ -1,0 +1,19 @@
+command: LowerQA1Click
+friendly name: Lower selected floor or item (1 click)
+type: Geometry
+case: ghost
+selection: object-Ghost: fixture=TombEngine mode=Geometry rooms=[] sectors=none object=Ghost texture=Normal
+
+outcome: completed
+level: changed, 2 lines differ from the fixture
+messages: none
+events: 
+  HasUnsavedChangesChangedEvent True
+  RoomSectorPropertiesChangedEvent room 0
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=GhostBlockInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=GhostBlockInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
+- room[0] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=XpZp SelectedFloor=true
++ room[0] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=-256 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=XpZp SelectedFloor=true

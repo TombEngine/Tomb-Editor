@@ -1,0 +1,24 @@
+command: ConvertCeilingToQuads
+friendly name: Convert ceiling to quads
+type: Geometry
+case: ceiling-slope
+selection: ceiling-slope: fixture=TombEngine mode=Geometry rooms=[0] sectors=(6,6)-(7,7) object=none texture=Normal
+
+outcome: completed
+level: changed, 4 lines differ from the fixture
+messages: none
+events: 
+  UndoStackChangedEvent undo=True redo=False
+  SuspendRenderingEvent
+  HasUnsavedChangesChangedEvent True
+  RoomGeometryChangedEvent room 0
+  ResumeRenderingEvent
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=(6,6)-(7,7) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(6,6)-(7,7) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
+- room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
++ room[0] geometry vertices=999 triangles=333 positions=(n=999 fnv=85ca88e1d9e4bfd4) uvs=(n=999 fnv=a357ea81b299494f) textures=(n=333 fnv=18462d15548b927a)
+- room[0] sector[7,7] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=2816 XpZn=3072 XnZn=2816 diagonal=None toggled=false)
++ room[0] sector[7,7] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=2816 XpZp=2816 XpZn=2816 XnZn=2816 diagonal=None toggled=false)

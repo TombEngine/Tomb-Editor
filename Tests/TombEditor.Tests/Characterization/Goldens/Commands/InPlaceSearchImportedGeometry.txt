@@ -1,0 +1,14 @@
+command: InPlaceSearchImportedGeometry
+friendly name: Imported geometry in-place search
+type: General
+case: (primary)
+selection: room: fixture=TombEngine mode=Geometry rooms=[0] sectors=none object=none texture=Normal
+
+outcome: completed
+level: unchanged
+messages: none
+events: 
+  DefaultControlActivationEvent ImportedGeometryBrowser
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0

@@ -1,0 +1,51 @@
+command: DuplicateRoom
+case: (primary)
+outcome of the command: completed
+level changed by the command: yes (42 lines)
+undo depth after the command: 1
+redo depth after the undo: 0
+undo restores the fixture: no, 42 lines differ
+  - level rooms=5
+  + level rooms=6
+  + room[5] name='Hall (copy)' position=(0,0,0) size=10x10 alternate=none alternateGroup=-1
+  + room[5] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
+  + room[5] geometry vertices=1005 triangles=335 positions=(n=1005 fnv=830166d77eb427fa) uvs=(n=1005 fnv=0b7aa1a8fa51bd70) textures=(n=335 fnv=c3dd315ba89f00fa)
+  + room[5] ghost[(4,3)-(4,3)] GhostBlockInstance Area=(4,3)-(4,3) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false)
+  + room[5] trigger[(1,8)-(1,8)] TriggerInstance Area=(1,8)-(1,8) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=ushort(5) TargetType=FlipEffect Timer=ushort(0) TriggerType=Trigger
+  + room[5] trigger[(2,8)-(3,8)] TriggerInstance Area=(2,8)-(3,8) CodeBits=31 Extra=string('extra \'text\'') OneShot=false Plugin=ushort(0) Target=string('Trap events') TargetType=VolumeEvent Timer=string('5') TriggerType=Trigger
+  + room[5] trigger[(6,2)-(6,3)] TriggerInstance Area=(6,2)-(6,3) CodeBits=15 Extra=null OneShot=true Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(3) TriggerType=Switch
+  + room[5] trigger[(6,3)-(7,3)] TriggerInstance Area=(6,3)-(7,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#3 TargetType=Camera Timer=ushort(0) TriggerType=Pad
+  + room[5] trigger[(8,8)-(8,8)] TriggerInstance Area=(8,8)-(8,8) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#2 TargetType=FlipMap Timer=ushort(1) TriggerType=Antitrigger
+  + room[5] sector[1,8] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(1,8)-(1,8)]]
+  + room[5] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+  + room[5] sector[2,2] face Wall_PositiveX_QA tex=texture#0 uv=(64.000,64.000)(128.000,64.000)(128.000,128.000)(64.000,128.000) parent=(64.000,64.000)-(128.000,128.000) blend=Additive doubleSided=true
+  + room[5] sector[2,2] face Floor tex=texture#0 uv=(0.000,0.000)(64.000,0.000)(64.000,64.000)(0.000,64.000) parent=(0.000,0.000)-(64.000,64.000) blend=Normal doubleSided=false
+  + room[5] sector[2,4] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+  + room[5] sector[2,8] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(2,8)-(3,8)]]
+  + room[5] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+  + room[5] sector[3,2] face Floor_Triangle2 tex=texture#0 uv=(0.000,0.000)(64.000,0.000)(64.000,64.000)(0.000,64.000) parent=(0.000,0.000)-(64.000,64.000) blend=Normal doubleSided=false
+  + room[5] sector[3,8] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(2,8)-(3,8)]]
+  + room[5] sector[4,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) floorSplit[0]=(XnZp=768 XpZp=768 XpZn=1024 XnZn=1024) ceilingSplit[0]=(XnZp=2560 XpZp=2560 XpZn=2560 XnZn=2560)
+  + room[5] sector[4,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) ghost=ghost[(4,3)-(4,3)]
+  + room[5] sector[5,3] type=Floor flags=Monkey, Box solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+  + room[5] sector[5,3] face Floor tex=invisible
+  + room[5] sector[6,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)]]
+  + room[5] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)], trigger[(6,3)-(7,3)]]
+  + room[5] sector[6,6] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=128 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+  + room[5] sector[6,6] face Ceiling tex=texture#0 uv=(64.000,64.000)(128.000,64.000)(128.000,128.000)(64.000,128.000) parent=(64.000,64.000)-(128.000,128.000) blend=Additive doubleSided=true
+  + room[5] sector[7,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,3)-(7,3)]]
+  + room[5] sector[7,7] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=2816 XpZn=3072 XnZn=2816 diagonal=None toggled=false)
+  + room[5] sector[8,8] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(8,8)-(8,8)]]
+  + room[5] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.500,1.000) Invisible=false LuaName='' LuaProperties={health='100', locked='true'} Ocb=5 Position=(7680.000,0.000,5632.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=5 WadObjectId=moveable#10
+  + room[5] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=6 WadObjectId=static#3
+  + room[5] obj[2] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(4608.000,1536.000,4608.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point
+  + room[5] obj[3] CameraInstance CameraMode=Locked GlideOut=false LuaName='' MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=7
+  + room[5] obj[4] SinkInstance LuaName='' Position=(1536.000,512.000,6656.000) ScriptId=8 Strength=3
+  + room[5] obj[5] SoundSourceInstance LuaName='' PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=9 SoundId=12
+  + room[5] obj[6] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=10 Size=(2048.000,1024.000,1024.000)
+  + room[5] obj[7] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=70.000 LuaName='' Number=0 Position=(1536.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=11 Sequence=1 Speed=2.000 Timer=32
+  + room[5] obj[8] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName='' Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=12 Sequence=1 Speed=1.000 Timer=0
+  + room[5] obj[9] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
+  + room[5] obj[10] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
+redo restores the level after the command: yes
+undo and redo possible at the end: False / False

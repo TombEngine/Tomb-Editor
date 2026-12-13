@@ -19,5 +19,12 @@
     <Compile Include="../Tests/Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
     <Compile Include="../Tests/Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
     <Compile Include="../Tests/Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
+    <Compile Include="../Tests/Shared/Characterization/TextChecksum.cs" Link="Shared/Characterization/TextChecksum.cs" />
+    <Compile Include="../Tests/Shared/Characterization/Golden.cs" Link="Shared/Characterization/Golden.cs" />
+    <Compile Include="../Tests/Shared/Characterization/Invariant.cs" Link="Shared/Characterization/Invariant.cs" />
+  </ItemGroup>
+  <!-- The conversion to Tomb Engine reads the reference wad from the Assets folder next to the assemblies. -->
+  <ItemGroup>
+    <None Include="../TombEditor/Resources/assets/Wads/TombEngine.wad2" Link="Assets/Wads/TombEngine.wad2" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

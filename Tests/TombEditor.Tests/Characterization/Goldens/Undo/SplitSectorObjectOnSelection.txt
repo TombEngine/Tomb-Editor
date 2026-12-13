@@ -1,0 +1,16 @@
+command: SplitSectorObjectOnSelection
+case: (primary)
+outcome of the command: completed
+level changed by the command: yes (7 lines)
+undo depth after the command: 0
+redo depth after the undo: 0
+undo restores the fixture: no, 7 lines differ
+  - room[0] trigger[(6,2)-(6,3)] TriggerInstance Area=(6,2)-(6,3) CodeBits=15 Extra=null OneShot=true Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(3) TriggerType=Switch
+  + room[0] trigger[(6,2)-(6,2)] TriggerInstance Area=(6,2)-(6,2) CodeBits=15 Extra=null OneShot=true Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(3) TriggerType=Switch
+  + room[0] trigger[(6,3)-(6,3)] TriggerInstance Area=(6,3)-(6,3) CodeBits=15 Extra=null OneShot=true Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(3) TriggerType=Switch
+  - room[0] sector[6,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)]]
+  - room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)], trigger[(6,3)-(7,3)]]
+  + room[0] sector[6,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,2)]]
+  + room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,3)-(6,3)], trigger[(6,3)-(7,3)]]
+redo restores the level after the command: yes
+undo and redo possible at the end: False / False

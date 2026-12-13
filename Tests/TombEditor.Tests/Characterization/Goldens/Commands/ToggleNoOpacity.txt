@@ -1,0 +1,22 @@
+command: ToggleNoOpacity
+friendly name: Toggle no opacity
+type: Textures
+case: (primary)
+selection: object-CeilingPortal: fixture=TombEngine mode=Geometry rooms=[] sectors=none object=CeilingPortal texture=Normal
+
+outcome: completed
+level: changed, 4 lines differ from the fixture
+messages: none
+events: 
+  HasUnsavedChangesChangedEvent True
+  RoomGeometryChangedEvent room 0
+  ObjectChangedEvent Change PortalInstance(room 0)
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
+- room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
++ room[0] geometry vertices=969 triangles=323 positions=(n=969 fnv=8b5e6c3f1e94ba6a) uvs=(n=969 fnv=e01fd7f0cdaf63d0) textures=(n=323 fnv=aee78495a6455f7a)
+- room[0] portal[Ceiling@(3,6)-(5,7)] PortalInstance AdjoiningRoom=room#2 Area=(3,6)-(5,7) Direction=Ceiling Effect=None Opacity=TraversableFaces Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[0] portal[Ceiling@(3,6)-(5,7)] PortalInstance AdjoiningRoom=room#2 Area=(3,6)-(5,7) Direction=Ceiling Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}

@@ -1,0 +1,13 @@
+command: ClearAllTexturesInLevel
+case: (primary)
+outcome of the command: completed
+level changed by the command: yes (10 lines)
+undo depth after the command: 15
+redo depth after the undo: 15
+undo restores the fixture: no, 4 lines differ
+  - room[1] geometry vertices=558 triangles=186 positions=(n=558 fnv=c72ca60aa9b6c225) uvs=(n=558 fnv=dd5f576d01957189) textures=(n=186 fnv=a24ed8062fc4471f)
+  + room[1] geometry vertices=558 triangles=186 positions=(n=558 fnv=c72ca60aa9b6c225) uvs=(n=558 fnv=dd5f576d01957189) textures=(n=186 fnv=1e62ed325b420f5d)
+  - room[1] sector[4,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+  - room[1] sector[4,4] face Floor tex=texture#0 uv=(0.000,0.000)(64.000,0.000)(64.000,64.000)(0.000,64.000) parent=(0.000,0.000)-(64.000,64.000) blend=Normal doubleSided=false
+redo restores the level after the command: yes
+undo and redo possible at the end: True / False
