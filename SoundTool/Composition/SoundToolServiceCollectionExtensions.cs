@@ -20,6 +20,7 @@ using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
+using TombLib.WPF;
 
 namespace SoundTool.Composition;
 
@@ -77,7 +78,7 @@ public static class SoundToolServiceCollectionExtensions
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<SoundToolCommandContributor>());
 
         services.AddSingleton<HostCommands>();
-        services.AddSingleton<HostCommandTitles>();
+        services.AddSingleton(static provider => new HostCommandTitles(provider.GetRequiredService<CommandHost>(), AppLocalization.Instance));
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<CommandFailureReporter>();
 
@@ -127,6 +128,7 @@ public static class SoundToolServiceCollectionExtensions
             static provider => SoundToolAgentRules.Create(provider.GetRequiredService<CommandHost>()),
             _ => new AgentBridgeOptions { Name = bridgeName, Instructions = SoundToolAgentController.Instructions });
 
+        services.AddSingleton<AgentBridgeUserRequest>();
         services.AddSingleton<SoundToolAgentController>();
     }
 

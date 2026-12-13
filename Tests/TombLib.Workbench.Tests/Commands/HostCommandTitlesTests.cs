@@ -22,7 +22,7 @@ public class HostCommandTitlesTests
                 CommandDescriptor.CreateWithoutResult("file.open", CommandKind.Action, (_, _) => Task.CompletedTask).WithTitle("Open")
             ]);
 
-        var titles = new HostCommandTitles(host);
+        using var titles = new HostCommandTitles(host);
         int notices = 0;
 
         titles.PropertyChanged += (_, e) => notices += e.PropertyName == "Item[]" ? 1 : 0;
@@ -36,5 +36,34 @@ public class HostCommandTitlesTests
 
         Assert.AreEqual(1, notices);
         Assert.AreEqual("Undo Edit volume", titles["edit.undo"]);
+    }
+
+    [TestMethod]
+    public void TheTitlesAreReadAgainWhenTheLanguageChanges_AndNotAfterTheDispose()
+    {
+        using var host = new CommandHost(new CommandHostOptions { Dispatcher = InlineUiDispatcher.Instance });
+        var language = new FakeLanguage();
+        var titles = new HostCommandTitles(host, language);
+        int notices = 0;
+
+        titles.PropertyChanged += (_, e) => notices += e.PropertyName == "Item[]" ? 1 : 0;
+
+        language.Raise();
+
+        Assert.AreEqual(1, notices);
+
+        titles.Dispose();
+        language.Raise();
+        host.RaiseCommandStateChanged();
+
+        Assert.AreEqual(1, notices, "A disposed instance follows nothing.");
+    }
+
+    private sealed class FakeLanguage : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public void Raise()
+            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
     }
 }
