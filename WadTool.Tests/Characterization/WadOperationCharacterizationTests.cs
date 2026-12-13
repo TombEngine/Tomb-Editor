@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib;
 using TombLib.GeometryIO;
+using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -137,10 +138,8 @@ public class WadOperationCharacterizationTests
     public void Add_CloneUnderANewId_WithinTheSameWad()
     {
         // The last step of WadActions.CopyObject, with the destination being the source: the object is cloned under the new id.
-        // KNOWN BUG, kept on purpose and marked in the golden (KEY/ID MISMATCH): Wad2.Add sets the new id on the object that it is
-        // given, before it clones it, so the original keeps its key but gets the new Id. WadActions.CopyObject does the same to the
-        // object of the source wad whenever it copies under another id (a chosen slot, or a Tomb Engine slot for a sprite sequence),
-        // and so does ConvertWad2ToTombEngine for sprite sequences. Wad2.AssignNewId relies on it (it removes the old key first).
+        // Wad2.Add stores the clone with the new Id and never changes the object that it is given, so the original keeps its key
+        // and its Id (this was a bug: the original got the new Id and then disagreed with its key).
         using var scope = Begin();
         var wad = scope.Destination;
         wad.Add(Mov(70), wad.Moveables[Mov(35)]);
@@ -163,10 +162,49 @@ public class WadOperationCharacterizationTests
         Assert.AreNotSame(original.Animations[0], clone.Animations[0]);
         Assert.AreNotSame(wad.Statics[Sta(5)].Mesh, wad.Statics[Sta(71)].Mesh);
 
+        // The original keeps its key and its Id, the clone carries the new Id.
+        Assert.AreEqual(Mov(35), original.Id);
+        Assert.AreEqual(Mov(70), clone.Id);
+        Assert.AreEqual(Sta(5), wad.Statics[Sta(5)].Id);
+        Assert.AreEqual(Sta(71), wad.Statics[Sta(71)].Id);
+        Assert.AreEqual(Spr(WadFixture.SpriteSequenceId), wad.SpriteSequences[Spr(WadFixture.SpriteSequenceId)].Id);
+        Assert.AreEqual(Spr(72), wad.SpriteSequences[Spr(72)].Id);
+
         clone.Animations[0].Name = "Changed";
         Assert.AreEqual("Stand", original.Animations[0].Name);
 
         Verify(nameof(Add_CloneUnderANewId_WithinTheSameWad), scope);
+    }
+
+    [TestMethod]
+    public void Add_FromAnotherWad_LeavesTheGivenObjectAlone()
+    {
+        using var scope = Begin(withSource: true);
+        var given = scope.Source.Moveables[Mov(WadFixture.SourceMoveableId)];
+        var givenStatic = scope.Source.Statics[Sta(WadFixture.SourceStaticId)];
+
+        scope.Destination.Add(Mov(80), given);
+        scope.Destination.Add(Sta(81), givenStatic);
+
+        Assert.AreEqual(Mov(WadFixture.SourceMoveableId), given.Id);
+        Assert.AreEqual(Sta(WadFixture.SourceStaticId), givenStatic.Id);
+        Assert.AreEqual(Mov(80), scope.Destination.Moveables[Mov(80)].Id);
+        Assert.AreEqual(Sta(81), scope.Destination.Statics[Sta(81)].Id);
+        Assert.AreSame(given, scope.Source.Moveables[Mov(WadFixture.SourceMoveableId)]);
+    }
+
+    [TestMethod]
+    public void AssignNewId_StoresTheObjectUnderItsNewKeyAndId()
+    {
+        using var scope = Begin();
+
+        scope.Destination.AssignNewId(Mov(35), Mov(50));
+        scope.Destination.AssignNewId(Spr(WadFixture.SpriteSequenceId), Spr(20));
+
+        Assert.AreEqual(Mov(50), scope.Destination.Moveables[Mov(50)].Id);
+        Assert.AreEqual(Spr(20), scope.Destination.SpriteSequences[Spr(20)].Id);
+        Assert.IsFalse(scope.Destination.Moveables.ContainsKey(Mov(35)));
+        Assert.IsFalse(scope.Destination.SpriteSequences.ContainsKey(Spr(WadFixture.SpriteSequenceId)));
     }
 
     [TestMethod]
@@ -340,6 +378,51 @@ public class WadOperationCharacterizationTests
     }
 
     [TestMethod]
+    public void TextureAreas_KeepTheOrderOfThePolygons()
+    {
+        // The placeholder of the mesh import is the first area of MeshTexInfosUnique, so the order of WadMesh.TextureAreas matters.
+        // It is a sequential query, so the order holds by construction; this case pins that down for any later change, for example
+        // back to a parallel query, which a mesh with many distinct areas would shuffle.
+        var texture = WadFixture.GradientTexture(256, 256);
+        var mesh = new WadMesh();
+
+        for (int i = 0; i < 4000; i++)
+        {
+            bool quad = i % 3 != 0;
+            var area = new TextureArea
+            {
+                Texture = texture,
+                TexCoord0 = new Vector2(i % 200, i / 200),
+                TexCoord1 = new Vector2(i % 200 + 16, i / 200),
+                TexCoord2 = new Vector2(i % 200 + 16, i / 200 + 16),
+                TexCoord3 = quad ? new Vector2(i % 200, i / 200 + 16) : new Vector2(i % 200 + 16, i / 200 + 16)
+            };
+
+            mesh.Polys.Add(new WadPolygon { Shape = quad ? WadPolygonShape.Quad : WadPolygonShape.Triangle, Texture = area });
+        }
+
+        var expected = mesh.Polys.Select(p => p.Texture.GetCanonicalTexture(p.IsTriangle)).Distinct().ToList();
+        Assert.IsTrue(expected.Count > 1000);
+
+        for (int run = 0; run < 20; run++)
+            CollectionAssert.AreEqual(expected, mesh.TextureAreas, "run " + run);
+    }
+
+    [TestMethod]
+    public void MeshImport_PicksTheSamePlaceholderTextureEveryTime()
+    {
+        // The placeholder is the first area of the first polygon of the first mesh of the wad, every time.
+        using var scope = Begin();
+        var firstPolygon = scope.Destination.Moveables.Values.First().Meshes.First().Polys[0];
+        var expected = firstPolygon.Texture.GetCanonicalTexture(firstPolygon.IsTriangle);
+
+        Assert.AreEqual(expected, scope.Destination.MeshTexInfosUnique.FirstOrDefault());
+
+        for (int run = 0; run < 20; run++)
+            Assert.AreEqual(expected, scope.Destination.MeshTexInfosUnique.FirstOrDefault(), "run " + run);
+    }
+
+    [TestMethod]
     public void ImportMesh_ObjFileAsStatic()
     {
         // The import step of WadActions.ImportModelAsStaticMesh and ImportMesh, without the file picker and the settings dialog.
@@ -353,9 +436,9 @@ public class WadOperationCharacterizationTests
         try
         {
             var settings = new IOGeometrySettings { ProcessUntexturedGeometry = true };
-            // The real operations pass MeshTexInfosUnique.FirstOrDefault() as the texture of untextured faces. That list comes from
-            // WadMesh.TextureAreas, which collects with AsParallel() and so has no stable order. A fixed texture area keeps the case stable.
-            var placeholder = scope.Destination.Moveables[Mov(35)].Bones[0].Mesh.Polys[0].Texture;
+            // The real operations pass MeshTexInfosUnique.FirstOrDefault() as the texture of untextured faces. That list keeps the
+            // order of the meshes and polygons, so the case can use the real default.
+            var placeholder = scope.Destination.MeshTexInfosUnique.FirstOrDefault();
             var mesh = WadMesh.ImportFromExternalModel(path, settings, placeholder);
             Assert.IsNotNull(mesh);
 
@@ -375,11 +458,19 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void ConvertToTombEngine_SourceWadAfterwards()
     {
-        // KNOWN BUG, marked in the golden (KEY/ID MISMATCH) if it shows: ConvertWad2ToTombEngine adds the sprite sequences of the source
-        // wad themselves, not clones, under their Tomb Engine slot, and Wad2.Add sets the new id on the object it is given.
+        // ConvertWad2ToTombEngine adds the sprite sequences of the source wad under their Tomb Engine slot. Wad2.Add stores a clone
+        // with the new Id and leaves the object of the source wad alone, so each source object still agrees with its key.
         using var scope = Begin();
 
-        WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+        var target = WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+
+        foreach (var sequence in scope.Destination.SpriteSequences)
+            Assert.AreEqual(sequence.Key, sequence.Value.Id);
+
+        foreach (var sequence in target.SpriteSequences)
+            Assert.AreEqual(sequence.Key, sequence.Value.Id);
+
+        Assert.IsTrue(target.SpriteSequences.Count > 0);
 
         Verify(nameof(ConvertToTombEngine_SourceWadAfterwards), scope);
     }
@@ -428,18 +519,73 @@ public class WadOperationCharacterizationTests
     }
 
     [TestMethod]
-    public void AnimationEditor_ReplaceAnimCommandsChangesNothing()
+    public void AnimationEditor_ReplaceAnimCommands()
     {
-        // KNOWN BUG, kept on purpose: ReplaceAnimCommands assigns the clone to the local variable of its lambda, so no command is replaced.
+        // Every command that matches the old one, frames not considered, is replaced by its own clone of the new one, and a
+        // frame-based command keeps its frame, as in the Replace anim commands dialog. This was a bug: the clone was assigned to the
+        // local variable of a lambda, so nothing was replaced. The animations that change are pushed to undo and reported.
         using var scope = Begin();
+        var changeEvents = new List<WadToolClass.AnimationEditorAnimationChangedEvent>();
+
+        scope.Tool.EditorEventRaised += editorEvent =>
+        {
+            if (editorEvent is WadToolClass.AnimationEditorAnimationChangedEvent changed)
+                changeEvents.Add(changed);
+        };
+
         var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
         var commands = editor.Animations[1].WadAnimation.AnimCommands;
         var oldCommand = commands[1];
         var newCommand = new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter1 = 9, Parameter2 = 8, Parameter3 = 2 };
 
-        editor.ReplaceAnimCommands(oldCommand, newCommand);
+        // A command of another animation that matches the old one on another frame is replaced too.
+        var twin = oldCommand.Clone();
+        twin.Parameter1 = 7;
+        var otherCommands = editor.Animations[2].WadAnimation.AnimCommands;
+        otherCommands.Add(twin);
 
-        Assert.AreSame(oldCommand, commands[1]);
+        var commandsBefore = commands.ToList();
+        var otherCommandsBefore = otherCommands.ToList();
+
+        int replaced = editor.ReplaceAnimCommands(oldCommand, newCommand);
+
+        Assert.AreEqual(2, replaced);
+        Assert.AreEqual(4, commands.Count);
+        Assert.AreEqual(2, otherCommands.Count);
+
+        // Only the matching commands changed; each other command is still the same instance.
+        Assert.AreSame(commandsBefore[0], commands[0]);
+        Assert.AreSame(commandsBefore[2], commands[2]);
+        Assert.AreSame(commandsBefore[3], commands[3]);
+        Assert.AreSame(otherCommandsBefore[0], otherCommands[0]);
+
+        // The replacements are clones of the new command that keep the frame of the replaced one.
+        Assert.AreNotSame(oldCommand, commands[1]);
+        Assert.AreNotSame(newCommand, commands[1]);
+        Assert.AreNotSame(newCommand, otherCommands[1]);
+        Assert.AreNotSame(commands[1], otherCommands[1]);
+        Assert.AreEqual(WadAnimCommandType.PlaySound, commands[1].Type);
         Assert.AreEqual(3, commands[1].Parameter1);
+        Assert.AreEqual(8, commands[1].Parameter2);
+        Assert.AreEqual(2, commands[1].Parameter3);
+        Assert.AreEqual(7, otherCommands[1].Parameter1);
+        Assert.AreEqual(8, otherCommands[1].Parameter2);
+        Assert.AreEqual(2, otherCommands[1].Parameter3);
+
+        // The editor was told about both animations, and the change can be undone.
+        CollectionAssert.AreEqual(new[] { editor.Animations[1], editor.Animations[2] }, changeEvents.Select(e => e.Animation).ToList());
+        Assert.IsTrue(changeEvents.All(e => !e.Focus));
+        Assert.IsTrue(scope.Tool.UndoManager.UndoPossible);
+
+        // Saving hands the replaced commands to the moveable of the wad.
+        editor.SaveChanges(null);
+
+        Verify(nameof(AnimationEditor_ReplaceAnimCommands), scope);
+
+        scope.Tool.UndoManager.Undo();
+        Assert.AreEqual(5, editor.Animations[1].WadAnimation.AnimCommands[1].Parameter2);
+        Assert.AreEqual(3, editor.Animations[1].WadAnimation.AnimCommands[1].Parameter1);
+        Assert.AreEqual(7, editor.Animations[2].WadAnimation.AnimCommands[1].Parameter1);
+        Assert.AreEqual(5, editor.Animations[2].WadAnimation.AnimCommands[1].Parameter2);
     }
 }

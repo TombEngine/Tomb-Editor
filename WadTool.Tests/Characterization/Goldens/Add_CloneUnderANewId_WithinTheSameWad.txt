@@ -3,7 +3,7 @@ wad
   userNotes="characterization fixture"
   counts: moveables=4 statics=3 spriteSequences=2 animatedTextureSets=1 soundInfos=1
 
-moveable 35 KEY/ID MISMATCH id=70
+moveable 35
   bones=4 animations=3 skin=yes
   lua "Health"="40"
   lua "Name"="rich"
@@ -211,7 +211,7 @@ moveable 70
     command[0] SetJumpDistance 40,50,0
     keyFrames=3 anglesPerFrame=4 n=3 fnv=1a7178da3b674f56
 
-static 5 KEY/ID MISMATCH id=71
+static 5
   flags=3 ambientLight=100 shatter=True shatterSoundId=7
   visibilityBox=[(-512.0000,-1024.0000,-512.0000)..(512.0000,0.0000,512.0000)] collisionBox=[(-256.0000,-768.0000,-256.0000)..(256.0000,0.0000,256.0000)]
   light[0] position=(0.0000,-512.0000,0.0000) radius=3.0000 intensity=0.7500
@@ -266,7 +266,7 @@ spriteSequence 72 sprites=2
   sprite[0] texture=T3 alignment=(-40,-80,40,0)
   sprite[1] texture=T4 alignment=(-80,-80,80,0)
 
-spriteSequence 463 KEY/ID MISMATCH id=72 sprites=2
+spriteSequence 463 sprites=2
   sprite[0] texture=T3 alignment=(-40,-80,40,0)
   sprite[1] texture=T4 alignment=(-80,-80,80,0)
 

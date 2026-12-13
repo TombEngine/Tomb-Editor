@@ -267,7 +267,7 @@ namespace WadTool
             }
             wad.AssignNewId(wadObject.Id, slotViewModel.NewId);
             tool.WadChanged(tool.MainSelection.Value.WadArea);
-            return wadObject.Id;
+            return slotViewModel.NewId;
         }
 
         private static void UpdateBoneAbsolutePositions(List<WadBone> bones)
