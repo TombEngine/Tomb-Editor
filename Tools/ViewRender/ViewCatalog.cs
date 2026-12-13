@@ -75,7 +75,7 @@ internal static class ViewCatalog
 
                 string name = type.FullName ?? type.Name;
 
-                if (type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes) is null)
+                if (!ViewFactories.Has(type) && type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes) is null)
                 {
                     string needs = string.Join(", ", type.GetConstructors().OrderBy(static ctor => ctor.GetParameters().Length)
                         .Take(1).SelectMany(static ctor => ctor.GetParameters().Select(static parameter => parameter.ParameterType.Name)));
@@ -104,8 +104,9 @@ internal static class ViewCatalog
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
-        var element = (FrameworkElement)(Activator.CreateInstance(entry.Type, nonPublic: true)
-            ?? throw new InvalidOperationException("The constructor returned nothing."));
+        var element = ViewFactories.Has(entry.Type)
+            ? ViewFactories.Create(entry.Type)
+            : (FrameworkElement)(Activator.CreateInstance(entry.Type, nonPublic: true) ?? throw new InvalidOperationException("The constructor returned nothing."));
 
         dataContext = "-";
 
@@ -156,6 +157,9 @@ internal static class ViewCatalog
     // The convention of the repository: CameraWindow has CameraWindowViewModel, ProblemsView has ProblemsViewModel.
     private static object? TryCreateViewModel(Type view)
     {
+        if (ViewFactories.TryMakeViewModel(view) is { } special)
+            return special;
+
         foreach (string name in new[] { view.Name + "ViewModel", view.Name.EndsWith("View", StringComparison.Ordinal) ? view.Name + "Model" : string.Empty })
         {
             if (name.Length == 0 || !s_typesByName.Value.TryGetValue(name, out List<Type>? candidates))

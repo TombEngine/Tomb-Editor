@@ -82,6 +82,11 @@ TombIDE.ScriptingStudio that has a constructor without parameters: 86 in the Sui
 dialogs of Tomb Editor have their view model, so they show data; the other IDE views and the Wad Tool dialogs are drawn without data (their view models need a running shell
 or a loaded wad).
 
+Views whose constructor needs a value that the tool invents (`ViewFactories.cs`), with fixed values so that two renders of one build draw the same bytes: the About window (an artwork of
+630 by 200 pixels drawn in code, and a fixed version text, because the real one carries the build), and the Workbench Options window (a registry of five settings of the kinds toggle, number
+with a range, font and list, over a user file that changes one of them, so the page shows the group boxes, the marker of a modified setting and its reset button; the `Editor` page is selected).
+The Material editor gets two textures with no file and a storage that has no sidecar, so it shows the seven map rows and the properties of the first material type.
+
 Plus nine shell scenarios (`ShellScenarios.cs`): the TombIDE shell over the fakes and the fixture project of the shell tests (`ShellParts` of `Tests/TombIDE.Core.Tests`,
 linked into the tool), as `TombIDE.Wpf.Views.ShellWindow@<scenario>`: `start-page`, `new-project`, and the pages `page-levels`, `page-levels-new`, `page-levels-publish`,
 `page-update-engine`, `page-script`, `page-plugins` and `page-game` of an open project, each with the title bar, the sidebar and the status bar. A window that is not shown has no
@@ -96,8 +101,7 @@ Not covered, with the reason (`ViewRender list` prints the same):
 | --- | --- |
 | `TombEditor.MainWindow`, `WadTool.MainWindow`, `SoundTool.MainWindow` | The windows of the applications need the editor, the tool or the view model of the application, which start renderers and files. |
 | `TombEditor.Features.Dialogs.WadPreview.WadPreviewWindow`, `TombEditor.Features.Dialogs.EventSetEditor.FunctionListWindow` | Need a rendering device or a list of functions and a point. |
-| `TombLib.WPF.Features.About.AboutWindow` | Needs an `ImageSource`. |
-| `TombLib.Workbench.Wpf.Options.OptionsWindow`, `TombIDE.Wpf.Views.ShellWindow` | Need the options view model or the shell view model of a running IDE. |
+| `TombIDE.Wpf.Views.ShellWindow` | Needs the shell view model of a running IDE (the shell scenarios below draw it). |
 | Scripting Studio: `ExplorerView`, `FindInFilesView`, `OutputView`, `ProblemsView`, `ReferencesView`, `ScriptCatalogView`, `StringTableEditorView`, `ThemeOptionsView`, `StatusBarView`, `CommandCenterBox`, `WorkbenchView`, `EditorViewSwitchHost`, `AgentChangeReviewWindow` | Constructed with the view model, the studio services or the editor of a running studio. |
 | `TombIDE/TombIDE/Forms/EngineHelpWindow` (the WinForms TombIDE) | The old TombIDE is a WinForms program; the tool does not reference it. |
 | `ShellWindow@page-levels-import` | The Import Level page needs the file that is imported. |
