@@ -1,0 +1,11 @@
+command: ToggleOpacity
+case: (primary)
+outcome of the command: completed
+level changed by the command: yes (2 lines)
+undo depth after the command: 0
+redo depth after the undo: 0
+undo restores the fixture: no, 2 lines differ
+  + room[0] portal[Ceiling@(3,6)-(5,7)] PortalInstance AdjoiningRoom=room#2 Area=(3,6)-(5,7) Direction=Ceiling Effect=None Opacity=SolidFaces Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
+  - room[0] portal[Ceiling@(3,6)-(5,7)] PortalInstance AdjoiningRoom=room#2 Area=(3,6)-(5,7) Direction=Ceiling Effect=None Opacity=TraversableFaces Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
+redo restores the level after the command: yes
+undo and redo possible at the end: False / False
