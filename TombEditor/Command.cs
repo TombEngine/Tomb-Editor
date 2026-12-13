@@ -1333,6 +1333,7 @@ namespace TombEditor
 
             AddCommand("ReloadTextures", "Reload all textures", CommandType.Textures, delegate (CommandArgs args)
             {
+                // No undo step: only the content of the files is read again, and an undo could not bring back the old content.
                 foreach (var texture in args.Editor.Level.Settings.Textures)
                     texture.Reload(args.Editor.Level.Settings);
                 args.Editor.LoadedTexturesChange();
@@ -1345,6 +1346,10 @@ namespace TombEditor
                     args.Editor.SendMessage("No texture loaded. Nothing to convert.", PopupType.Error);
                     return;
                 }
+
+                // One undo step for all converted textures, also when the conversion stops half way. The new PNG files stay on disk,
+                // and the undo points the textures at their old files again.
+                using var undo = args.Editor.BeginResourceChange();
 
                 foreach (LevelTexture texture in args.Editor.Level.Settings.Textures)
                 {
