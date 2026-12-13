@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using DarkUI.WPF;
 using TombIDE.Core.Tests.Shell;
+using TombIDE.Presentation.Game;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
@@ -43,6 +44,15 @@ internal static class ShellScenarios
         var rows = new List<ManifestRow>();
         var entry = new ViewEntry(WindowName, HostKind.Ide, typeof(ShellWindow));
 
+        // The scenarios copy a few files of the repository into their fixture (the launcher, the icons) and read two folders in place; a file there that git does not track would reach
+        // the pictures, and make them differ from checkout to checkout.
+        if (FixtureSources.FindUntracked() is { Count: > 0 } untracked)
+        {
+            rows.Add(ManifestRow.Missing(WindowName + "@fixture-sources", HostKind.Ide, "failed", "files that git does not track in the folders that the fixture reads: " + string.Join(", ", untracked.Take(5))));
+
+            return rows;
+        }
+
         // The start page and the new project page, over a shell with no project.
         rows.Add(Draw(options, folder, entry, "start-page", static _ => Task.CompletedTask));
         rows.Add(Draw(options, folder, entry, "new-project", static async parts =>
@@ -65,10 +75,24 @@ internal static class ShellScenarios
             using var parts = new ShellParts(static self => self.StandardPages());
 
             ProjectSessionViewModel session = Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+
+            // The Game page reads and measures the pictures of the project on the thread pool, and reports how many problems they have to the status bar of every page. What the status bar
+            // says depends on whether that work has finished, which is a matter of time (the first decode of a process is slow), so the scenarios wait for it.
+            if (session.GetPage(ShellPageIds.Game) is GamePageViewModel game)
+                Await(game.Loaded);
             DockPanel host = CreateHost(new ShellWindow(parts.Shell));
 
             foreach ((string name, string pageId) in s_pages)
-                rows.Add(DrawPage(options, folder, entry, host, "page-" + name, () => session.NavigateTo(pageId)));
+                rows.Add(DrawPage(options, folder, entry, host, "page-" + name, () =>
+                {
+                    bool reached = session.NavigateTo(pageId);
+
+                    // A page that is made again for each visit (the Game page is not reusable on every engine) is waited for too.
+                    if (session.CurrentPage is GamePageViewModel visited)
+                        Await(visited.Loaded);
+
+                    return reached;
+                }));
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {

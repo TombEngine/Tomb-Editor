@@ -97,12 +97,13 @@ Not covered, with the reason (`ViewRender list` prints the same):
 Known limits: a view that fills itself on `Loaded` is drawn unfilled, because nothing is shown; a view that needs items (a list that a view model fills) is drawn empty;
 a view that needs a GPU surface (the texture maps, the 3D panels) is drawn without the surface.
 
-## Compare clean checkouts
+## The shell scenarios do not depend on the checkout
 
-The shell scenarios read the folders of the checkout (the templates and the assets of the repository), and the number of problems that the status bar shows depends on what is
-there. A working tree that has been built many times and a fresh worktree of the same commit can differ in those pictures (a status bar that says 2 problems and one that says 3).
-For a result that is not about the checkout, compare a worktree of the change with a worktree of the baseline: `git worktree add --detach <folder> <commit>`, then run the script
-from that folder (the script already builds the baseline in a fresh worktree).
+The status bar of the shell shows how many problems the Game page found in the pictures of the project, and the page finds them on the thread pool. Two renders of one commit once
+differed there (2 problems, 3 problems) because the capture could come before that work finished; the scenarios now wait for the page (`GamePageViewModel.Loaded`). The files that the
+fixture copies or reads from the repository (the launcher, the icons, the API description, the assets) must be tracked: a scratch or ignored file in those folders makes the scenario
+list `@fixture-sources` as failed and names the file. Everything else of the project is generated in the numbered folder under the temp folder. A working tree with untracked files,
+artifacts and notes renders the same pictures as a clean worktree of the same commit.
 
 ## Using it in a parity lane
 
