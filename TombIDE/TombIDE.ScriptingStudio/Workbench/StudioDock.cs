@@ -141,13 +141,14 @@ internal sealed class StudioDock : IDisposable
 	}
 
 	/// <summary>
-	/// Gets the icon of an item of the menu of a panel. Close shows the icon that the Close command has everywhere else; the other items show the
-	/// default glyphs of the library (<see cref="EditorAvalonDockPresenterOptions.ShowDefaultPanelMenuIcons"/>), which are drawn for the theme.
+	/// Gets the icon of an item of the menu of a panel. Hide shows the icon that the Close command has everywhere else, because the X of the panel runs Hide
+	/// and the DarkUI menu has no Close item (Close answers it too, for a menu that adds one); the other items show the default glyphs of the library
+	/// (<see cref="EditorAvalonDockPresenterOptions.ShowDefaultPanelMenuIcons"/>), which are drawn for the theme.
 	/// </summary>
 	/// <param name="kind">The item of the menu.</param>
 	/// <returns>The image, or <see langword="null"/> for the glyph of the library.</returns>
 	internal static ImageSource? GetPanelMenuIcon(DockedPanelMenuItemKind kind)
-		=> kind == DockedPanelMenuItemKind.Close && StudioCommandIcons.Of("tab.close") is { } icon ? IconSources.Load(icon) : null;
+		=> kind is DockedPanelMenuItemKind.Close or DockedPanelMenuItemKind.Hide && StudioCommandIcons.Of(StudioCommandIds.TabClose) is { } icon ? IconSources.Load(icon) : null;
 
 	/// <summary>
 	/// Gets the documents whose layout the dock shows.

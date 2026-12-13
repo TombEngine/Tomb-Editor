@@ -89,7 +89,7 @@ internal sealed class CompletionFeature : IDisposable
 	/// </summary>
 	/// <returns>The font size in device independent pixels.</returns>
 	internal static double GetRowFontSize()
-		=> Application.Current is { } app && app.Dispatcher.CheckAccess() && app.TryFindResource(RowFontSizeKey) is double size and > 0.0 ? size : DefaultRowFontSize;
+		=> Application.Current?.TryFindResource(RowFontSizeKey) is double size and > 0.0 ? size : DefaultRowFontSize;
 
 	/// <summary>
 	/// Gets the presenter of the popup.

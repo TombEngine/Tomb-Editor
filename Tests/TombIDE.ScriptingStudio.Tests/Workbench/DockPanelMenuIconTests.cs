@@ -62,14 +62,19 @@ public class DockPanelMenuIconTests
 	}
 
 	[TestMethod]
-	public void OnlyTheCloseItem_AsksTheHostForAnImage_AndTheOthersShowTheDefaultGlyphs()
+	public void OnlyCloseAndHide_AskTheHostForTheCloseImage_AndTheOthersShowTheDefaultGlyphs()
 	{
-		ImageSource? close = StudioDock.GetPanelMenuIcon(DockedPanelMenuItemKind.Close);
+		foreach (DockedPanelMenuItemKind kind in new[] { DockedPanelMenuItemKind.Close, DockedPanelMenuItemKind.Hide })
+		{
+			ImageSource? image = StudioDock.GetPanelMenuIcon(kind);
 
-		Assert.IsNotNull(close, "Close shows the icon of the Close command.");
-		Assert.AreSame(close, StudioDock.GetPanelMenuIcon(DockedPanelMenuItemKind.Close), "The same instance comes back, so the menu does not rebuild its icon.");
+			Assert.IsNotNull(image, $"{kind} shows the icon of the Close command.");
+			Assert.AreSame(image, StudioDock.GetPanelMenuIcon(kind), "The same instance comes back, so the menu does not rebuild its icon.");
+		}
 
-		foreach (DockedPanelMenuItemKind kind in Enum.GetValues<DockedPanelMenuItemKind>().Where(static kind => kind != DockedPanelMenuItemKind.Close))
+		Assert.AreSame(StudioDock.GetPanelMenuIcon(DockedPanelMenuItemKind.Close), StudioDock.GetPanelMenuIcon(DockedPanelMenuItemKind.Hide), "Hide matches the X of the panel.");
+
+		foreach (DockedPanelMenuItemKind kind in Enum.GetValues<DockedPanelMenuItemKind>().Where(static kind => kind is not (DockedPanelMenuItemKind.Close or DockedPanelMenuItemKind.Hide)))
 			Assert.IsNull(StudioDock.GetPanelMenuIcon(kind), $"{kind} is left to the glyph of the library.");
 	}
 
@@ -160,8 +165,18 @@ public class DockPanelMenuIconTests
 		}
 	});
 
+	// The Hide item of the DarkUI menu draws the close image of the host, which is drawn again for each palette.
+	private static Image HideImage(ContextMenu menu)
+	{
+		MenuItem hide = menu.Items.OfType<MenuItem>().Single(static item => item.Command is not null && item.Icon is Image && item.IsVisible);
+
+		Assert.IsTrue(Descendants(hide).Contains(hide.Icon), "The template of the Hide item draws its icon.");
+
+		return (Image)hide.Icon;
+	}
+
 	[TestMethod]
-	public void AfterAPaletteSwitch_TheDockAsksTheHostForTheIconsAgain() => WpfTestHost.RunAsync(async () =>
+	public void TheHideItem_DrawsTheCloseImageOfTheHost_BeforeAndAfterAPaletteSwitch() => WpfTestHost.RunAsync(async () =>
 	{
 		(StudioHarness studio, StudioDock dock) = await StartAsync();
 
@@ -169,21 +184,23 @@ public class DockPanelMenuIconTests
 		{
 			await using (studio)
 			{
-				ImageSource? before = StudioDock.GetPanelMenuIcon(DockedPanelMenuItemKind.Close);
-
-				ThemeManager.Apply(Theme.Light);
-				WpfTestHost.Flush();
-
-				// The icons of the host are cached for a palette, so the instance that the hook answers now is the one the dock gets after the refresh of the switch.
-				ImageSource? after = StudioDock.GetPanelMenuIcon(DockedPanelMenuItemKind.Close);
-
-				Assert.IsNotNull(after);
-				Assert.AreNotSame(before, after, "The icon of the host is drawn again for the new palette.");
-
 				ContextMenu menu = OpenMenu(dock);
 
 				try
 				{
+					ImageSource before = StudioDock.GetPanelMenuIcon(DockedPanelMenuItemKind.Hide) ?? throw new InvalidOperationException("Hide has no icon.");
+
+					Assert.AreSame(before, HideImage(menu).Source, "The Hide item draws the close image of the host.");
+
+					ThemeManager.Apply(Theme.Light);
+
+					ImageSource after = StudioDock.GetPanelMenuIcon(DockedPanelMenuItemKind.Hide) ?? throw new InvalidOperationException("Hide has no icon.");
+
+					Assert.AreNotSame(before, after, "The icon of the host is drawn again for the new palette.");
+
+					// The dock refreshes the menu once the theme has settled, which asks the hook again.
+					await WpfTestHost.WaitUntilAsync(() => ReferenceEquals(HideImage(menu).Source, after), "the Hide item to draw the image of the new palette");
+
 					Assert.IsTrue(menu.Items.OfType<MenuItem>().All(static item => item.Icon is not null), "The items keep their icons after the switch.");
 				}
 				finally

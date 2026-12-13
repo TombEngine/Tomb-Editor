@@ -345,4 +345,3 @@ public class ScriptEditingBehaviorsTests
 		Assert.AreEqual("[()", editor.Text, "The bracket of the first language is no pair now, the parenthesis of the second is.");
 	});
 }
-

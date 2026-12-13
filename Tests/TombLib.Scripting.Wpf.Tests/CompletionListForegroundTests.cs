@@ -10,6 +10,7 @@ using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Scripting.Wpf.Features;
 
 namespace TombLib.Scripting.Wpf.Tests;
 
@@ -141,26 +142,47 @@ public class CompletionListForegroundTests
 	// The library rows ignore the implicit text block style of the host (F106), so the host sets the list font in ConfigurePopup. DarkUI gave its text blocks 11,
 	// and the rows must not grow to the message font size (12) of the system.
 	[TestMethod]
-	public void TheRowsOfTheList_DrawWithTheTextSizeOfTheHostTheme() => WpfTest.Run(() => WithCompletionListAsync(async (list, scroll) =>
+	public void TheRowsOfTheList_DrawWithTheTextSizeOfTheHostTheme() => WpfTest.Run(() => AssertRowFontSizeAsync(11.0));
+
+	// A theme that defines another text size (the key of DarkUI is looked up in the application) reaches the rows: the lookup really runs, not only the fallback.
+	[TestMethod]
+	public void TheRowsOfTheList_FollowTheTextSizeThatTheApplicationDefines() => WpfTest.Run(async () =>
 	{
-		Assert.AreEqual(11.0, list.FontSize, "the list font is the DarkUI text size");
+		Application application = WpfTestApplication.Ensure();
 
-		List<string> failures = [];
+		application.Dispatcher.Invoke(() => application.Resources[CompletionFeature.RowFontSizeKey] = 13.0);
 
-		for (int offset = 0; offset < list.Items.Count - 12; offset += 24)
+		try
 		{
-			scroll.ScrollToVerticalOffset(offset);
-			list.UpdateLayout();
-
-			await WpfTest.IdleAsync(5);
-
-			foreach (TextBlock text in Descendants<TextBlock>(list).Where(static block => ItemOf(block) is not null && !string.IsNullOrEmpty(block.Text)))
-			{
-				if (text.FontSize != 11.0)
-					failures.Add($"offset {offset}: '{text.Text}' draws at {text.FontSize}");
-			}
+			await AssertRowFontSizeAsync(13.0);
 		}
+		finally
+		{
+			application.Dispatcher.Invoke(() => application.Resources.Remove(CompletionFeature.RowFontSizeKey));
+		}
+	});
 
-		Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures.Take(5)));
-	}));
+	private static Task AssertRowFontSizeAsync(double expected)
+		=> WithCompletionListAsync(async (list, scroll) =>
+		{
+			Assert.AreEqual(expected, list.FontSize, "the list font is the text size of the host theme");
+
+			List<string> failures = [];
+
+			for (int offset = 0; offset < list.Items.Count - 12; offset += 24)
+			{
+				scroll.ScrollToVerticalOffset(offset);
+				list.UpdateLayout();
+
+				await WpfTest.IdleAsync(5);
+
+				foreach (TextBlock text in Descendants<TextBlock>(list).Where(static block => ItemOf(block) is not null && !string.IsNullOrEmpty(block.Text)))
+				{
+					if (text.FontSize != expected)
+						failures.Add($"offset {offset}: '{text.Text}' draws at {text.FontSize}");
+				}
+			}
+
+			Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures.Take(5)));
+		});
 }
