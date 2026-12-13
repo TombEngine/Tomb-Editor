@@ -99,6 +99,10 @@ public class RoomOptionsUndoTests
 
         Assert.IsNotNull(baseRoom.AlternateRoom);
 
+        // Creating the flip room is a structure step of its own; the test is about the flip group step alone.
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        editor.UndoManager.ClearAll();
+
         var flipRoom = baseRoom.AlternateRoom;
 
         Assert.AreEqual(1, baseRoom.AlternateGroup);
@@ -136,6 +140,10 @@ public class RoomOptionsUndoTests
         EditorActions.AlternateRoomEnable(baseRoom, 1);
 
         Assert.IsNotNull(baseRoom.AlternateRoom);
+
+        // Creating the flip room is a structure step of its own; the test is about the flip group step alone.
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        editor.UndoManager.ClearAll();
 
         var flipRoom = baseRoom.AlternateRoom;
 

@@ -14,9 +14,10 @@ events:
   HasUnsavedChangesChangedEvent True
   RoomListChangedEvent
   RoomGeometryChangedEvent room 2
+  UndoStackChangedEvent undo=True redo=False
 configuration changes: none
 editor before: mode=Map2D room=0 rooms=[0, 1] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Map2D room=2 rooms=[2] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Map2D room=2 rooms=[2] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 - level rooms=5

@@ -1,10 +1,8 @@
-using System.IO;
 using System.Numerics;
 using System.Reflection;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
-using TombLib.Wad.Catalog;
 
 namespace TombEditor.Tests.RoomStructureUndo;
 
@@ -17,16 +15,10 @@ internal sealed class RoomStructureScenario : IDisposable
 {
     private const short RoomSize = Room.DefaultRoomDimensions;
 
-    private static bool s_catalogsLoaded;
-
     public RoomStructureScenario(TRVersion.Game game = TRVersion.Game.TRNG)
     {
         // The merge operation asks the engine catalog for the maximum room size and shows a dialog if it is unknown.
-        if (!s_catalogsLoaded)
-        {
-            TrCatalog.LoadCatalog(Path.Combine(AppContext.BaseDirectory, "Catalogs", "Engines"));
-            s_catalogsLoaded = true;
-        }
+        EngineCatalog.EnsureLoaded();
 
         var level = Level.CreateSimpleLevel(game);
         Level = level;
