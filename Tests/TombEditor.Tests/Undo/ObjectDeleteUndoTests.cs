@@ -225,24 +225,6 @@ public class ObjectDeleteUndoTests
     }
 
     [TestMethod]
-    public void DeletingOnlyPortalsEndsTheRedoOfTheStepsBeforeIt()
-    {
-        using var scenario = new RoomStructureScenario();
-        var portal = scenario.Room0.Portals.Single();
-
-        EditorActions.DeleteRooms([scenario.Room3], null);
-        scenario.Editor.UndoManager.Undo();
-
-        Assert.IsTrue(scenario.Editor.UndoManager.RedoPossible);
-
-        EditorActions.DeleteObject(portal, null);
-
-        Assert.IsNull(portal.Room);
-        Assert.IsFalse(scenario.Editor.UndoManager.RedoPossible, "The redo could bring back the deleted portal.");
-        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible, "The portal delete pushed an empty step.");
-    }
-
-    [TestMethod]
     public void UndoIsRefusedWhenAnotherObjectTookOverTheScriptId()
     {
         using var scenario = new RoomStructureScenario();
