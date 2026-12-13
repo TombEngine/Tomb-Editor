@@ -179,8 +179,9 @@ public sealed class WorkbenchKeyRouter : IDisposable
             return;
         }
 
-        // Escape abandons a chord in progress; the package never times one out.
-        if (PressedKey.Get(e) == Key.Escape && _bindings.HasPendingChord)
+        // Escape abandons a chord in progress; the package never times one out. GetPressedKey reads the key behind Key.DeadCharProcessed, which
+        // WPF reports for every key pressed while a dead-key accent is pending.
+        if (e.GetPressedKey() == Key.Escape && _bindings.HasPendingChord)
         {
             _bindings.CancelPendingChord();
             e.Handled = true;

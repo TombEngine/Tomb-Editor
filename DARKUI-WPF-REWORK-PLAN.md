@@ -655,7 +655,7 @@ only where the "Review" section says so.
 | R8 | Generic controls into DarkUI.WPF, consumer migration, upstream package fixes | 4, 5 | L |
 | R9 | User VS Code themes in every app: picker UI and the user themes folder (the resolver is done in R4) | 6 | S to M |
 | R10 | Cleanup: aliases removed after the WPF port merges, lock-in tests | 7 | S |
-| R11 | Spacing by panels (owner F69, round 4, 2026-12-08; not started): siblings are spaced by spaced panels (SpacedStack, SpacedGrid), not by margins and paddings on the children. Consider adopting the Nickelony.Toolkit.SpacedControls.Wpf package. See "R11 spacing audit" below. | - | M to L |
+| R11 | Spacing by panels (owner F69, round 4, 2026-12-08; lane 0 done 2026-12-13): siblings are spaced by spaced panels, not by margins and paddings on the children. The panels are the Toolkit `SpacedGrid` and `SpacedStackPanel` (`Nickelony.Toolkit.SpacedPanels.Wpf`), the only spaced panels of the repository since lane 0; the parity lanes convert the margins, with `Tools/ViewRender` and the spacing ratchet as their checks. See "R11 spacing audit" below. | - | M to L |
 
 Order: R1, R2, R3, then R4 and R5 in parallel, then R6, then R7 and R8 in parallel, then R9 and R10. R11 comes after R10.
 R3d (chrome layout refinement) and the color picker items stay as the old plan describes them,
@@ -680,10 +680,47 @@ insets) are part of the control and mostly stay; the audit targets the view layo
 Plan when it starts: pick the panel (the Toolkit package or DarkUI's own), add a guard test that counts one-sided sibling
 margins per view and only lets the count go down, then convert view by view with pixel renders before and after.
 
-Already in place from round 5 (F75, 2026-12-09): wrapping rows use the Toolkit's SpacedWrapPanel (package
-Nickelony.Toolkit.SpacedPanels.Wpf, referenced by TombIDE.ScriptingStudio; DarkUI has no wrap panel), and stacks keep
-DarkUI's SpacedStack (the Problems toggles). R11 decides whether DarkUI gets its own wrap panel or the package becomes the one
-source for spaced panels.
+From round 5 (F75, 2026-12-09) wrapping rows used the Toolkit's SpacedWrapPanel (package Nickelony.Toolkit.SpacedPanels.Wpf, referenced by
+TombIDE.ScriptingStudio) and stacks used DarkUI's own SpacedStack. Lane 0 made the package the one source: DarkUI has no spaced panel of its own any more.
+
+R11 lane 0 (done, 2026-12-13): the Toolkit panels are the only spaced panels of the repository. DarkUI.WPF references
+`Nickelony.Toolkit.SpacedPanels.Wpf`, every `SpacedGrid` and `SpacedStack` of DarkUI became the Toolkit `SpacedGrid` and `SpacedStackPanel`
+(`RowSpacing`, `ColumnSpacing`, `Spacing` and `Orientation` keep their names; `StackPanel.Margin` property elements became `SpacedStackPanel.Margin`), and
+`SpacedGrid.cs`, `SpacedStack.cs` and `SpacingSetter.cs` are gone. Two tools serve the parity lanes:
+
+- `Tools/ViewRender` (README there) draws every view of the suite off-screen and compares two builds pixel by pixel:
+  `Tools/ViewRender/Compare-ViewRender.ps1 -Baseline <commit>`. The move above was proved with it: 262 pictures (Dark and Light) byte-identical and asking for the same sizes.
+- `SpacingRatchetTests` counts one-sided sibling margins per XAML file against `Tests/DarkUI.WPF.Tests/Goldens/spacing-ratchet.json` (694 in 99 files at the start;
+  heuristic in `Infrastructure/SpacingScan.cs`; `SPACING_RATCHET_UPDATE=1` lowers the baseline; the report with every line is `artifacts/spacing-ratchet.txt`).
+
+The behavior differences of the move are these (the A/B render found none in a base state; the first is the one that shows, in the collapsed states):
+
+1. A collapsed child leaves no gap in the Toolkit stack; the DarkUI stack left a gap after every child.
+2. The DarkUI stack measured a child with the length of the panel minus the gaps, so a wrapping child (a TextBlock with `TextWrapping`) wrapped at the room that was left;
+   the Toolkit stack measures a child with an unbounded length along the stack. A wrapping child in a horizontal stack wraps later, or not at all.
+3. Across the stack the DarkUI stack arranged a child at the panel width; the Toolkit stack arranges it at the larger of the panel width and its desired width, so a child that
+   is wider than the panel overflows instead of being clamped.
+4. The Toolkit panels round the gaps to device pixels when `UseLayoutRounding` is on, so every gap has the same number of device pixels (at 150 % a gap of 5 is 7.5 device pixels:
+   the DarkUI stack gave gaps of 7 and 8, the Toolkit stack gives 8 everywhere, or 7 when it rounds down). At 100 % the two are the same, which is what the render check covers (96 dpi only).
+5. `SpacedStackPanel` derives from `Panel`, not from `StackPanel`: it has no `IScrollInfo` (a `ScrollViewer` scrolls it by pixels, `CanContentScroll` has no effect), and code
+   that looks for a `StackPanel` in the tree does not find it.
+
+The first difference, per stack: Children of the
+converted stacks whose `Visibility` is bound, triggered or set (XAML scan; no code-behind sets the `Visibility` of a child of a stack), the old gap in a real state, and the call.
+Grids are not affected (both grids space rows and columns, not children). The pictures are `artifacts/viewrender-collapse/diff/Dark/<view>~c<panel>.<child>.cmp.png`
+(`-States collapse`: baseline, change, changed pixels):
+
+| Stack | Collapsed child | Old gap visible? | Call |
+|---|---|---|---|
+| `EventSetEditorWindow` event set toolbar (spacing 4, left aligned) | last: Unassign button, shown only for volumes | No: a 4 px phantom after the last icon, nothing is aligned to it | Removing is right; no pixel changes. |
+| `MeshEditorWindow` footer (spacing 8, right aligned) | last: Cancel, hidden in tree mode with editing tools | Yes: OK sat 8 px off the right edge (`MeshEditorWindow~c0.1`) | Right: OK is flush with the edge, as in every dialog. |
+| `MeshEditorWindow` toolbar (spacing 3) | Button and Separator after the tree buttons, hidden unless tree mode | Yes: two phantom gaps (6 px) in the middle of the toolbar outside tree mode (`~c2.13`, `~c2.14`) | Right: even spacing. |
+| `MeshEditorWindow` texture toolbar (spacing 3, right aligned) | last: the "show all textures" toggle | Yes: 3 px off the right edge (`~c3.4`) | Right. |
+| `MeshEditorWindow` texture tools (spacing 4) | both buttons, hidden together | A 4 px empty stack (`~c5.0`) | Right. |
+| `SkeletonEditorWindow` right column (spacing 4) | the Skin row, TombEngine wads only | Yes, in every wad of another engine: 8 px between the bone buttons and the current mesh instead of 4 (`~c3.1`) | Right: it was a doubled gap. |
+| `StringTableEditorView` section row (spacing 4, horizontal) | first: the diagnostic icon, hidden until the section has a diagnostic | The badge sat 4 px right of where it belongs in every row without a diagnostic (not in the render: the view needs the studio) | Right. |
+
+No view relied on a phantom gap for real spacing, so no margin was added. The SoundTool options page was converted to spaced panels after f22f10c67 added a margin to it: its base picture is identical to the one of f22f10c67 in Dark and Light (same hash of the pixels, same size, same size asked for). `DialogFooter` items (the dialog footer is a spaced stack too) are never collapsed in the repository.
 
 ## Review
 

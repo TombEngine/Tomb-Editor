@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Draws the views of the WPF applications of the suite to PNG files, and compares two such renders pixel by pixel (README.md). It is not part of the solution:
+       Compare-ViewRender.ps1 builds it twice, once in a worktree of the baseline commit and once in this tree, so that both sides draw the same views with their own
+       libraries. The tool names no type of the layout code it is meant to check (it finds the spaced panels by their name), so it builds on both sides of a change
+       to DarkUI.WPF or to the panels. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseSharedOutputPath>false</UseSharedOutputPath>
+    <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Wpf\TombIDE.Wpf.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
+    <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
+    <ProjectReference Include="..\..\WadTool\WadTool.csproj" />
+    <ProjectReference Include="..\..\SoundTool\SoundTool.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+  </ItemGroup>
+
+  <!-- The shell scenarios (ShellScenarios.cs) draw the TombIDE shell over the fakes and the fixtures of the shell tests of Core, linked as TombIDE.Wpf.Tests links them. The files
+       use Assert and AssertFailedException of the test framework, so the tool takes that package; it runs no test. -->
+  <ItemGroup>
+    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Shell\ShellFakes.cs" Link="Shell\ShellFakes.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Shell\ShellBuilder.cs" Link="Shell\ShellBuilder.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Shell\EchoLocalizer.cs" Link="Shell\EchoLocalizer.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Support\FakeInstallation.cs" Link="Support\FakeInstallation.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Support\Zips.cs" Link="Support\Zips.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Support\TestImages.cs" Link="Support\TestImages.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Support\Documents.cs" Link="Support\Documents.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Game\GameWorkspace.cs" Link="Game\GameWorkspace.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\GamePage\GamePageHarness.cs" Link="GamePage\GamePageHarness.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Wpf.Tests\Support\RepositoryResources.cs" Link="Support\RepositoryResources.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" Exclude="..\..\Tests\TombIDE.Fixtures\FixtureWorkspace.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="System.IO" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
+  </ItemGroup>
+
+</Project>

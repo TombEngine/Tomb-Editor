@@ -5,6 +5,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:agent="clr-namespace:TombIDE.ScriptingStudio.Agent"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	Width="900"
 	Height="680"
@@ -83,10 +84,10 @@
 
 		<darkUI:DialogFooter Grid.Row="3">
 			<darkUI:DialogFooter.LeadingContent>
-				<darkUI:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<Button Command="{Binding SelectAllCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.SelectAll}" />
 					<Button Command="{Binding SelectNoneCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.SelectNone}" />
-				</darkUI:SpacedStack>
+				</spaced:SpacedStackPanel>
 			</darkUI:DialogFooter.LeadingContent>
 
 			<Button x:Name="ApplyButton" Command="{Binding ApplyCommand}" Content="{tombLib:Localize ~TombIDE.Agent.Review.Accept}" />

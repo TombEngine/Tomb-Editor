@@ -2,7 +2,7 @@
     x:Class="TombEditor.Features.Dialogs.WadPreview.WadPreviewWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.WadPreview"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -22,7 +22,7 @@
         BorderBrush="{DynamicResource Brush_Border}"
         BorderThickness="{StaticResource Metric_BorderThickness}">
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Margin="{StaticResource Metric_TinyThickness}"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Grid.ColumnDefinitions>
@@ -35,6 +35,6 @@
                 Grid.Column="0"
                 MultiSelect="False" />
             <Border x:Name="panelItemHost" Grid.Column="1" />
-        </controls:SpacedGrid>
+        </spaced:SpacedGrid>
     </Border>
 </Window>

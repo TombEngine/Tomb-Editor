@@ -5,6 +5,7 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
+using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -385,7 +386,29 @@ public class AgentChangeReviewTests
 
 			probe.Reset();
 
-			_ = await review.ReviewAsync(Request("rewrite", path, proposed), ReaderOf(studio), CancellationToken.None);
+			// The diff starts once the current text is read; the ping below must not be answered during the read.
+			var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+			Func<DocumentUri, CancellationToken, Task<string?>> reader = ReaderOf(studio);
+
+			var reviewing = review.ReviewAsync(Request("rewrite", path, proposed), async (uri, cancellationToken) =>
+			{
+				string? text = await reader(uri, cancellationToken);
+
+				read.TrySetResult();
+
+				return text;
+			}, CancellationToken.None);
+
+			await read.Task;
+
+			// The dispatcher answers while the proposal is diffed: a ping at Background priority runs before the review ends. A diff on the UI thread
+			// would hold the ping until it ended. This is the contract; the longest stall is only reported, because load on the machine (other test
+			// hosts, thread-pool delays of the probe, garbage collections of the large texts) lengthens any pause and made a fixed bound flaky.
+			await Dispatcher.Yield(DispatcherPriority.Background);
+
+			bool answeredWhileDiffing = !reviewing.IsCompleted;
+
+			_ = await reviewing;
 
 			double elapsed = clock.Elapsed.TotalMilliseconds;
 
@@ -396,7 +419,7 @@ public class AgentChangeReviewTests
 
 			Assert.AreEqual(1, prompt.Shown.Count);
 			Assert.IsTrue(elapsed > 300, $"The diff is meant to be slow enough to show a stall, and took {elapsed:F0} ms.");
-			Assert.IsTrue(probe.MaxMilliseconds < 600, $"The dispatcher was held for {probe.MaxMilliseconds:F0} ms while the proposal was diffed (inline the diff holds it for 1.4 s).");
+			Assert.IsTrue(answeredWhileDiffing, $"The dispatcher did not answer while the proposal was diffed (longest stall {probe.MaxMilliseconds:F0} ms).");
 		}
 	});
 

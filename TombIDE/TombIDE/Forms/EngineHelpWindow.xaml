@@ -3,6 +3,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -22,8 +23,8 @@
 		</Grid.RowDefinitions>
 
 		<ScrollViewer VerticalScrollBarVisibility="Auto">
-			<controls:SpacedStack Margin="{StaticResource Metric_JumboThickness}" Spacing="{StaticResource Metric_JumboThicknessWidth}">
-				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
+			<spaced:SpacedStackPanel Margin="{StaticResource Metric_JumboThickness}" Spacing="{StaticResource Metric_JumboThicknessWidth}">
+				<spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
 						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
@@ -34,9 +35,9 @@
 						They preserve the original feel while adding flexibility through full game-flow scripting in a simple JSON format,
 						and an injection system that unlocks new features and removes engine limitations.
 					</TextBlock>
-				</controls:SpacedStack>
+				</spaced:SpacedStackPanel>
 
-				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
+				<spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
 						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
@@ -47,9 +48,9 @@
 						From lighting to UI elements and gameplay details, they bring back lost aspects which are fully customizable by the players.
 						Both engines utilize a game-flow scripting language for simple gameplay tweaks, while keeping the experience authentic.
 					</TextBlock>
-				</controls:SpacedStack>
+				</spaced:SpacedStackPanel>
 
-				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
+				<spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
 						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
@@ -65,9 +66,9 @@
 						TextWrapping="Wrap">
 						Warning: This engine has never received any updates since its original release. It may not function correctly on modern systems.
 					</TextBlock>
-				</controls:SpacedStack>
+				</spaced:SpacedStackPanel>
 
-				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
+				<spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
 						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
@@ -92,9 +93,9 @@
 						Warning: This engine is known to not function correctly on modern systems.
 						External software, such as dgVoodoo, might be required for proper operation.
 					</TextBlock>
-				</controls:SpacedStack>
+				</spaced:SpacedStackPanel>
 
-				<!--<controls:SpacedStack Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+				<!--<spaced:SpacedStackPanel Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
 					<TextBlock
 						FontSize="{x:Static darkUI:Defaults.H1FontSize}"
 						FontWeight="Bold"
@@ -104,9 +105,9 @@
 						allowing level builders to modify hardcoded values, fix engine bugs,
 						and adjust gameplay mechanics to their liking.
 					</TextBlock>
-				</controls:SpacedStack>-->
+				</spaced:SpacedStackPanel>-->
 
-				<controls:SpacedStack Spacing="{StaticResource Metric_MediumThicknessWidth}">
+				<spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
 						FontSize="{StaticResource Metric_H1FontSize}"
 						FontWeight="Bold"
@@ -123,8 +124,8 @@
 						TextWrapping="Wrap">
 						Note: This engine is actively being developed, and changes to the scripting API may occur.
 					</TextBlock>
-				</controls:SpacedStack>
-			</controls:SpacedStack>
+				</spaced:SpacedStackPanel>
+			</spaced:SpacedStackPanel>
 		</ScrollViewer>
 
 		<controls:DialogFooter Grid.Row="1" Margin="{StaticResource Metric_LargeThickness}">
