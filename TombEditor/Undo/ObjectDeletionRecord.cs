@@ -142,6 +142,24 @@ internal sealed class ObjectDeletionRecord
     }
 
     /// <summary>
+    /// Tells whether a trigger that the record does not hold points at one of the recorded objects that are still part of a room. Such a trigger
+    /// appeared after the record was made, through an edit that has no undo step, and deleting the object would leave it pointing at nothing.
+    /// The level is scanned once.
+    /// </summary>
+    public bool IsTargetedByOtherTriggers(Level level)
+    {
+        if (_objects.All(removed => removed.Instance.Room is null))
+            return false;
+
+        var known = new HashSet<TriggerInstance>(_triggers.Select(removed => removed.Trigger), ReferenceEqualityComparer.Instance);
+        var triggersByTarget = level.GetTriggersByTarget();
+
+        return _objects.Any(removed => removed.Instance.Room is not null &&
+                                       triggersByTarget.TryGetValue(removed.Instance, out var targeting) &&
+                                       targeting.Any(trigger => !known.Contains(trigger)));
+    }
+
+    /// <summary>
     /// Tells whether <see cref="Restore"/> can run without damaging the level: the rooms of the objects and triggers exist and still have
     /// their sectors, no other object took over a script ID, and no other object took over a Lua name that was unique.
     /// </summary>

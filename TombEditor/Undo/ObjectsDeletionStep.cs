@@ -66,6 +66,7 @@ internal sealed class ObjectsDeletionStep
     {
         var steps = new List<UndoRedoInstance>(_before);
 
+        // The structure instance is part of every pushed list, so no path leaves it uncommitted and nothing needs a rollback.
         if (_structure is not null)
         {
             _structure.Commit();

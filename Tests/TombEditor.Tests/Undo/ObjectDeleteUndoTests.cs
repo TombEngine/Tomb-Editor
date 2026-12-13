@@ -3,6 +3,7 @@ using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Tests.Undo;
 
@@ -222,6 +223,107 @@ public class ObjectDeleteUndoTests
         scenario.Editor.UndoManager.Redo();
 
         Assert.IsNull(camera.Room);
+    }
+
+    [TestMethod]
+    public void RedoIsRefusedWhenATriggerWithoutUndoPointsAtTheObject()
+    {
+        using var scenario = new RoomStructureScenario();
+        var camera = scenario.Camera;
+        var messages = new List<string>();
+
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        EditorActions.DeleteObject(camera, null);
+        scenario.Editor.UndoManager.Undo();
+
+        // An edit that skips the undo stack adds a trigger for the restored camera.
+        var late = new TriggerInstance(new RectangleInt2(12, 12, 12, 12)) { TargetType = TriggerTargetType.Camera, Target = camera };
+
+        scenario.Room1.AddObject(scenario.Level, late);
+
+        var before = scenario.Fingerprint;
+
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.AreEqual(before, scenario.Fingerprint, "The refused redo changed the level.");
+        Assert.AreSame(scenario.Room1, camera.Room);
+        Assert.AreSame(scenario.Room1, late.Room);
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "ignored");
+    }
+
+    [TestMethod]
+    public void RedoDeletesWhenEveryTriggerOfTheObjectIsKnownToTheStep()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(scenario.Camera, null));
+
+        Assert.IsNull(scenario.Camera.Room);
+    }
+
+    [TestMethod]
+    public void RedoPrunesADeletedItemFromTheSelectedGroupAndKeepsTheOthers()
+    {
+        using var scenario = new RoomStructureScenario();
+        var (first, second) = AddStatics(scenario);
+
+        EditorActions.DeleteObject(first, null);
+        scenario.Editor.UndoManager.Undo();
+        scenario.Editor.SelectedObject = new ObjectGroup([first, second]);
+
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.IsNull(first.Room);
+        Assert.IsTrue(scenario.Editor.SelectedObject is ObjectGroup group && group.Single() == second, "The group should keep the other member.");
+    }
+
+    [TestMethod]
+    public void RedoClearsAGroupThatEndsUpEmpty()
+    {
+        using var scenario = new RoomStructureScenario();
+        var (first, _) = AddStatics(scenario);
+
+        EditorActions.DeleteObject(first, null);
+        scenario.Editor.UndoManager.Undo();
+        scenario.Editor.SelectedObject = new ObjectGroup([first]);
+
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.IsNull(scenario.Editor.SelectedObject);
+    }
+
+    [TestMethod]
+    public void RedoClearsAGroupThatHoldsADeletedLightAndRebuildsTheLighting()
+    {
+        using var scenario = new RoomStructureScenario();
+        var (_, second) = AddStatics(scenario);
+        var events = new EditorEventLog();
+
+        scenario.Editor.Mode = EditorMode.Lighting;
+        EditorActions.DeleteObject(scenario.Light, null);
+        scenario.Editor.UndoManager.Undo();
+        scenario.Editor.SelectedObject = new ObjectGroup([scenario.Light, second]);
+        scenario.Editor.EditorEventRaised += events.Add;
+
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.IsNull(scenario.Light.Room);
+        Assert.IsNull(scenario.Editor.SelectedObject, "The editor does not drop a light from a group, so the whole selection is cleared.");
+        Assert.AreEqual(1, events.OfType<Editor.RoomLightingChangedEvent>().Count(changed => changed.Room == scenario.Room1), "The lighting of the room is rebuilt once.");
+    }
+
+    private static (StaticInstance First, StaticInstance Second) AddStatics(RoomStructureScenario scenario)
+    {
+        var first = new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(6144.0f, 0.0f, 6144.0f) };
+        var second = new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(7168.0f, 0.0f, 6144.0f) };
+
+        scenario.Room1.AddObject(scenario.Level, first);
+        scenario.Room1.AddObject(scenario.Level, second);
+        scenario.Editor.UndoManager.ClearAll();
+
+        return (first, second);
     }
 
     [TestMethod]

@@ -173,6 +173,13 @@ public class PortalDeleteUndoTests
         scenario.AssertRoundTrip(() => EditorActions.DeleteObject(portal, null));
 
         Assert.AreEqual(0, messages.Count, string.Join("; ", messages));
+
+        // The camera is recorded by the step and the twin is not, so the name check had something to refuse on.
+        var snapshot = scenario.PeekUndoInstance().Snapshot;
+
+        CollectionAssert.Contains(snapshot.Rooms.ToList(), scenario.Room1);
+        CollectionAssert.Contains(snapshot.CapturedObjects.ToList(), scenario.Camera);
+        CollectionAssert.DoesNotContain(snapshot.Rooms.ToList(), scenario.Level.Rooms[4]);
     }
 
     [TestMethod]
