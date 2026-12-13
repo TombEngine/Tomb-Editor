@@ -34,6 +34,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private readonly Dictionary<VolumeInstance, int>? _backupVolumes;
         private readonly bool[] _backupVolumeState = new bool[2];
 
+        // The state at open, restored by the one undo step that an OK close pushes.
+        private readonly EventSetsSnapshot _undoSnapshot;
+
         private readonly IMessageService _messageService;
         private readonly IDialogService _dialogService;
         private readonly ILocalizationService _localizationService;
@@ -80,6 +83,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _argumentProvider = new ArgumentDataProvider(editor, ScriptFunctions);
             LevelScript = new LevelScriptViewModel(editor);
             TreeRoots.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasTreeNodes));
+
+            _undoSnapshot = EventSetsSnapshot.Capture(editor.Level);
 
             // Backup for Cancel.
             _backupList = _usedList.Select(s => s.Clone()).ToList();
@@ -727,7 +732,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         return;
 
                     foreach (var set in setsInFolder)
-                        EditorActions.DeleteEventSet(set);
+                        EditorActions.DeleteEventSet(set, pushUndo: false);
                 }
 
                 (node.Parent?.Children ?? TreeRoots).Remove(node);
@@ -739,7 +744,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var toDelete = node.Set!;
             var nextSet = FindAdjacentSet(node);
 
-            EditorActions.DeleteEventSet(toDelete);
+            EditorActions.DeleteEventSet(toDelete, pushUndo: false);
             BuildTree();
 
             SelectedSet = nextSet != null && _usedList.Contains(nextSet) ? nextSet : FirstAvailableSet();
@@ -792,6 +797,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             else
             {
                 SyncFoldersFromTree();
+
+                // One undo step per session, and none if the session changed nothing.
+                _editor.UndoManager.PushEventSetsChanged(_undoSnapshot);
             }
             _editor.EventSetsChange();
         }

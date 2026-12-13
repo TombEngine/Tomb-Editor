@@ -596,6 +596,19 @@ namespace TombEditor
         /// </summary>
         public void PushAlternateGroupChanged(Room room, Room alternateOpposite) => Push(new AlternateGroupUndoInstance(this, room, alternateOpposite));
 
+        /// <summary>
+        /// Pushes one undo step that restores the event sets to a snapshot taken before they changed.
+        /// Nothing is pushed if the current state equals the snapshot. Returns whether a step was pushed.
+        /// </summary>
+        public bool PushEventSetsChanged(EventSetsSnapshot before)
+        {
+            if (before.IsSameAs(EventSetsSnapshot.Capture(Editor.Level)))
+                return false;
+
+            Push(new EventSetsUndoInstance(this, before));
+            return true;
+        }
+
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));
 

@@ -1467,10 +1467,13 @@ namespace TombEditor
             dialogs.ShowTool(new TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel(_editor, global, targetVolume), owner);
         }
 
-        public static void DeleteEventSet(EventSet eventSet)
+        public static void DeleteEventSet(EventSet eventSet, bool pushUndo = true)
         {
             if (eventSet == null)
                 return;
+
+            // The event set editor passes false, because it pushes one undo step for its whole session.
+            var undoSnapshot = pushUndo ? EventSetsSnapshot.Capture(_editor.Level) : null;
 
             if (_editor.Level.Settings.GlobalEventSets.Contains(eventSet))
             {
@@ -1489,6 +1492,9 @@ namespace TombEditor
                     }
                 }
             }
+
+            if (undoSnapshot != null)
+                _editor.UndoManager.PushEventSetsChanged(undoSnapshot);
         }
 
         public static void ReplaceEventSetNames(List<EventSet> list, string oldName, string newName)
