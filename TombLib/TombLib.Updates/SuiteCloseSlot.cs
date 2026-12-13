@@ -80,12 +80,13 @@ public sealed class SuiteCloseSlot : IDisposable
 
     /// <summary>
     /// Takes the first free name of a tool for its main window: the request asks the window whether it may close (which saves or asks the user), and
-    /// closes it once the requester has the answer and still wants the tool to exit.
+    /// closes it once the answer has reached the requester. A requester that gave up waiting gets no close: the tool stays open and asks again on
+    /// its next close.
     /// </summary>
     /// <param name="app">The tool.</param>
     /// <param name="window">The main window.</param>
     /// <param name="confirmClose">Asks the user to save unsaved work; <see langword="false"/> keeps the tool open.</param>
-    /// <param name="closeConfirmed">Closes the window without asking again; it runs only when the requester goes on with the update.</param>
+    /// <param name="closeConfirmed">Closes the window without asking again; it runs only when the answer reached the requester.</param>
     /// <returns>The slot, or <see langword="null"/> when no name is free.</returns>
     public static SuiteCloseSlot? AcquireForWindow(SuiteApp app, Window window, Func<bool> confirmClose, Action closeConfirmed)
     {

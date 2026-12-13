@@ -2,6 +2,7 @@ using NLog;
 using System;
 using System.IO;
 using Velopack;
+using Velopack.Locators;
 
 namespace TombLib.Updates;
 
@@ -59,7 +60,15 @@ public static class SuiteStartup
             {
                 string logFile = Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(installFolder)) ?? installFolder, HookLogFileName);
 
-                LogManager.Setup().LoadConfiguration(builder => builder.ForLogger().WriteToFile(logFile));
+                LogManager.Setup().LoadConfiguration(builder => builder.ForLogger().FilterMinLevel(LogLevel.Info).WriteToFile(logFile));
+            }
+
+            // A portable copy has no uninstall, so nothing it registered would ever be removed.
+            if (VelopackLocator.Current.IsPortable)
+            {
+                s_logger.Info("The {0} hook of a portable copy registers nothing.", name);
+
+                return;
             }
 
             hook(installFolder);

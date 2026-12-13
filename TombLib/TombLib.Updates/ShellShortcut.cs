@@ -51,6 +51,33 @@ internal static class ShellShortcut
         }
     }
 
+    /// <summary>
+    /// Reads the executable a shortcut starts.
+    /// </summary>
+    /// <param name="shortcutPath">The <c>.lnk</c> file.</param>
+    /// <returns>The target, or <see langword="null"/> when the shortcut has none.</returns>
+    public static string? GetTarget(string shortcutPath)
+    {
+        const int MaxPath = 32768;
+        const int ReadOnlyMode = 0;
+
+        var link = (IShellLinkW)new ShellLink();
+
+        try
+        {
+            ((IPersistFile)link).Load(shortcutPath, ReadOnlyMode);
+
+            var target = new StringBuilder(MaxPath);
+            link.GetPath(target, target.Capacity, IntPtr.Zero, 0);
+
+            return target.Length == 0 ? null : target.ToString();
+        }
+        finally
+        {
+            _ = Marshal.FinalReleaseComObject(link);
+        }
+    }
+
     private static void SetAppUserModelId(IPropertyStore store, string appUserModelId)
     {
         var key = new PropertyKey(s_appUserModelIdFormat, 5);

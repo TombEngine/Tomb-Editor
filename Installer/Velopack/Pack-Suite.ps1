@@ -63,6 +63,10 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $OutputDir) { $OutputDir = Join-Path $repo "artifacts\velopack\releases\$Channel" }
 if (-not $WorkDir) { $WorkDir = Join-Path $repo 'artifacts\velopack\work' }
 
+# A relative folder is taken from the current location, not from the folder of the process or of the repository.
+$OutputDir = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($OutputDir)
+$WorkDir = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($WorkDir)
+
 $publishDir = Join-Path $WorkDir 'publish'
 $stageDir = Join-Path $WorkDir 'stage'
 
@@ -103,10 +107,10 @@ $topFilePatterns = @(
 $dataFolders = @('Assets', 'Catalogs', 'Configs', 'Rendering', 'Resources', 'TIDE', 'runtimes')
 
 # What never ships, wherever it is.
-$excludedFilePatterns = @('*.pdb', '*.prj2', '*.prj', '*Log*.txt', '*.vshost.*', '*.tmp')
+$excludedFilePatterns = @('*.pdb', '*.prj2', '*.prj', '*Log.txt', '*.log', '*.vshost.*', '*.tmp')
 
-# Of the native runtimes, only the one of the package.
-$keptRuntime = 'win-x64'
+# Of the runtime folders, only those of the package: the native files of win-x64 and the managed Windows assemblies of win.
+$keptRuntimes = @('win', 'win-x64')
 
 # Files that must be in the package, or the tools do not start or lose a feature.
 $required = @(
@@ -135,9 +139,48 @@ function Test-Excluded([string]$name)
     return $false
 }
 
+function Test-KeptRuntime([string]$relative)
+{
+    foreach ($runtime in $keptRuntimes)
+    {
+        if ($relative.StartsWith("runtimes\$runtime\", [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+
+    return $false
+}
+
+# The projects publish into one folder, so two versions of one package would leave the files of the last publish under the deps.json of the
+# others: that fails here rather than at run time.
+function Assert-OneVersionPerPackage([string]$folder)
+{
+    $versions = @{}
+
+    foreach ($deps in Get-ChildItem $folder -Filter '*.deps.json' -File)
+    {
+        $libraries = (Get-Content -Raw $deps.FullName | ConvertFrom-Json).libraries
+
+        foreach ($library in $libraries.PSObject.Properties)
+        {
+            if ($library.Value.type -ne 'package') { continue }
+
+            $name, $packageVersion = $library.Name -split '/', 2
+
+            if (-not $versions.ContainsKey($name)) { $versions[$name] = @{} }
+
+            $versions[$name][$packageVersion] = $deps.Name
+        }
+    }
+
+    $conflicts = @($versions.GetEnumerator() | Where-Object { $_.Value.Count -gt 1 } | ForEach-Object {
+        $_.Key + ': ' + (($_.Value.GetEnumerator() | ForEach-Object { $_.Key + ' (' + $_.Value + ')' }) -join ', ')
+    })
+
+    if ($conflicts.Count -gt 0) { throw "The shipped projects use different versions of one package:`n  " + ($conflicts -join "`n  ") }
+}
+
 function Test-CultureFolder([System.IO.DirectoryInfo]$folder)
 {
-    if ($folder.Name -notmatch '^[a-z]{2,3}(-[A-Za-z]{2,4})*$') { return $false }
+    if ($folder.Name -cnotmatch '^[a-z]{2,3}(-[A-Za-z]{2,4})*$') { return $false }
 
     $files = @(Get-ChildItem $folder.FullName -Recurse -File)
 
@@ -151,9 +194,11 @@ foreach ($project in $projects)
 {
     # One build at a time, on two nodes, as the machine rules ask.
     & dotnet publish (Join-Path $repo $project) -c Release -p:Platform=x64 --no-self-contained -o $publishDir -m:2 -nologo -v:q -clp:ErrorsOnly `
-        "-p:Version=$Version" -p:DebugType=none
+        "-p:Version=$Version" -p:DebugType=none -p:PublishDocumentationFile=false -p:PublishReferencesDocumentationFiles=false
     if ($LASTEXITCODE -ne 0) { throw "The publish of $project failed." }
 }
+
+Assert-OneVersionPerPackage $publishDir
 
 Write-Host 'Staging from the allowlist...'
 Reset-Folder $stageDir
@@ -167,8 +212,6 @@ foreach ($file in Get-ChildItem $publishDir -File)
     if ($forbidden -contains $file.Name) { throw "$($file.Name) is in the publish but must never ship." }
 
     if (Test-Excluded $file.Name) { continue }
-
-    if ($file.Extension -eq '.xml' -and (Test-Path (Join-Path $publishDir ($file.BaseName + '.dll')))) { $allowed = $true }
 
     if ($file.Extension -eq '.exe' -and $executables -notcontains $file.Name) { $allowed = $false }
 
@@ -186,7 +229,7 @@ foreach ($folder in Get-ChildItem $publishDir -Directory)
 
             $relative = $file.FullName.Substring($publishDir.Length + 1)
 
-            if ($folder.Name -eq 'runtimes' -and -not $relative.StartsWith("runtimes\$keptRuntime\", [StringComparison]::OrdinalIgnoreCase)) { continue }
+            if ($folder.Name -eq 'runtimes' -and -not (Test-KeptRuntime $relative)) { continue }
 
             $target = Join-Path $stageDir $relative
             New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
@@ -218,7 +261,8 @@ foreach ($name in $forbidden)
     if (@(Get-ChildItem $stageDir -Recurse -Filter $name).Count -gt 0) { throw "$name must never ship." }
 }
 
-$stale = @(Get-ChildItem $stageDir -Recurse -Directory | Where-Object { $_.Name -like 'net*.0*' })
+# A runtimes\<rid>\lib\<framework> folder is how a package ships per platform; any other framework folder is left over from an older build.
+$stale = @(Get-ChildItem $stageDir -Recurse -Directory | Where-Object { $_.Name -like 'net*.0*' -and $_.Parent.Name -ne 'lib' })
 if ($stale.Count -gt 0) { throw "The staging folder holds folders of other target frameworks: $($stale.FullName -join ', ')" }
 
 # The list of what ships, for the review of a release.
@@ -255,6 +299,8 @@ Push-Location $repo
 try
 {
     & dotnet tool restore | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'The vpk tool could not be restored (dotnet tool restore).' }
+
     & dotnet vpk @packArguments
     if ($LASTEXITCODE -ne 0) { throw 'vpk pack failed.' }
 }

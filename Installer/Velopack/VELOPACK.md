@@ -63,7 +63,8 @@ Nothing in the repository uploads. To publish:
    dotnet vpk upload github --repoUrl https://github.com/TombEngine/TombEditorReleases --channel stable --outputDir artifacts\velopack\releases\stable --publish --releaseName "Tomb Editor 2.1.7" --tag v2.1.7
    ```
 
-   Mark nightly releases as pre-releases (`--pre`): the stable channel reads only full releases, and the nightly channel reads both.
+   Mark nightly releases as pre-releases (`--pre`). Each channel reads only its own feed file (`releases.<channel>.json`), so a nightly install
+   never sees a stable release and the other way round.
    Keep the token out of the command line; vpk reads `VPK_TOKEN`.
 
 The GitHub source of Velopack reads only the newest page of releases (about ten). Keep the latest stable release among them: when more nightly
@@ -93,17 +94,20 @@ happen once. Delete the marker to copy the old settings again.
 On install and on every update, Tomb Editor registers `.prj2`, `.wad2` and `.trproj` for the current user, with no administrator rights. It also
 makes Start menu shortcuts for WadTool, SoundTool and TombIDE, each with its own taskbar identity, so the tools keep separate taskbar buttons.
 Velopack makes the Tomb Editor shortcuts itself. The uninstaller removes both. A file type that the user gave to another program in the Windows
-settings stays with that program. A failing hook never fails the install; it writes `ShellIntegration.log` in the install folder. The OCX
+settings stays with that program, and so does a shortcut of the same name that points somewhere else. A portable copy registers nothing, since it
+has no uninstall. A failing hook never fails the install; it writes `ShellIntegration.log` in the install folder. The OCX
 registration helper of TombIDE stays an on-demand elevated launch.
 
 ## How an update runs
 
 1. Help, Check for Updates reads the feed of the channel the suite was installed from.
 2. The tool downloads the update, then asks about its own unsaved work.
-3. It asks every other running tool to close. Each tool asks its user about unsaved work, and refuses when the user cancels. A Tomb Editor batch
-   build always refuses. When a tool refuses, nothing is applied and the other tools keep running.
-4. The tool closes normally (saving its layout and settings), and Velopack applies the update once it has exited. Tomb Editor starts again on the
-   new version; TombIDE does not, because Velopack can start only the main executable.
+3. It asks every other running tool to close, all at once. Each tool asks its user about unsaved work, and refuses when the user cancels. A Tomb
+   Editor batch build always refuses. A tool that agrees exits right away, so when another tool refuses, the ones that agreed are already closed;
+   the update is then not applied.
+4. The tool asks about its own work once more (the user may have changed something while the others answered), and closes normally, saving its
+   layout and settings. Last thing before the process ends, it starts the update, which Velopack applies once the process has exited. Tomb Editor
+   starts again on the new version; TombIDE does not, because Velopack can start only the main executable.
 
 A downloaded update is never applied at the next start of a tool: only this handshake applies it.
 

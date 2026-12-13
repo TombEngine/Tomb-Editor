@@ -117,6 +117,9 @@ public static class Program
             SingleInstanceManagement.Bump(Process.GetCurrentProcess());
         }
 
+        // An update that Help, Check for Updates installs waits for this process to exit.
+        SuiteUpdater.ApplyPendingUpdate();
+
         // The device manager's native foreground thread outlives the application dispatcher.
         Environment.Exit((int)exitCode);
     }

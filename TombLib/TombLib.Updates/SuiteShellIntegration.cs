@@ -54,25 +54,41 @@ public static class SuiteShellIntegration
 
         foreach (var (extension, app, description, iconFile) in FileTypes)
         {
-            FileAssociationResult result = service.Set(new FileAssociationRequest
+            try
             {
-                Extension = extension,
-                ExecutablePath = Path.Combine(installFolder, app.ExecutableName),
-                Description = description,
-                IconPath = Path.Combine(installFolder, "Resources", iconFile)
-            });
+                FileAssociationResult result = service.Set(new FileAssociationRequest
+                {
+                    Extension = extension,
+                    ExecutablePath = Path.Combine(installFolder, app.ExecutableName),
+                    Description = description,
+                    IconPath = Path.Combine(installFolder, "Resources", iconFile)
+                });
 
-            if (result.Outcome is FileAssociationOutcome.Failed)
-                s_logger.Warn(result.Exception, "{0} could not be associated with {1}: {2}", extension, app.DisplayName, result.Message);
+                if (result.Outcome is FileAssociationOutcome.Failed)
+                    s_logger.Warn(result.Exception, "{0} could not be associated with {1}: {2}", extension, app.DisplayName, result.Message);
+            }
+            catch (Exception exception) when (IsShellFailure(exception))
+            {
+                s_logger.Warn(exception, "{0} could not be associated with {1}.", extension, app.DisplayName);
+            }
         }
 
         foreach (SuiteApp app in ShortcutApps)
         {
+            string shortcut = GetShortcutPath(app);
+
             try
             {
-                ShellShortcut.Create(GetShortcutPath(app), Path.Combine(installFolder, app.ExecutableName), installFolder, app.DisplayName, app.AppUserModelId);
+                // A shortcut of the same name that another install made stays as it is.
+                if (File.Exists(shortcut) && !IsOwnShortcut(shortcut, installFolder))
+                {
+                    s_logger.Info("The shortcut {0} belongs to another program and stays.", shortcut);
+                    continue;
+                }
+
+                ShellShortcut.Create(shortcut, Path.Combine(installFolder, app.ExecutableName), installFolder, app.DisplayName, app.AppUserModelId);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or COMException)
+            catch (Exception exception) when (IsShellFailure(exception))
             {
                 s_logger.Warn(exception, "The shortcut of {0} could not be created.", app.DisplayName);
             }
@@ -92,19 +108,29 @@ public static class SuiteShellIntegration
 
         foreach (var (extension, app, _, _) in FileTypes)
         {
-            FileAssociationResult result = service.Clear(extension, Path.Combine(installFolder, app.ExecutableName), null);
+            try
+            {
+                FileAssociationResult result = service.Clear(extension, Path.Combine(installFolder, app.ExecutableName), null);
 
-            if (result.Outcome is FileAssociationOutcome.Failed)
-                s_logger.Warn(result.Exception, "{0} could not be released by {1}: {2}", extension, app.DisplayName, result.Message);
+                if (result.Outcome is FileAssociationOutcome.Failed)
+                    s_logger.Warn(result.Exception, "{0} could not be released by {1}: {2}", extension, app.DisplayName, result.Message);
+            }
+            catch (Exception exception) when (IsShellFailure(exception))
+            {
+                s_logger.Warn(exception, "{0} could not be released by {1}.", extension, app.DisplayName);
+            }
         }
 
         foreach (SuiteApp app in ShortcutApps)
         {
+            string shortcut = GetShortcutPath(app);
+
             try
             {
-                File.Delete(GetShortcutPath(app));
+                if (File.Exists(shortcut) && IsOwnShortcut(shortcut, installFolder))
+                    File.Delete(shortcut);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            catch (Exception exception) when (IsShellFailure(exception))
             {
                 s_logger.Warn(exception, "The shortcut of {0} could not be deleted.", app.DisplayName);
             }
@@ -118,4 +144,27 @@ public static class SuiteShellIntegration
     /// <returns>The path of the <c>.lnk</c> file.</returns>
     public static string GetShortcutPath(SuiteApp app)
         => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), app.DisplayName + ".lnk");
+
+    /// <summary>
+    /// Tells whether a shortcut starts a program of the install folder.
+    /// </summary>
+    /// <param name="target">The target of the shortcut, or <see langword="null"/>.</param>
+    /// <param name="installFolder">The folder of the executables.</param>
+    /// <returns><see langword="true"/> when the target lies in the install folder.</returns>
+    internal static bool IsInFolder(string? target, string installFolder)
+    {
+        if (string.IsNullOrEmpty(target))
+            return false;
+
+        string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(installFolder)) + Path.DirectorySeparatorChar;
+
+        return Path.GetFullPath(target).StartsWith(folder, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsOwnShortcut(string shortcut, string installFolder)
+        => IsInFolder(ShellShortcut.GetTarget(shortcut), installFolder);
+
+    // The failures of the registry, the file system and the shell objects, which never stop the other entries.
+    private static bool IsShellFailure(Exception exception)
+        => exception is IOException or UnauthorizedAccessException or COMException or InvalidCastException or ArgumentException;
 }

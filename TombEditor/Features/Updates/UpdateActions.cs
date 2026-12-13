@@ -3,8 +3,6 @@
 using Nickelony.Toolkit.SingleInstance;
 using NLog;
 using System;
-using System.IO;
-using System.Net.Http;
 using System.Threading.Tasks;
 using TombLib.Services;
 using TombLib.Updates;
@@ -103,7 +101,15 @@ public static class UpdateActions
             return;
         }
 
-        // The update waits for Tomb Editor to exit; the window closes as on any exit, so the layout and the settings are saved.
+        // The level may have changed while the other tools answered: it is asked about once more, right before the close.
+        if (!EditorActions.ContinueOnFileDrop(owner, "Update"))
+        {
+            UserDialogs.Show(owner, "The other tools are closed, but the update is not installed. Check for updates again to install it.", Caption, DialogIcon.Information);
+
+            return;
+        }
+
+        // The window closes as on any exit, so the layout and the settings are saved; Main applies the update last.
         updater.ApplyOnExit(check.Update, restart: true);
         closeForUpdate();
     }

@@ -186,6 +186,9 @@ internal static class Program
 
 			// The studios have stopped, so nothing reads the theme service any more.
 			themes.Dispose();
+
+			// An update that Check for Updates installs waits for this process to exit.
+			SuiteUpdater.ApplyPendingUpdate();
 		}
 	}
 

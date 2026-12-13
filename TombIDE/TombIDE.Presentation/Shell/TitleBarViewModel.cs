@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Core.Processes;
@@ -231,7 +230,21 @@ public sealed class TitleBarViewModel : ObservableObject
 			return;
 		}
 
-		_updater.ApplyOnExit();
+		try
+		{
+			// A project may have been opened while the other tools answered: it closes now, or the update waits.
+			if (!await Shell.CloseAllAsync())
+				return;
+
+			_updater.ApplyOnExit();
+		}
+		catch (Exception exception)
+		{
+			await _prompts.ShowErrorAsync(title, _text.Format("TombIDE.Shell.TitleBar.UpdateDownloadFailed", exception.Message));
+
+			return;
+		}
+
 		Shell.ExitCommand.Execute(null);
 	}
 

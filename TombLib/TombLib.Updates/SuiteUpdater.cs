@@ -2,9 +2,9 @@ using Nickelony.Toolkit.SingleInstance;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Diagnostics;
 using System.Linq;
-using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Velopack;
@@ -20,7 +20,8 @@ namespace TombLib.Updates;
 /// <remarks>
 /// <para>
 /// The steps are separate so a tool can ask its user between them: <see cref="CheckAsync"/>, <see cref="DownloadAsync"/>, then
-/// <see cref="CloseOtherToolsAsync"/> (which asks every other running tool to save and exit), and last <see cref="ApplyOnExit"/>.
+/// <see cref="CloseOtherToolsAsync"/> (which asks every other running tool to save and exit), then <see cref="ApplyOnExit"/>, and last, when the
+/// process really ends, <see cref="ApplyPendingUpdate"/>.
 /// </para>
 /// <para>
 /// The GitHub source of Velopack reads only the newest page of releases (about ten), so a stable release must stay among the newest releases of
@@ -45,7 +46,15 @@ public sealed class SuiteUpdater
     /// <summary>The environment variable that names another feed: a folder or a web address that holds the release files.</summary>
     public const string FeedEnvironmentVariable = "TOMBEDITOR_UPDATE_FEED";
 
+    // Any process may set the foreground window, so the prompt of a tool that is asked to close shows in front.
+    private const int AllowAnyProcess = -1;
+
+    // How long an update waits for the exit of its tool; a later exit (the user cancelled the close) applies nothing.
+    private static readonly TimeSpan s_pendingLifetime = TimeSpan.FromMinutes(2);
+
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    private static PendingUpdate? s_pending;
 
     private readonly UpdateManager _manager;
 
@@ -133,6 +142,10 @@ public sealed class SuiteUpdater
     /// <summary>
     /// Asks every other running tool of the suite to save its work and exit, and waits for their answers.
     /// </summary>
+    /// <remarks>
+    /// The tools are asked at once, and each one that agrees exits right after its answer: when another tool refuses, the ones that agreed are
+    /// closed already (their users saved or discarded their work), and the update is not applied.
+    /// </remarks>
     /// <param name="ownSlot">The slot of the tool that runs the update, which closes itself; <see langword="null"/> asks every tool.</param>
     /// <param name="reason">What the tools tell their users, such as "Updating Tomb Editor".</param>
     /// <param name="cancellationToken">A token that cancels the request.</param>
@@ -140,6 +153,8 @@ public sealed class SuiteUpdater
     public static Task<SingleInstanceCloseResult> CloseOtherToolsAsync(SuiteCloseSlot? ownSlot, string reason, CancellationToken cancellationToken = default)
     {
         List<string> names = [.. SuiteApp.All.SelectMany(app => app.GetCloseNames()).Where(name => name != ownSlot?.Name)];
+
+        _ = AllowSetForegroundWindow(AllowAnyProcess);
 
         return SingleInstanceCloser.CloseAsync(new SingleInstanceCloseRequest { AppNames = names, Reason = reason }, cancellationToken);
     }
@@ -160,8 +175,8 @@ public sealed class SuiteUpdater
     }
 
     /// <summary>
-    /// Applies the downloaded update once this process has exited, which it must do within a minute: the caller closes its window right after, so
-    /// the tool saves its layout and settings as on any exit.
+    /// Marks the downloaded update to apply when this process exits. The caller closes its window right after, so the tool saves its layout and
+    /// settings as on any exit, and its <c>Main</c> calls <see cref="ApplyPendingUpdate"/> last.
     /// </summary>
     /// <param name="update">The update.</param>
     /// <param name="restart">
@@ -169,10 +184,46 @@ public sealed class SuiteUpdater
     /// <see langword="false"/>, since Velopack can start only the main executable.
     /// </param>
     public void ApplyOnExit(UpdateInfo update, bool restart)
-        => _manager.WaitExitThenApplyUpdates(update.TargetFullRelease, silent: false, restart: restart);
+        => s_pending = new PendingUpdate(_manager, update.TargetFullRelease, restart, Stopwatch.GetTimestamp());
+
+    /// <summary>
+    /// Starts the update that <see cref="ApplyOnExit"/> marked, as the last step of <c>Main</c>: Velopack waits for this process to exit (up to a
+    /// minute, then it ends every process of the install) and replaces the files. An update marked more than two minutes ago is dropped, since the
+    /// user cancelled that exit and the other tools may run again.
+    /// </summary>
+    public static void ApplyPendingUpdate()
+    {
+        if (s_pending is not { } pending)
+            return;
+
+        s_pending = null;
+
+        if (Stopwatch.GetElapsedTime(pending.Timestamp) > s_pendingLifetime)
+        {
+            s_logger.Warn("The update to {0} was not applied: the tool exited long after the other tools closed.", pending.Asset.Version);
+
+            return;
+        }
+
+        try
+        {
+            pending.Manager.WaitExitThenApplyUpdates(pending.Asset, silent: false, restart: pending.Restart);
+        }
+        catch (Exception exception)
+        {
+            // The process is ending: the update stays downloaded, and the next check finds it again.
+            s_logger.Error(exception, "The update to {0} could not be started.", pending.Asset.Version);
+        }
+    }
 
     internal static string NormalizeChannel(string? channel)
         => string.Equals(channel, NightlyChannel, StringComparison.OrdinalIgnoreCase) ? NightlyChannel : StableChannel;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(int processId);
+
+    private sealed record PendingUpdate(UpdateManager Manager, VelopackAsset Asset, bool Restart, long Timestamp);
 }
 
 /// <summary>

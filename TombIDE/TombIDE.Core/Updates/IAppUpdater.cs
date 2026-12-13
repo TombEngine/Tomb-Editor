@@ -36,7 +36,7 @@ public interface IAppUpdater
 	Task<IReadOnlyList<string>> CloseOtherToolsAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Applies the downloaded update once TombIDE has exited, when every other tool closed. The caller exits right after.
+	/// Marks the downloaded update to apply once TombIDE has exited, when every other tool closed. The caller exits right after.
 	/// </summary>
 	void ApplyOnExit();
 }
