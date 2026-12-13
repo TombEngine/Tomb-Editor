@@ -222,9 +222,9 @@ go (O1).
 
 **Library hygiene**
 
-- `DUI/SpacingSetter.cs` has 0 uses.
+- `DUI/SpacingSetter.cs` had 0 uses (deleted in R11 lane 0).
 - Three "spaced panel" implementations exist:
-  - `DUI/CustomControls/SpacedGrid.cs` and `SpacedStack.cs`, with 45 and 49 files using them;
+  - `DUI/CustomControls/SpacedGrid.cs` and `SpacedStack.cs`, with 45 and 49 files using them (deleted in R11 lane 0; every use is the Toolkit panel now);
   - the `SpacedGrid-WPF` package (`DUI/DarkUI.WPF.csproj`), used only by
     `TLW/Views/GeometryIOSettingsWindow.xaml:9`, which is the view AGENTS.md names as the reference;
   - Toolkit `SpacedPanels.Wpf`.
@@ -1566,8 +1566,8 @@ component's own hover or focus visuals.
 | NumericUpDown | `DUI/Styles/NumericUpDown.xaml` | all | n/a | overlay (correct) | K |
 | SearchableComboBox, AutoCompleteBox | `DUI/CustomControls/*.cs`, `DUI/Styles/*.xaml` | 28 and 5 files | each other (both are filtered pickers) | dormant `PopupAnimation` (SearchableComboBox) | K (review a merge later) |
 | ColorPicker (UserControl) | `DUI/CustomControls/ColorPicker.xaml:10-22` | `TLW/Features/ColorPicker/ColorPickerWindow.xaml` | Toolkit `ColorPicker.Wpf` | functional gradients | Replace with the Toolkit picker, then delete (O5, phase 4b) |
-| SpacedGrid, SpacedStack | `DUI/CustomControls/` | 45 and 49 files | `SpacedGrid-WPF` package, Toolkit SpacedPanels | none | K; drop the package (4b) |
-| SpacingSetter | `DUI/SpacingSetter.cs` | 0 | SpacedGrid | n/a | delete (phase 7) |
+| SpacedGrid, SpacedStack | `DUI/CustomControls/` | 45 and 49 files | `SpacedGrid-WPF` package, Toolkit SpacedPanels | none | Deleted in R11 lane 0: the Toolkit `SpacedGrid` and `SpacedStackPanel` are the only spaced panels; the package was dropped in 4b |
+| SpacingSetter | `DUI/SpacingSetter.cs` | 0 | SpacedGrid | n/a | Deleted in R11 lane 0 |
 | `Defaults` | `DUI/Defaults.cs` | 1,064 XAML uses, 7 C# uses outside DarkUI | none | mutable `CurrentTheme` field | Metrics dictionary (2c); facade until O1 |
 | Classic templates (6) | `CL/{Button,CheckBox,ColorPickerButton,ComboBox,TextBox,ToggleButton}.xaml` | Classic | the modern templates (92%) | two-tone borders | delete (phase 3a) |
 | Palettes | `DUI/Dictionaries/*Colors.xaml`, `CL/ClassicColors.xaml` | all | each other (25 brushes x 4) | 21 legacy keys, quirks (section 2.2) | Theme files (phase 2b) |
