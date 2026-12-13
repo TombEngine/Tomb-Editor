@@ -240,6 +240,9 @@ internal sealed partial class DocumentSession
 		return info.Exists ? (fullPath, info.LastWriteTimeUtc.Ticks, info.Length, null) : (fullPath, 0, -1, null);
 	}
 
+	// The whole file is read, not its head: the check of the string table decides at the first section header it knows, and a header can follow any amount of comments and blank lines, so a
+	// check of the first kilobytes would call a language file with a long comment block a plain text. The size limit above and the pool thread keep the read cheap, and a file that is
+	// too big is never read.
 	private ITextSnapshot? ReadFile(string fullPath)
 	{
 		try

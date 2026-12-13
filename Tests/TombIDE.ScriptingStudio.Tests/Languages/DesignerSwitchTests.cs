@@ -157,6 +157,27 @@ public class DesignerSwitchTests
 	});
 
 	[TestMethod]
+	public void ALanguageFileWhoseFirstSectionFollowsALongComment_IsStillFoundByItsContent() => WpfTestHost.RunAsync(async () =>
+	{
+		// The check of the string table decides at the first section header, wherever it is, so the classification cannot stop at the first kilobytes of the file.
+		string commented = string.Join("\r\n", Enumerable.Range(0, 2000).Select(static i => "; a long comment line number " + i)) + "\r\n[Strings]\r\nOne\r\n";
+
+		Assert.IsTrue(commented.IndexOf("[Strings]", StringComparison.Ordinal) > 32 * 1024, "The header is far beyond the head of the file.");
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: studio =>
+		{
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Commented.txt"), commented);
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Notes.txt"), string.Join("\r\n", Enumerable.Range(0, 2000).Select(static i => "a line of notes number " + i)) + "\r\n");
+		});
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		Assert.IsNotNull(await documents.FindDesignerAsync(PathOf(studio, "Commented.txt")));
+		Assert.IsNull(await documents.FindDesignerAsync(PathOf(studio, "Notes.txt")), "A text with no section header is no table.");
+	});
+
+	[TestMethod]
 	public void TheViewMenuAndTheTabMenu_OfferTheOtherView_OfThePlaceTheUserIsIn() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();

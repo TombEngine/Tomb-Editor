@@ -909,7 +909,9 @@ public class OptionsTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		OptionsViewModel model = await CreateModelAsync(studio);
-		OptionItemViewModel scale = model.FindItem("editor.minimap.scale")!;
+		OptionItemViewModel? scale = model.FindItem("editor.minimap.scale");
+
+		Assert.IsNotNull(scale);
 
 		Assert.AreEqual(OptionKind.Number, scale.Kind);
 		Assert.AreEqual(0.5, scale.Minimum);
@@ -922,6 +924,9 @@ public class OptionsTests
 		Assert.AreEqual(0.75, scale.NumberValue, "A double setting is not rounded to a whole number.");
 		Assert.IsTrue(await model.ApplyAsync());
 		Assert.AreEqual(0.75, studio.Services.GetRequiredService<ISettings>().Get(EditorSettings.MinimapScale));
-		Assert.AreEqual(0, model.FindItem("editor.fontSize")!.DecimalPlaces, "A whole step keeps whole numbers.");
+		OptionItemViewModel? fontSize = model.FindItem("editor.fontSize");
+
+		Assert.IsNotNull(fontSize);
+		Assert.AreEqual(0, fontSize.DecimalPlaces, "A whole step keeps whole numbers.");
 	});
 }

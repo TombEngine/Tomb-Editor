@@ -3,7 +3,6 @@ using System.Text;
 using Nickelony.CodeKit.Editor.Formatting;
 using Nickelony.CodeKit.Editor.Scanning;
 using TombLib.Scripting.IrisScript.Resources;
-using TombLib.Scripting.Extensions;
 
 namespace TombLib.Scripting.IrisScript.Cleaning;
 
@@ -52,17 +51,12 @@ public sealed class IrisScriptDocumentFormatter : IDocumentFormatter
 	/// Formats the given editor content.
 	/// </summary>
 	/// <param name="editorContent">The content to format.</param>
-	/// <returns>The formatted content.</returns>
+	/// <returns>The formatted content; the line breaks (CR LF, a lone CR or a lone LF) are kept as the document has them.</returns>
 	public string FormatDocument(string editorContent)
 	{
 		Refresh();
 
-		string[] lines = editorContent.Replace("\r", string.Empty).Split('\n');
-
-		for (int i = 0; i < lines.Length; i++)
-			lines[i] = FormatLineKeepingComment(lines[i]);
-
-		return string.Join(Environment.NewLine, lines);
+		return FormatLines(editorContent, FormatLineKeepingComment, null);
 	}
 
 	/// <summary>
@@ -94,15 +88,40 @@ public sealed class IrisScriptDocumentFormatter : IDocumentFormatter
 	/// Formats compiler output by removing spaces before equals signs.
 	/// </summary>
 	/// <param name="content">The compiler output to format.</param>
-	/// <returns>The formatted output.</returns>
+	/// <returns>The formatted output; every line break (CR LF, a lone CR or a lone LF) is written as CR LF, which is what the game reads.</returns>
 	public static string FormatCompilerOutput(string content)
+		=> FormatLines(content, static line => RemoveSpacesBeforeEquals(line).TrimEnd(), "\r\n");
+
+	// A line break is a CR LF pair, a lone CR or a lone LF, and each one ends a line, so no line is ever joined to the next (a joined line would become part of a comment). The line breaks stay as
+	// the text has them unless a replacement is given.
+	private static string FormatLines(string content, Func<string, string> formatLine, string? lineBreak)
 	{
-		string[] lines = content.Replace("\r", string.Empty).Split('\n');
+		var builder = new StringBuilder(content.Length);
+		int lineStart = 0;
 
-		for (int i = 0; i < lines.Length; i++)
-			lines[i] = RemoveSpacesBeforeEquals(lines[i]);
+		while (true)
+		{
+			int lineEnd = content.AsSpan(lineStart).IndexOfAny('\r', '\n');
 
-		return string.Join(Environment.NewLine, lines.TrimTrailingWhitespaceOnLines());
+			if (lineEnd < 0)
+			{
+				builder.Append(formatLine(content[lineStart..]));
+
+				return builder.ToString();
+			}
+
+			lineEnd += lineStart;
+			builder.Append(formatLine(content[lineStart..lineEnd]));
+
+			int breakLength = content[lineEnd] == '\r' && lineEnd + 1 < content.Length && content[lineEnd + 1] == '\n' ? 2 : 1;
+
+			if (lineBreak is null)
+				builder.Append(content, lineEnd, breakLength);
+			else
+				builder.Append(lineBreak);
+
+			lineStart = lineEnd + breakLength;
+		}
 	}
 
 	// A ; starts a comment wherever it stands, also inside quotes (IrisScript has no string literals): the rule of the language service, the diagnostics and the writers, and of

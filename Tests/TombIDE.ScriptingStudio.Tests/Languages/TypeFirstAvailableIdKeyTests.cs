@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.KeyBindings;
 using System.IO;
@@ -9,6 +10,7 @@ using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Palette;
 
@@ -99,6 +101,33 @@ public class TypeFirstAvailableIdKeyTests
 			Assert.AreEqual(before, view.Editor.Text, name);
 			Assert.IsFalse(palette.IsOpen, name);
 		}
+	});
+
+	[TestMethod]
+	public void F1InTheStringTableEditor_RunsNothingBecauseTheCommandIsUnavailableThere_AndOpensNoQuickPick() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var palette = studio.Provider.GetRequiredService<PaletteHost>();
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		WorkbenchKeyBindings keys = await KeysOf(studio);
+
+		// A language file opens in the designer of its string table, which is no script text: the command acts on the text of an IrisScript script, so there is nothing for F1 to type into.
+		EditorTab? tab = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "English.txt"));
+
+		Assert.IsNotNull(tab);
+		Assert.IsTrue(documents.IsDesigner(DocumentSession.EditorOf(tab)), "The language file is in its string table editor.");
+		Assert.AreSame(tab, documents.Layout.ActiveTab);
+
+		string[] before = [.. documents.Views.Select(static view => view.Editor.Text)];
+
+		commands.RaiseCommandStateChanged();
+
+		Assert.IsFalse(commands.CanRun(IrisScriptCommandIds.TypeFirstAvailableId), "The command is unavailable while a designer is the active document.");
+		Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(s_f1), "F1 is left alone in the string table editor.");
+		Assert.IsFalse(palette.IsOpen, "F1 does not open the Quick Pick there either.");
+		CollectionAssert.AreEqual(before, documents.Views.Select(static view => view.Editor.Text).ToArray(), "No text was typed into any editor.");
 	});
 
 	[TestMethod]
