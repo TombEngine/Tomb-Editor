@@ -3740,6 +3740,7 @@ namespace TombEditor
             switch (direction)
             {
                 case PortalDirection.WallNegativeX:
+                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
                 case PortalDirection.WallPositiveX:
                     if (!(clampedSelection.Value.Area.Start.X == selectionRefPoint || clampedSelection.Value.Area.End.X == selectionRefPoint))
                     {
@@ -3776,6 +3777,7 @@ namespace TombEditor
                     break;
 
                 case PortalDirection.WallNegativeZ:
+                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
                 case PortalDirection.WallPositiveZ:
                     if (!(clampedSelection.Value.Area.Start.Y == selectionRefPoint || clampedSelection.Value.Area.End.Y == selectionRefPoint))
                     {

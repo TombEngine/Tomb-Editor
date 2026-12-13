@@ -112,6 +112,27 @@ public class RoomStructureStepUndoTests
     }
 
     [TestMethod]
+    public void NewRoomLeftThatDoesNotTouchTheWestWallChangesNothing()
+    {
+        using var scenario = new RoomStructureScenario();
+        var selection = new SectorSelection { Start = new VectorInt2(5, 5), End = new VectorInt2(6, 6) };
+        var before = scenario.Fingerprint;
+        var unsavedBefore = scenario.Editor.HasUnsavedChanges;
+        var events = new List<string>();
+
+        scenario.Editor.EditorEventRaised += eventObject => events.Add(eventObject.GetType().Name);
+
+        var created = EditorActions.CreateAdjoiningRoom(scenario.Room1, selection, PortalDirection.WallNegativeX, false, 12);
+
+        Assert.IsNull(created);
+        Assert.AreEqual(before, scenario.Fingerprint);
+        Assert.AreEqual(unsavedBefore, scenario.Editor.HasUnsavedChanges);
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+        CollectionAssert.DoesNotContain(events, nameof(Editor.RoomGeometryChangedEvent));
+        CollectionAssert.DoesNotContain(events, nameof(Editor.RoomListChangedEvent));
+    }
+
+    [TestMethod]
     public void NewRoomUpWithAFlattenedParentAreaIsOneStep()
     {
         using var scenario = new RoomStructureScenario();
