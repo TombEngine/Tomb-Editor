@@ -4,10 +4,12 @@ name: Nightly
 # to a single rolling pre-release tagged "nightly".
 #
 # This is a developer/tester channel and is deliberately kept separate from the
-# curated stable channel: released installers live in TombEngine/TombEditorReleases
-# and are still produced by hand, as described in Installer_compile_instructions.txt.
-# Snapshots ship as a plain zip only - the presence of an NSIS installer stays the
-# marker of a real release - and are pruned to an overlay, see job_build.yml.
+# curated stable channel: stable releases are Velopack packages in
+# TombEngine/TombEditorReleases, which release.yml publishes from master, as
+# described in Installer/Velopack/VELOPACK.md. The build job also packs each snapshot as a
+# nightly Velopack release, kept as a workflow artifact only: where nightly
+# packages are published is still the owner's decision. The rolling pre-release
+# below ships a plain zip, pruned to an overlay, see job_build.yml.
 on:
   push:
     branches:
@@ -26,6 +28,7 @@ jobs:
     uses: ./.github/workflows/job_build.yml
     with:
       retention_days: 1
+      velopack_channel: nightly
 
   publish:
     needs: build

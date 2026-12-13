@@ -41,8 +41,27 @@ public static class LegacyInstallLocator
     /// <param name="folderExists">Tells whether a folder exists.</param>
     /// <returns>The folders that exist, without repetition (compared without regard to case or to a trailing separator).</returns>
     public static IReadOnlyList<string> Find(string programDirectory, string? nsisUninstallString, string? defaultFolder, Func<string, bool> folderExists)
+        => Collect([programDirectory, GetFolderOfUninstaller(nsisUninstallString), defaultFolder], folderExists);
+
+    /// <summary>
+    /// Lists the folders where the NSIS installer of this machine put the suite: the folder of its uninstall key, then its default folder.
+    /// </summary>
+    /// <returns>The folders that exist, without repetition.</returns>
+    public static IReadOnlyList<string> FindNsisFoldersForCurrentMachine()
+        => FindNsisFolders(ReadNsisUninstallString(), DefaultNsisFolder, Directory.Exists);
+
+    /// <summary>
+    /// Lists the folders where the NSIS installer put the suite: the folder of its uninstall key, then its default folder.
+    /// </summary>
+    /// <param name="nsisUninstallString">The <c>UninstallString</c> of the NSIS uninstall key, or <see langword="null"/> when there is none.</param>
+    /// <param name="defaultFolder">The default install folder of the NSIS installer, or <see langword="null"/> to leave it out.</param>
+    /// <param name="folderExists">Tells whether a folder exists.</param>
+    /// <returns>The folders that exist, without repetition (compared without regard to case or to a trailing separator).</returns>
+    public static IReadOnlyList<string> FindNsisFolders(string? nsisUninstallString, string? defaultFolder, Func<string, bool> folderExists)
+        => Collect([GetFolderOfUninstaller(nsisUninstallString), defaultFolder], folderExists);
+
+    private static IReadOnlyList<string> Collect(string?[] candidates, Func<string, bool> folderExists)
     {
-        string?[] candidates = [programDirectory, GetFolderOfUninstaller(nsisUninstallString), defaultFolder];
         var found = new List<string>();
 
         foreach (string? candidate in candidates)
@@ -90,7 +109,7 @@ public static class LegacyInstallLocator
         }
     }
 
-    // The 64-bit installer writes to the 64-bit view; an older 32-bit one wrote to the 32-bit view.
+    // The installer is a 32-bit program, so most of its builds wrote to the 32-bit view; the builds of June 2025 asked for the 64-bit view.
     private static string? ReadNsisUninstallString()
     {
         foreach (RegistryView view in (RegistryView[])[RegistryView.Registry64, RegistryView.Registry32])
