@@ -1,12 +1,17 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.Toolkit.Commands;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Localization;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services;
@@ -30,7 +35,9 @@ public class FindTests
 				[ControlStrings.KeyOf("FindBarLabels", "FindBoxName")] = "Suchen"
 			})));
 
-		var view = studio.Services.GetRequiredService<DocumentSession>().ActiveView!;
+		ScriptEditorView? view = studio.Services.GetRequiredService<DocumentSession>().ActiveView;
+
+		Assert.IsNotNull(view);
 
 		Assert.AreEqual("Suchen", view.FindBar.Labels.FindBoxName, "A text of the table reaches the bar.");
 		Assert.AreEqual("Close", view.FindBar.Labels.CloseName, "A text the table does not override keeps the text of the table (English).");
@@ -59,7 +66,9 @@ public class FindTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
-		var view = documents.ActiveView!;
+		ScriptEditorView? view = documents.ActiveView;
+
+		Assert.IsNotNull(view);
 		string text = view.Editor.Text;
 
 		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.EditFindNext))).Outcome);
@@ -97,7 +106,9 @@ public class FindTests
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		var view = studio.Services.GetRequiredService<DocumentSession>().ActiveView!;
+		ScriptEditorView? view = studio.Services.GetRequiredService<DocumentSession>().ActiveView;
+
+		Assert.IsNotNull(view);
 
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
 
@@ -110,8 +121,50 @@ public class FindTests
 		// The window as the user sees it, for a person to look at.
 		_ = studio.Render("find-replace-window", DarkUI.WPF.Theme.Dark);
 
+		// The replace row is open with its buttons drawn: Replace, Replace All and the arrow of the replace history, each with a size.
+		var replaceButtons = new[] { "PART_Replace", "PART_ReplaceAll", "PART_ReplaceHistory" }.Select(name => (Name: name, Button: Find<Button>(view.FindBar, name))).ToArray();
+
+		foreach ((string name, Button? button) in replaceButtons)
+		{
+			Assert.IsNotNull(button, name + " is in the bar.");
+			Assert.IsTrue(button.IsVisible && button.ActualWidth > 0.0 && button.ActualHeight > 0.0, name + " is visible and has a size.");
+		}
+
+		// The styles that the host maps to the DarkUI styles resolve for the bar, and the buttons draw with them: a style that was not mapped is the plain style of the package, based on nothing.
+		var darkUiFlatIcon = Application.Current.TryFindResource("ButtonFlatIconOnly") as Style;
+
+		Assert.IsNotNull(darkUiFlatIcon, "DarkUI has the flat icon button style.");
+
+		foreach (object key in new object[] { EditorResourceKeys.FindBarButtonStyle, EditorResourceKeys.FindBarSplitButtonStyle })
+		{
+			var mapped = view.FindBar.TryFindResource(key) as Style;
+
+			Assert.IsNotNull(mapped, "The bar resolves the mapped style " + key);
+			Assert.AreSame(darkUiFlatIcon, mapped.BasedOn, "The mapped style " + key + " is based on the DarkUI style.");
+		}
+
+		foreach ((string name, Button? button) in replaceButtons)
+			Assert.AreSame(darkUiFlatIcon, button?.Style?.BasedOn, name + " draws with a style based on the DarkUI style.");
+
 		Assert.IsTrue(view.FindBar.ActualHeight > 20.0, "The bar has a size.");
 	});
+
+	private static T? Find<T>(DependencyObject root, string name)
+		where T : FrameworkElement
+	{
+		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+			if (child is T match && match.Name == name)
+				return match;
+
+			if (Find<T>(child, name) is { } inner)
+				return inner;
+		}
+
+		return null;
+	}
 
 	private sealed class Overriding(ILocalizationService inner, Dictionary<string, string> texts) : ILocalizationService
 	{
