@@ -1,0 +1,675 @@
+using System.IO;
+using System.Numerics;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
+using TombLib.Wad;
+
+namespace TombEditor.Tests.Undo;
+
+/// <summary>
+/// Undo and redo of the actions that change the wads, textures and imported geometry of a level outside the level settings window.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class ResourceUndoTests
+{
+    // Textures
+
+    [TestMethod]
+    public void AddedTexturesAreOneUndoStep()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        var existing = AddTexture(editor);
+        var events = new EditorEventLog();
+
+        var added = EditorActions.AddTexture(UndoTestSupport.Owner, [files.CreateImage("a.png"), files.CreateImage("b.png")]).ToList();
+
+        Assert.AreEqual(2, added.Count);
+        AssertSame(editor.Level.Settings.Textures, existing, added[0], added[1]);
+
+        editor.EditorEventRaised += events.Add;
+        editor.UndoManager.Undo();
+
+        AssertSame(editor.Level.Settings.Textures, existing);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(events.OfType<Editor.LoadedTexturesChangedEvent>().Any());
+
+        editor.UndoManager.Redo();
+
+        AssertSame(editor.Level.Settings.Textures, existing, added[0], added[1]);
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(editor.UndoManager.RedoPossible);
+
+        editor.UndoManager.Undo();
+
+        AssertSame(editor.Level.Settings.Textures, existing);
+    }
+
+    [TestMethod]
+    public void AddingNoTextureAndAddingAWadlessListPushNothing()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+
+        EditorActions.AddTexture(UndoTestSupport.Owner, []);
+        EditorActions.AddWadsToLevel([], []);
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void UnloadedTexturesComeBackWithTheirPathAndImage()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        var texture = EditorActions.AddTexture(UndoTestSupport.Owner, [files.CreateImage("a.png")]).Single();
+        var room = editor.SelectedRoom;
+        var path = texture.Path;
+        var absolutePath = texture.AbsolutePath;
+        var image = texture.Image;
+
+        PaintFace(room, 2, 2, SectorFace.Floor, texture);
+        editor.UndoManager.UndoClear();
+        Assert.IsNotNull(absolutePath);
+
+        EditorActions.UnloadAllTextures();
+
+        Assert.IsNull(texture.Path);
+        Assert.IsTrue(texture.IsUnavailable);
+        Assert.AreSame(texture, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(path, texture.Path);
+        Assert.AreEqual(absolutePath, texture.AbsolutePath);
+        Assert.AreEqual(image, texture.Image);
+        Assert.IsTrue(texture.IsAvailable);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+
+        Assert.IsNull(texture.Path);
+        Assert.IsTrue(texture.IsUnavailable);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(image, texture.Image);
+    }
+
+    [TestMethod]
+    public void UnloadingNothingToUnloadPushesNothing()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+
+        EditorActions.UnloadAllTextures();
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        // A placeholder that is unloaded already does not change either.
+        AddTexture(editor);
+        EditorActions.UnloadAllTextures();
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void RemovedTexturesComeBackAtTheirIndexWithFacesFramesAndDefault()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+        var first = AddTexture(editor);
+        var second = AddTexture(editor);
+        var settings = editor.Level.Settings;
+        var both = CreateAnimatedSet("Both", first, second);
+        var onlyFirst = CreateAnimatedSet("OnlyFirst", first);
+
+        settings.AnimatedTextureSets.Add(both);
+        settings.AnimatedTextureSets.Add(onlyFirst);
+        settings.DefaultTexture = TextureAreaOf(second);
+        PaintFace(room, 2, 2, SectorFace.Floor, first);
+        PaintFace(room, 3, 2, SectorFace.Ceiling, second);
+
+        EditorActions.RemoveAllTextures();
+
+        Assert.AreEqual(0, editor.Level.Settings.Textures.Count);
+        Assert.AreEqual(0, editor.Level.Settings.AnimatedTextureSets.Count);
+        Assert.IsNull(editor.Level.Settings.DefaultTexture.Texture);
+        Assert.IsNull(room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.IsNull(room.Sectors[3, 2].GetFaceTexture(SectorFace.Ceiling).Texture);
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Undo();
+
+        settings = editor.Level.Settings;
+        AssertSame(settings.Textures, first, second);
+        AssertSame(settings.AnimatedTextureSets, both, onlyFirst);
+        AssertSame(both.Frames.Select(frame => frame.Texture).ToList(), first, second);
+        AssertSame(onlyFirst.Frames.Select(frame => frame.Texture).ToList(), first);
+        Assert.AreSame(second, settings.DefaultTexture.Texture);
+        Assert.AreSame(first, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.AreSame(second, room.Sectors[3, 2].GetFaceTexture(SectorFace.Ceiling).Texture);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(0, editor.Level.Settings.Textures.Count);
+        Assert.IsNull(room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+
+        editor.UndoManager.Undo();
+
+        AssertSame(editor.Level.Settings.Textures, first, second);
+        Assert.AreSame(first, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+    }
+
+    [TestMethod]
+    public void OneRemovedTextureComesBackWhereItWasAndOthersStay()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+        var before = AddTexture(editor);
+        var removed = AddTexture(editor);
+        var after = AddTexture(editor);
+        var settings = editor.Level.Settings;
+        var mixed = CreateAnimatedSet("Mixed", before, removed, after);
+        var onlyRemoved = CreateAnimatedSet("OnlyRemoved", removed);
+
+        settings.AnimatedTextureSets.Add(mixed);
+        settings.AnimatedTextureSets.Add(onlyRemoved);
+        settings.DefaultTexture = TextureAreaOf(removed);
+        PaintFace(room, 2, 2, SectorFace.Floor, removed);
+        PaintFace(room, 3, 2, SectorFace.Floor, after);
+        editor.SelectedTexture = TextureAreaOf(removed);
+
+        EditorActions.RemoveTexture(removed);
+
+        settings = editor.Level.Settings;
+        AssertSame(settings.Textures, before, after);
+        AssertSame(settings.AnimatedTextureSets.ToList(), settings.AnimatedTextureSets[0]);
+        Assert.AreEqual(2, settings.AnimatedTextureSets[0].Frames.Count);
+        Assert.IsNull(settings.DefaultTexture.Texture);
+        Assert.IsNull(room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.AreSame(after, room.Sectors[3, 2].GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.IsNull(editor.SelectedTexture.Texture);
+
+        editor.UndoManager.Undo();
+
+        settings = editor.Level.Settings;
+        AssertSame(settings.Textures, before, removed, after);
+        AssertSame(settings.AnimatedTextureSets, mixed, onlyRemoved);
+        AssertSame(mixed.Frames.Select(frame => frame.Texture).ToList(), before, removed, after);
+        AssertSame(onlyRemoved.Frames.Select(frame => frame.Texture).ToList(), removed);
+        Assert.AreSame(removed, settings.DefaultTexture.Texture);
+        Assert.AreSame(removed, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.AreSame(after, room.Sectors[3, 2].GetFaceTexture(SectorFace.Floor).Texture);
+
+        editor.UndoManager.Redo();
+
+        AssertSame(editor.Level.Settings.Textures, before, after);
+        Assert.IsNull(room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+    }
+
+    [TestMethod]
+    public void OlderGeometryEntryStaysValidAfterTexturesComeBack()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+        var texture = AddTexture(editor);
+        var messages = new List<string>();
+
+        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        PaintFace(room, 2, 2, SectorFace.Floor, texture);
+        PaintFace(room, 3, 3, SectorFace.Floor, texture);
+
+        // An older step that holds the textured sectors, and the action it protects.
+        editor.UndoManager.PushGeometryChanged(room);
+        room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, TextureArea.None);
+
+        EditorActions.RemoveAllTextures();
+
+        editor.UndoManager.Undo();
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, messages.Count);
+        Assert.AreSame(texture, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.AreSame(texture, room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void ConvertingTexturesToPngIsOneStepThatPointsBackAtTheOldFiles()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        var source = files.CreateImage("source.bmp");
+        var texture = EditorActions.AddTexture(UndoTestSupport.Owner, [source]).Single();
+        var image = texture.Image;
+        var absolutePath = texture.AbsolutePath;
+
+        editor.UndoManager.UndoClear();
+        Assert.IsTrue(texture.IsAvailable);
+
+        CommandHandler.GetCommand("ConvertTexturesToPNG").Execute(new CommandArgs { Editor = editor });
+
+        Assert.IsTrue(texture.Path.EndsWith("source.png", StringComparison.OrdinalIgnoreCase));
+        Assert.IsTrue(File.Exists(Path.ChangeExtension(source, ".png")));
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Undo();
+
+        Assert.IsTrue(texture.Path.EndsWith("source.bmp", StringComparison.OrdinalIgnoreCase));
+        Assert.AreEqual(absolutePath, texture.AbsolutePath);
+        Assert.AreEqual(image, texture.Image);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+
+        Assert.IsTrue(texture.Path.EndsWith("source.png", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [TestMethod]
+    public void ReplacingTheFilesOfResourcesInPlaceIsOneStep()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        var texture = EditorActions.AddTexture(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
+        var wad = new ReferencedWad(editor.Level.Settings, files.CreateWad("old.wad2", TRVersion.Game.TombEngine));
+        var oldImage = texture.Image;
+        var oldWad = wad.Wad;
+        var oldTexturePath = texture.Path;
+        var oldWadPath = wad.Path;
+
+        editor.Level.Settings.Wads.Add(wad);
+        editor.UndoManager.UndoClear();
+
+        // What EditorActions.ReloadResource does once the user has picked the new files.
+        using (editor.BeginResourceChange())
+        {
+            texture.SetPath(editor.Level.Settings, files.CreateImage("new.png"));
+            wad.SetPath(editor.Level.Settings, files.CreateWad("new.wad2", TRVersion.Game.TombEngine));
+        }
+
+        Assert.AreNotEqual(oldImage, texture.Image);
+        Assert.AreNotSame(oldWad, wad.Wad);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(oldTexturePath, texture.Path);
+        Assert.AreEqual(oldWadPath, wad.Path);
+        Assert.AreEqual(oldImage, texture.Image);
+        Assert.AreSame(oldWad, wad.Wad);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+
+        Assert.AreNotEqual(oldTexturePath, texture.Path);
+        Assert.AreNotEqual(oldWadPath, wad.Path);
+    }
+
+    [TestMethod]
+    public void AScopeWithoutAChangePushesNothing()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+
+        AddTexture(editor);
+
+        using (editor.BeginResourceChange())
+            editor.Level.Settings.Textures[0].SetPath(editor.Level.Settings, null);
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void AScopeThatEndsAfterAnotherLevelWasOpenedPushesNothing()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+
+        AddTexture(editor);
+
+        var scope = editor.BeginResourceChange();
+
+        editor.Level.Settings.Textures[0].SetPath(editor.Level.Settings, "other.png");
+        editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        scope.Dispose();
+        scope.Dispose();
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    // Wads
+
+    [TestMethod]
+    public void AddedWadsAndTheirCatalogsAreOneStepAndTheGameVersionSwitchIsPartOfIt()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        var settings = editor.Level.Settings;
+        var oldVersion = settings.GameVersion;
+        var oldLevelPath = settings.GameLevelFilePath;
+        var existing = new ReferencedWad();
+        var existingCatalog = new ReferencedSoundCatalog();
+
+        settings.Wads.Add(existing);
+        settings.SoundCatalogs.Add(existingCatalog);
+
+        var added = EditorActions.AddWad(UndoTestSupport.Owner, [files.CreateWad("a.wad2", TRVersion.Game.TR3)]).ToList();
+
+        Assert.AreEqual(1, added.Count);
+        Assert.IsNotNull(added[0].Wad);
+        AssertSame(editor.Level.Settings.Wads, added[0], existing);
+        Assert.AreNotEqual(oldVersion, editor.Level.Settings.GameVersion);
+
+        editor.UndoManager.Undo();
+
+        AssertSame(editor.Level.Settings.Wads, existing);
+        AssertSame(editor.Level.Settings.SoundCatalogs, existingCatalog);
+        Assert.AreEqual(oldVersion, editor.Level.Settings.GameVersion);
+        Assert.AreEqual(oldLevelPath, editor.Level.Settings.GameLevelFilePath);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+
+        AssertSame(editor.Level.Settings.Wads, added[0], existing);
+        Assert.AreNotEqual(oldVersion, editor.Level.Settings.GameVersion);
+        Assert.IsFalse(editor.UndoManager.RedoPossible);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(oldVersion, editor.Level.Settings.GameVersion);
+    }
+
+    [TestMethod]
+    public void AddedWadsWithCatalogsGoToTheFrontAndComeOffAgain()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var existing = new ReferencedWad();
+        var existingCatalog = new ReferencedSoundCatalog();
+        var wad = new ReferencedWad();
+        var catalog = new ReferencedSoundCatalog();
+
+        editor.Level.Settings.Wads.Add(existing);
+        editor.Level.Settings.SoundCatalogs.Add(existingCatalog);
+
+        EditorActions.AddWadsToLevel([wad], [catalog]);
+
+        AssertSame(editor.Level.Settings.Wads, wad, existing);
+        AssertSame(editor.Level.Settings.SoundCatalogs, catalog, existingCatalog);
+
+        editor.UndoManager.Undo();
+
+        AssertSame(editor.Level.Settings.Wads, existing);
+        AssertSame(editor.Level.Settings.SoundCatalogs, existingCatalog);
+
+        editor.UndoManager.Redo();
+
+        AssertSame(editor.Level.Settings.Wads, wad, existing);
+        AssertSame(editor.Level.Settings.SoundCatalogs, catalog, existingCatalog);
+    }
+
+    [TestMethod]
+    public void RemovedWadsComeBackAsTheSameObjectsInTheSameOrder()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        var settings = editor.Level.Settings;
+        var first = new ReferencedWad(settings, files.CreateWad("first.wad2", TRVersion.Game.TombEngine));
+        var second = new ReferencedWad(settings, files.CreateWad("second.wad2", TRVersion.Game.TombEngine));
+        var catalog = new ReferencedSoundCatalog();
+        var firstWad = first.Wad;
+        var secondWad = second.Wad;
+
+        settings.Wads.Add(first);
+        settings.Wads.Add(second);
+        settings.SoundCatalogs.Add(catalog);
+
+        EditorActions.RemoveAllWads();
+
+        Assert.AreEqual(0, editor.Level.Settings.Wads.Count);
+        AssertSame(editor.Level.Settings.SoundCatalogs, catalog);
+
+        editor.UndoManager.Undo();
+
+        AssertSame(editor.Level.Settings.Wads, first, second);
+        AssertSame(editor.Level.Settings.SoundCatalogs, catalog);
+        Assert.AreSame(firstWad, first.Wad);
+        Assert.AreSame(secondWad, second.Wad);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(0, editor.Level.Settings.Wads.Count);
+
+        editor.UndoManager.Undo();
+
+        AssertSame(editor.Level.Settings.Wads, first, second);
+    }
+
+    [TestMethod]
+    public void RemovingNoWadsPushesNothing()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+
+        EditorActions.RemoveAllWads();
+        EditorActions.RemoveAllTextures();
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    // Imported geometry
+
+    [TestMethod]
+    public void AddedGeometryUndoesAndRedoes()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var existing = new ImportedGeometry();
+        var geometry = new ImportedGeometry();
+        var events = new EditorEventLog();
+
+        editor.Level.Settings.ImportedGeometries.Add(existing);
+
+        EditorActions.AddImportedGeometryToLevel(geometry).Dispose();
+
+        AssertSame(editor.Level.Settings.ImportedGeometries, existing, geometry);
+
+        editor.EditorEventRaised += events.Add;
+        editor.UndoManager.Undo();
+
+        AssertSame(editor.Level.Settings.ImportedGeometries, existing);
+        Assert.IsTrue(events.OfType<Editor.LoadedImportedGeometriesChangedEvent>().Any());
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Redo();
+
+        AssertSame(editor.Level.Settings.ImportedGeometries, existing, geometry);
+    }
+
+    [TestMethod]
+    public void AddedGeometryAndItsFirstInstanceAreOneStep()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+        var geometry = new ImportedGeometry();
+
+        EditorActions.AddAndPlaceImportedGeometry(geometry, new VectorInt2(2, 2));
+
+        var instance = room.Objects.OfType<ImportedGeometryInstance>().Single();
+
+        Assert.AreSame(geometry, instance.Model);
+        AssertSame(editor.Level.Settings.ImportedGeometries, geometry);
+
+        editor.UndoManager.Undo();
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.AreEqual(0, editor.Level.Settings.ImportedGeometries.Count);
+        Assert.AreEqual(0, room.Objects.OfType<ImportedGeometryInstance>().Count());
+
+        editor.UndoManager.Redo();
+
+        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        AssertSame(editor.Level.Settings.ImportedGeometries, geometry);
+        Assert.AreSame(instance, room.Objects.OfType<ImportedGeometryInstance>().Single());
+        Assert.AreSame(geometry, instance.Model);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, editor.Level.Settings.ImportedGeometries.Count);
+        Assert.AreEqual(0, room.Objects.OfType<ImportedGeometryInstance>().Count());
+
+        editor.UndoManager.Redo();
+
+        Assert.AreSame(geometry, instance.Model);
+    }
+
+    [TestMethod]
+    public void NewerAndOlderEntriesOfThePlacedInstanceStayValid()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+        var geometry = new ImportedGeometry();
+        var messages = new List<string>();
+
+        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        EditorActions.AddAndPlaceImportedGeometry(geometry, new VectorInt2(2, 2));
+
+        var instance = room.Objects.OfType<ImportedGeometryInstance>().Single();
+
+        // A newer step that holds the instance and its model.
+        editor.UndoManager.PushObjectPropertyChanged(instance);
+        instance.Scale = 2.0f;
+
+        editor.UndoManager.Undo();
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, room.Objects.OfType<ImportedGeometryInstance>().Count());
+
+        editor.UndoManager.Redo();
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(0, messages.Count);
+        Assert.AreSame(instance, room.Objects.OfType<ImportedGeometryInstance>().Single());
+        Assert.AreSame(geometry, instance.Model);
+        Assert.AreEqual(2.0f, instance.Scale);
+    }
+
+    [TestMethod]
+    public void PlacingAGeometryThatIsLoadedAlreadyPushesOnlyTheInstance()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.SelectedRoom;
+        var file = files.CreateText("model.obj");
+        var geometry = new ImportedGeometry();
+        var info = ImportedGeometryInfo.Default;
+
+        // The file is not a model, so the geometry fails to load, but its path is what the action matches.
+        info.Path = file;
+        editor.Level.Settings.ImportedGeometryUpdate(geometry, info);
+        editor.Level.Settings.ImportedGeometries.Add(geometry);
+
+        Assert.IsTrue(EditorActions.AddAndPlaceImportedGeometry(UndoTestSupport.Owner, new VectorInt2(2, 2), file));
+
+        var instance = room.Objects.OfType<ImportedGeometryInstance>().Single();
+
+        Assert.AreSame(geometry, instance.Model);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, room.Objects.OfType<ImportedGeometryInstance>().Count());
+        AssertSame(editor.Level.Settings.ImportedGeometries, geometry);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void CloningAGeometryDoesNotShareItsTextureList()
+    {
+        using var files = new TempFiles();
+        var geometry = new ImportedGeometry();
+        var texture = new ImportedGeometryTexture(files.CreateImage("a.png"));
+
+        geometry.Textures.Add(texture);
+
+        var copy = geometry.Clone();
+
+        geometry.Textures.Clear();
+
+        AssertSame(copy.Textures, texture);
+    }
+
+    private static void AssertSame<T>(IList<T> actual, params T[] expected)
+        where T : class
+    {
+        Assert.AreEqual(expected.Length, actual.Count, "The lists differ in length.");
+
+        for (int i = 0; i < expected.Length; i++)
+            Assert.AreSame(expected[i], actual[i], $"The objects at index {i} differ.");
+    }
+
+    private static LevelTexture AddTexture(Editor editor)
+    {
+        var texture = new LevelTexture();
+
+        editor.Level.Settings.Textures.Add(texture);
+        return texture;
+    }
+
+    private static AnimatedTextureSet CreateAnimatedSet(string name, params LevelTexture[] textures)
+        => new() { Name = name, Frames = [.. textures.Select(texture => new AnimatedTextureFrame { Texture = texture })] };
+
+    private static void PaintFace(Room room, int x, int z, SectorFace face, Texture texture)
+        => room.Sectors[x, z].SetFaceTexture(face, TextureAreaOf(texture));
+
+    private static TextureArea TextureAreaOf(Texture texture)
+        => new()
+        {
+            Texture = texture,
+            TexCoord0 = new Vector2(0.0f, 0.0f),
+            TexCoord1 = new Vector2(1.0f, 0.0f),
+            TexCoord2 = new Vector2(1.0f, 1.0f),
+            TexCoord3 = new Vector2(0.0f, 1.0f)
+        };
+
+    // Files in a directory of their own, which is deleted with the object.
+    private sealed class TempFiles : IDisposable
+    {
+        private readonly string _directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-resource-undo-" + Guid.NewGuid().ToString("N"))).FullName;
+
+        public string CreateImage(string name)
+        {
+            var path = Path.Combine(_directory, name);
+
+            ImageC.CreateNew(64, 64).SaveToFile(path);
+            return path;
+        }
+
+        public string CreateText(string name)
+        {
+            var path = Path.Combine(_directory, name);
+
+            File.WriteAllText(path, "not a model");
+            return path;
+        }
+
+        public string CreateWad(string name, TRVersion.Game version)
+        {
+            var path = Path.Combine(_directory, name);
+
+            Wad2Writer.SaveToFile(new Wad2 { GameVersion = version }, path);
+            return path;
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                Directory.Delete(_directory, true);
+            }
+            catch (IOException)
+            {
+                // A file that is still open in the test host is left behind in the temporary directory.
+            }
+        }
+    }
+}
