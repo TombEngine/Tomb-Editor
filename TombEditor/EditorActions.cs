@@ -4273,11 +4273,14 @@ namespace TombEditor
             newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             _editor.Level.AssignRoomToFree(newRoom);
             _editor.RoomListChange();
-            _editor.UndoManager.PushRoomCreated(newRoom);
+            undo.Push();
             _editor.SelectedRoom = newRoom;
         }
 
         public static bool CheckForRoomAndSectorSelection(IWindowOwner owner)
+            // The duplicate is a structure step: undo removes the copy (with its script IDs), redo brings back the same room.
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, []);
+
         {
             if (_editor.SelectedRoom == null || !_editor.SelectedSectors.Valid)
             {

@@ -16,7 +16,6 @@ namespace TombEditor.Tests.Characterization;
 /// <list type="bullet">
 /// <item><description>No undo step (depth 0): GenerateObjectNames pushes nothing to the undo manager. (LockRoom, ToggleOpacity and
 /// SetStaticMeshesColorToRoomLight were closed by E1; DeleteRooms.room, SplitRoom, MirrorRoomsX and SplitSectorObjectOnSelection by E3.)</description></item>
-/// <item><description>DuplicateRoom: the undo leaves the copy of the room.</description></item>
 /// <item><description>ClearAllTexturesInLevel: the undo (15 steps) misses the textured face of the annex.</description></item>
 /// <item><description>AddPortal and NewRoomUp: the undo restores the fixture, but the redo does not bring back the level after the command.</description></item>
 /// </list>
