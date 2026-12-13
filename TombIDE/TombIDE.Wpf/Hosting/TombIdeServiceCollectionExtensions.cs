@@ -175,6 +175,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<CodeEditorWorkflow>();
 		services.AddSingleton<WpfApplicationHost>();
 		services.AddSingleton<IApplicationHost>(provider => provider.GetRequiredService<WpfApplicationHost>());
+		services.AddSingleton<PluginSetup>();
 		services.AddSingleton<IProjectPreparation, EngineProjectPreparation>();
 		services.AddSingleton<ExternalChangeReview>();
 		services.AddSingleton<ProjectRenameFlow>();

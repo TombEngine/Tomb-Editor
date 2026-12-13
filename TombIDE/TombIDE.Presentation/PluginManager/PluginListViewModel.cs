@@ -43,6 +43,7 @@ public sealed class PluginListViewModel : ObservableObject
 	private readonly PluginManagerServices _services;
 	private readonly Localizer _text;
 	private readonly PluginErrorText _errors;
+	private readonly PluginSetup _setup;
 	private readonly ObservableCollection<PluginRowViewModel> _items = [];
 	private readonly List<PluginRowViewModel> _all = [];
 	private readonly SemaphoreSlim _reloading = new(1, 1);
@@ -68,6 +69,7 @@ public sealed class PluginListViewModel : ObservableObject
 		_services = services;
 		_text = services.Text;
 		_errors = new PluginErrorText(_text);
+		_setup = new PluginSetup(_services.Plugins, _services.Status, _text);
 
 		Items = new ReadOnlyObservableCollection<PluginRowViewModel>(_items);
 
@@ -300,20 +302,9 @@ public sealed class PluginListViewModel : ObservableObject
 		try
 		{
 			if (initialize)
-				await InitializeFolderAsync();
+				await _setup.InitializeAsync(CurrentProject, _session.Name);
 
-			string? warning = null;
-
-			try
-			{
-				_ = await _services.Plugins.DeployAsync(CurrentProject);
-			}
-			catch (PluginException exception) when (exception.Problem == PluginProblem.DeployFailed)
-			{
-				s_logger.Warn(exception, "The plugins of {0} could not be deployed.", _session.Name);
-
-				warning = _errors.Describe(exception);
-			}
+			string? warning = await _setup.DeployAsync(CurrentProject, _session.Name);
 
 			await ReloadAsync();
 			await NotifyStudioAsync();
@@ -338,26 +329,6 @@ public sealed class PluginListViewModel : ObservableObject
 		finally
 		{
 			SetBusy(false);
-		}
-	}
-
-	private async Task InitializeFolderAsync()
-	{
-		try
-		{
-			PluginMigrationResult migrated = await _services.Plugins.InitializeAsync(CurrentProject);
-
-			int count = migrated.FromArchive.Count + migrated.FromIde.Count;
-
-			if (count > 0)
-				_services.Status.Report(_text.Format(count == 1 ? "TombIDE.Shell.PluginManager.Migration.One" : "TombIDE.Shell.PluginManager.Migration.Many", count));
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
-		{
-			// The plugins of an older install are a convenience: the list is shown all the same.
-			s_logger.Warn(exception, "The plugins of an older install could not be taken for {0}.", _session.Name);
-
-			_services.Status.ReportFailure(_text.Format("TombIDE.Shell.PluginManager.Migration.Failed", exception.Message));
 		}
 	}
 
