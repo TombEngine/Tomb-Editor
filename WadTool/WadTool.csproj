@@ -34,6 +34,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\GlobalPaths.cs" Link="GlobalPaths.cs" />
+    <InternalsVisibleTo Include="WadTool.Tests" />
     <Compile Update="Controls\PanelRenderingMainPreview.cs" />
     <Compile Update="Controls\PanelRenderingAnimationEditor.cs" />
     <Compile Update="Controls\PanelRenderingMesh.cs" />
@@ -59,6 +60,7 @@
     <Resource Include="Resources\AboutScreen_800.png" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>
