@@ -5,8 +5,8 @@ using TombLib.LevelData;
 namespace TombLib.Tests;
 
 /// <summary>
-/// A trigger keeps the object or the room that it points to when that object is deleted. The undo of a deletion restores the trigger as it was, and removes
-/// the triggers of a deleted object explicitly (<see cref="Level.DeleteTriggersForObject"/>), so deleting an object must not change them.
+/// A trigger keeps the object or the room that it points to when that object is deleted. The deletion removes the triggers of a deleted object explicitly
+/// (<see cref="Level.DeleteTriggersForObject"/>) and the undo restores them as they were, so deleting an object must not change their parameters.
 /// </summary>
 [TestClass]
 public class TriggerParameterTests
@@ -32,11 +32,9 @@ public class TriggerParameterTests
         room.AddObject(level, extraObject);
         room.AddObject(level, trigger);
 
+        // RemoveObject also calls Delete() on the removed instance.
         foreach (var instance in new[] { camera, timerObject, extraObject })
-        {
             room.RemoveObject(level, instance);
-            instance.Delete();
-        }
 
         Assert.AreSame(camera, trigger.Target);
         Assert.AreSame(timerObject, trigger.Timer);
