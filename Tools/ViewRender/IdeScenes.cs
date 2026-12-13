@@ -109,7 +109,13 @@ internal static class IdeScenes
     }
 
     private static ShellParts Parts()
-        => s_parts ??= new ShellParts(static self => self.StandardPages());
+    {
+        // A command that a scene starts and does not wait for (an update held open) ends on the dispatcher, not on the pool, where its buttons would be asked from the wrong thread.
+        if (SynchronizationContext.Current is null)
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+
+        return s_parts ??= new ShellParts(static self => self.StandardPages());
+    }
 
     private static ProjectSessionViewModel Session()
     {
