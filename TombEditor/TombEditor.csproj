@@ -64,6 +64,7 @@
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
   </ItemGroup>
@@ -100,19 +101,14 @@
     exit /b 0</PostBuildEvent>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+  <!-- A publish (the Velopack staging script, Installer\Velopack\Pack-Suite.ps1) gets what the build copies after the fact: the native compiler of the
+       platform beside the executables and the assets of the editor. The folder of the publish is the one that was asked for, never a fixed one. -->
   <Target Name="AfterPublishActions" AfterTargets="Publish">
-    <Exec Command="xcopy /s /y /i /q &quot;$(MSBuildProjectDirectory)\..\Libs\Native\&quot; &quot;$(MSBuildProjectDirectory)\..\~Publish\Native\&quot;" />
-    <Exec Command="xcopy /s /y /i /q &quot;$(MSBuildProjectDirectory)\Resources\assets\&quot; &quot;$(MSBuildProjectDirectory)\..\~Publish\Assets\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\linux-x64\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\linux-x86\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\linux-arm\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\linux-arm64\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\osx-x64\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\osx-x86\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\unix\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\win-arm\&quot;" />
-    <Exec Command="rmdir /s /q &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\win-arm64\&quot;" />
-    <Exec Command="ren &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes\&quot; &quot;runtimes_TEMP&quot;" />
-    <Exec Command="ren &quot;$(MSBuildProjectDirectory)\..\~Publish\runtimes_TEMP\&quot; &quot;Runtimes&quot;" />
+    <ItemGroup>
+      <_TombEditorNativeFile Include="$(MSBuildProjectDirectory)\..\Libs\Native\$(Platform)\**\*" />
+      <_TombEditorAssetFile Include="$(MSBuildProjectDirectory)\Resources\assets\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_TombEditorNativeFile)" DestinationFiles="@(_TombEditorNativeFile->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_TombEditorAssetFile)" DestinationFiles="@(_TombEditorAssetFile->'$(PublishDir)Assets\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 </Project>

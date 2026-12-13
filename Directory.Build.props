@@ -22,11 +22,15 @@
   <PropertyGroup>
     <Version>2.1</Version>
     <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.83.9</NickelonyVersion>
+    <!-- The IrisScript libraries of NG_Scripter.NET, from the package folder Libs/NGScripter (Libs/Update-NGScripterPackages.ps1 sets the version). -->
+    <IrisScriptVersion Condition="'$(IrisScriptVersion)' == ''">1.0.0-ng.25.gd2e7e49</IrisScriptVersion>
     <!-- The libraries that decode pictures: Pfim reads the TGA files of Tomb Editor (TombLib) and of TombIDE.Core, and SkiaSharp decodes BMP, JPEG and WEBP in TombIDE.Core. One version each, so that
          the two cannot drift apart in the shared output folder. -->
     <PfimVersion Condition="'$(PfimVersion)' == ''">0.10.3</PfimVersion>
     <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">3.119.4</SkiaSharpVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
+    <!-- The updater of the suite (TombLib.Updates). The vpk tool that packs the releases (.config/dotnet-tools.json) takes the same version. -->
+    <VelopackVersion Condition="'$(VelopackVersion)' == ''">1.2.161</VelopackVersion>
     <!-- Every project copies into one shared output folder, so a package that two projects resolve to different versions
          is a race: the last writer wins. The rule is one version for each package, not one version for a whole family. NLog and the
          Microsoft.Extensions.* packages that the projects reference themselves (DependencyInjection, Logging and their
@@ -57,7 +61,7 @@
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <DebugType>none</DebugType>
     <Optimize>true</Optimize>
-    <!-- Release ships no symbols: do not copy the .pdb of a referenced project (NG_Scripter.NET builds its own). -->
+    <!-- Release ships no symbols: do not copy the .pdb of a referenced project (such as NG_Scripter.NET with -p:UseLocalNGScripter=true). -->
     <AllowedReferenceRelatedFileExtensions>.xml</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Platform)' == 'x64'">

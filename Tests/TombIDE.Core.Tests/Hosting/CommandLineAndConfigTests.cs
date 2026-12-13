@@ -1,4 +1,5 @@
 using TombIDE.Core.Hosting;
+using TombLib.Utils;
 
 namespace TombIDE.Core.Tests.Hosting;
 
@@ -81,12 +82,12 @@ public class CommandLineAndConfigTests
 	}
 
 	[TestMethod]
-	public void TheDefaultFolderIsInTheApplicationDataAndNeverBelowTheProgram()
+	public void TheDefaultFolderIsTheFolderOfTombIdeInTheUserDataOfTheSuiteAndNeverBelowTheProgram()
 	{
 		string folder = ConfigFolder.DefaultFolder();
 
-		StringAssert.StartsWith(folder, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
-		StringAssert.EndsWith(folder, Path.Combine("TombIDE", "WpfPreview"));
+		Assert.AreEqual(SuiteUserData.GetToolFolder(SuiteUserData.TombIDE), folder);
+		StringAssert.EndsWith(folder, Path.Combine("TombEditor", "TombIDE"));
 		Assert.AreEqual(folder, ConfigFolder.Resolve(null, s_program, _ => null));
 	}
 

@@ -1552,7 +1552,9 @@ namespace TombEditor
                     string fileNameBase;
                     if (string.IsNullOrEmpty(level.Settings.LevelFilePath))
                     {
-                        path = Path.GetDirectoryName(System.Reflection.Assembly.GetEntryAssembly().Location);
+                        // An untitled level has no folder of its own: its backups go to the user data of Tomb Editor, never to the install folder.
+                        path = Path.Combine(SuiteUserData.GetToolFolder(SuiteUserData.TombEditor), "Autosave");
+                        Directory.CreateDirectory(path);
                         fileNameBase = "Untitled";
                     }
                     else

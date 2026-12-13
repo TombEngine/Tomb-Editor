@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using TombLib.Utils;
 
 namespace TombIDE.Core.Hosting;
 
@@ -10,11 +11,11 @@ namespace TombIDE.Core.Hosting;
 /// <para>
 /// Until phase 9 both IDEs build into one folder and the old IDE keeps <c>Configs/TombIDEProjects.xml</c> there. It drops the projects that it cannot read and writes the file
 /// again, so the new IDE must never read or write it. The folder is therefore chosen in this order: the switch <c>--config-dir</c>, the environment variable
-/// <c>TOMBIDE_WPF_CONFIG_DIR</c>, and a folder of its own in the application data of the user (<c>%APPDATA%\TombIDE\WpfPreview</c>, beside the settings of the Scripting Studio and never
-/// below the program folder). A folder that is the <c>Configs</c> folder of the program is refused, whatever way it was named.
+/// <c>TOMBIDE_WPF_CONFIG_DIR</c>, and the folder of TombIDE in the user data of the suite (<c>%AppData%\TombEditor\TombIDE</c>, <see cref="SuiteUserData"/>), never below the
+/// program folder, which an update replaces. A folder that is the <c>Configs</c> folder of the program is refused, whatever way it was named.
 /// </para>
 /// <para>
-/// Phase 9 removes the override: the new IDE becomes <c>TombIDE.exe</c> and uses <c>Configs</c>.
+/// The preview of the new IDE kept its folder in <c>%AppData%\TombIDE\WpfPreview</c>; the first start copies it (<see cref="SuiteDataMigration"/>).
 /// </para>
 /// </remarks>
 public static class ConfigFolder
@@ -26,11 +27,11 @@ public static class ConfigFolder
 	public const string LegacyFolderName = "Configs";
 
 	/// <summary>
-	/// Gets the folder of the new IDE in the application data of the user, which no old release uses.
+	/// Gets the folder of the new IDE in the user data of the suite (<c>%AppData%\TombEditor\TombIDE</c>), which no old release uses.
 	/// </summary>
 	/// <returns>The folder; it is not created.</returns>
 	public static string DefaultFolder()
-		=> Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TombIDE", "WpfPreview");
+		=> SuiteUserData.GetToolFolder(SuiteUserData.TombIDE);
 
 	/// <summary>
 	/// Chooses the configuration folder.

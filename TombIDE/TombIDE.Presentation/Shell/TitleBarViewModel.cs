@@ -2,11 +2,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Localization;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Core.Processes;
+using TombIDE.Core.Updates;
 using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Navigation;
@@ -24,6 +26,7 @@ public sealed class TitleBarViewModel : ObservableObject
 	private readonly IShellPrompts _prompts;
 	private readonly Localizer _text;
 	private readonly IShortcutTexts _shortcuts;
+	private readonly IAppUpdater _updater;
 
 	private ShellViewModel? _shell;
 
@@ -33,10 +36,12 @@ public sealed class TitleBarViewModel : ObservableObject
 	/// <param name="switcher">The logo button and its list.</param>
 	/// <param name="commandCenter">The Command Center.</param>
 	/// <param name="starter">Opens the page of the releases in the browser.</param>
-	/// <param name="prompts">Shows the About box.</param>
+	/// <param name="prompts">Shows the About box and the questions of the update.</param>
 	/// <param name="text">The texts.</param>
 	/// <param name="shortcuts">The shortcuts that the tooltips name.</param>
-	public TitleBarViewModel(SwitcherViewModel switcher, CommandCenterViewModel commandCenter, IProgramStarter starter, IShellPrompts prompts, Localizer text, IShortcutTexts shortcuts)
+	/// <param name="updater">Checks for, downloads and applies an update of the suite.</param>
+	public TitleBarViewModel(SwitcherViewModel switcher, CommandCenterViewModel commandCenter, IProgramStarter starter, IShellPrompts prompts, Localizer text, IShortcutTexts shortcuts,
+		IAppUpdater updater)
 	{
 		Switcher = switcher;
 		CommandCenter = commandCenter;
@@ -44,6 +49,7 @@ public sealed class TitleBarViewModel : ObservableObject
 		_prompts = prompts;
 		_text = text;
 		_shortcuts = shortcuts;
+		_updater = updater;
 
 		CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
 		AboutCommand = new RelayCommand(_prompts.ShowAbout);
@@ -96,7 +102,10 @@ public sealed class TitleBarViewModel : ObservableObject
 	/// <summary>Shows the list of keyboard shortcuts.</summary>
 	public ICommand ShowShortcutsCommand => Shell.ShowShortcutsCommand;
 
-	/// <summary>Opens the page of the releases in the browser, where the user finds a newer TombIDE.</summary>
+	/// <summary>
+	/// Checks for a newer version of the suite and installs it when the user agrees. Outside an install of the updater, opens the page of the releases
+	/// in the browser instead.
+	/// </summary>
 	public ICommand CheckForUpdatesCommand { get; }
 
 	/// <summary>Shows the About box.</summary>
@@ -151,6 +160,95 @@ public sealed class TitleBarViewModel : ObservableObject
 	}
 
 	private async Task CheckForUpdatesAsync()
+	{
+		string title = _text["TombIDE.Shell.TitleBar.CheckForUpdates"];
+		AppUpdateCheck check;
+
+		try
+		{
+			check = await _updater.CheckAsync();
+		}
+		catch (Exception exception)
+		{
+			// The command is a boundary of the UI: any failure of the updater is shown, never thrown.
+			await _prompts.ShowErrorAsync(title, _text.Format("TombIDE.Shell.TitleBar.UpdateCheckFailed", exception.Message));
+
+			return;
+		}
+
+		switch (check.State)
+		{
+			case AppUpdateState.Available:
+				await InstallUpdateAsync(title, check);
+				break;
+
+			case AppUpdateState.UpToDate:
+				await _prompts.ShowInformationAsync(title, _text.Format("TombIDE.Shell.TitleBar.UpdateUpToDate", check.CurrentVersion ?? string.Empty, check.Channel));
+				break;
+
+			case AppUpdateState.Failed:
+				await _prompts.ShowErrorAsync(title, _text.Format("TombIDE.Shell.TitleBar.UpdateCheckFailed", check.Error ?? string.Empty));
+				break;
+
+			default:
+				await OpenReleasesPageAsync();
+				break;
+		}
+	}
+
+	// The update downloads, closes the projects of this IDE (which asks about their unsaved work), then asks the other tools to close (each asks
+	// about its own), and is applied once TombIDE has exited. A cancel at any step leaves the other tools open and applies nothing.
+	private async Task InstallUpdateAsync(string title, AppUpdateCheck check)
+	{
+		string question = _text.Format("TombIDE.Shell.TitleBar.UpdateAvailable", check.NewVersion ?? string.Empty, check.CurrentVersion ?? string.Empty);
+
+		if (!await _prompts.ConfirmAsync(title, question, _text["TombIDE.Shell.TitleBar.UpdateNow"], _text["TombIDE.Shell.TitleBar.UpdateLater"]))
+			return;
+
+		IReadOnlyList<string> stillOpen;
+
+		try
+		{
+			await _updater.DownloadAsync();
+
+			if (!await Shell.CloseAllAsync())
+				return;
+
+			stillOpen = await _updater.CloseOtherToolsAsync();
+		}
+		catch (Exception exception)
+		{
+			await _prompts.ShowErrorAsync(title, _text.Format("TombIDE.Shell.TitleBar.UpdateDownloadFailed", exception.Message));
+
+			return;
+		}
+
+		if (stillOpen.Count > 0)
+		{
+			await _prompts.ShowInformationAsync(title, _text.Format("TombIDE.Shell.TitleBar.UpdateToolsStayOpen", string.Join(Environment.NewLine, stillOpen)));
+
+			return;
+		}
+
+		try
+		{
+			// A project may have been opened while the other tools answered: it closes now, or the update waits.
+			if (!await Shell.CloseAllAsync())
+				return;
+
+			_updater.ApplyOnExit();
+		}
+		catch (Exception exception)
+		{
+			await _prompts.ShowErrorAsync(title, _text.Format("TombIDE.Shell.TitleBar.UpdateDownloadFailed", exception.Message));
+
+			return;
+		}
+
+		Shell.ExitCommand.Execute(null);
+	}
+
+	private async Task OpenReleasesPageAsync()
 	{
 		try
 		{

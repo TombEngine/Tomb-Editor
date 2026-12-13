@@ -14,6 +14,7 @@ using TombIDE.Core.Processes;
 using TombIDE.Core.Publish;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
+using TombIDE.Core.Updates;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
@@ -1101,4 +1102,45 @@ internal sealed class FakeTextClipboard : ITextClipboard
 
 	public void SetText(string text)
 		=> Texts.Add(text);
+}
+
+/// <summary>An updater that answers as the test says and records what the shell asked of it; by default the IDE does not run from an install.</summary>
+internal sealed class FakeAppUpdater : IAppUpdater
+{
+	public AppUpdateCheck Check { get; set; } = new(AppUpdateState.NotInstalled, null, null, "stable", null);
+
+	public IReadOnlyList<string> StillOpen { get; set; } = [];
+
+	public Exception? CheckFailure { get; set; }
+
+	public Exception? DownloadFailure { get; set; }
+
+	public int Downloaded { get; private set; }
+
+	public int OthersAsked { get; private set; }
+
+	public int Applied { get; private set; }
+
+	public Task<AppUpdateCheck> CheckAsync(CancellationToken cancellationToken = default)
+		=> CheckFailure is null ? Task.FromResult(Check) : Task.FromException<AppUpdateCheck>(CheckFailure);
+
+	public Task DownloadAsync(CancellationToken cancellationToken = default)
+	{
+		if (DownloadFailure is not null)
+			return Task.FromException(DownloadFailure);
+
+		Downloaded++;
+
+		return Task.CompletedTask;
+	}
+
+	public Task<IReadOnlyList<string>> CloseOtherToolsAsync(CancellationToken cancellationToken = default)
+	{
+		OthersAsked++;
+
+		return Task.FromResult(StillOpen);
+	}
+
+	public void ApplyOnExit()
+		=> Applied++;
 }

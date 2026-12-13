@@ -13,16 +13,19 @@ using System.Windows;
 using TombIDE.Core;
 using TombIDE.Core.Hosting;
 using TombIDE.Core.Settings;
+using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Views;
 using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.Theming;
+using Velopack;
 
 namespace TombIDE.Wpf;
 
@@ -46,6 +49,9 @@ internal static class Program
 		// UI libraries.
 		if (AgentBridgeRelay.IsRequested(args))
 			return AgentBridgeRelay.Run();
+
+		// Velopack runs its hooks in the main executable (Tomb Editor) only; here it only notes the start.
+		SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombIDE, args).Run();
 
 		CommandLineOptions options = CommandLineOptions.Parse(args);
 
@@ -92,6 +98,11 @@ internal static class Program
 
 			return 2;
 		}
+
+		// The first start in the folder of the suite copies the settings of the preview (%AppData%\TombIDE\WpfPreview) and the shared theme of an old install. A folder that
+		// was named is a test or a second instance and copies nothing.
+		if (FolderPaths.IsSame(configDirectory, ConfigFolder.DefaultFolder()))
+			SuiteDataMigration.EnsureMigrated(SuiteUserData.TombIDE);
 
 		_ = Directory.CreateDirectory(configDirectory);
 
@@ -146,7 +157,7 @@ internal static class Program
 		// same store serves the services of Core afterwards, so there is one reader and writer of the file in this process.
 		var settings = new IdeSettingsStore(environment.ConfigDirectory);
 		IdeSettings startupSettings = IdeSettingsThemeStore.ReadStored(settings);
-		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), Path.Combine(environment.ConfigDirectory, "Themes"))
+		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), GetThemesFolder(environment))
 		{
 			Suite = CreateSuiteTheme(environment),
 			TextRendering = new IdeSettingsTextRenderingStore(new TextRenderingSetting(settings, startupSettings.TextRendering))
@@ -175,19 +186,29 @@ internal static class Program
 
 			// The studios have stopped, so nothing reads the theme service any more.
 			themes.Dispose();
+
+			// An update that Check for Updates installs waits for this process to exit.
+			SuiteUpdater.ApplyPendingUpdate();
 		}
 	}
 
-	// The suite theme (owner decision 58) is the file of the program folder, which Tomb Editor, Wad Tool, Sound Tool and the WinForms TombIDE beside this executable read
-	// too. A configuration folder that was named (the switch or the environment variable: a test or a second instance) keeps its own file, so it never changes the theme
-	// of the installed tools.
+	// The suite theme (owner decision 58) is the file in the user data of the suite, which Tomb Editor, Wad Tool and Sound Tool read too. A configuration folder that was
+	// named (the switch or the environment variable: a test or a second instance) keeps its own file, so it never changes the theme of the installed tools.
 	internal static SuiteThemeOptions CreateSuiteTheme(AppEnvironment environment)
 	{
 		string file = FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder())
-			? Path.Combine(environment.ProgramDirectory, ConfigFolder.LegacyFolderName, SuiteThemeOptions.FileName)
+			? SuiteUserData.SuiteThemeFile
 			: Path.Combine(environment.ConfigDirectory, SuiteThemeOptions.FileName);
 
 		return new SuiteThemeOptions(file, SuiteThemeOptions.TombIDE);
+	}
+
+	// The user themes are the folder that the tools share, as the suite theme is; a configuration folder that was named keeps its own.
+	internal static string GetThemesFolder(AppEnvironment environment)
+	{
+		return FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder())
+			? SuiteUserData.ThemesFolder
+			: Path.Combine(environment.ConfigDirectory, "Themes");
 	}
 
 	private static int RunWindow(ServiceProvider provider, CommandLineOptions options, StartupCommandGate commands, out ProcessStartInfo? relaunch)
@@ -230,6 +251,10 @@ internal static class Program
 
 		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, commands, handler);
 
+		// An update that another tool runs asks TombIDE to close its projects (which asks about unsaved work) and exit. The slot stays taken until the
+		// process ends, so the update waits for the studios and language servers to stop.
+		_ = AcquireCloseSlot(window, provider.GetRequiredService<ShellViewModel>());
+
 		int exitCode = application.Run(window);
 
 		application.Shutdown();
@@ -237,6 +262,19 @@ internal static class Program
 		relaunch = provider.GetRequiredService<WpfApplicationHost>().PendingRelaunch;
 
 		return exitCode;
+	}
+
+	private static SuiteCloseSlot? AcquireCloseSlot(ShellWindow window, ShellViewModel shell)
+	{
+		return SuiteCloseSlot.Acquire(SuiteApp.TombIDE, window.Dispatcher, async (_, _) =>
+		{
+			window.BringToFront();
+
+			if (!await shell.CloseAllAsync())
+				return SingleInstanceCloseDecision.Refuse("TombIDE has unsaved work.");
+
+			return SingleInstanceCloseDecision.Agree(exit: () => window.Dispatcher.BeginInvoke(window.Close));
+		});
 	}
 
 	// The window is on screen: later starts can hand their command lines over, the jump list is written, and the project of the command line opens.

@@ -42,13 +42,12 @@ public class ThemeCatalogTests
     }
 
     [TestMethod]
-    public void TheOptions_DefaultToTheFoldersBesideTheProgram()
+    public void TheOptions_DefaultToTheBundledFolderBesideTheProgram()
     {
         var options = new AppThemeOptions(ThemeSelectionStore.InMemory(), "user");
 
         Assert.AreEqual(AppThemeOptions.DefaultBundledFolder, options.BundledFolder);
         Assert.AreEqual(Path.Combine(AppContext.BaseDirectory, "Resources", "Themes"), options.BundledFolder);
-        Assert.AreEqual(Path.Combine(AppContext.BaseDirectory, "Configs", "Themes"), AppThemeOptions.ProgramUserFolder);
         Assert.IsNull(options.ExtractionFolder);
         Assert.AreEqual(TimeSpan.FromMilliseconds(400), options.Debounce);
         Assert.IsTrue(options.ShellFollowsTheme);

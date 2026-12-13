@@ -49,38 +49,34 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          # The Nickelony and IrisScript packages come from the checked-in folders Libs/Nickelony and Libs/NGScripter (see NuGet.config); a refresh changes their files and the version.
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Libs/Nickelony/*.nupkg', 'Libs/NGScripter/*.nupkg') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      # GenerateAssemblyInfo is off across the solution, so the version cannot be
-      # passed to MSBuild and the shared assembly info file is rewritten instead.
-      # The run number and commit hash make otherwise identical builds
-      # distinguishable in bug reports.
-      - name: Stamp build version
+      # The version lives in Directory.Build.props (<Version>major.minor</Version>), and MSBuild writes it into every
+      # assembly, so the run number is passed as a property instead of rewriting a file. The run number and commit hash
+      # make otherwise identical builds distinguishable in bug reports.
+      - name: Compute build version
         id: version
         shell: pwsh
         run: |
-          $file = "GlobalAssemblyInfo.cs"
-          $base = [regex]::Match((Get-Content $file -Raw), 'AssemblyVersion\("([^"]+)"\)').Groups[1].Value
-          if (-not $base) { throw "Could not read AssemblyVersion from $file" }
+          $props = [xml](Get-Content "Directory.Build.props" -Raw)
+          $base = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+          if (-not $base) { throw "Could not read Version from Directory.Build.props" }
           $sha = "${{ github.event.pull_request.head.sha || github.sha }}".Substring(0, 7)
           $version = "$base.${{ github.run_number }}"
-          Set-Content -Path $file -Encoding UTF8 -Value @"
-          using System.Reflection;
-
-          [assembly: AssemblyVersion("$version")]
-          [assembly: AssemblyFileVersion("$version")]
-          [assembly: AssemblyInformationalVersion("$version+$sha")]
-          "@
           "version=$version" >> $env:GITHUB_OUTPUT
           "sha=$sha" >> $env:GITHUB_OUTPUT
           "built=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC" >> $env:GITHUB_OUTPUT
 
       - name: Restore
-        run: dotnet restore "Tomb Editor.sln" -p:Platform=x64
+        run: dotnet restore "Tomb Editor.sln" -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }}
 
       - name: Build
-        run: dotnet build "Tomb Editor.sln" -c Release -p:Platform=x64 --no-restore
+        run: >
+          dotnet build "Tomb Editor.sln" -c Release -p:Platform=x64 --no-restore
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:SourceRevisionId=${{ steps.version.outputs.sha }}
 
       # A failing test fails the job, so nothing downstream packages or publishes.
       - name: Test TombLib

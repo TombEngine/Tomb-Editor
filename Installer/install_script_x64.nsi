@@ -127,7 +127,7 @@ Section "Start Menu Shortcuts" Section2
   CreateShortcut "$SMPROGRAMS\Tomb Editor\WadTool.lnk" "$INSTDIR\WadTool.exe" "" "$INSTDIR\WadTool.exe" 0
 
   ${If} ${SectionIsSelected} ${Section2}
-	CreateShortcut "$SMPROGRAMS\Tomb Editor\TombIDE.lnk" "$INSTDIR\TombIDE.exe" "" "$INSTDIR\TombIDE.exe" 0
+	CreateShortcut "$SMPROGRAMS\Tomb Editor\TombIDE.lnk" "$INSTDIR\TombIDE.Wpf.exe" "" "$INSTDIR\TombIDE.Wpf.exe" 0
   ${EndIf}
   
   CreateShortcut "$SMPROGRAMS\Tomb Editor\Uninstall.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR\uninstall.exe" 0
@@ -142,7 +142,7 @@ Section "Desktop Shortcuts" Section3
   CreateShortcut "$DESKTOP\WadTool.lnk" "$INSTDIR\WadTool.exe" "" "$INSTDIR\WadTool.exe" 0
   
   ${If} ${SectionIsSelected} ${Section2}
-    CreateShortcut "$DESKTOP\TombIDE.lnk" "$INSTDIR\TombIDE.exe" "" "$INSTDIR\TombIDE.exe" 0
+    CreateShortcut "$DESKTOP\TombIDE.lnk" "$INSTDIR\TombIDE.Wpf.exe" "" "$INSTDIR\TombIDE.Wpf.exe" 0
   ${EndIf}
 
 SectionEnd

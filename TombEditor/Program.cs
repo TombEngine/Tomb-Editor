@@ -20,11 +20,13 @@ using TombLib.NG;
 using TombLib.Services;
 using TombLib.Services.Abstract;
 using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using Velopack;
 
 namespace TombEditor;
 
@@ -38,6 +40,10 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Velopack runs its install, update and uninstall hooks here and ends the process; every other start goes on.
+        SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombEditor, args).Run();
+        UserSettingsMigration.CopyLatestWhenMissing();
+
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
@@ -71,7 +77,7 @@ public static class Program
                 return ValueTask.CompletedTask;
             });
 
-        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, AppThemeOptions.ProgramUserFolder) { Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.TombEditor) }, EditorDialogs.Register);
+        var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) }, EditorDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
         ServiceLocator.Configure(services.BuildServiceProvider());
@@ -92,9 +98,15 @@ public static class Program
             using var editor = new Editor(synchronizationContext, configuration);
 
             if (batchFile is not null && batchReport is not null)
+            {
+                // An update waits until the build ends.
+                _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
                 exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
+            }
             else
+            {
                 RunEditor(application, editor, startFile, log, messages);
+            }
         }
         else if (startFile is not null)
         {
@@ -104,6 +116,9 @@ public static class Program
         {
             SingleInstanceManagement.Bump(Process.GetCurrentProcess());
         }
+
+        // An update that Help, Check for Updates installs waits for this process to exit.
+        SuiteUpdater.ApplyPendingUpdate();
 
         // The device manager's native foreground thread outlives the application dispatcher.
         Environment.Exit((int)exitCode);
@@ -179,11 +194,13 @@ public static class Program
 
     private static void RunEditor(Application application, Editor editor, string? startFile, Logging log, IMessageService messages)
     {
-
-
         try
         {
             var mainWindow = new MainWindow(editor);
+
+            // An update that another tool runs asks Tomb Editor to save and close. The slot stays taken until the process ends.
+            _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
+
             mainWindow.ContentRendered += (_, _) =>
             {
                 // The themes folder is watched from here on, so a theme file that the user drops in or edits shows without a restart.

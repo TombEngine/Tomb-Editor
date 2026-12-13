@@ -33,6 +33,7 @@ public partial class MainWindow : Window
 {
     private readonly MainWindowViewModel _viewModel;
     private readonly WadToolClass _tool;
+    private bool _closeConfirmed;
 
     private readonly PopUpInfo _popup = new PopUpInfo();
 
@@ -440,9 +441,25 @@ public partial class MainWindow : Window
 
     #endregion
 
+    /// <summary>
+    /// Asks to save unsaved changes before an update closes WadTool.
+    /// </summary>
+    /// <returns><see langword="false"/> when the user keeps WadTool open.</returns>
+    public bool ConfirmCloseForUpdate()
+        => CanDiscardChanges();
+
+    /// <summary>
+    /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
+    /// </summary>
+    public void CloseForUpdate()
+    {
+        _closeConfirmed = true;
+        Close();
+    }
+
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (!CanDiscardChanges())
+        if (!_closeConfirmed && !CanDiscardChanges())
         {
             e.Cancel = true;
             return;
