@@ -491,6 +491,50 @@ public class WorkbenchKeyRouterTests
     }
 
     [TestMethod]
+    public void Gate_DispatchAndPassOnRunsTheCommandAndLeavesTheKeyToTheControl()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            var control = new TextBox();
+            int seenByControl = 0;
+
+            window.Content = control;
+            control.PreviewKeyDown += (_, _) => seenByControl++;
+
+            KeyEventArgs bound = KeyDown(window, Key.F5);
+            KeyEventArgs unbound = KeyDown(window, Key.F12);
+
+            control.RaiseEvent(bound);
+            control.RaiseEvent(unbound);
+
+            Assert.AreEqual(1, kit.RunsOf("build.run"), "The command ran.");
+            Assert.IsFalse(bound.Handled, "The key is not consumed because its command ran.");
+            Assert.IsFalse(unbound.Handled);
+            Assert.AreEqual(2, seenByControl, "The control sees both keys.");
+        }, gate: new TestGate(static _ => KeyGateDecision.DispatchAndPassOn)));
+    }
+
+    [TestMethod]
+    public void Gate_DispatchAndPassOnStillConsumesTheKeyOfAChord()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs first = KeyDown(window, Key.F9);
+
+            window.RaiseEvent(first);
+
+            Assert.IsTrue(first.Handled, "The first stroke of a chord belongs to the chord.");
+
+            KeyEventArgs second = KeyDown(window, Key.F10);
+
+            window.RaiseEvent(second);
+
+            Assert.AreEqual(1, kit.RunsOf("view.open"));
+            Assert.IsFalse(second.Handled, "The key that completed the chord and ran its command goes on.");
+        }, gate: new TestGate(static _ => KeyGateDecision.DispatchAndPassOn)));
+    }
+
+    [TestMethod]
     public void Gate_DecidesForEveryAttachedWindow_AndNotForAKeyUp()
     {
         var gate = new TestGate(static e => e.Key == Key.F5 ? KeyGateDecision.Handle : KeyGateDecision.Dispatch);

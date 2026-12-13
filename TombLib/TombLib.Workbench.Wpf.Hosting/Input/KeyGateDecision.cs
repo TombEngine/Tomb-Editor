@@ -5,8 +5,14 @@ namespace TombLib.Workbench.Wpf.Input;
 /// </summary>
 public enum KeyGateDecision
 {
-    /// <summary>Hand the key to the key bindings, as a router with no gate does.</summary>
+    /// <summary>Hand the key to the key bindings, as a router with no gate does: a key whose command ran is consumed.</summary>
     Dispatch,
+
+    /// <summary>
+    /// Hand the key to the key bindings and never consume it because a command ran: the control that has the focus sees the key as well (a host whose hotkeys have always run beside the
+    /// handlers of its controls, such as Escape that also clears a selection of a grid). A key that starts or continues a chord, or that breaks one, is still consumed.
+    /// </summary>
+    DispatchAndPassOn,
 
     /// <summary>Hand the key to the key bindings, and then mark the key handled whether or not a command ran (a host that keeps a modifier from opening a menu).</summary>
     DispatchAndHandle,

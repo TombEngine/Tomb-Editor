@@ -40,8 +40,9 @@ namespace TombLib.Workbench.Wpf.Input;
 /// </para>
 /// <para>
 /// A host that has modes or controls that must stop a key before any command sees it gives the router a gate (<see cref="IWorkbenchKeyGate"/>). The gate runs for every key-down
-/// event of every attached window, and it answers a <see cref="KeyGateDecision"/>: dispatch as usual, dispatch and consume the key whether or not a command ran, leave the key to the
-/// control that has the focus, or consume it. A router with no gate dispatches every key.
+/// event of every attached window, and it answers a <see cref="KeyGateDecision"/>: dispatch as usual, dispatch and let the key go on to the control, dispatch and consume the key whether or not a
+/// command ran, leave the key to the control that has the focus, or consume it. A router with no gate dispatches every key. The gate sees key presses only: the double tap of a modifier and the mouse
+/// gestures do not pass through it.
 /// </para>
 /// </remarks>
 public sealed class WorkbenchKeyRouter : IDisposable
@@ -187,7 +188,14 @@ public sealed class WorkbenchKeyRouter : IDisposable
             return;
         }
 
-        if (_bindings.Dispatcher.HandleKeyDown(e, context: null, _keyDownOptions) != KeyStrokeDispatchOutcome.NotHandled || decision is KeyGateDecision.DispatchAndHandle)
+        KeyStrokeDispatchOutcome outcome = _bindings.Dispatcher.HandleKeyDown(e, context: null, _keyDownOptions);
+
+        // A key that only ran its command (a gate that passes it on) goes on to the control; a key that a chord took is the chord's.
+        bool consumed = decision is KeyGateDecision.DispatchAndPassOn
+            ? outcome is KeyStrokeDispatchOutcome.Pending or KeyStrokeDispatchOutcome.Abandoned
+            : outcome != KeyStrokeDispatchOutcome.NotHandled;
+
+        if (consumed || decision is KeyGateDecision.DispatchAndHandle)
             e.Handled = true;
     }
 

@@ -12,7 +12,8 @@ namespace TombLib.Workbench.Wpf.Input;
 /// </para>
 /// <para>
 /// <see cref="WorkbenchKeyRouter"/> calls the gate for every key-down event of every window that it is attached to, on the thread of the window, after the double-tap detector has seen the
-/// key and before a chord in progress is looked at. The gate may act (leave a mode of the host) as long as it is quick and does not throw: the router does not catch.
+/// key and before a chord in progress is looked at. The gate sees key-down events only: the double tap of a modifier and the mouse gestures bypass it, and a gate that ignores a key (Escape, for
+/// instance) leaves a chord in progress pending, because the router never sees that key. The gate may act (leave a mode of the host) as long as it is quick and does not throw: the router does not catch.
 /// </para>
 /// </remarks>
 public interface IWorkbenchKeyGate
