@@ -4979,10 +4979,10 @@ namespace TombEditor
             }
 
             // Clean up missing wads
-            wads = wads.Where(w => w != null);
+            wads = wads?.Where(w => w != null);
 
             // No wads specified, no wads loaded, nothing to do
-            if (!wads.Any())
+            if (wads is null || !wads.Any())
                 return false;
 
             var incomingVersion = wads.First().GameVersion.Native();
