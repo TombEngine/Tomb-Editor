@@ -176,9 +176,12 @@ public sealed class WadToolShell : IDisposable
     public void ShowAnimatedTextures()
         => _dialogs.ShowAnimatedTextures();
 
-    /// <summary>Opens the dialog of the options.</summary>
+    /// <summary>Opens the dialog of the options, then applies the options that the tool object reads (the depth of the undo).</summary>
     public void ShowOptions()
-        => _dialogs.ShowOptions();
+    {
+        _dialogs.ShowOptions();
+        _tool.UndoManager.Resize(_tool.Configuration.AnimationEditor_UndoDepth);
+    }
 
     /// <summary>Opens the About window.</summary>
     public void ShowAbout()
@@ -248,46 +251,64 @@ public sealed class WadToolShell : IDisposable
     /// <param name="type">The lighting type.</param>
     /// <returns>The number of meshes that were changed; the wad is reported as changed when it is not zero.</returns>
     /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    /// <exception cref="ArgumentException">An id names no object of the wad; nothing has changed.</exception>
     public int ConvertLighting(IReadOnlyList<IWadObjectId> ids, WadMeshLightingType type)
-        => Changed(WadObjectOperations.ConvertLighting(RequireDestination(), ids, type));
+    {
+        var wad = RequireDestination();
+
+        return Changed(WadObjectOperations.ConvertLighting(wad, WadObjectOperations.RequireObjects(wad, ids), type));
+    }
 
     /// <summary>Changes the texture mapping mode of the meshes of objects of the destination wad.</summary>
     /// <param name="ids">The objects.</param>
     /// <param name="uvMapped"><see langword="true"/> for UV-mapped textures, <see langword="false"/> for tiled textures.</param>
     /// <returns>The number of meshes that were converted; the wad is reported as changed when it is not zero.</returns>
     /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    /// <exception cref="ArgumentException">An id names no object of the wad; nothing has changed.</exception>
     public int ConvertUvMapping(IReadOnlyList<IWadObjectId> ids, bool uvMapped)
-        => Changed(WadObjectOperations.ConvertUvMapping(RequireDestination(), ids, uvMapped));
+    {
+        var wad = RequireDestination();
+
+        return Changed(WadObjectOperations.ConvertUvMapping(wad, WadObjectOperations.RequireObjects(wad, ids), uvMapped));
+    }
 
     /// <summary>Packs the textures of objects of the destination wad into shared texture pages.</summary>
     /// <param name="ids">The objects.</param>
     /// <returns>The number of objects that were packed, or zero when nothing could be packed; the wad is reported as changed when it is not zero.</returns>
     /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    /// <exception cref="ArgumentException">An id names no object of the wad; nothing has changed.</exception>
     public int ConsolidateTextures(IReadOnlyList<IWadObjectId> ids)
-        => WadObjectOperations.ConsolidateTextures(RequireDestination(), ids, out int objects) ? Changed(objects) : 0;
-
-    /// <summary>Removes objects from the destination wad and clears the main selection.</summary>
-    /// <param name="ids">The objects.</param>
-    /// <returns>The number of ids that were given; the wad is reported as changed when it is not zero.</returns>
-    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
-    public int RemoveObjects(IReadOnlyList<IWadObjectId> ids)
     {
         var wad = RequireDestination();
 
-        if (ids.Count == 0)
+        return WadObjectOperations.ConsolidateTextures(wad, WadObjectOperations.RequireObjects(wad, ids), out int objects) ? Changed(objects) : 0;
+    }
+
+    /// <summary>Removes objects from the destination wad and clears the main selection.</summary>
+    /// <param name="ids">The objects.</param>
+    /// <returns>The number of objects that were removed; the wad is reported as changed and the selected object is cleared only when it is not zero.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    /// <exception cref="ArgumentException">An id names no object of the wad; nothing has been removed.</exception>
+    public int RemoveObjects(IReadOnlyList<IWadObjectId> ids)
+    {
+        var wad = RequireDestination();
+        var objects = WadObjectOperations.RequireObjects(wad, ids);
+
+        if (objects.Count == 0)
             return 0;
 
-        WadObjectOperations.RemoveObjects(wad, ids);
+        WadObjectOperations.RemoveObjects(wad, objects);
         _tool.MainSelection = null;
         _tool.WadChanged(WadArea.Destination);
 
-        return ids.Count;
+        return objects.Count;
     }
 
     /// <summary>Moves an object of the destination wad to another slot.</summary>
     /// <param name="oldId">The slot of the object.</param>
     /// <param name="newId">The slot to move it to.</param>
-    /// <exception cref="InvalidOperationException">No destination wad is open, the object is not there, or the new slot is occupied.</exception>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    /// <exception cref="ArgumentException">The object is not there, the new slot is of another kind or is occupied; nothing has changed.</exception>
     public void AssignId(IWadObjectId oldId, IWadObjectId newId)
     {
         WadObjectOperations.AssignId(RequireDestination(), oldId, newId);

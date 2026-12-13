@@ -2,8 +2,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Commands;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using TestSupport;
 using TombLib.Services;
 using TombLib.Wad;
@@ -47,11 +49,11 @@ public class WadToolCommandTests
         (WadToolCommandIds.ObjectCopyFromSourceToSlot, CommandKind.Interactive, "ObjectCopyFromSourceToSlot", true),
         (WadToolCommandIds.ObjectRemove, CommandKind.Action, "ObjectRemove", false),
         (WadToolCommandIds.ObjectAssignId, CommandKind.Action, "ObjectAssignId", false),
-        (WadToolCommandIds.LightingToVertexColors, CommandKind.Action, "LightingToVertexColors", true),
-        (WadToolCommandIds.LightingToNormals, CommandKind.Action, "LightingToNormals", true),
-        (WadToolCommandIds.UvToTiled, CommandKind.Action, "UvToTiled", true),
-        (WadToolCommandIds.UvToUvMapped, CommandKind.Action, "UvToUvMapped", true),
-        (WadToolCommandIds.TexturesConsolidate, CommandKind.Action, "TexturesConsolidate", true),
+        (WadToolCommandIds.LightingToVertexColors, CommandKind.Action, "LightingToVertexColors", false),
+        (WadToolCommandIds.LightingToNormals, CommandKind.Action, "LightingToNormals", false),
+        (WadToolCommandIds.UvToTiled, CommandKind.Action, "UvToTiled", false),
+        (WadToolCommandIds.UvToUvMapped, CommandKind.Action, "UvToUvMapped", false),
+        (WadToolCommandIds.TexturesConsolidate, CommandKind.Action, "TexturesConsolidate", false),
         (WadToolCommandIds.WadInfo, CommandKind.Query, "WadInfo", false),
         (WadToolCommandIds.ObjectsList, CommandKind.Query, "ObjectsList", false),
         (WadToolCommandIds.ToolsAnimatedTextures, CommandKind.Interactive, "ToolsAnimatedTextures", true),
@@ -96,7 +98,7 @@ public class WadToolCommandTests
                 Assert.IsFalse(string.IsNullOrWhiteSpace(descriptor.Category), id + " has no category.");
                 Assert.IsFalse(descriptor.Category!.StartsWith("Category", StringComparison.Ordinal), id + " has the key of its category and not the text.");
 
-                if (kind is not CommandKind.Interactive && id is not (WadToolCommandIds.FileClearRecent or WadToolCommandIds.ReferenceUnload))
+                if (kind is not CommandKind.Interactive)
                     Assert.IsFalse(string.IsNullOrWhiteSpace(descriptor.Description), id + " is for agents and has no description.");
             }
         });
@@ -111,11 +113,30 @@ public class WadToolCommandTests
             var text = host.Provider.GetRequiredService<ILocalizationService>();
 
             // The texts for the reasons that the availability gives.
-            foreach (string key in new[] { "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoSourceSelection", "NoDestinationSelection" })
-                Assert.IsTrue(text.TryGet("~WadToolCommands." + key, out _), key);
+            string[] reasons = ["NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoSourceSelection", "NoDestinationSelection"];
+            var used = new HashSet<string>(reasons, StringComparer.Ordinal);
 
-            foreach (string category in new[] { "CategoryFile", "CategoryReference", "CategoryObject", "CategorySelection", "CategoryWad", "CategoryTools", "CategoryHelp" })
-                Assert.IsTrue(text.TryGet("~WadToolCommands." + category, out _), category);
+            foreach (var (id, _, titleKey, _) in s_commands)
+            {
+                Assert.IsTrue(host.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
+                used.Add(titleKey);
+
+                if (!string.IsNullOrWhiteSpace(descriptor.Description))
+                    used.Add(titleKey + "Description");
+            }
+
+            var file = Path.Combine(AppContext.BaseDirectory, "Resources", "Localization", "EN", "WadToolCommands.json");
+            var keys = JsonNode.Parse(File.ReadAllText(file))?.AsObject().Select(static pair => pair.Key).ToArray() ?? [];
+            var categories = host.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Category).ToHashSet(StringComparer.Ordinal);
+
+            foreach (string key in keys.Where(static key => key.StartsWith("Category", StringComparison.Ordinal)))
+            {
+                Assert.IsTrue(text.TryGet("~WadToolCommands." + key, out string? value), key);
+                Assert.IsTrue(categories.Contains(value), key + " is not the category of any command.");
+                used.Add(key);
+            }
+
+            CollectionAssert.AreEquivalent(used.ToArray(), keys, "The file has a text that no command uses, or a command uses a text that the file lacks.");
         });
     }
 
@@ -145,7 +166,7 @@ public class WadToolCommandTests
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSaveAs));
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ToolsMeshEditor));
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ReferenceUnload));
-            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.LightingToNormals));
+            Assert.IsNotNull(Reason(host, WadToolCommandIds.LightingToNormals));
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileNew));
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.HelpAbout));
 
@@ -161,7 +182,7 @@ public class WadToolCommandTests
             tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
 
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectDelete));
-            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.LightingToNormals));
+            Assert.IsNull(Reason(host, WadToolCommandIds.LightingToNormals), "The menu reads this availability; the run itself needs the ids, so the host does not run it without."); 
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton));
 
             tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
@@ -297,6 +318,10 @@ public class WadToolCommandTests
             }
         });
     }
+
+    // The reason that a command cannot run now with no arguments, or null when it can; the menus read it for the commands that need ids.
+    private static string? Reason(WadToolTestHost host, string id)
+        => host.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor) ? descriptor.GetUnavailableReason() : "unknown";
 
     internal static CommandRunResult Run(WadToolTestHost host, string id)
         => host.Host.RunAsync(new CommandRunRequest(id)).GetAwaiter().GetResult();

@@ -71,10 +71,7 @@ public partial class MainWindow
         }
     }
 
-    private void treeDestWad_ClickOnEmpty(object? sender, EventArgs e)
-    {
-        WadActions.LoadWadOpenFileDialog(_tool, this.GetWin32Window(), true);
-    }
+    private void treeDestWad_ClickOnEmpty(object? sender, EventArgs e) => _shell.OpenDestination();
 
     private void treeSourceWad_ClickOnEmpty(object? sender, EventArgs e) => _shell.OpenSource();
 

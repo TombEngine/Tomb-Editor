@@ -183,6 +183,10 @@ namespace WadTool
         {
             var selected = ids.ToList();
 
+            // The trees report on every refresh of their content, and most of those leave the selection as it was.
+            if (GetSelectedObjects(area).SequenceEqual(selected))
+                return;
+
             if (area == WadArea.Destination)
                 _selectedDestination = selected;
             else

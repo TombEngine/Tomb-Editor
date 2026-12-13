@@ -54,8 +54,8 @@ public sealed record WadObjectIdArgument(string Kind, uint TypeId)
 }
 
 /// <summary>The arguments of the commands that change objects of the destination wad.</summary>
-/// <param name="Ids">The objects, or <see langword="null"/> for the objects that are selected in the destination tree.</param>
-public sealed record ObjectIdsArguments(IReadOnlyList<WadObjectIdArgument>? Ids = null);
+/// <param name="Ids">The objects of the destination wad. They are required: a menu runs the command with the objects that are selected in the tree.</param>
+public sealed record ObjectIdsArguments(IReadOnlyList<WadObjectIdArgument> Ids);
 
 /// <summary>The arguments of <c>object.remove</c>.</summary>
 /// <param name="Ids">The objects of the destination wad to remove.</param>

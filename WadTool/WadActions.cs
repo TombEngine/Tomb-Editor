@@ -889,26 +889,6 @@ namespace WadTool
             DialogHost.Show(luaViewModel, owner);
         }
 
-        public static void DeleteObjects(WadToolClass tool, IWindowOwner owner, WadArea wadArea, List<IWadObjectId> ObjectIdsToDelete)
-        {
-            if (ObjectIdsToDelete.Count == 0)
-                return;
-
-            if (UserDialogs.Show(owner, "You are about to delete " + ObjectIdsToDelete.Count + " objects. Are you sure?",
-                "A question just in case...", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
-            {
-                return;
-            }
-
-            Wad2 wad = tool.GetWad(wadArea);
-            foreach (var id in ObjectIdsToDelete)
-            {
-                wad.Remove(id);
-            }
-
-            tool.WadChanged(wadArea);
-        }
-
         public static IWadObjectId CreateObject(WadToolClass tool, IWindowOwner owner, IWadObject initialWadObject)
         {
             Wad2 destinationWad = tool.DestinationWad;

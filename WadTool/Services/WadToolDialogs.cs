@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Wad;
@@ -55,17 +56,13 @@ public sealed class WadToolDialogs : IWadToolDialogs
     public void ShowOptions()
     {
         DialogHost.Show(new OptionsWindowViewModel(_tool), _slot.Window?.Window);
-
-        // FIXME: Later, when WT bloats up, move this to events
-
-        _tool.UndoManager.Resize(_tool.Configuration.AnimationEditor_UndoDepth);
         _slot.Window?.ApplyOptions();
     }
 
     /// <inheritdoc />
     public void ShowAbout()
     {
-        var about = new AboutWindow(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Resources/AboutScreen_800.png")))
+        var about = new AboutWindow(new BitmapImage(new Uri("pack://application:,,,/Resources/AboutScreen_800.png")))
         {
             Owner = _slot.Window?.Window
         };

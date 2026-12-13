@@ -30,7 +30,7 @@ namespace WadTool.Commands;
 /// Each command is declared in one place with everything the surfaces need: the descriptor, the scope of its key and its default keys (<see cref="Entry"/>).
 /// <see cref="KeyScope.Global"/> works wherever the focus is. <see cref="KeyScope.Editor"/> is for the commands that work on the objects of the trees. A command with no key
 /// scope (<see langword="null"/>) cannot run from a key, because it needs arguments. A command with no default key is declared too, so the user can bind it in the override
-/// file. The default keys are declared with the key router.
+/// file.
 /// </para>
 /// </remarks>
 public sealed class WadToolCommandContributor : ICommandContributor, IKeyBindingContributor
@@ -108,74 +108,86 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         // File. New and Open ask what to do with unsaved changes, Open and Save As use a file dialog, and Save of an untitled wad asks for a file name, so they are Interactive.
         // Open takes an optional path: an agent or the menu of the recent files may give one, and even then the user may be asked about unsaved changes.
         // Clear recent only edits the list of the settings, so it is an Action.
-        yield return new(Command(WadToolCommandIds.FileNew, CommandKind.Interactive, "FileNew", "CategoryFile", _shell.NewWad), KeyScope.Global);
+        yield return new(Interactive(WadToolCommandIds.FileNew, "FileNew", "CategoryFile", _shell.NewWad), KeyScope.Global);
         yield return new(CreateOpen(WadToolCommandIds.FileOpenDestination, "FileOpenDestination", _shell.OpenDestination), KeyScope.Global);
         yield return new(CreateOpen(WadToolCommandIds.FileOpenSource, "FileOpenSource", _shell.OpenSource), KeyScope.Global);
 
         yield return new(
-            Command(WadToolCommandIds.FileSave, CommandKind.Interactive, "FileSave", "CategoryFile", () => _shell.Save(saveAs: false), () => _shell.CanSave ? null : Text("NothingToSave")),
+            Interactive(WadToolCommandIds.FileSave, "FileSave", "CategoryFile", () => _shell.Save(saveAs: false), () => _shell.CanSave ? null : Text("NothingToSave")),
             KeyScope.Global);
 
         yield return new(
-            Command(WadToolCommandIds.FileSaveAs, CommandKind.Interactive, "FileSaveAs", "CategoryFile", () => _shell.Save(saveAs: true), () => _shell.CanSaveAs ? null : Text("NoDestinationWad")),
+            Interactive(WadToolCommandIds.FileSaveAs, "FileSaveAs", "CategoryFile", () => _shell.Save(saveAs: true), () => _shell.CanSaveAs ? null : Text("NoDestinationWad")),
             KeyScope.Global);
 
-        yield return new(Command(WadToolCommandIds.FileClearRecent, CommandKind.Action, "FileClearRecent", "CategoryFile", _shell.ClearRecentFiles), KeyScope.Global);
+        yield return new(
+            Command(WadToolCommandIds.FileClearRecent, CommandKind.Action, "FileClearRecent", "CategoryFile", _shell.ClearRecentFiles).WithDescription(Text("FileClearRecentDescription")),
+            KeyScope.Global);
 
         // Exit closes the window, which asks about unsaved changes.
-        yield return new(Command(WadToolCommandIds.FileExit, CommandKind.Interactive, "FileExit", "CategoryFile", _shell.Exit), KeyScope.Global);
+        yield return new(Interactive(WadToolCommandIds.FileExit, "FileExit", "CategoryFile", _shell.Exit), KeyScope.Global);
 
         // The reference level. Loading asks for a file (with a path it asks nothing, but the command stays Interactive for every run); unloading needs no one.
         yield return new(CreateLoadReference(), KeyScope.Global);
 
         yield return new(
             Command(
-                WadToolCommandIds.ReferenceUnload,
-                CommandKind.Action,
-                "ReferenceUnload",
-                "CategoryReference",
-                _shell.UnloadReference,
-                () => _document.ReferenceLevel is not null ? null : Text("NoReferenceLevel")),
+                    WadToolCommandIds.ReferenceUnload,
+                    CommandKind.Action,
+                    "ReferenceUnload",
+                    "CategoryReference",
+                    _shell.UnloadReference,
+                    () => _document.ReferenceLevel is not null ? null : Text("NoReferenceLevel"))
+                .WithDescription(Text("ReferenceUnloadDescription")),
             KeyScope.Global);
 
         // Creating an object asks for its slot. New objects, editors, slots, deletion and copies work on the objects of the trees, so they are Editor commands.
-        yield return new(Command(WadToolCommandIds.ObjectNewMoveable, CommandKind.Interactive, "ObjectNewMoveable", "CategoryObject", () => _shell.CreateObject(WadObjectKind.Moveable)), KeyScope.Editor);
-        yield return new(Command(WadToolCommandIds.ObjectNewStatic, CommandKind.Interactive, "ObjectNewStatic", "CategoryObject", () => _shell.CreateObject(WadObjectKind.Static)), KeyScope.Editor);
-        yield return new(Command(WadToolCommandIds.ObjectNewSpriteSequence, CommandKind.Interactive, "ObjectNewSpriteSequence", "CategoryObject", () => _shell.CreateObject(WadObjectKind.SpriteSequence)), KeyScope.Editor);
-
-        yield return new(Command(WadToolCommandIds.ObjectEdit, CommandKind.Interactive, "ObjectEdit", "CategoryObject", _shell.EditObject), KeyScope.Editor);
-
         yield return new(
-            Command(WadToolCommandIds.ObjectEditSkeleton, CommandKind.Interactive, "ObjectEditSkeleton", "CategoryObject", _shell.EditSkeleton, NeedsMoveable),
+            Interactive(WadToolCommandIds.ObjectNewMoveable, "ObjectNewMoveable", "CategoryObject", () => _shell.CreateObject(WadObjectKind.Moveable)),
             KeyScope.Editor);
 
         yield return new(
-            Command(WadToolCommandIds.ObjectEditProperties, CommandKind.Interactive, "ObjectEditProperties", "CategoryObject", () => _shell.EditProperties(focusSelected: true), NeedsDestination),
+            Interactive(WadToolCommandIds.ObjectNewStatic, "ObjectNewStatic", "CategoryObject", () => _shell.CreateObject(WadObjectKind.Static)),
             KeyScope.Editor);
 
-        yield return new(Command(WadToolCommandIds.ObjectChangeSlot, CommandKind.Interactive, "ObjectChangeSlot", "CategoryObject", _shell.ChangeSlot), KeyScope.Editor);
+        yield return new(
+            Interactive(WadToolCommandIds.ObjectNewSpriteSequence, "ObjectNewSpriteSequence", "CategoryObject", () => _shell.CreateObject(WadObjectKind.SpriteSequence)),
+            KeyScope.Editor);
+
+        yield return new(Interactive(WadToolCommandIds.ObjectEdit, "ObjectEdit", "CategoryObject", _shell.EditObject), KeyScope.Editor);
+
+        yield return new(
+            Interactive(WadToolCommandIds.ObjectEditSkeleton, "ObjectEditSkeleton", "CategoryObject", _shell.EditSkeleton, NeedsMoveable),
+            KeyScope.Editor);
+
+        yield return new(
+            Interactive(WadToolCommandIds.ObjectEditProperties, "ObjectEditProperties", "CategoryObject", () => _shell.EditProperties(focusSelected: true), NeedsDestination),
+            KeyScope.Editor);
+
+        yield return new(Interactive(WadToolCommandIds.ObjectChangeSlot, "ObjectChangeSlot", "CategoryObject", _shell.ChangeSlot), KeyScope.Editor);
 
         // The key Delete and the button are this command: it asks for a confirmation, removes the selected objects and clears the selected object.
         yield return new(
-            Command(WadToolCommandIds.ObjectDelete, CommandKind.Interactive, "ObjectDelete", "CategoryObject", _shell.DeleteSelected, NeedsDestinationSelection),
+            Interactive(WadToolCommandIds.ObjectDelete, "ObjectDelete", "CategoryObject", _shell.DeleteSelected, NeedsDestinationSelection),
             KeyScope.Editor);
 
         yield return new(
-            Command(WadToolCommandIds.ObjectCopyFromSource, CommandKind.Interactive, "ObjectCopyFromSource", "CategoryObject", () => _shell.CopyFromSource(otherSlot: false), NeedsSourceSelection),
+            Interactive(WadToolCommandIds.ObjectCopyFromSource, "ObjectCopyFromSource", "CategoryObject", () => _shell.CopyFromSource(otherSlot: false), NeedsSourceSelection),
             KeyScope.Editor);
 
         yield return new(
-            Command(WadToolCommandIds.ObjectCopyFromSourceToSlot, CommandKind.Interactive, "ObjectCopyFromSourceToSlot", "CategoryObject", () => _shell.CopyFromSource(otherSlot: true), NeedsSourceSelection),
+            Interactive(WadToolCommandIds.ObjectCopyFromSourceToSlot, "ObjectCopyFromSourceToSlot", "CategoryObject", () => _shell.CopyFromSource(otherSlot: true), NeedsSourceSelection),
             KeyScope.Editor);
 
-        // The Actions with ids, which an agent may run: the core of Delete and of Change slot, and the conversions of the Selection menu.
+        // The Actions with ids, which an agent may run: the core of Delete and of Change slot, and the conversions of the Selection menu. They require their ids, so no key can
+        // run them; the menus run them with the objects that are selected in the destination tree as the argument (see WadToolSelectionCommand).
         yield return new(CreateRemove(), null);
         yield return new(CreateAssignId(), null);
-        yield return new(CreateConversion(WadToolCommandIds.LightingToVertexColors, "LightingToVertexColors", ids => _shell.ConvertLighting(ids, WadMeshLightingType.VertexColors)), KeyScope.Editor);
-        yield return new(CreateConversion(WadToolCommandIds.LightingToNormals, "LightingToNormals", ids => _shell.ConvertLighting(ids, WadMeshLightingType.Normals)), KeyScope.Editor);
-        yield return new(CreateConversion(WadToolCommandIds.UvToTiled, "UvToTiled", ids => _shell.ConvertUvMapping(ids, uvMapped: false)), KeyScope.Editor);
-        yield return new(CreateConversion(WadToolCommandIds.UvToUvMapped, "UvToUvMapped", ids => _shell.ConvertUvMapping(ids, uvMapped: true)), KeyScope.Editor);
-        yield return new(CreateConversion(WadToolCommandIds.TexturesConsolidate, "TexturesConsolidate", _shell.ConsolidateTextures), KeyScope.Editor);
+        yield return new(CreateConversion(WadToolCommandIds.LightingToVertexColors, "LightingToVertexColors", ids => _shell.ConvertLighting(ids, WadMeshLightingType.VertexColors)), null);
+        yield return new(CreateConversion(WadToolCommandIds.LightingToNormals, "LightingToNormals", ids => _shell.ConvertLighting(ids, WadMeshLightingType.Normals)), null);
+        yield return new(CreateConversion(WadToolCommandIds.UvToTiled, "UvToTiled", ids => _shell.ConvertUvMapping(ids, uvMapped: false)), null);
+        yield return new(CreateConversion(WadToolCommandIds.UvToUvMapped, "UvToUvMapped", ids => _shell.ConvertUvMapping(ids, uvMapped: true)), null);
+        yield return new(CreateConversion(WadToolCommandIds.TexturesConsolidate, "TexturesConsolidate", _shell.ConsolidateTextures), null);
 
         // The reads for agents: they change nothing and have no key.
         yield return new(CreateWadInfo(), null);
@@ -183,27 +195,26 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
         // Tools and help are dialogs. Converting saves a file that the user names, and opens it.
         yield return new(
-            Command(WadToolCommandIds.ToolsAnimatedTextures, CommandKind.Interactive, "ToolsAnimatedTextures", "CategoryTools", _shell.ShowAnimatedTextures, NeedsDestination),
+            Interactive(WadToolCommandIds.ToolsAnimatedTextures, "ToolsAnimatedTextures", "CategoryTools", _shell.ShowAnimatedTextures, NeedsDestination),
+            KeyScope.Global);
+
+        yield return new(Interactive(WadToolCommandIds.ToolsMeshEditor, "ToolsMeshEditor", "CategoryTools", _shell.ShowMeshEditor, NeedsDestination), KeyScope.Global);
+
+        yield return new(
+            Interactive(WadToolCommandIds.ToolsItemProperties, "ToolsItemProperties", "CategoryTools", () => _shell.EditProperties(focusSelected: false), NeedsDestination),
             KeyScope.Global);
 
         yield return new(
-            Command(WadToolCommandIds.ToolsMeshEditor, CommandKind.Interactive, "ToolsMeshEditor", "CategoryTools", _shell.ShowMeshEditor, NeedsDestination),
+            Interactive(WadToolCommandIds.ToolsConvertToTombEngine, "ToolsConvertToTombEngine", "CategoryTools", _shell.ConvertToTombEngine, NeedsDestination),
             KeyScope.Global);
 
-        yield return new(
-            Command(WadToolCommandIds.ToolsItemProperties, CommandKind.Interactive, "ToolsItemProperties", "CategoryTools", () => _shell.EditProperties(focusSelected: false), NeedsDestination),
-            KeyScope.Global);
-
-        yield return new(
-            Command(WadToolCommandIds.ToolsConvertToTombEngine, CommandKind.Interactive, "ToolsConvertToTombEngine", "CategoryTools", _shell.ConvertToTombEngine, NeedsDestination),
-            KeyScope.Global);
-
-        yield return new(Command(WadToolCommandIds.ToolsOptions, CommandKind.Interactive, "ToolsOptions", "CategoryTools", _shell.ShowOptions), KeyScope.Global);
-        yield return new(Command(WadToolCommandIds.HelpAbout, CommandKind.Interactive, "HelpAbout", "CategoryHelp", _shell.ShowAbout), KeyScope.Global);
+        yield return new(Interactive(WadToolCommandIds.ToolsOptions, "ToolsOptions", "CategoryTools", _shell.ShowOptions), KeyScope.Global);
+        yield return new(Interactive(WadToolCommandIds.HelpAbout, "HelpAbout", "CategoryHelp", _shell.ShowAbout), KeyScope.Global);
     }
 
     private CommandDescriptor CreateOpen(string id, string titleKey, Action<string?> open)
-        => CommandDescriptor.Create<OpenWadArguments, WadSummary>(
+    {
+        return CommandDescriptor.Create<OpenWadArguments, WadSummary>(
                 id,
                 CommandKind.Interactive,
                 (arguments, _, _) =>
@@ -214,9 +225,11 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
                 })
             .WithTitle(Text(titleKey))
             .WithCategory(Text("CategoryFile"));
+    }
 
     private CommandDescriptor CreateLoadReference()
-        => CommandDescriptor.Create<LoadReferenceArguments, ReferenceLevelSummary>(
+    {
+        return CommandDescriptor.Create<LoadReferenceArguments, ReferenceLevelSummary>(
                 WadToolCommandIds.ReferenceLoad,
                 CommandKind.Interactive,
                 (arguments, _, _) =>
@@ -227,24 +240,29 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
                 })
             .WithTitle(Text("ReferenceLoad"))
             .WithCategory(Text("CategoryReference"));
+    }
 
     private CommandDescriptor CreateRemove()
-        => CommandDescriptor.Create<RemoveObjectsArguments, ConversionResult>(
+    {
+        return CommandDescriptor.Create<RemoveObjectsArguments, ConversionResult>(
                 WadToolCommandIds.ObjectRemove,
                 CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(Guarded(() => new ConversionResult(_shell.RemoveObjects(ToIds(arguments.Ids))))))
+                (arguments, _, _) => Task.FromResult(Guarded(() => new ConversionResult(_shell.RemoveObjects(RequireIds(arguments.Ids))))))
             .WithTitle(Text("ObjectRemove"))
             .WithCategory(Text("CategoryObject"))
             .WithDescription(Text("ObjectRemoveDescription"));
+    }
 
     private CommandDescriptor CreateAssignId()
-        => CommandDescriptor.Create<AssignIdArguments, WadObjectSummary>(
+    {
+        return CommandDescriptor.Create<AssignIdArguments, WadObjectSummary>(
                 WadToolCommandIds.ObjectAssignId,
                 CommandKind.Action,
                 (arguments, _, _) => Task.FromResult(Guarded(() => AssignId(arguments))))
             .WithTitle(Text("ObjectAssignId"))
             .WithCategory(Text("CategoryObject"))
             .WithDescription(Text("ObjectAssignIdDescription"));
+    }
 
     private WadObjectSummary AssignId(AssignIdArguments arguments)
     {
@@ -255,42 +273,52 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         return new WadObjectSummary(arguments.To, _document.DestinationWad is { } wad ? newId.ToString(wad.GameVersion) : string.Empty);
     }
 
+    // A conversion needs the ids: the menus run it with the objects that are selected, and an agent names them. The availability is the one that the menus read.
     private CommandDescriptor CreateConversion(string id, string titleKey, Func<IReadOnlyList<IWadObjectId>, int> convert)
-        => CommandDescriptor.Create<ObjectIdsArguments, ConversionResult>(
+    {
+        return CommandDescriptor.Create<ObjectIdsArguments, ConversionResult>(
                 id,
                 CommandKind.Action,
-                (arguments, _, _) => Task.FromResult(Guarded(() => new ConversionResult(convert(ResolveIds(arguments))))))
+                (arguments, _, _) => Task.FromResult(Guarded(() => new ConversionResult(convert(RequireIds(arguments.Ids))))))
             .WithTitle(Text(titleKey))
             .WithCategory(Text("CategorySelection"))
             .WithDescription(Text(titleKey + "Description"))
             .WithAvailability(NeedsDestinationSelection);
+    }
 
     private CommandDescriptor CreateWadInfo()
-        => CommandDescriptor.Create<WadAreaArguments, WadSummary>(
+    {
+        return CommandDescriptor.Create<WadAreaArguments, WadSummary>(
                 WadToolCommandIds.WadInfo,
                 CommandKind.Query,
                 (arguments, _, _) => Task.FromResult(Guarded(() => CreateSummary(ParseArea(arguments.Area)))))
             .WithTitle(Text("WadInfo"))
             .WithCategory(Text("CategoryWad"))
             .WithDescription(Text("WadInfoDescription"));
+    }
 
     private CommandDescriptor CreateObjectsList()
-        => CommandDescriptor.Create<WadAreaArguments, WadObjectList>(
+    {
+        return CommandDescriptor.Create<WadAreaArguments, WadObjectList>(
                 WadToolCommandIds.ObjectsList,
                 CommandKind.Query,
                 (arguments, _, _) => Task.FromResult(Guarded(() => CreateObjectList(ParseArea(arguments.Area)))))
             .WithTitle(Text("ObjectsList"))
             .WithCategory(Text("CategoryWad"))
             .WithDescription(Text("ObjectsListDescription"));
+    }
 
     private WadSummary CreateSummary(WadArea area)
     {
         string name = area == WadArea.Source ? "source" : "destination";
         var wad = area == WadArea.Source ? _document.SourceWad : _document.DestinationWad;
 
-        return wad is null
-            ? new WadSummary(name, false, null, null, false, 0, 0, 0)
-            : new WadSummary(name, true, wad.FileName, wad.GameVersion.ToString(), area == WadArea.Destination && _document.HasUnsavedChanges, wad.Moveables.Count, wad.Statics.Count, wad.SpriteSequences.Count);
+        if (wad is null)
+            return new WadSummary(name, false, null, null, false, 0, 0, 0);
+
+        bool unsaved = area == WadArea.Destination && _document.HasUnsavedChanges;
+
+        return new WadSummary(name, true, wad.FileName, wad.GameVersion.ToString(), unsaved, wad.Moveables.Count, wad.Statics.Count, wad.SpriteSequences.Count);
     }
 
     private WadObjectList CreateObjectList(WadArea area)
@@ -301,7 +329,12 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         if (wad is null)
             return new WadObjectList(name, []);
 
-        IEnumerable<IWadObjectId> ids = [.. wad.Moveables.Keys.Cast<IWadObjectId>(), .. wad.Statics.Keys.Cast<IWadObjectId>(), .. wad.SpriteSequences.Keys.Cast<IWadObjectId>()];
+        IEnumerable<IWadObjectId> ids =
+        [
+            .. wad.Moveables.Keys.Cast<IWadObjectId>(),
+            .. wad.Statics.Keys.Cast<IWadObjectId>(),
+            .. wad.SpriteSequences.Keys.Cast<IWadObjectId>()
+        ];
 
         return new WadObjectList(name, [.. ids.Select(id => new WadObjectSummary(WadObjectIdArgument.From(id), id.ToString(wad.GameVersion)))]);
     }
@@ -319,21 +352,31 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         }
     }
 
-    private IReadOnlyList<IWadObjectId> ResolveIds(ObjectIdsArguments arguments)
-        => arguments.Ids is { } given ? ToIds(given) : _selection.GetSelectedObjects(WadArea.Destination);
+    // The ids of an Action are required: a run without them (or with null) is refused, and never takes what the user has selected.
+    private static IReadOnlyList<IWadObjectId> RequireIds(IReadOnlyList<WadObjectIdArgument>? ids)
+    {
+        if (ids is null)
+            throw new ArgumentException("The ids of the objects are required.");
 
-    private static IReadOnlyList<IWadObjectId> ToIds(IReadOnlyList<WadObjectIdArgument> ids)
-        => [.. ids.Select(ToId)];
+        return [.. ids.Select(static id => id.ToId())];
+    }
 
     private static IWadObjectId ToId(WadObjectIdArgument id)
         => id.ToId();
 
     private static WadArea ParseArea(string? area)
-        => string.IsNullOrWhiteSpace(area) || area.Equals("destination", StringComparison.OrdinalIgnoreCase)
-            ? WadArea.Destination
-            : area.Equals("source", StringComparison.OrdinalIgnoreCase)
-                ? WadArea.Source
-                : throw new ArgumentException("The area is destination or source, not \"" + area + "\".");
+    {
+        if (string.IsNullOrWhiteSpace(area) || area.Equals("destination", StringComparison.OrdinalIgnoreCase))
+            return WadArea.Destination;
+
+        if (area.Equals("source", StringComparison.OrdinalIgnoreCase))
+            return WadArea.Source;
+
+        throw new ArgumentException("The area is destination or source, not \"" + area + "\".");
+    }
+
+    private CommandDescriptor Interactive(string id, string titleKey, string categoryKey, Action run, Func<string?>? getUnavailableReason = null)
+        => Command(id, CommandKind.Interactive, titleKey, categoryKey, run, getUnavailableReason);
 
     private CommandDescriptor Command(string id, CommandKind kind, string titleKey, string categoryKey, Action run, Func<string?>? getUnavailableReason = null)
     {

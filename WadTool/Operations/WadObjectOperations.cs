@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib;
@@ -161,6 +162,24 @@ internal static class WadObjectOperations
         return meshes.Distinct().ToList();
     }
 
+    /// <summary>Checks that every id names an object of the wad.</summary>
+    /// <param name="wad">The wad.</param>
+    /// <param name="ids">The ids to check; the same id twice counts once.</param>
+    /// <returns>The distinct ids, in the order that they came.</returns>
+    /// <exception cref="ArgumentException">An id names no object of the wad. Nothing has changed then, so a caller that checks first changes nothing on a bad id.</exception>
+    public static IReadOnlyList<IWadObjectId> RequireObjects(Wad2 wad, IEnumerable<IWadObjectId> ids)
+    {
+        var distinct = ids.Distinct().ToList();
+
+        foreach (var id in distinct)
+        {
+            if (wad.TryGet(id) is null)
+                throw new ArgumentException("The wad has no object in the slot " + id.ToString(wad.GameVersion) + ".");
+        }
+
+        return distinct;
+    }
+
     /// <summary>Removes the objects from the wad.</summary>
     /// <param name="wad">The wad that holds the objects.</param>
     /// <param name="ids">The objects to remove.</param>
@@ -174,14 +193,17 @@ internal static class WadObjectOperations
     /// <param name="wad">The wad that holds the object.</param>
     /// <param name="oldId">The slot of the object.</param>
     /// <param name="newId">The slot to move it to.</param>
-    /// <exception cref="System.InvalidOperationException">The object is not in the wad, or the new slot is occupied.</exception>
+    /// <exception cref="ArgumentException">The object is not in the wad, the new slot is of another kind (Wad2 would remove the object and then fail to add it), or the new slot is occupied. Nothing has changed then.</exception>
     public static void AssignId(Wad2 wad, IWadObjectId oldId, IWadObjectId newId)
     {
         if (wad.TryGet(oldId) is null)
-            throw new System.InvalidOperationException("The wad has no object in the slot " + oldId.ToString(wad.GameVersion) + ".");
+            throw new ArgumentException("The wad has no object in the slot " + oldId.ToString(wad.GameVersion) + ".");
+
+        if (oldId.GetType() != newId.GetType())
+            throw new ArgumentException("An object cannot move to a slot of another kind: " + oldId.ToString(wad.GameVersion) + " to " + newId.ToString(wad.GameVersion) + ".");
 
         if (wad.Contains(newId))
-            throw new System.InvalidOperationException("The slot " + newId.ToString(wad.GameVersion) + " is already occupied.");
+            throw new ArgumentException("The slot " + newId.ToString(wad.GameVersion) + " is already occupied.");
 
         wad.AssignNewId(oldId, newId);
     }

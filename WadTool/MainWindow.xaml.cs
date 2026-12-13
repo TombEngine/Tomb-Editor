@@ -352,11 +352,7 @@ public partial class MainWindow : Window, IWadToolWindow
                 continue;
 
             var item = new MenuItem { Header = fileName.Replace("_", "__") };
-            item.Click += (s, e) =>
-            {
-                WadActions.LoadWad(_tool, this.GetWin32Window(), true, fileName);
-                RefreshRecentWadsList();
-            };
+            item.Click += (s, e) => _shell.OpenDestination(fileName);
             openRecentMenu.Items.Add(item);
         }
 

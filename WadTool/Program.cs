@@ -67,6 +67,11 @@ internal static class Program
         Run(application, provider, args, log);
         application.Shutdown();
 
+        // The container and the log are disposed here, because the exit below skips the end of this scope. The settings are written at the close of the window already, and what
+        // the container disposes (the commands, the shell, the tool object) holds no thread or device of its own.
+        provider.Dispose();
+        log.Dispose();
+
         // The shared rendering device owns a foreground thread after the application shuts down.
         Environment.Exit(0);
     }
@@ -84,9 +89,9 @@ internal static class Program
         }
 
         application.DispatcherUnhandledException += ReportException;
-        var tool = provider.GetRequiredService<WadToolClass>();
         try
         {
+            var tool = provider.GetRequiredService<WadToolClass>();
             var startup = ParseArguments(args);
             var mainWindow = provider.GetRequiredService<MainWindow>();
 
