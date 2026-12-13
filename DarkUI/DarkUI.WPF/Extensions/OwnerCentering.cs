@@ -61,6 +61,15 @@ internal static class OwnerCentering
     public static bool AppliesTo(Window window)
         => window.WindowStartupLocation == WindowStartupLocation.CenterOwner && GetOwnerHandle(window) != 0;
 
+    /// <summary>Returns whether the style can center a window now: <see cref="AppliesTo"/> holds and the owner is on screen (neither hidden nor minimized).</summary>
+    /// <param name="window">The window.</param>
+    /// <remarks>
+    /// A window over an owner that is hidden or minimized is not centered by the style, so it keeps the place that the window system gave it, which counts the size that the window
+    /// had before the template pinned it to its content.
+    /// </remarks>
+    public static bool CanCenter(Window window)
+        => AppliesTo(window) && Win32Placement.IsOnScreen(GetOwnerHandle(window));
+
     /// <summary>Starts centering a window that opens over its owner, and does nothing for any other window.</summary>
     /// <param name="window">The window, whose template has loaded.</param>
     public static void Begin(Window window)
@@ -204,12 +213,15 @@ internal static class OwnerCentering
             _owner = owner;
         }
 
+        public static bool IsOnScreen(nint window)
+            => IsWindowVisible(window) && !IsIconic(window);
+
         public bool TryGetOwner(out Frame owner, out Frame workArea)
         {
             owner = default;
             workArea = default;
 
-            if (!IsWindowVisible(_owner) || IsIconic(_owner))
+            if (!IsOnScreen(_owner))
                 return false;
 
             var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };

@@ -198,6 +198,36 @@ public class DialogCenteringTests
     }
 
     [TestMethod]
+    public void ADialogOverAMinimizedOwner_IsCenteredOnTheWorkAreaWithItsFinalSize()
+    {
+        // The style cannot center over an owner that is not on screen. The window system then centers the window on the work area with the size that it has before the pin, so the shift
+        // by half the excess that the pin removes still applies, as for a window that is centered on the screen.
+        DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
+        {
+            owner.WindowState = WindowState.Minimized;
+            WindowPlacementKit.Settle();
+
+            Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });
+
+            try
+            {
+                dialog.Show();
+                WindowPlacementKit.Settle();
+
+                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
+                WindowPlacementKit.NativeRect work = WindowPlacementKit.GetMonitors()[0];
+
+                Assert.AreEqual(work.CenterX, rect.CenterX, Tolerance, $"Horizontal center; dialog {rect}, work area {work}.");
+                Assert.AreEqual(work.CenterY, rect.CenterY, Tolerance, $"Vertical center; dialog {rect}, work area {work}.");
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
     public void TheShift_PutsTheCenterOfTheWindowOnTheCenterOfTheOwner_AndKeepsTheWindowOnTheWorkArea()
     {
         var workArea = new OwnerCentering.Frame(0, 0, 1920, 1080);
