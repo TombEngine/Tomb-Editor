@@ -91,19 +91,71 @@ public class LegacyTombIdeImporterTests
 	}
 
 	[TestMethod]
-	public async Task ProjectsAreMergedByFolder_NothingOnTheListIsDuplicatedOrDropped()
+	public async Task AProjectThatTheOldListNamesTwice_IsOneEntry()
 	{
-		string existing = Project("Existing");
 		string imported = Project("Imported");
 
-		_ = await new RecentProjectsStore(_config).AddAsync(existing);
-
-		Write(_legacy, "TombIDEProjects.xml", ProjectsXml(existing, imported, imported));
+		Write(_legacy, "TombIDEProjects.xml", ProjectsXml(imported, imported));
+		CompleteLegacy();
 
 		LegacyImportResult result = await CreateImporter().ImportAsync(_legacy, _documents);
 
 		Assert.AreEqual(1, result.ProjectsAdded);
-		CollectionAssert.AreEqual(new[] { existing, imported }, (await ListedAsync()).ToArray());
+		CollectionAssert.AreEqual(new[] { imported }, (await ListedAsync()).ToArray());
+	}
+
+	[TestMethod]
+	public async Task AnExistingUserOfTheNewIde_GetsNothing_NoRemovedProjectComesBack_AndTheNewSettingStaysOff()
+	{
+		string existing = Project("Existing");
+		string removedByTheUser = Project("Removed");
+
+		_ = await new RecentProjectsStore(_config).AddAsync(existing);
+
+		Write(_legacy, "TombIDEProjects.xml", ProjectsXml(existing, removedByTheUser));
+		Write(_legacy, "TombIDEConfiguration.xml", $"<IDEConfiguration><RememberedProject>{existing}</RememberedProject><DoNotAskToInstallLuaExtension>true</DoNotAskToInstallLuaExtension></IDEConfiguration>");
+		CompleteLegacy();
+
+		LegacyImportResult result = await CreateImporter().ImportAsync(_legacy, _documents);
+		IdeSettings settings = await SettingsAsync();
+
+		Assert.IsTrue(result.NotFirstRun);
+		CollectionAssert.AreEqual(new[] { existing }, (await ListedAsync()).ToArray());
+		Assert.IsFalse(settings.OpenLastProjectAtStartup, "The setting is new and off: the old Remember does not switch it on for someone who uses the new IDE.");
+		Assert.IsNull(settings.LastProjectFile);
+		Assert.IsFalse(settings.DoNotAskToInstallLuaExtension);
+		Assert.IsTrue(File.Exists(Path.Combine(_config, LegacyTombIdeImporter.MarkerFileName)), "The decision is made once.");
+		Assert.IsFalse(File.Exists(Path.Combine(_config, LegacyTombIdeImporter.PendingFileName)));
+	}
+
+	[TestMethod]
+	public async Task ASettingsFileOfTheNewIde_IsEnoughToSkipTheImport()
+	{
+		_ = await new IdeSettingsStore(_config).UpdateAsync(static current => current with { ColorTheme = "darkui.light" });
+
+		Write(_legacy, "TombIDEProjects.xml", ProjectsXml(Project("Old")));
+		CompleteLegacy();
+
+		LegacyImportResult result = await CreateImporter().ImportAsync(_legacy, _documents);
+
+		Assert.IsTrue(result.NotFirstRun);
+		Assert.AreEqual(0, (await ListedAsync()).Count);
+	}
+
+	[TestMethod]
+	public async Task ATrueFirstRun_MapsTheOldRememberToTheOpenLastProjectSetting()
+	{
+		string remembered = Project("Remembered");
+
+		Write(_legacy, "TombIDEConfiguration.xml", $"<IDEConfiguration><RememberedProject>{remembered}</RememberedProject></IDEConfiguration>");
+		CompleteLegacy();
+
+		LegacyImportResult result = await CreateImporter().ImportAsync(_legacy, _documents);
+		IdeSettings settings = await SettingsAsync();
+
+		Assert.IsFalse(result.NotFirstRun);
+		Assert.IsTrue(settings.OpenLastProjectAtStartup);
+		Assert.AreEqual(remembered, settings.LastProjectFile);
 	}
 
 	[TestMethod]
@@ -159,7 +211,7 @@ public class LegacyTombIdeImporterTests
 	}
 
 	[TestMethod]
-	public async Task WhatTheNewIdeHasAlready_IsNeverOverwritten()
+	public void TheMerge_NeverOverwritesAFieldThatHasAValue()
 	{
 		string code = Path.Combine(_root, "code.cmd");
 		string other = Path.Combine(_root, "other.cmd");
@@ -169,27 +221,26 @@ public class LegacyTombIdeImporterTests
 		foreach (string file in new[] { code, other, tool, mine })
 			File.WriteAllText(file, "x");
 
-		_ = await new IdeSettingsStore(_config).UpdateAsync(current => current with
+		IdeSettings current = new()
 		{
 			VsCodePath = other,
 			SidebarShortcuts = [mine],
 			GamePreviewShape = ScreenShape.SixteenByTen,
 			MainWindow = new WindowPlacement(10, 20, 1300, 700, false),
 			LastProjectFile = "kept.trproj"
-		});
+		};
+		var old = new LegacyTombIdeConfiguration
+		{
+			VsCodePath = code,
+			PinnedProgramPaths = [tool],
+			StandardAspectRatioPreviewEnabled = true,
+			OpenMaximized = true,
+			RememberedProject = Project("P")
+		};
 
-		Write(_legacy, "TombIDEConfiguration.xml", $"<IDEConfiguration><VSCodePath>{code}</VSCodePath><PinnedProgramPaths><string>{tool}</string></PinnedProgramPaths><StandardAspectRatioPreviewEnabled>true</StandardAspectRatioPreviewEnabled><IDE_OpenMaximized>true</IDE_OpenMaximized><RememberedProject>{Project("P")}</RememberedProject></IDEConfiguration>");
+		IdeSettings merged = LegacyTombIdeImporter.Merge(current, old, File.Exists);
 
-		_ = await CreateImporter().ImportAsync(_legacy, _documents);
-
-		IdeSettings settings = await SettingsAsync();
-
-		Assert.AreEqual(other, settings.VsCodePath);
-		CollectionAssert.AreEqual(new[] { mine }, settings.SidebarShortcuts!.ToArray());
-		Assert.AreEqual(ScreenShape.SixteenByTen, settings.GamePreviewShape);
-		Assert.AreEqual(new WindowPlacement(10, 20, 1300, 700, false), settings.MainWindow);
-		Assert.AreEqual("kept.trproj", settings.LastProjectFile);
-		Assert.IsFalse(settings.OpenLastProjectAtStartup);
+		Assert.AreEqual(current, merged);
 	}
 
 	[TestMethod]
