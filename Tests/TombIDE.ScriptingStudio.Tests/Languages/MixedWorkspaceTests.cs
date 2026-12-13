@@ -33,7 +33,7 @@ public class MixedWorkspaceTests
 
 	private static string PresetPath => Path.Combine(AppContext.BaseDirectory, "TIDE", "Templates", "Presets", "TRNG.zip");
 
-	private static Task<StudioHarness> StartAsync(ScriptEngineProfile profile, List<LuaModuleTests.ProbeProvider> servers, bool preset = false, Action<IServiceCollection>? configure = null)
+	internal static Task<StudioHarness> StartAsync(ScriptEngineProfile profile, List<LuaModuleTests.ProbeProvider> servers, bool preset = false, Action<IServiceCollection>? configure = null)
 		=> StudioHarness.StartAsync(
 			seed: studio =>
 			{
@@ -66,7 +66,7 @@ public class MixedWorkspaceTests
 				configure?.Invoke(services);
 			});
 
-	private static async Task<(ScriptEditorView Script, ScriptEditorView Lua)> OpenBothAsync(StudioHarness studio)
+	internal static async Task<(ScriptEditorView Script, ScriptEditorView Lua)> OpenBothAsync(StudioHarness studio)
 	{
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		ScriptEditorView script = DocumentSession.GetView(documents.Layout.ActiveTab)!;
@@ -91,6 +91,24 @@ public class MixedWorkspaceTests
 		Assert.AreEqual("lua", lua.ScriptLanguage.Id.Value);
 		Assert.AreSame(servers.Single(), lua.Features!.DocumentSynchronization, "A Lua file is served by the Lua provider, not by IrisScript.");
 		Assert.AreNotSame(script.Features.Completion, lua.Features.Completion);
+	});
+
+	[TestMethod]
+	public void TheLuaServer_IsGivenTheOpenLuaFile_AndNoIrisScriptFile() => WpfTestHost.RunAsync(async () =>
+	{
+		var servers = new List<LuaModuleTests.ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(TestProfiles.IrisScriptAndLua, servers);
+
+		(ScriptEditorView script, ScriptEditorView lua) = await OpenBothAsync(studio);
+
+		lua.Editor.Document.Insert(0, "-- typed\r\n");
+		script.Editor.Document.Insert(0, "; typed\r\n");
+
+		await WpfTestHost.WaitUntilAsync(() => servers.Single().DocumentLog.Any(static entry => entry.StartsWith("update Levels.lua -- typed", StringComparison.Ordinal)), "the Lua server to be given the typed Lua text");
+
+		Assert.IsTrue(servers.Single().DocumentLog.Contains("open Levels.lua " + LuaText), "The Lua file was opened on the server with its text.");
+		Assert.IsFalse(servers.Single().DocumentLog.Any(static entry => entry.Contains(".txt", StringComparison.Ordinal)), "No IrisScript file was reported to the Lua server.");
 	});
 
 	[TestMethod]

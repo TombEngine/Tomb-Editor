@@ -7,6 +7,7 @@ using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.TextFiles;
 using System.IO;
 using System.Windows.Controls;
@@ -24,6 +25,7 @@ using TombLib.Scripting.Languages;
 using TombLib.Scripting.Tests;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Tests.Languages;
@@ -154,6 +156,60 @@ public class LuaModuleTests
 		Assert.IsTrue(created[0].IsDisposed, "The old server was stopped.");
 		Assert.IsFalse(created[1].IsDisposed);
 		Assert.AreSame(created[1], script.Features!.DocumentSynchronization, "The open file got the new provider.");
+	});
+
+	[TestMethod]
+	public void TheOpenLuaDocuments_ReachTheServer_WithTheirUnsavedText_UntilTheirTabCloses() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No);
+
+		await using StudioHarness studio = await StartAsync(created, configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		Assert.AreEqual(0, created.Count, "The wiring of the documents starts no server.");
+
+		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+		ScriptEditorView view = DocumentSession.GetView(tab)!;
+
+		await WpfTestHost.WaitUntilAsync(() => created[0].DocumentLog.Contains("open Level.lua function OnStart() end\r\n"), "the server to be given the text of the open file");
+
+		view.Editor.Document.Insert(0, "-- unsaved\r\n");
+
+		await WpfTestHost.WaitUntilAsync(() => created[0].DocumentLog.Contains("update Level.lua -- unsaved\r\nfunction OnStart() end\r\n"), "the server to be given the unsaved edit");
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Strings.lua"));
+
+		await WpfTestHost.WaitUntilAsync(() => created[0].DocumentLog.Contains("open Strings.lua local strings = {}\r\n"), "the second file of the binding to reach the same server");
+
+		Assert.AreEqual(1, created.Count);
+
+		_ = await documents.Closer.CloseAsync(tab);
+
+		await WpfTestHost.WaitUntilAsync(() => created[0].DocumentLog.Contains("close Level.lua"), "the server to be told that the file closed");
+	});
+
+	[TestMethod]
+	public void Restart_GivesTheNewServerTheOpenDocuments_AndTheOldOneIsToldTheyClosed() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No);
+
+		await using StudioHarness studio = await StartAsync(created, configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		await WpfTestHost.WaitUntilAsync(() => created[0].DocumentLog.Contains("open Level.lua function OnStart() end\r\n"), "the first server to be given the file");
+
+		_ = await commands.RunAsync(new CommandRunRequest(LuaCommandIds.RestartServer));
+
+		Assert.AreEqual(2, created.Count);
+		Assert.IsTrue(created[0].DocumentLog.Contains("close Level.lua"), "The old server was told that the file closed.");
+		Assert.IsTrue(created[1].DocumentLog.Contains("open Level.lua function OnStart() end\r\n"), "The new server was given the open file at once.");
 	});
 
 	[TestMethod]
@@ -645,6 +701,35 @@ public class LuaModuleTests
 		/// </summary>
 		public Task? DisposeGate { get; set; }
 
+		private readonly List<string> _documentLog = [];
+
+		/// <summary>
+		/// Gets what the studio reported about the documents: <c>open</c>, <c>update</c>, <c>rename</c>, <c>close</c> and <c>saved</c>, the file name, and the text for the first two.
+		/// </summary>
+		public IReadOnlyList<string> DocumentLog
+		{
+			get
+			{
+				lock (_documentLog)
+					return [.. _documentLog];
+			}
+		}
+
+		public override void OpenDocument(DocumentUri documentUri, string documentText, long? documentVersion = null)
+			=> Record($"open {Path.GetFileName(documentUri.LocalPath)} {documentText}");
+
+		public override void UpdateDocument(DocumentUri documentUri, string documentText, long? documentVersion = null)
+			=> Record($"update {Path.GetFileName(documentUri.LocalPath)} {documentText}");
+
+		public override void RenameDocument(DocumentUri oldDocumentUri, DocumentUri newDocumentUri, string documentText, long? documentVersion = null)
+			=> Record($"rename {Path.GetFileName(oldDocumentUri.LocalPath)} {Path.GetFileName(newDocumentUri.LocalPath)}");
+
+		public override void CloseDocument(DocumentUri documentUri)
+			=> Record($"close {Path.GetFileName(documentUri.LocalPath)}");
+
+		public override void MarkDocumentSaved(DocumentUri documentUri)
+			=> Record($"saved {Path.GetFileName(documentUri.LocalPath)}");
+
 		public override void Dispose()
 			=> IsDisposed = true;
 
@@ -654,6 +739,12 @@ public class LuaModuleTests
 				await gate.ConfigureAwait(false);
 
 			IsDisposed = true;
+		}
+
+		private void Record(string entry)
+		{
+			lock (_documentLog)
+				_documentLog.Add(entry);
 		}
 	}
 }

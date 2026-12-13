@@ -24,7 +24,7 @@ namespace TombIDE.ScriptingStudio.Languages.Lua;
 /// features unavailable, which is a problem in the list and a state in the status bar, never an error. The server is configured by the <c>.luarc.json</c> of the
 /// project and nothing else (T32): the module calls no engine service, repeats no setting of the server, and knows no stub folder, no engine and no constant of an engine. What the
 /// module adds around the server: the settings page, the restart command (it recreates the feature set and gives the open files the new providers), a status segment and a problem
-/// for each server, and the read-only marking of the library files that the <c>.luarc.json</c> lists. The events of a provider come from its own threads and are posted to the UI
+/// for each server, the report of the open documents to it (<see cref="LuaDocumentSync"/>: the editor does not do that, so without it the server knows only the saved files), and the read-only marking of the library files that the <c>.luarc.json</c> lists. The events of a provider come from its own threads and are posted to the UI
 /// dispatcher.
 /// </para>
 /// </remarks>
@@ -97,6 +97,7 @@ internal sealed class LuaModule : IStudioLanguageModule
 			_libraries[binding] = library;
 
 			_ = registrations.Add(library);
+			_ = registrations.Add(new LuaDocumentSync(binding, _services.GetRequiredService<DocumentSession>(), _services.GetRequiredService<LanguageBindingRegistry>()));
 			_ = registrations.Add(new Unregistration(() => _ = _libraries.Remove(binding)));
 		});
 	}
