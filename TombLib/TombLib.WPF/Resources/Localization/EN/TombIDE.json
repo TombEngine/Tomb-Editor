@@ -1130,7 +1130,8 @@
 		}
 	},
 	"References": {
-		"Empty": "Put the caret on a name and press Shift+F12 to list its references.",
+		"Empty": "Put the caret on a name and press {0} to list its references.",
+		"EmptyUnbound": "Put the caret on a name and run Find All References to list its references.",
 		"Failed": "The references could not be read: {0}",
 		"ClearResults": "Clear references",
 		"CollapseAll": "Collapse all",

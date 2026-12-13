@@ -116,7 +116,9 @@ public class IrisScriptHoverLinksTests
 	// The hover that the language answers at an offset, built into the card the way the popup builds it.
 	private static async Task<UIElement> CardAtAsync(ScriptEditorView view, LanguageFeatures features, int offset)
 	{
-		HoverInformation? information = await features.Hover!.GetHoverAsync(new HoverRequest(view.DocumentUri!, view.Editor.Text, offset));
+		Assert.IsNotNull(features.Hover);
+
+		HoverInformation? information = await features.Hover.GetHoverAsync(new HoverRequest(view.DocumentUri!, view.Editor.Text, offset));
 
 		Assert.IsNotNull(information, $"The language answers a hover at {offset}.");
 

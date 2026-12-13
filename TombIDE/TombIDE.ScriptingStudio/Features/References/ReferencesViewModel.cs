@@ -104,7 +104,16 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	/// <summary>
 	/// Gets the text of the empty state.
 	/// </summary>
-	public string EmptyText => _localization["~TombIDE.References.Empty"];
+	public string EmptyText
+		=> _documents.HoverActionShortcut?.Invoke(ScriptHoverAction.FindReferences) is { Length: > 0 } keys
+			? _localization.Format("~TombIDE.References.Empty", keys)
+			: _localization["~TombIDE.References.EmptyUnbound"];
+
+	/// <summary>
+	/// Tells the pane that the keys of the command changed, so its empty text names the keys that are bound now.
+	/// </summary>
+	public void RefreshEmptyText()
+		=> OnPropertyChanged(nameof(EmptyText));
 
 	/// <summary>
 	/// Finds every reference to the name at the caret of an editor and lists them.

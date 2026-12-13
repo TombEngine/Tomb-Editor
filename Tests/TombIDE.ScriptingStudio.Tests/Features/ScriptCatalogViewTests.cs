@@ -1315,29 +1315,35 @@ public class ScriptCatalogViewTests
 	}
 
 	[TestMethod]
-	public void TheHoverCardOfACommand_OffersOpenInScriptCatalog_AndTheLinkOpensTheDescription() => WpfTestHost.RunAsync(async () =>
+	public void TheHoverCard_OffersOpenInScriptCatalog_OnlyForASymbolTheCatalogDoesNotList_AndTheLinkSaysSo() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync(new FakeClipboard(), "[Level]\r\nLegend= Hello\r\n");
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var catalog = studio.Services.GetRequiredService<ScriptCatalogViewModel>();
 		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
 		DocumentUri script = documents.Layout.ActiveTab!.DocumentUri;
 
 		Assert.IsNotNull(documents.HoverLinkFactory, "The Script Catalog hooks into the hover cards.");
 
 		var command = new HoverInformation("The \"Legend\" Command.") { SymbolName = "Legend" };
-		ScriptHoverLink link = documents.HoverLinkFactory(script, command)!;
+		var unknown = new HoverInformation("A word of the language that no row lists.") { SymbolName = "NotInTheCatalog" };
+
+		await catalog.LoadAsync();
+
+		Assert.IsNull(documents.HoverLinkFactory(script, command), "Go to Definition opens the entry of a listed command, so the card does not repeat it.");
+		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("a section") { SymbolName = "[Level]" }), "A listed header has its entry too.");
+		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("no symbol")), "A hover with no symbol gets no link.");
+
+		ScriptHoverLink link = documents.HoverLinkFactory(script, unknown)!;
 
 		Assert.AreEqual("Open in Script Catalog", link.Text);
 		Assert.AreEqual("tide-catalog", link.Target.Scheme);
-		Assert.AreEqual("tide-catalog://lookup/%5BLevel%5D", documents.HoverLinkFactory(script, new HoverInformation("a section") { SymbolName = "Level", DefinitionDiscriminator = new IrisScriptObjectDiscriminator(IrisScriptObjectType.Section) })?.Target.AbsoluteUri, "A header has an entry of the catalog, listed in brackets.");
-		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("no symbol")), "A hover with no symbol gets no link.");
-
 		Assert.IsTrue(await documents.HoverLinkOpener!(link.Target, CancellationToken.None));
 
 		var content = (ReferenceTabContent)group.ReferenceGroup!.Tabs[0].Tag!;
 
-		Assert.AreEqual("Legend=", content.Title.TrimEnd(), "The description of the command opened beside the code.");
+		Assert.AreEqual("NotInTheCatalog", content.Title.TrimEnd(), "The lookup shows the missing-description text for it.");
 		Assert.IsFalse(await documents.HoverLinkOpener(new Uri("https://example.com/"), CancellationToken.None), "A link that is not ours is not opened here.");
 	});
 

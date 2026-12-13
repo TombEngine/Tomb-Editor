@@ -337,6 +337,28 @@ public class ScriptEditorHoverTests
 	});
 
 	[TestMethod]
+	public void AClickOnALink_ClosesThePopup() => WpfTest.Run(async () =>
+	{
+		Mock<IDefinitionProvider> definitions = new();
+
+		definitions.Setup(static provider => provider.GetDefinitionAsync(It.IsAny<DefinitionRequest>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync((DefinitionLocation?)null);
+
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = CreateShownView(fixture, new LanguageFeatures { Hover = CreateProvider("x").Object, Definitions = definitions.Object });
+
+		Assert.IsTrue(await view.ShowHoverAsync());
+
+		HoverFeature hover = view.RequireSession().Hover.Required();
+
+		Assert.IsTrue(hover.IsOpen, "The popup is open before the click.");
+
+		Click(LinksOf(hover.BuildContent(new HoverInformation("Fog"), null)).Single());
+
+		Assert.IsFalse(hover.IsOpen, "The popup closes at the click, before the action runs on.");
+	});
+
+	[TestMethod]
 	public void BuildContent_ForARequestOfTheKeyboard_GivesTheLinksTheCaretOffset() => WpfTest.Run(async () =>
 	{
 		List<int> definitionOffsets = [];

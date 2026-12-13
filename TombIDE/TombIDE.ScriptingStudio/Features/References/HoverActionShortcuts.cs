@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,9 +15,9 @@ namespace TombIDE.ScriptingStudio.Features.References;
 /// secondary text and follows a key the user changed.
 /// </summary>
 /// <remarks>
-/// The keys are read once the window has made the key bindings (a hover shows long after), and each hover asks for the text again, so a changed binding shows at once.
+/// The keys are read once the window has made the key bindings (a hover shows long after), and each hover asks for the text again, so a changed binding shows at once; the empty text of the references pane names the same keys.
 /// </remarks>
-internal sealed class HoverActionShortcuts(DocumentSession documents, WorkbenchKeyBindingsFactory keysFactory) : IStudioStartupStep, IDisposable
+internal sealed class HoverActionShortcuts(DocumentSession documents, WorkbenchKeyBindingsFactory keysFactory, ReferencesViewModel references) : IStudioStartupStep, IDisposable
 {
 	private WorkbenchKeyBindings? _keys;
 
@@ -29,11 +30,22 @@ internal sealed class HoverActionShortcuts(DocumentSession documents, WorkbenchK
 		_keys = await keysFactory.GetAsync(cancellationToken).ConfigureAwait(true);
 
 		documents.HoverActionShortcut = GetShortcut;
+		_keys.BindingsChanged += HandleBindingsChanged;
+
+		references.RefreshEmptyText();
 	}
 
 	/// <inheritdoc/>
 	public void Dispose()
-		=> documents.HoverActionShortcut = null;
+	{
+		if (_keys is not null)
+			_keys.BindingsChanged -= HandleBindingsChanged;
+
+		documents.HoverActionShortcut = null;
+	}
+
+	private void HandleBindingsChanged(object? sender, BindingsChangedEventArgs e)
+		=> references.RefreshEmptyText();
 
 	private string? GetShortcut(ScriptHoverAction action)
 	{
