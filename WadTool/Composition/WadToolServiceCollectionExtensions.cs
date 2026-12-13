@@ -9,7 +9,10 @@ using NLog.Extensions.Logging;
 using System;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.DependencyInjection;
+using WadTool.Commands;
+using WadTool.Features.Main;
 using WadTool.Services;
 using WadTool.Settings;
 
@@ -44,10 +47,16 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<IWadSelection>(static provider => provider.GetRequiredService<WadToolClass>());
         services.AddSingleton<WadToolWindowSlot>();
         services.TryAddSingleton<IWadToolDialogs, WadToolDialogs>();
+        services.AddSingleton<WadToolShell>();
 
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddWorkbenchKeyBindings(keyBindingsFile);
+
+        // One contributor serves the commands and the keys: two registrations would subscribe to the tool object twice.
+        services.AddSingleton<WadToolCommandContributor>();
+        services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
+        services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
 
         services.AddSingleton<MainWindow>();
 

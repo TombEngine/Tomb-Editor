@@ -54,7 +54,7 @@ public partial class MainWindow
     private void treeSourceWad_DoubleClick(object? sender, EventArgs e)
     {
         if (_treeSourceWad.SelectedWadObjectIds.Count() > 0)
-            CopyObject(KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt));
+            _shell.CopyFromSource(KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt));
     }
 
     private void treeDestWad_KeyDown(object? sender, System.Windows.Input.KeyEventArgs e)
@@ -66,7 +66,7 @@ public partial class MainWindow
         switch (e.Key)
         {
             case System.Windows.Input.Key.Delete:
-                WadActions.DeleteObjects(_tool, this.GetWin32Window(), WadArea.Destination, _treeDestWad.SelectedWadObjectIds.ToList());
+                _shell.DeleteSelected();
                 break;
         }
     }
@@ -76,10 +76,7 @@ public partial class MainWindow
         WadActions.LoadWadOpenFileDialog(_tool, this.GetWin32Window(), true);
     }
 
-    private void treeSourceWad_ClickOnEmpty(object? sender, EventArgs e)
-    {
-        WadActions.LoadWadOpenFileDialog(_tool, this.GetWin32Window(), false);
-    }
+    private void treeSourceWad_ClickOnEmpty(object? sender, EventArgs e) => _shell.OpenSource();
 
     private void treeDestWad_MetadataChanged(object? sender, EventArgs e)
     {

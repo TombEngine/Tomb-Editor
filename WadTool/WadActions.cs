@@ -33,6 +33,7 @@ using WadTool.Features.Dialogs.SelectSlot;
 using WadTool.Features.Dialogs.SkeletonEditor;
 using WadTool.Features.Dialogs.SpriteSequenceEditor;
 using WadTool.Features.Dialogs.StaticEditor;
+using WadTool.Operations;
 
 namespace WadTool
 {
@@ -589,47 +590,7 @@ namespace WadTool
             if (objects is null || objects.Count == 0 || tool.MainSelection?.WadArea == WadArea.Source)
                 return;
 
-            int counter = 0;
-
-            Action<WadMesh> convertUVMapping = (WadMesh mesh) =>
-            {
-                if (mesh.Polys.Count == 0)
-                    return;
-
-                var area = new Rectangle2(0, 0, mesh.Polys[0].Texture.Texture.Image.Width, mesh.Polys[0].Texture.Texture.Image.Height);
-                if (mesh.Polys.All(p => p.Texture.ParentArea == area))
-                    return;
-
-                for (int i = 0; i < mesh.Polys.Count; i++)
-                {
-                    var poly = mesh.Polys[i];
-
-                    if (uvMapped)
-                        poly.Texture.SetParentArea(tool.DestinationWad.GameVersion == TRVersion.Game.TombEngine ? 4096 : 256);
-                    else
-                        poly.Texture.ClearParentArea();
-
-                    mesh.Polys[i] = poly;
-                }
-
-                counter++;
-            };
-
-            foreach (var o in objects)
-            {
-                var obj = tool.DestinationWad.TryGet(o);
-                if (obj is null)
-                    continue;
-
-                if (obj is WadMoveable)
-                {
-                    (obj as WadMoveable).Meshes.ForEach(m => convertUVMapping(m));
-                }
-                else if (obj is WadStatic)
-                {
-                    convertUVMapping((obj as WadStatic).Mesh);
-                }
-            }
+            int counter = WadObjectOperations.ConvertUvMapping(tool.DestinationWad, objects, uvMapped);
 
             if (counter == 0)
             {
@@ -646,36 +607,7 @@ namespace WadTool
             if (objects is null || objects.Count == 0 || tool.MainSelection?.WadArea == WadArea.Source)
                 return;
 
-            int counter = 0;
-
-            foreach (var o in objects)
-            {
-                var obj = tool.DestinationWad.TryGet(o);
-                if (obj is null)
-                    continue;
-
-                if (obj is WadMoveable)
-                {
-                    foreach (var mesh in (obj as WadMoveable).Meshes)
-                    {
-                        if (mesh.LightingType != type)
-                        {
-                            mesh.LightingType = type;
-                            counter++;
-                        }
-                    }
-                }
-                else if (obj is WadStatic)
-                {
-                    var mesh = (obj as WadStatic).Mesh;
-
-                    if (mesh.LightingType != type)
-                    {
-                        mesh.LightingType = type;
-                        counter++;
-                    }
-                }
-            }
+            int counter = WadObjectOperations.ConvertLighting(tool.DestinationWad, objects, type);
 
             if (counter == 0)
             {
@@ -687,45 +619,6 @@ namespace WadTool
             tool.SendMessage(counter + " mesh" + (counter > 1 ? "es were" : " was") + " converted to specified light model.", PopupType.Info);
         }
 
-        private const int ConsolidateTexturePageSize = 2048;
-
-        /// <summary>
-        /// Gathers the distinct meshes of the given objects so their textures can be consolidated
-        /// in a single pass: all of them share one set of texture pages and a texture used by more
-        /// than one object (e.g. across Lara's many meshes) is packed only once instead of being
-        /// duplicated per object.
-        /// </summary>
-        private static List<WadMesh> GatherObjectMeshes(Wad2 wad, IEnumerable<IWadObjectId> objectIds, out int objectCount)
-        {
-            var meshes = new List<WadMesh>();
-            objectCount = 0;
-
-            foreach (var o in objectIds)
-            {
-                var obj = wad?.TryGet(o);
-                if (obj is null)
-                    continue;
-
-                if (obj is WadMoveable moveable)
-                {
-                    var moveableMeshes = moveable.Meshes.Where(mesh => mesh is not null).ToList();
-                    if (moveableMeshes.Count > 0)
-                    {
-                        meshes.AddRange(moveableMeshes);
-                        objectCount++;
-                    }
-                }
-                else if (obj is WadStatic @static && @static.Mesh is not null)
-                {
-                    meshes.Add(@static.Mesh);
-                    objectCount++;
-                }
-            }
-
-            // De-duplicate shared mesh instances so a mesh referenced by multiple objects is packed once.
-            return meshes.Distinct().ToList();
-        }
-
         public static void ConsolidateSelectedObjectTextures(WadToolClass tool, IWindowOwner owner, List<IWadObjectId> objects)
         {
             if (objects is null || objects.Count == 0 || tool.MainSelection?.WadArea == WadArea.Source)
@@ -734,9 +627,7 @@ namespace WadTool
                 return;
             }
 
-            var meshes = GatherObjectMeshes(tool.DestinationWad, objects, out int counter);
-
-            if (!WadMesh.ConsolidateTextures(meshes, 0, ConsolidateTexturePageSize))
+            if (!WadObjectOperations.ConsolidateTextures(tool.DestinationWad, objects, out int counter))
             {
                 tool.SendMessage("There was no packable mesh data in selected objects.\nNothing was done.", PopupType.Info);
                 return;
@@ -925,8 +816,8 @@ namespace WadTool
             // textures coming out of legacy/TR files don't pile up as per-object duplicates.
             if (tool.Configuration.Tool_AutoConsolidateTexturesOnCopy)
             {
-                var copiedMeshes = GatherObjectMeshes(destinationWad, newIds, out _);
-                WadMesh.ConsolidateTextures(copiedMeshes, 0, ConsolidateTexturePageSize);
+                var copiedMeshes = WadObjectOperations.GatherObjectMeshes(destinationWad, newIds, out _);
+                WadMesh.ConsolidateTextures(copiedMeshes, 0, WadObjectOperations.ConsolidateTexturePageSize);
             }
 
             // Update the situation

@@ -1,0 +1,21 @@
+{
+  "CategoryFile": "File", "CategoryReference": "Reference level", "CategoryObject": "Object", "CategorySelection": "Selection", "CategoryWad": "Wad", "CategoryTools": "Tools", "CategoryHelp": "Help",
+  "FileNew": "New wad", "FileOpenDestination": "Open destination wad", "FileOpenSource": "Open source wad", "FileSave": "Save destination wad", "FileSaveAs": "Save destination wad as", "FileClearRecent": "Clear recent file list", "FileExit": "Exit WadTool",
+  "ReferenceLoad": "Load reference level", "ReferenceUnload": "Unload reference level",
+  "ObjectNewMoveable": "Create moveable", "ObjectNewStatic": "Create static", "ObjectNewSpriteSequence": "Create sprite sequence",
+  "ObjectEdit": "Edit object", "ObjectEditSkeleton": "Edit skeleton", "ObjectEditProperties": "Edit properties of the object", "ObjectChangeSlot": "Change slot", "ObjectDelete": "Delete selected objects",
+  "ObjectCopyFromSource": "Copy selected source objects", "ObjectCopyFromSourceToSlot": "Copy selected source objects to another slot",
+  "ObjectRemove": "Remove objects", "ObjectRemoveDescription": "Removes objects from the destination wad and clears the selected object. The ids are required.",
+  "ObjectAssignId": "Move object to another slot", "ObjectAssignIdDescription": "Moves an object of the destination wad to a slot that is free.",
+  "LightingToVertexColors": "Convert to static lighting", "LightingToNormals": "Convert to dynamic lighting", "UvToTiled": "Convert to tiled textures", "UvToUvMapped": "Convert to UV-mapped textures", "TexturesConsolidate": "Consolidate textures",
+  "LightingToVertexColorsDescription": "Sets the lighting of the meshes of the objects to vertex colors. Without ids, it takes the objects that are selected in the destination tree.",
+  "LightingToNormalsDescription": "Sets the lighting of the meshes of the objects to normals. Without ids, it takes the objects that are selected in the destination tree.",
+  "UvToTiledDescription": "Changes the textures of the meshes of the objects to tiled mapping. Without ids, it takes the objects that are selected in the destination tree.",
+  "UvToUvMappedDescription": "Changes the textures of the meshes of the objects to UV-mapped textures. Without ids, it takes the objects that are selected in the destination tree.",
+  "TexturesConsolidateDescription": "Packs the textures of the meshes of the objects into shared texture pages. Without ids, it takes the objects that are selected in the destination tree.",
+  "WadInfo": "Show wad information", "WadInfoDescription": "Tells whether a wad is open, its file, its game version, whether the destination has unsaved changes, and how many objects of each kind it holds. The area is destination (the default) or source.",
+  "ObjectsList": "List the objects of a wad", "ObjectsListDescription": "Lists the moveables, static meshes and sprite sequences of a wad with the ids that the other commands take. The area is destination (the default) or source.",
+  "ToolsAnimatedTextures": "Edit animated textures", "ToolsMeshEditor": "Edit meshes", "ToolsItemProperties": "Edit item properties", "ToolsConvertToTombEngine": "Convert wad to the newer engine format", "ToolsOptions": "Options", "HelpAbout": "About WadTool",
+  "NoDestinationWad": "No destination wad is open.", "NothingToSave": "There is nothing to save.", "NoReferenceLevel": "No reference level is loaded.", "NoObjectSelected": "No object is selected in the destination wad.",
+  "NoMoveableSelected": "No moveable is selected.", "NoSourceSelection": "No object is selected in the source wad, or a wad is missing.", "NoDestinationSelection": "No object is selected in the destination tree."
+}

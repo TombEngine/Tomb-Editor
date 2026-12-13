@@ -1,0 +1,322 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TombLib.Graphics;
+using TombLib.Services;
+using TombLib.Utils;
+using TombLib.Wad;
+using WadTool.Operations;
+using WadTool.Services;
+
+namespace WadTool.Features.Main;
+
+/// <summary>The kinds of object that the commands of the main window create.</summary>
+public enum WadObjectKind
+{
+    /// <summary>A moveable.</summary>
+    Moveable,
+
+    /// <summary>A static mesh.</summary>
+    Static,
+
+    /// <summary>A sprite sequence.</summary>
+    SpriteSequence
+}
+
+/// <summary>
+/// What the main window does for the user, apart from the window itself: the operations of its menus, buttons and trees, and the operations that the commands of an agent run
+/// without a dialog. The menus, the keys and the commands all call these methods.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The methods of the first group open dialogs (through <see cref="IWadToolDialogs"/> and the operations of <see cref="WadActions"/>, which keep their own pickers) and
+/// report to the user by messages. The methods of the second group (the operations on object ids, <see cref="ConvertLighting"/> and the ones after it) show nothing: they change
+/// the destination wad, tell the tool object about it, return what they did and throw <see cref="InvalidOperationException"/> when they cannot.
+/// </para>
+/// <para>
+/// <see cref="CanSave"/> and <see cref="CanSaveAs"/> keep the rules that the main window view model has: the second becomes available with the first change (or for a wad
+/// that has no file) and stays available while a destination exists.
+/// </para>
+/// </remarks>
+public sealed class WadToolShell : IDisposable
+{
+    private readonly WadToolClass _tool;
+    private readonly IWadToolDialogs _dialogs;
+    private bool _saveAsLatched;
+
+    /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
+    /// <param name="tool">The tool object whose wads the operations change.</param>
+    /// <param name="dialogs">The dialogs and windows that the interactive operations open.</param>
+    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs)
+    {
+        _tool = tool;
+        _dialogs = dialogs;
+        _tool.EditorEventRaised += OnEditorEvent;
+        UpdateSaveAsLatch();
+    }
+
+    /// <summary>Gets a value indicating whether the destination has changes that can be saved, or no file yet.</summary>
+    public bool CanSave
+        => _tool.DestinationWad is { } wad && (_tool.HasUnsavedChanges || string.IsNullOrEmpty(wad.FileName));
+
+    /// <summary>Gets a value indicating whether the destination can be saved under another file name.</summary>
+    public bool CanSaveAs
+        => _tool.DestinationWad is not null && _saveAsLatched;
+
+    /// <summary>Stops following the tool object.</summary>
+    public void Dispose()
+        => _tool.EditorEventRaised -= OnEditorEvent;
+
+    // Interactive operations.
+
+    /// <summary>Asks what to do with unsaved changes before the destination is replaced or the program closes.</summary>
+    /// <returns><see langword="false"/> when the user cancels; otherwise <see langword="true"/>, after a save if the user asked for one (its outcome does not block the follow-up, as in the original form).</returns>
+    public bool CanDiscardChanges()
+    {
+        var choice = CanSave && _tool.DestinationWad is { WadIsEmpty: false } ? _dialogs.AskToSaveChanges() : DialogChoice.OK;
+
+        if (choice == DialogChoice.Cancel)
+            return false;
+
+        if (choice == DialogChoice.Yes)
+            WadActions.SaveWad(_tool, _dialogs.Owner, _tool.DestinationWad, false);
+
+        return true;
+    }
+
+    /// <summary>Makes a new destination wad, after the user decided what happens to the unsaved changes of the old one.</summary>
+    public void NewWad()
+    {
+        if (CanDiscardChanges())
+            WadActions.CreateNewWad(_tool, _dialogs.Owner);
+    }
+
+    /// <summary>Opens a wad as the destination, after the user decided what happens to the unsaved changes of the old one.</summary>
+    /// <param name="path">The wad to open, or <see langword="null"/> to ask the user with the file dialog.</param>
+    public void OpenDestination(string? path = null)
+    {
+        if (!CanDiscardChanges())
+            return;
+
+        if (string.IsNullOrWhiteSpace(path))
+            WadActions.LoadWadOpenFileDialog(_tool, _dialogs.Owner, true);
+        else
+            WadActions.LoadWad(_tool, _dialogs.Owner, true, path);
+    }
+
+    /// <summary>Opens a wad as the source.</summary>
+    /// <param name="path">The wad to open, or <see langword="null"/> to ask the user with the file dialog.</param>
+    public void OpenSource(string? path = null)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            WadActions.LoadWadOpenFileDialog(_tool, _dialogs.Owner, false);
+        else
+            WadActions.LoadWad(_tool, _dialogs.Owner, false, path);
+    }
+
+    /// <summary>Saves the destination wad.</summary>
+    /// <param name="saveAs"><see langword="true"/> to ask for the file even when the wad has one.</param>
+    public void Save(bool saveAs)
+        => WadActions.SaveWad(_tool, _dialogs.Owner, _tool.DestinationWad, saveAs);
+
+    /// <summary>Clears the list of the recent wads.</summary>
+    public void ClearRecentFiles()
+        => _tool.Settings.ClearRecentFiles();
+
+    /// <summary>Closes the main window, which asks about unsaved changes.</summary>
+    public void Exit()
+        => _dialogs.RequestClose();
+
+    /// <summary>Loads the reference level.</summary>
+    /// <param name="path">The project to load, or <see langword="null"/> to ask the user with the file dialog.</param>
+    public void LoadReference(string? path = null)
+        => WadActions.LoadReferenceLevel(_tool, _dialogs.Owner, string.IsNullOrWhiteSpace(path) ? null : path);
+
+    /// <summary>Unloads the reference level.</summary>
+    public void UnloadReference()
+        => WadActions.UnloadReferenceLevel(_tool);
+
+    /// <summary>Creates a new object in a slot that the user chooses, and selects it.</summary>
+    /// <param name="kind">The kind of the object.</param>
+    public void CreateObject(WadObjectKind kind)
+    {
+        IWadObject initial = kind switch
+        {
+            WadObjectKind.Moveable => new WadMoveable(new WadMoveableId()),
+            WadObjectKind.Static => new WadStatic(new WadStaticId()),
+            _ => new WadSpriteSequence(new WadSpriteSequenceId())
+        };
+
+        var result = WadActions.CreateObject(_tool, _dialogs.Owner, initial);
+
+        if (result is not null)
+            _dialogs.SelectInDestinationTree([result]);
+    }
+
+    /// <summary>Opens the editor of the selected object: the animation, static or sprite sequence editor.</summary>
+    public void EditObject()
+        => WadActions.EditObject(_tool, _dialogs.Owner, DeviceManager.DefaultDeviceManager);
+
+    /// <summary>Opens the skeleton editor for the selected moveable.</summary>
+    public void EditSkeleton()
+        => WadActions.EditSkeleton(_tool, _dialogs.Owner);
+
+    /// <summary>Opens the Lua properties of the destination wad.</summary>
+    /// <param name="focusSelected"><see langword="true"/> to start on the selected object.</param>
+    public void EditProperties(bool focusSelected)
+        => WadActions.EditLuaProperties(_tool, _dialogs.Owner, focusSelected ? _tool.DestinationWad?.TryGet(_tool.MainSelection?.Id)?.Id : null);
+
+    /// <summary>Opens the mesh editor on the selected object.</summary>
+    public void ShowMeshEditor()
+        => _dialogs.ShowMeshEditor(_tool.MainSelection?.Id);
+
+    /// <summary>Opens the editor of the animated textures.</summary>
+    public void ShowAnimatedTextures()
+        => _dialogs.ShowAnimatedTextures();
+
+    /// <summary>Opens the dialog of the options.</summary>
+    public void ShowOptions()
+        => _dialogs.ShowOptions();
+
+    /// <summary>Opens the About window.</summary>
+    public void ShowAbout()
+        => _dialogs.ShowAbout();
+
+    /// <summary>Asks for a new slot for the selected object and moves it there.</summary>
+    public void ChangeSlot()
+    {
+        var result = WadActions.ChangeSlot(_tool, _dialogs.Owner);
+
+        if (result is not null)
+            _dialogs.SelectInDestinationTree([result]);
+    }
+
+    /// <summary>Deletes the objects that are selected in the destination tree, after the user confirms, and clears the main selection.</summary>
+    /// <remarks>The key Delete and the button of the toolbar are this operation.</remarks>
+    public void DeleteSelected()
+    {
+        var ids = _tool.GetSelectedObjects(WadArea.Destination);
+
+        if (ids.Count == 0 || _tool.DestinationWad is null)
+            return;
+
+        if (!_dialogs.ConfirmDeleteObjects())
+            return;
+
+        RemoveObjects(ids);
+    }
+
+    /// <summary>Copies the objects that are selected in the source tree into the destination wad.</summary>
+    /// <param name="otherSlot"><see langword="true"/> to ask for a slot for every object.</param>
+    public void CopyFromSource(bool otherSlot)
+    {
+        var result = WadActions.CopyObject(_tool, _dialogs.Owner, [.. _tool.GetSelectedObjects(WadArea.Source)], otherSlot);
+
+        if (result is null)
+        {
+            _tool.SendMessage("No objects were copied.", PopupType.Info);
+        }
+        else if (result.Count > 0)
+        {
+            _dialogs.SelectInDestinationTree(result);
+        }
+        else
+        {
+            _tool.SendMessage("No objects were copied because they are already in different slots.", PopupType.Warning);
+        }
+    }
+
+    /// <summary>Converts the destination wad to the newer engine format, saves it under a name that the user chooses and opens it.</summary>
+    public void ConvertToTombEngine()
+    {
+        var owner = _dialogs.Owner;
+        var converted = WadActions.ConvertWad2ToTombEngine(_tool, owner, _tool.DestinationWad);
+
+        if (WadActions.SaveWad(_tool, owner, converted, true))
+        {
+            WadActions.LoadWad(_tool, owner, true, converted.FileName);
+            _tool.SendMessage("Destination wad was converted and saved to " + converted.FileName + ".", PopupType.Info);
+        }
+    }
+
+    // Operations without a dialog.
+
+    /// <summary>Sets the lighting type of the meshes of objects of the destination wad.</summary>
+    /// <param name="ids">The objects.</param>
+    /// <param name="type">The lighting type.</param>
+    /// <returns>The number of meshes that were changed; the wad is reported as changed when it is not zero.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    public int ConvertLighting(IReadOnlyList<IWadObjectId> ids, WadMeshLightingType type)
+        => Changed(WadObjectOperations.ConvertLighting(RequireDestination(), ids, type));
+
+    /// <summary>Changes the texture mapping mode of the meshes of objects of the destination wad.</summary>
+    /// <param name="ids">The objects.</param>
+    /// <param name="uvMapped"><see langword="true"/> for UV-mapped textures, <see langword="false"/> for tiled textures.</param>
+    /// <returns>The number of meshes that were converted; the wad is reported as changed when it is not zero.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    public int ConvertUvMapping(IReadOnlyList<IWadObjectId> ids, bool uvMapped)
+        => Changed(WadObjectOperations.ConvertUvMapping(RequireDestination(), ids, uvMapped));
+
+    /// <summary>Packs the textures of objects of the destination wad into shared texture pages.</summary>
+    /// <param name="ids">The objects.</param>
+    /// <returns>The number of objects that were packed, or zero when nothing could be packed; the wad is reported as changed when it is not zero.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    public int ConsolidateTextures(IReadOnlyList<IWadObjectId> ids)
+        => WadObjectOperations.ConsolidateTextures(RequireDestination(), ids, out int objects) ? Changed(objects) : 0;
+
+    /// <summary>Removes objects from the destination wad and clears the main selection.</summary>
+    /// <param name="ids">The objects.</param>
+    /// <returns>The number of ids that were given; the wad is reported as changed when it is not zero.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    public int RemoveObjects(IReadOnlyList<IWadObjectId> ids)
+    {
+        var wad = RequireDestination();
+
+        if (ids.Count == 0)
+            return 0;
+
+        WadObjectOperations.RemoveObjects(wad, ids);
+        _tool.MainSelection = null;
+        _tool.WadChanged(WadArea.Destination);
+
+        return ids.Count;
+    }
+
+    /// <summary>Moves an object of the destination wad to another slot.</summary>
+    /// <param name="oldId">The slot of the object.</param>
+    /// <param name="newId">The slot to move it to.</param>
+    /// <exception cref="InvalidOperationException">No destination wad is open, the object is not there, or the new slot is occupied.</exception>
+    public void AssignId(IWadObjectId oldId, IWadObjectId newId)
+    {
+        WadObjectOperations.AssignId(RequireDestination(), oldId, newId);
+        _tool.WadChanged(WadArea.Destination);
+    }
+
+    private Wad2 RequireDestination()
+        => _tool.DestinationWad ?? throw new InvalidOperationException("No destination wad is open.");
+
+    private int Changed(int count)
+    {
+        if (count > 0)
+            _tool.WadChanged(WadArea.Destination);
+
+        return count;
+    }
+
+    private void OnEditorEvent(IEditorEvent editorEvent)
+    {
+        if (editorEvent is IWadChangedEvent or WadToolClass.UnsavedChangesEvent)
+            UpdateSaveAsLatch();
+    }
+
+    // Like the original form, Save As becomes available with the first change (or for a new and imported wad) and stays available while a destination exists.
+    private void UpdateSaveAsLatch()
+    {
+        if (_tool.DestinationWad is not { } wad)
+            _saveAsLatched = false;
+        else if (string.IsNullOrEmpty(wad.FileName) || _tool.HasUnsavedChanges)
+            _saveAsLatched = true;
+    }
+}

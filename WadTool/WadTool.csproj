@@ -65,6 +65,9 @@
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>
+    <None Update="Localization\WadToolCommands.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Resources\Localization\EN\WadToolCommands.json" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>

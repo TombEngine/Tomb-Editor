@@ -1,0 +1,306 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.Commands;
+using System;
+using System.IO;
+using System.Linq;
+using TestSupport;
+using TombLib.Services;
+using TombLib.Wad;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Keys;
+using TombLib.WPF.Services.Abstract;
+using WadTool.Commands;
+using WadTool.Tests.Characterization;
+
+namespace WadTool.Tests;
+
+/// <summary>
+/// The commands of WadTool: every command is registered once with the kind that says what it needs, the availability follows the wads and the selection, the interactive
+/// commands ask through the dialogs of the program, and the host is what the views run.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class WadToolCommandTests
+{
+    // The id, the kind, the key of the title and whether a key can run it, of each command. A change of a kind is deliberate: it changes what an agent may run.
+    private static readonly (string Id, CommandKind Kind, string TitleKey, bool HasKeyScope)[] s_commands =
+    [
+        (WadToolCommandIds.FileNew, CommandKind.Interactive, "FileNew", true),
+        (WadToolCommandIds.FileOpenDestination, CommandKind.Interactive, "FileOpenDestination", true),
+        (WadToolCommandIds.FileOpenSource, CommandKind.Interactive, "FileOpenSource", true),
+        (WadToolCommandIds.FileSave, CommandKind.Interactive, "FileSave", true),
+        (WadToolCommandIds.FileSaveAs, CommandKind.Interactive, "FileSaveAs", true),
+        (WadToolCommandIds.FileClearRecent, CommandKind.Action, "FileClearRecent", true),
+        (WadToolCommandIds.FileExit, CommandKind.Interactive, "FileExit", true),
+        (WadToolCommandIds.ReferenceLoad, CommandKind.Interactive, "ReferenceLoad", true),
+        (WadToolCommandIds.ReferenceUnload, CommandKind.Action, "ReferenceUnload", true),
+        (WadToolCommandIds.ObjectNewMoveable, CommandKind.Interactive, "ObjectNewMoveable", true),
+        (WadToolCommandIds.ObjectNewStatic, CommandKind.Interactive, "ObjectNewStatic", true),
+        (WadToolCommandIds.ObjectNewSpriteSequence, CommandKind.Interactive, "ObjectNewSpriteSequence", true),
+        (WadToolCommandIds.ObjectEdit, CommandKind.Interactive, "ObjectEdit", true),
+        (WadToolCommandIds.ObjectEditSkeleton, CommandKind.Interactive, "ObjectEditSkeleton", true),
+        (WadToolCommandIds.ObjectEditProperties, CommandKind.Interactive, "ObjectEditProperties", true),
+        (WadToolCommandIds.ObjectChangeSlot, CommandKind.Interactive, "ObjectChangeSlot", true),
+        (WadToolCommandIds.ObjectDelete, CommandKind.Interactive, "ObjectDelete", true),
+        (WadToolCommandIds.ObjectCopyFromSource, CommandKind.Interactive, "ObjectCopyFromSource", true),
+        (WadToolCommandIds.ObjectCopyFromSourceToSlot, CommandKind.Interactive, "ObjectCopyFromSourceToSlot", true),
+        (WadToolCommandIds.ObjectRemove, CommandKind.Action, "ObjectRemove", false),
+        (WadToolCommandIds.ObjectAssignId, CommandKind.Action, "ObjectAssignId", false),
+        (WadToolCommandIds.LightingToVertexColors, CommandKind.Action, "LightingToVertexColors", true),
+        (WadToolCommandIds.LightingToNormals, CommandKind.Action, "LightingToNormals", true),
+        (WadToolCommandIds.UvToTiled, CommandKind.Action, "UvToTiled", true),
+        (WadToolCommandIds.UvToUvMapped, CommandKind.Action, "UvToUvMapped", true),
+        (WadToolCommandIds.TexturesConsolidate, CommandKind.Action, "TexturesConsolidate", true),
+        (WadToolCommandIds.WadInfo, CommandKind.Query, "WadInfo", false),
+        (WadToolCommandIds.ObjectsList, CommandKind.Query, "ObjectsList", false),
+        (WadToolCommandIds.ToolsAnimatedTextures, CommandKind.Interactive, "ToolsAnimatedTextures", true),
+        (WadToolCommandIds.ToolsMeshEditor, CommandKind.Interactive, "ToolsMeshEditor", true),
+        (WadToolCommandIds.ToolsItemProperties, CommandKind.Interactive, "ToolsItemProperties", true),
+        (WadToolCommandIds.ToolsConvertToTombEngine, CommandKind.Interactive, "ToolsConvertToTombEngine", true),
+        (WadToolCommandIds.ToolsOptions, CommandKind.Interactive, "ToolsOptions", true),
+        (WadToolCommandIds.HelpAbout, CommandKind.Interactive, "HelpAbout", true)
+    ];
+
+    [TestMethod]
+    public void TheHostHasEveryCommandOnce()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+
+            string[] ids = [.. host.Host.Catalog.Descriptors.Select(descriptor => descriptor.Id)];
+
+            CollectionAssert.AreEquivalent(s_commands.Select(command => command.Id).ToArray(), ids);
+            Assert.AreEqual(ids.Length, ids.Distinct(StringComparer.Ordinal).Count(), "No id is registered twice.");
+            Assert.AreSame(host.Host, host.Provider.GetRequiredService<CommandHost>(), "There is one host.");
+        });
+    }
+
+    [TestMethod]
+    public void EveryCommandHasTheKindOfTheTable_AndALocalizedTitleAndCategory()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var text = host.Provider.GetRequiredService<ILocalizationService>();
+
+            foreach (var (id, kind, titleKey, _) in s_commands)
+            {
+                Assert.IsTrue(host.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
+                Assert.AreEqual(kind, descriptor.Kind, id);
+
+                Assert.IsTrue(text.TryGet("~WadToolCommands." + titleKey, out string? title), id + " has no title text.");
+                Assert.AreEqual(title, descriptor.Title, id);
+
+                Assert.IsFalse(string.IsNullOrWhiteSpace(descriptor.Category), id + " has no category.");
+                Assert.IsFalse(descriptor.Category!.StartsWith("Category", StringComparison.Ordinal), id + " has the key of its category and not the text.");
+
+                if (kind is not CommandKind.Interactive && id is not (WadToolCommandIds.FileClearRecent or WadToolCommandIds.ReferenceUnload))
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(descriptor.Description), id + " is for agents and has no description.");
+            }
+        });
+    }
+
+    [TestMethod]
+    public void EveryTextOfTheCommandFileIsUsed_AndEveryUsedTextIsThere()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var text = host.Provider.GetRequiredService<ILocalizationService>();
+
+            // The texts for the reasons that the availability gives.
+            foreach (string key in new[] { "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoSourceSelection", "NoDestinationSelection" })
+                Assert.IsTrue(text.TryGet("~WadToolCommands." + key, out _), key);
+
+            foreach (string category in new[] { "CategoryFile", "CategoryReference", "CategoryObject", "CategorySelection", "CategoryWad", "CategoryTools", "CategoryHelp" })
+                Assert.IsTrue(text.TryGet("~WadToolCommands." + category, out _), category);
+        });
+    }
+
+    [TestMethod]
+    public void TheKeyBindingsAreDeclaredForEveryCommandThatAKeyCanRun()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var contributor = host.Provider.GetRequiredService<WadTool.Commands.WadToolCommandContributor>();
+            var bindings = contributor.CreateKeyBindings(Nickelony.Toolkit.KeyBindings.PrimaryModifierProfile.Windows).Select(binding => binding.CommandId).ToArray();
+
+            CollectionAssert.AreEquivalent(s_commands.Where(command => command.HasKeyScope).Select(command => command.Id).ToArray(), bindings);
+            Assert.IsInstanceOfType(host.Provider.GetRequiredService<IKeyBindingContributor>(), typeof(WadTool.Commands.WadToolCommandContributor));
+        });
+    }
+
+    [TestMethod]
+    public void TheCommandsThatNeedAWadOrASelectionAreUnavailableUntilTheyHaveOne_AndTheStateNoticeReachesTheCommand()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var tool = host.Tool;
+
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSave), "Nothing is open.");
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSaveAs));
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ToolsMeshEditor));
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ReferenceUnload));
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.LightingToNormals));
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileNew));
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.HelpAbout));
+
+            tool.DestinationWad = WadFixture.Create();
+            tool.ToggleUnsavedChanges(false);
+
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ToolsMeshEditor));
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileSave), "A wad that has no file can be saved.");
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectDelete), "No object is selected.");
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton));
+
+            tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
+            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
+
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectDelete));
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.LightingToNormals));
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton));
+
+            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
+
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton), "Only a moveable has a skeleton.");
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectCopyFromSource), "There is no source wad.");
+        });
+    }
+
+    [TestMethod]
+    public void TheSaveCommandsFollowTheUnsavedState_AsTheMainWindowDoes()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var tool = host.Tool;
+            var wad = WadFixture.Create();
+
+            wad.FileName = @"C:\Wads\file.wad2";
+            tool.DestinationWad = wad;
+            tool.ToggleUnsavedChanges(false);
+
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSave), "A wad with a file and no changes has nothing to save.");
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSaveAs), "Save As waits for the first change.");
+
+            tool.ToggleUnsavedChanges(true);
+
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileSave));
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileSaveAs));
+
+            tool.ToggleUnsavedChanges(false);
+
+            Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSave));
+            Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileSaveAs), "Save As stays available while a destination exists.");
+        });
+    }
+
+    [TestMethod]
+    public void TheInteractiveCommandsAskThroughTheDialogsOfTheProgram()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.HelpAbout).Outcome);
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.ToolsOptions).Outcome);
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.FileExit).Outcome);
+            CollectionAssert.AreEqual(new[] { "ShowAbout", "ShowOptions", "RequestClose" }, host.Dialogs.Requests.ToArray());
+        });
+    }
+
+    [TestMethod]
+    public void NewWadAsksAboutUnsavedChanges_AndCancelKeepsTheWad()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var tool = host.Tool;
+            var wad = WadFixture.Create();
+
+            tool.DestinationWad = wad;
+            tool.ToggleUnsavedChanges(true);
+            host.Dialogs.SaveAnswer = DialogChoice.Cancel;
+
+            var result = Run(host, WadToolCommandIds.FileNew);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
+            CollectionAssert.AreEqual(new[] { "AskToSaveChanges" }, host.Dialogs.Requests.ToArray(), "The user was asked, and cancelled.");
+            Assert.AreSame(wad, tool.DestinationWad, "The open wad stays.");
+        });
+    }
+
+    [TestMethod]
+    public void DeleteAsksForAConfirmation_RemovesTheSelectedObjects_AndClearsTheSelectedObject()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var tool = host.Tool;
+
+            tool.DestinationWad = WadFixture.Create();
+            tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(37), new WadStaticId(5)]);
+            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(37) };
+
+            host.Dialogs.DeleteAnswer = false;
+            Run(host, WadToolCommandIds.ObjectDelete);
+
+            Assert.IsTrue(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(37)), "The user said no.");
+
+            host.Dialogs.DeleteAnswer = true;
+            Run(host, WadToolCommandIds.ObjectDelete);
+
+            Assert.IsFalse(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(37)));
+            Assert.IsFalse(tool.DestinationWad.Statics.ContainsKey(new WadStaticId(5)));
+            Assert.IsTrue(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(35)), "Only the selected objects go.");
+            Assert.IsNull(tool.MainSelection, "A deleted object does not stay the selected object.");
+            Assert.IsTrue(tool.HasUnsavedChanges);
+            Assert.AreEqual(2, host.Dialogs.Requests.Count(request => request == "ConfirmDeleteObjects"));
+        });
+    }
+
+    [TestMethod]
+    public void OpeningAWadWithAPathLoadsItAndRecordsItAsRecent_AndClearRecentEmptiesTheList()
+    {
+        StaUiThread.Run(() =>
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "wadtool-open-test-" + Guid.NewGuid().ToString("N"));
+            string file = Path.Combine(folder, "opened.wad2");
+
+            Directory.CreateDirectory(folder);
+
+            try
+            {
+                Wad2Writer.SaveToFile(WadFixture.Create(), file);
+
+                using var host = new WadToolTestHost();
+
+                var result = Run(host, WadToolCommandIds.FileOpenDestination, new OpenWadArguments(file));
+                var summary = result.ReadValue<WadSummary>();
+
+                Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
+                Assert.IsTrue(summary?.Loaded);
+                Assert.AreEqual(file, host.Tool.DestinationWad.FileName);
+                CollectionAssert.AreEqual(new[] { file }, host.Session.RecentFiles.ToArray());
+                Assert.AreEqual(0, host.Dialogs.Calls, "No unsaved changes and a path: the user was not asked.");
+
+                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.FileClearRecent).Outcome);
+                Assert.AreEqual(0, host.Session.RecentFiles.Count);
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
+    internal static CommandRunResult Run(WadToolTestHost host, string id)
+        => host.Host.RunAsync(new CommandRunRequest(id)).GetAwaiter().GetResult();
+
+    internal static CommandRunResult Run<TArguments>(WadToolTestHost host, string id, TArguments arguments)
+        => host.Host.RunAsync(CommandRunRequest.Create(id, arguments)).GetAwaiter().GetResult();
+}

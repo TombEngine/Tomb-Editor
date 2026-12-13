@@ -34,6 +34,7 @@ public partial class MainWindow : Window, IWadToolWindow
 {
     private readonly MainWindowViewModel _viewModel;
     private readonly WadToolClass _tool;
+    private readonly WadToolShell _shell;
     private bool _closeConfirmed;
 
     private readonly PopUpInfo _popup = new PopUpInfo();
@@ -46,9 +47,10 @@ public partial class MainWindow : Window, IWadToolWindow
     private readonly ContextMenu _contextMenuStatics;
 
 
-    public MainWindow(WadToolClass tool, WadToolWindowSlot slot)
+    public MainWindow(WadToolClass tool, WadToolShell shell, WadToolWindowSlot slot)
     {
         _tool = tool;
+        _shell = shell;
         slot.Window = this;
 
         InitializeComponent();
@@ -95,8 +97,9 @@ public partial class MainWindow : Window, IWadToolWindow
             File.Exists(tool.Configuration.Tool_ReferenceProject))
             WadActions.LoadReferenceLevel(tool, this.GetWin32Window(), tool.Configuration.Tool_ReferenceProject);
 
-        // Load recent files
+        // The list of the recent wads follows the settings (a wad is loaded or saved, the list is cleared).
         RefreshRecentWadsList();
+        _tool.Settings.Store.Changed += OnRecentFilesChanged;
 
         PreviewKeyDown += OnPreviewKeyDown;
 
@@ -159,7 +162,7 @@ public partial class MainWindow : Window, IWadToolWindow
         var menu = new ContextMenu();
         menu.Items.Add(NewContextMenuItem("Edit animations...", "Misc/animations", (s, e) => EditItemButton_Click(null, null)));
         menu.Items.Add(NewContextMenuItem("Edit skeleton...", "Misc/skeleton", (s, e) => EditSkeletonButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Edit meshes...", "Misc/wireframe", (s, e) => MeshEditorMenu_ClickHandler(s, e)));
+        menu.Items.Add(NewContextMenuItem("Edit meshes...", "Misc/wireframe", (s, e) => _shell.ShowMeshEditor()));
         menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", (s, e) => EditSelectedObjectProperties()));
         menu.Items.Add(new Separator());
         menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", (s, e) => ChangeSlotButton_Click(null, null)));
@@ -171,7 +174,7 @@ public partial class MainWindow : Window, IWadToolWindow
     {
         var menu = new ContextMenu();
         menu.Items.Add(NewContextMenuItem("Edit object...", "General/edit", (s, e) => EditItemButton_Click(null, null)));
-        menu.Items.Add(NewContextMenuItem("Edit mesh...", "Misc/wireframe", (s, e) => MeshEditorMenu_ClickHandler(s, e)));
+        menu.Items.Add(NewContextMenuItem("Edit mesh...", "Misc/wireframe", (s, e) => _shell.ShowMeshEditor()));
         menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", (s, e) => EditSelectedObjectProperties()));
         menu.Items.Add(new Separator());
         menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", (s, e) => ChangeSlotButton_Click(null, null)));
@@ -205,6 +208,10 @@ public partial class MainWindow : Window, IWadToolWindow
             var msg = (WadToolClass.MessageEvent)obj;
             PopUpInfo.Show(_popup, null, _panel3D, msg.Message, msg.Type);
         }
+
+        // The wad that is open is not offered in the list of the recent wads.
+        if (obj is WadToolClass.DestinationWadChangedEvent)
+            RefreshRecentWadsList();
 
         if (obj is WadToolClass.DestinationWadChangedEvent || obj is InitEvent)
         {
@@ -328,59 +335,8 @@ public partial class MainWindow : Window, IWadToolWindow
         _viewModel.Title = title;
     }
 
-    private DialogChoice CheckIfSaved()
-    {
-        if (_viewModel.CanSave && _tool.DestinationWad is { WadIsEmpty: false })
-            return UserDialogs.Show(this.GetWin32Window(), "You have unsaved changes. Do you want to save changes?",
-                                       "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
-        else
-            return DialogChoice.OK;
-    }
-
-    private void TryMakeNewWad()
-    {
-        if (!CanDiscardChanges())
-            return;
-
-        WadActions.CreateNewWad(_tool, this.GetWin32Window());
-        RefreshRecentWadsList();
-    }
-
-    private void TryOpenDestWad()
-    {
-        if (!CanDiscardChanges())
-            return;
-
-        WadActions.LoadWadOpenFileDialog(_tool, this.GetWin32Window(), true);
-        RefreshRecentWadsList();
-    }
-
-    private bool CanDiscardChanges()
-    {
-        var choice = CheckIfSaved();
-        if (choice == DialogChoice.Cancel)
-            return false;
-
-        // Like the original form, the outcome of a requested save does not block the follow-up action.
-        if (choice == DialogChoice.Yes)
-            WadActions.SaveWad(_tool, this.GetWin32Window(), _tool.DestinationWad, false);
-
-        return true;
-    }
-
-    private void CopyObject(bool otherSlot)
-    {
-        var result = WadActions.CopyObject(_tool, this.GetWin32Window(), _treeSourceWad.SelectedWadObjectIds.ToList(), otherSlot);
-        if (result is not null)
-        {
-            if (result.Count > 0)
-                _treeDestWad.Select(result);
-            else
-                _tool.SendMessage("No objects were copied because they are already in different slots.", PopupType.Warning);
-        }
-        else
-            _tool.SendMessage("No objects were copied.", PopupType.Info);
-    }
+    private void OnRecentFilesChanged(object? sender, EventArgs e)
+        => RefreshRecentWadsList();
 
     private void RefreshRecentWadsList()
     {
@@ -407,7 +363,7 @@ public partial class MainWindow : Window, IWadToolWindow
         // Add "Clear recent files" option
         openRecentMenu.Items.Add(new Separator());
         var item2 = new MenuItem { Header = "Clear recent file list" };
-        item2.Click += (s, e) => { _tool.Settings.ClearRecentFiles(); RefreshRecentWadsList(); };
+        item2.Click += (s, e) => _shell.ClearRecentFiles();
         openRecentMenu.Items.Add(item2);
 
         // Disable menu item, if list is empty
@@ -462,7 +418,7 @@ public partial class MainWindow : Window, IWadToolWindow
     /// </summary>
     /// <returns><see langword="false"/> when the user keeps WadTool open.</returns>
     public bool ConfirmCloseForUpdate()
-        => CanDiscardChanges();
+        => _shell.CanDiscardChanges();
 
     /// <summary>
     /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
@@ -475,7 +431,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (!_closeConfirmed && !CanDiscardChanges())
+        if (!_closeConfirmed && !_shell.CanDiscardChanges())
         {
             e.Cancel = true;
             return;
@@ -491,6 +447,7 @@ public partial class MainWindow : Window, IWadToolWindow
     protected override void OnClosed(EventArgs e)
     {
         _tool.EditorEventRaised -= Tool_EditorEventRaised;
+        _tool.Settings.Store.Changed -= OnRecentFilesChanged;
         _viewModel.Dispose();
 
         PreviewKeyDown -= OnPreviewKeyDown;
