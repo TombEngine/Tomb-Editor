@@ -9,7 +9,8 @@ internal static class HostProjects
     /// <summary>The name of the files that belong to no project of the list: other libraries of the product that read DarkUI.WPF.</summary>
     public const string Other = "Other";
 
-    // The longer folder of two that share a prefix comes first; every folder ends with a slash. A project may have more than one folder (the workbench has two).
+    // The longer folder of two that share a prefix comes first; every folder ends with a slash.
+    // A project may have more than one folder (the workbench has two).
     private static readonly (string Name, string Folder)[] s_projects =
     [
         ("TE", "TombEditor/"),
