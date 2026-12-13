@@ -720,7 +720,7 @@ Grids are not affected (both grids space rows and columns, not children). The pi
 | `SkeletonEditorWindow` right column (spacing 4) | the Skin row, TombEngine wads only | Yes, in every wad of another engine: 8 px between the bone buttons and the current mesh instead of 4 (`~c3.1`) | Right: it was a doubled gap. |
 | `StringTableEditorView` section row (spacing 4, horizontal) | first: the diagnostic icon, hidden until the section has a diagnostic | The badge sat 4 px right of where it belongs in every row without a diagnostic (not in the render: the view needs the studio) | Right. |
 
-No view relied on a phantom gap for real spacing, so no margin was added. `DialogFooter` items (the dialog footer is a spaced stack too) are never collapsed in the repository.
+No view relied on a phantom gap for real spacing, so no margin was added. The SoundTool options page was converted to spaced panels after f22f10c67 added a margin to it: its base picture is identical to the one of f22f10c67 in Dark and Light (same hash of the pixels, same size, same size asked for). `DialogFooter` items (the dialog footer is a spaced stack too) are never collapsed in the repository.
 
 ## Review
 
