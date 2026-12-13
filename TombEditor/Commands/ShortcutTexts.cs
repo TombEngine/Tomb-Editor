@@ -18,6 +18,9 @@ namespace TombEditor.Commands;
 /// <para>
 /// The text is the one of the key bindings (<see cref="WorkbenchKeyBindings.GetDisplayText(string)"/>): several keys of a command are separated by a slash.
 /// </para>
+/// <para>
+/// <b>Temporary copy.</b> Replaced by the type in <c>TombLib.Workbench.Wpf.Hosting</c> after the WadTool merge (DECISIONS G.19); it has the same public shape (the indexer and <see cref="Attach"/>).
+/// </para>
 /// </remarks>
 public sealed class ShortcutTexts : INotifyPropertyChanged
 {
@@ -44,15 +47,6 @@ public sealed class ShortcutTexts : INotifyPropertyChanged
 
         Refresh();
     }
-
-    /// <summary>
-    /// Appends the shortcut of a command to a text, as the tool tips and the toolbar show it.
-    /// </summary>
-    /// <param name="text">The text, such as the name of the command.</param>
-    /// <param name="commandName">The name of the command.</param>
-    /// <returns>The text with the shortcut in parentheses, or the text alone when the command has no shortcut.</returns>
-    public string AppendShortcut(string text, string commandName)
-        => this[commandName] is { Length: > 0 } shortcut ? $"{text} ({shortcut})" : text;
 
     private void HandleBindingsChanged(object? sender, BindingsChangedEventArgs e)
         => Refresh();

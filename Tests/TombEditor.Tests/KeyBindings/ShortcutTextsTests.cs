@@ -22,16 +22,13 @@ public class ShortcutTextsTests
         texts.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         Assert.AreEqual(string.Empty, texts["SaveLevel"]);
-        Assert.AreEqual("Save", texts.AppendShortcut("Save", "SaveLevel"), "No shortcut is appended before the key bindings are there.");
 
         texts.Attach(rig.Keys);
 
         Assert.AreEqual("Item[]", changed.Single(), "Attaching refreshes every binding of the indexer.");
         Assert.AreEqual("Ctrl+S", texts["SaveLevel"]);
-        Assert.AreEqual("Save (Ctrl+S)", texts.AppendShortcut("Save", "SaveLevel"));
         Assert.AreEqual("Ctrl+Z", texts["Undo"]);
         Assert.AreEqual(string.Empty, texts["AddItem"], "A command with no key shows none.");
-        Assert.AreEqual("Add item", texts.AppendShortcut("Add item", "AddItem"));
 
         var chord = new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.None));
 

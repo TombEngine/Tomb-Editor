@@ -11,6 +11,7 @@ using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.DependencyInjection;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Composition;
 
@@ -64,7 +65,7 @@ public static class TombEditorServiceCollectionExtensions
         services.AddWorkbenchKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile);
         services.AddKeyBindingContributor<TombEditorKeyContributor>();
         services.AddSingleton<ShortcutTexts>();
-        services.AddSingleton<CommandFailureReporter>();
+        services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
 
         return services;
     }

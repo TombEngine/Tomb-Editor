@@ -18,19 +18,26 @@ namespace TombEditor.Commands;
 /// <para>
 /// The agent bridge runs through a runner of its own (<see cref="CommandHost.CreateRunner"/>) and never reaches this class, so an agent never causes a message box.
 /// </para>
+/// <para>
+/// <b>Temporary copy.</b> Replaced by the type in <c>TombLib.Workbench.Wpf.Hosting</c> after the WadTool merge (DECISIONS G.19), which has this public shape: the constructor takes the host, the
+/// message service and the caption.
+/// </para>
 /// </remarks>
 public sealed class CommandFailureReporter
 {
     private readonly IMessageService _messages;
+    private readonly string _caption;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CommandFailureReporter"/> class and starts listening.
     /// </summary>
     /// <param name="host">The host whose runs are watched.</param>
     /// <param name="messages">Shows the error.</param>
-    public CommandFailureReporter(CommandHost host, IMessageService messages)
+    /// <param name="caption">The caption of the message box, the name of the program.</param>
+    public CommandFailureReporter(CommandHost host, IMessageService messages, string caption)
     {
         _messages = messages;
+        _caption = caption;
 
         host.CommandRunCompleted += HandleCommandRunCompleted;
     }
@@ -42,6 +49,6 @@ public sealed class CommandFailureReporter
 
         string message = e.Result.Exception?.Message ?? e.Result.Message ?? e.Request.CommandId;
 
-        _messages.ShowError(message, "Tomb Editor");
+        _messages.ShowError(message, _caption);
     }
 }
