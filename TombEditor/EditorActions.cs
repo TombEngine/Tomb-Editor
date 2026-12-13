@@ -5093,6 +5093,9 @@ namespace TombEditor
                 return;
             }
 
+            if (portal.Opacity != opacity)
+                _editor.UndoManager.PushPortalPropertiesChanged(portal);
+
             portal.Opacity = opacity;
             portal.Room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             _editor.RoomGeometryChange(portal.Room);
@@ -5110,6 +5113,8 @@ namespace TombEditor
                 _editor.SendMessage("No portal selected.", PopupType.Error);
                 return;
             }
+
+            _editor.UndoManager.PushPortalPropertiesChanged(portal);
 
             portal.Effect = (portal.Effect == PortalEffectType.ClassicMirror) ? PortalEffectType.None : PortalEffectType.ClassicMirror;
             _editor.ObjectChange(portal, ObjectChangeType.Change);

@@ -569,6 +569,11 @@ namespace TombEditor
         public void PushRoomNameChanged(Room room) => Push(new RoomNameUndoInstance(this, room));
 
         /// <summary>
+        /// Snapshots the opacity and effect of a portal and pushes them as one undo step. Call it before they change.
+        /// </summary>
+        public void PushPortalPropertiesChanged(PortalInstance portal) => Push(new PortalPropertyUndoInstance(this, portal));
+
+        /// <summary>
         /// Snapshots the flip group number of a room and its flipped counterpart and pushes them as one undo step.
         /// Call it before the group number changes.
         /// </summary>

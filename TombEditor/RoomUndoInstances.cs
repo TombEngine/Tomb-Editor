@@ -36,6 +36,44 @@ public class AlternateGroupUndoInstance : EditorUndoRedoInstance
 }
 
 /// <summary>
+/// Undoes a change of the opacity or the effect of a portal. Both are plain values of the portal object,
+/// so the instance does not cover portals that were replaced by a clone or removed from their room.
+/// </summary>
+public class PortalPropertyUndoInstance : EditorUndoRedoInstance
+{
+    private readonly PortalInstance _portal;
+    private readonly PortalOpacity _opacity;
+    private readonly PortalEffectType _effect;
+
+    public PortalPropertyUndoInstance(EditorUndoManager parent, PortalInstance portal) : base(parent, portal.Room)
+    {
+        _portal = portal;
+        _opacity = portal.Opacity;
+        _effect = portal.Effect;
+
+        Valid = () => Room is not null && Room.ExistsInLevel && _portal.Room == Room;
+
+        UndoAction = () =>
+        {
+            bool opacityChanged = _portal.Opacity != _opacity;
+
+            _portal.Opacity = _opacity;
+            _portal.Effect = _effect;
+
+            if (opacityChanged)
+            {
+                Room.Rebuild(Parent.Editor.ShouldRelight, Parent.Editor.Configuration.Rendering3D_HighQualityLightPreview);
+                Parent.Editor.RoomGeometryChange(Room);
+            }
+
+            Parent.Editor.ObjectChange(_portal, ObjectChangeType.Change);
+        };
+
+        RedoInstance = () => new PortalPropertyUndoInstance(Parent, _portal);
+    }
+}
+
+/// <summary>
 /// Undoes a rename of a room. <see cref="Room.Name"/> is not part of <see cref="RoomProperties"/>, so
 /// <see cref="RoomPropertyUndoInstance"/> does not cover it.
 /// </summary>
