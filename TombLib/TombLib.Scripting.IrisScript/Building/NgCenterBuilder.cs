@@ -103,6 +103,14 @@ public sealed class NgCenterBuilder : IScriptBuilder
 
 			return new ScriptBuildResult(false, [ScriptEncodingProblem.Create(exception, Source)], stopwatch.Elapsed);
 		}
+		catch (NgCenterSetupException exception)
+		{
+			// The install is in a folder that NG Center cannot work in: the build says so on its own output, as an error line.
+			_logger.LogWarning(exception, "NG Center cannot work in the folder of this install.");
+			progress.Report(new ScriptBuildOutputLine(ErrorPrefix + " " + exception.Message, CodeKitSeverity.Error));
+
+			return new ScriptBuildResult(false, [new ScriptProblem(null, null, CodeKitSeverity.Error, exception.Message, Source)], stopwatch.Elapsed);
+		}
 		catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
 		{
 			_logger.LogWarning(exception, "The NG Center build could not run.");
