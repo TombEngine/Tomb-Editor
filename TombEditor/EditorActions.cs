@@ -1717,13 +1717,38 @@ namespace TombEditor
         private static bool _textureAtrributeMessageState = false;
         private static int  _textureAttributeMessageCount = 0;
 
+        private static bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
+            => _editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
+                !room.Properties.FlagHorizon && texture.TextureIsInvisible;
+
+        private static void SwitchToSkybox(Room room)
+        {
+            room.Properties.FlagHorizon = true;
+            _editor.RoomPropertiesChange(room);
+        }
+
+        // Pushes the undo step of a texture application. When the application switches the room to a skybox, the
+        // step holds the geometry and the room properties, so one undo restores both, and the switch happens here.
+        private static void PushTextureUndo(Room room, TextureArea texture)
+        {
+            if (!ShouldAutoSwitchToSkybox(room, texture))
+            {
+                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                return;
+            }
+
+            _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(_editor.SelectedRoom, room);
+            SwitchToSkybox(room);
+        }
+
         private static bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true)
         {
-            if (_editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
-                !room.Properties.FlagHorizon && texture.TextureIsInvisible)
+            // Callers that push their own undo step switch the room before this point. Only callers that disabled
+            // undo (brush and grid-paint drags) get here with the switch pending, and it gets its own step.
+            if (ShouldAutoSwitchToSkybox(room, texture))
             {
-                room.Properties.FlagHorizon = true;
-                _editor.RoomPropertiesChange(room);
+                _editor.UndoManager.PushRoomPropertiesChanged(room);
+                SwitchToSkybox(room);
             }
 
             Sector sector = room.GetSector(pos);
@@ -1943,7 +1968,7 @@ namespace TombEditor
         public static bool ApplyTexture(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool disableUndo = false)
         {
             if(!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                PushTextureUndo(room, texture);
 
             texture.ParentArea = new Rectangle2();
 
@@ -2279,7 +2304,7 @@ namespace TombEditor
         public static void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false)
         {
             if (!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                PushTextureUndo(room, texture);
 
             if (pickedFace.IsCeiling()) texture.Mirror();
             RectangleInt2 area = selection != SectorSelection.None ? selection.Area : _editor.SelectedRoom.LocalArea;
@@ -2372,7 +2397,7 @@ namespace TombEditor
 
         public static void TexturizeAll(Room room, SectorSelection selection, TextureArea texture, SectorFaceType type)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            PushTextureUndo(room, texture);
 
             if (type == SectorFaceType.Ceiling) texture.Mirror();
             RectangleInt2 area = selection.Valid ? selection.Area : _editor.SelectedRoom.LocalArea;
@@ -2675,6 +2700,18 @@ namespace TombEditor
             // Make border wall grids, as in dxtre3d
             if (_editor.Configuration.Editor_GridNewRoom)
                 GridWallsSquares(newRoom, newRoom.LocalArea, false, false);
+        }
+
+        public static void RenameRoom(Room room, string name)
+        {
+            if (room.Name == name)
+                return;
+
+            _editor.UndoManager.PushRoomNameChanged(room);
+
+            room.Name = name;
+            _editor.RoomPropertiesChange(room);
+            _editor.RoomListChange();
         }
 
         public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null)
@@ -4228,14 +4265,24 @@ namespace TombEditor
                 DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.No)
                 return true;
 
-            // Unlock rooms
-            foreach (Room room in rooms)
-                if (room.Properties.Locked)
-                {
-                    room.Properties.Locked = false;
-                    _editor.RoomPropertiesChange(room);
-                }
+            UnlockRooms(rooms);
             return true;
+        }
+
+        public static void UnlockRooms(IEnumerable<Room> rooms)
+        {
+            var lockedRooms = rooms.Where(room => room.Properties.Locked).ToList();
+
+            if (lockedRooms.Count == 0)
+                return;
+
+            _editor.UndoManager.PushRoomPropertiesChanged(lockedRooms);
+
+            foreach (Room room in lockedRooms)
+            {
+                room.Properties.Locked = false;
+                _editor.RoomPropertiesChange(room);
+            }
         }
 
         // Callers that manage undo themselves leave pushUndo disabled.
@@ -5081,6 +5128,9 @@ namespace TombEditor
                 return;
             }
 
+            if (portal.Opacity != opacity)
+                _editor.UndoManager.PushPortalPropertiesChanged(portal);
+
             portal.Opacity = opacity;
             portal.Room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             _editor.RoomGeometryChange(portal.Room);
@@ -5098,6 +5148,8 @@ namespace TombEditor
                 _editor.SendMessage("No portal selected.", PopupType.Error);
                 return;
             }
+
+            _editor.UndoManager.PushPortalPropertiesChanged(portal);
 
             portal.Effect = (portal.Effect == PortalEffectType.ClassicMirror) ? PortalEffectType.None : PortalEffectType.ClassicMirror;
             _editor.ObjectChange(portal, ObjectChangeType.Change);
@@ -5802,16 +5854,9 @@ namespace TombEditor
 
         public static void SetStaticMeshesColorToRoomAmbientLight()
         {
-            IEnumerable<Room> SelectedRooms = _editor.SelectedRooms;
-            foreach (Room room in SelectedRooms)
-            {
-                IEnumerable<StaticInstance> staticMeshes = room.Objects.OfType<StaticInstance>();
-                foreach (StaticInstance staticMesh in staticMeshes)
-                {
-                    staticMesh.Color = room.Properties.AmbientLight;
-                    _editor.ObjectChange(staticMesh, ObjectChangeType.Change);
-                }
-            }
+            ApplyStaticMeshesColor(_editor.SelectedRooms
+                .SelectMany(room => room.Objects.OfType<StaticInstance>()
+                    .Select(staticMesh => (staticMesh, room.Properties.AmbientLight))));
         }
 
 #nullable enable
@@ -5822,7 +5867,22 @@ namespace TombEditor
             if (picker.PickColor(Vector3.Zero) is not { } color)
                 return;
 
-            foreach (var staticMesh in _editor.SelectedRooms.SelectMany(room => room.Objects.OfType<StaticInstance>()))
+            ApplyStaticMeshesColor(_editor.SelectedRooms
+                .SelectMany(room => room.Objects.OfType<StaticInstance>())
+                .Select(staticMesh => (staticMesh, color)));
+        }
+
+        // Pushes one undo step for the static meshes whose color changes, then applies the new colors.
+        private static void ApplyStaticMeshesColor(IEnumerable<(StaticInstance Mesh, Vector3 Color)> colors)
+        {
+            var changes = colors.Where(change => change.Mesh.Color != change.Color).ToList();
+
+            if (changes.Count == 0)
+                return;
+
+            _editor.UndoManager.PushObjectPropertiesChanged(changes.Select(change => change.Mesh));
+
+            foreach (var (staticMesh, color) in changes)
             {
                 staticMesh.Color = color;
                 _editor.ObjectChange(staticMesh, ObjectChangeType.Change);

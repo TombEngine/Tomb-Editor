@@ -558,6 +558,44 @@ namespace TombEditor
         public void PushGhostBlockDeleted(GhostBlockInstance obj) => Push(new AddRemoveGhostBlockUndoInstance(this, obj, false));
         public void PushGhostBlockTransformed(GhostBlockInstance obj) => Push(new TransformGhostBlockUndoInstance(this, obj));
 
+        /// <summary>
+        /// Snapshots the properties of a room and pushes them as one undo step. Call it before the properties change.
+        /// </summary>
+        public void PushRoomPropertiesChanged(Room room) => Push(new RoomPropertyUndoInstance(this, room));
+
+        /// <summary>
+        /// Snapshots the properties of several rooms and pushes them as one undo step. Call it before the properties change.
+        /// </summary>
+        public void PushRoomPropertiesChanged(IEnumerable<Room> rooms)
+        {
+            var instances = rooms.Select(room => (UndoRedoInstance)new RoomPropertyUndoInstance(this, room)).ToList();
+
+            if (instances.Count > 0)
+                Push(instances);
+        }
+
+        /// <summary>
+        /// Pushes the geometry of one room and the properties of another room as one undo step. Call it before they change.
+        /// </summary>
+        public void PushGeometryAndRoomPropertiesChanged(Room geometryRoom, Room propertiesRoom)
+            => Push([new GeometryUndoInstance(this, geometryRoom), new RoomPropertyUndoInstance(this, propertiesRoom)]);
+
+        /// <summary>
+        /// Snapshots the name of a room and pushes it as one undo step. Call it before the name changes.
+        /// </summary>
+        public void PushRoomNameChanged(Room room) => Push(new RoomNameUndoInstance(this, room));
+
+        /// <summary>
+        /// Snapshots the opacity and effect of a portal and pushes them as one undo step. Call it before they change.
+        /// </summary>
+        public void PushPortalPropertiesChanged(PortalInstance portal) => Push(new PortalPropertyUndoInstance(this, portal));
+
+        /// <summary>
+        /// Snapshots the flip group number of a room and its flipped counterpart and pushes them as one undo step.
+        /// Call it before the group number changes.
+        /// </summary>
+        public void PushAlternateGroupChanged(Room room, Room alternateOpposite) => Push(new AlternateGroupUndoInstance(this, room, alternateOpposite));
+
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));
 
@@ -567,6 +605,17 @@ namespace TombEditor
                 Push(new EditorUndoRedoBatch(this, ((ObjectGroup)obj).Select(o => new ChangeObjectPropertyUndoInstance(this, o))));
             else
                 Push(new ChangeObjectPropertyUndoInstance(this, obj));
+        }
+
+        /// <summary>
+        /// Snapshots the properties of several objects and pushes them as one undo step. Call it before the properties change.
+        /// </summary>
+        public void PushObjectPropertiesChanged(IEnumerable<PositionBasedObjectInstance> objs)
+        {
+            var instances = objs.Select(obj => (UndoRedoInstance)new ChangeObjectPropertyUndoInstance(this, obj)).ToList();
+
+            if (instances.Count > 0)
+                Push(instances);
         }
 
         public void PushObjectTransformed(PositionBasedObjectInstance obj)

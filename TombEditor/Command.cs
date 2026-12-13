@@ -1042,12 +1042,14 @@ namespace TombEditor
 
             AddCommand("LockRoom", "Lock room position", CommandType.Rooms, delegate (CommandArgs args)
             {
+                args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                 args.Editor.SelectedRoom.Properties.Locked = !args.Editor.SelectedRoom.Properties.Locked;
                 args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
             });
 
             AddCommand("HideRoom", "Hide room", CommandType.Rooms, delegate (CommandArgs args)
             {
+                args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                 args.Editor.SelectedRoom.Properties.Hidden = !args.Editor.SelectedRoom.Properties.Hidden;
                 args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
             });
@@ -1962,9 +1964,7 @@ namespace TombEditor
                 if (result == null)
                     return;
 
-                args.Editor.SelectedRoom.Name = result;
-                args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                args.Editor.RoomListChange();
+                EditorActions.RenameRoom(args.Editor.SelectedRoom, result);
             });
 
             AddCommand("SetFloor", "Set floor", CommandType.Sectors, delegate (CommandArgs args)
@@ -2111,6 +2111,7 @@ namespace TombEditor
             {
                 if(args.Editor.SelectedRoom != null )
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagOutside = !args.Editor.SelectedRoom.Properties.FlagOutside;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2120,6 +2121,7 @@ namespace TombEditor
             {
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagHorizon = !args.Editor.SelectedRoom.Properties.FlagHorizon;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2131,6 +2133,7 @@ namespace TombEditor
                     return;
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagNoLensflare = !args.Editor.SelectedRoom.Properties.FlagNoLensflare;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2140,6 +2143,7 @@ namespace TombEditor
             {
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagExcludeFromPathFinding = !args.Editor.SelectedRoom.Properties.FlagExcludeFromPathFinding;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2151,6 +2155,7 @@ namespace TombEditor
                     return;
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagCold = !args.Editor.SelectedRoom.Properties.FlagCold;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2163,6 +2168,7 @@ namespace TombEditor
 
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagNoCaustics = !args.Editor.SelectedRoom.Properties.FlagNoCaustics;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2174,6 +2180,7 @@ namespace TombEditor
                     return;
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagDamage = !args.Editor.SelectedRoom.Properties.FlagDamage;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }

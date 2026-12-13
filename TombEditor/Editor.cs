@@ -946,7 +946,7 @@ namespace TombEditor
         public void UndoStackChanged()
         {
             RaiseEvent(new UndoStackChangedEvent() { UndoPossible = UndoManager.UndoPossible, RedoPossible = UndoManager.RedoPossible,
-                UndoReversible = UndoManager.UndoReversible, RedoReversible = UndoManager.UndoReversible });
+                UndoReversible = UndoManager.UndoReversible, RedoReversible = UndoManager.RedoReversible });
         }
 
         // Change sector highlights

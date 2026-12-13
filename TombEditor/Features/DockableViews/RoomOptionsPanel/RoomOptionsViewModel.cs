@@ -287,6 +287,8 @@ public partial class RoomOptionsViewModel : ObservableObject
                     alternateOpposite.AlternateGroup != alternateGroupIndex)
                 {
                     // Change flipped map number.
+                    _editor.UndoManager.PushAlternateGroupChanged(room, alternateOpposite);
+
                     room.AlternateGroup = alternateGroupIndex;
                     alternateOpposite.AlternateGroup = alternateGroupIndex;
 
@@ -333,7 +335,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         get => (int)_editor.SelectedRoom.Properties.LightInterpolationMode;
         set
         {
-            if (!Enum.IsDefined(typeof(RoomLightInterpolationMode), value))
+            if (value is < 0 or > byte.MaxValue || !Enum.IsDefined((RoomLightInterpolationMode)value))
                 return;
 
             UpdateSelectedRoomProperty(
@@ -348,7 +350,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         get => (int)_editor.SelectedRoom.Properties.LightEffect;
         set
         {
-            if (!Enum.IsDefined(typeof(RoomLightEffect), value))
+            if (value is < 0 or > byte.MaxValue || !Enum.IsDefined((RoomLightEffect)value))
                 return;
 
             UpdateSelectedRoomProperty(
@@ -599,6 +601,8 @@ public partial class RoomOptionsViewModel : ObservableObject
         if (room.Properties.Type == newType && room.Properties.TypeStrength == newStrength)
             return;
 
+        _editor.UndoManager.PushRoomPropertiesChanged(room);
+
         room.Properties.Type = newType;
         room.Properties.TypeStrength = newStrength;
 
@@ -624,6 +628,8 @@ public partial class RoomOptionsViewModel : ObservableObject
             return;
         }
 
+        _editor.UndoManager.PushRoomPropertiesChanged(room);
+
         room.Properties.Tags = newTags;
         _editor.RoomPropertiesChange(room);
 
@@ -641,6 +647,8 @@ public partial class RoomOptionsViewModel : ObservableObject
 
         if (EqualityComparer<T>.Default.Equals(getter(room.Properties), value))
             return;
+
+        _editor.UndoManager.PushRoomPropertiesChanged(room);
 
         setter(room.Properties, value);
         _editor.RoomPropertiesChange(room);
