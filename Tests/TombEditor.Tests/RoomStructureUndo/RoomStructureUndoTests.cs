@@ -142,4 +142,57 @@ public class RoomStructureUndoTests
         Assert.AreEqual(flipped, scenario.Fingerprint);
         Assert.AreSame(flipRoom, room1.AlternateRoom);
     }
+
+    [TestMethod]
+    public void SplitSectorObjectOnSelectionUndoRestoresTheTriggerAndItsOrder()
+    {
+        using var scenario = new RoomStructureScenario();
+        var trigger = scenario.TriggerInRoom1;
+        var later = new TriggerInstance(new RectangleInt2(9, 9, 10, 9)) { TargetType = TriggerTargetType.FinishLevel };
+        scenario.Room1.AddObject(scenario.Level, later);
+
+        scenario.Editor.SelectedObject = trigger;
+        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(9, 9), End = new VectorInt2(10, 9) };
+
+        scenario.AssertRoundTrip(() => EditorActions.SplitSectorObjectOnSelection(trigger));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(trigger, scenario.Editor.SelectedObject);
+        CollectionAssert.AreEqual(new[] { trigger, later }, scenario.Room1.Sectors[9, 9].Triggers);
+        Assert.AreEqual(new RectangleInt2(8, 8, 11, 10), trigger.Area);
+    }
+
+    [TestMethod]
+    public void SplitSectorObjectOnSelectionUndoRestoresPortalsOnBothSides()
+    {
+        using var scenario = new RoomStructureScenario();
+        var portal = scenario.Room0.Portals.Single();
+        var oppositePortal = scenario.Room1.Portals.Single(candidate => candidate.AdjoiningRoom == scenario.Room0);
+
+        scenario.Editor.SelectedRooms = [scenario.Room0];
+        scenario.Editor.SelectedObject = portal;
+        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(19, 5), End = new VectorInt2(19, 8) };
+
+        scenario.AssertRoundTrip(() => EditorActions.SplitSectorObjectOnSelection(portal));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(portal, scenario.Room0.Portals.Single());
+        Assert.AreSame(oppositePortal, scenario.Room1.Portals.Single(candidate => candidate.AdjoiningRoom == scenario.Room0));
+        Assert.AreEqual(new RectangleInt2(19, 1, 19, 18), portal.Area);
+    }
+
+    [TestMethod]
+    public void SplitSectorObjectOnSelectionWithoutOverlapPushesNothing()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        scenario.Editor.SelectedObject = scenario.TriggerInRoom1;
+        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(2, 2), End = new VectorInt2(3, 3) };
+
+        EditorActions.SplitSectorObjectOnSelection(scenario.TriggerInRoom1);
+
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
 }

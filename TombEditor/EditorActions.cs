@@ -5639,6 +5639,7 @@ namespace TombEditor
                 return;
             }
             bool wasSelected = _editor.SelectedObject == @object;
+            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Figure out where trigger was placed
             int[,] triggerIndices = null;
@@ -5702,6 +5703,8 @@ namespace TombEditor
             _editor.ObjectChange(newObjects, ObjectChangeType.Add);
             if (wasSelected)
                 _editor.SelectedObject = newObject;
+
+            _editor.UndoManager.Push(undo);
         }
 
         public static void BookmarkObject(ObjectInstance objectToBookmark)
