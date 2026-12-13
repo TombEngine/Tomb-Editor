@@ -311,13 +311,17 @@ public class ResourceUndoTests
     [TestMethod]
     public void AScopeWithoutAChangePushesNothing()
     {
+        using var files = new TempFiles();
         using var editor = UndoTestSupport.CreateEditor();
+        var texture = EditorActions.AddTexture(UndoTestSupport.Owner, [files.CreateImage("a.png")]).Single();
 
-        AddTexture(editor);
+        editor.UndoManager.UndoClear();
 
+        // The path is set to itself, so the file is read again and the values stay the same.
         using (editor.BeginResourceChange())
-            editor.Level.Settings.Textures[0].SetPath(editor.Level.Settings, null);
+            texture.SetPath(editor.Level.Settings, texture.Path);
 
+        Assert.IsNotNull(texture.Path);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
 
@@ -338,6 +342,168 @@ public class ResourceUndoTests
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
 
+    [TestMethod]
+    public void UndoIsBlockedWhileTheFilesOfAResourceAreReplacedInTheBackground()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        var texture = EditorActions.AddTexture(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
+        var oldPath = texture.Path;
+        var changed = editor.Level.Settings.Clone();
+
+        changed.FastMode = true;
+        editor.UpdateLevelSettingsWithUndo(changed);
+
+        using var reached = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
+        EditorActions.ReloadResource(UndoTestSupport.Owner, editor.Level.Settings, texture, files.CreateImage("new.png"), false, false, () =>
+        {
+            reached.Set();
+            release.Wait(TimeSpan.FromSeconds(10));
+        });
+
+        Assert.IsTrue(reached.Wait(TimeSpan.FromSeconds(10)));
+
+        // The files are replaced and the step is not pushed yet: undo does nothing, and the older step is untouched.
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        editor.UndoManager.Undo();
+        Assert.IsTrue(editor.Level.Settings.FastMode);
+
+        release.Set();
+
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+
+        while (!editor.UndoManager.UndoPossible && DateTime.UtcNow < deadline)
+            Thread.Sleep(10);
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.AreNotEqual(oldPath, texture.Path);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(oldPath, texture.Path);
+
+        Assert.IsTrue(editor.Level.Settings.FastMode);
+
+        editor.UndoManager.Undo();
+
+        Assert.IsFalse(editor.Level.Settings.FastMode);
+    }
+
+    [TestMethod]
+    public void TheUndoBlockOfAScopeIsReleasedAlsoWhenAnExceptionUnwinds()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var changed = editor.Level.Settings.Clone();
+
+        changed.FastMode = true;
+        editor.UpdateLevelSettingsWithUndo(changed);
+
+        Assert.ThrowsException<InvalidOperationException>(() =>
+        {
+            using var scope = editor.BeginResourceChange(null, "blocked");
+
+            Assert.IsFalse(editor.UndoManager.UndoPossible);
+            throw new InvalidOperationException();
+        });
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+    }
+
+    // Tools that keep the lists of the settings
+
+    [TestMethod]
+    public void TheAnimatedTexturesContextClosesWhenTheSettingsAreReplaced()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var context = new TombEditorAnimatedTexturesContext(editor);
+        var closed = 0;
+        var replaced = new List<Editor.LevelSettingsReplacedEvent>();
+
+        context.OnContextInvalidated = () => closed++;
+        editor.EditorEventRaised += eventObject =>
+        {
+            if (eventObject is Editor.LevelSettingsReplacedEvent replacedEvent)
+                replaced.Add(replacedEvent);
+        };
+
+        var listBefore = context.AnimatedTextureSets;
+
+        editor.Level.Settings.Wads.Add(new ReferencedWad());
+
+        // A removal replaces the settings, so the list that the window keeps is not the list of the level any more.
+        EditorActions.RemoveAllWads();
+
+        Assert.AreEqual(1, closed);
+        Assert.AreEqual(1, replaced.Count);
+        Assert.AreSame(editor.Level.Settings, replaced[0].Current);
+        Assert.AreNotSame(listBefore, editor.Level.Settings.AnimatedTextureSets);
+
+        // A new window binds to the live list, and its edits reach the level.
+        context.AnimatedTextureSets.Add(new AnimatedTextureSet { Name = "Edited" });
+
+        Assert.AreEqual(1, editor.Level.Settings.AnimatedTextureSets.Count);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(2, closed);
+
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(3, closed);
+
+        // A change in place does not replace the settings.
+        EditorActions.AddWadsToLevel([new ReferencedWad()], []);
+
+        Assert.AreEqual(3, closed);
+
+        context.Dispose();
+        EditorActions.RemoveAllWads();
+
+        Assert.AreEqual(3, closed);
+    }
+
+    [TestMethod]
+    public void MergedStaticMeshNamesResolveAgainstTheLiveSettingsAfterAReplacement()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var entry = new AutoStaticMeshMergeEntry(5, true, false, false, false, editor.Level.Settings);
+
+        editor.Level.Settings.AutoStaticMeshMerges.Add(entry);
+        AddTexture(editor);
+
+        // Replaces the settings object by a copy, then adds a wad with the static mesh to the copy in place.
+        EditorActions.RemoveAllTextures();
+
+        var wad = new ReferencedWad();
+        var wad2 = new Wad2();
+
+        wad2.Statics.Add(new WadStaticId(5), new WadStatic(new WadStaticId(5)));
+        typeof(ReferencedWad).GetProperty(nameof(ReferencedWad.Wad))!.SetValue(wad, wad2);
+        editor.Level.Settings.Wads.Add(wad);
+
+        Assert.AreNotSame(entry, editor.Level.Settings.AutoStaticMeshMerges[0]);
+        AssertStaticMeshNameResolves(editor);
+
+        // The same after an undo and a redo, which also replace the settings.
+        editor.UndoManager.Undo();
+
+        AssertStaticMeshNameResolves(editor);
+
+        editor.UndoManager.Redo();
+
+        AssertStaticMeshNameResolves(editor);
+    }
+
+    private static void AssertStaticMeshNameResolves(Editor editor)
+    {
+        // The name is looked up in the wads of the settings that the entry belongs to, which must be the live settings.
+        Assert.IsFalse(string.IsNullOrEmpty(editor.Level.Settings.AutoStaticMeshMerges[0].StaticMesh));
+    }
+
     // Wads
 
     [TestMethod]
@@ -347,6 +513,9 @@ public class ResourceUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var settings = editor.Level.Settings;
         var oldVersion = settings.GameVersion;
+
+        settings.GameLevelFilePath = "Level.ten";
+
         var oldLevelPath = settings.GameLevelFilePath;
         var existing = new ReferencedWad();
         var existingCatalog = new ReferencedSoundCatalog();
@@ -360,6 +529,7 @@ public class ResourceUndoTests
         Assert.IsNotNull(added[0].Wad);
         AssertSame(editor.Level.Settings.Wads, added[0], existing);
         Assert.AreNotEqual(oldVersion, editor.Level.Settings.GameVersion);
+        Assert.AreNotEqual(oldLevelPath, editor.Level.Settings.GameLevelFilePath);
 
         editor.UndoManager.Undo();
 
