@@ -5,7 +5,7 @@ level changed by the command: yes (2 lines)
 undo depth after the command: 0
 redo depth after the undo: 0
 undo restores the fixture: no, 2 lines differ
-  + room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=true Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
   - room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
+  + room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=true Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
 redo restores the level after the command: yes
 undo and redo possible at the end: False / False

@@ -26,42 +26,39 @@ editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=no
 editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=none chosenItems=0
 
 level difference (- fixture, + after the command):
-+ level rooms=1
 - level rooms=5
-+ settings GameLevelFilePath='$(GameDirectory)\\data\\$(LevelName).tr4'
-+ settings GameVersion=TRNG
++ level rooms=1
 - settings GameLevelFilePath='$(GameDirectory)\\data\\$(LevelName).ten'
 - settings GameVersion=TombEngine
-+ settings SelectedSounds=[]
++ settings GameLevelFilePath='$(GameDirectory)\\data\\$(LevelName).tr4'
++ settings GameVersion=TRNG
 - settings SelectedSounds=[3, 7]
++ settings SelectedSounds=[]
 - settings texture[0] path='textures/fixture.png' bump='' convert512=false magenta=true
 - settings texture[0] footSteps=4x4 n=16 fnv=0149400b5f35992d nonDefault=[0,0=Stone, 1,0=Stone, 2,0=Stone, 3,0=Wood, 0,1=Stone, 1,1=Stone, 2,1=Stone, 3,1=Stone, 0,2=Stone, 1,2=Stone, 2,2=Stone, 3,2=Stone, 0,3=Stone, 1,3=Stone, 2,3=Stone, 3,3=Stone]
 - settings texture[0] bumpMaps=4x4 n=16 fnv=0473630bffa6f5af nonDefault=[2,0=Level2]
 - settings importedGeometry[0] FlipUV_V=false FlipX=false FlipY=true FlipZ=true InvertFaces=true MappedUV=true Name='Crate' Path='models/crate.obj' Scale=0.500 SwapXY=false SwapXZ=true SwapYZ=false
-+ room[0] name='Room 0' position=(0,0,0) size=20x20 alternate=none alternateGroup=-1
-+ room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=[] Type=Normal TypeStrength=0
-+ room[0] geometry vertices=4320 triangles=1440 positions=(n=4320 fnv=3e2b60e0b58f109b) uvs=(n=4320 fnv=424e719f9b9c02e5) textures=(n=1440 fnv=625cdbcb6ddbb7a5)
 - settings animatedTextureSet[0] name='Water' type=Frames fps=8.000 uvRotate=0 tenDirection=0.000 tenSpeed=1.000 frames=2
 - settings animatedTextureSet[0] frame[0] texture=texture#0 uv=(0.000,0.000)(64.000,0.000)(64.000,64.000)(0.000,64.000) repeat=2
 - settings animatedTextureSet[0] frame[1] texture=texture#0 uv=(64.000,0.000)(128.000,0.000)(128.000,64.000)(64.000,64.000) repeat=1
 - settings globalEventSet[0] name='Level loop' folder='' lastUsed=OnLoop
-- settings globalEventSet[0] event OnLoop mode=LevelScript function='OnLoop' argument='' enabled=true callCounter=3 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings globalEventSet[0] event OnLoadGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings globalEventSet[0] event OnSaveGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings globalEventSet[0] event OnLevelStart mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings globalEventSet[0] event OnLevelEnd mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings globalEventSet[0] event OnUseItem mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings globalEventSet[0] event OnFreeze mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings globalEventSet[0] event OnPickup mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings globalEventSet[0] event OnVehicleEnter mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings globalEventSet[0] event OnVehicleLeave mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
+- settings globalEventSet[0] event OnLoop mode=LevelScript function='OnLoop' argument='' enabled=true callCounter=3 nodes=0 nodePosition=(max,max)
+- settings globalEventSet[0] event OnLoadGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+- settings globalEventSet[0] event OnSaveGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+- settings globalEventSet[0] event OnLevelStart mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+- settings globalEventSet[0] event OnLevelEnd mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+- settings globalEventSet[0] event OnUseItem mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+- settings globalEventSet[0] event OnFreeze mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+- settings globalEventSet[0] event OnPickup mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+- settings globalEventSet[0] event OnVehicleEnter mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+- settings globalEventSet[0] event OnVehicleLeave mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
 - settings volumeEventSet[0] name='Trap events' folder='traps' lastUsed=OnVolumeEnter activators=Player, NPCs
-- settings volumeEventSet[0] event OnVolumeEnter mode=LevelScript function='OnTrapEnter' argument='1, 2' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-- settings volumeEventSet[0] event OnVolumeInside mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
+- settings volumeEventSet[0] event OnVolumeEnter mode=LevelScript function='OnTrapEnter' argument='1, 2' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+- settings volumeEventSet[0] event OnVolumeInside mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
 - settings volumeEventSet[0] event OnVolumeLeave mode=NodeEditor function='' argument='' enabled=true callCounter=2 nodes=2 nodePosition=(5.000,5.000)
 - settings volumeEventSet[0] event OnVolumeLeave node[0] TriggerNodeAction Color=(0.200,0.800,0.400) Function='Lara.SetHealth' Locked=false Name='Heal' ScreenPosition=(10.000,20.000) Size=400 arguments=['amount'='50'] previous=none next=#1
 - settings volumeEventSet[0] event OnVolumeLeave node[1] TriggerNodeAction Color=(0.000,0.000,0.000) Function='Util.Log' Locked=false Name='Log' ScreenPosition=(10.000,60.000) Size=400 arguments=['text'='healed \'once\''] previous=#0 next=none
-- settings volumeEventSet[0] event OnVolumeLeave node[2] TriggerNodeCondition Color=(0.000,0.000,0.000) Else=TriggerNodeAction{Color=(0.000,0.000,0.000) Function='Util.Log' Locked=false Name='Else log' Next=null Previous=TriggerNodeCondition{Color=(0.000,0.000,0.000) Else=<TriggerNodeAction> Function='Lara.HasItem' Locked=true Name='Has key' Next=null Previous=null ScreenPosition=(10.000,100.000) Size=400} ScreenPosition=(120.000,100.000) Size=400} Function='Lara.HasItem' Locked=true Name='Has key' ScreenPosition=(10.000,100.000) Size=400 arguments=['item'='KEY_1', 'operator'='Equal'] previous=none next=none else=#3
+- settings volumeEventSet[0] event OnVolumeLeave node[2] TriggerNodeCondition Color=(0.000,0.000,0.000) Function='Lara.HasItem' Locked=true Name='Has key' ScreenPosition=(10.000,100.000) Size=400 arguments=['item'='KEY_1', 'operator'='Equal'] previous=none next=none else=#3
 - settings volumeEventSet[0] event OnVolumeLeave node[3] TriggerNodeAction Color=(0.000,0.000,0.000) Function='Util.Log' Locked=false Name='Else log' ScreenPosition=(120.000,100.000) Size=400 arguments=['text'='no key'] previous=#2 next=none
 - room[0] name='Hall' position=(0,0,0) size=10x10 alternate=base(flip=3) alternateGroup=0
 - room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
@@ -172,3 +169,6 @@ level difference (- fixture, + after the command):
 - room[4] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=true FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=[] Type=Quicksand TypeStrength=0
 - room[4] geometry vertices=288 triangles=96 positions=(n=288 fnv=845c786229f0e099) uvs=(n=288 fnv=f69db3dd0cc7e565) textures=(n=96 fnv=7b00c0a2f9d806a5)
 - room[4] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName=null LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) RotationY=270.000 Scale=1.000 ScriptId=null WadObjectId=static#7
++ room[0] name='Room 0' position=(0,0,0) size=20x20 alternate=none alternateGroup=-1
++ room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=[] Type=Normal TypeStrength=0
++ room[0] geometry vertices=4320 triangles=1440 positions=(n=4320 fnv=3e2b60e0b58f109b) uvs=(n=4320 fnv=424e719f9b9c02e5) textures=(n=1440 fnv=625cdbcb6ddbb7a5)

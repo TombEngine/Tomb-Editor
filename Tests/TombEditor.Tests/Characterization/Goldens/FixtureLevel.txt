@@ -68,23 +68,23 @@ settings animatedTextureSet[0] name='Water' type=Frames fps=8.000 uvRotate=0 ten
 settings animatedTextureSet[0] frame[0] texture=texture#0 uv=(0.000,0.000)(64.000,0.000)(64.000,64.000)(0.000,64.000) repeat=2
 settings animatedTextureSet[0] frame[1] texture=texture#0 uv=(64.000,0.000)(128.000,0.000)(128.000,64.000)(64.000,64.000) repeat=1
 settings globalEventSet[0] name='Level loop' folder='' lastUsed=OnLoop
-settings globalEventSet[0] event OnLoop mode=LevelScript function='OnLoop' argument='' enabled=true callCounter=3 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnLoadGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnSaveGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnLevelStart mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnLevelEnd mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnUseItem mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnFreeze mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnPickup mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnVehicleEnter mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnVehicleLeave mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
+settings globalEventSet[0] event OnLoop mode=LevelScript function='OnLoop' argument='' enabled=true callCounter=3 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnLoadGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnSaveGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnLevelStart mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnLevelEnd mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnUseItem mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnFreeze mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnPickup mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnVehicleEnter mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnVehicleLeave mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
 settings volumeEventSet[0] name='Trap events' folder='traps' lastUsed=OnVolumeEnter activators=Player, NPCs
-settings volumeEventSet[0] event OnVolumeEnter mode=LevelScript function='OnTrapEnter' argument='1, 2' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings volumeEventSet[0] event OnVolumeInside mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
+settings volumeEventSet[0] event OnVolumeEnter mode=LevelScript function='OnTrapEnter' argument='1, 2' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings volumeEventSet[0] event OnVolumeInside mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
 settings volumeEventSet[0] event OnVolumeLeave mode=NodeEditor function='' argument='' enabled=true callCounter=2 nodes=2 nodePosition=(5.000,5.000)
 settings volumeEventSet[0] event OnVolumeLeave node[0] TriggerNodeAction Color=(0.200,0.800,0.400) Function='Lara.SetHealth' Locked=false Name='Heal' ScreenPosition=(10.000,20.000) Size=400 arguments=['amount'='50'] previous=none next=#1
 settings volumeEventSet[0] event OnVolumeLeave node[1] TriggerNodeAction Color=(0.000,0.000,0.000) Function='Util.Log' Locked=false Name='Log' ScreenPosition=(10.000,60.000) Size=400 arguments=['text'='healed \'once\''] previous=#0 next=none
-settings volumeEventSet[0] event OnVolumeLeave node[2] TriggerNodeCondition Color=(0.000,0.000,0.000) Else=TriggerNodeAction{Color=(0.000,0.000,0.000) Function='Util.Log' Locked=false Name='Else log' Next=null Previous=TriggerNodeCondition{Color=(0.000,0.000,0.000) Else=<TriggerNodeAction> Function='Lara.HasItem' Locked=true Name='Has key' Next=null Previous=null ScreenPosition=(10.000,100.000) Size=400} ScreenPosition=(120.000,100.000) Size=400} Function='Lara.HasItem' Locked=true Name='Has key' ScreenPosition=(10.000,100.000) Size=400 arguments=['item'='KEY_1', 'operator'='Equal'] previous=none next=none else=#3
+settings volumeEventSet[0] event OnVolumeLeave node[2] TriggerNodeCondition Color=(0.000,0.000,0.000) Function='Lara.HasItem' Locked=true Name='Has key' ScreenPosition=(10.000,100.000) Size=400 arguments=['item'='KEY_1', 'operator'='Equal'] previous=none next=none else=#3
 settings volumeEventSet[0] event OnVolumeLeave node[3] TriggerNodeAction Color=(0.000,0.000,0.000) Function='Util.Log' Locked=false Name='Else log' ScreenPosition=(120.000,100.000) Size=400 arguments=['text'='no key'] previous=#2 next=none
 room[0] name='Hall' position=(0,0,0) size=10x10 alternate=base(flip=3) alternateGroup=0
 room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0

@@ -3,6 +3,7 @@ friendly name: Delete
 type: Edit
 case: rooms
 selection: rooms: fixture=TombEngine mode=Map2D rooms=[0, 1] sectors=none object=none texture=Normal
+note: the command runs with no window owner, so its confirmation is skipped (silent mode); the golden is the effect of a confirmed Yes
 
 outcome: completed
 level: changed, 106 lines differ from the fixture
@@ -18,10 +19,10 @@ editor before: mode=Map2D room=0 rooms=[0, 1] sectors=none object=none action=no
 editor after: mode=Map2D room=2 rooms=[2] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ level rooms=2
 - level rooms=5
-+ settings LastSelectedRoom=2
++ level rooms=2
 - settings LastSelectedRoom=0
++ settings LastSelectedRoom=2
 - room[0] name='Hall' position=(0,0,0) size=10x10 alternate=base(flip=3) alternateGroup=0
 - room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
 - room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
@@ -87,7 +88,6 @@ level difference (- fixture, + after the command):
 - room[1] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName=null LuaProperties={} Ocb=0 Position=(3584.000,0.000,3584.000) RotationY=0.000 Scale=1.000 ScriptId=null WadObjectId=static#5
 - room[1] obj[1] SphereVolumeInstance DetectInAdjacentRooms=false Enabled=true EventSet=volumeEventSet#0 LuaName='vol_sphere' Position=(2560.000,512.000,2560.000) Scale=4.000 ScriptId=null
 - room[1] obj[2] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='annex_guard' LuaProperties={} Ocb=0 Position=(4608.000,0.000,4608.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#20
-+ room[2] geometry vertices=288 triangles=96 positions=(n=288 fnv=845c786229f0e099) uvs=(n=288 fnv=f69db3dd0cc7e565) textures=(n=96 fnv=7b00c0a2f9d806a5)
 - room[2] geometry vertices=270 triangles=90 positions=(n=270 fnv=cca5e64e0886bbf4) uvs=(n=270 fnv=027b64f2ad64e4a9) textures=(n=90 fnv=7ae0d3da98e36fdd)
 - room[2] portal[Floor@(1,4)-(3,5)] PortalInstance AdjoiningRoom=room#0 Area=(1,4)-(3,5) Direction=Floor Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
 - room[2] sector[1,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(1,4)-(3,5)]]
@@ -96,6 +96,7 @@ level difference (- fixture, + after the command):
 - room[2] sector[2,5] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(1,4)-(3,5)]]
 - room[2] sector[3,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(1,4)-(3,5)]]
 - room[2] sector[3,5] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(1,4)-(3,5)]]
++ room[2] geometry vertices=288 triangles=96 positions=(n=288 fnv=845c786229f0e099) uvs=(n=288 fnv=f69db3dd0cc7e565) textures=(n=96 fnv=7b00c0a2f9d806a5)
 - room[3] name='Hall (Flipped)' position=(0,0,0) size=10x10 alternate=flip(base=0) alternateGroup=0
 - room[3] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
 - room[3] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=5770e5e84ce9220f)

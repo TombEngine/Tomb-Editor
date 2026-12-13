@@ -5,21 +5,21 @@ level changed by the command: yes (16 lines)
 undo depth after the command: 0
 redo depth after the undo: 0
 undo restores the fixture: no, 16 lines differ
-  + room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName='static_mesh_5' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
   - room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
-  + room[0] obj[4] SinkInstance LuaName='sink_6' Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
-  + room[0] obj[5] SoundSourceInstance LuaName='sound_source_7' PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
+  + room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName='static_mesh_5' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
   - room[0] obj[4] SinkInstance LuaName=null Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
   - room[0] obj[5] SoundSourceInstance LuaName=null PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
-  + room[1] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName='static_mesh_8' LuaProperties={} Ocb=0 Position=(3584.000,0.000,3584.000) RotationY=0.000 Scale=1.000 ScriptId=null WadObjectId=static#5
+  + room[0] obj[4] SinkInstance LuaName='sink_6' Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
+  + room[0] obj[5] SoundSourceInstance LuaName='sound_source_7' PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
   - room[1] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName=null LuaProperties={} Ocb=0 Position=(3584.000,0.000,3584.000) RotationY=0.000 Scale=1.000 ScriptId=null WadObjectId=static#5
-  + room[2] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #30_9' LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=2 WadObjectId=moveable#30
+  + room[1] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName='static_mesh_8' LuaProperties={} Ocb=0 Position=(3584.000,0.000,3584.000) RotationY=0.000 Scale=1.000 ScriptId=null WadObjectId=static#5
   - room[2] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=2 WadObjectId=moveable#30
-  + room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='static_mesh_10' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
+  + room[2] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #30_9' LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=2 WadObjectId=moveable#30
   - room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
-  + room[3] obj[2] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='volume_11' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=4 Size=(2048.000,1024.000,1024.000)
+  + room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='static_mesh_10' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
   - room[3] obj[2] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=4 Size=(2048.000,1024.000,1024.000)
-  + room[4] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName='static_mesh_12' LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) RotationY=270.000 Scale=1.000 ScriptId=null WadObjectId=static#7
+  + room[3] obj[2] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='volume_11' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=4 Size=(2048.000,1024.000,1024.000)
   - room[4] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName=null LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) RotationY=270.000 Scale=1.000 ScriptId=null WadObjectId=static#7
+  + room[4] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName='static_mesh_12' LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) RotationY=270.000 Scale=1.000 ScriptId=null WadObjectId=static#7
 redo restores the level after the command: yes
 undo and redo possible at the end: False / False

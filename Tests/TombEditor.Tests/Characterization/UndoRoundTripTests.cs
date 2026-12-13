@@ -1,3 +1,4 @@
+using System.IO;
 using System.Reflection;
 using System.Text;
 using TestSupport;
@@ -9,6 +10,20 @@ namespace TombEditor.Tests.Characterization;
 /// interface) with the fixture after the undo and with the level after the command after the redo. The golden of a case says what happened, so a command whose undo
 /// is incomplete has its actual result frozen in its golden and is not a failure; the guard against a change is the golden.
 /// </summary>
+/// <remarks>
+/// <para>KNOWN GAPS: the goldens whose verdict is "no" or whose undo depth is 0. They freeze the editor as it is; the merges of the lane that fixes the undo will turn
+/// several of them to "yes" and their goldens are then regenerated on purpose.</para>
+/// <list type="bullet">
+/// <item><description>No undo step (depth 0): DeleteRooms.room, SplitRoom, MirrorRoomsX, LockRoom, ToggleOpacity, GenerateObjectNames, SplitSectorObjectOnSelection and
+/// SetStaticMeshesColorToRoomLight push nothing to the undo manager.</description></item>
+/// <item><description>Delete: the undo puts the object back at the end of the room's list (the indexes of the objects after it shift) and does not restore the triggers
+/// that point at it, one of them in another room.</description></item>
+/// <item><description>Delete.trigger: the undo restores nothing and there is nothing to redo.</description></item>
+/// <item><description>DuplicateRoom: the undo leaves the copy of the room.</description></item>
+/// <item><description>ClearAllTexturesInLevel: the undo (15 steps) misses the textured face of the annex.</description></item>
+/// <item><description>AddPortal and NewRoomUp: the undo restores the fixture, but the redo does not bring back the level after the command.</description></item>
+/// </list>
+/// </remarks>
 [TestClass]
 [DoNotParallelize]
 public class UndoRoundTripTests
@@ -61,13 +76,15 @@ public class UndoRoundTripTests
     public void UndoAndRedoDoWhatTheGoldenSays(string command, string caseName)
     {
         CommandCase commandCase = CommandCases.Find(command, caseName);
-        string text = CommandRunner.Run(commandCase, Describe);
+        string text = CommandRunner.Run(commandCase, Describe, withoutUiState: true);
 
         Golden.Verify(CharacterizationPaths.UndoGoldens, commandCase.GoldenName, text);
     }
 
     private static string Describe(CommandExecution execution)
     {
+        Assert.AreEqual(0, execution.RefusedWindows.Length, "The command tried to open a window: " + string.Join("; ", execution.RefusedWindows));
+
         EditorUndoManager undo = execution.Editor.UndoManager;
         LevelDumpOptions options = LevelDumpOptions.WithoutUiState;
         string fixture = execution.DumpBeforeWithoutUiState;
@@ -119,5 +136,24 @@ public class UndoRoundTripTests
     {
         foreach (string line in LineDiff.Compare(expected, actual))
             text.AppendLine("  " + line);
+    }
+
+    [TestMethod]
+    public void ThereAreNoUndoGoldensOfCasesThatAreNotRun()
+    {
+        var expected = Cases.Select(item => CommandCases.Find((string)item[0], (string)item[1]).GoldenName + ".txt").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<string> orphans = Directory.Exists(CharacterizationPaths.UndoGoldens)
+            ? Directory.GetFiles(CharacterizationPaths.UndoGoldens, "*.txt").Select(path => Path.GetFileName(path)).Where(name => !expected.Contains(name)).ToList()
+            : [];
+
+        if (Golden.Updating)
+        {
+            foreach (string orphan in orphans)
+                File.Delete(Path.Combine(CharacterizationPaths.UndoGoldens, orphan));
+
+            Assert.Fail($"Deleted {orphans.Count} undo golden files of cases that are not run. Run the tests again without {Golden.UpdateVariable}.");
+        }
+
+        CollectionAssert.AreEquivalent(Array.Empty<string>(), orphans, "These undo golden files belong to no case. Delete them.");
     }
 }

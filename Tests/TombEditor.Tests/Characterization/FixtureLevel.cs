@@ -139,11 +139,14 @@ public static class FixtureLevel
     {
         (Level level, FixtureHandles handles) = CreateLevel(kind);
 
-        // The statistics of the level are computed on a background task that reads the level and raises an event whenever it finishes; that is a race with
-        // the test, so the statistics are off (a configuration option, no product change).
+        // The statistics of the level are computed on a background task that reads the level and raises an event whenever it finishes, the watcher of the level
+        // files reloads changed files, and the autosave saves on a timer; each acts in the background and is a race with
+        // the test, so all three are off (configuration options, no product change).
         var configuration = new Configuration();
 
         configuration.Window_Layout.ShowStats = false;
+        configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
+        configuration.AutoSave_Enable = false;
 
         var editor = new Editor(new ImmediateSynchronizationContext(), configuration, level)
         {

@@ -16,5 +16,5 @@ editor before: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstan
 editor after: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.500,1.000) Invisible=false LuaName='door_main' LuaProperties={health='100', locked='true'} Ocb=5 Position=(7680.000,256.000,5632.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=0 WadObjectId=moveable#10
 - room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.500,1.000) Invisible=false LuaName='door_main' LuaProperties={health='100', locked='true'} Ocb=5 Position=(7680.000,0.000,5632.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=0 WadObjectId=moveable#10
++ room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.500,1.000) Invisible=false LuaName='door_main' LuaProperties={health='100', locked='true'} Ocb=5 Position=(7680.000,256.000,5632.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=0 WadObjectId=moveable#10

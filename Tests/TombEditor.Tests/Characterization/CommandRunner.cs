@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -12,20 +13,39 @@ namespace TombEditor.Tests.Characterization;
 /// Runs one command on a fresh fixture, on its own STA thread under a <see cref="WindowCreationGuard"/>, and hands the live editor with everything that
 /// was measured to a consumer that runs on the same thread: the golden text of the effects is one consumer, the undo round trip is another.
 /// </summary>
-internal static class CommandRunner
+/// <remarks>
+/// <para>
+/// The command runs with no window owner (<c>CommandArgs.Window</c> is <see langword="null"/>). Three actions treat a missing owner as silent mode and skip a
+/// confirmation: <c>EditorActions.DeleteObjects</c> (the commands Delete and Cut), <c>DeleteRooms</c> (DeleteRooms, Delete in the 2D map, Cut) and
+/// <c>AutodetectAndAssignSounds</c>. The runner keeps that mode, because it records the data effect of an answered "Yes". That holds for the first two (the
+/// confirmation only gates the deletion; the code after it is the same). It does not hold for AutodetectAndAssignSounds, where "Yes" first clears the selected
+/// sounds and silent mode is the answer "No"; no covered command calls it (only the open level path and the level settings dialog do), so no golden depends on it.
+/// The goldens of Delete and DeleteRooms say so in a <c>note</c> line. A command that asks without testing for the owner (the DeleteAll commands, the room
+/// lock check) still reaches its message box, and the window guard refuses it, so those are skipped as dialogs.
+/// </para>
+/// <para>
+/// The configuration of the fixture turns off what would act from the background (statistics, reloading changed files, autosave), so every event of a case comes
+/// from the thread of the case; an event from another thread fails the case.
+/// </para>
+/// </remarks>
+internal static partial class CommandRunner
 {
+    /// <summary>The commands whose golden carries a note about the missing owner of their confirmation.</summary>
+    public static readonly string[] SilentOwnerCommands = ["Delete", "DeleteRooms"];
+
     // A dialog that cannot find an owner window fails before it creates a window; these frames in the stack of the exception tell it.
-    private static readonly string[] s_dialogFrames =
-        ["WindowHelper.FindViableOwner", "CustomMessageBox", "UserDialogs.Show", "DialogHost.Show", "ServiceLocator.ResolveService"];
+    private static readonly string[] s_dialogFrames = ["WindowHelper.FindViableOwner", "CustomMessageBox", "UserDialogs.Show", "DialogHost.Show"];
 
     /// <summary>Runs a command on a fresh fixture and lets a consumer use the result and the live editor.</summary>
     /// <typeparam name="T">The type that the consumer returns.</typeparam>
     /// <param name="commandCase">The command and what is selected when it runs.</param>
     /// <param name="consume">The consumer; it runs on the thread of the editor, before the editor is disposed.</param>
-    public static T Run<T>(CommandCase commandCase, Func<CommandExecution, T> consume)
-        => StaWorker.Run($"The command {commandCase}", () => RunOnThread(commandCase, consume));
+    /// <param name="culture">The culture of the thread of the case, or <see langword="null"/> for the invariant culture.</param>
+    /// <param name="withoutUiState">Whether to build the dumps without the state of the user interface too (the undo and random tests compare those).</param>
+    public static T Run<T>(CommandCase commandCase, Func<CommandExecution, T> consume, CultureInfo? culture = null, bool withoutUiState = false)
+        => StaWorker.Run($"The command {commandCase}", () => RunOnThread(commandCase, consume, withoutUiState), culture: culture);
 
-    private static T RunOnThread<T>(CommandCase commandCase, Func<CommandExecution, T> consume)
+    private static T RunOnThread<T>(CommandCase commandCase, Func<CommandExecution, T> consume, bool withoutUiState)
     {
         using var guard = new WindowCreationGuard();
 
@@ -41,11 +61,15 @@ internal static class CommandRunner
             throw new InvalidOperationException("The fixture could not be created; refused windows: " + string.Join("; ", guard.Refused), exception);
         }
 
+        // The editor and its watchers are disposed before the next case starts: this method ends before the worker thread does, and the worker is joined.
         try
         {
             CommandObj command = CommandHandler.GetCommand(commandCase.Command);
+            int threadId = Environment.CurrentManagedThreadId;
+            object sync = new();
             var messages = new List<string>();
             var events = new List<string>();
+            var foreignEvents = new List<string>();
 
             commandCase.Selection.Apply(editor, handles);
 
@@ -54,14 +78,23 @@ internal static class CommandRunner
 
             editor.EditorEventRaised += eventObject =>
             {
-                if (eventObject is Editor.MessageEvent message)
-                    messages.Add($"[{message.Type}] {message.Message.Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}");
+                lock (sync)
+                {
+                    if (Environment.CurrentManagedThreadId != threadId)
+                    {
+                        foreignEvents.Add(eventObject.GetType().Name);
+                        return;
+                    }
 
-                events.Add(DescribeEvent(editor, eventObject));
+                    if (eventObject is Editor.MessageEvent message)
+                        messages.Add($"[{message.Type}] {message.Message.Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}");
+
+                    events.Add(DescribeEvent(editor, eventObject));
+                }
             };
 
             string before = LevelTextDump.Create(editor.Level);
-            string beforeWithoutUiState = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            string beforeWithoutUiState = withoutUiState ? LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState) : string.Empty;
             string stateBefore = DescribeEditor(editor);
             Dictionary<string, string> configurationBefore = SnapshotConfiguration(editor.Configuration);
             Exception? exception = null;
@@ -75,10 +108,16 @@ internal static class CommandRunner
                 exception = caught;
             }
 
+            lock (sync)
+            {
+                if (foreignEvents.Count > 0)
+                    throw new InvalidOperationException($"The case {commandCase} raised events on another thread: {string.Join(", ", foreignEvents)}. Something acts in the background.");
+            }
+
             string[] refused = guard.Refused.ToArray();
 
-            if (refused.Length == 0 && exception?.ToString() is { } trace && s_dialogFrames.Any(frame => trace.Contains(frame, StringComparison.Ordinal)))
-                refused = ["a dialog or message box, which failed before it created a window (" + TopFrame(exception) + ")"];
+            if (refused.Length == 0 && exception is not null && DescribeDialogFailure(exception) is { } failure)
+                refused = [failure];
 
             var execution = new CommandExecution
             {
@@ -89,7 +128,7 @@ internal static class CommandRunner
                 DumpBefore = before,
                 DumpBeforeWithoutUiState = beforeWithoutUiState,
                 DumpAfter = LevelTextDump.Create(editor.Level),
-                DumpAfterWithoutUiState = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState),
+                DumpAfterWithoutUiState = withoutUiState ? LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState) : string.Empty,
                 EditorBefore = stateBefore,
                 EditorAfter = DescribeEditor(editor),
                 Exception = exception,
@@ -183,6 +222,27 @@ internal static class CommandRunner
         return details.Length == 0 ? name : name + " " + details;
     }
 
+    // A dialog that cannot find an owner window, or a dialog service that is not registered (there is no application), fails before it creates a window.
+    // The service must be a dialog or a picker: another service that is missing is a different failure and is no dialog.
+    private static string? DescribeDialogFailure(Exception exception)
+    {
+        if (s_dialogFrames.Any(frame => exception.ToString().Contains(frame, StringComparison.Ordinal)))
+            return "dialog detector: " + exception.GetType().Name + " at " + TopFrame(exception);
+
+        Match missing = MissingService().Match(exception.Message);
+
+        if (exception is InvalidOperationException && missing.Success && DialogServiceName().IsMatch(missing.Groups["type"].Value))
+            return "dialog detector: " + exception.GetType().Name + " at " + TopFrame(exception) + " (service " + missing.Groups["type"].Value + " is not registered)";
+
+        return null;
+    }
+
+    [GeneratedRegex(@"^Service of type (?<type>\S+) is not registered\.$")]
+    private static partial Regex MissingService();
+
+    [GeneratedRegex("Dialog|Picker|InputBox|MessageBox")]
+    private static partial Regex DialogServiceName();
+
     /// <summary>Describes an exception by its type, its first message line and the method that threw it.</summary>
     /// <param name="exception">The exception.</param>
     public static string DescribeException(Exception exception)
@@ -245,13 +305,13 @@ internal sealed class CommandExecution
     /// <summary>Gets the full dump of the fixture before the command.</summary>
     public required string DumpBefore { get; init; }
 
-    /// <summary>Gets the dump of the fixture before the command, without the state of the user interface.</summary>
+    /// <summary>Gets the dump of the fixture before the command, without the state of the user interface; empty unless the run asked for it.</summary>
     public required string DumpBeforeWithoutUiState { get; init; }
 
     /// <summary>Gets the full dump after the command.</summary>
     public required string DumpAfter { get; init; }
 
-    /// <summary>Gets the dump after the command, without the state of the user interface.</summary>
+    /// <summary>Gets the dump after the command, without the state of the user interface; empty unless the run asked for it.</summary>
     public required string DumpAfterWithoutUiState { get; init; }
 
     /// <summary>Gets the state of the editor before the command.</summary>

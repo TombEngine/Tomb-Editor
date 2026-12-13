@@ -62,13 +62,8 @@ public class CommandEffectsTests
 
         foreach (string name in s_cultures)
         {
-            string dump = StaWorker.Run("The dump under " + name, () =>
-            {
-                // The worker is invariant by default; this one thread takes the culture of the machine of a user.
-                Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo(name);
-
-                return LevelTextDump.Create(FixtureLevel.CreateLevel().Level);
-            });
+            // The worker takes the culture of the machine of a user (it is invariant by default).
+            string dump = StaWorker.Run("The dump under " + name, () => LevelTextDump.Create(FixtureLevel.CreateLevel().Level), culture: CultureInfo.GetCultureInfo(name));
 
             Assert.AreEqual(expected, Golden.Normalize(dump), $"The dump under {name} differs:{Environment.NewLine}{LineDiff.Describe(expected, Golden.Normalize(dump))}");
         }
@@ -88,30 +83,19 @@ public class CommandEffectsTests
 
         Assert.IsTrue(negative.Length >= 3, "The test needs goldens with negative numbers.");
 
-        CultureInfo? previous = CultureInfo.DefaultThreadCurrentCulture;
-        CultureInfo? previousUi = CultureInfo.DefaultThreadCurrentUICulture;
-
-        try
+        foreach (string name in new[] { "sv-SE", "de-DE" })
         {
-            foreach (string name in new[] { "sv-SE", "de-DE" })
+            var culture = CultureInfo.GetCultureInfo(name);
+
+            foreach (CommandCase commandCase in negative)
             {
-                // A thread that is created now starts with this culture, as a thread of a machine with this setting would.
-                CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo(name);
-                CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo(name);
+                // The consumer runs on the worker thread, so it also tells which culture the thread really had.
+                (string text, string threadCulture) = CommandRunner.Run(commandCase, execution => (CommandReport.Create(execution), CultureInfo.CurrentCulture.Name), culture);
+                string expected = CharacterizationPaths.Read(Path.Combine(CharacterizationPaths.CommandGoldens, commandCase.GoldenName + ".txt"));
 
-                foreach (CommandCase commandCase in negative)
-                {
-                    string text = CommandRunner.Run(commandCase, CommandReport.Create);
-                    string expected = CharacterizationPaths.Read(Path.Combine(CharacterizationPaths.CommandGoldens, commandCase.GoldenName + ".txt"));
-
-                    Assert.AreEqual(expected, Golden.Normalize(text), $"{commandCase} under {name} differs:{Environment.NewLine}{LineDiff.Describe(expected, Golden.Normalize(text))}");
-                }
+                Assert.AreEqual(name, threadCulture, "The worker did not run under the culture of the test.");
+                Assert.AreEqual(expected, Golden.Normalize(text), $"{commandCase} under {name} differs:{Environment.NewLine}{LineDiff.Describe(expected, Golden.Normalize(text))}");
             }
-        }
-        finally
-        {
-            CultureInfo.DefaultThreadCurrentCulture = previous;
-            CultureInfo.DefaultThreadCurrentUICulture = previousUi;
         }
     }
 

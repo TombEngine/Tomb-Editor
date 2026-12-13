@@ -16,8 +16,8 @@ editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none ac
 editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=cd504b71e8bf9efa)
 - room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
++ room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=cd504b71e8bf9efa)
 + room[0] sector[2,2] face Ceiling tex=texture#0 uv=(32.000,32.000)(96.000,32.000)(96.000,96.000)(32.000,96.000) parent=(0.000,0.000)-(0.000,0.000) blend=Normal doubleSided=false
 + room[0] sector[2,2] face Ceiling_Triangle2 tex=texture#0 uv=(32.000,32.000)(96.000,32.000)(96.000,96.000)(96.000,96.000) parent=(0.000,0.000)-(0.000,0.000) blend=Normal doubleSided=false
 + room[0] sector[2,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)

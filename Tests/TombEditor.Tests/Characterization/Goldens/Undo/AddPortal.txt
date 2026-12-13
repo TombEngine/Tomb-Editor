@@ -6,18 +6,18 @@ undo depth after the command: 1
 redo depth after the undo: 0
 undo restores the fixture: yes
 redo restores the level after the command: no, 15 lines differ
-  + room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
   - room[0] geometry vertices=975 triangles=325 positions=(n=975 fnv=332cccc22493b9e4) uvs=(n=975 fnv=fb68615a9d60c7ac) textures=(n=325 fnv=02cd183cc8b5db7a)
+  + room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
   - room[0] portal[Ceiling@(6,4)-(6,5)] PortalInstance AdjoiningRoom=room#2 Area=(6,4)-(6,5) Direction=Ceiling Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
   - room[0] sector[6,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Ceiling@(6,4)-(6,5)]]
   - room[0] sector[6,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Ceiling@(6,4)-(6,5)]]
-  + room[2] geometry vertices=270 triangles=90 positions=(n=270 fnv=cca5e64e0886bbf4) uvs=(n=270 fnv=027b64f2ad64e4a9) textures=(n=90 fnv=7ae0d3da98e36fdd)
   - room[2] geometry vertices=258 triangles=86 positions=(n=258 fnv=c893fa8108112fff) uvs=(n=258 fnv=41523dbf96e1d1e1) textures=(n=86 fnv=ac7eb739d892ba6d)
+  + room[2] geometry vertices=270 triangles=90 positions=(n=270 fnv=cca5e64e0886bbf4) uvs=(n=270 fnv=027b64f2ad64e4a9) textures=(n=90 fnv=7ae0d3da98e36fdd)
   - room[2] portal[Floor@(4,2)-(4,3)] PortalInstance AdjoiningRoom=room#0 Area=(4,2)-(4,3) Direction=Floor Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
   - room[2] sector[4,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(4,2)-(4,3)]]
   - room[2] sector[4,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(4,2)-(4,3)]]
-  + room[3] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=5770e5e84ce9220f)
   - room[3] geometry vertices=975 triangles=325 positions=(n=975 fnv=332cccc22493b9e4) uvs=(n=975 fnv=fb68615a9d60c7ac) textures=(n=325 fnv=bc4e57307bd4b1df)
+  + room[3] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=5770e5e84ce9220f)
   - room[3] portal[Ceiling@(6,4)-(6,5)] PortalInstance AdjoiningRoom=room#2 Area=(6,4)-(6,5) Direction=Ceiling Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
   - room[3] sector[6,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Ceiling@(6,4)-(6,5)]]
   - room[3] sector[6,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Ceiling@(6,4)-(6,5)]]

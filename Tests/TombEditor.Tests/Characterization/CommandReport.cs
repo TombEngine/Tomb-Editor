@@ -19,6 +19,10 @@ internal static class CommandReport
         text.AppendLine("type: " + command.Type);
         text.AppendLine("case: " + (execution.Case.Name.Length == 0 ? "(primary)" : execution.Case.Name));
         text.AppendLine("selection: " + execution.Case.Selection.Describe());
+
+        if (CommandRunner.SilentOwnerCommands.Contains(command.Name))
+            text.AppendLine("note: the command runs with no window owner, so its confirmation is skipped (silent mode); the golden is the effect of a confirmed Yes");
+
         text.AppendLine();
         text.AppendLine("outcome: " + (execution.Exception is { } exception ? "threw " + CommandRunner.DescribeException(exception) : "completed"));
         text.AppendLine("level: " + (difference.Count == 0 ? "unchanged" : "changed, " + difference.Count + " lines differ from the fixture"));
@@ -39,7 +43,6 @@ internal static class CommandReport
 
         return text.ToString();
     }
-
 
     private static void AppendSection(StringBuilder text, string title, IReadOnlyList<string> lines)
     {

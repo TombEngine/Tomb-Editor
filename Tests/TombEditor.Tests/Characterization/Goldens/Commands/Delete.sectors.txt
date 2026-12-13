@@ -3,6 +3,7 @@ friendly name: Delete
 type: Edit
 case: sectors
 selection: sectors: fixture=TombEngine mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
+note: the command runs with no window owner, so its confirmation is skipped (silent mode); the golden is the effect of a confirmed Yes
 
 outcome: completed
 level: unchanged

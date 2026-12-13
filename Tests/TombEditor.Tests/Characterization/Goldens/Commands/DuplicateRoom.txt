@@ -17,10 +17,10 @@ editor before: mode=Map2D room=0 rooms=[0, 1] sectors=none object=none action=no
 editor after: mode=Map2D room=5 rooms=[5] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ level rooms=6
 - level rooms=5
-+ settings LastSelectedRoom=5
++ level rooms=6
 - settings LastSelectedRoom=0
++ settings LastSelectedRoom=5
 + room[5] name='Hall (copy)' position=(0,0,0) size=10x10 alternate=none alternateGroup=-1
 + room[5] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
 + room[5] geometry vertices=1005 triangles=335 positions=(n=1005 fnv=830166d77eb427fa) uvs=(n=1005 fnv=0b7aa1a8fa51bd70) textures=(n=335 fnv=c3dd315ba89f00fa)

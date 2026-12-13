@@ -16,5 +16,5 @@ editor before: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance
 editor after: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ room[0] portal[Ceiling@(3,6)-(5,7)] PortalInstance AdjoiningRoom=room#2 Area=(3,6)-(5,7) Direction=Ceiling Effect=None Opacity=SolidFaces Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
 - room[0] portal[Ceiling@(3,6)-(5,7)] PortalInstance AdjoiningRoom=room#2 Area=(3,6)-(5,7) Direction=Ceiling Effect=None Opacity=TraversableFaces Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[0] portal[Ceiling@(3,6)-(5,7)] PortalInstance AdjoiningRoom=room#2 Area=(3,6)-(5,7) Direction=Ceiling Effect=None Opacity=SolidFaces Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}

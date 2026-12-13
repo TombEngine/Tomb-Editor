@@ -67,16 +67,16 @@ settings animatedTextureSet[0] name='Water' type=Frames fps=8.000 uvRotate=0 ten
 settings animatedTextureSet[0] frame[0] texture=texture#0 uv=(0.000,0.000)(64.000,0.000)(64.000,64.000)(0.000,64.000) repeat=2
 settings animatedTextureSet[0] frame[1] texture=texture#0 uv=(64.000,0.000)(128.000,0.000)(128.000,64.000)(64.000,64.000) repeat=1
 settings globalEventSet[0] name='Level loop' folder='' lastUsed=OnLoop
-settings globalEventSet[0] event OnLoop mode=LevelScript function='OnLoop' argument='' enabled=true callCounter=3 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnLoadGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnSaveGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnLevelStart mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnLevelEnd mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnUseItem mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnFreeze mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnPickup mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnVehicleEnter mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
-settings globalEventSet[0] event OnVehicleLeave mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(340282346638529000000000000000000000000.000,340282346638529000000000000000000000000.000)
+settings globalEventSet[0] event OnLoop mode=LevelScript function='OnLoop' argument='' enabled=true callCounter=3 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnLoadGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnSaveGame mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnLevelStart mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnLevelEnd mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnUseItem mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnFreeze mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnPickup mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnVehicleEnter mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
+settings globalEventSet[0] event OnVehicleLeave mode=NodeEditor function='' argument='' enabled=true callCounter=0 nodes=0 nodePosition=(max,max)
 room[0] name='Hall' position=(0,0,0) size=10x10 alternate=base(flip=3) alternateGroup=0
 room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
 room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)

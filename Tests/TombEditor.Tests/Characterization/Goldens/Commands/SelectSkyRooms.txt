@@ -14,5 +14,5 @@ editor before: mode=Map2D room=0 rooms=[0, 1] sectors=none object=none action=no
 editor after: mode=Map2D room=4 rooms=[4] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ settings LastSelectedRoom=4
 - settings LastSelectedRoom=0
++ settings LastSelectedRoom=4

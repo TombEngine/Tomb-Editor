@@ -16,7 +16,7 @@ editor before: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance
 editor after: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ room[0] geometry vertices=1005 triangles=335 positions=(n=1005 fnv=830166d77eb427fa) uvs=(n=1005 fnv=0b7aa1a8fa51bd70) textures=(n=335 fnv=c3dd315ba89f00fa)
 - room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
-+ room[0] portal[WallPositiveX@(9,2)-(9,4)] PortalInstance AdjoiningRoom=room#1 Area=(9,2)-(9,4) Direction=WallPositiveX Effect=None Opacity=TraversableFaces Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[0] geometry vertices=1005 triangles=335 positions=(n=1005 fnv=830166d77eb427fa) uvs=(n=1005 fnv=0b7aa1a8fa51bd70) textures=(n=335 fnv=c3dd315ba89f00fa)
 - room[0] portal[WallPositiveX@(9,2)-(9,4)] PortalInstance AdjoiningRoom=room#1 Area=(9,2)-(9,4) Direction=WallPositiveX Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[0] portal[WallPositiveX@(9,2)-(9,4)] PortalInstance AdjoiningRoom=room#1 Area=(9,2)-(9,4) Direction=WallPositiveX Effect=None Opacity=TraversableFaces Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}

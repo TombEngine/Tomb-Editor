@@ -3,6 +3,7 @@ friendly name: Delete rooms
 type: Rooms
 case: room
 selection: room: fixture=TombEngine mode=Geometry rooms=[0] sectors=none object=none texture=Normal
+note: the command runs with no window owner, so its confirmation is skipped (silent mode); the golden is the effect of a confirmed Yes
 
 outcome: completed
 level: changed, 100 lines differ from the fixture
@@ -19,10 +20,10 @@ editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=no
 editor after: mode=Geometry room=1 rooms=[1] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ level rooms=3
 - level rooms=5
-+ settings LastSelectedRoom=1
++ level rooms=3
 - settings LastSelectedRoom=0
++ settings LastSelectedRoom=1
 - room[0] name='Hall' position=(0,0,0) size=10x10 alternate=base(flip=3) alternateGroup=0
 - room[0] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
 - room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
@@ -74,7 +75,6 @@ level difference (- fixture, + after the command):
 - room[0] obj[8] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
 - room[0] obj[9] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
 - room[0] obj[10] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
-+ room[1] geometry vertices=576 triangles=192 positions=(n=576 fnv=3caa56b2bffa5995) uvs=(n=576 fnv=c800cd300b3d0aa5) textures=(n=192 fnv=d34bd1395827a827)
 - room[1] geometry vertices=558 triangles=186 positions=(n=558 fnv=c72ca60aa9b6c225) uvs=(n=558 fnv=dd5f576d01957189) textures=(n=186 fnv=a24ed8062fc4471f)
 - room[1] portal[WallNegativeX@(0,2)-(0,4)] PortalInstance AdjoiningRoom=room#0 Area=(0,2)-(0,4) Direction=WallNegativeX Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
 - room[1] trigger[(3,3)-(3,3)] TriggerInstance Area=(3,3)-(3,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(0) TriggerType=Heavy
@@ -82,7 +82,7 @@ level difference (- fixture, + after the command):
 - room[1] sector[0,3] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallNegativeX@(0,2)-(0,4)]]
 - room[1] sector[0,4] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallNegativeX@(0,2)-(0,4)]]
 - room[1] sector[3,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(3,3)-(3,3)]]
-+ room[2] geometry vertices=288 triangles=96 positions=(n=288 fnv=845c786229f0e099) uvs=(n=288 fnv=f69db3dd0cc7e565) textures=(n=96 fnv=7b00c0a2f9d806a5)
++ room[1] geometry vertices=576 triangles=192 positions=(n=576 fnv=3caa56b2bffa5995) uvs=(n=576 fnv=c800cd300b3d0aa5) textures=(n=192 fnv=d34bd1395827a827)
 - room[2] geometry vertices=270 triangles=90 positions=(n=270 fnv=cca5e64e0886bbf4) uvs=(n=270 fnv=027b64f2ad64e4a9) textures=(n=90 fnv=7ae0d3da98e36fdd)
 - room[2] portal[Floor@(1,4)-(3,5)] PortalInstance AdjoiningRoom=room#0 Area=(1,4)-(3,5) Direction=Floor Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
 - room[2] sector[1,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(1,4)-(3,5)]]
@@ -91,6 +91,7 @@ level difference (- fixture, + after the command):
 - room[2] sector[2,5] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(1,4)-(3,5)]]
 - room[2] sector[3,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(1,4)-(3,5)]]
 - room[2] sector[3,5] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(1,4)-(3,5)]]
++ room[2] geometry vertices=288 triangles=96 positions=(n=288 fnv=845c786229f0e099) uvs=(n=288 fnv=f69db3dd0cc7e565) textures=(n=96 fnv=7b00c0a2f9d806a5)
 - room[3] name='Hall (Flipped)' position=(0,0,0) size=10x10 alternate=flip(base=0) alternateGroup=0
 - room[3] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
 - room[3] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=5770e5e84ce9220f)

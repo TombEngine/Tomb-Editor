@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -58,7 +59,10 @@ internal sealed class WindowCreationGuard : IDisposable
 
                 if (!IsMessageOnlyParent(create.Parent))
                 {
-                    _refused.Add(DescribeClass(create.ClassName) + " '" + (create.Name == IntPtr.Zero ? string.Empty : Marshal.PtrToStringUni(create.Name)) + "' parent=" + create.Parent + " style=" + create.Style.ToString("x") + " size=" + create.Width + "x" + create.Height);
+                    string title = create.Name == IntPtr.Zero ? string.Empty : Marshal.PtrToStringUni(create.Name) ?? string.Empty;
+
+                    // The class name of a WPF window holds the name of the process and a GUID; neither is part of what the window is.
+                    _refused.Add("window " + Regex.Replace(DescribeClass(create.ClassName), @"\[.*\]", "[...]") + " '" + title + "'");
                     return 1;
                 }
             }

@@ -79,7 +79,7 @@ public partial class RandomCommandTests
                 Assert.AreEqual(1, undoSteps, "One command should be one undo step.");
 
                 return difference.Count > 0;
-            });
+            }, withoutUiState: true);
 
             if (changed)
                 changedRuns++;

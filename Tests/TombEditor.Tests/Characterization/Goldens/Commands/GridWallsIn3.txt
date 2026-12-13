@@ -18,7 +18,7 @@ editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none ac
 editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ room[0] geometry vertices=1035 triangles=345 positions=(n=1035 fnv=7e491067dfe8fcf0) uvs=(n=1035 fnv=57cb1e1503790874) textures=(n=345 fnv=7c74653f3f074bba)
 - room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
-+ room[0] sector[2,4] type=Wall flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=2048 XpZp=2048 XpZn=2048 XnZn=2048 diagonal=None toggled=false) floorSplit[0]=(XnZp=0 XpZp=0 XpZn=0 XnZn=0) ceilingSplit[0]=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072)
++ room[0] geometry vertices=1035 triangles=345 positions=(n=1035 fnv=7e491067dfe8fcf0) uvs=(n=1035 fnv=57cb1e1503790874) textures=(n=345 fnv=7c74653f3f074bba)
 - room[0] sector[2,4] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[2,4] type=Wall flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=2048 XpZp=2048 XpZn=2048 XnZn=2048 diagonal=None toggled=false) floorSplit[0]=(XnZp=0 XpZp=0 XpZn=0 XnZn=0) ceilingSplit[0]=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072)

@@ -3,6 +3,7 @@ friendly name: Delete
 type: Edit
 case: trigger
 selection: object-SwitchTrigger: fixture=TombEngine mode=Geometry rooms=[] sectors=none object=SwitchTrigger texture=Normal
+note: the command runs with no window owner, so its confirmation is skipped (silent mode); the golden is the effect of a confirmed Yes
 
 outcome: completed
 level: changed, 4 lines differ from the fixture
@@ -19,6 +20,6 @@ editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=non
 
 level difference (- fixture, + after the command):
 - room[0] trigger[(6,2)-(6,3)] TriggerInstance Area=(6,2)-(6,3) CodeBits=15 Extra=null OneShot=true Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(3) TriggerType=Switch
-+ room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,3)-(7,3)]]
 - room[0] sector[6,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)]]
 - room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)], trigger[(6,3)-(7,3)]]
++ room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,3)-(7,3)]]

@@ -15,5 +15,5 @@ editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=no
 editor after: mode=Geometry room=1 rooms=[1] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ settings LastSelectedRoom=1
 - settings LastSelectedRoom=0
++ settings LastSelectedRoom=1
