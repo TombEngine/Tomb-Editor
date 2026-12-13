@@ -129,6 +129,29 @@ public class HotkeyMigrationStartupTests
     }
 
     [TestMethod]
+    public void TheMigrationTakesTheTurnOnTheFileAndFindsTheFileThatAnotherInstanceWroteMeanwhile()
+    {
+        // Two instances start at the same moment: the one that has the turn writes the file; the other waits for it and then finds the file there, and writes nothing.
+        string xml = CopyFixture("customized");
+        string json = Path.Combine(_folder, "TombEditorKeyBindings.json");
+        var log = new List<LogEventInfo>();
+
+        using IDisposable turn = ProcessFileTurn.AcquireAsync(json).GetAwaiter().GetResult();
+        Task<bool> migration = Task.Run(() => HotkeyMigrationStartup.RunWhenMissing(xml, json, KeyboardLayout.Qwerty, s_names, log));
+
+        Thread.Sleep(200);
+
+        Assert.IsFalse(migration.IsCompleted, "The migration waits for the turn.");
+
+        File.WriteAllText(json, "{ \"written\": \"by the other instance\" }");
+        turn.Dispose();
+
+        Assert.IsFalse(migration.GetAwaiter().GetResult(), "The file is there now, so nothing is migrated.");
+        Assert.AreEqual("{ \"written\": \"by the other instance\" }", File.ReadAllText(json));
+        Assert.AreEqual(0, log.Count);
+    }
+
+    [TestMethod]
     public void AFileWithoutTheElementWritesNothing()
     {
         string xml = Path.Combine(_folder, "TombEditorConfiguration.xml");

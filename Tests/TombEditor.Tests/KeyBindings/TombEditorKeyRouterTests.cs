@@ -230,6 +230,16 @@ public partial class TombEditorKeyRouterTests
 
             Assert.AreEqual(1, rig.RunsOf("Delete"), "The old plain key is no key of the command, and a plain key is a text key anyway.");
 
+            // The pass-on path: a key with no Alt that is no text key (Ctrl+Delete) runs the command in a text box and goes on to the control.
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, rig.Keys.Service.ApplyAsync("Delete", [new KeyChord(new KeyStroke(KeyCode.Delete, KeyModifiers.Control))], KeyBindingConflictPolicy.Replace).GetAwaiter().GetResult());
+
+            KeyEventArgs ctrlDelete = SyntheticKeyEvents.KeyDown(source, Key.Delete, ModifierKeys.Control);
+
+            window.RaiseEvent(ctrlDelete);
+
+            Assert.AreEqual(2, rig.RunsOf("Delete"), "Delete runs on Ctrl+Delete in a text box.");
+            Assert.IsFalse(ctrlDelete.Handled, "The key goes on to the text box, as the old filter let it.");
+
             // A command with no default key, moved to Alt+F11: no text key either.
             Assert.AreEqual(KeyBindingOutcome.Succeeded, rig.Keys.Service.ApplyAsync("AddItem", [new KeyChord(new KeyStroke(KeyCode.F11, KeyModifiers.Alt))], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
 
@@ -365,7 +375,13 @@ public partial class TombEditorKeyRouterTests
     // The preview number of the installed package, such as 83.9 for 1.0.0-preview.83.9.
     private static Version GetToolkitPreview()
     {
-        System.Text.RegularExpressions.Match match = PreviewNumber().Match(GetToolkitVersion());
+        string version = GetToolkitVersion();
+
+        // A release has no preview number: it is newer than every preview, so a release without GetPressedKey fails the tests too.
+        if (!version.Contains("preview", StringComparison.OrdinalIgnoreCase) && Version.TryParse(version.Split('+', '-')[0], out _))
+            return new Version(int.MaxValue, 0);
+
+        System.Text.RegularExpressions.Match match = PreviewNumber().Match(version);
 
         return match.Success ? Version.Parse(match.Groups["number"].Value.Contains('.', StringComparison.Ordinal) ? match.Groups["number"].Value : match.Groups["number"].Value + ".0") : new Version(0, 0);
     }

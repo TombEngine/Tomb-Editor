@@ -267,6 +267,7 @@ public class TombEditorKeyGateTests
 
             var router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
             int bound = 0;
+            int mustHaveRun = 0;
 
             try
             {
@@ -301,6 +302,13 @@ public class TombEditorKeyGateTests
                             Assert.AreEqual(expected.Swallowed, e.Handled, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: consumed");
                             Assert.IsTrue(rig.Ran.Count == before || expected.RanHotkeys, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: a command ran where the old filter did not run the hotkeys");
 
+                            // The converse, for each case: a key that has a command, where the old filter ran the hotkeys, ran it.
+                            if (expected.RanHotkeys && oldHotkeys.Any(set => set.Value.Contains((Hotkey)press.KeyData)))
+                            {
+                                Assert.IsTrue(rig.Ran.Count > before, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: the old filter ran a command here and the router did not");
+                                mustHaveRun++;
+                            }
+
                             if (expected.RanHotkeys && rig.Ran.Count > before)
                                 bound++;
                         }
@@ -308,6 +316,7 @@ public class TombEditorKeyGateTests
                 }
 
                 Assert.IsTrue(bound > 100, "The table has plenty of keys with a bound command that ran: " + bound);
+                Assert.AreEqual(bound, mustHaveRun, "Every key that ran a command is one that the old filter ran too, and the converse holds case by case.");
             }
             finally
             {

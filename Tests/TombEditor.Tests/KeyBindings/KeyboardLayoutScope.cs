@@ -27,7 +27,8 @@ internal sealed class KeyboardLayoutScope : IDisposable
 
         IntPtr[] before = GetLayouts();
 
-        // KLF_NOTELLSHELL: the shell is not told, so the layout does not show in the language bar of the user, even if a run is killed before it is unloaded.
+        // KLF_NOTELLSHELL: the shell is not told of the load. That may not keep the layout out of the input switcher (not verified), and a run that is killed before the unload can leave it there
+        // until the session ends; the layouts are those that Windows ships.
         _loaded = LoadKeyboardLayout(layoutId, KlfNoTellShell);
 
         if (_loaded == IntPtr.Zero)

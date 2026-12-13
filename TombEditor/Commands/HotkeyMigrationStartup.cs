@@ -11,6 +11,7 @@ using System.IO;
 using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
+using TombLib.Workbench.Keys;
 
 namespace TombEditor.Commands;
 
@@ -53,6 +54,12 @@ internal static class HotkeyMigrationStartup
 
         try
         {
+            // A second instance that starts at the same moment migrates too: the one that has the turn on the file writes it, and the other finds it there.
+            using IDisposable turn = ProcessFileTurn.AcquireAsync(keyBindingsFile).GetAwaiter().GetResult();
+
+            if (File.Exists(keyBindingsFile))
+                return false;
+
             XElement? uiHotkeys = ReadHotkeys(configurationFile);
 
             if (uiHotkeys is null)
