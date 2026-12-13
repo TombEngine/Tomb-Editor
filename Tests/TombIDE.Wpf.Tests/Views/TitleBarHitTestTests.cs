@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
@@ -63,6 +64,8 @@ public class TitleBarHitTestTests
 		});
 	}
 
+	// The end-to-end form of the rule above: the double-click the window gets over a disabled button carries the answer of its hit test, and
+	// with client there the window keeps its state. It guards the whole path, should the hit test or the chrome change.
 	[TestMethod]
 	public void ADoubleClickOnADisabledTitleBarButtonLeavesTheStateOfTheWindowAlone()
 	{
@@ -148,11 +151,11 @@ public class TitleBarHitTestTests
 
 	private static IEnumerable<FrameworkElement> FindAll(DependencyObject root)
 	{
-		int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+		int count = VisualTreeHelper.GetChildrenCount(root);
 
 		for (int index = 0; index < count; index++)
 		{
-			DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, index);
+			DependencyObject child = VisualTreeHelper.GetChild(root, index);
 
 			if (child is FrameworkElement element)
 				yield return element;
@@ -171,28 +174,10 @@ public class TitleBarHitTestTests
 	private static IntPtr Pack(Point screen)
 		=> (IntPtr)((((int)screen.Y & 0xFFFF) << 16) | ((int)screen.X & 0xFFFF));
 
-	private static bool HasMessage(IntPtr handle)
-		=> PeekMessage(out _, handle, WmNcLButtonDblClk, WmNcLButtonDblClk, 0) != 0;
-
-	[StructLayout(LayoutKind.Sequential)]
-	private struct NativeMessage
-	{
-		public IntPtr Window;
-		public uint Message;
-		public IntPtr WParam;
-		public IntPtr LParam;
-		public uint Time;
-		public int X;
-		public int Y;
-	}
-
 	[DllImport("user32.dll", EntryPoint = "SendMessageW")]
 	private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
 	[DllImport("user32.dll", EntryPoint = "PostMessageW")]
 	[return: MarshalAs(UnmanagedType.Bool)]
 	private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
-
-	[DllImport("user32.dll", EntryPoint = "PeekMessageW")]
-	private static extern int PeekMessage(out NativeMessage message, IntPtr window, uint minimum, uint maximum, uint remove);
 }
