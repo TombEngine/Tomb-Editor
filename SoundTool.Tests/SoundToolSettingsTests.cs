@@ -1,0 +1,247 @@
+#nullable enable
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SoundTool.Settings;
+using System;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+
+namespace SoundTool.Tests;
+
+/// <summary>
+/// The JSON settings of SoundTool: where the file lives, the migration from the XML configuration and the list of recent files of the earlier versions,
+/// and the round trip of the store. Every file is in a folder of the test, never in the real user data.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class SoundToolSettingsTests
+{
+    [TestMethod]
+    public void TheUserDataFolderIsUnderAppData_UnlessTheVariableReplacesTheRoot()
+    {
+        Assert.AreEqual(@"C:\Users\a\AppData\Roaming\TombEditor\SoundTool", SoundToolUserData.GetToolFolder(null, @"C:\Users\a\AppData\Roaming"));
+        Assert.AreEqual(@"C:\Users\a\AppData\Roaming\TombEditor\SoundTool", SoundToolUserData.GetToolFolder("  ", @"C:\Users\a\AppData\Roaming"), "A blank variable is not set.");
+        Assert.AreEqual(@"D:\Portable\SoundTool", SoundToolUserData.GetToolFolder(@"D:\Portable", @"C:\Users\a\AppData\Roaming"));
+    }
+
+    [TestMethod]
+    public void TheVariableOfTheEnvironmentIsRead()
+    {
+        string? before = Environment.GetEnvironmentVariable(SoundToolUserData.RootVariable);
+
+        try
+        {
+            Environment.SetEnvironmentVariable(SoundToolUserData.RootVariable, @"D:\Tests\Root");
+
+            Assert.AreEqual(@"D:\Tests\Root\SoundTool\SoundToolSettings.json", SoundToolUserData.SettingsFile);
+            Assert.AreEqual(@"D:\Tests\Root\SoundTool\SoundToolKeyBindings.json", SoundToolUserData.KeyBindingsFile);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(SoundToolUserData.RootVariable, before);
+        }
+    }
+
+    [TestMethod]
+    public void TheDefaultsAreThoseOfTheXmlConfiguration()
+    {
+        var defaults = new SoundToolSettings();
+        var legacy = new Configuration();
+
+        Assert.AreEqual(legacy.Log_MinLevel.Name, defaults.LogMinLevel);
+        Assert.AreEqual(legacy.Log_WriteToFile, defaults.LogWriteToFile);
+        Assert.AreEqual(legacy.Log_ArchiveN, defaults.LogArchiveCount);
+        Assert.AreEqual(legacy.SoundTool_LastMainSFXPath, defaults.LastMainSfxPath);
+        Assert.AreEqual(legacy.SoundTool_AllowMultipleInstances, defaults.AllowMultipleInstances);
+        Assert.AreEqual(legacy.Window_FormMain_Size.Width, defaults.Window.Width);
+        Assert.AreEqual(legacy.Window_FormMain_Size.Height, defaults.Window.Height);
+        Assert.IsNull(defaults.Window.Left);
+        Assert.IsNull(defaults.ColorThemeId);
+        Assert.IsFalse(defaults.AgentBridgeEnabled, "The agent bridge is off until the user turns it on.");
+        Assert.AreEqual(0, defaults.RecentFiles.Count);
+    }
+
+    [TestMethod]
+    public void TheMigrationCarriesEveryValueOfTheOldConfigurationAndTheRecentFiles()
+    {
+        var legacy = new Configuration
+        {
+            SoundTool_ReferenceProject = @"C:\Levels\Reference.prj2",
+            SoundTool_LastCatalogPath = @"C:\Sounds\catalog.xml",
+            SoundTool_LastMainSFXSamplePath = @"C:\Samples",
+            SoundTool_LastMainSFXPath = @"C:\Game\MAIN",
+            SoundTool_AllowMultipleInstances = true,
+            UI_ColorTheme = "darkui.classic",
+            Window_FormMain_Position = new Point(40, 60),
+            Window_FormMain_Size = new Size(1000, 700),
+            Window_FormMain_Maximized = true,
+            Log_MinLevel = NLog.LogLevel.Warn,
+            Log_WriteToFile = false,
+            Log_ArchiveN = 3
+        };
+
+        var settings = SoundToolSettingsMigration.FromLegacy(legacy, [@"C:\Sounds\catalog.xml", @"C:\Sounds\other.xml"]);
+
+        Assert.AreEqual(@"C:\Levels\Reference.prj2", settings.ReferenceProject);
+        Assert.AreEqual(@"C:\Sounds\catalog.xml", settings.LastCatalogPath);
+        Assert.AreEqual(@"C:\Samples", settings.LastMainSfxSamplePath);
+        Assert.AreEqual(@"C:\Game\MAIN", settings.LastMainSfxPath);
+        Assert.IsTrue(settings.AllowMultipleInstances);
+        Assert.AreEqual("darkui.classic", settings.ColorThemeId);
+        Assert.AreEqual(new SoundToolWindowPlacement(40, 60, 1000, 700, true), settings.Window);
+        Assert.AreEqual("Warn", settings.LogMinLevel);
+        Assert.IsFalse(settings.LogWriteToFile);
+        Assert.AreEqual(3, settings.LogArchiveCount);
+        CollectionAssert.AreEqual(new[] { @"C:\Sounds\catalog.xml", @"C:\Sounds\other.xml" }, settings.RecentFiles.ToArray());
+        Assert.IsFalse(settings.AgentBridgeEnabled);
+    }
+
+    [TestMethod]
+    public void TheMigrationOfAFreshInstallIsTheDefaults_AndKeepsAtMostTenRecentFiles()
+    {
+        var settings = SoundToolSettingsMigration.FromLegacy(new Configuration(), null);
+
+        Assert.AreEqual(new SoundToolSettings().LastMainSfxPath, settings.LastMainSfxPath);
+        Assert.IsNull(settings.Window.Left, "The old default position (-1) means that the system chooses the place.");
+        Assert.IsNull(settings.Window.Top);
+        Assert.AreEqual(0, settings.RecentFiles.Count);
+
+        string[] many = [.. Enumerable.Range(0, 15).Select(index => @"C:\Sounds\" + index + ".xml")];
+
+        Assert.AreEqual(10, SoundToolSettingsMigration.FromLegacy(new Configuration(), many).RecentFiles.Count);
+    }
+
+    [TestMethod]
+    [DataRow("60", null, "darkui.black")]
+    [DataRow("90", null, null)]
+    [DataRow("75", "darkui.dark", "darkui.black")]
+    [DataRow("50", "darkui.classic", "darkui.classic")]
+    public void TheMigrationTurnsTheOldBrightnessIntoATheme(string brightness, string? theme, string? expected)
+    {
+        var settings = SoundToolSettingsMigration.FromLegacy(new Configuration { UI_FormColor_Brightness = brightness, UI_ColorTheme = theme }, null);
+
+        Assert.AreEqual(expected, settings.ColorThemeId);
+    }
+
+    [TestMethod]
+    public void TheStoreWritesTheMigratedFileOnceAndReadsItBack()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundTool", "SoundToolSettings.json");
+        int migrations = 0;
+
+        var store = SoundToolSettingsStore.Open(file, () =>
+        {
+            migrations++;
+
+            return new SoundToolSettings { ReferenceProject = "ref.prj2", RecentFiles = ["a.xml"] };
+        });
+
+        Assert.AreEqual(1, migrations);
+        Assert.IsTrue(File.Exists(file), "The first file is written at once.");
+        Assert.AreEqual("ref.prj2", store.Current.ReferenceProject);
+
+        string text = File.ReadAllText(file);
+
+        StringAssert.Contains(text, "\"version\": 1");
+        StringAssert.Contains(text, "\"referenceProject\": \"ref.prj2\"");
+
+        var reopened = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("The file exists, so nothing is migrated."));
+
+        Assert.AreEqual("ref.prj2", reopened.Current.ReferenceProject);
+        CollectionAssert.AreEqual(new[] { "a.xml" }, reopened.Current.RecentFiles.ToArray());
+    }
+
+    [TestMethod]
+    public void AChangeIsWrittenAtOnce_AndTheRoundTripKeepsEveryValue()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        store.Update(settings => settings with
+        {
+            ReferenceProject = @"C:\Levels\One.prj2",
+            LastCatalogPath = @"C:\Sounds\one.xml",
+            LastMainSfxSamplePath = @"C:\Samples",
+            LastMainSfxPath = @"C:\Game\MAIN",
+            AllowMultipleInstances = true,
+            ColorThemeId = "darkui.light",
+            Window = new SoundToolWindowPlacement(10, 20, 900, 600, true),
+            LogMinLevel = "Error",
+            LogWriteToFile = false,
+            LogArchiveCount = 5,
+            RecentFiles = ["x.xml", "y.xml"],
+            AgentBridgeEnabled = true
+        });
+
+        var reopened = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+        var current = reopened.Current;
+
+        Assert.AreEqual(@"C:\Levels\One.prj2", current.ReferenceProject);
+        Assert.AreEqual(@"C:\Sounds\one.xml", current.LastCatalogPath);
+        Assert.AreEqual(@"C:\Samples", current.LastMainSfxSamplePath);
+        Assert.AreEqual(@"C:\Game\MAIN", current.LastMainSfxPath);
+        Assert.IsTrue(current.AllowMultipleInstances);
+        Assert.AreEqual("darkui.light", current.ColorThemeId);
+        Assert.AreEqual(new SoundToolWindowPlacement(10, 20, 900, 600, true), current.Window);
+        Assert.AreEqual("Error", current.LogMinLevel);
+        Assert.IsFalse(current.LogWriteToFile);
+        Assert.AreEqual(5, current.LogArchiveCount);
+        CollectionAssert.AreEqual(new[] { "x.xml", "y.xml" }, current.RecentFiles.ToArray());
+        Assert.IsTrue(current.AgentBridgeEnabled);
+    }
+
+    [TestMethod]
+    public void TheStoreNormalizesTheRecentFilesAndTheLogLevel()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        store.Update(settings => settings with
+        {
+            LogMinLevel = "Loud",
+            LogArchiveCount = -4,
+            RecentFiles = [.. Enumerable.Range(0, 14).Select(index => "f" + (index % 12) + ".xml")]
+        });
+
+        Assert.AreEqual("Debug", store.Current.LogMinLevel, "An unknown level is the default.");
+        Assert.AreEqual(0, store.Current.LogArchiveCount);
+        Assert.AreEqual(10, store.Current.RecentFiles.Count, "At most ten, and no file twice.");
+        Assert.AreEqual(10, store.Current.RecentFiles.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [TestMethod]
+    public void AFileThatIsNotSettingsIsSetAsideAndTheDefaultsApply_WithoutMigrating()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        File.WriteAllText(file, "{ this is not json");
+
+        var store = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("A damaged file is not a missing one."));
+
+        Assert.AreEqual(new SoundToolSettings().LastMainSfxPath, store.Current.LastMainSfxPath);
+        Assert.IsTrue(File.Exists(file + ".corrupt"), "The damaged file is kept for the user.");
+
+        store.Update(settings => settings with { AllowMultipleInstances = true });
+
+        Assert.IsTrue(SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.AllowMultipleInstances, "The program writes its settings again.");
+    }
+
+    private sealed class TemporaryFolder : IDisposable
+    {
+        public TemporaryFolder()
+        {
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "soundtool-settings-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path);
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+            => Directory.Delete(Path, recursive: true);
+    }
+}

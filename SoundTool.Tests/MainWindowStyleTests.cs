@@ -2,14 +2,19 @@ using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.KeyBindings;
+using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 
 namespace SoundTool.Tests;
 
@@ -62,6 +67,65 @@ public class MainWindowStyleTests
             Flush();
 
             Assert.AreEqual(StatusSeverity.None, Status.GetSeverity(row));
+        });
+    }
+
+    [TestMethod]
+    public void EveryMenuItemAndButtonWithACommandRunsItThroughTheCommandHost()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+
+            Flush();
+
+            var menuCommands = FindDescendants<MenuItem>(window).Where(item => item.Command is not null).Select(item => item.Command).ToArray();
+            var buttonCommands = FindDescendants<Button>(window).Where(button => button.Command is not null).Select(button => button.Command).ToArray();
+
+            Assert.IsTrue(menuCommands.Length >= 17, "The menus have their commands.");
+            Assert.IsTrue(buttonCommands.Length >= 8, "The buttons have their commands.");
+            Assert.IsTrue(menuCommands.Concat(buttonCommands).All(command => command is HostCommand), "No menu item or button has a command of its own.");
+        });
+    }
+
+    [TestMethod]
+    public void TheMenuShowsTheShortcutThatIsInForce()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var keys = Task.Run(() => host.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync()).GetAwaiter().GetResult();
+            var save = FindDescendants<MenuItem>(window).Single(item => ReferenceEquals(item.Command, window.Commands["file.save"]));
+
+            Flush();
+
+            Assert.AreEqual(string.Empty, save.InputGestureText, "The keys are not attached yet.");
+
+            window.Shortcuts.Attach(keys);
+            Flush();
+
+            Assert.AreEqual("Ctrl+S", save.InputGestureText);
+
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, keys.Service.ApplyAsync("file.save", [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.None))]).GetAwaiter().GetResult());
+            Flush();
+
+            Assert.AreEqual("F9", save.InputGestureText, "A rebinding shows in the menu at once.");
+        });
+    }
+
+    [TestMethod]
+    public void TheWindowTakesItsPlaceFromTheSettings()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost(new SoundToolSettings { Window = new SoundToolWindowPlacement(Width: 900, Height: 650) });
+            var window = host.Provider.GetRequiredService<MainWindow>();
+
+            Assert.AreEqual(900.0, window.Width);
+            Assert.AreEqual(650.0, window.Height);
+            Assert.AreEqual(WindowState.Normal, window.WindowState);
         });
     }
 
