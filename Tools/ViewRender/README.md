@@ -24,7 +24,7 @@ to DarkUI.WPF or to the panels.
 ## Commands
 
 ```text
-ViewRender render --output <folder> [--themes Dark,Light] [--filter text,text] [--host Suite|Ide] [--states none|collapse] [--size 800x600]
+ViewRender render --output <folder> [--themes Dark,Light] [--filter text,text] [--host Suite|Ide] [--states none|collapse|toggle] [--size 800x600]
 ViewRender compare <baseline folder> <changed folder> [--diff <folder>] [--report <file>]
 ViewRender list [--filter text]
 ```
@@ -58,6 +58,15 @@ earlier run are deleted when a run starts.
 * A picture is taken again, with the dispatcher running in between, until two pictures in a row are identical, so a timer or a delayed binding cannot make a picture
   depend on timing. The determinism check (`-Determinism`) draws the whole set twice and compares.
 * Real user data is never read or written: `TOMBEDITOR_USERDATA_DIR` points at a folder of the process, and the theme store and the text rendering store are in memory.
+
+### `--states toggle`
+
+For every child of every panel that the XAML of the view declares (`Grid`, `StackPanel`, `DockPanel`, the spaced panels, any family), one more picture is drawn with the visibility of that child
+flipped: a visible child collapsed, a collapsed child shown. The picture is named `<view>~t<key>`, and the key names the child, not its panel: the name of the element, or the name of its type and
+its position among the elements of that type in the view (`Button3`, `#searchPanel0`), the families of panels counting as one type and unnamed panels not counting. So a change that moves a child from
+a `StackPanel` to a `SpacedStackPanel`, or adds a panel around it, keeps the key, and the states of the two sides compare. This is the state set for a spacing lane: `collapse` below is numbered by
+spaced panel, so it cannot compare a change that adds or removes spaced panels (every new panel is a picture of its own, and the numbers after it move). The children of panels that a template
+made are not toggled, and a view that needs items to show a panel shows it empty. Use it with a filter: it draws a picture for every child, which is a few hundred for the views of TombLib.WPF.
 
 ### `--states collapse`
 
@@ -109,5 +118,5 @@ artifacts and notes renders the same pictures as a clean worktree of the same co
 
 1. `Compare-ViewRender.ps1 -Baseline <the commit you started from>` after each step. A change that is meant to leave the layout alone must report `0 different`.
 2. A change that is meant to alter a view shows up as that view's `.cmp.png`: look at it, and say in the commit what moved and why.
-3. `-States collapse` when you touch spacing in a panel that has children that can be collapsed.
+3. `-States toggle` (with a filter) when you move children between panels or add panels: the pictures are named by the child, so the states compare. `-States collapse` when you touch spacing in a panel that has children that can be collapsed.
 4. To give a view data, extend `ViewModels.TryResolve` (a type that the tool can make) in `ViewModels.cs`; to add a host-specific setup, `RenderHost.StartApplication`.

@@ -116,6 +116,9 @@ internal static class RenderRun
 
             if (options.CollapseStates && rows[^1].Status == "ok")
                 rows.AddRange(RenderCollapsedStates(options, entry, folder));
+
+            if (options.ToggleStates && rows[^1].Status == "ok")
+                rows.AddRange(RenderToggledStates(options, entry, folder));
         }
 
         // The shell of the IDE is drawn with the data of a project, over the fakes of the shell tests.
@@ -139,7 +142,7 @@ internal static class RenderRun
         => "TombIDE.Wpf.Views.ShellWindow".Contains(filter, StringComparison.OrdinalIgnoreCase);
 
     // Draws a fresh copy of a view; with a collapse target, the child of a spaced panel is collapsed before the picture.
-    private static ManifestRow RenderOne(RenderOptions options, ViewEntry entry, string folder, string pictureName, (int Panel, int Child)? collapse)
+    private static ManifestRow RenderOne(RenderOptions options, ViewEntry entry, string folder, string pictureName, (int Panel, int Child)? collapse, string? toggle = null)
     {
         FrameworkElement? view = null;
 
@@ -162,6 +165,17 @@ internal static class RenderRun
 
                 note = Describe(panel, target.Panel) + " child " + target.Child + " " + Describe(child);
                 child.Visibility = Visibility.Collapsed;
+            }
+
+            if (toggle is not null)
+            {
+                VisualTreeHelper.SetRootDpi(view, new DpiScale(1.0, 1.0));
+                Renderer.Lay(view, new Size(options.FixedSize.Width, options.FixedSize.Height));
+                RenderHost.Settle();
+
+                ToggleTarget toggled = ToggleStates.Find(view).First(candidate => candidate.Key == toggle);
+
+                note = ToggleStates.Toggle(toggled);
             }
 
             Picture picture = Renderer.Capture(view, entry, options);
@@ -224,6 +238,41 @@ internal static class RenderRun
 
         foreach ((int panel, int child) in targets)
             rows.Add(RenderOne(options, entry, folder, entry.Name + "~c" + panel + "." + child, (panel, child)));
+
+        return rows;
+    }
+
+    // One picture for each child of a panel of the view, with its visibility flipped; a key names the child whatever panel holds it (ToggleStates).
+    private static List<ManifestRow> RenderToggledStates(RenderOptions options, ViewEntry entry, string folder)
+    {
+        var rows = new List<ManifestRow>();
+        List<string> keys = [];
+        FrameworkElement? probe = null;
+
+        try
+        {
+            probe = ViewCatalog.Create(entry, out _);
+            VisualTreeHelper.SetRootDpi(probe, new DpiScale(1.0, 1.0));
+            Renderer.Lay(probe, new Size(options.FixedSize.Width, options.FixedSize.Height));
+            RenderHost.Settle();
+
+            keys.AddRange(ToggleStates.Find(probe).Select(static target => target.Key));
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            Exception reason = exception.GetBaseException();
+
+            rows.Add(ManifestRow.Missing(entry.Name + "~probe", entry.Host, "failed", "the children could not be listed: " + reason.GetType().Name + ": " + reason.Message));
+
+            return rows;
+        }
+        finally
+        {
+            Release(probe);
+        }
+
+        foreach (string key in keys)
+            rows.Add(RenderOne(options, entry, folder, entry.Name + "~t" + ToggleStates.FileKey(key), null, key));
 
         return rows;
     }
