@@ -1042,12 +1042,14 @@ namespace TombEditor
 
             AddCommand("LockRoom", "Lock room position", CommandType.Rooms, delegate (CommandArgs args)
             {
+                args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                 args.Editor.SelectedRoom.Properties.Locked = !args.Editor.SelectedRoom.Properties.Locked;
                 args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
             });
 
             AddCommand("HideRoom", "Hide room", CommandType.Rooms, delegate (CommandArgs args)
             {
+                args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                 args.Editor.SelectedRoom.Properties.Hidden = !args.Editor.SelectedRoom.Properties.Hidden;
                 args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
             });
@@ -1291,14 +1293,7 @@ namespace TombEditor
                 if (!EditorActions.VersionCheck(args.Editor.Level.IsTombEngine || args.Editor.Level.IsTRX, "Object naming"))
                     return;
 
-                int count = 0;
-
-                foreach (var obj in args.Editor.Level.GetAllObjects().OfType<IHasLuaName>())
-                    if (obj.SupportsLuaName() && string.IsNullOrEmpty(obj.LuaName))
-                    {
-                        obj.AllocateNewLuaName();
-                        count++;
-                    }
+                int count = LuaNamesUndoInstance.GenerateMissing(args.Editor);
 
                 if (args.Editor.SelectedObject != null)
                     args.Editor.ObjectChange(args.Editor.SelectedObject, ObjectChangeType.Change);
@@ -1331,6 +1326,7 @@ namespace TombEditor
 
             AddCommand("ReloadTextures", "Reload all textures", CommandType.Textures, delegate (CommandArgs args)
             {
+                // No undo step: only the content of the files is read again, and an undo could not bring back the old content.
                 foreach (var texture in args.Editor.Level.Settings.Textures)
                     texture.Reload(args.Editor.Level.Settings);
                 args.Editor.LoadedTexturesChange();
@@ -1343,6 +1339,14 @@ namespace TombEditor
                     args.Editor.SendMessage("No texture loaded. Nothing to convert.", PopupType.Error);
                     return;
                 }
+
+                if (!args.Editor.EnsureNoResourceChangePending())
+                    return;
+
+                // One undo step for all converted textures, also when the conversion stops half way. The new PNG files stay on disk,
+                // and the undo points the textures at their old files again. Two limits: an old file that was deleted since shows the
+                // image that was in memory, and an existing PNG that the user let it overwrite cannot be restored.
+                using var undo = args.Editor.BeginResourceChange();
 
                 foreach (LevelTexture texture in args.Editor.Level.Settings.Textures)
                 {
@@ -1962,9 +1966,7 @@ namespace TombEditor
                 if (result == null)
                     return;
 
-                args.Editor.SelectedRoom.Name = result;
-                args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
-                args.Editor.RoomListChange();
+                EditorActions.RenameRoom(args.Editor.SelectedRoom, result);
             });
 
             AddCommand("SetFloor", "Set floor", CommandType.Sectors, delegate (CommandArgs args)
@@ -2111,6 +2113,7 @@ namespace TombEditor
             {
                 if(args.Editor.SelectedRoom != null )
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagOutside = !args.Editor.SelectedRoom.Properties.FlagOutside;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2120,6 +2123,7 @@ namespace TombEditor
             {
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagHorizon = !args.Editor.SelectedRoom.Properties.FlagHorizon;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2131,6 +2135,7 @@ namespace TombEditor
                     return;
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagNoLensflare = !args.Editor.SelectedRoom.Properties.FlagNoLensflare;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2140,6 +2145,7 @@ namespace TombEditor
             {
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagExcludeFromPathFinding = !args.Editor.SelectedRoom.Properties.FlagExcludeFromPathFinding;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2151,6 +2157,7 @@ namespace TombEditor
                     return;
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagCold = !args.Editor.SelectedRoom.Properties.FlagCold;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2163,6 +2170,7 @@ namespace TombEditor
 
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagNoCaustics = !args.Editor.SelectedRoom.Properties.FlagNoCaustics;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }
@@ -2174,6 +2182,7 @@ namespace TombEditor
                     return;
                 if (args.Editor.SelectedRoom != null)
                 {
+                    args.Editor.UndoManager.PushRoomPropertiesChanged(args.Editor.SelectedRoom);
                     args.Editor.SelectedRoom.Properties.FlagDamage = !args.Editor.SelectedRoom.Properties.FlagDamage;
                     args.Editor.RoomPropertiesChange(args.Editor.SelectedRoom);
                 }

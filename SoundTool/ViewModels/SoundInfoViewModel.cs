@@ -1,6 +1,7 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using SoundTool.Undo;
 using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -68,6 +69,48 @@ public partial class SoundInfoViewModel : ObservableObject
         LoopBehaviour = LoopBehaviour,
         Samples = [.. Samples.Select(sample => new WadSample(sample.FileName))]
     };
+
+    /// <summary>Reads the whole state of the sound, which an undo step holds.</summary>
+    /// <returns>The state.</returns>
+    public SoundState ToState() => new(
+        Id,
+        Name,
+        Volume,
+        PitchFactor,
+        RangeInSectors,
+        Chance,
+        RandomizeVolume,
+        RandomizePitch,
+        DisablePanning,
+        Global,
+        Indexed,
+        LoopBehaviour,
+        [.. Samples.Select(sample => sample.FileName)]);
+
+    /// <summary>Puts a state back into the sound, property by property, so the views that bind to it follow.</summary>
+    /// <param name="state">The state; its id is the id of this sound.</param>
+    public void Apply(SoundState state)
+    {
+        Name = state.Name;
+        Volume = state.Volume;
+        PitchFactor = state.PitchFactor;
+        RangeInSectors = state.RangeInSectors;
+        Chance = state.Chance;
+        RandomizeVolume = state.RandomizeVolume;
+        RandomizePitch = state.RandomizePitch;
+        DisablePanning = state.DisablePanning;
+        Global = state.Global;
+        Indexed = state.Indexed;
+        LoopBehaviour = state.LoopBehaviour;
+
+        if (!Samples.Select(sample => sample.FileName).SequenceEqual(state.Samples))
+        {
+            Samples.Clear();
+
+            foreach (string fileName in state.Samples)
+                Samples.Add(new SampleViewModel(fileName));
+        }
+    }
 
     partial void OnLoopBehaviourChanged(WadSoundLoopBehaviour value) => OnPropertyChanged(nameof(LoopBehaviourHint));
 

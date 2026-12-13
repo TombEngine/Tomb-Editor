@@ -708,15 +708,21 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         [RelayCommand]
         private void Apply()
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
             CommitCollections();
-            _editor.UpdateLevelSettings(_settings.Clone());
+            _editor.UpdateLevelSettingsWithUndo(_settings.Clone());
         }
 
         [RelayCommand]
         private void Ok()
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
             CommitCollections();
-            _editor.UpdateLevelSettings(_settings.Clone());
+            _editor.UpdateLevelSettingsWithUndo(_settings.Clone());
             RequestClose(true);
         }
 
@@ -734,7 +740,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             _settings.AutoStaticMeshMerges.Clear();
             foreach (var row in StaticMeshMerges)
                 if (row.Merge)
-                    _settings.AutoStaticMeshMerges.Add(row.Entry.Clone()); // Clone(), otherwise merge entries won't update
+                    _settings.AutoStaticMeshMerges.Add(row.Entry.Clone(_settings)); // Clone(), otherwise merge entries won't update
         }
 
         private bool SetSetting<T>(T current, T value, System.Action<T> setter, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)

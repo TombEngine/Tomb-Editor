@@ -3,7 +3,6 @@ using TombEditor.BatchBuild;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
-using TombLib.Wad.Catalog;
 
 namespace TombEditor.Tests.BatchBuild;
 
@@ -84,7 +83,7 @@ public class EditorLevelBuilderTests
     {
         string wad = FindRepositoryFile("TombEditor", "Resources", "assets", "Wads", "TombEngine.wad2");
 
-        TrCatalog.LoadCatalog(Path.Combine(AppContext.BaseDirectory, "Catalogs", "Engines"));
+        EngineCatalog.EnsureLoaded();
 
         string good = WriteProject("good", wad);
         string customFolder = Path.Combine(_folder, "custom");

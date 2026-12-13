@@ -5,8 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Markup;
-using System.Xaml;
-using WpfLocalizer = TombLib.WPF.Localizer;
+using TombLib.WPF;
 
 namespace TombEditor;
 
@@ -41,14 +40,10 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	/// <returns>A <see cref="MultiBinding" /> that resolves to the localized tooltip with hotkeys.</returns>
 	public override object ProvideValue(IServiceProvider serviceProvider)
 	{
-		string resolvedKey = ResolveKey(serviceProvider, Key ?? CommandName);
+		string resolvedKey = LocalizeExtension.ScopeKey(serviceProvider, Key ?? CommandName);
 		var binding = new MultiBinding { Converter = this };
 
-		binding.Bindings.Add(new Binding($"[{resolvedKey}]")
-		{
-			Mode = BindingMode.OneWay,
-			Source = WpfLocalizer.Instance
-		});
+		binding.Bindings.Add(AppLocalization.Instance.CreateBinding(resolvedKey));
 
 		binding.Bindings.Add(new Binding($"[{CommandName}]")
 		{
@@ -87,30 +82,4 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	/// <returns>This method always throws.</returns>
 	public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
 		=> throw new NotSupportedException("CommandToolTipExtension only supports one-way binding.");
-
-	private static string ResolveKey(IServiceProvider serviceProvider, string key)
-	{
-		bool isAbsoluteKey = key.StartsWith('~');
-
-		if (isAbsoluteKey)
-			return key.TrimStart('~');
-
-		if (serviceProvider.GetService(typeof(IRootObjectProvider)) is not IRootObjectProvider rootProvider)
-			return key;
-
-		Type targetType = rootProvider.RootObject.GetType();
-		return BuildFullKey(targetType, key);
-	}
-
-	private static string BuildFullKey(Type targetType, string key)
-	{
-		string componentName = targetType.Name;
-		string keyWithComponent = $"{componentName}.{key}";
-
-		string? namespaceName = targetType.Namespace?.Split('.')[0];
-
-		return string.IsNullOrEmpty(namespaceName)
-			? keyWithComponent
-			: $"{namespaceName}.{keyWithComponent}";
-	}
 }

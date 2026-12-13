@@ -23,7 +23,7 @@ public partial class LiteralKeysTests
 
 	[TestInitialize]
 	public void LoadTheTable()
-		=> _ = TombLib.WPF.Localizer.Instance.LoadLanguage("en");
+		=> _ = TombLib.WPF.AppLocalization.Instance.LoadLanguage("en");
 
 	[TestMethod]
 	public void EveryKeyThatTheStudioWritesOut_HasAnEntryInTheEnglishTable()

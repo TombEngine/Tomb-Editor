@@ -19,7 +19,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
     /// </summary>
     internal static class LevelSettingsStrings
     {
-        internal static string Get(string key) => Localizer.Instance["TombEditor.LevelSettings." + key];
+        internal static string Get(string key) => AppLocalization.Instance["TombEditor.LevelSettings." + key];
     }
 
     /// <summary>Row view-model for the Textures grid (wraps a <see cref="LevelTexture"/>).</summary>

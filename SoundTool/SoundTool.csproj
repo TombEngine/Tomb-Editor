@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\GlobalPaths.cs" Link="GlobalPaths.cs" />
+    <InternalsVisibleTo Include="SoundTool.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
@@ -16,6 +17,8 @@
     <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench.Wpf.Hosting\TombLib.Workbench.Wpf.Hosting.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="ST.ico" />
@@ -23,6 +26,8 @@
     <Resource Include="Resources\misc\misc_SoundToolOverlay.png" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>

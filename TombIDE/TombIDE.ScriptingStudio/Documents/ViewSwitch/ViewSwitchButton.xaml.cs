@@ -96,5 +96,5 @@ internal sealed partial class ViewSwitchButton : UserControl
 		=> Switch.SetResourceReference(StyleProperty, IsFlat ? "ButtonFlat" : typeof(Button));
 
 	private static Binding Localized(string key)
-		=> new($"[{key}]") { Mode = BindingMode.OneWay, Source = Localizer.Instance };
+		=> AppLocalization.Instance.CreateBinding(key);
 }

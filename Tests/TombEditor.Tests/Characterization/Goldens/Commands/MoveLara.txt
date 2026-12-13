@@ -1,0 +1,20 @@
+command: MoveLara
+friendly name: Move Lara here
+type: Objects
+case: (primary)
+selection: sectors: fixture=TombEngine mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
+
+outcome: completed
+level: changed, 1 lines differ from the fixture
+messages: none
+events: 
+  HasUnsavedChangesChangedEvent True
+  ObjectChangedEvent Add MoveableInstance(room 0, obj 11)
+  SelectedObjectChangedEvent none -> MoveableInstance(room 0, obj 11)
+  UndoStackChangedEvent undo=True redo=False
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=MoveableInstance(room 0, obj 11) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
++ room[0] obj[11] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='lara_5' LuaProperties={} Ocb=0 Position=(2560.000,128.000,2560.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#0

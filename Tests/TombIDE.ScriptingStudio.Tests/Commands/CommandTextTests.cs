@@ -18,21 +18,21 @@ public class CommandTextTests
 
 	[TestInitialize]
 	public void LoadTheStringTable()
-		=> _ = Localizer.Instance.LoadLanguage("en");
+		=> _ = AppLocalization.Instance.LoadLanguage("en");
 
 	[TestMethod]
 	public void TryGet_FindsAKeyOfTheStringTable()
 	{
-		Assert.IsTrue(Localizer.Instance.TryGet(ExistingKey, out string? text));
-		Assert.AreEqual(Localizer.Instance[ExistingKey], text);
+		Assert.IsTrue(AppLocalization.Instance.TryGet(ExistingKey, out string? text));
+		Assert.AreEqual(AppLocalization.Instance[ExistingKey], text);
 	}
 
 	[TestMethod]
 	public void TryGet_ReportsAMissingKeyWhereTheIndexerAnswersItsLastSegment()
 	{
-		Assert.IsFalse(Localizer.Instance.TryGet("TombIDE.Nowhere.NoSuchText", out string? text));
+		Assert.IsFalse(AppLocalization.Instance.TryGet("TombIDE.Nowhere.NoSuchText", out string? text));
 		Assert.IsNull(text);
-		Assert.AreEqual("NoSuchText", Localizer.Instance["TombIDE.Nowhere.NoSuchText"], "The indexer keeps answering the fallback text.");
+		Assert.AreEqual("NoSuchText", AppLocalization.Instance["TombIDE.Nowhere.NoSuchText"], "The indexer keeps answering the fallback text.");
 	}
 
 	[TestMethod]
@@ -42,7 +42,7 @@ public class CommandTextTests
 	[DataRow("NoSuchFile.Key")]
 	public void TryGet_ReportsAKeyThatCannotBeResolved(string key)
 	{
-		Assert.IsFalse(Localizer.Instance.TryGet(key, out string? text));
+		Assert.IsFalse(AppLocalization.Instance.TryGet(key, out string? text));
 		Assert.IsNull(text);
 	}
 
@@ -50,7 +50,7 @@ public class CommandTextTests
 	public void TryGet_ReportsAnObjectInsteadOfAStringAsMissing()
 	{
 		// "TombIDE.StudioPlaceholder" is a section, not a text.
-		Assert.IsFalse(Localizer.Instance.TryGet("TombIDE.StudioPlaceholder", out _));
+		Assert.IsFalse(AppLocalization.Instance.TryGet("TombIDE.StudioPlaceholder", out _));
 	}
 
 	[TestMethod]

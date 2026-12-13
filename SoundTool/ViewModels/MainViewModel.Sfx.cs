@@ -1,6 +1,5 @@
 #nullable enable
 
-using CommunityToolkit.Mvvm.Input;
 using System;
 using System.IO;
 using System.Linq;
@@ -13,13 +12,11 @@ public partial class MainViewModel
 {
     private const string SfxFilter = "Tomb Raider 2/3 MAIN.SFX|*.sfx";
 
-    [RelayCommand]
-    private void CompileTr2() => Compile(TRVersion.Game.TR2);
+    public void BuildTr2() => BuildSfx(TRVersion.Game.TR2);
 
-    [RelayCommand]
-    private void CompileTr3() => Compile(TRVersion.Game.TR3);
+    public void BuildTr3() => BuildSfx(TRVersion.Game.TR3);
 
-    private void Compile(TRVersion.Game version)
+    private void BuildSfx(TRVersion.Game version)
     {
         if (Sounds.Count == 0)
         {
@@ -27,11 +24,11 @@ public partial class MainViewModel
             return;
         }
 
-        var samplePath = _dialogs.SelectFolder("Choose the folder containing all samples", _configuration.SoundTool_LastMainSFXSamplePath);
+        var samplePath = _dialogs.SelectFolder("Choose the folder containing all samples", _settings.Current.LastMainSfxSamplePath);
         if (samplePath is null)
             return;
 
-        var filename = _dialogs.SaveFile("Save MAIN.SFX", SfxFilter, _configuration.SoundTool_LastMainSFXPath);
+        var filename = _dialogs.SaveFile("Save MAIN.SFX", SfxFilter, _settings.Current.LastMainSfxPath);
         if (filename is null)
             return;
 
@@ -44,14 +41,12 @@ public partial class MainViewModel
                 foreach (var sample in samples.Values)
                     stream.Write(sample.Data, 0, sample.Data.Length);
 
-            _configuration.SoundTool_LastMainSFXSamplePath = samplePath;
-            _configuration.SoundTool_LastMainSFXPath = filename;
+            _settings.Update(current => current with { LastMainSfxSamplePath = samplePath, LastMainSfxPath = filename });
             _messages.ShowInformation("MAIN.SFX compiled successfully." + (missing ? "\nSome samples were not found and will not play in game." : string.Empty));
         });
     }
 
-    [RelayCommand]
-    private void Unpack()
+    public void Unpack()
     {
         if (Sounds.Count == 0)
         {
@@ -59,18 +54,17 @@ public partial class MainViewModel
             return;
         }
 
-        var filename = _dialogs.OpenFile("Choose MAIN.SFX", SfxFilter, _configuration.SoundTool_LastMainSFXPath);
+        var filename = _dialogs.OpenFile("Choose MAIN.SFX", SfxFilter, _settings.Current.LastMainSfxPath);
         if (filename is null)
             return;
 
-        var directory = _dialogs.SelectFolder("Choose the destination sample folder", _configuration.SoundTool_LastMainSFXSamplePath);
+        var directory = _dialogs.SelectFolder("Choose the destination sample folder", _settings.Current.LastMainSfxSamplePath);
         if (directory is null)
             return;
 
         Run(() => {
             var result = ExtractSamples(filename, directory);
-            _configuration.SoundTool_LastMainSFXPath = filename;
-            _configuration.SoundTool_LastMainSFXSamplePath = directory;
+            _settings.Update(current => current with { LastMainSfxPath = filename, LastMainSfxSamplePath = directory });
             _messages.ShowInformation($"MAIN.SFX unpacked successfully.\nExtracted {result.Samples} samples in {result.Sounds} sound infos.");
         });
     }

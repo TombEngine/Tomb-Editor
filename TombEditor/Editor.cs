@@ -549,6 +549,15 @@ namespace TombEditor
             RaiseEvent(new AnimatedTexturesChangedEvent());
         }
 
+        // This is invoked when the settings object of the level was replaced by another one, for example by an undo, by the level
+        // settings window or by the removal of resources. A tool that keeps a list of the settings must drop it or close when it
+        // is raised, because the list belongs to the previous settings and edits of it do not reach the level.
+        public class LevelSettingsReplacedEvent : IEditorEvent
+        {
+            public LevelSettings Previous { get; internal set; }
+            public LevelSettings Current { get; internal set; }
+        }
+
         // This is invoked if volume triggers were changed for the level.
         public class EventSetsChangedEvent : IEditorEventCausesUnsavedChanges { }
         public void EventSetsChange()
@@ -946,7 +955,7 @@ namespace TombEditor
         public void UndoStackChanged()
         {
             RaiseEvent(new UndoStackChangedEvent() { UndoPossible = UndoManager.UndoPossible, RedoPossible = UndoManager.RedoPossible,
-                UndoReversible = UndoManager.UndoReversible, RedoReversible = UndoManager.UndoReversible });
+                UndoReversible = UndoManager.UndoReversible, RedoReversible = UndoManager.RedoReversible });
         }
 
         // Change sector highlights
@@ -1081,6 +1090,8 @@ namespace TombEditor
                                        newSettings.OverrideIndividualLightQualitySettings != _level.Settings.OverrideIndividualLightQualitySettings;
 
             // Update the current settings
+            var previousSettings = _level.Settings;
+
             _level.ApplyNewLevelSettings(newSettings, instance => ObjectChange(instance, ObjectChangeType.Change));
 
             // Update state
@@ -1114,7 +1125,81 @@ namespace TombEditor
             _levelSettingsWatcher?.WatchLevelSettings(_level.Settings);
 
             HasUnsavedChanges = true;
+
+            // Last, so that tools that react to it see the state that the events above announced.
+            if (!ReferenceEquals(previousSettings, _level.Settings))
+                RaiseEvent(new LevelSettingsReplacedEvent { Previous = previousSettings, Current = _level.Settings });
         }
+
+#nullable enable
+
+        /// <summary>
+        /// Applies new level settings like <see cref="UpdateLevelSettings"/> and makes the change undoable. Use it for changes that the
+        /// user makes, not for pasting. Nothing is pushed for the settings if they did not change.
+        /// </summary>
+        /// <param name="newSettings">The settings to apply.</param>
+        /// <param name="companions">Further undo steps of the same user action, which are pushed together with the settings step.</param>
+        public void UpdateLevelSettingsWithUndo(LevelSettings newSettings, params UndoRedoInstance[] companions)
+        {
+            if (_level is null)
+                return;
+
+            var before = LevelSettingsSnapshot.Capture(_level, newSettings);
+
+            UpdateLevelSettings(newSettings);
+            UndoManager.PushLevelSettingsChanged(before, companions);
+        }
+
+        // The resource changes that run in the background and have not pushed their undo step yet. Another resource change would push
+        // its step first and the late step of the background change would land on top of it, against the order of the actions.
+        private int _pendingBackgroundResourceChanges;
+
+        /// <summary>
+        /// Returns whether a change of the level resources may start. While one runs in the background it may not: the user gets a
+        /// message and the caller must not run its action.
+        /// </summary>
+        public bool EnsureNoResourceChangePending()
+        {
+            if (_pendingBackgroundResourceChanges == 0)
+                return true;
+
+            SendMessage("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
+            return false;
+        }
+
+        internal void EndBackgroundResourceChange()
+            => _pendingBackgroundResourceChanges--;
+
+        /// <summary>
+        /// Starts the undo step of a change of the level resources that the caller applies in place, for example adding a wad or a
+        /// texture, or changing the path of a resource. Dispose the returned scope after the change. Use
+        /// <see cref="UpdateLevelSettingsWithUndo"/> instead for a change that removes resources, because it applies a replacement.
+        /// </summary>
+        /// <param name="announceChange">
+        /// Applies the change to a copy of the settings, so the step knows the resources that the change adds. Leave it out for a
+        /// change that only edits the values of resources that already exist.
+        /// </param>
+        /// <param name="blockUndoReason">
+        /// Blocks undo and redo with this message until the scope is disposed, for a change that is applied in the background.
+        /// </param>
+        public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null, string? blockUndoReason = null)
+        {
+            if (_level is null)
+                return new ResourceChangeScope(this, null, null);
+
+            var replacement = _level.Settings.Clone();
+
+            announceChange?.Invoke(replacement);
+
+            var undoBlock = blockUndoReason is null ? null : UndoManager.BlockUndo(blockUndoReason);
+
+            if (undoBlock is not null)
+                _pendingBackgroundResourceChanges++;
+
+            return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(_level, replacement), undoBlock);
+        }
+
+#nullable restore
 
         // Configuration
         private LevelSettingsWatcher _levelSettingsWatcher;

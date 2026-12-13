@@ -115,7 +115,7 @@ internal sealed class ControlStrings(ILocalizationService localization, ILogger<
 			return null;
 		}
 
-		string languageTag = LanguageTag ?? TombLib.WPF.Localizer.Instance.Language?.ToLowerInvariant() ?? "en";
+		string languageTag = LanguageTag ?? TombLib.WPF.AppLocalization.Instance.LanguageTag?.ToLowerInvariant() ?? "en";
 
 		return PluralText.FromForms(languageTag, form => ReadText(key + "." + form));
 	}

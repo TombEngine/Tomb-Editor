@@ -181,17 +181,48 @@ namespace TombLib.LevelData
                 DeleteRoom(room.AlternateOpposite);
         }
 
+#nullable enable
+        private static bool IsTriggerTarget(ObjectInstance instance)
+            => instance is MoveableInstance || instance is StaticInstance || instance is CameraInstance ||
+               instance is FlybyCameraInstance || instance is SinkInstance || instance is SoundSourceInstance;
+
+        /// <summary>
+        /// Finds the triggers of every room by their target object, in one pass over the level. These are the triggers that
+        /// <see cref="DeleteTriggersForObject"/> removes with the object.
+        /// </summary>
+        public Dictionary<ObjectInstance, List<TriggerInstance>> GetTriggersByTarget()
+        {
+            var result = new Dictionary<ObjectInstance, List<TriggerInstance>>(ReferenceEqualityComparer.Instance);
+
+            foreach (var room in Rooms)
+            {
+                if (room is null)
+                    continue;
+
+                foreach (var trigger in room.Triggers)
+                {
+                    if (trigger.Target is not ObjectInstance target || !IsTriggerTarget(target))
+                        continue;
+
+                    if (!result.TryGetValue(target, out var triggers))
+                        result[target] = triggers = [];
+
+                    triggers.Add(trigger);
+                }
+            }
+
+            return result;
+        }
+#nullable restore
+
         public List<Room> DeleteTriggersForObject(ObjectInstance instance)
         {
             if (instance is ObjectGroup)
                 return ((ObjectGroup)instance).SelectMany(DeleteTriggersForObject).Distinct().ToList();
 
-            var result = new List<Room>();
+            var affected = new HashSet<Room>();
 
-            var isTriggerableObject = instance is MoveableInstance || instance is StaticInstance || instance is CameraInstance ||
-                                      instance is FlybyCameraInstance || instance is SinkInstance || instance is SoundSourceInstance;
-
-            if (isTriggerableObject)
+            if (IsTriggerTarget(instance))
             {
                 var triggersToRemove = new List<TriggerInstance>();
                 foreach (var r in Rooms)
@@ -200,16 +231,17 @@ namespace TombLib.LevelData
                         {
                             if (trigger.Target == instance)
                                 triggersToRemove.Add(trigger);
-
-                            if (!result.Contains(r))
-                                result.Add(r);
                         }
 
+                // Only the rooms that lost a trigger are affected.
                 foreach (var t in triggersToRemove)
+                {
+                    affected.Add(t.Room);
                     t.Room.RemoveObject(this, t);
+                }
             }
 
-            return result;
+            return [.. affected];
         }
 
         public void MergeFrom(Level otherLevel, bool unifyData, Action<LevelSettings> applyLevelSettings = null)
@@ -391,6 +423,10 @@ namespace TombLib.LevelData
         {
             LevelSettings oldSettings = Settings;
             Settings = newSettings;
+
+            // Entries that were taken over from other settings still resolve their static meshes against those.
+            foreach (var mergeEntry in newSettings.AutoStaticMeshMerges)
+                mergeEntry.MoveTo(newSettings);
 
             // Wads
             {

@@ -3,14 +3,16 @@ namespace TombLib.Scripting.Tests.Architecture;
 /// <summary>
 /// Enforces the Layer C rules (plan sections 2.1 and 2.4, T38): the shared workbench infrastructure has no scripting
 /// references; <c>TombLib.Workbench</c> is a <c>net10.0</c> library over the neutral Toolkit packages only, and
-/// <c>TombLib.Workbench.Wpf</c> adds the WPF half. Both projects are built before the tests and read as metadata
-/// (<see cref="OutputAssemblies"/>), like the editor host, so the test host does not load their packages.
+/// <c>TombLib.Workbench.Wpf.Hosting</c> and <c>TombLib.Workbench.Wpf</c> add the WPF half (the editor-free hosting part and the part
+/// that faces the editor). The three projects are built before the tests and read as metadata (<see cref="OutputAssemblies"/>), like the
+/// editor host, so the test host does not load their packages.
 /// </summary>
 [TestClass]
 public class WorkbenchArchitectureTests
 {
 	private const string Workbench = "TombLib.Workbench";
 	private const string WorkbenchWpf = "TombLib.Workbench.Wpf";
+	private const string WorkbenchWpfHosting = "TombLib.Workbench.Wpf.Hosting";
 
 	private static readonly string[] s_allowedWorkbenchPackages =
 	[
@@ -52,6 +54,7 @@ public class WorkbenchArchitectureTests
 	[DataTestMethod]
 	[DataRow(Workbench)]
 	[DataRow(WorkbenchWpf)]
+	[DataRow(WorkbenchWpfHosting)]
 	public void Workbench_ReferencesNoScriptingProject(string assemblyName)
 	{
 		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(OutputAssemblies.LoadFromOutput(assemblyName))
@@ -80,6 +83,7 @@ public class WorkbenchArchitectureTests
 	[DataTestMethod]
 	[DataRow(Workbench)]
 	[DataRow(WorkbenchWpf)]
+	[DataRow(WorkbenchWpfHosting)]
 	[DataRow("Nickelony.Toolkit.Commands.Mcp")]
 	public void Workbench_ReferencesNoNetworkingAssembly(string assemblyName)
 	{
