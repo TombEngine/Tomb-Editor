@@ -198,10 +198,10 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		return SortAlphabetically(items);
 	}
 
-	// The list is A-Z, as the WinForms editor showed it, whatever the order of the reference catalogs: the items follow each other by label
-	// when nothing is typed, and the sort text makes the fuzzy ranking of a typed word break its ties the same way.
+	// The list is A-Z, as the WinForms editor showed it (the lower-cased sort text, so '_' comes before the letters), and the new-line list keeps
+	// its groups (commands, sections, directives). The sort text is the one key of the unfiltered order and of the ties of a fuzzy ranking.
 	private static List<CompletionItem> SortAlphabetically(List<CompletionItem> items)
-		=> [.. items.OrderBy(static item => item.Label, StringComparer.OrdinalIgnoreCase)];
+		=> [.. items.Order(CompletionItem.SortTextComparer)];
 
 	private static void AddItems(List<CompletionItem> items, IEnumerable<string> values, string suffix, CompletionItemKind kind)
 	{
@@ -215,8 +215,11 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 			InsertText = insertText,
 			Kind = kind,
 			Detail = GetDetail(kind),
-			SortText = label.ToUpperInvariant()
+			SortText = GetGroupRank(kind) + label.ToLowerInvariant()
 		};
+
+	private static string GetGroupRank(CompletionItemKind kind)
+		=> kind == CompletionItemKind.Section ? "1" : kind == CompletionItemKind.Directive ? "2" : "0";
 
 	private static string GetDetail(CompletionItemKind kind) => kind.Identifier switch
 	{

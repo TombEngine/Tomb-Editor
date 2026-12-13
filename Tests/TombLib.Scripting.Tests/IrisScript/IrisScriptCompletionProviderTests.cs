@@ -252,12 +252,43 @@ public class IrisScriptCompletionProviderTests
 		CollectionAssert.AreEqual(new[] { "DISABLED", "ENABLED" }, items.Select(static item => item.Label).ToArray());
 	}
 
+	[TestMethod]
+	public void TheEmptyLineList_KeepsTheGroupsOfTheLegacyEditor_CommandsThenSectionsThenDirectives()
+	{
+		IReadOnlyList<CompletionItem> items = CreateProvider().GetCompletionItemsAsync(
+			new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\n", 11, IrisScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
+
+		int[] ranks = [.. items.Select(static item => GetGroupRank(item))];
+
+		CollectionAssert.AreEqual(ranks.Order().ToArray(), ranks, "The groups are mixed.");
+		CollectionAssert.AreEqual(new[] { 0, 1, 2 }, ranks.Distinct().ToArray());
+		Assert.IsTrue(items.Where(static item => GetGroupRank(item) == 2).Select(static item => item.SortText!).All(static text => text.StartsWith('2')));
+	}
+
+	// The order of the constants file of the legacy editor is the lower-cased ordinal one: '_' comes before the letters.
+	[TestMethod]
+	public void TheConstants_FollowTheLowerCasedOrdinalOrder_SoAnUnderscoreComesBeforeALetter()
+	{
+		IReadOnlyList<CompletionItem> items = CreateProvider().GetCompletionItemsAsync(
+			new CompletionRequest(DocumentUri.Untitled("test"), "ENV_NO", 6, IrisScriptCompletionTriggers.Word)).GetAwaiter().GetResult();
+
+		string[] labels = [.. items.Select(static item => item.Label)];
+		int underscore = Array.IndexOf(labels, "ENV_NO_BLOCK_AT_LEFT");
+		int letter = Array.IndexOf(labels, "ENV_NON_TRUE");
+
+		Assert.IsTrue(underscore >= 0 && letter > underscore, string.Join(" ", labels));
+	}
+
+	private static int GetGroupRank(CompletionItem item)
+		=> item.Kind == CompletionItemKind.Section ? 1 : item.Kind == CompletionItemKind.Directive ? 2 : 0;
+
 	private static void AssertAlphabetical(IReadOnlyList<CompletionItem> items)
 	{
 		Assert.IsTrue(items.Count > 1);
 
+		// The key of the legacy order: the group, then the lower-cased label compared ordinally.
 		string[] labels = [.. items.Select(static item => item.Label)];
-		string[] expected = [.. labels.OrderBy(static label => label, StringComparer.OrdinalIgnoreCase)];
+		string[] expected = [.. items.OrderBy(static item => GetGroupRank(item)).ThenBy(static item => item.Label.ToLowerInvariant(), StringComparer.Ordinal).Select(static item => item.Label)];
 
 		CollectionAssert.AreEqual(expected, labels, "The list is not A-Z.");
 

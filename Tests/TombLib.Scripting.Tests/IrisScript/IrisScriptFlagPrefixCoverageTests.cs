@@ -21,14 +21,16 @@ public class IrisScriptFlagPrefixCoverageTests
 	// one makes this test ask for the entry to be removed here.
 	private static readonly string[] s_prefixesWithoutConstants = ["ASF_", "DWF_"];
 
-	private static readonly Regex PrefixRegex = new(@"\((?<prefix>[A-Za-z0-9]+_)\.*\)", RegexOptions.CultureInvariant);
+	private static readonly Regex s_prefixRegex = new(@"\((?<prefix>[A-Za-z0-9]+_)\.*\)", RegexOptions.CultureInvariant);
 
 	private static string[] GetPrefixesOfTheSyntaxes()
-		=> [.. new IrisScriptSyntaxCatalogService()
+	{
+		IEnumerable<string> prefixes = new IrisScriptSyntaxCatalogService()
 			.GetCommandSyntaxDefinitions()
-			.SelectMany(static definition => PrefixRegex.Matches(definition.SyntaxText).Select(static match => match.Groups["prefix"].Value))
-			.Distinct(StringComparer.Ordinal)
-			.Order(StringComparer.Ordinal)];
+			.SelectMany(static definition => s_prefixRegex.Matches(definition.SyntaxText).Select(static match => match.Groups["prefix"].Value));
+
+		return [.. prefixes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+	}
 
 	[TestMethod]
 	public void EveryPrefixOfTheSyntaxes_HasMnemonicConstants_ButThoseTheConstantsFileLacks()
@@ -42,7 +44,7 @@ public class IrisScriptFlagPrefixCoverageTests
 	}
 
 	[TestMethod]
-	public void TheSlotFlagsOfAnimationSlot_OfferNothingWhileNoConstantHasTheAsfPrefix()
+	public void TheSlotFlagsOfAnimationSlot_AreOffered_AfterTheCommaAndASpace()
 	{
 		var lineService = new IrisScriptLineService();
 		var mnemonicCatalogService = new IrisScriptMnemonicCatalogService();
@@ -54,9 +56,11 @@ public class IrisScriptFlagPrefixCoverageTests
 		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(
 			new CompletionRequest(DocumentUri.Untitled("test"), Text, Text.Length, CompletionContext.ForCharacter(' '))).GetAwaiter().GetResult();
 
-		// The argument is found (the syntax names it), and the list is empty only because the data has no ASF_ constant: when the
-		// constants file gains them, the list has them and this test changes to expect ASF_ items.
-		Assert.AreEqual(0, mnemonicCatalogService.GetAllFlags().Count(static flag => flag.StartsWith("ASF_", StringComparison.OrdinalIgnoreCase)));
-		Assert.AreEqual(0, items.Count);
+		// An empty list cannot tell the data gap from a broken resolution of the argument, so the gap is reported as such.
+		if (!mnemonicCatalogService.GetAllFlags().Any(static flag => flag.StartsWith("ASF_", StringComparison.OrdinalIgnoreCase)))
+			Assert.Inconclusive("Data gap: scripter_constants.txt has no ASF_ constants");
+
+		Assert.IsTrue(items.Count > 0, "The slot flags of AnimationSlot are not offered although ASF_ constants exist.");
+		Assert.IsTrue(items.All(static item => item.Label.StartsWith("ASF_", StringComparison.Ordinal)), string.Join(" ", items.Select(static item => item.Label)));
 	}
 }
