@@ -3327,6 +3327,9 @@ namespace TombEditor
             PortalDirection destinationDirection = candidates[0].Item1;
             Room destination = candidates[0].Item2;
 
+            // The portal is a structure step (it cuts the splits of a wall portal and adds portals to the flip rooms too).
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room, destination]);
+
             // Create portals
             var mainPortal = new PortalInstance(area, destinationDirection, destination);
             var portals = room.AddObject(_editor.Level, mainPortal).Cast<PortalInstance>();
@@ -3366,7 +3369,7 @@ namespace TombEditor
             _editor.RoomSectorPropertiesChange(destination);
 
             // Undo
-            _editor.UndoManager.PushSectorObjectCreated(mainPortal);
+            undo.Push();
         }
 
         public static void AlternateRoomEnable(Room room, short AlternateGroup)
@@ -3719,6 +3722,9 @@ namespace TombEditor
                 return null;
             }
 
+            // The new room is a structure step: it covers the flattening of the parent area and the portal of the parent room.
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+
             int roomSizeX, roomSizeY, roomSizeZ;
             VectorInt3 roomPos;
             RectangleInt2 portalArea, roomArea;
@@ -3819,7 +3825,7 @@ namespace TombEditor
 
                     // Reset parent floor or ceiling to adjoin new portal
                     if(clearAdjoiningArea)
-                        FlattenRoomArea(room, clampedSelection.Value.Area, null, direction == PortalDirection.Ceiling, false, false);
+                        FlattenRoomArea(room, clampedSelection.Value.Area, null, direction == PortalDirection.Ceiling, false, false, disableUndo: true);
                     break;
             }
 
@@ -3855,6 +3861,10 @@ namespace TombEditor
             }, () =>
             {
                 room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            }, () =>
+            {
+                // The new portal is in the flip room too, so its geometry changes as well.
+                room.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             });
 
             if (switchRoom && (_editor.SelectedRoom == room || _editor.SelectedRoom == room.AlternateOpposite))
@@ -3866,7 +3876,7 @@ namespace TombEditor
             }
 
             // Undo
-            _editor.UndoManager.PushAdjoiningRoomCreated(newRoom);
+            undo.Push();
 
             return newRoom;
         }
@@ -4268,6 +4278,9 @@ namespace TombEditor
             }
             var cutName = _editor.SelectedRoom.Name.Substring(0, foundPostfixPos == -1 ? _editor.SelectedRoom.Name.Length : foundPostfixPos);
 
+            // The duplicate is a structure step: undo removes the copy (with its script IDs), redo brings back the same room.
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, []);
+
             var newRoom = _editor.SelectedRoom.Clone(_editor.Level);
             newRoom.Name = cutName + " (copy" + buffer + ")";
             newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
@@ -4278,9 +4291,6 @@ namespace TombEditor
         }
 
         public static bool CheckForRoomAndSectorSelection(IWindowOwner owner)
-            // The duplicate is a structure step: undo removes the copy (with its script IDs), redo brings back the same room.
-            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, []);
-
         {
             if (_editor.SelectedRoom == null || !_editor.SelectedSectors.Valid)
             {

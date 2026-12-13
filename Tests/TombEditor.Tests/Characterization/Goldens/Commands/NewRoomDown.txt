@@ -5,7 +5,7 @@ case: (primary)
 selection: sectors: fixture=TombEngine mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
 
 outcome: completed
-level: changed, 60 lines differ from the fixture
+level: changed, 62 lines differ from the fixture
 messages: none
 events: 
   HasUnsavedChangesChangedEvent True
@@ -43,6 +43,8 @@ level difference (- fixture, + after the command):
 + room[0] sector[5,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(2,2)-(5,4)]]
 + room[0] sector[5,3] type=Floor flags=Monkey, Box solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(2,2)-(5,4)]]
 + room[0] sector[5,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(2,2)-(5,4)]]
+- room[3] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=5770e5e84ce9220f)
++ room[3] geometry vertices=930 triangles=310 positions=(n=930 fnv=b16dbaa3b1b15e4c) uvs=(n=930 fnv=f789c1d29e81253d) textures=(n=310 fnv=37b2580ec1726bed)
 + room[3] portal[Floor@(2,2)-(5,4)] PortalInstance AdjoiningRoom=room#5 Area=(2,2)-(5,4) Direction=Floor Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
 - room[3] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[3] sector[2,4] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
