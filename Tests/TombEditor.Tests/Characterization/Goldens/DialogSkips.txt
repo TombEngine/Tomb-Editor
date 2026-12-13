@@ -16,7 +16,7 @@ EditObjectColor | object-Door | dialog detector: InvalidOperationException at Se
 EditOptions | room | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Services.Abstract.IColorPickerService is not registered)
 EditRoomName | rooms | dialog detector: InvalidOperationException at ServiceLocator.ResolveService
 EditVolumeEventSets | object-Door | dialog detector: InvalidOperationException at ServiceLocator.ResolveService (service TombLib.WPF.Dialogs.DialogHost is not registered)
-MergeRoomsHorizontally | rooms | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
+MergeRoomsHorizontally | all-rooms | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
 RemoveTextures | sectors | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
 RemoveWads | object-Door | dialog detector: NullReferenceException at WindowHelper.FindViableOwner
 RenameObject | object-Door | dialog detector: InvalidOperationException at ServiceLocator.ResolveService

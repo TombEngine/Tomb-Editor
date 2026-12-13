@@ -52,6 +52,9 @@ public static class FixtureLevel
     /// <param name="kind">The game version of the fixture.</param>
     public static (Level Level, FixtureHandles Handles) CreateLevel(FixtureKind kind = FixtureKind.TombEngine)
     {
+        // The editor always runs with the engine catalogs loaded; loading them here also keeps the goldens independent of test order.
+        EngineCatalog.EnsureLoaded();
+
         bool tombEngine = kind == FixtureKind.TombEngine;
         Level level = Level.CreateSimpleLevel(tombEngine ? TRVersion.Game.TombEngine : TRVersion.Game.TR2);
 

@@ -7,7 +7,7 @@ selection: object-Door: fixture=TombEngine mode=Geometry rooms=[] sectors=none o
 outcome: completed
 level: unchanged
 messages: 
-  [Info] Object bookmarked: (10) Moveable #10 (Hall), Ocb = 5, Lua name = door_main
+  [Info] Object bookmarked: (10) HARPOON_ANIM (Hall), Ocb = 5, Lua name = door_main
 events: 
   BookmarkedObjectChanged
   MessageEvent
