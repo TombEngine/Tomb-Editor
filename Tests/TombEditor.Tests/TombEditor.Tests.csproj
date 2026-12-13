@@ -35,6 +35,8 @@
     <Compile Include="../Shared/Characterization/TextChecksum.cs" Link="Shared/Characterization/TextChecksum.cs" />
     <Compile Include="../Shared/Characterization/LevelTextDump.cs" Link="Shared/Characterization/LevelTextDump.cs" />
     <Compile Include="../Shared/Characterization/LineDiff.cs" Link="Shared/Characterization/LineDiff.cs" />
+    <Compile Include="..\Shared\ClassicFloorData.cs" Link="Shared\ClassicFloorData.cs" />
+    <Compile Include="..\Shared\NgCatalogLoader.cs" Link="Shared\NgCatalogLoader.cs" />
   </ItemGroup>
 
   <ItemGroup>

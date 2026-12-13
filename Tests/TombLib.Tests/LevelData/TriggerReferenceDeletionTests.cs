@@ -1,8 +1,6 @@
 using System.Numerics;
-using System.Reflection;
-using System.Runtime.ExceptionServices;
+using TestSupport;
 using TombLib.LevelData;
-using TombLib.LevelData.Compilers;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -203,7 +201,7 @@ public class TriggerReferenceDeletionTests
         AddTrigger(level, room, CreateRoomTimerTrigger(doomed, new RectangleInt2(1, 1, 1, 1)));
         level.DeleteRoom(doomed);
 
-        Assert.AreEqual(0, BuildFloorData(level, room, new VectorInt2(1, 1)).Count);
+        Assert.AreEqual(0, ClassicFloorData.Build(level, room, new VectorInt2(1, 1)).Count);
     }
 
     [TestMethod]
@@ -223,7 +221,7 @@ public class TriggerReferenceDeletionTests
 
         successor.AllocateNewScriptId();
 
-        Assert.AreEqual(0, BuildFloorData(level, room, new VectorInt2(1, 1)).Count);
+        Assert.AreEqual(0, ClassicFloorData.Build(level, room, new VectorInt2(1, 1)).Count);
     }
 
     [TestMethod]
@@ -236,7 +234,7 @@ public class TriggerReferenceDeletionTests
         AddTrigger(level, room, CreateStaticTimerTrigger(mesh, new RectangleInt2(1, 1, 1, 1)));
 
         // The setup word, then the action: the flip effect number and the timer, which holds the script ID of the static mesh.
-        Assert.IsTrue(BuildFloorData(level, room, new VectorInt2(1, 1)).Count > 0, "The trigger of a static mesh that is part of the level is not compiled.");
+        Assert.IsTrue(ClassicFloorData.Build(level, room, new VectorInt2(1, 1)).Count > 0, "The trigger of a static mesh that is part of the level is not compiled.");
     }
 
     private static (Level Level, Room Room) CreateLevel()
@@ -299,38 +297,6 @@ public class TriggerReferenceDeletionTests
         {
             File.Delete(path);
         }
-    }
-
-    // Runs the floor data of the compiler for one flat sector, with the room table of the level. The compiler has no entry point for it.
-    private static List<ushort> BuildFloorData(Level level, Room room, VectorInt2 position)
-    {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-
-        using var compiler = new LevelCompilerClassicTR(level, Path.Combine(Path.GetTempPath(), "trigger-references.tr4"), new ProgressReporterSimple());
-        var remapping = (Dictionary<Room, int>)(typeof(LevelCompilerClassicTR).GetField("_roomRemapping", flags)?.GetValue(compiler)
-            ?? throw new InvalidOperationException("The room table of the compiler was not found; the test has to follow the change."));
-        var build = typeof(LevelCompilerClassicTR).GetMethod("BuildFloorDataForSector", flags)
-            ?? throw new InvalidOperationException("BuildFloorDataForSector was not found; the test has to follow the change.");
-        var shapeType = typeof(LevelCompilerClassicTR).GetNestedType("RoomSectorShape", flags)
-            ?? throw new InvalidOperationException("RoomSectorShape was not found; the test has to follow the change.");
-        var sector = room.Sectors[position.X, position.Y];
-        var floor = Activator.CreateInstance(shapeType, sector, true, Room.RoomConnectionType.NoPortal, false);
-        var ceiling = Activator.CreateInstance(shapeType, sector, false, Room.RoomConnectionType.NoPortal, false);
-        var floorData = new List<ushort>();
-
-        foreach (var existing in level.ExistingRooms)
-            remapping.Add(existing, remapping.Count);
-
-        try
-        {
-            build.Invoke(compiler, [room, sector, position, floor, ceiling, floorData, new List<byte>()]);
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
-        {
-            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
-        }
-
-        return floorData;
     }
 
     [TestMethod]

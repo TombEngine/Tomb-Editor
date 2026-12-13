@@ -61,6 +61,8 @@ public class UndoRoundTripTests
             ["MoveRoomLeft", ""],
             ["AddPortal", ""],
             ["MirrorRoomsX", ""],
+            ["MirrorRoomsX", "room-in-timer"],
+            ["RotateRoomsClockwise", "room-in-timer"],
             ["SplitRoom", ""],
             ["LockRoom", ""]
         ];

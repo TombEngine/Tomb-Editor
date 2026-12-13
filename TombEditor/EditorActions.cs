@@ -5253,6 +5253,10 @@ namespace TombEditor
                 _editor.RoomSectorPropertiesChange(room);
             }
 
+            // The triggers of the other rooms that hold a transformed room point at the new room now.
+            foreach (Room room in _editor.Level.FindTriggersPointingAt([], newRooms).Select(trigger => trigger.Room).Distinct().Except(newRooms))
+                _editor.RoomSectorPropertiesChange(room);
+
             undo.Push();
             return true;
         }

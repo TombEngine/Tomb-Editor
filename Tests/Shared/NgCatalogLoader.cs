@@ -1,6 +1,7 @@
+using System.IO;
 using TombLib.NG;
 
-namespace TombLib.Tests;
+namespace TestSupport;
 
 /// <summary>
 /// Loads the catalog of the extended trigger set once per test process, the way the editor does at startup.

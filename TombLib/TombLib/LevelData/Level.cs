@@ -425,6 +425,13 @@ namespace TombLib.LevelData
                 }
             }
 
+            // The objects in the transformed rooms were pointed at the new rooms above. The triggers of the other rooms still hold the old rooms,
+            // which are no longer part of the level once the slots below are reassigned.
+            var replacements = new Dictionary<Room, Room>();
+            for (int i = 0; i < oldRooms.Length; ++i)
+                replacements[oldRooms[i]] = newRooms[i];
+            ReplaceRoomReferences(replacements);
+
             // Assign new rooms
             for (int i = 0; i < oldRooms.Length; ++i)
             {

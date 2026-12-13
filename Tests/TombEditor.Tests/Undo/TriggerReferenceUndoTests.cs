@@ -2,6 +2,7 @@ using System.Numerics;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombEditor.Tests.Undo;
@@ -380,6 +381,94 @@ public class TriggerReferenceUndoTests
         scenario.Editor.UndoManager.Undo();
 
         Assert.IsFalse(room.ExistsInLevel);
+    }
+
+    [TestMethod]
+    public void RotatedRoomKeepsTheTriggerOfAnUntouchedRoomThatHoldsItInTheTimer()
+    {
+        using var scenario = new RoomStructureScenario();
+        var oldRoom = scenario.Room1;
+        var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(oldRoom, new RectangleInt2(6, 6, 6, 6)));
+
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(new RectTransformation { QuadrantRotation = 1 }, _ => true)));
+
+        // After the last redo the room is a new instance, and the trigger of the untouched room follows it.
+        var newRoom = scenario.Level.Rooms[1];
+
+        Assert.AreNotSame(oldRoom, newRoom);
+        Assert.AreSame(scenario.Room3, trigger.Room);
+        Assert.AreSame(newRoom, trigger.Timer, "The trigger still holds the rotated room that is no longer part of the level.");
+        Assert.IsTrue(((Room)trigger.Timer!).ExistsInLevel);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(oldRoom, trigger.Timer);
+    }
+
+    [TestMethod]
+    public void MirroredRoomKeepsTheTriggerOfAnUntouchedRoomThatHoldsItAsTargetAndExtra()
+    {
+        using var scenario = new RoomStructureScenario();
+        var oldRoom = scenario.Room1;
+        var byTarget = AddTrigger(scenario.Room3, new TriggerInstance(new RectangleInt2(6, 6, 6, 6)) { TargetType = TriggerTargetType.FlipMap, Target = oldRoom });
+        var byExtra = AddTrigger(scenario.Room3, new TriggerInstance(new RectangleInt2(7, 7, 7, 7))
+        {
+            TargetType = TriggerTargetType.ActionNg,
+            Target = new TriggerParameterUshort(3),
+            Timer = new TriggerParameterUshort(1),
+            Extra = oldRoom
+        });
+
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(new RectTransformation { MirrorX = true }, _ => true)));
+
+        var newRoom = scenario.Level.Rooms[1];
+
+        Assert.AreNotSame(oldRoom, newRoom);
+        Assert.AreSame(newRoom, byTarget.Target);
+        Assert.AreSame(newRoom, byExtra.Extra);
+        Assert.IsTrue(newRoom.ExistsInLevel);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(oldRoom, byTarget.Target);
+        Assert.AreSame(oldRoom, byExtra.Extra);
+    }
+
+    // A pin: the triggers inside the transformed rooms were remapped before.
+    [TestMethod]
+    public void TriggerInsideATransformedRoomFollowsAnotherTransformedRoom()
+    {
+        using var scenario = new RoomStructureScenario();
+        var inside = AddTrigger(scenario.Room1, RoomTimerTrigger(scenario.Room2, new RectangleInt2(6, 6, 6, 6)));
+
+        scenario.Editor.SelectedRooms = [scenario.Room1, scenario.Room2];
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(new RectTransformation { QuadrantRotation = 1 }, _ => true)));
+
+        Assert.AreSame(scenario.Level.Rooms[2], inside.Timer);
+        Assert.IsTrue(scenario.Level.Rooms[2]!.ExistsInLevel);
+    }
+
+    [TestMethod]
+    public void TransformedFlipRoomKeepsTheTriggerOfAnUntouchedRoomThatHoldsIt()
+    {
+        using var scenario = new RoomStructureScenario();
+        var flip = scenario.AddFlipRoomWithoutTriggers(scenario.Room1);
+        var byFlip = AddTrigger(scenario.Room3, RoomTimerTrigger(flip, new RectangleInt2(6, 6, 6, 6)));
+
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(new RectTransformation { MirrorX = true }, _ => true)));
+
+        var newRoom = scenario.Level.Rooms[1]!;
+
+        Assert.AreSame(newRoom.AlternateRoom, byFlip.Timer, "The trigger must hold the new flip room of the new room.");
+        Assert.IsTrue(newRoom.AlternateRoom!.ExistsInLevel);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(flip, byFlip.Timer);
     }
 
     private static StaticInstance AddStatic(RoomStructureScenario scenario)

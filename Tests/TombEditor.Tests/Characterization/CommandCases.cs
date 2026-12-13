@@ -125,6 +125,12 @@ public static class CommandCases
         Add("DeleteRooms", "room-in-timer", Selection.InRoom,
             setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
 
+        // Rotating or mirroring replaces the rooms with new instances; a trigger of a room that stays (the island) has to follow to the new instance.
+        Add("RotateRoomsClockwise", "room-in-timer", Selection.InMapAll,
+            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
+        Add("MirrorRoomsX", "room-in-timer", Selection.InMapAll,
+            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
+
         Add("Delete", "rooms", Selection.InMap);
         Add("Delete", "sectors", Selection.InSectors);
         Add("SelectAll", "rooms", Selection.InMap);
