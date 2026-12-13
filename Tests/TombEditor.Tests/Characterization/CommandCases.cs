@@ -8,7 +8,8 @@ namespace TombEditor.Tests.Characterization;
 /// <param name="Name">The name of the case; empty for the primary case of the command.</param>
 /// <param name="Selection">What is selected when the command runs.</param>
 /// <param name="Prelude">The commands that run before the measurement starts, in order (to give Undo and Redo something to do).</param>
-public sealed record CommandCase(string Command, string Name, Selection Selection, string[]? Prelude = null)
+/// <param name="Action">What runs instead of the command, for a case that the command cannot reach (for example the delete of several objects of the object list), or <see langword="null"/> to run the command.</param>
+public sealed record CommandCase(string Command, string Name, Selection Selection, string[]? Prelude = null, Action<Editor, FixtureHandles>? Action = null)
 {
     /// <summary>Gets the name of the golden file of the case.</summary>
     public string GoldenName
@@ -97,14 +98,17 @@ public static class CommandCases
     {
         var table = new Dictionary<string, CommandCase[]>(StringComparer.OrdinalIgnoreCase);
 
-        void Add(string command, string name, Selection selection, string[]? prelude = null)
+        void Add(string command, string name, Selection selection, string[]? prelude = null, Action<Editor, FixtureHandles>? action = null)
         {
-            CommandCase item = new(command, name, selection, prelude);
+            CommandCase item = new(command, name, selection, prelude, action);
 
             table[command] = table.TryGetValue(command, out CommandCase[]? existing) ? [.. existing, item] : [item];
         }
 
         Add("Delete", "trigger", Selection.Object("SwitchTrigger"));
+
+        // The object list deletes a selection of an object and a trigger that points at it; the command deletes one selected object only.
+        Add("Delete", "object-and-trigger", Selection.Object("Door"), action: (editor, handles) => EditorActions.DeleteObjects([handles.Get("Door"), handles.Get("SwitchTrigger")], null));
         Add("Delete", "rooms", Selection.InMap);
         Add("Delete", "sectors", Selection.InSectors);
         Add("SelectAll", "rooms", Selection.InMap);

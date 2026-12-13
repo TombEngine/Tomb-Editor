@@ -9,12 +9,13 @@ level: changed, 16 lines differ from the fixture
 messages: 
   [Info] Generated Lua names for 10 unnamed objects in level.
 events: 
+  UndoStackChangedEvent undo=True redo=False
   HasUnsavedChangesChangedEvent True
   ObjectChangedEvent Change MoveableInstance(room 0, obj 0)
   MessageEvent
 configuration changes: none
 editor before: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 - room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3

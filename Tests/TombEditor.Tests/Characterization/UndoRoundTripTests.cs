@@ -11,18 +11,10 @@ namespace TombEditor.Tests.Characterization;
 /// is incomplete has its actual result frozen in its golden and is not a failure; the guard against a change is the golden.
 /// </summary>
 /// <remarks>
-/// <para>KNOWN GAPS: the goldens whose verdict is "no" or whose undo depth is 0. They freeze the editor as it is; the merges of the lane that fixes the undo will turn
-/// several of them to "yes" and their goldens are then regenerated on purpose.</para>
-/// <list type="bullet">
-/// <item><description>No undo step (depth 0): GenerateObjectNames pushes nothing to the undo manager. (LockRoom, ToggleOpacity and
-/// SetStaticMeshesColorToRoomLight were closed by E1; DeleteRooms.room, SplitRoom, MirrorRoomsX and SplitSectorObjectOnSelection by E3.)</description></item>
-/// <item><description>Delete: the undo puts the object back at the end of the room's list (the indexes of the objects after it shift) and does not restore the triggers
-/// that point at it, one of them in another room.</description></item>
-/// <item><description>Delete.trigger: the undo restores nothing and there is nothing to redo.</description></item>
-/// <item><description>DuplicateRoom: the undo leaves the copy of the room.</description></item>
-/// <item><description>ClearAllTexturesInLevel: the undo (15 steps) misses the textured face of the annex.</description></item>
-/// <item><description>AddPortal and NewRoomUp: the undo restores the fixture, but the redo does not bring back the level after the command.</description></item>
-/// </list>
+/// <para>KNOWN GAPS: none. Every golden says that the undo restores the fixture and the redo restores the level after the command. A golden whose verdict is "no" or
+/// whose undo depth is 0 freezes a gap of the editor; when a gap is closed, its golden is regenerated on purpose. Closed so far: LockRoom, ToggleOpacity and
+/// SetStaticMeshesColorToRoomLight (E1); DeleteRooms.room, SplitRoom, MirrorRoomsX and SplitSectorObjectOnSelection (E3); Delete, Delete.trigger, DuplicateRoom,
+/// ClearAllTexturesInLevel, AddPortal, NewRoomUp and GenerateObjectNames (this lane).</para>
 /// </remarks>
 [TestClass]
 [DoNotParallelize]
@@ -51,6 +43,7 @@ public class UndoRoundTripTests
             ["RotateObjectLeft", ""],
             ["Delete", ""],
             ["Delete", "trigger"],
+            ["Delete", "object-and-trigger"],
             ["MoveObjectToCurrentRoom", ""],
             ["AddGhostBlocksToSelection", ""],
             ["SplitSectorObjectOnSelection", ""],

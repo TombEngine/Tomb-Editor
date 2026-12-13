@@ -1366,20 +1366,19 @@ namespace TombEditor
 
             if (undo)
             {
-                // Prepare undo
+                // Prepare undo: objects and triggers are one entry, ghost blocks have their own.
                 var undoList = new List<UndoRedoInstance>();
-                foreach (var instance in objects)
-                {
-                    if (instance is ObjectGroup)
-                        undoList.AddRange(((ObjectGroup)instance).Select(o => new AddRemoveObjectUndoInstance(_editor.UndoManager, o, false)));
-                    else if (instance is PositionBasedObjectInstance )
-                        undoList.Add(new AddRemoveObjectUndoInstance(_editor.UndoManager, (PositionBasedObjectInstance)instance, false));
-                    else if (instance is GhostBlockInstance)
-                        undoList.Add(new AddRemoveGhostBlockUndoInstance(_editor.UndoManager, (GhostBlockInstance)instance, false));
-                }
 
-                // Push undo
-                _editor.UndoManager.Push(undoList);
+                if (ObjectsDeletionUndoInstance.Capture(_editor.UndoManager, objects) is { } deletion)
+                    undoList.Add(deletion);
+
+                undoList.AddRange(objects.OfType<GhostBlockInstance>().Select(ghost => new AddRemoveGhostBlockUndoInstance(_editor.UndoManager, ghost, false)));
+
+                // Push undo. A delete that leaves nothing to undo (portals) still ends the redo of the steps before it.
+                if (undoList.Count > 0)
+                    _editor.UndoManager.Push(undoList);
+                else
+                    _editor.UndoManager.RedoClear();
             }
 
             // Delete objects
@@ -1391,8 +1390,10 @@ namespace TombEditor
                     if (_editor.SelectedObject == instance)
                         _editor.SelectedObject = null;
                 }
-                else
+                else if (instance.Room is not null) // A trigger has no room when the delete of its target object removed it already.
+                {
                     DeleteObjectWithoutUpdate(instance);
+                }
             }
 
             return;
@@ -1728,7 +1729,7 @@ namespace TombEditor
 
         private static bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
             => _editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
-                !room.Properties.FlagHorizon && texture.TextureIsInvisible;
+                !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
 
         private static void SwitchToSkybox(Room room)
         {
@@ -1742,11 +1743,11 @@ namespace TombEditor
         {
             if (!ShouldAutoSwitchToSkybox(room, texture))
             {
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                _editor.UndoManager.PushGeometryChanged(room);
                 return;
             }
 
-            _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(_editor.SelectedRoom, room);
+            _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(room, room);
             SwitchToSkybox(room);
         }
 
@@ -2404,9 +2405,10 @@ namespace TombEditor
             _editor.RoomTextureChange(room);
         }
 
-        public static void TexturizeAll(Room room, SectorSelection selection, TextureArea texture, SectorFaceType type)
+        public static void TexturizeAll(Room room, SectorSelection selection, TextureArea texture, SectorFaceType type, bool disableUndo = false)
         {
-            PushTextureUndo(room, texture);
+            if (!disableUndo)
+                PushTextureUndo(room, texture);
 
             if (type == SectorFaceType.Ceiling) texture.Mirror();
             RectangleInt2 area = selection.Valid ? selection.Area : _editor.SelectedRoom.LocalArea;
@@ -3333,6 +3335,9 @@ namespace TombEditor
             PortalDirection destinationDirection = candidates[0].Item1;
             Room destination = candidates[0].Item2;
 
+            // The portal is a structure step (it cuts the splits of a wall portal and adds portals to the flip rooms too).
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room, destination]);
+
             // Create portals
             var mainPortal = new PortalInstance(area, destinationDirection, destination);
             var portals = room.AddObject(_editor.Level, mainPortal).Cast<PortalInstance>();
@@ -3372,7 +3377,7 @@ namespace TombEditor
             _editor.RoomSectorPropertiesChange(destination);
 
             // Undo
-            _editor.UndoManager.PushSectorObjectCreated(mainPortal);
+            undo.Push();
         }
 
         public static void AlternateRoomEnable(Room room, short AlternateGroup)
@@ -3725,6 +3730,9 @@ namespace TombEditor
                 return null;
             }
 
+            // The new room is a structure step: it covers the flattening of the parent area and the portal of the parent room.
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+
             int roomSizeX, roomSizeY, roomSizeZ;
             VectorInt3 roomPos;
             RectangleInt2 portalArea, roomArea;
@@ -3743,6 +3751,7 @@ namespace TombEditor
                     if (!(clampedSelection.Value.Area.Start.X == selectionRefPoint || clampedSelection.Value.Area.End.X == selectionRefPoint))
                     {
                         _editor.SendMessage("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
+                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
                         return null; // Don't create room aside if selection doesn't touch border wall
                     }
 
@@ -3779,6 +3788,7 @@ namespace TombEditor
                     if (!(clampedSelection.Value.Area.Start.Y == selectionRefPoint || clampedSelection.Value.Area.End.Y == selectionRefPoint))
                     {
                         _editor.SendMessage("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
+                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
                         return null; // Don't create room aside if selection doesn't touch border wall
                     }
 
@@ -3825,7 +3835,7 @@ namespace TombEditor
 
                     // Reset parent floor or ceiling to adjoin new portal
                     if(clearAdjoiningArea)
-                        FlattenRoomArea(room, clampedSelection.Value.Area, null, direction == PortalDirection.Ceiling, false, false);
+                        FlattenRoomArea(room, clampedSelection.Value.Area, null, direction == PortalDirection.Ceiling, false, false, disableUndo: true);
                     break;
             }
 
@@ -3861,6 +3871,10 @@ namespace TombEditor
             }, () =>
             {
                 room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            }, () =>
+            {
+                // The new portal is in the flip room too, so its geometry changes as well.
+                room.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             });
 
             if (switchRoom && (_editor.SelectedRoom == room || _editor.SelectedRoom == room.AlternateOpposite))
@@ -3872,7 +3886,7 @@ namespace TombEditor
             }
 
             // Undo
-            _editor.UndoManager.PushAdjoiningRoomCreated(newRoom);
+            undo.Push();
 
             return newRoom;
         }
@@ -4274,12 +4288,15 @@ namespace TombEditor
             }
             var cutName = _editor.SelectedRoom.Name.Substring(0, foundPostfixPos == -1 ? _editor.SelectedRoom.Name.Length : foundPostfixPos);
 
+            // The duplicate is a structure step: undo removes the copy (with its script IDs), redo brings back the same room.
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, []);
+
             var newRoom = _editor.SelectedRoom.Clone(_editor.Level);
             newRoom.Name = cutName + " (copy" + buffer + ")";
             newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             _editor.Level.AssignRoomToFree(newRoom);
             _editor.RoomListChange();
-            _editor.UndoManager.PushRoomCreated(newRoom);
+            undo.Push();
             _editor.SelectedRoom = newRoom;
         }
 
@@ -4665,16 +4682,25 @@ namespace TombEditor
         public static void ClearAllTexturesInLevel(Level level)
         {
             var emptyTexture = new TextureArea() { Texture = null };
+
+            // One undo step for the geometry of every room that has a textured face, taken before any texture changes.
+            var texturedRooms = level.ExistingRooms
+                .Where(room => room.Sectors.Cast<Sector>().Any(sector => sector.GetFaceTextures().Values.Any(texture => texture.Texture != null)))
+                .ToList();
+
+            if (texturedRooms.Count > 0)
+                _editor.UndoManager.PushGeometryChanged(texturedRooms);
+
             foreach (var room in level.Rooms)
             {
-                if (room != null)
+                if (room is not null)
                 {
                     var selection = new SectorSelection();
                     selection.Area = new RectangleInt2(VectorInt2.Zero, new VectorInt2(room.NumXSectors - 1, room.NumZSectors - 1));
 
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Floor);
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Ceiling);
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Wall);
+                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Floor, disableUndo: true);
+                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Ceiling, disableUndo: true);
+                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Wall, disableUndo: true);
                 }
             }
         }

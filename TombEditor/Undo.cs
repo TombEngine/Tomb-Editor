@@ -109,31 +109,34 @@ namespace TombEditor
         }
     }
 
+#nullable enable
     public class AddRemoveObjectUndoInstance : EditorUndoRedoInstance
     {
         private PositionBasedObjectInstance UndoObject;
         private bool Created;
+        private readonly ObjectDeletionRecord? _deletion;
 
-        public AddRemoveObjectUndoInstance(EditorUndoManager parent, PositionBasedObjectInstance obj, bool created, Room room = null) : base(parent, room ?? obj.Room)
+        public AddRemoveObjectUndoInstance(EditorUndoManager parent, PositionBasedObjectInstance obj, bool created, Room? room = null) : base(parent, room ?? obj.Room)
         {
             Created = created;
             UndoObject = obj;
 
+            // Deleting the object also deletes the triggers that point to it: record them and the place of the object while it is still in its room.
+            if (!created)
+                _deletion = ObjectDeletionRecord.Capture(parent.Editor.Level, [obj], [], Room);
+
             Valid = () =>
             {
                 var result = UndoObject != null && ((Created && UndoObject.Room != null) ||
-                (!Created && Room.ExistsInLevel && Room.LocalArea.Width > UndoObject.SectorPosition.X && Room.LocalArea.Height > UndoObject.SectorPosition.Y));
+                (!Created && Room.ExistsInLevel && _deletion is not null && _deletion.CanRestore(Parent.Editor.Level)));
 
                 if (!result) return result;
 
                 // Special case for imported geometry: in case user deletes model from geometry list, we should prevent it from reappearing on the map.
 
-                if (UndoObject is ImportedGeometryInstance)
-                {
-                    var geo = UndoObject as ImportedGeometryInstance;
-                    if (geo.Model != null && !Room.Level.Settings.ImportedGeometries.Contains(geo.Model))
-                        return false;
-                }
+                if (UndoObject is ImportedGeometryInstance { Model: { } model } && !Room.Level.Settings.ImportedGeometries.Contains(model))
+                    return false;
+
                 return result;
             };
 
@@ -141,17 +144,16 @@ namespace TombEditor
             {
                 if (Created)
                 {
-                    if (Parent.Editor.SelectedObject is ObjectGroup &&
-                        ((ObjectGroup)Parent.Editor.SelectedObject).Contains(UndoObject))
+                    if (Parent.Editor.SelectedObject is ObjectGroup group && group.Contains(UndoObject))
                         Parent.Editor.SelectedObject = null;
 
                     EditorActions.DeleteObjectWithoutUpdate(UndoObject);
                 }
                 else
                 {
-                    var backupPos = obj.Position; // Preserve original position and reassign it after placement
-                    EditorActions.PlaceObjectWithoutUpdate(Room, obj.SectorPosition, UndoObject, updateLighting: false);
-                    UndoObject.Position = backupPos;
+                    // Back into the room at its old index, with the triggers that were deleted with it.
+                    _deletion?.Restore(Parent.Editor);
+                    Parent.Editor.SelectedObject = UndoObject;
                     EditorActions.RebuildLightsForObject(UndoObject);
                     Parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Change);
                 }
@@ -165,6 +167,8 @@ namespace TombEditor
             };
         }
     }
+
+#nullable restore
 
     public class TransformObjectUndoInstance : EditorUndoRedoInstance
     {
