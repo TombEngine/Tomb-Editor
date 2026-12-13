@@ -112,7 +112,16 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	/// <param name="view">The editor.</param>
 	/// <returns>A task that completes when the list shows the answer.</returns>
 	public Task FindAsync(ScriptEditorView view)
-		=> ListAsync(WordAt(view), view.FindReferencesAsync, _ => Summarize(), "The references of {Word} could not be read.");
+		=> FindAtAsync(view, view.Editor.CaretOffset);
+
+	/// <summary>
+	/// Finds every reference to the name at an offset of an editor and lists them: what the link of the hover card asks for the item under the pointer, which the caret does not address.
+	/// </summary>
+	/// <param name="view">The editor.</param>
+	/// <param name="offset">The offset of the name.</param>
+	/// <returns>A task that completes when the list shows the answer.</returns>
+	public Task FindAtAsync(ScriptEditorView view, int offset)
+		=> ListAsync(WordAt(view, offset), () => view.FindReferencesAtAsync(offset), _ => Summarize(), "The references of {Word} could not be read.");
 
 	/// <summary>
 	/// Lists the implementations that a Go to Implementation found but did not go to (several, or one that could not be reached), in the list of the pane.
@@ -130,7 +139,7 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 				places.Add(new ReferenceLocation(uri, implementation.SelectionRange ?? implementation.TargetRange));
 		}
 
-		string word = WordAt(view);
+		string word = WordAt(view, view.Editor.CaretOffset);
 
 		return ListAsync(
 			word,
@@ -293,12 +302,12 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 			: files == 1 ? _localization.Format("~TombIDE.References.FoundInOneFile", count) : _localization.Format("~TombIDE.References.Found", count, files);
 	}
 
-	private static string WordAt(ScriptEditorView view)
+	private static string WordAt(ScriptEditorView view, int offset)
 	{
 		string text = view.Editor.Text;
-		int caret = Math.Clamp(view.Editor.CaretOffset, 0, text.Length);
-		int start = caret;
-		int end = caret;
+		int position = Math.Clamp(offset, 0, text.Length);
+		int start = position;
+		int end = position;
 
 		while (start > 0 && IsWordCharacter(text[start - 1]))
 			start--;

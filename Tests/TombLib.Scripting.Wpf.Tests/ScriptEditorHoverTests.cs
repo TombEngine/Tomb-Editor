@@ -1,8 +1,11 @@
 using Moq;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Toolkit.LocalPaths;
+using System.Windows;
+using System.Windows.Documents;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Features;
@@ -207,6 +210,157 @@ public class ScriptEditorHoverTests
 
 		StringAssert.Contains(withLink, "Open in Script Catalog");
 		Assert.IsFalse(withoutSymbol.Contains("Open in Script Catalog", StringComparison.Ordinal), "A hover with no symbol gets no link.");
+	});
+
+	// The offset of "bar" in the text of the views below, which the pointer addresses while the caret rests at the start.
+	private const int HoveredOffset = 5;
+
+	private static IEnumerable<Hyperlink> LinksOf(DependencyObject root)
+	{
+		foreach (object child in LogicalTreeHelper.GetChildren(root))
+		{
+			if (child is Hyperlink link)
+				yield return link;
+
+			if (child is DependencyObject dependencyChild)
+			{
+				foreach (Hyperlink nested in LinksOf(dependencyChild))
+					yield return nested;
+			}
+		}
+	}
+
+	private static void Click(Hyperlink link)
+		=> link.RaiseEvent(new RoutedEventArgs(Hyperlink.ClickEvent));
+
+	[TestMethod]
+	public void Content_OffersGoToDefinitionAndFindReferences_WithTheirShortcutsAsSecondaryText() => WpfTest.Run(() =>
+	{
+		var services = new ScriptEditorServices
+		{
+			IdentityPolicy = new(),
+			GetHoverActionShortcut = static action => action == ScriptHoverAction.GoToDefinition ? "F12" : "Shift+F12",
+			FindReferencesAtAsync = static (_, _, _) => Task.CompletedTask
+		};
+
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = fixture.CreateView(
+			new LanguageFeatures { Hover = CreateProvider("x").Object, Definitions = Mock.Of<IDefinitionProvider>(), References = Mock.Of<IReferenceProvider>() },
+			"foo bar baz",
+			services);
+
+		fixture.Show(view);
+
+		HoverFeature hover = view.RequireSession().Hover.Required();
+		UIElement content = hover.BuildContent(new HoverInformation("**Fog** sets the colour.") { SymbolName = "Fog" }, null, HoveredOffset);
+		string text = VisualText.Read(content);
+
+		StringAssert.Contains(text, "Go to Definition");
+		StringAssert.Contains(text, "(F12)");
+		StringAssert.Contains(text, "Find References");
+		StringAssert.Contains(text, "(Shift+F12)");
+		CollectionAssert.AreEqual(new[] { "Go to Definition", "Find References" }, LinksOf(content).Select(static link => string.Concat(link.Inlines.OfType<Run>().Select(static run => run.Text))).ToArray());
+	});
+
+	[TestMethod]
+	public void Content_LeavesOutALinkThatTheLanguageOrTheHostCannotAnswer_AndAddsNoneToADiagnosticAlone() => WpfTest.Run(() =>
+	{
+		Diagnostic diagnostic = new(DiagnosticSeverity.Warning, "Unknown command Frog", new Nickelony.CodeKit.Text.TextRange(0, 3));
+		var withHost = new ScriptEditorServices { IdentityPolicy = new(), FindReferencesAtAsync = static (_, _, _) => Task.CompletedTask };
+
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView definitionsOnly = fixture.CreateView(new LanguageFeatures { Hover = CreateProvider("x").Object, Definitions = Mock.Of<IDefinitionProvider>() }, "foo bar baz", withHost);
+		using ScriptEditorView referencesWithoutHost = fixture.CreateView(new LanguageFeatures { Hover = CreateProvider("x").Object, References = Mock.Of<IReferenceProvider>() }, "foo bar baz");
+
+		fixture.Show(definitionsOnly);
+
+		string onlyDefinition = VisualText.Read(definitionsOnly.RequireSession().Hover.Required().BuildContent(new HoverInformation("Fog"), null, HoveredOffset));
+
+		StringAssert.Contains(onlyDefinition, "Go to Definition");
+		Assert.IsFalse(onlyDefinition.Contains("Find References", StringComparison.Ordinal), "The language has no references.");
+
+		string onlyDiagnostic = VisualText.Read(definitionsOnly.RequireSession().Hover.Required().BuildContent(null, diagnostic, HoveredOffset));
+
+		Assert.IsFalse(onlyDiagnostic.Contains("Go to Definition", StringComparison.Ordinal), "A diagnostic is no item to go to.");
+
+		fixture.Show(referencesWithoutHost);
+
+		string withoutHost = VisualText.Read(referencesWithoutHost.RequireSession().Hover.Required().BuildContent(new HoverInformation("Fog"), null, HoveredOffset));
+
+		Assert.IsFalse(withoutHost.Contains("Find References", StringComparison.Ordinal), "The host cannot show the references.");
+	});
+
+	[TestMethod]
+	public void TheLinks_ActOnTheHoveredItem_NeverOnTheCaret() => WpfTest.Run(async () =>
+	{
+		List<int> definitionOffsets = [];
+		List<int> referenceOffsets = [];
+		Mock<IDefinitionProvider> definitions = new();
+		Mock<IReferenceProvider> references = new();
+
+		definitions.Setup(static provider => provider.GetDefinitionAsync(It.IsAny<DefinitionRequest>(), It.IsAny<CancellationToken>()))
+			.Callback((DefinitionRequest request, CancellationToken _) => definitionOffsets.Add(request.SymbolOffset ?? -1))
+			.ReturnsAsync((DefinitionLocation?)null);
+
+		var services = new ScriptEditorServices
+		{
+			IdentityPolicy = new(),
+			FindReferencesAtAsync = (_, offset, _) =>
+			{
+				referenceOffsets.Add(offset);
+
+				return Task.CompletedTask;
+			}
+		};
+
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { Hover = CreateProvider("x").Object, Definitions = definitions.Object, References = references.Object }, "foo bar baz", services);
+
+		fixture.Show(view);
+
+		view.Editor.CaretOffset = 0;
+
+		UIElement content = view.RequireSession().Hover.Required().BuildContent(new HoverInformation("Fog") { SymbolName = "Fog" }, null, HoveredOffset);
+		List<Hyperlink> links = [.. LinksOf(content)];
+
+		Click(links[0]);
+
+		await WpfTest.WaitUntilAsync(() => definitionOffsets.Count == 1, because: "the definition of the hovered item to be asked for");
+
+		Click(links[1]);
+
+		await WpfTest.WaitUntilAsync(() => referenceOffsets.Count == 1, because: "the references of the hovered item to be asked for");
+
+		Assert.AreEqual(HoveredOffset, definitionOffsets[0], "Go to Definition asks for the item under the pointer.");
+		Assert.AreEqual(HoveredOffset, referenceOffsets[0], "Find References lists the item under the pointer.");
+		Assert.AreEqual(0, view.Editor.CaretOffset, "The caret is where it was.");
+	});
+
+	[TestMethod]
+	public void BuildContent_ForARequestOfTheKeyboard_GivesTheLinksTheCaretOffset() => WpfTest.Run(async () =>
+	{
+		List<int> definitionOffsets = [];
+		Mock<IDefinitionProvider> definitions = new();
+
+		definitions.Setup(static provider => provider.GetDefinitionAsync(It.IsAny<DefinitionRequest>(), It.IsAny<CancellationToken>()))
+			.Callback((DefinitionRequest request, CancellationToken _) => definitionOffsets.Add(request.SymbolOffset ?? -1))
+			.ReturnsAsync((DefinitionLocation?)null);
+
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = CreateShownView(fixture, new LanguageFeatures { Hover = CreateProvider("x").Object, Definitions = definitions.Object });
+
+		view.Editor.CaretOffset = 9;
+
+		Assert.IsTrue(await view.ShowHoverAsync());
+
+		HoverFeature hover = view.RequireSession().Hover.Required();
+
+		// A request of the keyboard addresses the caret.
+		Click(LinksOf(hover.BuildContent(new HoverInformation("Fog"), null)).Single());
+
+		await WpfTest.WaitUntilAsync(() => definitionOffsets.Count == 1, because: "the definition of the hovered item to be asked for");
+
+		Assert.AreEqual(9, definitionOffsets[0]);
 	});
 
 	[TestMethod]

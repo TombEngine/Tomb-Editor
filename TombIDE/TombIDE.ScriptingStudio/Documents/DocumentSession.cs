@@ -182,6 +182,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			BreadcrumbFileIconFor = static documentUri => new FileIconImage { FilePath = documentUri.LocalPath },
 			CreateHoverLink = (documentUri, information) => HoverLinkFactory?.Invoke(documentUri, information),
 			OpenHoverLinkAsync = (link, cancellationToken) => HoverLinkOpener?.Invoke(link, cancellationToken) ?? Task.FromResult(false),
+			GetHoverActionShortcut = action => HoverActionShortcut?.Invoke(action),
+			FindReferencesAtAsync = (documentUri, offset, cancellationToken) => FindReferencesAtHandler?.Invoke(documentUri, offset, cancellationToken) ?? Task.CompletedTask,
 			ResolveGrammar = ResolveFenceGrammar,
 			Logger = logger
 		};
@@ -245,6 +247,17 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// a command) is opened the same way.
 	/// </summary>
 	public Func<Uri, CancellationToken, Task<bool>>? HoverLinkOpener { get; set; }
+
+	/// <summary>
+	/// Gets or sets what gives the keys of the command that a link of the hover card stands for (the text of the shortcut, such as <c>F12</c>), or <see langword="null"/> for none; the editors
+	/// ask it each time a hover shows.
+	/// </summary>
+	public Func<ScriptHoverAction, string?>? HoverActionShortcut { get; set; }
+
+	/// <summary>
+	/// Gets or sets what lists the references to the item at an offset of a document, for the link of the hover card that finds them; set by the references slice.
+	/// </summary>
+	public Func<DocumentUri, int, CancellationToken, Task>? FindReferencesAtHandler { get; set; }
 
 	/// <summary>
 	/// Gets or sets what a slice adds to the features of a language before an editor takes them (the Script Catalog answers the definition of an item that the

@@ -1,7 +1,9 @@
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Commands;
@@ -9,6 +11,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
@@ -33,6 +36,7 @@ internal sealed class ReferencesCommands(CommandHost host, ReferencesViewModel r
 
 		references.ShowRequested += HandleShowRequested;
 		documents.ActiveViewChanged += HandleActiveViewChanged;
+		documents.FindReferencesAtHandler = FindReferencesAtAsync;
 
 		return Task.CompletedTask;
 	}
@@ -42,6 +46,7 @@ internal sealed class ReferencesCommands(CommandHost host, ReferencesViewModel r
 	{
 		references.ShowRequested -= HandleShowRequested;
 		documents.ActiveViewChanged -= HandleActiveViewChanged;
+		documents.FindReferencesAtHandler = null;
 
 		_registration?.Dispose();
 	}
@@ -57,6 +62,14 @@ internal sealed class ReferencesCommands(CommandHost host, ReferencesViewModel r
 			.CreateWithoutResult(StudioCommandIds.EditRename, CommandKind.Interactive, (_, _) => documents.ActiveView is { } view ? references.RenameAsync(view) : Task.CompletedTask)
 			.WithSupport(() => documents.Supports(static features => features.Rename is not null))
 			.WithAvailability(() => Reason(static features => features.Rename is not null));
+	}
+
+	// The link of the hover card asks for the references of the item under the pointer: the editor that shows the document, never the caret of another one.
+	private Task FindReferencesAtAsync(DocumentUri documentUri, int offset, CancellationToken cancellationToken)
+	{
+		ScriptEditorView? view = documents.ActiveView is { } active && active.DocumentUri == documentUri ? active : documents.Views.FirstOrDefault(candidate => candidate.DocumentUri == documentUri);
+
+		return view is null ? Task.CompletedTask : references.FindAtAsync(view, offset);
 	}
 
 	private string? Reason(Func<TombLib.Scripting.Languages.LanguageFeatures, bool> offers)

@@ -17,6 +17,7 @@ using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.LevelData;
 using TombLib.Scripting.Tests;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 
@@ -95,6 +96,33 @@ public class ReferencesTests
 		await references.NavigateAsync(references.Tree.Roots[0].Children[0]);
 
 		Assert.AreEqual("Level.lua", Path.GetFileName(documents.ActiveView!.DocumentUri!.LocalPath));
+	});
+
+	[TestMethod]
+	public void TheLinkOfTheHoverCard_ListsTheReferencesOfTheItemUnderThePointer_NotOfTheCaret_AndShowsTheKeysOfTheCommands() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<LanguageProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
+		var view = DocumentSession.GetView(await documents.OpenAsync(Path_(studio, "Strings.lua")))!;
+		int pointer = view.Editor.Text.LastIndexOf("OnStart()", StringComparison.Ordinal) + 2;
+
+		// The caret rests on the keyword at the start; the pointer is over the call on the second line.
+		view.Editor.CaretOffset = 0;
+
+		Assert.IsNotNull(documents.FindReferencesAtHandler, "The references slice answers the link of the hover card.");
+		Assert.AreEqual("F12", documents.HoverActionShortcut!(ScriptHoverAction.GoToDefinition), "The keys of the commands stand beside the links.");
+		Assert.AreEqual("Shift+F12", documents.HoverActionShortcut(ScriptHoverAction.FindReferences));
+
+		await documents.FindReferencesAtHandler!(view.DocumentUri!, pointer, CancellationToken.None);
+
+		Assert.AreEqual("OnStart", references.Symbol, "The word under the pointer, not the word at the caret (the keyword).");
+		Assert.AreEqual(pointer, created[0].ReferenceOffsets.Last(), "The language was asked about the offset of the pointer.");
+		Assert.AreEqual(0, view.Editor.CaretOffset, "The caret stays where it was.");
+		Assert.IsFalse(references.IsEmpty);
 	});
 
 	[TestMethod]
@@ -199,8 +227,12 @@ public class ReferencesTests
 
 		public bool RenameOnlyThisDocument { get; set; }
 
+		public List<int> ReferenceOffsets { get; } = [];
+
 		public override Task<IReadOnlyList<ReferenceLocation>> GetReferencesAsync(ReferenceRequest request, CancellationToken cancellationToken = default)
 		{
+			ReferenceOffsets.Add(request.SymbolOffset);
+
 			if (NoReferences)
 				return Task.FromResult<IReadOnlyList<ReferenceLocation>>([]);
 

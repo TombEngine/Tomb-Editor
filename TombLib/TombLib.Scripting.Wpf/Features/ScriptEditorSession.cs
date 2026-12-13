@@ -370,6 +370,7 @@ internal sealed class ScriptEditorSession : IDisposable
 				_features.Hover,
 				_documentUri,
 				offset => Diagnostics?.FindAt(offset),
+				() => Navigation,
 				_presentation,
 				_settings,
 				_services,

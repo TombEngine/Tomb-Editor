@@ -140,9 +140,17 @@ internal sealed class NavigationFeature : IDisposable
 	/// </summary>
 	/// <returns>The references; empty when the language has no reference provider.</returns>
 	public Task<IReadOnlyList<ReferenceLocation>> FindReferencesAsync()
+		=> FindReferencesAtAsync(_editor.CaretOffset);
+
+	/// <summary>
+	/// Finds every reference to the name at an offset, for the references pane of the application: what the link of the hover card asks, for the item under the pointer.
+	/// </summary>
+	/// <param name="offset">The offset of the name.</param>
+	/// <returns>The references; empty when the language has no reference provider.</returns>
+	public Task<IReadOnlyList<ReferenceLocation>> FindReferencesAtAsync(int offset)
 	{
 		return _references is { } provider
-			? provider.GetReferencesAsync(new ReferenceRequest(_documentUri, _editor.Text, _editor.CaretOffset))
+			? provider.GetReferencesAsync(new ReferenceRequest(_documentUri, _editor.Text, offset))
 			: Task.FromResult<IReadOnlyList<ReferenceLocation>>([]);
 	}
 

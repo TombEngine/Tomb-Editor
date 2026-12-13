@@ -16,6 +16,16 @@ public sealed record ScriptEditorLabels
 	public string QuickFix { get; init; } = "Quick Fix...";
 
 	/// <summary>
+	/// Gets the text of the link of the hover card that goes to the definition of the hovered item.
+	/// </summary>
+	public string GoToDefinition { get; init; } = "Go to Definition";
+
+	/// <summary>
+	/// Gets the text of the link of the hover card that lists the references to the hovered item.
+	/// </summary>
+	public string FindReferences { get; init; } = "Find References";
+
+	/// <summary>
 	/// Gets the question that asks whether to clear every bookmark of the document.
 	/// </summary>
 	public string ClearBookmarksPrompt { get; init; } = "Are you sure you want to clear all bookmarks from the current document?";

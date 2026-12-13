@@ -589,6 +589,14 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	public Task<IReadOnlyList<ReferenceLocation>> FindReferencesAsync()
 		=> _session?.Navigation.FindReferencesAsync() ?? Task.FromResult<IReadOnlyList<ReferenceLocation>>([]);
 
+	/// <summary>
+	/// Finds every reference to the name at an offset, which the references pane lists for the item under the pointer.
+	/// </summary>
+	/// <param name="offset">The offset of the name.</param>
+	/// <returns>The references; empty when the language has no reference provider.</returns>
+	public Task<IReadOnlyList<ReferenceLocation>> FindReferencesAtAsync(int offset)
+		=> _session?.Navigation.FindReferencesAtAsync(offset) ?? Task.FromResult<IReadOnlyList<ReferenceLocation>>([]);
+
 	/// <inheritdoc/>
 	public Task<bool> OpenLinkAtCaretAsync()
 		=> _session?.Links?.OpenAtCaretAsync() ?? Task.FromResult(false);

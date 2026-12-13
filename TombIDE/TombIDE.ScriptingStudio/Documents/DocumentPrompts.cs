@@ -273,7 +273,7 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 		=> messages.ConfirmAsync(text, caption);
 
 	/// <summary>
-	/// Creates the labels of the editors from the string table: the quick fix row of a diagnostic popup, and the box that asks whether to clear the bookmarks, which is titled with the
+	/// Creates the labels of the editors from the string table: the quick fix row of a diagnostic popup, the links of the hover card, and the box that asks whether to clear the bookmarks, which is titled with the
 	/// title of its command.
 	/// </summary>
 	/// <returns>The labels.</returns>
@@ -281,6 +281,8 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 		=> new()
 		{
 			QuickFix = localization["~TombIDE.Documents.QuickFix"],
+			GoToDefinition = localization["~TombIDE.Documents.GoToDefinition"],
+			FindReferences = localization["~TombIDE.Documents.FindReferences"],
 			ClearBookmarksPrompt = localization["~TombIDE.Documents.ClearBookmarksPrompt"],
 			ClearBookmarksCaption = localization["~TombIDE.Commands.edit.clearBookmarks"]
 		};
