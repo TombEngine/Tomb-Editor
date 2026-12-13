@@ -174,7 +174,7 @@ public sealed class WorkbenchSurfaceEmitter
         var label = new TextBlock { Margin = new Thickness(6, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
 
         TextBlockForeground.SetInherit(label, true);
-        label.SetBinding(TextBlock.TextProperty, new Binding($"[{labelKey.TrimStart('~')}]") { Source = Localizer.Instance });
+        label.SetBinding(TextBlock.TextProperty, AppLocalization.Instance.CreateBinding(labelKey));
         var content = new StackPanel { Orientation = Orientation.Horizontal };
 
         content.Children.Add((UIElement)icon);

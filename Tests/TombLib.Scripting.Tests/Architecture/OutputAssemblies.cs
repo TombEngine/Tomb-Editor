@@ -17,7 +17,7 @@ internal static class OutputAssemblies
 
 	/// <summary>
 	/// Loads a project of the shared output folder as metadata, such as <c>TombLib.Workbench</c> (<c>net10.0</c>) or
-	/// <c>TombLib.Workbench.Wpf</c> (<c>net10.0-windows</c>).
+	/// <c>TombLib.Workbench.Wpf.Hosting</c> and <c>TombLib.Workbench.Wpf</c> (<c>net10.0-windows</c>).
 	/// </summary>
 	/// <param name="assemblyName">The assembly name without the extension.</param>
 	/// <returns>The assembly; its types can be inspected but not run.</returns>

@@ -26,7 +26,7 @@ public class ControlStringsTests
 {
 	[TestInitialize]
 	public void LoadTheTable()
-		=> _ = TombLib.WPF.Localizer.Instance.LoadLanguage("en");
+		=> _ = TombLib.WPF.AppLocalization.Instance.LoadLanguage("en");
 
 	private static readonly (Type Type, object Defaults)[] s_records =
 	[

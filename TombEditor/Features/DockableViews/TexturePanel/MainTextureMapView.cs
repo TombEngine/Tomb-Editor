@@ -42,8 +42,8 @@ public sealed class MainTextureMapView : WpfTextureMapView
         if (_editor?.Level?.Settings is not { } settings)
             return;
 
-        string setLabel = Localizer.Instance["TombEditor.MainTextureMap.SetAsDefaultTexture"];
-        string clearLabel = Localizer.Instance["TombEditor.MainTextureMap.ClearDefaultTexture"];
+        string setLabel = AppLocalization.Instance["TombEditor.MainTextureMap.SetAsDefaultTexture"];
+        string clearLabel = AppLocalization.Instance["TombEditor.MainTextureMap.ClearDefaultTexture"];
 
         var menu = new ContextMenu { PlacementTarget = this };
 

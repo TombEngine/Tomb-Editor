@@ -108,7 +108,7 @@
                             Width="80"
                             Margin="4,0,0,0"
                             Command="{Binding BrowseCommand}"
-                            Content="{tombLib:Localize ~Generic.Browse}"
+                            Content="{tombLib:Localize ~TombEditor.Generic.Browse}"
                             DockPanel.Dock="Right"
                             IsEnabled="{Binding IsCustom}" />
                         <TextBox
@@ -178,7 +178,7 @@
                             Width="103"
                             Margin="4,0,0,0"
                             Command="{Binding BrowseGameDirectoryCommand}"
-                            Content="{tombLib:Localize ~Generic.Browse}" />
+                            Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource GameDirBox}"
                              Text="{Binding GameDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,2" />
                             </DockPanel>
@@ -192,7 +192,7 @@
                             Width="103"
                             Margin="4,0,0,0"
                             Command="{Binding BrowseGameLevelFileCommand}"
-                            Content="{tombLib:Localize ~Generic.Browse}" />
+                            Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource GameLevelBox}"
                              Text="{Binding GameLevelFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,2" />
                             </DockPanel>
@@ -208,7 +208,7 @@
                             Width="103"
                             Margin="4,0,0,0"
                             Command="{Binding BrowseScriptCommand}"
-                            Content="{tombLib:Localize ~Generic.Browse}" />
+                            Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource ScriptBox}"
                              Text="{Binding ScriptDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,2" />
                             </DockPanel>
@@ -223,7 +223,7 @@
                             Width="103"
                             Margin="4,0,0,0"
                             Command="{Binding BrowseLuaCommand}"
-                            Content="{tombLib:Localize ~Generic.Browse}" />
+                            Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource LuaBox}"
                              Text="{Binding TenLuaScriptFile, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,2" />
                             </DockPanel>
@@ -237,7 +237,7 @@
                             Width="103"
                             Margin="4,0,0,0"
                             Command="{Binding BrowseGameExecutableCommand}"
-                            Content="{tombLib:Localize ~Generic.Browse}" />
+                            Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                 <TextBox Style="{StaticResource GameExeBox}"
                              Text="{Binding GameExecutableFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="15,0,0,2" />
                             </DockPanel>
@@ -309,7 +309,7 @@
                             <DataGridTemplateColumn Width="60">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" Style="{DynamicResource DataGridCellButton}" />
+                                        <Button Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~TombEditor.Generic.Browse}" Style="{DynamicResource DataGridCellButton}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -366,7 +366,7 @@
                             <DataGridTemplateColumn Width="40">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" Style="{DynamicResource DataGridCellButton}" />
+                                        <Button Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~TombEditor.Generic.Browse}" Style="{DynamicResource DataGridCellButton}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -411,7 +411,7 @@
                             <DataGridTemplateColumn Width="64">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" Style="{DynamicResource DataGridCellButton}" />
+                                        <Button Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~TombEditor.Generic.Browse}" Style="{DynamicResource DataGridCellButton}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -531,7 +531,7 @@
                                 <DataGridTemplateColumn Width="28">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Margin="1" Command="{Binding BrowseCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize ~Generic.Browse}"><Image Source="{tomb:Icon General/folder}" /></Button>
+                                            <Button Margin="1" Command="{Binding BrowseCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize ~TombEditor.Generic.Browse}"><Image Source="{tomb:Icon General/folder}" /></Button>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -695,7 +695,7 @@
                             <DataGridTemplateColumn Width="80">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Height="26" Margin="1" Padding="0" VerticalContentAlignment="Center" Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~Generic.Browse}" />
+                                        <Button Height="26" Margin="1" Padding="0" VerticalContentAlignment="Center" Command="{Binding BrowseCommand}" Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -855,7 +855,7 @@
 
                         <TextBlock Margin="0,12,0,4" Text="{tombLib:Localize LevelFileLabel}" />
                         <DockPanel Margin="0,3">
-                            <Button DockPanel.Dock="Right" Width="80" Margin="4,0,0,0" Command="{Binding BrowseLevelFileCommand}" Content="{tombLib:Localize ~Generic.Browse}" />
+                            <Button DockPanel.Dock="Right" Width="80" Margin="4,0,0,0" Command="{Binding BrowseLevelFileCommand}" Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                             <TextBox Style="{StaticResource LevelFileBox}" Text="{Binding LevelFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
 

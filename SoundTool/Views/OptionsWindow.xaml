@@ -28,6 +28,10 @@
             <theming:ThemePickerView DataContext="{Binding ThemePicker}" Margin="0,0,0,12" />
 
             <CheckBox Content="{tomb:Localize AllowMultipleInstances}" IsChecked="{Binding AllowMultipleInstances}" />
+
+            <!--  The agent bridge: off until the user turns it on; Apply and OK start or stop it at once.  -->
+            <CheckBox Content="{tomb:Localize AgentBridgeEnabled}" IsChecked="{Binding AgentBridgeEnabled}" Margin="0,12,0,0" />
+            <TextBlock Text="{tomb:Localize AgentBridgeHint}" TextWrapping="Wrap" Margin="20,2,0,0" Opacity="{DynamicResource Opacity_DisabledContent}" />
         </StackPanel>
 
         <!--  Buttons  -->

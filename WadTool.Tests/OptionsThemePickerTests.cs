@@ -299,7 +299,7 @@ public class OptionsThemePickerTests
 
         public Harness(string? stored = null)
         {
-            Assert.IsTrue(Localizer.Instance.LoadLanguage("EN"));
+            Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
 
             Configuration = new Configuration { UI_ColorTheme = stored };
             _tool = new WadToolClass(Configuration);

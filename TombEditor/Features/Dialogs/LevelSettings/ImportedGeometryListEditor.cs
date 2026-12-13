@@ -26,7 +26,7 @@ public sealed class ImportedGeometryListEditor(
     IDialogService dialogService,
     IMessageService messageService)
 {
-    private static string GetText(string key) => Localizer.Instance["TombEditor.ImportedGeometry." + key];
+    private static string GetText(string key) => AppLocalization.Instance["TombEditor.ImportedGeometry." + key];
 
     /// <summary>Asks for 3D files and presets, then adds the chosen files as new imported geometries.</summary>
     public async Task AddAsync(INotifyPropertyChanged ownerViewModel)

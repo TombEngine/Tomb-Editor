@@ -41,7 +41,7 @@ public class PanelTextureMap : TextureMapBase
             return;
 
         var foreground = ThemeTokens.Brush("Brush_Text", scope: this);
-        var text = new FormattedText(Localizer.Instance["WadTool.TextureMap.ExternalTextureMissing"] + Environment.NewLine + path,
+        var text = new FormattedText(AppLocalization.Instance["WadTool.TextureMap.ExternalTextureMissing"] + Environment.NewLine + path,
             CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch),
             FontSize, foreground, VisualTreeHelper.GetDpi(this).PixelsPerDip)
         {

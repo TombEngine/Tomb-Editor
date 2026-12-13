@@ -64,7 +64,7 @@ namespace TombEditor
         public AddRoomUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
         {
             Valid = () => Room != null && Room.ExistsInLevel && Room.AnyObjects.Count() == 0;
-            UndoAction = () => EditorActions.DeleteRooms(new[] { Room });
+            UndoAction = () => EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
         }
     }
 
@@ -84,7 +84,7 @@ namespace TombEditor
             UndoAction = () =>
             {
                 Parent.Editor.SelectedRoom = ParentRoom;
-                EditorActions.DeleteRooms(new[] { Room });
+                EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
             };
         }
     }
@@ -109,31 +109,34 @@ namespace TombEditor
         }
     }
 
+#nullable enable
     public class AddRemoveObjectUndoInstance : EditorUndoRedoInstance
     {
         private PositionBasedObjectInstance UndoObject;
         private bool Created;
+        private readonly ObjectDeletionRecord? _deletion;
 
-        public AddRemoveObjectUndoInstance(EditorUndoManager parent, PositionBasedObjectInstance obj, bool created, Room room = null) : base(parent, room ?? obj.Room)
+        public AddRemoveObjectUndoInstance(EditorUndoManager parent, PositionBasedObjectInstance obj, bool created, Room? room = null) : base(parent, room ?? obj.Room)
         {
             Created = created;
             UndoObject = obj;
 
+            // Deleting the object also deletes the triggers that point to it: record them and the place of the object while it is still in its room.
+            if (!created)
+                _deletion = ObjectDeletionRecord.Capture(parent.Editor.Level, [obj], [], Room);
+
             Valid = () =>
             {
                 var result = UndoObject != null && ((Created && UndoObject.Room != null) ||
-                (!Created && Room.ExistsInLevel && Room.LocalArea.Width > UndoObject.SectorPosition.X && Room.LocalArea.Height > UndoObject.SectorPosition.Y));
+                (!Created && Room.ExistsInLevel && _deletion is not null && _deletion.CanRestore(Parent.Editor.Level)));
 
                 if (!result) return result;
 
                 // Special case for imported geometry: in case user deletes model from geometry list, we should prevent it from reappearing on the map.
 
-                if (UndoObject is ImportedGeometryInstance)
-                {
-                    var geo = UndoObject as ImportedGeometryInstance;
-                    if (geo.Model != null && !Room.Level.Settings.ImportedGeometries.Contains(geo.Model))
-                        return false;
-                }
+                if (UndoObject is ImportedGeometryInstance { Model: { } model } && !Room.Level.Settings.ImportedGeometries.Contains(model))
+                    return false;
+
                 return result;
             };
 
@@ -141,17 +144,16 @@ namespace TombEditor
             {
                 if (Created)
                 {
-                    if (Parent.Editor.SelectedObject is ObjectGroup &&
-                        ((ObjectGroup)Parent.Editor.SelectedObject).Contains(UndoObject))
+                    if (Parent.Editor.SelectedObject is ObjectGroup group && group.Contains(UndoObject))
                         Parent.Editor.SelectedObject = null;
 
                     EditorActions.DeleteObjectWithoutUpdate(UndoObject);
                 }
                 else
                 {
-                    var backupPos = obj.Position; // Preserve original position and reassign it after placement
-                    EditorActions.PlaceObjectWithoutUpdate(Room, obj.SectorPosition, UndoObject, updateLighting: false);
-                    UndoObject.Position = backupPos;
+                    // Back into the room at its old index, with the triggers that were deleted with it.
+                    _deletion?.Restore(Parent.Editor);
+                    Parent.Editor.SelectedObject = UndoObject;
                     EditorActions.RebuildLightsForObject(UndoObject);
                     Parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Change);
                 }
@@ -165,6 +167,8 @@ namespace TombEditor
             };
         }
     }
+
+#nullable restore
 
     public class TransformObjectUndoInstance : EditorUndoRedoInstance
     {
@@ -497,6 +501,7 @@ namespace TombEditor
     {
         public Editor Editor;
         private HashSet<Room> _lightingBatchRooms;
+        private readonly List<string> _undoBlocks = [];
 
         public EditorUndoManager(Editor editor, int undoDepth) : base(undoDepth)
         {
@@ -558,6 +563,144 @@ namespace TombEditor
         public void PushGhostBlockDeleted(GhostBlockInstance obj) => Push(new AddRemoveGhostBlockUndoInstance(this, obj, false));
         public void PushGhostBlockTransformed(GhostBlockInstance obj) => Push(new TransformGhostBlockUndoInstance(this, obj));
 
+        /// <summary>
+        /// Snapshots the properties of a room and pushes them as one undo step. Call it before the properties change.
+        /// </summary>
+        public void PushRoomPropertiesChanged(Room room) => Push(new RoomPropertyUndoInstance(this, room));
+
+        /// <summary>
+        /// Snapshots the properties of several rooms and pushes them as one undo step. Call it before the properties change.
+        /// </summary>
+        public void PushRoomPropertiesChanged(IEnumerable<Room> rooms)
+        {
+            var instances = rooms.Select(room => (UndoRedoInstance)new RoomPropertyUndoInstance(this, room)).ToList();
+
+            if (instances.Count > 0)
+                Push(instances);
+        }
+
+        /// <summary>
+        /// Pushes the geometry of one room and the properties of another room as one undo step. Call it before they change.
+        /// </summary>
+        public void PushGeometryAndRoomPropertiesChanged(Room geometryRoom, Room propertiesRoom)
+            => Push([new GeometryUndoInstance(this, geometryRoom), new RoomPropertyUndoInstance(this, propertiesRoom)]);
+
+        /// <summary>
+        /// Snapshots the name of a room and pushes it as one undo step. Call it before the name changes.
+        /// </summary>
+        public void PushRoomNameChanged(Room room) => Push(new RoomNameUndoInstance(this, room));
+
+        /// <summary>
+        /// Snapshots the opacity and effect of a portal and pushes them as one undo step. Call it before they change.
+        /// </summary>
+        public void PushPortalPropertiesChanged(PortalInstance portal) => Push(new PortalPropertyUndoInstance(this, portal));
+
+        /// <summary>
+        /// Snapshots the flip group number of a room and its flipped counterpart and pushes them as one undo step.
+        /// Call it before the group number changes.
+        /// </summary>
+        public void PushAlternateGroupChanged(Room room, Room alternateOpposite) => Push(new AlternateGroupUndoInstance(this, room, alternateOpposite));
+
+#nullable enable
+
+        /// <summary>
+        /// Pushes one undo step that restores the event sets to a snapshot taken before they changed.
+        /// Nothing is pushed if the current state equals the snapshot. Returns whether a step was pushed.
+        /// </summary>
+        public bool PushEventSetsChanged(EventSetsSnapshot before)
+        {
+            if (before.IsSameAs(EventSetsSnapshot.Capture(Editor.Level)))
+                return false;
+
+            Push(new EventSetsUndoInstance(this, before));
+            return true;
+        }
+
+        /// <summary>
+        /// Pushes one undo step that restores the level settings, and what applying new settings destroyed, to a snapshot taken before
+        /// the new settings were applied. The companions are further steps of the same user action, for example the change of an object.
+        /// They are pushed even if the settings did not change. Returns whether a settings step was pushed.
+        /// </summary>
+        public bool PushLevelSettingsChanged(LevelSettingsSnapshot before, IEnumerable<UndoRedoInstance>? companions = null)
+        {
+            var steps = new List<UndoRedoInstance>();
+            bool settingsChanged = !before.IsSameAs(Editor.Level.Settings);
+
+            if (settingsChanged)
+            {
+                before.RecordApplied(Editor.Level);
+                steps.Add(new LevelSettingsUndoInstance(this, before));
+            }
+
+            if (companions is not null)
+                steps.AddRange(companions);
+
+            if (steps.Count > 0)
+                Push(steps);
+
+            return settingsChanged;
+        }
+
+        /// <summary>
+        /// Blocks undo and redo until the returned token is disposed, for a modeless editor that keeps a copy of the state it edits.
+        /// Disposing the token again does nothing. While blocked, undo and redo only tell the user why they do nothing.
+        /// </summary>
+        public IDisposable BlockUndo(string reason)
+        {
+            _undoBlocks.Add(reason);
+            Editor.UndoStackChanged();
+
+            return new UndoBlock(this, reason);
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>False while undo is blocked, so the buttons and menu items of undo are disabled.</remarks>
+        public override bool UndoPossible => _undoBlocks.Count == 0 && base.UndoPossible;
+
+        /// <inheritdoc/>
+        /// <remarks>False while undo is blocked, so the buttons and menu items of redo are disabled.</remarks>
+        public override bool RedoPossible => _undoBlocks.Count == 0 && base.RedoPossible;
+
+        /// <inheritdoc/>
+        public override void Undo()
+        {
+            if (!IsBlocked())
+                base.Undo();
+        }
+
+        /// <inheritdoc/>
+        public override void Redo()
+        {
+            if (!IsBlocked())
+                base.Redo();
+        }
+
+        private bool IsBlocked()
+        {
+            if (_undoBlocks.Count == 0)
+                return false;
+
+            Editor.SendMessage(_undoBlocks[^1], PopupType.Warning);
+            return true;
+        }
+
+        private sealed class UndoBlock(EditorUndoManager manager, string reason) : IDisposable
+        {
+            private bool _disposed;
+
+            public void Dispose()
+            {
+                if (_disposed)
+                    return;
+
+                _disposed = true;
+                manager._undoBlocks.Remove(reason);
+                manager.Editor.UndoStackChanged();
+            }
+        }
+
+#nullable restore
+
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));
 
@@ -567,6 +710,17 @@ namespace TombEditor
                 Push(new EditorUndoRedoBatch(this, ((ObjectGroup)obj).Select(o => new ChangeObjectPropertyUndoInstance(this, o))));
             else
                 Push(new ChangeObjectPropertyUndoInstance(this, obj));
+        }
+
+        /// <summary>
+        /// Snapshots the properties of several objects and pushes them as one undo step. Call it before the properties change.
+        /// </summary>
+        public void PushObjectPropertiesChanged(IEnumerable<PositionBasedObjectInstance> objs)
+        {
+            var instances = objs.Select(obj => (UndoRedoInstance)new ChangeObjectPropertyUndoInstance(this, obj)).ToList();
+
+            if (instances.Count > 0)
+                Push(instances);
         }
 
         public void PushObjectTransformed(PositionBasedObjectInstance obj)

@@ -2,7 +2,11 @@
 
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
+using NLog;
+using SoundTool.Agent;
+using SoundTool.Composition;
 using SoundTool.Services;
+using SoundTool.Settings;
 using SoundTool.ViewModels;
 using SoundTool.Views;
 using System;
@@ -33,7 +37,13 @@ internal static class Program
         UserSettingsMigration.CopyLatestWhenMissing();
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        var configuration = new Configuration().LoadOrUseDefault<Configuration>();
+
+        // An agent starts the program with --mcp-relay to reach the bridge of the running one; the relay creates no window.
+        if (SoundToolAgentRelay.TryRun(args))
+            return;
+
+        var startupLog = new List<LogEventInfo>();
+        var configuration = SoundToolSettingsStore.Open(SoundToolUserData.SettingsFile, () => SoundToolSettingsMigration.ReadInstalled(startupLog), startupLog);
         using var mutex = new Mutex(false, "{CB5908BE-8C0C-435E-886D-3B3B67308FB0}");
         var (archive, referenceLevel) = ParseArguments(args);
         bool ownsMutex = false;
@@ -46,7 +56,7 @@ internal static class Program
             ownsMutex = true;
         }
 
-        if (!configuration.SoundTool_AllowMultipleInstances && !ownsMutex)
+        if (!configuration.Current.AllowMultipleInstances && !ownsMutex)
         {
             if (archive is not null)
                 SingleInstanceManagement.Send(Process.GetCurrentProcess(), [Path.GetExtension(archive)], archive);
@@ -58,7 +68,7 @@ internal static class Program
 
         try
         {
-            Run(configuration, archive, referenceLevel);
+            Run(configuration, startupLog, archive, referenceLevel);
         }
         finally
         {
@@ -67,13 +77,12 @@ internal static class Program
         }
     }
 
-    private static void Run(Configuration configuration, string? archive, string? referenceLevel)
+    private static void Run(SoundToolSettingsStore configuration, List<LogEventInfo> startupLog, string? archive, string? referenceLevel)
     {
-        configuration.MigrateLegacyBrightness();
-
         // Like Tomb Editor, this tool keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
-        using var logging = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, []);
+        using var logging = new Logging(LogLevel.FromString(configuration.Current.LogMinLevel), configuration.Current.LogWriteToFile, configuration.Current.LogArchiveCount, startupLog);
+        configuration.EndStartupLog();
 
         // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
         var themeOptions = new AppThemeOptions(ConfigurationThemeStore.Create(configuration), SuiteUserData.ThemesFolder)
@@ -81,10 +90,7 @@ internal static class Program
             Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.SoundTool)
         };
         var services = WPFInitializer.InitializeWPF(themeOptions, catalog => catalog.Add<OptionsViewModel, OptionsWindow>());
-        Localizer.Instance.LoadFile("SoundTool");
-        services.AddSingleton(configuration);
-        services.AddSingleton<ISoundToolDialogs, SoundToolDialogs>();
-        services.AddSingleton<MainViewModel>();
+        services.AddSoundTool(configuration, SoundToolUserData.KeyBindingsFile);
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
         var application = Application.Current;
@@ -101,7 +107,7 @@ internal static class Program
 
             TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
             var viewModel = provider.GetRequiredService<MainViewModel>();
-            var window = new MainWindow(configuration, viewModel);
+            var window = provider.GetRequiredService<MainWindow>();
 
             // An update that another tool runs asks SoundTool to save and close. The slot stays taken until the process ends.
             _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.SoundTool, window, window.ConfirmCloseForUpdate, window.CloseForUpdate);
@@ -115,6 +121,7 @@ internal static class Program
             {
                 window.ContentRendered -= Initialize;
                 provider.GetRequiredService<AppThemeService>().StartWatching();
+                _ = SoundToolStartup.StartAsync(provider, window);
                 viewModel.Initialize(archive, referenceLevel);
             }
         }

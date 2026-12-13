@@ -10,6 +10,16 @@ on:
         type: number
         description: "How long to keep the packaged build artifact"
         required: true
+      velopack_channel:
+        type: string
+        description: "The Velopack channel to pack the build for (stable or nightly), or empty to pack nothing"
+        required: false
+        default: ""
+      velopack_retention_days:
+        type: number
+        description: "How long to keep the Velopack release artifact"
+        required: false
+        default: 14
     outputs:
       asset:
         description: "Name of the uploaded build artifact"
@@ -192,3 +202,26 @@ jobs:
           path: package/
           retention-days: ${{ inputs.retention_days }}
           compression-level: 9
+
+      # The Velopack release of this build (Installer/Velopack/VELOPACK.md): Setup.exe, Portable.zip, the full package and the feed files of the
+      # channel, without a delta, since the runner holds no earlier release. It runs after the overlay above was moved away, because its publish
+      # builds the shipped projects again into BuildRelease. It is kept as an artifact only. A failed pack (such as a new file that the
+      # allowlist of Pack-Suite.ps1 does not name yet) never fails the build and test run it follows: the step is marked, the job is not.
+      - name: Pack the Velopack release
+        id: velopack
+        if: inputs.velopack_channel != ''
+        continue-on-error: true
+        shell: pwsh
+        run: >
+          ./Installer/Velopack/Pack-Suite.ps1 -Version ${{ steps.version.outputs.version }} -Channel ${{ inputs.velopack_channel }}
+          -OutputDir velopack -SourceRevisionId ${{ steps.version.outputs.sha }}
+
+      - name: Upload the Velopack release
+        if: inputs.velopack_channel != '' && steps.velopack.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TombEditor-velopack-${{ inputs.velopack_channel }}-${{ steps.version.outputs.version }}
+          path: velopack/
+          retention-days: ${{ inputs.velopack_retention_days }}
+          # The packages are compressed already.
+          compression-level: 0

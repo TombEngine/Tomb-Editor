@@ -34,6 +34,12 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private readonly Dictionary<VolumeInstance, int>? _backupVolumes;
         private readonly bool[] _backupVolumeState = new bool[2];
 
+        // The state at open, restored by the one undo step that an OK close pushes.
+        private readonly EventSetsSnapshot _undoSnapshot;
+
+        // The editor is modeless and works on copies of the event sets, so undo and redo wait until it is closed.
+        private IDisposable? _undoBlock;
+
         private readonly IMessageService _messageService;
         private readonly IDialogService _dialogService;
         private readonly ILocalizationService _localizationService;
@@ -81,6 +87,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             LevelScript = new LevelScriptViewModel(editor);
             TreeRoots.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasTreeNodes));
 
+            _undoSnapshot = EventSetsSnapshot.Capture(editor.Level);
+
             // Backup for Cancel.
             _backupList = _usedList.Select(s => s.Clone()).ToList();
             if (!GlobalMode)
@@ -103,6 +111,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 SelectedSet = _instance!.EventSet;
 
             _editor.EditorEventRaised += OnEditorEventRaised;
+
+            // Last, so that a failing constructor does not leave undo blocked.
+            _undoBlock = editor.UndoManager.BlockUndo(_localizationService["UndoBlocked"]);
         }
 
         private void OnEditorEventRaised(IEditorEvent obj)
@@ -111,6 +122,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (obj is Editor.LevelChangedEvent)
             {
                 _levelChanged = true;
+                ReleaseUndoBlock();
                 RequestClose(true);
             }
             else if (obj is Editor.SelectedObjectChangedEvent)
@@ -727,7 +739,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         return;
 
                     foreach (var set in setsInFolder)
-                        EditorActions.DeleteEventSet(set);
+                        EditorActions.DeleteEventSet(set, recordUndo: false);
                 }
 
                 (node.Parent?.Children ?? TreeRoots).Remove(node);
@@ -739,7 +751,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var toDelete = node.Set!;
             var nextSet = FindAdjacentSet(node);
 
-            EditorActions.DeleteEventSet(toDelete);
+            EditorActions.DeleteEventSet(toDelete, recordUndo: false);
             BuildTree();
 
             SelectedSet = nextSet != null && _usedList.Contains(nextSet) ? nextSet : FirstAvailableSet();
@@ -778,6 +790,47 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// </summary>
         public void OnWindowClosed()
         {
+            try
+            {
+                CloseSession();
+            }
+            finally
+            {
+                ReleaseUndoBlock();
+            }
+        }
+
+        /// <summary>
+        /// Lets undo and redo work again. Calling it again does nothing. The window calls it when it closes, and the caller of
+        /// <see cref="Show"/> when the window cannot be shown.
+        /// </summary>
+        public void ReleaseUndoBlock()
+        {
+            _undoBlock?.Dispose();
+            _undoBlock = null;
+        }
+
+        /// <summary>
+        /// Creates the view model, which blocks undo, and hands it to <paramref name="show"/>. If showing fails, the block is released
+        /// and the exception goes on, so a window that was never built cannot leave undo blocked.
+        /// </summary>
+        public static void Show(Editor editor, bool global, VolumeInstance? instance, Action<EventSetEditorWindowViewModel> show)
+        {
+            var viewModel = new EventSetEditorWindowViewModel(editor, global, instance);
+
+            try
+            {
+                show(viewModel);
+            }
+            catch
+            {
+                viewModel.ReleaseUndoBlock();
+                throw;
+            }
+        }
+
+        private void CloseSession()
+        {
             _editor.EditorEventRaised -= OnEditorEventRaised;
 
             if (_levelChanged)
@@ -792,6 +845,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             else
             {
                 SyncFoldersFromTree();
+
+                // One undo step per session, and none if the session changed nothing.
+                _editor.UndoManager.PushEventSetsChanged(_undoSnapshot);
             }
             _editor.EventSetsChange();
         }

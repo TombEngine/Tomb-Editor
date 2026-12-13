@@ -53,8 +53,15 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 vm.InfoRequested -= ShowInfo;
             }
 
-            _popup.Dispose();
-            Vm?.OnWindowClosed();
+            // The view model releases the block on undo, so a failing dispose must not come first.
+            try
+            {
+                Vm?.OnWindowClosed();
+            }
+            finally
+            {
+                _popup.Dispose();
+            }
         }
 
         private void ShowWarning(string message)

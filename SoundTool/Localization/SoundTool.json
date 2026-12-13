@@ -4,6 +4,29 @@
     "Edit": "_Edit", "Copy": "Copy", "Paste": "Paste", "Options": "Options", "Tools": "_Tools", "IndexAll": "Select all sounds for MAIN.SFX", "UnindexAll": "Deselect all sounds for MAIN.SFX", "CompileTr2": "Build MAIN.SFX for TR2", "CompileTr3": "Build MAIN.SFX for TR3", "Unpack": "Unpack MAIN.SFX", "Help": "_Help", "About": "About Sound Tool", "Search": "Find next sound", "AddSound": "Add new sound info", "Delete": "Delete", "Name": "Name", "NameLabel": "Name:", "Id": "ID:", "Sectors": "sectors", "Randomize": "Randomize:", "DeleteSounds": "Delete sound infos", "SoundParameters": "Sound parameters", "Volume": "Volume:", "Pitch": "Pitch:", "Range": "Range:", "Chance": "Chance:", "Loop": "Mode:", "RandomizeVolume": "volume", "RandomizePitch": "pitch", "DisablePanning": "Disable 3D positioning", "Global": "Global", "Indexed": "Include for MAIN.SFX", "Samples": "Samples", "AddSample": "Add new", "Browse": "Browse...", "Filename": "Sample name", "ResolvedPath": "Found in directory", "Preview": "Preview", "Stop": "Stop", "Reset": "Reset parameters"
   },
   "Options": {
-    "Options": "Options", "General": "General", "SetPageToDefault": "Set page to default", "AllowMultipleInstances": "Allow multiple instances", "ColorTheme": "Theme:"
+    "Options": "Options", "General": "General", "SetPageToDefault": "Set page to default", "AllowMultipleInstances": "Allow multiple instances", "ColorTheme": "Theme:", "AgentBridgeEnabled": "Allow AI agents to use SoundTool (agent bridge)", "AgentBridgeHint": "A local AI agent can then list and change the sound catalog. You are asked before an agent runs a command, and every change is an undo step."
+  },
+  "Commands": {
+    "CategoryFile": "File", "CategoryReference": "Reference project", "CategoryCatalog": "Catalog", "CategorySound": "Sound", "CategorySample": "Sample", "CategorySfx": "MAIN.SFX", "CategoryTools": "Tools", "CategoryHelp": "Help", "CategoryApplication": "Application", "CategoryEdit": "Edit",
+    "FileNew": "New sound catalog", "FileOpen": "Open sound catalog", "FileSave": "Save sound catalog", "FileSaveAs": "Save sound catalog as", "FileClearRecent": "Clear recent file list",
+    "ReferenceLoad": "Load reference project", "ReferenceUnload": "Unload reference project", "AppExit": "Exit SoundTool",
+    "CatalogList": "List the sounds of the catalog", "CatalogListDescription": "Lists the open catalog: its file, whether it has unsaved changes, and each sound with its id, name, number of samples and whether it is included for MAIN.SFX.",
+    "SoundAdd": "Add sound info", "SoundCreate": "Create sound info", "SoundCreateDescription": "Adds a sound with the defaults of a new sound and selects it. The id must not be negative or assigned already. The name is optional.", "SoundSelect": "Select sound info", "SoundSelectDescription": "Selects the sound with an id.",
+    "SoundDelete": "Delete sound infos", "SoundCopy": "Copy sound info", "SoundPaste": "Paste sound info", "SoundReset": "Reset sound parameters", "SoundPlay": "Preview sound", "SoundStop": "Stop preview", "SoundFindNext": "Find next sound", "SoundIncludeAll": "Include all sounds for MAIN.SFX", "SoundExcludeAll": "Exclude all sounds from MAIN.SFX",
+    "SampleAdd": "Add sample", "SampleBrowse": "Browse for samples", "SampleDelete": "Delete samples",
+    "SfxBuildTr2": "Build MAIN.SFX for TR2", "SfxBuildTr3": "Build MAIN.SFX for TR3", "SfxUnpack": "Unpack MAIN.SFX",
+    "ToolsOptions": "Options", "HelpAbout": "About Sound Tool", "EditUndo": "Undo", "EditRedo": "Redo", "EditUndoNext": "Undo {0}", "EditRedoNext": "Redo {0}",
+    "NothingToSave": "There is nothing to save.", "NoSoundSelected": "No sound is selected.", "NoReferenceProject": "No reference project is loaded."
+  },
+  "Undo": {
+    "EditProperty": "Edit {0}", "EditCatalog": "Change catalog",
+    "PropertyName": "name", "PropertyVolume": "volume", "PropertyPitchFactor": "pitch", "PropertyRangeInSectors": "range", "PropertyChance": "chance", "PropertyRandomizeVolume": "volume randomization", "PropertyRandomizePitch": "pitch randomization", "PropertyDisablePanning": "3D positioning", "PropertyGlobal": "global", "PropertyIndexed": "inclusion for MAIN.SFX", "PropertyLoopBehaviour": "mode"
+  },
+  "Agent": {
+    "StartFailedCaption": "Agent bridge", "NameInUse": "The agent bridge is already running in another instance of SoundTool.", "NotReady": "The agent bridge cannot start yet.", "StartFailed": "The agent bridge could not start: {0}",
+    "Approval": {
+      "Caption": "Agent request", "AllowOnce": "Allow once", "AllowForSession": "Allow for this session", "Refuse": "Refuse", "Intro": "An AI agent wants to run a command in SoundTool.",
+      "Command": "Command: {0} ({1})", "WhatItDoes": "What it does: {0}", "Arguments": "Arguments: {0}", "Claim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking."
+    }
   }
 }

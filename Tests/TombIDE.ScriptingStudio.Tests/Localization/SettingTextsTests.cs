@@ -14,7 +14,7 @@ public class SettingTextsTests
 {
 	[TestInitialize]
 	public void LoadTheTable()
-		=> _ = TombLib.WPF.Localizer.Instance.LoadLanguage("en");
+		=> _ = TombLib.WPF.AppLocalization.Instance.LoadLanguage("en");
 
 	[TestMethod]
 	public void EverySetting_HasItsTitleAndDescriptionInTheStringTable_WithTheEnglishTextOfTheDescriptor()

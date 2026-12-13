@@ -16,7 +16,7 @@ public class OptionsLocalizationTests
     [TestMethod]
     public void EnglishOptionsSchemaResolvesAllVisibleLabels()
     {
-        Assert.IsTrue(Localizer.Instance.LoadLanguage("EN"));
+        Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
         StaUiThread.Run(() =>
         {
             using var tool = new WadToolClass(new Configuration());

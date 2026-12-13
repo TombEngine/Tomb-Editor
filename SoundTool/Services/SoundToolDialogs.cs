@@ -1,6 +1,8 @@
 #nullable enable
 
 using Microsoft.Win32;
+using SoundTool.Agent;
+using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
 using System.IO;
@@ -19,7 +21,7 @@ using TombLib.WPF.Theming;
 namespace SoundTool.Services;
 
 /// <summary>Uses native Windows file dialogs and themed WPF application dialogs.</summary>
-public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationService localization) : ISoundToolDialogs
+public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationService localization, ISoundToolSettingsStore settings, AgentBridgeUserRequest agentRequest) : ISoundToolDialogs
 {
     private Window Owner => Application.Current.MainWindow;
 
@@ -60,17 +62,18 @@ public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationServic
         return DialogHost.Show(viewModel, Owner) ? viewModel.Value : null;
     }
 
-    public void ShowOptions(Configuration configuration)
+    public void ShowOptions()
     {
-        var viewModel = new OptionsViewModel(configuration, new ThemePickerViewModel(themes, localization));
-        viewModel.Applied += (_, _) => ApplyOptions(configuration, viewModel);
+        var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization));
+        viewModel.Applied += (_, _) => ApplyOptions(viewModel);
         DialogHost.Show(viewModel, Owner);
     }
 
-    private static void ApplyOptions(Configuration configuration, OptionsViewModel viewModel)
+    // The choice of the agent bridge is the user's request: the controller shows a failed start only for a write made in this scope.
+    private void ApplyOptions(OptionsViewModel viewModel)
     {
-        configuration.SoundTool_AllowMultipleInstances = viewModel.AllowMultipleInstances;
-        configuration.SaveTry();
+        using (agentRequest.Begin())
+            settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances, AgentBridgeEnabled = viewModel.AgentBridgeEnabled });
     }
 
     public void ShowAbout()
