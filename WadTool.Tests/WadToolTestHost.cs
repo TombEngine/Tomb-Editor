@@ -6,6 +6,7 @@ using TombLib.Workbench.Commands;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
+using WadTool.History;
 using WadTool.Services;
 using WadTool.Settings;
 
@@ -20,7 +21,7 @@ internal sealed class WadToolTestHost : IDisposable
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "wadtool-host-test-" + Guid.NewGuid().ToString("N"));
     private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
 
-    public WadToolTestHost(WadToolSettingsSession? session = null)
+    public WadToolTestHost(WadToolSettingsSession? session = null, WadHistoryOptions? history = null)
     {
         Directory.CreateDirectory(_folder);
 
@@ -36,6 +37,10 @@ internal sealed class WadToolTestHost : IDisposable
         services.AddSingleton<IWadToolDialogs>(Dialogs);
         services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
         services.AddTransient<ILocalizationService, LocalizationService>();
+
+        if (history is not null)
+            services.AddSingleton(history);
+
         services.AddWadTool(Session, KeyBindingsFile);
 
         Provider = services.BuildServiceProvider();
@@ -46,6 +51,8 @@ internal sealed class WadToolTestHost : IDisposable
     public TestMessages Messages { get; } = new();
 
     public WadToolSettingsSession Session { get; }
+
+    public Nickelony.Toolkit.Undo.UndoHistory History => Provider.GetRequiredService<WadHistory>().History;
 
     public string KeyBindingsFile { get; }
 

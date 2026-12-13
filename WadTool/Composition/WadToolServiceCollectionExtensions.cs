@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Undo;
+using Nickelony.Toolkit.Undo.Commands;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
@@ -12,9 +14,11 @@ using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
+using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
 using WadTool.Features.Main;
+using WadTool.History;
 using WadTool.Services;
 using WadTool.Settings;
 
@@ -51,6 +55,7 @@ public static class WadToolServiceCollectionExtensions
         services.TryAddSingleton<IWadToolDialogs, WadToolDialogs>();
         services.TryAddSingleton<IPreviewPanelFactory, PreviewPanelFactory>();
         services.AddSingleton<WadToolShell>();
+        AddUndo(services);
 
         // The probe is registered first: AddWorkbenchWpf only adds the stock probe when there is none.
         services.AddSingleton<IEditorFocusProbe, WadTreeFocus>();
@@ -83,6 +88,26 @@ public static class WadToolServiceCollectionExtensions
         });
 
         return services;
+    }
+
+    // One history holds the destination wad, and it is the active history of the tracker, which the undo commands follow. The history has no dispatcher: every change of the wad is made
+    // on the UI thread, where the commands and the bindings of the views run. The options are registered with TryAdd, so a test sets a small budget.
+    private static void AddUndo(IServiceCollection services)
+    {
+        services.TryAddSingleton(new WadHistoryOptions());
+        services.AddSingleton(static _ => new UndoTracker(reportFault: static exception => s_logger.Error(exception, "An undo step failed.")));
+        services.AddSingleton(static provider => new WadHistory(
+            provider.GetRequiredService<WadToolClass>(),
+            provider.GetRequiredService<UndoTracker>(),
+            provider.GetRequiredService<WadHistoryOptions>()));
+
+        services.AddSingleton(static provider => new UndoCommandSet(
+            provider.GetRequiredService<UndoTracker>(),
+            new UndoCommandOptions { Dispatcher = provider.GetService<IUiDispatcher>() }));
+
+        services.AddSingleton<WadToolUndoContributor>();
+        services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolUndoContributor>());
+        services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolUndoContributor>());
     }
 
     private static CommandHostOptions CreateHostOptions(IServiceProvider provider)

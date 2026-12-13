@@ -7,6 +7,7 @@ using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.History;
 using WadTool.Operations;
 using WadTool.Services;
 
@@ -44,15 +45,18 @@ public sealed class WadToolShell : IDisposable
 {
     private readonly WadToolClass _tool;
     private readonly IWadToolDialogs _dialogs;
+    private readonly WadHistory _history;
     private bool _saveAsLatched;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
     /// <param name="tool">The tool object whose wads the operations change.</param>
     /// <param name="dialogs">The dialogs and windows that the interactive operations open.</param>
-    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs)
+    /// <param name="history">The undo history of the destination wad, which every operation that changes the wad records its step in.</param>
+    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs, WadHistory history)
     {
         _tool = tool;
         _dialogs = dialogs;
+        _history = history;
         _tool.EditorEventRaised += OnEditorEvent;
         UpdateSaveAsLatch();
     }
@@ -149,7 +153,10 @@ public sealed class WadToolShell : IDisposable
             _ => new WadSpriteSequence(new WadSpriteSequenceId())
         };
 
+        using var change = _history.Begin("Create object");
         var result = WadActions.CreateObject(_tool, _dialogs.Owner, initial);
+
+        change.Commit();
 
         if (result is not null)
             _dialogs.SelectInDestinationTree([result]);
@@ -157,24 +164,28 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Opens the editor of the selected object: the animation, static or sprite sequence editor.</summary>
     public void EditObject()
-        => WadActions.EditObject(_tool, _dialogs.Owner, DeviceManager.DefaultDeviceManager);
+        => _history.RunUnrecorded("Edit object", () => WadActions.EditObject(_tool, _dialogs.Owner, DeviceManager.DefaultDeviceManager));
 
     /// <summary>Opens the skeleton editor for the selected moveable.</summary>
     public void EditSkeleton()
-        => WadActions.EditSkeleton(_tool, _dialogs.Owner);
+        => _history.RunUnrecorded("Edit skeleton", () => WadActions.EditSkeleton(_tool, _dialogs.Owner));
 
     /// <summary>Opens the Lua properties of the destination wad.</summary>
     /// <param name="focusSelected"><see langword="true"/> to start on the selected object.</param>
     public void EditProperties(bool focusSelected)
-        => WadActions.EditLuaProperties(_tool, _dialogs.Owner, focusSelected ? _tool.DestinationWad?.TryGet(_tool.MainSelection?.Id)?.Id : null);
+    {
+        var focus = focusSelected ? _tool.DestinationWad?.TryGet(_tool.MainSelection?.Id)?.Id : null;
+
+        _history.RunUnrecorded("Edit properties", () => WadActions.EditLuaProperties(_tool, _dialogs.Owner, focus));
+    }
 
     /// <summary>Opens the mesh editor on the selected object.</summary>
     public void ShowMeshEditor()
-        => _dialogs.ShowMeshEditor(_tool.MainSelection?.Id);
+        => _history.RunUnrecorded("Edit meshes", () => _dialogs.ShowMeshEditor(_tool.MainSelection?.Id));
 
     /// <summary>Opens the editor of the animated textures.</summary>
     public void ShowAnimatedTextures()
-        => _dialogs.ShowAnimatedTextures();
+        => _history.RunUnrecorded("Edit animated textures", _dialogs.ShowAnimatedTextures);
 
     /// <summary>Opens the dialog of the options, then applies the options that the tool object reads (the depth of the undo).</summary>
     public void ShowOptions()
@@ -190,7 +201,10 @@ public sealed class WadToolShell : IDisposable
     /// <summary>Asks for a new slot for the selected object and moves it there.</summary>
     public void ChangeSlot()
     {
+        using var change = _history.Begin("Change slot");
         var result = WadActions.ChangeSlot(_tool, _dialogs.Owner);
+
+        change.Commit();
 
         if (result is not null)
             _dialogs.SelectInDestinationTree([result]);
@@ -215,7 +229,10 @@ public sealed class WadToolShell : IDisposable
     /// <param name="otherSlot"><see langword="true"/> to ask for a slot for every object.</param>
     public void CopyFromSource(bool otherSlot)
     {
+        using var change = _history.Begin("Copy objects");
         var result = WadActions.CopyObject(_tool, _dialogs.Owner, [.. _tool.GetSelectedObjects(WadArea.Source)], otherSlot);
+
+        change.Commit();
 
         if (result is null)
         {
@@ -255,8 +272,14 @@ public sealed class WadToolShell : IDisposable
     public int ConvertLighting(IReadOnlyList<IWadObjectId> ids, WadMeshLightingType type)
     {
         var wad = RequireDestination();
+        var objects = WadObjectOperations.RequireObjects(wad, ids);
 
-        return Changed(WadObjectOperations.ConvertLighting(wad, WadObjectOperations.RequireObjects(wad, ids), type));
+        using var change = _history.Begin("Convert lighting", WadObjectOperations.GatherObjectMeshes(wad, objects, out _));
+        int count = Changed(WadObjectOperations.ConvertLighting(wad, objects, type));
+
+        change.Commit();
+
+        return count;
     }
 
     /// <summary>Changes the texture mapping mode of the meshes of objects of the destination wad.</summary>
@@ -268,8 +291,14 @@ public sealed class WadToolShell : IDisposable
     public int ConvertUvMapping(IReadOnlyList<IWadObjectId> ids, bool uvMapped)
     {
         var wad = RequireDestination();
+        var objects = WadObjectOperations.RequireObjects(wad, ids);
 
-        return Changed(WadObjectOperations.ConvertUvMapping(wad, WadObjectOperations.RequireObjects(wad, ids), uvMapped));
+        using var change = _history.Begin("Convert texture mapping", WadObjectOperations.GatherObjectMeshes(wad, objects, out _));
+        int count = Changed(WadObjectOperations.ConvertUvMapping(wad, objects, uvMapped));
+
+        change.Commit();
+
+        return count;
     }
 
     /// <summary>Packs the textures of objects of the destination wad into shared texture pages.</summary>
@@ -280,8 +309,14 @@ public sealed class WadToolShell : IDisposable
     public int ConsolidateTextures(IReadOnlyList<IWadObjectId> ids)
     {
         var wad = RequireDestination();
+        var objects = WadObjectOperations.RequireObjects(wad, ids);
 
-        return WadObjectOperations.ConsolidateTextures(wad, WadObjectOperations.RequireObjects(wad, ids), out int objects) ? Changed(objects) : 0;
+        using var change = _history.Begin("Consolidate textures", WadObjectOperations.GatherObjectMeshes(wad, objects, out _));
+        int count = WadObjectOperations.ConsolidateTextures(wad, objects, out int packed) ? Changed(packed) : 0;
+
+        change.Commit();
+
+        return count;
     }
 
     /// <summary>Removes objects from the destination wad and clears the main selection.</summary>
@@ -297,9 +332,12 @@ public sealed class WadToolShell : IDisposable
         if (objects.Count == 0)
             return 0;
 
+        using var change = _history.Begin("Remove objects");
+
         WadObjectOperations.RemoveObjects(wad, objects);
         _tool.MainSelection = null;
         _tool.WadChanged(WadArea.Destination);
+        change.Commit();
 
         return objects.Count;
     }
@@ -311,8 +349,11 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">The object is not there, the new slot is of another kind or is occupied; nothing has changed.</exception>
     public void AssignId(IWadObjectId oldId, IWadObjectId newId)
     {
+        using var change = _history.Begin("Change slot");
+
         WadObjectOperations.AssignId(RequireDestination(), oldId, newId);
         _tool.WadChanged(WadArea.Destination);
+        change.Commit();
     }
 
     private Wad2 RequireDestination()

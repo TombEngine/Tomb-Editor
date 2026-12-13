@@ -61,7 +61,9 @@ public class WadToolCommandTests
         (WadToolCommandIds.ToolsItemProperties, CommandKind.Interactive, "ToolsItemProperties", true),
         (WadToolCommandIds.ToolsConvertToTombEngine, CommandKind.Interactive, "ToolsConvertToTombEngine", true),
         (WadToolCommandIds.ToolsOptions, CommandKind.Interactive, "ToolsOptions", true),
-        (WadToolCommandIds.HelpAbout, CommandKind.Interactive, "HelpAbout", true)
+        (WadToolCommandIds.HelpAbout, CommandKind.Interactive, "HelpAbout", true),
+        ("edit.undo", CommandKind.Action, "EditUndo", true),
+        ("edit.redo", CommandKind.Action, "EditRedo", true)
     ];
 
     [TestMethod]
@@ -113,7 +115,7 @@ public class WadToolCommandTests
             var text = host.Provider.GetRequiredService<ILocalizationService>();
 
             // The texts for the reasons that the availability gives.
-            string[] reasons = ["NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationSelection"];
+            string[] reasons = ["NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationSelection", "EditUndoNext", "EditRedoNext", "UndoAgentRun"];
             var used = new HashSet<string>(reasons, StringComparer.Ordinal);
 
             foreach (var (id, _, titleKey, _) in s_commands)
@@ -146,11 +148,12 @@ public class WadToolCommandTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var contributor = host.Provider.GetRequiredService<WadTool.Commands.WadToolCommandContributor>();
-            var bindings = contributor.CreateKeyBindings(Nickelony.Toolkit.KeyBindings.PrimaryModifierProfile.Windows).Select(binding => binding.CommandId).ToArray();
+            var contributors = host.Provider.GetServices<IKeyBindingContributor>().ToArray();
+            var bindings = contributors.SelectMany(contributor => contributor.CreateKeyBindings(Nickelony.Toolkit.KeyBindings.PrimaryModifierProfile.Windows)).Select(binding => binding.CommandId).ToArray();
 
             CollectionAssert.AreEquivalent(s_commands.Where(command => command.HasKeyScope).Select(command => command.Id).ToArray(), bindings);
-            Assert.IsInstanceOfType(host.Provider.GetRequiredService<IKeyBindingContributor>(), typeof(WadTool.Commands.WadToolCommandContributor));
+            Assert.IsTrue(contributors.Any(static contributor => contributor is WadTool.Commands.WadToolCommandContributor), "The contributor of the commands and the one of the undo are both there.");
+            Assert.IsTrue(contributors.Any(static contributor => contributor is WadTool.Commands.WadToolUndoContributor));
         });
     }
 

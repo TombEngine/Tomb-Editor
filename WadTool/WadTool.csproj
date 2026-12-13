@@ -62,6 +62,8 @@
     <Resource Include="Resources\AboutScreen_800.png" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>

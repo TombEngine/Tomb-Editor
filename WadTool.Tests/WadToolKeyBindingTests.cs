@@ -37,15 +37,19 @@ public class WadToolKeyBindingTests
     private static readonly KeyStroke F9 = new(KeyCode.F9, KeyModifiers.None);
 
     // The pinned defaults: the command, the scope of its key and the key. The six keys of the window and Delete are all that the earlier window had.
-    private static readonly (string Id, KeyScope Scope, string Text)[] s_defaults =
+    private static readonly (string Id, KeyScope Scope, string Text, int Count)[] s_defaults =
     [
-        (WadToolCommandIds.FileNew, KeyScope.Global, "Ctrl+N"),
-        (WadToolCommandIds.FileOpenSource, KeyScope.Global, "Ctrl+O"),
-        (WadToolCommandIds.FileOpenDestination, KeyScope.Global, "Ctrl+Shift+O"),
-        (WadToolCommandIds.ReferenceLoad, KeyScope.Global, "Ctrl+Alt+O"),
-        (WadToolCommandIds.FileSave, KeyScope.Global, "Ctrl+S"),
-        (WadToolCommandIds.FileSaveAs, KeyScope.Global, "Ctrl+Shift+S"),
-        (WadToolCommandIds.ObjectDelete, KeyScope.Editor, "Delete")
+        (WadToolCommandIds.FileNew, KeyScope.Global, "Ctrl+N", 1),
+        (WadToolCommandIds.FileOpenSource, KeyScope.Global, "Ctrl+O", 1),
+        (WadToolCommandIds.FileOpenDestination, KeyScope.Global, "Ctrl+Shift+O", 1),
+        (WadToolCommandIds.ReferenceLoad, KeyScope.Global, "Ctrl+Alt+O", 1),
+        (WadToolCommandIds.FileSave, KeyScope.Global, "Ctrl+S", 1),
+        (WadToolCommandIds.FileSaveAs, KeyScope.Global, "Ctrl+Shift+S", 1),
+        (WadToolCommandIds.ObjectDelete, KeyScope.Editor, "Delete", 1),
+
+        // The undo and redo of the destination wad are new: the main window had no undo key (the animation editor and the mesh editor have their own, in their windows).
+        ("edit.undo", KeyScope.Editor, "Ctrl+Z", 1),
+        ("edit.redo", KeyScope.Editor, "Ctrl+Y / Ctrl+Shift+Z", 2)
     ];
 
     [TestMethod]
@@ -61,7 +65,7 @@ public class WadToolKeyBindingTests
 
             shortcuts.Attach(keys);
 
-            foreach (var (id, _, text) in s_defaults)
+            foreach (var (id, _, text, _) in s_defaults)
             {
                 Assert.AreEqual(text, keys.GetDisplayText(id), id);
                 Assert.AreEqual(text, shortcuts[id], id + " as the menu shows it.");
@@ -71,10 +75,10 @@ public class WadToolKeyBindingTests
                 .SelectMany(contributor => contributor.CreateKeyBindings(PrimaryModifierProfile.Windows))
                 .ToDictionary(binding => binding.CommandId);
 
-            foreach (var (id, scope, _) in s_defaults)
+            foreach (var (id, scope, _, count) in s_defaults)
             {
                 Assert.AreEqual(scope, declared[id].Scope, id + " has the scope of its key.");
-                Assert.AreEqual(1, declared[id].DefaultBindings.Count, id);
+                Assert.AreEqual(count, declared[id].DefaultBindings.Count, id);
             }
 
             foreach (var binding in declared.Values.Where(binding => s_defaults.All(entry => entry.Id != binding.CommandId)))

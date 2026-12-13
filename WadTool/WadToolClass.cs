@@ -74,6 +74,7 @@ namespace WadTool
                 if (_destinationWad == value)
                     return;
                 _destinationWad = value;
+                RaiseEvent(new DestinationWadReplacedEvent());
                 WadChanged(WadArea.Destination);
 
                 // Update selection
@@ -135,6 +136,9 @@ namespace WadTool
         }
 
         public class DestinationWadChangedEvent : IWadChangedEvent { }
+
+        // Raised when another wad (or none) becomes the destination, before the change event: what belongs to the old wad, such as its undo history, ends here.
+        public class DestinationWadReplacedEvent : IEditorEvent { }
         public class SourceWadChangedEvent : IWadChangedEvent { }
         public void WadChanged(WadArea wadArea)
         {
