@@ -575,9 +575,11 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             return true;
         }
 
-        // Main object erase operation.
+        // Main object erase operation, in two parts: the objects are picked first, so that the caller records the undo while they are
+        // still part of their rooms, and removed afterwards.
 
-        public static List<(PositionBasedObjectInstance Obj, Room Room)> EraseObjectsWithBrush(Editor editor, Room room,
+#nullable enable
+        public static List<PositionBasedObjectInstance> CollectObjectsToErase(Editor editor, Room room,
             float centerWorldX, float centerWorldZ, RectangleInt2? sectorConstraint = null)
         {
             var   shape          = editor.Configuration.ObjectBrush_Shape;
@@ -588,13 +590,12 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
             int targetCount = GetTargetObjectCount(radius, density * 0.3f, shape);
 
-            var removedObjects = new List<(PositionBasedObjectInstance, Room)>();
+            var picked = new List<PositionBasedObjectInstance>();
             var rooms = GetBrushRooms(room, adjacent);
-            int totalRemoved = 0;
 
             foreach (var targetRoom in rooms)
             {
-                if (totalRemoved >= targetCount)
+                if (picked.Count >= targetCount)
                     break;
 
                 var offset = room.WorldPos - targetRoom.WorldPos;
@@ -606,26 +607,24 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 // Shuffle, so removal is spatially random rather than biased by iteration order.
                 ShuffleList(toRemove);
 
-                foreach (var obj in toRemove)
-                {
-                    if (totalRemoved >= targetCount)
-                        break;
-
-                    if (editor.SelectedObject == obj)
-                        editor.SelectedObject = null;
-
-                    // Capture room reference before removal (RemoveObject sets obj.Room to null).
-                    targetRoom.RemoveObject(editor.Level, obj);
-                    removedObjects.Add((obj, targetRoom));
-                    totalRemoved++;
-                }
+                picked.AddRange(toRemove.Take(targetCount - picked.Count));
             }
 
-            foreach (var (obj, objRoom) in removedObjects)
-                editor.ObjectChange(obj, ObjectChangeType.Remove, objRoom);
-
-            return removedObjects;
+            return picked;
         }
+
+        // Removes the objects the way the delete command does, with the triggers that point at them.
+        public static void EraseObjects(Editor editor, IEnumerable<PositionBasedObjectInstance> objects)
+        {
+            foreach (var obj in objects)
+            {
+                if (editor.SelectedObject == obj)
+                    editor.SelectedObject = null;
+
+                EditorActions.DeleteObjectWithoutUpdate(obj);
+            }
+        }
+#nullable restore
 
         private static List<PositionBasedObjectInstance> CollectObjectsInBrushArea(Room room, float centerWorldX, float centerWorldZ, float radius,
             ObjectBrushShape shape, IReadOnlyList<IWadObject> chosenItems, RectangleInt2? sectorConstraint)

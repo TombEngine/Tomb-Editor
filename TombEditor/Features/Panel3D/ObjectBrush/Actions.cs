@@ -45,8 +45,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     break;
 
                 case EditorToolType.Eraser:
-                    var removed = Helpers.EraseObjectsWithBrush(editor, room, localX, localZ, sectorConstraint);
-                    _strokeUndoList.AddRange(removed.Select(r => new AddRemoveObjectUndoInstance(editor.UndoManager, r.Obj, false, r.Room)));
+                    EraseWithBrush(editor, room, localX, localZ, sectorConstraint);
                     break;
 
                 case EditorToolType.ObjectSelection:
@@ -66,6 +65,24 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     break;
             }
         }
+
+#nullable enable
+        // One undo entry per step of the stroke, recorded before the objects are removed: the objects come back at their indexes with the
+        // triggers that pointed at them. The entries are undone in reverse order, because the indexes of a step hold only after the steps
+        // that followed it are undone, so each step goes to the front of the list.
+        private static void EraseWithBrush(Editor editor, Room room, float localX, float localZ, RectangleInt2? sectorConstraint)
+        {
+            var objects = Helpers.CollectObjectsToErase(editor, room, localX, localZ, sectorConstraint);
+
+            if (objects.Count == 0)
+                return;
+
+            if (ObjectsDeletionUndoInstance.Capture(editor.UndoManager, objects) is { } erasure)
+                _strokeUndoList.Insert(0, erasure);
+
+            Helpers.EraseObjects(editor, objects);
+        }
+#nullable restore
 
         public static Vector3 BeginBrushStroke(Editor editor, Room room, Vector3 cursorWorldPos)
         {
