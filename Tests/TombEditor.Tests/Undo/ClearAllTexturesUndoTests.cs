@@ -93,6 +93,24 @@ public class ClearAllTexturesUndoTests
     }
 
     [TestMethod]
+    public void ClearAllTexturesInRoomDoesNotSwitchTheRoomToASkybox()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var room = editor.Level.Rooms[0];
+        var texture = new InMemoryTexture(editor.Level.Settings, "room.png");
+
+        editor.Level.Settings.Textures.Add(texture);
+        room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, Textured(texture, 0.0f));
+        editor.SelectedRooms = [room];
+        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+
+        CommandHandler.GetCommand("ClearAllTexturesInRoom").Execute(new CommandArgs { Editor = editor });
+
+        Assert.IsTrue(room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor).Texture is null, "The command did not clear the texture.");
+        Assert.IsFalse(room.Properties.FlagHorizon, "Clearing a texture switched the room to a skybox.");
+    }
+
+    [TestMethod]
     public void ClearAllTexturesOfALevelWithoutTexturesPushesNothing()
     {
         using var editor = UndoTestSupport.CreateEditor();

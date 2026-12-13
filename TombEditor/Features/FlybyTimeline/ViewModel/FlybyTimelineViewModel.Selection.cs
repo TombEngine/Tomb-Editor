@@ -351,14 +351,13 @@ public partial class FlybyTimelineViewModel
     }
 
     /// <summary>
-    /// Creates undo instances for deleting the given cameras.
+    /// Creates the undo instance for deleting the given cameras: one entry, so the cameras come back at their old indexes.
     /// </summary>
     private List<UndoRedoInstance> CreateFlybyCameraDeletionUndo(IEnumerable<FlybyCameraInstance> cameras)
     {
-        return [.. cameras
-            .Where(camera => camera.Room is not null)
-            .Distinct()
-            .Select(camera => new AddRemoveObjectUndoInstance(_editor.UndoManager, camera, false))];
+        var deletion = ObjectsDeletionUndoInstance.Capture(_editor.UndoManager, cameras.Where(camera => camera.Room is not null).Distinct());
+
+        return deletion is null ? [] : [deletion];
     }
 
     /// <summary>
