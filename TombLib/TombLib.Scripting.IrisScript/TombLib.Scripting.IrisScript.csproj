@@ -21,8 +21,6 @@
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
-    <ProjectReference Include="..\..\..\NG_Scripter.NET\IrisScript.Compiler\IrisScript.Compiler.csproj" />
-    <ProjectReference Include="..\..\..\NG_Scripter.NET\IrisScript.LanguageService\IrisScript.LanguageService.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,15 +30,46 @@
     </Content>
   </ItemGroup>
 
-  <!-- The language configuration (comments, brackets, auto-closing pairs) and the generic TextMate grammar (the exact color of a command
-       or a mnemonic comes from the semantic tokens on top, D2) are the files of the language service, the source of truth of the
-       IrisScript language (T48): they are copied to where IrisScriptLanguage.Assets names them, never duplicated here. -->
+  <!-- The IrisScript compiler and language service of NG_Scripter.NET: the packages of Libs/NGScripter by default, or the projects of a
+       checkout beside this repository with -p:UseLocalNGScripter=true, for a change in both repositories at once (Libs/NGScripter/README.md).
+       Either way the same files reach the output: scripter_constants.txt of the core, and the language configuration (comments, brackets,
+       auto-closing pairs) and the generic TextMate grammar of the language service (the exact color of a command or a mnemonic comes from
+       the semantic tokens on top, D2). They are the files of the language service, the source of truth of the IrisScript language (T48),
+       copied to where IrisScriptLanguage.Assets names them and never duplicated here. -->
+  <Choose>
+    <When Condition="'$(UseLocalNGScripter)' == 'true'">
+      <PropertyGroup>
+        <NGScripterRoot>$(MSBuildThisFileDirectory)..\..\..\NG_Scripter.NET\</NGScripterRoot>
+        <IrisScriptGrammarFolder>$(NGScripterRoot)IrisScript.LanguageService\Grammar\</IrisScriptGrammarFolder>
+      </PropertyGroup>
+      <ItemGroup>
+        <!-- The core copies scripter_constants.txt to the output itself. -->
+        <ProjectReference Include="$(NGScripterRoot)IrisScript.Compiler\IrisScript.Compiler.csproj" />
+        <ProjectReference Include="$(NGScripterRoot)IrisScript.LanguageService\IrisScript.LanguageService.csproj" />
+      </ItemGroup>
+    </When>
+    <Otherwise>
+      <PropertyGroup>
+        <IrisScriptGrammarFolder>$(PkgIrisScript_LanguageService)\data\grammar\</IrisScriptGrammarFolder>
+      </PropertyGroup>
+      <ItemGroup>
+        <PackageReference Include="IrisScript.Compiler" Version="$(IrisScriptVersion)" />
+        <!-- Referenced directly for the path of the package folder (GeneratePathProperty), which holds the data files. -->
+        <PackageReference Include="IrisScript.Core" Version="$(IrisScriptVersion)" GeneratePathProperty="true" />
+        <PackageReference Include="IrisScript.LanguageService" Version="$(IrisScriptVersion)" GeneratePathProperty="true" />
+        <None Include="$(PkgIrisScript_Core)\data\scripter_constants.txt" Link="scripter_constants.txt" Condition="'$(PkgIrisScript_Core)' != ''">
+          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+      </ItemGroup>
+    </Otherwise>
+  </Choose>
+
   <ItemGroup>
-    <Content Include="..\..\..\NG_Scripter.NET\IrisScript.LanguageService\Grammar\language-configuration.json" Link="Configs\Languages\IrisScript\language-configuration.json">
+    <Content Include="$(IrisScriptGrammarFolder)language-configuration.json" Link="Configs\Languages\IrisScript\language-configuration.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Configs\Languages\IrisScript\language-configuration.json</TargetPath>
     </Content>
-    <Content Include="..\..\..\NG_Scripter.NET\IrisScript.LanguageService\Grammar\irisscript.tmLanguage.json" Link="Configs\Languages\IrisScript\irisscript.tmLanguage.json">
+    <Content Include="$(IrisScriptGrammarFolder)irisscript.tmLanguage.json" Link="Configs\Languages\IrisScript\irisscript.tmLanguage.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Configs\Languages\IrisScript\irisscript.tmLanguage.json</TargetPath>
     </Content>

@@ -20,5 +20,6 @@ the compiler (`IrisScript.LanguageService`).
 
 The editor host is `TombLib.Scripting.Wpf`.
 
-Depends on `TombLib.Scripting`, the Nickelony CodeKit packages, and `IrisScript.Compiler` and `IrisScript.LanguageService` from the
-sibling checkout `../NG_Scripter.NET`.
+Depends on `TombLib.Scripting`, the Nickelony CodeKit packages, and `IrisScript.Compiler` and `IrisScript.LanguageService` of
+NG_Scripter.NET. Those come as packages from `Libs/NGScripter` (see its README), or from a sibling checkout `../NG_Scripter.NET` when
+the build sets `-p:UseLocalNGScripter=true`.
