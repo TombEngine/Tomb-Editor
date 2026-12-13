@@ -179,7 +179,7 @@ public sealed class WorkbenchKeyRouter : IDisposable
         }
 
         // Escape abandons a chord in progress; the package never times one out.
-        if (e.Key == Key.Escape && _bindings.HasPendingChord)
+        if (PressedKey.Get(e) == Key.Escape && _bindings.HasPendingChord)
         {
             _bindings.CancelPendingChord();
             e.Handled = true;

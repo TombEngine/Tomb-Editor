@@ -523,6 +523,50 @@ public class WorkbenchKeyRouterTests
     }
 
     [TestMethod]
+    public void PreviewKeyDown_EscapeAbandonsAChordWhileAnAccentIsPending()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(KeyDown(window, Key.F9));
+
+            Assert.IsTrue(kit.Keys.HasPendingChord);
+
+            // While an accent is pending WPF reports every key as Key.DeadCharProcessed and carries the real key in DeadCharProcessedKey.
+            KeyEventArgs escape = SyntheticKeyEvents.KeyDown(PresentationSource.FromVisual(window)!, Key.Escape, isDeadKey: true);
+
+            Assert.AreEqual(Key.DeadCharProcessed, escape.Key);
+
+            window.RaiseEvent(escape);
+
+            Assert.IsTrue(escape.Handled);
+            Assert.IsFalse(kit.Keys.HasPendingChord, "Escape abandons the chord whether or not an accent is pending.");
+        }));
+    }
+
+    [TestMethod]
+    public void PressedKey_IsTheRealKeyOfASystemKeyAndOfAKeyThatAnAccentProcessed()
+    {
+        WpfTestHost.Run(() =>
+        {
+            Window window = CreateWindow();
+
+            try
+            {
+                PresentationSource source = PresentationSource.FromVisual(window)!;
+
+                Assert.AreEqual(Key.F5, PressedKey.Get(SyntheticKeyEvents.KeyDown(source, Key.F5)));
+                Assert.AreEqual(Key.C, PressedKey.Get(SyntheticKeyEvents.KeyDown(source, Key.C, ModifierKeys.Alt)), "Alt makes it a system key.");
+                Assert.AreEqual(Key.Delete, PressedKey.Get(SyntheticKeyEvents.KeyDown(source, Key.Delete, isDeadKey: true)), "An accent is pending.");
+                Assert.AreEqual(Key.Left, PressedKey.Get(SyntheticKeyEvents.KeyDown(source, Key.Left, ModifierKeys.Control, isDeadKey: true)));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
     public void MouseDown_RunsTheCommandOfAMouseGesture()
     {
         WpfTestHost.Run(() => WithRouter((kit, router, window) =>
