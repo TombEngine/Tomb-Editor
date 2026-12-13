@@ -99,7 +99,8 @@ namespace TombLib.Wad
         public bool HasAttributes => VertexAttributes.Count == VertexPositions.Count;
         public bool HasWeights => VertexWeights.Count == VertexPositions.Count;
 
-        public List<TextureArea> TextureAreas => Polys.AsParallel().Select(p => p.Texture.GetCanonicalTexture(p.IsTriangle)).Distinct().ToList();
+        // The canonical areas are collected in parallel but in the order of the polygons, so that the first one is always the same.
+        public List<TextureArea> TextureAreas => Polys.AsParallel().AsOrdered().Select(p => p.Texture.GetCanonicalTexture(p.IsTriangle)).Distinct().ToList();
 
         public static readonly TextureArea EmptyTextureArea = new TextureArea()
         {

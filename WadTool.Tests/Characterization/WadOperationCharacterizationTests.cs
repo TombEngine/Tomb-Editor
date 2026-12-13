@@ -375,6 +375,50 @@ public class WadOperationCharacterizationTests
     }
 
     [TestMethod]
+    public void TextureAreas_KeepTheOrderOfThePolygons()
+    {
+        // WadMesh.TextureAreas collects in parallel; the placeholder of the mesh import is the first area of MeshTexInfosUnique, so
+        // the order must not depend on how the work is split. A mesh with many distinct areas makes a shuffled order very likely.
+        var texture = WadFixture.GradientTexture(256, 256);
+        var mesh = new WadMesh();
+
+        for (int i = 0; i < 4000; i++)
+        {
+            bool quad = i % 3 != 0;
+            var area = new TextureArea
+            {
+                Texture = texture,
+                TexCoord0 = new Vector2(i % 200, i / 200),
+                TexCoord1 = new Vector2(i % 200 + 16, i / 200),
+                TexCoord2 = new Vector2(i % 200 + 16, i / 200 + 16),
+                TexCoord3 = quad ? new Vector2(i % 200, i / 200 + 16) : new Vector2(i % 200 + 16, i / 200 + 16)
+            };
+
+            mesh.Polys.Add(new WadPolygon { Shape = quad ? WadPolygonShape.Quad : WadPolygonShape.Triangle, Texture = area });
+        }
+
+        var expected = mesh.Polys.Select(p => p.Texture.GetCanonicalTexture(p.IsTriangle)).Distinct().ToList();
+        Assert.IsTrue(expected.Count > 1000);
+
+        for (int run = 0; run < 20; run++)
+            CollectionAssert.AreEqual(expected, mesh.TextureAreas, "run " + run);
+    }
+
+    [TestMethod]
+    public void MeshImport_PicksTheSamePlaceholderTextureEveryTime()
+    {
+        using var scope = Begin();
+        var first = scope.Destination.MeshTexInfosUnique.FirstOrDefault();
+        var firstMesh = scope.Destination.Moveables.Values.First().Meshes.First();
+
+        for (int run = 0; run < 20; run++)
+        {
+            Assert.AreEqual(first, scope.Destination.MeshTexInfosUnique.FirstOrDefault(), "run " + run);
+            Assert.AreEqual(firstMesh.Polys[0].Texture.GetCanonicalTexture(firstMesh.Polys[0].IsTriangle), first);
+        }
+    }
+
+    [TestMethod]
     public void ImportMesh_ObjFileAsStatic()
     {
         // The import step of WadActions.ImportModelAsStaticMesh and ImportMesh, without the file picker and the settings dialog.
@@ -388,9 +432,9 @@ public class WadOperationCharacterizationTests
         try
         {
             var settings = new IOGeometrySettings { ProcessUntexturedGeometry = true };
-            // The real operations pass MeshTexInfosUnique.FirstOrDefault() as the texture of untextured faces. That list comes from
-            // WadMesh.TextureAreas, which collects with AsParallel() and so has no stable order. A fixed texture area keeps the case stable.
-            var placeholder = scope.Destination.Moveables[Mov(35)].Bones[0].Mesh.Polys[0].Texture;
+            // The real operations pass MeshTexInfosUnique.FirstOrDefault() as the texture of untextured faces. That list keeps the
+            // order of the meshes and polygons, so the case can use the real default.
+            var placeholder = scope.Destination.MeshTexInfosUnique.FirstOrDefault();
             var mesh = WadMesh.ImportFromExternalModel(path, settings, placeholder);
             Assert.IsNotNull(mesh);
 
