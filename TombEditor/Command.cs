@@ -1293,14 +1293,7 @@ namespace TombEditor
                 if (!EditorActions.VersionCheck(args.Editor.Level.IsTombEngine || args.Editor.Level.IsTRX, "Object naming"))
                     return;
 
-                int count = 0;
-
-                foreach (var obj in args.Editor.Level.GetAllObjects().OfType<IHasLuaName>())
-                    if (obj.SupportsLuaName() && string.IsNullOrEmpty(obj.LuaName))
-                    {
-                        obj.AllocateNewLuaName();
-                        count++;
-                    }
+                int count = LuaNamesUndoInstance.GenerateMissing(args.Editor);
 
                 if (args.Editor.SelectedObject != null)
                     args.Editor.ObjectChange(args.Editor.SelectedObject, ObjectChangeType.Change);
