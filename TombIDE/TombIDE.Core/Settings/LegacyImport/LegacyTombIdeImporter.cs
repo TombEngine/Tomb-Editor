@@ -19,7 +19,8 @@ namespace TombIDE.Core.Settings.LegacyImport;
 /// <param name="ProjectsRead">How many project paths the old list had.</param>
 /// <param name="ProjectsAdded">How many of them were new to the list of the IDE.</param>
 /// <param name="ConfigurationFound">Whether a configuration file of the old IDE was read.</param>
-public sealed record LegacyImportResult(bool AlreadyDone, int ProjectsRead, int ProjectsAdded, bool ConfigurationFound);
+/// <param name="Deferred">Whether the copy of the old files into the Legacy folder is not known to be complete (it failed, or another tool is still copying), so what was there is imported but the import is not marked done and runs again on the next start.</param>
+public sealed record LegacyImportResult(bool AlreadyDone, int ProjectsRead, int ProjectsAdded, bool ConfigurationFound, bool Deferred = false);
 
 /// <summary>
 /// Imports the list of projects and the settings of the old TombIDE (<c>TombIDEProjects.xml</c> and <c>TombIDEConfiguration.xml</c>) into the stores of the new IDE on its first start,
@@ -76,13 +77,26 @@ public sealed class LegacyTombIdeImporter
 			return new LegacyImportResult(AlreadyDone: true, 0, 0, ConfigurationFound: false);
 
 		IReadOnlyList<string> backups = documentsFolder is null ? [] : FindBackupFolders(documentsFolder);
-		IReadOnlyList<string>? projects = FindSource(SuiteDataMigration.TombIdeLegacyFiles[0], legacyFolder, backups) is { } listFile ? LegacyTombIdeReader.ReadProjects(listFile) : null;
-		LegacyTombIdeConfiguration? configuration = FindSource(SuiteDataMigration.TombIdeLegacyFiles[1], legacyFolder, backups) is { } configFile ? LegacyTombIdeReader.ReadConfiguration(configFile) : null;
+		string? listFile = FindSource(SuiteDataMigration.TombIdeLegacyFiles[0], legacyFolder, backups);
+		string? configFile = FindSource(SuiteDataMigration.TombIdeLegacyFiles[1], legacyFolder, backups);
+		IReadOnlyList<string>? projects = listFile is null ? null : LegacyTombIdeReader.ReadProjects(listFile);
+		LegacyTombIdeConfiguration? configuration = configFile is null ? null : LegacyTombIdeReader.ReadConfiguration(configFile);
 
 		int added = await AddProjectsAsync(projects ?? [], cancellationToken).ConfigureAwait(false);
 
 		if (configuration is not null)
 			_ = await _settings.UpdateAsync(current => Merge(current, configuration, File.Exists), cancellationToken).ConfigureAwait(false);
+
+		// The copy into the Legacy folder is complete when the suite wrote its marker (a failed copy, a locked file or a tool that is still copying leaves none); a file of the documents is a
+		// complete source of its own. Otherwise what is there was imported, and the import is not marked, so the next start reads the files that the next copy brings.
+		bool complete = File.Exists(Path.Combine(legacyFolder, SuiteDataMigration.MarkerFileName)) || IsFromBackup(listFile, legacyFolder) || IsFromBackup(configFile, legacyFolder);
+
+		if (!complete)
+		{
+			s_logger.Warn("The copy of the old TombIDE files into {0} is not complete; what is there was imported and the import runs again on the next start.", legacyFolder);
+
+			return new LegacyImportResult(AlreadyDone: false, projects?.Count ?? 0, added, configuration is not null, Deferred: true);
+		}
 
 		_ = Directory.CreateDirectory(Path.GetDirectoryName(_marker) ?? ".");
 		await File.WriteAllTextAsync(_marker, "The settings of the old TombIDE were imported on " + DateTime.UtcNow.ToString("u", CultureInfo.InvariantCulture) + ".", cancellationToken).ConfigureAwait(false);
@@ -149,6 +163,9 @@ public sealed class LegacyTombIdeImporter
 
 		return added;
 	}
+
+	private static bool IsFromBackup(string? file, string legacyFolder)
+		=> file is not null && !FolderPaths.IsSame(Path.GetDirectoryName(file) ?? string.Empty, legacyFolder);
 
 	// The copy in the Legacy folder first; when it is not there, the newest folder in the documents that the removal of an old install made (its files keep their place: Configs\<name>).
 	private static string? FindSource(string fileName, string legacyFolder, IReadOnlyList<string> backups)

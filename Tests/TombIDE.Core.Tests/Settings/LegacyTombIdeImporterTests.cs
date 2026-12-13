@@ -57,6 +57,10 @@ public class LegacyTombIdeImporterTests
 		=> "<?xml version=\"1.0\"?><ArrayOfString xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">"
 			+ string.Concat(files.Select(static file => "<string>" + System.Security.SecurityElement.Escape(file) + "</string>")) + "</ArrayOfString>";
 
+	// The suite writes this marker when the copy of the old files into the Legacy folder is complete.
+	private void CompleteLegacy()
+		=> Write(_legacy, SuiteDataMigration.MarkerFileName, "done");
+
 	private static void Write(string folder, string name, string text)
 	{
 		_ = Directory.CreateDirectory(folder);
@@ -77,6 +81,7 @@ public class LegacyTombIdeImporterTests
 		string third = Project("Third");
 
 		Write(_legacy, "TombIDEProjects.xml", ProjectsXml(first, gone, third));
+		CompleteLegacy();
 
 		LegacyImportResult result = await CreateImporter().ImportAsync(_legacy, _documents);
 
@@ -193,6 +198,7 @@ public class LegacyTombIdeImporterTests
 		string first = Project("First");
 
 		Write(_legacy, "TombIDEProjects.xml", ProjectsXml(first));
+		CompleteLegacy();
 
 		LegacyImportResult one = await CreateImporter().ImportAsync(_legacy, _documents);
 
@@ -254,6 +260,7 @@ public class LegacyTombIdeImporterTests
 		string project = Project("Fine");
 
 		Write(_legacy, "TombIDEProjects.xml", "<ArrayOfString><string>oops");
+		CompleteLegacy();
 		Write(_legacy, "TombIDEConfiguration.xml", "<IDEConfiguration><DoNotAskToInstallLuaExtension>true</DoNotAskToInstallLuaExtension></IDEConfiguration>");
 
 		LegacyImportResult result = await CreateImporter().ImportAsync(_legacy, _documents);
@@ -281,12 +288,66 @@ public class LegacyTombIdeImporterTests
 	}
 
 	[TestMethod]
-	public async Task NoSourceAtAll_ImportsNothing_AndMarksTheImportDone()
+	public async Task NoSourceAtAll_AfterACompleteCopy_ImportsNothing_AndMarksTheImportDone()
 	{
+		CompleteLegacy();
+
 		LegacyImportResult result = await CreateImporter().ImportAsync(_legacy, _documents);
 
 		Assert.AreEqual(0, result.ProjectsRead);
 		Assert.IsFalse(result.ConfigurationFound);
+		Assert.IsFalse(result.Deferred);
+		Assert.IsTrue(File.Exists(Path.Combine(_config, LegacyTombIdeImporter.MarkerFileName)));
+	}
+
+	[TestMethod]
+	public async Task NoSourceAtAll_WithoutACompleteCopy_IsNotMarkedDone_SoTheNextStartTriesAgain()
+	{
+		LegacyImportResult result = await CreateImporter().ImportAsync(_legacy, _documents);
+
+		Assert.IsTrue(result.Deferred);
+		Assert.IsFalse(File.Exists(Path.Combine(_config, LegacyTombIdeImporter.MarkerFileName)));
+
+		Write(_legacy, "TombIDEProjects.xml", ProjectsXml(Project("Late")));
+		CompleteLegacy();
+
+		LegacyImportResult next = await CreateImporter().ImportAsync(_legacy, _documents);
+
+		Assert.IsFalse(next.AlreadyDone);
+		Assert.AreEqual(1, next.ProjectsAdded);
+		Assert.IsTrue(File.Exists(Path.Combine(_config, LegacyTombIdeImporter.MarkerFileName)));
+	}
+
+	[TestMethod]
+	public async Task ACopyThatStoppedHalfWay_IsImportedAsFarAsItWent_AndTheNextStartReadsTheRest()
+	{
+		string first = Project("First");
+		string userData = Path.Combine(_root, "UserData");
+		string install = Path.Combine(_root, "OldInstall");
+
+		Write(Path.Combine(install, "Configs"), "TombIDEProjects.xml", ProjectsXml(first));
+		Write(Path.Combine(install, "Configs"), "TombIDEConfiguration.xml", "<IDEConfiguration><DoNotAskToInstallLuaExtension>true</DoNotAskToInstallLuaExtension></IDEConfiguration>");
+
+		// The configuration is locked while Tomb Editor copies: the list is copied, the configuration is not, and the folder gets no marker.
+		using (new FileStream(Path.Combine(install, @"Configs\TombIDEConfiguration.xml"), FileMode.Open, FileAccess.Read, FileShare.None))
+			new SuiteDataMigration(userData, [install], null).MigrateAll(SuiteUserData.TombEditor);
+
+		LegacyImportResult one = await CreateImporter().ImportAsync(_legacy, _documents);
+
+		Assert.IsTrue(one.Deferred);
+		Assert.AreEqual(1, one.ProjectsAdded);
+		Assert.IsFalse((await SettingsAsync()).DoNotAskToInstallLuaExtension);
+		Assert.IsFalse(File.Exists(Path.Combine(_config, LegacyTombIdeImporter.MarkerFileName)), "The import must run again.");
+
+		// The next start of the suite copies the rest, and the import reads it.
+		new SuiteDataMigration(userData, [install], null).MigrateAll(SuiteUserData.TombIDE);
+
+		LegacyImportResult two = await CreateImporter().ImportAsync(_legacy, _documents);
+
+		Assert.IsFalse(two.AlreadyDone);
+		Assert.IsFalse(two.Deferred);
+		Assert.IsTrue((await SettingsAsync()).DoNotAskToInstallLuaExtension);
+		CollectionAssert.AreEqual(new[] { first }, (await ListedAsync()).ToArray());
 		Assert.IsTrue(File.Exists(Path.Combine(_config, LegacyTombIdeImporter.MarkerFileName)));
 	}
 
