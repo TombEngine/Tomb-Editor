@@ -16,8 +16,8 @@ The version is `NickelonyVersion` in `Directory.Build.props`.
 
 ## Moving to a new version
 
-Run the refresh script with the version and, when the packed files are not in `..\LanguageServer\artifacts\packages` next to this
-repository, the folder that holds them:
+Run the refresh script with the version. If the packed files are not in `..\LanguageServer\artifacts\packages` next to the main
+checkout of this repository, also pass the folder that holds them. The script finds the main checkout from a worktree too.
 
 ```powershell
 ./Libs/Update-NickelonyPackages.ps1 -Version 1.0.0-preview.84.0 -Source D:\Toolkit\artifacts\packages
@@ -31,7 +31,7 @@ The script:
 
 Then build and test, and commit the folder and the version together.
 
-Refresh at real milestones, not for every preview pack. Each refresh adds about 10 MB to the history of the repository, and that never shrinks.
+Refresh at real milestones, not for every preview pack. Each refresh adds about 12 MB to the history of the repository, and that never shrinks.
 
 NuGet caches each version once (`%UserProfile%\.nuget\packages`). A package that was repacked under the same version reaches nobody who
 already restored that version. Give a changed package a new version.

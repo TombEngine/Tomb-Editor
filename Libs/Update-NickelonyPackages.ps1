@@ -19,7 +19,7 @@
 
 .PARAMETER Source
     The folder that holds the packed .nupkg and .snupkg files. Default: the artifacts\packages folder of the Toolkit repository beside the
-    repository of the suite (..\LanguageServer\artifacts\packages).
+    main checkout of the suite (..\LanguageServer\artifacts\packages), also when the script runs from a worktree.
 
 .EXAMPLE
     ./Libs/Update-NickelonyPackages.ps1 -Version 1.0.0-preview.83.9
@@ -30,7 +30,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')]
+    [ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$')]
     [string]$Version,
 
     [string]$Source
@@ -44,33 +44,79 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $destination = Join-Path $PSScriptRoot 'Nickelony'
 
-if (-not $Source) { $Source = Join-Path (Split-Path $repo -Parent) 'LanguageServer\artifacts\packages' }
+# Runs git and returns its output lines, or nothing when git is missing or fails.
+function Invoke-Git([string[]]$arguments)
+{
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+
+    try
+    {
+        $output = & git -C $repo @arguments 2>$null
+        if ($LASTEXITCODE -eq 0) { @($output) } else { @() }
+    }
+    catch
+    {
+        @()
+    }
+    finally
+    {
+        $ErrorActionPreference = $previous
+    }
+}
+
+# The main checkout, also from a worktree of it (whose folder is .claude\worktrees\<name>).
+function Get-MainCheckout
+{
+    $commonDir = @(Invoke-Git @('rev-parse', '--path-format=absolute', '--git-common-dir'))
+
+    if ($commonDir.Count -gt 0 -and $commonDir[0]) { return Split-Path $commonDir[0].Trim() -Parent }
+
+    return $repo
+}
+
+if (-not $Source) { $Source = Join-Path (Split-Path (Get-MainCheckout) -Parent) 'LanguageServer\artifacts\packages' }
 
 $Source = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Source)
 
-if (-not (Test-Path $Source -PathType Container)) { throw "The source folder $Source does not exist; pass -Source." }
+if (-not (Test-Path -LiteralPath $Source -PathType Container)) { throw "The source folder $Source does not exist; pass -Source." }
 
-# Folders whose project files are not the suite's own: build output, packed releases, and the worktrees of other sessions.
+# The project files that git tracks, so stray copies (temporary WPF projects, experiments) count for nothing. Without git, the folders are
+# scanned instead, leaving out build output, packed releases and the worktrees of other sessions.
 $skippedFolders = @('bin', 'obj', 'artifacts', '.claude', '.git', 'node_modules')
 
-function Get-ProjectFiles([string]$folder)
+function Find-ProjectFiles([string]$folder)
 {
-    foreach ($item in Get-ChildItem -LiteralPath $folder -Force)
+    foreach ($item in Get-ChildItem -LiteralPath $folder -Force | Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) })
     {
         if ($item.PSIsContainer)
         {
-            if ($skippedFolders -notcontains $item.Name) { Get-ProjectFiles $item.FullName }
+            if ($skippedFolders -notcontains $item.Name) { Find-ProjectFiles $item.FullName }
         }
         elseif ($item.Extension -in @('.csproj', '.props', '.targets'))
         {
-            $item
+            $item.FullName
         }
     }
 }
 
+function Get-ProjectFiles
+{
+    $tracked = @(Invoke-Git @('ls-files', '--', '*.csproj', '*.props', '*.targets'))
+
+    if ($tracked.Count -eq 0) { return Find-ProjectFiles $repo }
+
+    $tracked | ForEach-Object { Join-Path $repo $_ } | Where-Object { Test-Path -LiteralPath $_ }
+}
+
+# The packed file of a package, named as the pack wrote it, or $null when the source folder lacks it.
 function Get-PackageFile([string]$id, [string]$extension)
 {
-    Join-Path $Source "$id.$Version$extension"
+    $path = Join-Path $Source "$id.$Version$extension"
+
+    if (-not (Test-Path -LiteralPath $path)) { return $null }
+
+    return (Get-Item -LiteralPath $path).FullName
 }
 
 # The Nickelony dependencies of a package, from the .nuspec inside the .nupkg.
@@ -103,9 +149,12 @@ function Get-NickelonyDependencies([string]$package)
     @($ids | Sort-Object -Unique)
 }
 
-# 1. The direct references of the suite.
-$direct = @(Get-ProjectFiles $repo | ForEach-Object {
-    [regex]::Matches((Get-Content -Raw -LiteralPath $_.FullName), 'PackageReference\s+Include="(Nickelony\.[^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+# 1. The direct references of the suite: Include or Update, in any letter case and attribute order, outside comments.
+$referencePattern = '(?i)<PackageReference\b[^>]*?\b(?:Include|Update)\s*=\s*["'']\s*(Nickelony\.[^"''\s]+)'
+
+$direct = @(Get-ProjectFiles | ForEach-Object {
+    $text = [regex]::Replace((Get-Content -Raw -LiteralPath $_), '<!--.*?-->', '', 'Singleline')
+    [regex]::Matches($text, $referencePattern) | ForEach-Object { $_.Groups[1].Value }
 } | Sort-Object -Unique)
 
 if ($direct.Count -eq 0) { throw 'No project of the repository references a Nickelony package.' }
@@ -121,7 +170,7 @@ while ($queue.Count -gt 0)
     $id = $queue.Dequeue()
     $package = Get-PackageFile $id '.nupkg'
 
-    if (-not (Test-Path -LiteralPath $package)) { throw "The source folder lacks $id $Version ($package)." }
+    if ($null -eq $package) { throw "The source folder lacks $id $Version." }
 
     foreach ($dependency in Get-NickelonyDependencies $package)
     {
@@ -140,9 +189,9 @@ foreach ($id in $needed)
     {
         $file = Get-PackageFile $id $extension
 
-        if (-not (Test-Path -LiteralPath $file))
+        if ($null -eq $file)
         {
-            if ($extension -eq '.nupkg') { throw "The source folder lacks $file." }
+            if ($extension -eq '.nupkg') { throw "The source folder lacks $id $Version." }
 
             Write-Warning "$id $Version has no symbol package; it is copied without one."
             continue
