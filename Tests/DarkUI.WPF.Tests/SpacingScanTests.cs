@@ -10,8 +10,10 @@ public class SpacingScanTests
 
     private static readonly Dictionary<string, string> s_thicknesses = new() { ["Metric_SmallThickness_Right"] = "4,0,0,0", ["Metric_MediumThickness"] = "8,8,8,8" };
 
+    private static readonly Dictionary<string, string> s_doubles = new() { ["Metric_MediumThicknessWidth"] = "8" };
+
     private static List<SpacingFinding> Scan(string children)
-        => SpacingScan.Scan(Header + children + "</StackPanel>", s_thicknesses);
+        => SpacingScan.Scan(Header + children + "</StackPanel>", s_thicknesses, s_doubles);
 
     [TestMethod]
     [DataRow("0,8,0,0")]
@@ -63,8 +65,34 @@ public class SpacingScanTests
             SpacingScan.Scan("<spaced:SpacedGrid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:spaced=\"clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf\"><Button Margin=\"0,4,0,0\" /><Button /></spaced:SpacedGrid>", s_thicknesses).Count);
 
     [TestMethod]
-    public void ACommentThatOptsOutExemptsTheElementAfterIt()
-        => Assert.AreEqual(1, Scan("<!-- spacing-ok: a hairline that touches its neighbor --><Rectangle Margin=\"0,0,0,4\" /><Button Margin=\"0,8,0,0\" />").Count);
+    public void ACommentWithAReasonExemptsTheElementAfterItAndTheExemptionIsCounted()
+    {
+        FileScan scan = SpacingScan.ScanAll(Header + "<!-- spacing-ok: a hairline that touches its neighbor --><Rectangle Margin=\"0,0,0,4\" /><Button Margin=\"0,8,0,0\" /></StackPanel>", s_thicknesses, s_doubles);
+
+        Assert.AreEqual(1, scan.Findings.Count);
+        Assert.AreEqual(1, scan.Exemptions.Count);
+        Assert.AreEqual("Rectangle", scan.Exemptions[0].Element);
+    }
+
+    [TestMethod]
+    [DataRow("<!-- spacing-ok -->")]
+    [DataRow("<!-- spacing-ok: -->")]
+    [DataRow("<!-- spacing-ok:   -->")]
+    [DataRow("<!-- spacing-okay: no -->")]
+    public void ACommentWithoutAReasonExemptsNothing(string comment)
+        => Assert.AreEqual(2, Scan(comment + "<Rectangle Margin=\"0,0,0,4\" /><Button Margin=\"0,8,0,0\" />").Count, comment);
+
+    [TestMethod]
+    [DataRow("<Button.Margin><Thickness Top=\"8\" /></Button.Margin>", 1)]
+    [DataRow("<Button.Margin><Thickness Top=\"{StaticResource Metric_MediumThicknessWidth}\" /></Button.Margin>", 1)]
+    [DataRow("<Button.Margin><Thickness Left=\"4\" Right=\"4\" /></Button.Margin>", 1)]
+    [DataRow("<StackPanel.Margin><Thickness Top=\"8\" /></StackPanel.Margin>", 1)]
+    [DataRow("<Button.Margin><Thickness Left=\"8\" Top=\"8\" /></Button.Margin>", 0)]
+    [DataRow("<Button.Margin><Thickness Top=\"-4\" /></Button.Margin>", 0)]
+    [DataRow("<Button.Margin><Thickness Top=\"{Binding Gap}\" /></Button.Margin>", 0)]
+    [DataRow("<Button.Margin>0,8,0,0</Button.Margin>", 1)]
+    public void AMarginWrittenAsAPropertyElementIsRead(string property, int expected)
+        => Assert.AreEqual(expected, Scan($"<Button>{property}</Button><Button />").Count, property);
 
     [TestMethod]
     public void TheFindingKnowsItsLineItsElementAndItsParent()
