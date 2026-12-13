@@ -140,6 +140,30 @@ public class EraserBrushUndoTests
     }
 
     [TestMethod]
+    public void ErasingTellsTheUserOnceHowManyTriggersWentWithTheObjects()
+    {
+        using var editor = CreateEditor(radius: 256.0f, density: 1.0f);
+        var level = editor.Level;
+        var room = level.Rooms[0];
+        var target = new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(RoomCenter, 0.0f, RoomCenter) };
+
+        room.AddObject(level, target);
+        room.AddObject(level, new TriggerInstance(new RectangleInt2(2, 2, 2, 2)) { TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort(160), Timer = target });
+        room.AddObject(level, new TriggerInstance(new RectangleInt2(3, 3, 3, 3)) { TargetType = TriggerTargetType.Object, Target = target });
+        editor.UndoManager.ClearAll();
+
+        var events = new EditorEventLog();
+
+        editor.EditorEventRaised += events.Add;
+        Erase(editor, room, RoomCenter, RoomCenter);
+
+        var message = events.OfType<Editor.MessageEvent>().Single();
+
+        Assert.AreEqual(TombLib.Utils.PopupType.Info, message.Type);
+        Assert.AreEqual(DeletionNotice.DescribeDone(2, inOtherRooms: false), message.Message);
+    }
+
+    [TestMethod]
     public void StrokeOfSeveralStepsIsOneUndoStepAndRestoresTheObjectListExactly()
     {
         using var editor = CreateEditor(radius: 4.0f * Level.SectorSizeUnit, density: 0.8f);

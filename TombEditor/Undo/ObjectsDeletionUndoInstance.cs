@@ -33,6 +33,11 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
     }
 
     /// <summary>
+    /// Gets the number of triggers that the deletion removes besides the triggers that were given: the ones that point at a deleted object.
+    /// </summary>
+    public int PointingTriggerCount => _record.PointingTriggerCount;
+
+    /// <summary>
     /// Records the objects (the children of a group instead of the group) and triggers among the given instances, which must still be
     /// part of their rooms. Returns <see langword="null"/> if there is none.
     /// </summary>

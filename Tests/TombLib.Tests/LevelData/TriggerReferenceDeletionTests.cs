@@ -4,7 +4,6 @@ using System.Runtime.ExceptionServices;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.IO;
-using TombLib.NG;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -242,7 +241,7 @@ public class TriggerReferenceDeletionTests
 
     private static (Level Level, Room Room) CreateLevel()
     {
-        EnsureNgCatalogLoaded();
+        NgCatalogLoader.EnsureLoaded();
 
         var level = Level.CreateSimpleLevel(TRVersion.Game.TRNG);
 
@@ -334,25 +333,44 @@ public class TriggerReferenceDeletionTests
         return floorData;
     }
 
-    private static void EnsureNgCatalogLoaded()
+    [TestMethod]
+    public void TheTriggersPointingAtObjectsAndRoomsAreFoundWhereverTheyAre()
     {
-        lock (typeof(TriggerReferenceDeletionTests))
+        var (level, room) = CreateLevel();
+        var other = AddRoom(level, "Other");
+        var mesh = AddStatic(level, room, 1);
+        var byTimer = AddTrigger(level, other, CreateStaticTimerTrigger(mesh, new RectangleInt2(2, 2, 2, 2)));
+        var byRoom = AddTrigger(level, room, CreateRoomTimerTrigger(other, new RectangleInt2(3, 3, 3, 3)));
+        var unrelated = AddTrigger(level, room, new TriggerInstance(new RectangleInt2(4, 4, 4, 4)) { TargetType = TriggerTargetType.FinishLevel });
+
+        var found = level.FindTriggersPointingAt([mesh], [other]);
+
+        CollectionAssert.AreEquivalent(new[] { byTimer, byRoom }, found.ToList());
+        Assert.IsFalse(found.Contains(unrelated));
+    }
+
+    [TestMethod]
+    public void ReplacingARoomPointsEveryParameterThatHoldsItAtTheOtherRoom()
+    {
+        var (level, room) = CreateLevel();
+        var merged = AddRoom(level, "Merged");
+        var kept = AddRoom(level, "Kept");
+        var other = AddRoom(level, "Other");
+        var trigger = AddTrigger(level, room, new TriggerInstance(new RectangleInt2(1, 1, 1, 1))
         {
-            if (NgCatalog.Instance is not null)
-                return;
+            TargetType = TriggerTargetType.FlipMap,
+            Target = merged,
+            Timer = other,
+            Extra = merged
+        });
+        var unrelated = AddTrigger(level, other, CreateRoomTimerTrigger(other, new RectangleInt2(1, 1, 1, 1)));
 
-            for (string? folder = AppContext.BaseDirectory; folder is not null; folder = Path.GetDirectoryName(folder))
-            {
-                string candidate = Path.Combine(folder, "TombLib", "TombLib", "Catalogs", "NgCatalog.xml");
+        var changed = level.ReplaceRoomReferences(new Dictionary<Room, Room> { [merged] = kept });
 
-                if (File.Exists(candidate))
-                {
-                    NgCatalog.LoadCatalog(candidate);
-                    return;
-                }
-            }
-
-            throw new AssertInconclusiveException("NgCatalog.xml was not found above the test folder.");
-        }
+        CollectionAssert.AreEqual(new[] { room }, changed);
+        Assert.AreSame(kept, trigger.Target);
+        Assert.AreSame(other, trigger.Timer);
+        Assert.AreSame(kept, trigger.Extra);
+        Assert.AreSame(other, unrelated.Timer);
     }
 }

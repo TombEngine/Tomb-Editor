@@ -236,6 +236,152 @@ public class TriggerReferenceUndoTests
         Assert.AreSame(flip, trigger.Timer);
     }
 
+    [TestMethod]
+    public void MergedRoomKeepsTheTriggersThatPointAtItByRemappingThemToTheKeptRoom()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        var byTimer = AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(6, 6, 6, 6)));
+        var byTarget = AddTrigger(scenario.Room0, new TriggerInstance(new RectangleInt2(6, 6, 6, 6)) { TargetType = TriggerTargetType.FlipMap, Target = scenario.Room2 });
+        var byExtra = AddTrigger(scenario.Room0, new TriggerInstance(new RectangleInt2(7, 7, 7, 7))
+        {
+            TargetType = TriggerTargetType.ActionNg,
+            Target = new TriggerParameterUshort(3),
+            Timer = new TriggerParameterUshort(1),
+            Extra = scenario.Room2
+        });
+        var inside = AddTrigger(scenario.Room2, RoomTimerTrigger(scenario.Room2, new RectangleInt2(5, 5, 5, 5)));
+
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.AssertRoundTrip(() => EditorActions.MergeRoomsHorizontally([scenario.Room1, scenario.Room2], null));
+
+        // After the last redo the rooms are merged: nothing is deleted, and nothing points at the merged room any more.
+        Assert.IsNull(scenario.Level.Rooms[2]);
+        Assert.AreSame(scenario.Room3, byTimer.Room, "The trigger whose timer is the merged room was deleted with it.");
+        Assert.AreSame(scenario.Room1, byTimer.Timer);
+        Assert.AreSame(scenario.Room0, byTarget.Room);
+        Assert.AreSame(scenario.Room1, byTarget.Target);
+        Assert.AreSame(scenario.Room0, byExtra.Room);
+        Assert.AreSame(scenario.Room1, byExtra.Extra);
+        Assert.IsTrue(scenario.Room1.Triggers.Any(trigger => ReferenceEquals(trigger.Timer, scenario.Room1)), "The trigger inside the merged room that held the room is gone.");
+        Assert.IsFalse(scenario.Level.ExistingRooms.SelectMany(room => room.Triggers).Any(trigger => trigger.IsPointingTo(scenario.Room2)));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room2, byTimer.Timer);
+        Assert.AreSame(scenario.Room2, byTarget.Target);
+        Assert.AreSame(scenario.Room2, byExtra.Extra);
+        Assert.AreSame(scenario.Room2, inside.Room);
+        Assert.AreSame(scenario.Room2, inside.Timer);
+    }
+
+    [TestMethod]
+    public void MergedFlipRoomKeepsTheTriggersThatPointAtItByRemappingThemToTheKeptFlipRoom()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        var keptFlip = scenario.AddFlipRoomWithoutTriggers(scenario.Room1, 1);
+        var mergedFlip = scenario.AddFlipRoomWithoutTriggers(scenario.Room2, 2);
+        var byFlip = AddTrigger(scenario.Room3, RoomTimerTrigger(mergedFlip, new RectangleInt2(6, 6, 6, 6)));
+        var byBase = AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(7, 7, 7, 7)));
+
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.AssertRoundTrip(() => EditorActions.MergeRoomsHorizontally([scenario.Room1, scenario.Room2], null));
+
+        Assert.AreSame(scenario.Room3, byFlip.Room);
+        Assert.AreSame(keptFlip, byFlip.Timer, "The trigger that held the merged flip room must hold the kept flip room.");
+        Assert.AreSame(scenario.Room3, byBase.Room);
+        Assert.AreSame(scenario.Room1, byBase.Timer);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(mergedFlip, byFlip.Timer);
+        Assert.AreSame(scenario.Room2, byBase.Timer);
+    }
+
+    [TestMethod]
+    public void UndoIsRefusedWhenTheRestoredTriggerWouldPointAtAnObjectThatIsGone()
+    {
+        using var scenario = new RoomStructureScenario();
+        var mesh = AddStatic(scenario);
+        var trigger = AddTrigger(scenario.Room3, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
+        var messages = new List<string>();
+
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        EditorActions.DeleteObject(trigger, null);
+
+        // An edit that has no undo step removes the object that the deleted trigger holds.
+        EditorActions.DeleteObjects([mesh], null, undo: false);
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsNull(trigger.Room, "The undo brought back a trigger that points at an object that is gone.");
+        Assert.AreEqual(1, messages.Count);
+        StringAssert.Contains(messages[0], "ignored");
+    }
+
+    [TestMethod]
+    public void UndoIsRefusedWhenTheRestoredTriggerWouldPointAtARoomThatIsGone()
+    {
+        using var scenario = new RoomStructureScenario();
+        var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(6, 6, 6, 6)));
+        var messages = new List<string>();
+
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        EditorActions.DeleteObject(trigger, null);
+        scenario.Level.DeleteRoom(scenario.Room2);
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsNull(trigger.Room, "The undo brought back a trigger that points at a room that is gone.");
+        Assert.AreEqual(1, messages.Count);
+    }
+
+    [TestMethod]
+    public void UndoOfADeletedTriggerStillWorksWhenItsObjectIsThere()
+    {
+        using var scenario = new RoomStructureScenario();
+        var mesh = AddStatic(scenario);
+        var trigger = AddTrigger(scenario.Room3, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
+
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(trigger, null));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room3, trigger.Room);
+    }
+
+    [TestMethod]
+    public void UndoOfARoomCreationIsRefusedWhileATriggerOutsideHoldsTheRoom()
+    {
+        using var scenario = new RoomStructureScenario();
+        var room = scenario.AddForeignRoom(5, "New");
+        var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(room, new RectangleInt2(6, 6, 6, 6)));
+        var messages = new List<string>();
+
+        scenario.Editor.UndoManager.Push(new AddRoomUndoInstance(scenario.Editor.UndoManager, room));
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsTrue(room.ExistsInLevel, "The undo deleted the room and the trigger that holds it.");
+        Assert.AreSame(scenario.Room3, trigger.Room);
+        Assert.AreEqual(1, messages.Count);
+    }
+
+    // A pin: without a trigger that holds the room the undo of the creation deletes it, with or without the refusal.
+    [TestMethod]
+    public void UndoOfARoomCreationDeletesTheRoomWhenNoTriggerHoldsIt()
+    {
+        using var scenario = new RoomStructureScenario();
+        var room = scenario.AddForeignRoom(5, "New");
+
+        scenario.Editor.UndoManager.Push(new AddRoomUndoInstance(scenario.Editor.UndoManager, room));
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsFalse(room.ExistsInLevel);
+    }
+
     private static StaticInstance AddStatic(RoomStructureScenario scenario)
     {
         var mesh = new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(6144.0f, 0.0f, 6144.0f) };

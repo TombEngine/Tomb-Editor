@@ -25,6 +25,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         private static readonly List<UndoRedoInstance> _strokeUndoList = new List<UndoRedoInstance>();
         private static readonly List<PositionBasedObjectInstance> _strokePlacedObjects = new List<PositionBasedObjectInstance>();
         private static readonly HashSet<ObjectInstance> _strokeProcessedObjects = new HashSet<ObjectInstance>();
+        private static int _strokeRemovedTriggers;
 
         // Direction angle for FollowMouseDirection mode. Set by Panel3D before each stroke call.
         internal static float? MouseDirectionAngle;
@@ -82,6 +83,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
             _strokeUndoList.Insert(0, erasure);
             erasure.Delete();
+            _strokeRemovedTriggers += erasure.PointingTriggerCount;
         }
 #nullable restore
 
@@ -91,6 +93,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             _strokeUndoList.Clear();
             _strokePlacedObjects.Clear();
             _strokeProcessedObjects.Clear();
+            _strokeRemovedTriggers = 0;
 
             if (editor.Configuration.ObjectBrush_AlignToGrid && (editor.Tool.Tool == EditorToolType.Pencil || editor.Tool.Tool == EditorToolType.Line))
                 cursorWorldPos = AlignWorldPosToGrid(cursorWorldPos);
@@ -155,6 +158,10 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
             _strokeUndoList.Clear();
             _strokePlacedObjects.Clear();
+
+            // The eraser does not ask: the user is told once for the whole stroke how many triggers went with the objects.
+            DeletionNotice.Report(editor, _strokeRemovedTriggers, inOtherRooms: false);
+            _strokeRemovedTriggers = 0;
         }
     }
 }

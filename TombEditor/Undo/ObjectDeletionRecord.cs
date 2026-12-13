@@ -19,11 +19,18 @@ internal sealed class ObjectDeletionRecord
     private readonly List<RemovedObject> _objects;
     private readonly List<RemovedTrigger> _triggers;
 
-    private ObjectDeletionRecord(List<RemovedObject> objects, List<RemovedTrigger> triggers)
+    private ObjectDeletionRecord(List<RemovedObject> objects, List<RemovedTrigger> triggers, int pointingTriggerCount)
     {
         _objects = objects;
         _triggers = triggers;
+        PointingTriggerCount = pointingTriggerCount;
     }
+
+    /// <summary>
+    /// Gets the number of recorded triggers that were not given to <see cref="Capture"/> but found because they point at a recorded object
+    /// (the triggers that a delete removes besides the selected ones).
+    /// </summary>
+    public int PointingTriggerCount { get; }
 
     /// <summary>
     /// Records objects and triggers that are still part of their rooms, together with the triggers that point at the objects. An object that was
@@ -55,7 +62,9 @@ internal sealed class ObjectDeletionRecord
             removedObjects.Add(new RemovedObject(instance, room, index, uniqueName));
         }
 
-        return new ObjectDeletionRecord(removedObjects, CollectTriggers(present, triggers, triggersByReference));
+        var removedTriggers = CollectTriggers(present, triggers, triggersByReference, out int pointingTriggerCount);
+
+        return new ObjectDeletionRecord(removedObjects, removedTriggers, pointingTriggerCount);
     }
 
     // The index of an object in the object list of its room; the lists of the rooms are indexed once.
@@ -106,9 +115,11 @@ internal sealed class ObjectDeletionRecord
     private static List<RemovedTrigger> CollectTriggers(
         List<PositionBasedObjectInstance> present,
         IReadOnlyCollection<TriggerInstance> triggers,
-        Dictionary<ObjectInstance, List<TriggerInstance>> triggersByReference)
+        Dictionary<ObjectInstance, List<TriggerInstance>> triggersByReference,
+        out int pointingTriggerCount)
     {
-        var allTriggers = new HashSet<TriggerInstance>(triggers, ReferenceEqualityComparer.Instance);
+        var given = new HashSet<TriggerInstance>(triggers, ReferenceEqualityComparer.Instance);
+        var allTriggers = new HashSet<TriggerInstance>(given, ReferenceEqualityComparer.Instance);
 
         foreach (var instance in present)
         {
@@ -118,10 +129,17 @@ internal sealed class ObjectDeletionRecord
 
         var removedTriggers = new List<RemovedTrigger>();
 
+        pointingTriggerCount = 0;
+
         foreach (var trigger in allTriggers)
         {
-            if (RemovedTrigger.Capture(trigger) is { } removed)
-                removedTriggers.Add(removed);
+            if (RemovedTrigger.Capture(trigger) is not { } removed)
+                continue;
+
+            removedTriggers.Add(removed);
+
+            if (!given.Contains(trigger))
+                pointingTriggerCount++;
         }
 
         return removedTriggers;
@@ -166,7 +184,7 @@ internal sealed class ObjectDeletionRecord
     /// </summary>
     public bool CanRestore(Level level)
     {
-        if (_triggers.Any(removed => !removed.CanRestore()))
+        if (_triggers.Any(removed => !removed.CanRestore() || !AllReferencesExist(removed.Trigger)))
             return false;
 
         foreach (var removed in _objects)
@@ -194,6 +212,26 @@ internal sealed class ObjectDeletionRecord
 
             if (_objects.Any(removed => removed.Instance.Room is null && removed.UniqueLuaName is { } name && currentNames.ContainsKey(name)))
                 return false;
+        }
+
+        return true;
+    }
+
+    // A restored trigger must not point at an object or a room that is gone from the level: an edit that has no undo step (deleting the objects of
+    // some rooms, deleting what is missing) can have removed it after the delete that this record belongs to. The objects of this record count as
+    // present, because the restore brings them back first.
+    private bool AllReferencesExist(TriggerInstance trigger)
+    {
+        foreach (var parameter in new[] { trigger.Target, trigger.Timer, trigger.Extra })
+        {
+            switch (parameter)
+            {
+                case Room room when !room.ExistsInLevel:
+                    return false;
+
+                case ObjectInstance { Room: null } instance when !Contains(instance) && !_triggers.Any(removed => ReferenceEquals(removed.Trigger, instance)):
+                    return false;
+            }
         }
 
         return true;

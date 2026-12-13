@@ -7,16 +7,20 @@ note: the command runs with no window owner, so its confirmation is skipped (sil
 
 outcome: completed
 level: changed, 102 lines differ from the fixture
-messages: none
+messages: 
+  [Info] The delete also removed 2 triggers in other rooms that pointed at it.
 events: 
   HasUnsavedChangesChangedEvent True
   RoomPropertiesChangedEvent room 1
+  RoomSectorPropertiesChangedEvent room 1
   RoomPropertiesChangedEvent room 4
+  RoomSectorPropertiesChangedEvent room 4
   SelectedRoomChangedEvent [1]
   ResetCameraEvent
   RoomListChangedEvent
   RoomGeometryChangedEvent room 1
   UndoStackChangedEvent undo=True redo=False
+  MessageEvent
 configuration changes: none
 editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 editor after: mode=Geometry room=1 rooms=[1] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0

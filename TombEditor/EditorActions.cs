@@ -1355,10 +1355,16 @@ namespace TombEditor
             silent &= (!objects.Any(obj => obj is TriggerInstance) && !objects.Any(obj => obj is PortalInstance));
             silent |= owner == null;
 
+            // Deleting an object also deletes the triggers that point at it; the user is told how many.
+            int pointingTriggers = DeletionNotice.CountForObjects(_editor.Level, objects);
+
             if (!silent)
             {
                 string prompt = "Do you really want to delete ";
                 prompt += (objects.Count() > 1 || objects.Any(o => o is ObjectGroup)) ? "specified objects?" : (objects.First() + "?");
+
+                if (pointingTriggers > 0)
+                    prompt += "\n" + DeletionNotice.DescribeAhead(pointingTriggers, inOtherRooms: false);
 
                 if (UserDialogs.Show(owner, prompt, "Confirm delete", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                     return;
@@ -1385,7 +1391,9 @@ namespace TombEditor
                 }
             }
 
-            return;
+            // A delete that asked for a confirmation told the user already.
+            if (silent)
+                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: false);
         }
 
         public static void DeleteObject(ObjectInstance instance, IWindowOwner owner = null)
@@ -2731,9 +2739,12 @@ namespace TombEditor
             }
 
             // Ask for confirmation. No owner = silent mode!
+            int pointingTriggers = DeletionNotice.CountForRooms(_editor.Level, rooms);
+            string pointingNotice = pointingTriggers > 0 ? "\n" + DeletionNotice.DescribeAhead(pointingTriggers, inOtherRooms: true) : string.Empty;
+
             if (owner != null && UserDialogs.Show(owner,
                     "All objects (including portals) inside rooms will be deleted and \n" +
-                    "triggers pointing to them will be removed.",
+                    "triggers pointing to them will be removed." + pointingNotice,
                     "Delete rooms?", DialogButtons.YesNo, DialogIcon.Warning) != DialogChoice.Yes)
             {
                 return;
@@ -2754,8 +2765,13 @@ namespace TombEditor
 
             // Update sector highlights in rooms where triggers for related objects were removed
             foreach (var r in affectedRooms)
+            {
                 if (_editor.Level.Rooms.Contains(r)) // Room itself may be removed from level by now if multiselection was used
+                {
                     _editor.RoomPropertiesChange(r);
+                    _editor.RoomSectorPropertiesChange(r);
+                }
+            }
 
             // Update selection
             foreach (Room adjoiningRoom in adjoiningRooms)
@@ -2777,6 +2793,9 @@ namespace TombEditor
             _editor.RoomGeometryChange(_editor.SelectedRoom);
 
             undo?.Push();
+
+            if (owner == null)
+                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: true);
         }
 
         public static void CropRoom(Room room, RectangleInt2 newArea, IWindowOwner owner)
@@ -3435,7 +3454,10 @@ namespace TombEditor
 
             // Update sector highlights in rooms where triggers for related objects were removed
             foreach (var r in affectedRooms)
+            {
                 _editor.RoomPropertiesChange(r);
+                _editor.RoomSectorPropertiesChange(r);
+            }
 
             _editor.RoomListChange();
             _editor.RoomPropertiesChange(room);
@@ -4178,6 +4200,19 @@ namespace TombEditor
                 relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             });
 
+            // The content of a merged room lives on in the kept room, so the triggers that point at the merged room (or at its flip room)
+            // point at the kept room (or at its flip room) from now on, instead of being deleted with the merged room.
+            var replacements = new Dictionary<Room, Room>();
+            foreach (Room room in mergeRooms)
+            {
+                replacements[room] = newRoom;
+
+                if (room.AlternateOpposite is { } mergedFlipRoom)
+                    replacements[mergedFlipRoom] = newRoom.AlternateOpposite ?? newRoom;
+            }
+
+            var remappedRooms = _editor.Level.ReplaceRoomReferences(replacements);
+
             // Add room and update the editor
             foreach (Room room in mergeRooms)
                 _editor.Level.DeleteRoomWithAlternate(room);
@@ -4187,6 +4222,11 @@ namespace TombEditor
             {
                 _editor.RoomPropertiesChange(relevantRoom);
                 _editor.RoomSectorPropertiesChange(relevantRoom);
+            }
+            foreach (Room remappedRoom in remappedRooms)
+            {
+                if (remappedRoom.ExistsInLevel && !relevantRooms.Contains(remappedRoom))
+                    _editor.RoomSectorPropertiesChange(remappedRoom);
             }
             _editor.RoomListChange();
 

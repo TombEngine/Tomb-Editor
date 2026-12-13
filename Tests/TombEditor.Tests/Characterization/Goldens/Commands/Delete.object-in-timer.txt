@@ -7,13 +7,15 @@ note: the command runs with no window owner, so its confirmation is skipped (sil
 
 outcome: completed
 level: changed, 23 lines differ from the fixture
-messages: none
+messages: 
+  [Info] The delete also removed 1 trigger that pointed at it.
 events: 
   UndoStackChangedEvent undo=True redo=False
   HasUnsavedChangesChangedEvent True
   RoomSectorPropertiesChangedEvent room 4
   SelectedObjectChangedEvent StaticInstance(room -1) -> none
   ObjectChangedEvent Remove StaticInstance(room 0)
+  MessageEvent
 configuration changes: none
 editor before: mode=Geometry room=0 rooms=[0] sectors=none object=StaticInstance(room 0, obj 1) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0

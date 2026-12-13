@@ -118,9 +118,12 @@ public static class CommandCases
 
         // A flip effect keeps the static mesh or the room that it works on in its timer, and an action trigger keeps one in its extra. The trigger is in the
         // island, which no portal connects to the room of the object, so only the parameter ties it to the object.
-        Add("Delete", "object-in-timer", Selection.Object("Statue"), setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 160, timer: handles.Statue));
-        Add("Delete", "object-in-extra", Selection.Object("Statue"), setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.ActionNg, 3, timer: new TriggerParameterUshort(1), extra: handles.Statue));
-        Add("DeleteRooms", "room-in-timer", Selection.InRoom, setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
+        Add("Delete", "object-in-timer", Selection.Object("Statue"),
+            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 160, timer: handles.Statue));
+        Add("Delete", "object-in-extra", Selection.Object("Statue"),
+            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.ActionNg, 3, timer: new TriggerParameterUshort(1), extra: handles.Statue));
+        Add("DeleteRooms", "room-in-timer", Selection.InRoom,
+            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
 
         Add("Delete", "rooms", Selection.InMap);
         Add("Delete", "sectors", Selection.InSectors);
@@ -157,7 +160,8 @@ public static class CommandCases
     }
 
     private static void AddTriggerInIsland(Editor editor, FixtureHandles handles, TriggerTargetType targetType, ushort target, ITriggerParameter timer, ITriggerParameter? extra = null)
-        => handles.Island.AddObject(editor.Level, new TriggerInstance(new RectangleInt2(2, 2, 2, 2))
+    {
+        handles.Island.AddObject(editor.Level, new TriggerInstance(new RectangleInt2(2, 2, 2, 2))
         {
             TriggerType = TriggerType.Trigger,
             TargetType = targetType,
@@ -165,6 +169,7 @@ public static class CommandCases
             Timer = timer,
             Extra = extra
         });
+    }
 
     private static List<CommandCase> Create()
     {
