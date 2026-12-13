@@ -363,11 +363,42 @@ public class ScriptCatalogViewTests
 		catalog.SelectedRow = category.Rows[0];
 		catalog.OpenDescription();
 
-		var content = (ReferenceTabContent)group.ReferenceGroup!.Tabs[0].Tag!;
+		var content = group.ReferenceGroup?.Tabs[0].Tag as ReferenceTabContent ?? throw new InvalidOperationException("The definition did not open.");
 		string body = ((TextBlock)content.View).Text;
 
 		Assert.AreEqual("Variable placeholder Text1. Its code is #0020: a script writes the code where it uses the placeholder.", body);
 		Assert.IsFalse(body.Contains("No description found", StringComparison.Ordinal));
+	});
+
+	[TestMethod]
+	public void TheSearch_FindsAPlaceholderByItsTextAndCode_ButNotByTheWordsOfItsDerivedDescription() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory category = catalog.Categories.Single(static category => category.Catalog.Id == "variablePlaceholders");
+
+		catalog.SelectedCategory = category;
+
+		// The words of the description ("code", "script", "placeholder") are in every row, so they match none.
+		foreach (string word in new[] { "code", "script", "placeholder" })
+		{
+			catalog.SearchText = word;
+			catalog.ApplySearch();
+
+			Assert.AreEqual(0, catalog.Rows.Count, $"The word '{word}' of the derived description is not searchable.");
+		}
+
+		// The two values stay searchable.
+		catalog.SearchText = "text1";
+		catalog.ApplySearch();
+
+		Assert.IsTrue(catalog.Rows.Any(static row => row.Identity == "Text1"));
+
+		catalog.SearchText = "#0020";
+		catalog.ApplySearch();
+
+		Assert.IsTrue(catalog.Rows.Any(static row => row.Identity == "Text1"));
 	});
 
 	private static async Task IdleAsync(StudioHarness studio)

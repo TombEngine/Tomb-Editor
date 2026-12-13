@@ -6,11 +6,13 @@ using Nickelony.Toolkit.EditorGroups;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 
 namespace TombIDE.ScriptingStudio.Tests.Documents;
@@ -24,13 +26,18 @@ public class PreviewTabTests
 {
 	private static async Task<EditorTab> OpenPreviewAsync(StudioHarness studio, string name)
 	{
-		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, name), preview: true))!;
+		EditorTab tab = await OpenAsync(studio, Path.Combine(studio.Root, name));
 
 		Assert.IsTrue(tab.IsPreview);
 
 		return tab;
 	}
+
+	private static async Task<EditorTab> OpenAsync(StudioHarness studio, string path)
+		=> await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(path, preview: true) ?? throw new InvalidOperationException("The file did not open: " + path);
+
+	private static ScriptEditorView ViewOf(EditorTab tab)
+		=> DocumentSession.GetView(tab) ?? throw new InvalidOperationException("The tab has no editor.");
 
 	[TestMethod]
 	public void EditingAPreviewCodeTab_KeepsIt_AndTheNextPreviewDoesNotReplaceIt() => WpfTestHost.RunAsync(async () =>
@@ -40,7 +47,7 @@ public class PreviewTabTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = await OpenPreviewAsync(studio, "Notes.txt");
 
-		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
+		ViewOf(tab).Editor.Document.Insert(0, "typed ");
 
 		await WpfTestHost.WaitUntilAsync(() => !tab.IsPreview, "the first edit keeps the preview tab");
 
@@ -49,7 +56,7 @@ public class PreviewTabTests
 
 		await File.WriteAllTextAsync(other, "other\r\n");
 
-		EditorTab next = (await documents.OpenAsync(other, preview: true))!;
+		EditorTab next = await OpenAsync(studio, other);
 
 		Assert.IsTrue(tab.IsOpen);
 		Assert.IsTrue(next.IsPreview);
@@ -60,13 +67,12 @@ public class PreviewTabTests
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab tab = await OpenPreviewAsync(studio, "Notes.txt");
 		string other = Path.Combine(studio.Root, "Other.txt");
 
 		await File.WriteAllTextAsync(other, "other\r\n");
 
-		EditorTab next = (await documents.OpenAsync(other, preview: true))!;
+		EditorTab next = await OpenAsync(studio, other);
 
 		Assert.IsFalse(tab.IsOpen, "The next preview replaced the one that was only looked at.");
 		Assert.IsTrue(next.IsPreview);
@@ -84,7 +90,7 @@ public class PreviewTabTests
 		WpfTestHost.Flush();
 		studio.View.UpdateLayout();
 
-		// A double click in the body of the editor is not on a header.
+		// A double click on the header of a tab that is kept already, which is another tab.
 		DoubleClick(HeaderOf(studio, kept));
 
 		Assert.IsTrue(preview.IsPreview, "The double click on another tab does not touch this one.");
@@ -101,6 +107,61 @@ public class PreviewTabTests
 		DoubleClick(HeaderOf(studio, preview));
 
 		Assert.IsFalse(preview.IsPreview);
+	});
+
+	[TestMethod]
+	public void ADoubleClickOnTheCloseButtonOrThePinOfAHeader_KeepsNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		EditorTab preview = await OpenPreviewAsync(studio, "Notes.txt");
+
+		WpfTestHost.Flush();
+		studio.View.UpdateLayout();
+
+		LayoutDocumentTabItem header = HeaderOf(studio, preview);
+		ButtonBase[] buttons = [.. Descendants<ButtonBase>(header)];
+
+		Assert.IsTrue(buttons.Length > 0, "The header has a button to close the tab.");
+
+		foreach (ButtonBase button in buttons)
+			DoubleClick(button);
+
+		Assert.IsTrue(preview.IsPreview, "A double click on a button of the header closes or unpins, and keeps nothing.");
+
+		// The same header, away from its button, keeps the tab.
+		DoubleClick(header);
+
+		Assert.IsFalse(preview.IsPreview);
+	});
+
+	[TestMethod]
+	public void ADoubleClickOnAHeaderThatIsOutsideTheManager_LikeOneOfAFloatingWindow_KeepsTheTab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		EditorTab preview = await OpenPreviewAsync(studio, "Notes.txt");
+
+		WpfTestHost.Flush();
+		studio.View.UpdateLayout();
+
+		// A header of a floating window stands in a window of its own, so it has no path to the manager in the visual tree; the tab is found by the model of the header.
+		var floating = new LayoutDocumentTabItem { Model = HeaderOf(studio, preview).Model };
+		var window = new Window { Content = floating, Width = 200, Height = 60, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		window.Show();
+
+		try
+		{
+			DoubleClick(floating);
+
+			Assert.IsFalse(preview.IsPreview);
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
 	});
 
 	[TestMethod]

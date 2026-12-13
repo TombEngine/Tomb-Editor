@@ -73,6 +73,7 @@ public class NgReferenceCatalogSourceTests
 		Assert.IsTrue(newNames.Contains("#DEFINE"));
 		Assert.IsTrue(newNames.Contains("AddEffect="));
 		Assert.IsNotNull(catalogs.Single(catalog => catalog.Id == "oldCommandsList").Rows.Single(row => row.Values[0] == "Legend=").Description);
+		Assert.IsFalse(catalogs.Single(catalog => catalog.Id == "oldCommandsList").Rows.Single(row => row.Values[0] == "Legend=").IsDescriptionDerived);
 	}
 
 	[TestMethod]
@@ -101,10 +102,12 @@ public class NgReferenceCatalogSourceTests
 
 		Assert.IsTrue(placeholders.HasDescriptions);
 		Assert.AreEqual("Variable placeholder Text1. Its code is #0020: a script writes the code where it uses the placeholder.", placeholders.Rows[0].Description);
-		Assert.IsTrue(placeholders.Rows.All(row => row.Description!.Contains(row.Values[0], StringComparison.Ordinal) && row.Description.Contains(row.Values[1], StringComparison.Ordinal)));
+		Assert.IsTrue(placeholders.Rows.All(row => row.Description is { } text && text.Contains(row.Values[0], StringComparison.Ordinal) && text.Contains(row.Values[1], StringComparison.Ordinal)));
+		Assert.IsTrue(placeholders.Rows.All(static row => row.IsDescriptionDerived), "The text is made from the labels, so a search leaves it out.");
 
 		// A catalog of another kind is not touched.
 		Assert.IsNotNull(catalogs.Single(catalog => catalog.Id == "oldCommandsList").Rows.Single(row => row.Values[0] == "Legend=").Description);
+		Assert.IsFalse(catalogs.Single(catalog => catalog.Id == "oldCommandsList").Rows.Single(row => row.Values[0] == "Legend=").IsDescriptionDerived);
 		Assert.IsNull(catalogs.Single(catalog => catalog.Id == "keyboardScancodes").Rows[0].Description);
 	}
 

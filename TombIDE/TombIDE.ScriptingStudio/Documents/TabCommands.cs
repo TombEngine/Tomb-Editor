@@ -115,11 +115,10 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 			.CreateWithoutResult(StudioCommandIds.TabCloseSaved, CommandKind.Interactive, (_, cancellationToken) => CloseAsync(static (closer, _) => closer.CloseSavedAsync()))
 			.WithAvailability(() => ActiveTabOrReason().Reason);
 
+		// A tab that is kept has nothing to keep, so the menus hide the command for it, as VS Code does.
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabKeepOpen, CommandKind.Action, (_, _) => Run(tab => documents.Layout.KeepOpen(tab)))
 			.WithAvailability(() => ActiveTabOrReason().Reason)
-
-			// A tab that is kept has nothing to keep, so the menus hide the command for it, as VS Code does.
 			.WithSupport(() => documents.Layout.ActiveTab is not { IsPreview: false });
 
 		yield return CommandDescriptor
@@ -179,9 +178,7 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 	}
 
 	private string? NeedsSiblings()
-		=> ActiveTabOrReason() is { Tab: { } tab } && tab.Group is { } group && group.Tabs.Count > 1
-			? null
-			: localization["~TombIDE.Tabs.NoOtherTab"];
+		=> ReasonFor(tab => tab.Group is { } group && group.Tabs.Count > 1 ? null : localization["~TombIDE.Tabs.NoOtherTab"]);
 
 	private static bool IsLastOfItsGroup(EditorTab tab)
 		=> tab.Group is not { } group || group.Tabs.Count == 0 || ReferenceEquals(group.Tabs[^1], tab);

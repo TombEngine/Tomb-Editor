@@ -174,6 +174,7 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	/// <param name="bindings">The language bindings, whose reference data a source reads.</param>
 	/// <param name="localization">The localization service.</param>
 	/// <param name="clipboard">The clipboard.</param>
+	/// <param name="irisScriptLabels">The texts of the IrisScript catalogs, which the sources produce themselves (the description of a variable placeholder).</param>
 	/// <param name="logger">The logger.</param>
 	public ScriptCatalogViewModel(ScriptWorkspace workspace, LanguageBindingRegistry bindings, ILocalizationService localization, ITextClipboard clipboard, IrisScriptLabels irisScriptLabels, ILogger<ScriptCatalogViewModel> logger)
 	{
@@ -615,8 +616,9 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	private static bool Matches(CatalogRowItem row, string[] terms)
 		=> terms.All(term => row.SearchKey.Contains(term, StringComparison.Ordinal));
 
+	// A description that is made from the labels is left out of the key: its words ("code", "script") are in every row.
 	private static string CreateSearchKey(ScriptCatalogRow row)
-		=> string.Join('\u0001', row.Values.Append(row.Description ?? string.Empty)).ToLowerInvariant();
+		=> string.Join('\u0001', row.Values.Append(row.IsDescriptionDerived ? string.Empty : row.Description ?? string.Empty)).ToLowerInvariant();
 
 	private void UpdateFooter()
 	{

@@ -93,8 +93,12 @@ public sealed class NgReferenceCatalogSource : IScriptCatalogSource
 			],
 			catalog.CopyColumnId,
 			true,
-			[.. catalog.Rows.Select(row => new ScriptCatalogRow([row.Values[1], row.Values[0]], DescribePlaceholder(row)))]);
+			[.. catalog.Rows.Select(row => new ScriptCatalogRow([row.Values[1], row.Values[0]], DescribePlaceholder(row), IsDerived(row)))]);
 	}
+
+	// A description that the source gave stays the data of the row; the one that is made from the labels is the same text in every row, and a search leaves it out.
+	private static bool IsDerived(ReferenceCatalogRow row)
+		=> row.Description is not { Length: > 0 };
 
 	private string DescribePlaceholder(ReferenceCatalogRow row)
 		=> row.Description is { Length: > 0 } described
