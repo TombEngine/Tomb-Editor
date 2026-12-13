@@ -38,6 +38,10 @@ internal static class HotkeyMigrationStartup
 {
     private const string LoggerName = "TombEditor.HotkeyMigration";
 
+    // The start of the program waits on the UI thread for the turn on the file. A second instance that migrates at the same moment holds it for a few milliseconds, and a folder that refuses the lock file
+    // (a read-only user-data folder) is retried until this deadline, so it is short: a turn that is not ours by then is a migration that the next start does again.
+    private static readonly TimeSpan s_turnTimeout = TimeSpan.FromSeconds(1);
+
     /// <summary>
     /// Migrates the hotkeys when the file of the key bindings is missing.
     /// </summary>
@@ -55,7 +59,7 @@ internal static class HotkeyMigrationStartup
         try
         {
             // A second instance that starts at the same moment migrates too: the one that has the turn on the file writes it, and the other finds it there.
-            using IDisposable turn = ProcessFileTurn.AcquireAsync(keyBindingsFile).GetAwaiter().GetResult();
+            using IDisposable turn = ProcessFileTurn.AcquireAsync(keyBindingsFile, s_turnTimeout).GetAwaiter().GetResult();
 
             if (File.Exists(keyBindingsFile))
                 return false;

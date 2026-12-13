@@ -6,6 +6,7 @@ using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
+using TombLib.WPF.Services;
 
 namespace TombIDE.Wpf.Tests.Hosting;
 
@@ -281,6 +282,45 @@ public class ShellShortcutsTests
 			Assert.IsNotNull(store.RejectionReason, "The refusal of the service is the reason, for the store of TombIDE as well.");
 			Assert.AreEqual("F4", second.Texts.Get(ShellCommandIds.LaunchGame), "The defaults apply, and the shell starts.");
 			Assert.AreNotEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F8")), "The save is refused.");
+			Assert.AreEqual(edited, File.ReadAllText(file), "The file stays as the user wrote it.");
+		});
+	}
+
+	[TestMethod]
+	public void ARefusedFileStaysRefusedWhenTheTableReadsItAgainAndNoChangeOfTheTableWritesOverIt()
+	{
+		using ShellParts parts = new();
+		string file = NewFile();
+
+		WpfTestHost.Run(() =>
+		{
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
+
+			string edited = File.ReadAllText(file).Replace("F7", "F6", StringComparison.Ordinal);
+
+			File.WriteAllText(file, edited);
+
+			var contributor = new ShellCommandContributor(parts.Shell, parts.Text);
+			var host = new CommandHost();
+
+			host.Register(contributor);
+
+			var store = new ShellKeyBindingOverrideStore(file);
+			var keys = new WorkbenchKeyBindingsFactory(host, [contributor], new NoEditor(), file, overridesStore: store);
+			var sources = new ShellShortcutSources(() => keys, () => parts.Shell.Commands, () => null, new LocalizationService());
+
+			// The start refuses the file. The table opens and reads the file again, which the service refuses once more, so the refusal stays.
+			Assert.IsNotNull(WpfTestHost.Await(keys.GetAsync()).RejectionReason);
+
+			IShortcutSource source = WpfTestHost.Await(sources.GetSourcesAsync(CancellationToken.None))[0];
+
+			Assert.IsNotNull(store.RejectionReason, "The reload of the table keeps the refusal of the file.");
+
+			Assert.IsTrue(WpfTestHost.Await(keys.GetAsync()).Parser.TryParseChord("Ctrl+F8", out KeyChord chord));
+			Assert.AreNotEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(source.ApplyAsync(ShellCommandIds.LaunchGame, [chord], CancellationToken.None)), "The write of the table is refused.");
 			Assert.AreEqual(edited, File.ReadAllText(file), "The file stays as the user wrote it.");
 		});
 	}

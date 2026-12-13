@@ -108,6 +108,92 @@ public partial class KeyFileRefusalTests
     }
 
     [TestMethod]
+    public async Task AFileThatCannotBeOpenedNowGivesBackTheKeysInForce_SoALaterSaveDoesNotTakeBackTheChangeOfAnotherInstance()
+    {
+        string file = Path.Combine(_folder, "keys.json");
+        var first = new SharedKeyBindingOverrideStore(file);
+        var second = new SharedKeyBindingOverrideStore(file);
+
+        await first.LoadAsync();
+        await second.LoadAsync();
+
+        // The second instance gives its key to one command, the first saves a key of its own, and the second moves its key to another command.
+        Assert.IsTrue(await second.SaveAsync(Overrides(("edit.comment", "F12"))));
+        Assert.IsTrue(await first.SaveAsync(Overrides(("build.run", "F6"))));
+        Assert.IsTrue(await second.SaveAsync(Overrides(("edit.cut", "F12"))));
+
+        KeyBindingOverrides inForce;
+
+        // A backup tool holds the file when the first instance reads it again, so the keys in force are the ones that it last read or wrote.
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            inForce = await first.LoadAsync();
+
+        CollectionAssert.AreEqual(new[] { "build.run" }, inForce.Entries.Select(static entry => entry.CommandId).ToArray());
+
+        KeyBindingOverrides next = inForce.Clone();
+
+        next.Entries.AddRange(Overrides(("view.problems", "F11")).Entries);
+
+        Assert.IsTrue(await first.SaveAsync(next));
+
+        KeyBindingOverrides saved = await new SharedKeyBindingOverrideStore(file).LoadAsync();
+
+        CollectionAssert.AreEquivalent(new[] { "build.run", "edit.cut", "view.problems" }, saved.Entries.Select(static entry => entry.CommandId).ToArray(), "The move of the other instance is not taken back.");
+    }
+
+    [TestMethod]
+    public async Task AFileThatCannotBeParsedAfterAGoodReadKeepsTheKeysInForce_AndRefusesEverySaveUntilItIsReadAgain()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        var store = new SharedKeyBindingOverrideStore(file);
+
+        await store.LoadAsync();
+        File.WriteAllText(file, "{ \"version\": 1, \"entries\": [ ");
+
+        KeyBindingOverrides inForce = await store.LoadAsync();
+
+        Assert.AreEqual(1, inForce.Entries.Count, "The keys that were in force stay in force, as for a file that the service refuses.");
+        Assert.IsNotNull(store.RejectionReason);
+        Assert.IsFalse(await store.SaveAsync(Overrides(("edit.comment", "F11"))), "The file stays as the user wrote it.");
+        Assert.AreEqual("{ \"version\": 1, \"entries\": [ ", File.ReadAllText(file));
+
+        // The user fixes the file (the store of the Toolkit never writes over a file it cannot parse, so the fix is a new file).
+        File.Delete(file);
+        await WriteAsync(("build.run", "F12"));
+        _ = await store.LoadAsync();
+
+        Assert.IsNull(store.RejectionReason, "A load that reads the file lifts the refusal.");
+    }
+
+    [TestMethod]
+    public async Task TheReasonOfARefusedReloadIsTheMessageOfTheService()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        WorkbenchKeyBindings keys = await CreateKeysAsync(new SharedKeyBindingOverrideStore(file));
+
+        await WriteAsync(("build.run", "F12"), ("edit.comment", "F12"));
+
+        Assert.AreEqual(KeyBindingOutcome.InvalidOverrides, await keys.ReloadAsync());
+        Assert.IsNotNull(keys.RejectionReason);
+        Assert.IsTrue(keys.RejectionReason.Contains("edit.comment", StringComparison.Ordinal) && keys.RejectionReason.Contains("build.run", StringComparison.Ordinal), keys.RejectionReason);
+    }
+
+    [TestMethod]
+    public async Task AFileThatTheStoreOfTheToolkitRefusedStaysRefusedForTheLifeOfTheStore_AReloadChangesNothing()
+    {
+        string file = await WriteAsync(("build.run", "F12"), ("edit.comment", "F12"));
+        WorkbenchKeyBindings keys = await CreateKeysAsync(JsonKeyBindingOverrideStore.Create(file));
+
+        Assert.IsNotNull(keys.RejectionReason);
+
+        await WriteAsync(("build.run", "F12"));
+
+        Assert.AreEqual(KeyBindingOutcome.InvalidOverrides, await keys.ReloadAsync(), "The store reads an empty document from now on, so the reload must not apply it as the keys.");
+        Assert.IsNotNull(keys.RejectionReason, "The reason and the outcome agree.");
+        Assert.AreEqual("F5", keys.GetDisplayText("build.run"), "The default keys stay.");
+    }
+
+    [TestMethod]
     public async Task TwoInstancesThatGiveOneKeyToTwoCommandsDoNotLeaveItOnBoth()
     {
         string file = Path.Combine(_folder, "keys.json");

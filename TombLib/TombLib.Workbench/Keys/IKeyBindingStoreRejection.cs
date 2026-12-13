@@ -1,7 +1,7 @@
 namespace TombLib.Workbench.Keys;
 
 /// <summary>
-/// A store of key overrides that can be told that the key service refused its file, and then refuses every save until the file is read again, so the file stays as the user wrote it.
+/// A store of key overrides that can be told that the key service refused its file, and then refuses every save until the key service accepts a reload of the file, so the file stays as the user wrote it.
 /// </summary>
 /// <remarks>
 /// The key service refuses a file that parses but that it cannot apply (a key that two commands claim, two entries for one command, a prefix conflict, a schema version that it does not read).
@@ -14,8 +14,13 @@ public interface IKeyBindingStoreRejection
     string? RejectionReason { get; }
 
     /// <summary>
-    /// Marks the file as refused, so saves are refused until the next load reads it.
+    /// Marks the file as refused by the key service, so saves are refused, whatever loads of the file happen meanwhile, until <see cref="LiftRejection"/>.
     /// </summary>
     /// <param name="reason">Why the file was refused.</param>
     void Reject(string reason);
+
+    /// <summary>
+    /// Takes the mark of <see cref="Reject"/> away, because the key service accepted a reload of the file. A refusal of the store itself (a file that cannot be read) is lifted by the next load that reads it.
+    /// </summary>
+    void LiftRejection();
 }

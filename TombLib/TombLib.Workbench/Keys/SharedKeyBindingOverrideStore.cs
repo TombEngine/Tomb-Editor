@@ -18,8 +18,14 @@ namespace TombLib.Workbench.Keys;
 /// rebound meanwhile is not taken back. A load takes the turn as well. The service of the key bindings keeps its own picture of the overrides; it learns of the other process's change when it loads the file again (the shortcut table does so when it opens).
 /// </summary>
 /// <remarks>
-/// A tool that has a migration of its own for the file overrides <see cref="OnLoadedAsync"/>, which runs under the turn on the file. A file that cannot be read at all (not JSON, or of a version that is not read), or that cannot be opened now (another program holds it), leaves the default shortcuts in force and is left as it
-/// is: every save is refused until a later load reads the file, as the store of the Toolkit does.
+/// <para>
+/// A tool that has a migration of its own for the file overrides <see cref="OnLoadedAsync"/>, which runs under the turn on the file.
+/// </para>
+/// <para>
+/// A file that the key service refuses (<see cref="Reject"/>) is left as it is: every save is refused until the service accepts a reload of it (<see cref="LiftRejection"/>), whatever loads happen
+/// meanwhile. A file that cannot be read at all (not JSON, or of a version that is not read) is left as it is as well, and every save is refused until a later load reads it. Before the first good load
+/// both leave the default shortcuts in force; after one, the keys in force stay in force, and a load that fails returns the overrides that this process last read or wrote, so a later save cannot
+/// reassert what another process changed meanwhile.
 /// </remarks>
 public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindingStoreRejection
 {
@@ -27,7 +33,9 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
     private readonly ILogger? _logger;
 
     private KeyBindingOverrides _baseline = new();
-    private KeyBindingOverrides? _lastGood;
+    private bool _hasLoaded;
+    private string? _serviceRefusal;
+    private string? _readFailure;
 
     /// <summary>
     /// Creates the store.
@@ -44,11 +52,16 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
     protected string FilePath => _path;
 
     /// <inheritdoc/>
-    public string? RejectionReason { get; private set; }
+    public string? RejectionReason
+        => _serviceRefusal ?? _readFailure;
 
     /// <inheritdoc/>
     public void Reject(string reason)
-        => RejectionReason = reason;
+        => _serviceRefusal = reason;
+
+    /// <inheritdoc/>
+    public void LiftRejection()
+        => _serviceRefusal = null;
 
     /// <inheritdoc/>
     public async Task<KeyBindingOverrides> LoadAsync(CancellationToken cancellationToken = default)
@@ -63,27 +76,32 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
             await OnLoadedAsync(store, loaded, cancellationToken).ConfigureAwait(false);
 
             _baseline = loaded.Clone();
-            _lastGood = loaded.Clone();
-            RejectionReason = null;
+            _hasLoaded = true;
+            _readFailure = null;
 
             return loaded;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && _lastGood is not null)
-        {
-            // A file that cannot be opened now (a backup tool holds it, another instance keeps the turn) is no refused file: the keys that were in force stay in force, and a later load reads it.
-            _logger?.LogWarning(exception, "The shortcut file {Path} cannot be read now, so the shortcuts in force stay.", _path);
-
-            return _lastGood.Clone();
-        }
         catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            // The store of the Toolkit throws InvalidDataException for a file that is no override document and the I/O error of a file it cannot open now. The defaults apply and the file stays as it is.
-            _logger?.LogWarning(exception, "The shortcut file {Path} was refused, so the default shortcuts apply.", _path);
+            if (!_hasLoaded)
+            {
+                // The first read fails: the defaults apply, and the file stays as it is until a later load reads it.
+                _logger?.LogWarning(exception, "The shortcut file {Path} was refused, so the default shortcuts apply.", _path);
 
-            RejectionReason = exception.Message;
-            _baseline = new KeyBindingOverrides();
+                _readFailure = exception.Message;
+                _baseline = new KeyBindingOverrides();
 
-            return new KeyBindingOverrides();
+                return new KeyBindingOverrides();
+            }
+
+            // After a good read the keys in force stay in force, which is the baseline: the overrides that this process last read or wrote, and not what an older load saw. A file that cannot be
+            // opened now (a backup tool holds it, another instance keeps the turn) is no refused file; a file that cannot be parsed is, and every save is refused until a load reads it.
+            _logger?.LogWarning(exception, "The shortcut file {Path} cannot be read now, so the shortcuts in force stay.", _path);
+
+            if (exception is InvalidDataException)
+                _readFailure = exception.Message;
+
+            return _baseline.Clone();
         }
     }
 
@@ -117,7 +135,6 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindi
                 return false;
 
             _baseline = snapshot.Clone();
-            _lastGood = merged.Clone();
 
             return true;
         }
