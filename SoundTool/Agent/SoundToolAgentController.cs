@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
 using SoundTool.Settings;
 using System;
@@ -7,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
+using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Agent;
@@ -16,8 +18,16 @@ namespace SoundTool.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The bridge is off by default and registering it starts nothing. <see cref="Start"/> applies the setting once at startup and then follows every change of the settings, so the check box of
-/// the Options window starts and stops the bridge without a restart. The question that asks the user before an agent runs a command speaks the language of the program.
+/// The bridge is off by default and registering it starts nothing. <see cref="Start"/> applies the setting once at startup and then follows the setting: the controller acts only
+/// when <see cref="SoundToolSettings.AgentBridgeEnabled"/> changes, and not for the other changes of the settings (a file that was opened, a theme, the place of the window), which
+/// the settings store reports the same way. A start that fails (the name is in use by another instance) is therefore tried once per choice of the user and not at every write.
+/// </para>
+/// <para>
+/// The changes are applied one after the other on the UI thread. A start waits for the stop that is still closing the pipe, so the bridge never refuses a restart with a
+/// <see cref="AgentBridgeStartOutcome.StillStopping"/>. A failure is shown to the user only when the user asked for the start (the check box); at startup it is logged.
+/// </para>
+/// <para>
+/// The question that asks the user before an agent runs a command speaks the language of the program, and follows a change of the language.
 /// </para>
 /// </remarks>
 public sealed class SoundToolAgentController : IDisposable
@@ -25,7 +35,7 @@ public sealed class SoundToolAgentController : IDisposable
     /// <summary>The text that tells an agent what the tools cannot say: what the program is and how to change the catalog.</summary>
     internal const string Instructions =
         "This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. "
-        + "Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make is an undo step of the user, who can take it back with edit.undo. "
+        + "Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make is an undo step of the user, who can take it back with Undo; you cannot undo yourself. "
         + "Commands that open a dialog are not available to you, and only the commands that the user allowed are listed.";
 
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
@@ -35,8 +45,11 @@ public sealed class SoundToolAgentController : IDisposable
     private readonly IMessageService _messages;
     private readonly IAgentApprovalPrompt _prompt;
     private readonly ILocalizationService _text;
+    private readonly IUiDispatcher _dispatcher;
 
+    private Task _pending = Task.CompletedTask;
     private bool _isStarted;
+    private bool _appliedEnabled;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SoundToolAgentController"/> class.
@@ -46,22 +59,28 @@ public sealed class SoundToolAgentController : IDisposable
     /// <param name="messages">Tells the user when the bridge could not start.</param>
     /// <param name="prompt">The question that asks the user before an agent runs a command.</param>
     /// <param name="text">The texts.</param>
+    /// <param name="dispatcher">The UI dispatcher, which the changes are applied on.</param>
     public SoundToolAgentController(
         AgentBridgeHost bridge,
         ISoundToolSettingsStore settings,
         IMessageService messages,
         IAgentApprovalPrompt prompt,
-        ILocalizationService text)
+        ILocalizationService text,
+        IUiDispatcher dispatcher)
     {
         _bridge = bridge;
         _settings = settings;
         _messages = messages;
         _prompt = prompt;
         _text = text;
+        _dispatcher = dispatcher;
     }
 
     /// <summary>Gets the bridge host, for the tests.</summary>
     public AgentBridgeHost Bridge => _bridge;
+
+    /// <summary>Gets a task that ends when the changes that were asked for so far are applied, for the tests.</summary>
+    public Task WhenIdle => _pending;
 
     /// <summary>Applies the setting and follows its changes from now on.</summary>
     public void Start()
@@ -70,47 +89,99 @@ public sealed class SoundToolAgentController : IDisposable
             return;
 
         _isStarted = true;
+        _appliedEnabled = _settings.Current.AgentBridgeEnabled;
 
-        if (_prompt is AgentApprovalPrompt approval)
-            approval.Texts = CreateApprovalTexts();
+        UpdateApprovalTexts();
 
         _settings.Changed += HandleSettingsChanged;
+        AppLocalization.Instance.PropertyChanged += HandleLanguageChanged;
 
-        Apply();
+        Enqueue(_appliedEnabled, userAsked: false);
     }
 
     /// <summary>Stops following the settings and stops the bridge.</summary>
     /// <returns>A task that ends when the pipe is closed.</returns>
     public async Task StopAsync()
     {
-        _settings.Changed -= HandleSettingsChanged;
-        _isStarted = false;
+        Detach();
 
         await _bridge.StopAsync().ConfigureAwait(true);
     }
 
     /// <inheritdoc />
     public void Dispose()
-        => _settings.Changed -= HandleSettingsChanged;
+        => Detach();
+
+    private void Detach()
+    {
+        _settings.Changed -= HandleSettingsChanged;
+        AppLocalization.Instance.PropertyChanged -= HandleLanguageChanged;
+        _isStarted = false;
+    }
 
     private void HandleSettingsChanged(object? sender, EventArgs e)
-        => Apply();
-
-    private void Apply()
     {
-        if (!_settings.Current.AgentBridgeEnabled)
+        if (_dispatcher.CheckAccess())
+            ApplyChange();
+        else
+            _dispatcher.Post(ApplyChange);
+    }
+
+    // Only a change of the choice counts; the store reports every write.
+    private void ApplyChange()
+    {
+        bool enabled = _settings.Current.AgentBridgeEnabled;
+
+        if (!_isStarted || enabled == _appliedEnabled)
+            return;
+
+        _appliedEnabled = enabled;
+
+        Enqueue(enabled, userAsked: true);
+    }
+
+    private void HandleLanguageChanged(object? sender, EventArgs e)
+        => UpdateApprovalTexts();
+
+    private void UpdateApprovalTexts()
+    {
+        if (_prompt is AgentApprovalPrompt approval)
+            approval.Texts = CreateApprovalTexts();
+    }
+
+    // The steps run one after the other. The first one runs at once when nothing is pending, so a change on the UI thread has taken effect when the settings call returns.
+    private void Enqueue(bool enabled, bool userAsked)
+        => _pending = ApplyAsync(_pending, enabled, userAsked);
+
+    private async Task ApplyAsync(Task previous, bool enabled, bool userAsked)
+    {
+        try
         {
+            await previous.ConfigureAwait(true);
+
+            if (!enabled)
+            {
+                await _bridge.StopAsync().ConfigureAwait(true);
+
+                return;
+            }
+
             if (_bridge.IsRunning)
-                _ = StopQuietlyAsync();
+                return;
 
-            return;
+            // The pipe of an earlier stop may still be closing; the start waits for it.
+            await _bridge.StopAsync().ConfigureAwait(true);
+
+            Report(_bridge.Start(), userAsked);
         }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            s_logger.Warn(exception, "The agent bridge could not be switched.");
+        }
+    }
 
-        if (_bridge.IsRunning)
-            return;
-
-        AgentBridgeStartResult result = _bridge.Start();
-
+    private void Report(AgentBridgeStartResult result, bool userAsked)
+    {
         if (result.IsRunning)
         {
             s_logger.Info("The agent bridge is on.");
@@ -119,19 +190,9 @@ public sealed class SoundToolAgentController : IDisposable
         }
 
         s_logger.Warn("The agent bridge did not start: {0} {1}", result.Outcome, result.Message);
-        _messages.ShowError(Describe(result), _text["~SoundTool.Agent.StartFailedCaption"]);
-    }
 
-    private async Task StopQuietlyAsync()
-    {
-        try
-        {
-            await _bridge.StopAsync().ConfigureAwait(true);
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            s_logger.Warn(exception, "The agent bridge did not stop cleanly.");
-        }
+        if (userAsked)
+            _messages.ShowError(Describe(result), _text["~SoundTool.Agent.StartFailedCaption"]);
     }
 
     private string Describe(AgentBridgeStartResult result)

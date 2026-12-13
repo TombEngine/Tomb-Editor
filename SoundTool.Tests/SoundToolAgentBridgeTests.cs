@@ -15,26 +15,25 @@ using System;
 using System.IO.Pipes;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using TestSupport;
-using TombLib.Workbench.AgentBridge;
 
 namespace SoundTool.Tests;
 
 /// <summary>
 /// The agent bridge of SoundTool over a real named pipe of a name of its own and a stock MCP client, as an agent connects through the relay: off until the setting says so,
-/// the commands of the kinds Query and Action in reach and the Interactive ones out of it, and every change of an agent an undo step.
+/// the commands of the kinds Query and Action in reach and the Interactive ones (and Undo, Redo, Copy and Paste) out of it, and every change of an agent an undo step of the user.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class SoundToolAgentBridgeTests
 {
-    // The prefix that the library gives the pipe of the bridge, which that package keeps internal.
-    private const string PipePrefix = "nmcp";
+    private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
 
     [TestMethod]
-    public void TheRuleAllowsTheQueriesAndTheActionsButNotTheInteractiveCommandsOrTheClipboard()
+    public void TheRuleAllowsTheQueriesAndTheActionsButNotTheInteractiveCommandsTheClipboardOrTheUndo()
     {
         StaUiThread.Run(() =>
         {
@@ -43,13 +42,13 @@ public class SoundToolAgentBridgeTests
             var rule = SoundToolAgentRules.Create(host.Host);
 
             foreach (string id in new[] { SoundToolCommandIds.CatalogList, SoundToolCommandIds.SoundCreate, SoundToolCommandIds.SoundSelect, SoundToolCommandIds.SoundIncludeAll,
-                SoundToolCommandIds.SampleDelete, UndoCommandSet.UndoCommandId, UndoCommandSet.RedoCommandId })
+                SoundToolCommandIds.SampleDelete })
             {
                 Assert.IsTrue(rule.CommandIds.Contains(id), id + " is in reach of an agent.");
             }
 
             foreach (string id in new[] { SoundToolCommandIds.FileOpen, SoundToolCommandIds.FileSave, SoundToolCommandIds.SoundAdd, SoundToolCommandIds.SoundDelete, SoundToolCommandIds.SfxUnpack,
-                SoundToolCommandIds.SoundCopy, SoundToolCommandIds.SoundPaste })
+                SoundToolCommandIds.SoundCopy, SoundToolCommandIds.SoundPaste, UndoCommandSet.UndoCommandId, UndoCommandSet.RedoCommandId })
             {
                 Assert.IsFalse(rule.CommandIds.Contains(id), id + " is out of reach.");
             }
@@ -80,7 +79,7 @@ public class SoundToolAgentBridgeTests
     }
 
     [TestMethod]
-    public void TheSettingStartsAndStopsTheBridgeAtOnce()
+    public void TheSettingAloneStartsAndStopsTheBridgeAtOnce()
     {
         StaUiThread.Run(() =>
         {
@@ -91,18 +90,86 @@ public class SoundToolAgentBridgeTests
             host.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
 
             Assert.IsTrue(controller.Bridge.IsRunning, "Turning it on in Options starts it, without a restart.");
-            Assert.AreEqual(host.PipeName, UserPipeOperations.PipeName(PipePrefix, controller.Bridge.Name!));
+            Assert.IsTrue(PipeAcceptsConnections(host.PipeName));
 
             host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
-            Pump(controller.StopAsync());
 
-            Assert.IsFalse(controller.Bridge.IsRunning);
-            Assert.IsFalse(PipeAcceptsConnections(host.PipeName));
+            Assert.IsFalse(controller.Bridge.IsRunning, "Turning it off stops serving at once.");
+
+            Pump(controller.Bridge.StopAsync());
+
+            Assert.IsFalse(PipeAcceptsConnections(host.PipeName), "The setting alone closed the pipe.");
         });
     }
 
     [TestMethod]
-    public void AnAgentSeesTheQueriesAndTheActions_NotTheInteractiveCommands_AndItsChangeIsAnUndoStep()
+    public void OffAndOnAgainQuicklyStartsCleanly_WithoutAMessage()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true });
+            var controller = host.Provider.GetRequiredService<SoundToolAgentController>();
+
+            controller.Start();
+
+            Assert.IsTrue(controller.Bridge.IsRunning);
+
+            host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            host.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+            Pump(controller.WhenIdle);
+
+            Assert.IsTrue(controller.Bridge.IsRunning, "The start waited for the stop and then succeeded.");
+            Assert.IsTrue(PipeAcceptsConnections(host.PipeName));
+            Assert.AreEqual(0, host.Messages.Calls, "No refusal reached the user.");
+
+            host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            Pump(controller.Bridge.StopAsync());
+        });
+    }
+
+    [TestMethod]
+    public void ANameInUseIsShownOnlyToTheUserWhoAskedForTheStart_NotAtStartupOrAtOtherWrites()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var first = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true });
+            using var second = new SoundToolTestHost(new SoundToolSettings { AgentBridgeEnabled = true }, first.AgentBridgeName);
+            var running = first.Provider.GetRequiredService<SoundToolAgentController>();
+            var blocked = second.Provider.GetRequiredService<SoundToolAgentController>();
+
+            running.Start();
+            blocked.Start();
+            Pump(blocked.WhenIdle);
+
+            Assert.IsTrue(running.Bridge.IsRunning);
+            Assert.IsFalse(blocked.Bridge.IsRunning, "The name is in use by the other instance.");
+            Assert.AreEqual(0, second.Messages.Calls, "At startup the failure is logged, not shown.");
+
+            // Every other write of the settings (a theme, a file that was opened, the place of the window) must not try again.
+            for (int index = 0; index < 3; index++)
+            {
+                second.Settings.Update(settings => settings with { LastCatalogPath = "file" + index });
+                second.Settings.Update(settings => settings with { ColorThemeId = "darkui.light" });
+            }
+
+            Pump(blocked.WhenIdle);
+
+            Assert.AreEqual(0, second.Messages.Calls, "Unrelated writes cause no start and no box.");
+
+            // The user turns it off and on again: that start is asked for, so the failure is shown once.
+            second.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            second.Settings.Update(settings => settings with { AgentBridgeEnabled = true });
+            Pump(blocked.WhenIdle);
+
+            Assert.AreEqual(1, second.Messages.Errors.Count);
+
+            first.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            Pump(running.Bridge.StopAsync());
+        });
+    }
+
+    [TestMethod]
+    public void AnAgentSeesTheQueriesAndTheActions_NotTheInteractiveCommandsOrTheUndo_AndItsChangeIsAnUndoStepOfTheUser()
     {
         StaUiThread.Run(() =>
         {
@@ -120,60 +187,65 @@ public class SoundToolAgentBridgeTests
             Assert.AreEqual(1, host.ViewModel.Sounds.Count, "The agent created the sound.");
             Assert.AreEqual(1, history.UndoDescriptions.Count, "The change of the agent is one undo step.");
 
-            Pump(controller.StopAsync());
+            host.Settings.Update(settings => settings with { AgentBridgeEnabled = false });
+            Pump(controller.Bridge.StopAsync());
         });
     }
 
     private static async Task RunAgentAsync(SoundToolTestHost host)
     {
-        await using var connection = await AgentConnection.ConnectAsync(host.PipeName);
+        using var timeout = new CancellationTokenSource(s_timeout);
+        var token = timeout.Token;
+
+        await using var connection = await AgentConnection.ConnectAsync(host.PipeName, token);
         var client = connection.Client;
 
-        string listing = TextOf(await CallAsync(client, "list_commands"));
+        string listing = TextOf(await CallAsync(client, "list_commands", token: token));
 
         StringAssert.Contains(listing, SoundToolCommandIds.CatalogList);
         StringAssert.Contains(listing, SoundToolCommandIds.SoundCreate);
-        StringAssert.Contains(listing, UndoCommandSet.UndoCommandId);
         Assert.IsFalse(listing.Contains(SoundToolCommandIds.FileOpen, StringComparison.Ordinal), "An Interactive command is not offered.");
         Assert.IsFalse(listing.Contains(SoundToolCommandIds.SoundAdd, StringComparison.Ordinal));
+        Assert.IsFalse(listing.Contains(UndoCommandSet.UndoCommandId, StringComparison.Ordinal), "An agent cannot undo the steps of the user.");
+        Assert.IsFalse(listing.Contains(UndoCommandSet.RedoCommandId, StringComparison.Ordinal));
 
-        string refused = TextOf(await CallAsync(client, "run_command", """{"id":"file.open"}"""));
+        StringAssert.StartsWith(TextOf(await CallAsync(client, "run_command", """{"id":"file.open"}""", token)), "NotFound");
+        StringAssert.StartsWith(TextOf(await CallAsync(client, "run_command", """{"id":"edit.undo"}""", token)), "NotFound");
 
-        StringAssert.StartsWith(refused, "NotFound");
-
-        var created = await CallAsync(client, "run_command", """{"id":"sound.create","arguments":{"id":12,"name":"BY_AGENT"}}""");
+        var created = await CallAsync(client, "run_command", """{"id":"sound.create","arguments":{"id":12,"name":"BY_AGENT"}}""", token);
 
         Assert.IsFalse(created.IsError ?? false, TextOf(created));
         StringAssert.Contains(TextOf(created), "BY_AGENT");
         Assert.AreEqual(1, host.Prompt.Requests.Count(request => request.CommandId == SoundToolCommandIds.SoundCreate), "The user is asked before the first run.");
 
-        string catalog = TextOf(await CallAsync(client, "query_command", """{"id":"catalog.list"}"""));
+        string catalog = TextOf(await CallAsync(client, "query_command", """{"id":"catalog.list"}""", token));
 
         StringAssert.Contains(catalog, "BY_AGENT");
 
         // The undo of the user takes the agent's change back.
-        var undone = await host.Host.RunAsync(new CommandRunRequest(UndoCommandSet.UndoCommandId));
+        var undone = await host.Host.RunAsync(new CommandRunRequest(UndoCommandSet.UndoCommandId), token);
 
         Assert.AreEqual(CommandRunOutcome.Completed, undone.Outcome);
         Assert.AreEqual(0, host.ViewModel.Sounds.Count);
 
-        var redone = await host.Host.RunAsync(new CommandRunRequest(UndoCommandSet.RedoCommandId));
+        var redone = await host.Host.RunAsync(new CommandRunRequest(UndoCommandSet.RedoCommandId), token);
 
         Assert.AreEqual(CommandRunOutcome.Completed, redone.Outcome);
         Assert.AreEqual(1, host.ViewModel.Sounds.Count);
     }
 
-    // The commands of an agent run on the UI thread, which is the thread of the test: it pumps the messages while the client works on the pool.
+    // The commands of an agent run on the UI thread, which is the thread of the test: it pumps the messages while the client works on the pool. A task that does not end in time fails the test.
     private static void Pump(Task task)
     {
+        Task timed = task.WaitAsync(s_timeout);
         var frame = new DispatcherFrame();
 
-        _ = task.ContinueWith(static (_, state) => ((DispatcherFrame)state!).Continue = false, frame, TaskScheduler.Default);
+        _ = timed.ContinueWith(static (_, state) => ((DispatcherFrame)state!).Continue = false, frame, TaskScheduler.Default);
 
-        if (!task.IsCompleted)
+        if (!timed.IsCompleted)
             Dispatcher.PushFrame(frame);
 
-        task.GetAwaiter().GetResult();
+        timed.GetAwaiter().GetResult();
     }
 
     private static bool PipeAcceptsConnections(string pipeName)
@@ -192,13 +264,13 @@ public class SoundToolAgentBridgeTests
         }
     }
 
-    private static async Task<CallToolResult> CallAsync(McpClient client, string tool, string argumentsJson = "{}")
+    private static async Task<CallToolResult> CallAsync(McpClient client, string tool, string argumentsJson = "{}", CancellationToken token = default)
     {
         using var document = JsonDocument.Parse(argumentsJson);
 
         var arguments = document.RootElement.EnumerateObject().ToDictionary(static property => property.Name, static property => property.Value.Clone());
 
-        return await client.CallToolAsync(new CallToolRequestParams { Name = tool, Arguments = arguments });
+        return await client.CallToolAsync(new CallToolRequestParams { Name = tool, Arguments = arguments }, token);
     }
 
     private static string TextOf(CallToolResult result)
@@ -216,13 +288,13 @@ public class SoundToolAgentBridgeTests
 
         public McpClient Client { get; }
 
-        public static async Task<AgentConnection> ConnectAsync(string pipeName)
+        public static async Task<AgentConnection> ConnectAsync(string pipeName, CancellationToken token)
         {
             NamedPipeClientStream pipe = UserPipeOperations.CreateClient(pipeName);
 
-            await pipe.ConnectAsync(5000);
+            await pipe.ConnectAsync(5000, token);
 
-            return new AgentConnection(await McpClient.CreateAsync(new StreamClientTransport(pipe, pipe)), pipe);
+            return new AgentConnection(await McpClient.CreateAsync(new StreamClientTransport(pipe, pipe), cancellationToken: token), pipe);
         }
 
         public async ValueTask DisposeAsync()

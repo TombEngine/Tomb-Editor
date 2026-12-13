@@ -1,8 +1,8 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
-using SoundTool.Composition;
 using Nickelony.Toolkit.UserPipes;
+using SoundTool.Composition;
 using SoundTool.Services;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
