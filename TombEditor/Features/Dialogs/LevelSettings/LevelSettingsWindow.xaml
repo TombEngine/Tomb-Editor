@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.LevelSettings"
@@ -143,7 +144,7 @@
 
     <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             DockPanel.Dock="Bottom"
             Margin="0,8,0,0"
             HorizontalAlignment="Right"
@@ -152,7 +153,7 @@
             <Button Width="80" Command="{Binding ApplyCommand}" Content="{tombLib:Localize ~Common.Apply}" />
             <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" IsDefault="True" />
             <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
-        </controls:SpacedStack>
+        </spaced:SpacedStackPanel>
 
         <TabControl Style="{DynamicResource SidebarTabControlStyle}">
 
@@ -436,7 +437,7 @@
                     <TextBlock DockPanel.Dock="Top" Margin="0,0,0,6" Text="{tombLib:Localize StaticMeshesPrompt}" TextWrapping="Wrap" />
                     <TextBlock DockPanel.Dock="Bottom" Margin="0,6,0,0" Text="{tombLib:Localize StaticMeshesWarning}" TextWrapping="Wrap" />
                     <TextBlock DockPanel.Dock="Bottom" Margin="0,6,0,0" Text="{tombLib:Localize StaticMeshesShadesNote}" TextWrapping="Wrap" />
-                    <controls:SpacedStack
+                    <spaced:SpacedStackPanel
                         DockPanel.Dock="Bottom"
                         Margin="0,6,0,0"
                         HorizontalAlignment="Right"
@@ -445,7 +446,7 @@
                         <Button Command="{Binding SelectAllButShatterStaticsCommand}" Content="{tombLib:Localize SelectAllButShatterable}" />
                         <Button Command="{Binding SelectAllStaticsCommand}" Content="{tombLib:Localize SelectAll}" />
                         <Button Command="{Binding DeselectAllStaticsCommand}" Content="{tombLib:Localize DeselectAll}" />
-                    </controls:SpacedStack>
+                    </spaced:SpacedStackPanel>
                     <DataGrid
                         AutoGenerateColumns="False"
                         CanUserAddRows="False"
@@ -582,11 +583,11 @@
                     </DockPanel>
 
                     <DockPanel Grid.Row="3" Margin="0,0,0,6">
-                        <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                        <spaced:SpacedStackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                             <Button Command="{Binding SelectAllSoundsCommand}" Content="{tombLib:Localize SelectAll}" />
                             <Button Command="{Binding DeselectAllSoundsCommand}" Content="{tombLib:Localize DeselectAll}" />
-                        </controls:SpacedStack>
-                        <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                        </spaced:SpacedStackPanel>
+                        <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                             <Button Command="{Binding AutodetectSoundsCommand}" darkUI:Status.Severity="Success" Style="{DynamicResource ButtonWithIconAndText}">
                                 <StackPanel Orientation="Horizontal">
                                     <Image Source="{tomb:Icon Actions/light_on}" />
@@ -597,7 +598,7 @@
                             <Button Command="{Binding AssignFromSelectedCatalogCommand}" Content="{tombLib:Localize FromCatalog}" />
                             <Button Command="{Binding AssignFromSoundSourcesCommand}" Content="{tombLib:Localize FromSources}" />
                             <Button Command="{Binding AssignFromWadsCommand}" Content="{tombLib:Localize FromWads}" />
-                        </controls:SpacedStack>
+                        </spaced:SpacedStackPanel>
                     </DockPanel>
 
                     <DockPanel Grid.Row="4">

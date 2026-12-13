@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.MeshEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -61,13 +62,13 @@
                 VerticalAlignment="Center"
                 Text="{Binding StatusText}"
                 TextTrimming="CharacterEllipsis" />
-            <controls:SpacedStack
+            <spaced:SpacedStackPanel
                 Grid.Column="1"
                 Orientation="Horizontal"
                 Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.OK}" />
                 <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Cancel}" Visibility="{Binding CancelVisible, Converter={StaticResource BoolToVis}}" />
-            </controls:SpacedStack>
+            </spaced:SpacedStackPanel>
         </Grid>
 
         
@@ -88,7 +89,7 @@
                 <Thickness Right="{StaticResource Metric_MediumThicknessWidth}" Top="{StaticResource Metric_SmallThicknessWidth}" />
             </DockPanel.Margin>
             <controls:SectionHeader Margin="0,0,0,4" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></controls:SectionHeader>
-            <controls:SpacedGrid
+            <spaced:SpacedGrid
                 DockPanel.Dock="Top"
                 ColumnSpacing="4">
                 <Grid.ColumnDefinitions>
@@ -97,7 +98,7 @@
                 </Grid.ColumnDefinitions>
                 <controls:SearchBox Grid.Column="0" ClearsOnEscape="False" IsSearchIconVisible="False" SubmitCommand="{Binding SearchCommand}" Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Grid.Column="1" Style="{StaticResource TbBtn}" Command="{Binding SearchCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshesByName}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/search}" /></Button>
-            </controls:SpacedGrid>
+            </spaced:SpacedGrid>
             <controls:AlternatingTreeView x:Name="meshTree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" Margin="0,4,0,0" ItemsSource="{Binding RootNodes}">
                 <controls:AlternatingTreeView.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type controls:AlternatingTreeViewItem}}" TargetType="controls:AlternatingTreeViewItem">
@@ -126,7 +127,7 @@
             Padding="2"
             Background="{DynamicResource Brush_Surface_Header}"
             Visibility="{Binding ShowEditingTools, Converter={StaticResource BoolToVis}}">
-            <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
+            <spaced:SpacedStackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
                 <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" IsEnabled="{Binding UndoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.UndoCtrlZ}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding RedoCommand}" IsEnabled="{Binding RedoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RedoCtrlY}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/redo}" /></Button>
                 <Separator Style="{StaticResource TbSep}" />
@@ -146,7 +147,7 @@
                 <Button Style="{StaticResource TbBtn}" Command="{Binding MirrorTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.MirrorCurrentTextureShift}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Mirror}" /></Button>
                 <Separator Style="{StaticResource TbSep}" />
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.HideMeshIfSkinnedMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Invisible}" /></ToggleButton>
-            </controls:SpacedStack>
+            </spaced:SpacedStackPanel>
         </Border>
 
         
@@ -332,7 +333,7 @@
 
             <controls:SectionHeader DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.Texturing}" /></controls:SectionHeader>
             <DockPanel Margin="0,4,0,0" DockPanel.Dock="Top" IsEnabled="{Binding EditingEnabled}">
-                <controls:SpacedStack DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
+                <spaced:SpacedStackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
                             <Button Style="{StaticResource TbBtn}" Width="38" Click="OpenButtonMenu" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.AddTexture}">
                                 <Button.ContextMenu>
                                     <ContextMenu>
@@ -355,15 +356,15 @@
                             <Button Style="{StaticResource TbBtn}" Command="{Binding DeleteTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.DeleteTexture}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/trash}" /></Button>
                             
                             <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding AllTextures, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ListAllTexturesFromWad}" Visibility="{Binding ShowAllTexturesButton, Converter={StaticResource BoolToVis}}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon Actions/DrawAllRooms}" /></ToggleButton>
-                </controls:SpacedStack>
+                </spaced:SpacedStackPanel>
                 <controls:SearchableComboBox Margin="0,0,4,0" ItemsSource="{Binding Textures}" SelectedItem="{Binding SelectedTexture, Mode=TwoWay}" />
             </DockPanel>
-            <controls:SpacedStack Margin="0,4,0,4" DockPanel.Dock="Bottom" IsEnabled="{Binding EditingEnabled}" Orientation="Horizontal" Spacing="4">
-                <controls:SpacedStack Margin="0,4,0,0" Orientation="Horizontal" Spacing="4">
+            <spaced:SpacedStackPanel Margin="0,4,0,4" DockPanel.Dock="Bottom" IsEnabled="{Binding EditingEnabled}" Orientation="Horizontal" Spacing="4">
+                <spaced:SpacedStackPanel Margin="0,4,0,0" Orientation="Horizontal" Spacing="4">
                             <Button Width="152" Command="{Binding MaterialEditorCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Materials}" IsEnabled="{Binding MaterialEditorEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.EditMaterials}" Visibility="{Binding ShowTextureTools, Converter={StaticResource BoolToVis}}" />
                             <Button Width="152" Command="{Binding AnimationRangesCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.AnimatedTextures}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.EditAnimatedTextureSets}" Visibility="{Binding ShowTextureTools, Converter={StaticResource BoolToVis}}" />
-                        </controls:SpacedStack>
-            </controls:SpacedStack>
+                        </spaced:SpacedStackPanel>
+            </spaced:SpacedStackPanel>
             <Border Margin="0,4,0,0" BorderBrush="{DynamicResource Brush_Border}" BorderThickness="1">
                 <wadControls:PanelTextureMap x:Name="textureMap" />
             </Border>

@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.ImportedGeometryEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -17,17 +18,17 @@
 
     <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             DockPanel.Dock="Bottom"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
             Spacing="{StaticResource Metric_MediumThicknessWidth}">
-            <StackPanel.Margin>
+            <spaced:SpacedStackPanel.Margin>
                 <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-            </StackPanel.Margin>
+            </spaced:SpacedStackPanel.Margin>
             <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" IsDefault="True" />
             <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
-        </controls:SpacedStack>
+        </spaced:SpacedStackPanel>
 
         <!--  Instance properties (bottom strip, full width)  -->
         <Border
@@ -67,20 +68,20 @@
 
                 <!--  Row 1: lighting model, color, flags + Edit materials  -->
                 <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,8,6,0" VerticalAlignment="Center" Text="{tombLib:Localize LightingModel}" />
-                <controls:SpacedStack
+                <spaced:SpacedStackPanel
                     Grid.Row="1"
                     Grid.Column="1"
                     Orientation="Horizontal"
                     Spacing="{StaticResource Metric_MediumThicknessWidth}">
-                    <StackPanel.Margin>
+                    <spaced:SpacedStackPanel.Margin>
                         <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-                    </StackPanel.Margin>
+                    </spaced:SpacedStackPanel.Margin>
                     <ComboBox Width="150" DisplayMemberPath="Name" ItemsSource="{Binding LightingModels}" SelectedValue="{Binding LightingModel, Mode=TwoWay}" SelectedValuePath="Value" />
                     <controls:ColorPickerButton Width="48" Height="22" Command="{Binding PickColorCommand}" SelectedColor="{Binding Color, Mode=OneWay}" ToolTip="{tombLib:Localize ColorTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize SharpEdges}" IsChecked="{Binding SharpEdges, Mode=TwoWay}" ToolTip="{tombLib:Localize SharpEdgesTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize UseAlphaTest}" IsChecked="{Binding UseAlphaTest, Mode=TwoWay}" IsEnabled="{Binding IsTombEngine}" ToolTip="{tombLib:Localize UseAlphaTestTooltip}" />
                     <CheckBox VerticalAlignment="Center" Content="{tombLib:Localize Hidden}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize HiddenTooltip}" />
-                </controls:SpacedStack>
+                </spaced:SpacedStackPanel>
                 <Button
                     Grid.Row="1"
                     Grid.Column="2"
@@ -103,10 +104,10 @@
             TextWrapping="Wrap" />
 
         <!--  List actions (top)  -->
-        <controls:SpacedStack DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+        <spaced:SpacedStackPanel DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
             <Button Width="70" Command="{Binding AddImportedGeometryCommand}" Content="{tombLib:Localize Add}" />
             <Button Width="70" Command="{Binding DeleteImportedGeometryCommand}" Content="{tombLib:Localize Delete}" />
-        </controls:SpacedStack>
+        </spaced:SpacedStackPanel>
 
         <!--  Geometry list (fills, full width)  -->
         <DataGrid
