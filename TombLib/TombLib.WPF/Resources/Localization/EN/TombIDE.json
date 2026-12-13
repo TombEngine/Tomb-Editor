@@ -1479,6 +1479,9 @@
 			"ForwardTo": "Forward to {0} ({1})",
 			"Shortcuts": "Keyboard Shortcuts..."
 		},
+		"Startup": {
+			"SaveFailed": "The startup setting could not be saved: {0}"
+		},
 		"StatusBar": {
 			"ProblemOne": "1 problem",
 			"Problems": "{0} problems",

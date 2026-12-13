@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
@@ -7,7 +9,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 public interface IStartupPreferences
 {
 	/// <summary>
-	/// Gets or sets a value indicating whether the IDE opens the project that was in front when it closed, instead of the start page. A set that cannot be saved throws <see cref="System.IO.IOException"/>.
+	/// Gets or sets a value indicating whether the IDE opens the project that was in front when it closed, instead of the start page. A set that cannot be saved throws <see cref="IOException"/>.
 	/// </summary>
 	bool OpenLastProjectAtStartup { get; set; }
 }
