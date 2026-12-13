@@ -4895,18 +4895,26 @@ namespace TombEditor
 
         public static bool EnsureNoOutsidePortalsInSelecton(IWindowOwner owner)
         {
-            return Room.RemoveOutsidePortals(_editor.Level, _editor.SelectedRooms, list =>
-            {
-                StringBuilder portalsToRemoveList = list.Aggregate(new StringBuilder(), (str, room) => str.Append(room).Append("\n"), str => str.Remove(str.Length - 1, 1));
-                return UserDialogs.Show(owner, "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside? " +
-                    " Portals to remove: " + portalsToRemoveList.ToString(),
-                    "Outside portals", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.Yes;
-            });
+            return Room.RemoveOutsidePortals(_editor.Level, _editor.SelectedRooms, list => ConfirmOutsidePortalRemoval(owner, list));
+        }
+
+        private static bool ConfirmOutsidePortalRemoval(IWindowOwner owner, IReadOnlyList<PortalInstance> list)
+        {
+            StringBuilder portalsToRemoveList = list.Aggregate(new StringBuilder(), (str, room) => str.Append(room).Append("\n"), str => str.Remove(str.Length - 1, 1));
+            return UserDialogs.Show(owner, "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside? " +
+                " Portals to remove: " + portalsToRemoveList.ToString(),
+                "Outside portals", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.Yes;
         }
 
         public static bool TransformRooms(RectTransformation transformation, IWindowOwner owner)
+            => TransformSelectedRooms(transformation, list => ConfirmOutsidePortalRemoval(owner, list));
+
+        public static bool TransformSelectedRooms(RectTransformation transformation, Func<IReadOnlyList<PortalInstance>, bool> confirmOutsidePortalRemoval)
         {
-            if (!EnsureNoOutsidePortalsInSelecton(owner))
+            // The snapshot comes first: removing the portals to rooms outside the selection changes those rooms too.
+            var undo = new RoomStructureUndoInstance(_editor.UndoManager, _editor.SelectedRooms);
+
+            if (!Room.RemoveOutsidePortals(_editor.Level, _editor.SelectedRooms, confirmOutsidePortalRemoval))
                 return false;
             var newRooms = _editor.Level.TransformRooms(_editor.SelectedRooms, transformation);
             foreach (Room room in newRooms)
@@ -4922,6 +4930,8 @@ namespace TombEditor
                 _editor.RoomGeometryChange(room);
                 _editor.RoomSectorPropertiesChange(room);
             }
+
+            _editor.UndoManager.Push(undo);
             return true;
         }
 

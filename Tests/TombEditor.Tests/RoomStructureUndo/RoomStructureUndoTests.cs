@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.RoomStructureUndo;
 
@@ -319,6 +320,70 @@ public class RoomStructureUndoTests
 
         EditorActions.MergeRoomsHorizontally([scenario.Room1], null);
 
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void TransformRoomsUndoPutsTheOriginalRoomInstancesBackIntoTheirSlots()
+    {
+        using var scenario = new RoomStructureScenario();
+        scenario.Editor.SelectedRooms = [scenario.Room0, scenario.Room1, scenario.Room2];
+        var rotation = new RectTransformation { QuadrantRotation = 1 };
+
+        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(rotation, _ => false)));
+
+        Assert.AreNotSame(scenario.Room1, scenario.Level.Rooms[1]);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room1, scenario.Level.Rooms[1]);
+        Assert.AreSame(scenario.Room1, scenario.Camera.Room);
+        Assert.AreSame(scenario.Camera, scenario.Level.GlobalScriptingIdsTable[7]);
+        CollectionAssert.AreEqual(new[] { scenario.Room0, scenario.Room1, scenario.Room2 }, scenario.Editor.SelectedRooms.ToArray());
+    }
+
+    [TestMethod]
+    public void TransformRoomsMirrorWithFlipRoomsUndoRestoresBothVersions()
+    {
+        using var scenario = new RoomStructureScenario();
+        EditorActions.AlternateRoomEnable(scenario.Room1, 1);
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.Editor.SelectedRooms = [scenario.Room0, scenario.Room1, scenario.Room2];
+        var mirror = new RectTransformation { MirrorX = true };
+
+        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(mirror, _ => false)));
+    }
+
+    [TestMethod]
+    public void TransformRoomsUndoRestoresPortalsToRoomsOutsideTheSelection()
+    {
+        using var scenario = new RoomStructureScenario();
+        scenario.Editor.SelectedRooms = [scenario.Room1];
+        var rotation = new RectTransformation { QuadrantRotation = -1 };
+        var portalInRoom0 = scenario.Room0.Portals.Single();
+        var portalInRoom2 = scenario.Room2.Portals.Single();
+
+        scenario.AssertRoundTrip(() => Assert.IsTrue(EditorActions.TransformSelectedRooms(rotation, _ => true)));
+
+        Assert.IsFalse(scenario.Room0.Portals.Any());
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(portalInRoom0, scenario.Room0.Portals.Single());
+        Assert.AreSame(portalInRoom2, scenario.Room2.Portals.Single());
+    }
+
+    [TestMethod]
+    public void TransformRoomsDeclinedByTheUserChangesAndPushesNothing()
+    {
+        using var scenario = new RoomStructureScenario();
+        scenario.Editor.SelectedRooms = [scenario.Room1];
+        var before = scenario.Fingerprint;
+
+        var result = EditorActions.TransformSelectedRooms(new RectTransformation { QuadrantRotation = 1 }, _ => false);
+
+        Assert.IsFalse(result);
+        Assert.AreEqual(before, scenario.Fingerprint);
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }
 }
