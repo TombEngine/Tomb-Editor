@@ -25,8 +25,8 @@ namespace TombEditor.Commands;
 /// <para>
 /// <b>The three points of the old filter that the router keeps (DECISIONS H.21).</b> The old filter ran on every repeat of a held key (holding a key raised the floor continuously), it counted AltGr as
 /// Ctrl+Alt (AltGr+E ran a command on a German or a Polish keyboard), and it read the virtual key of every press, so a key that is pressed while an accent is pending (an F-key, Delete, Escape, a letter)
-/// still ran its command. <see cref="CreateKeyDownOptions"/> turns the first two off. The third has no option: the Toolkit reads the key that an accent processed in a package that is not in
-/// <c>Libs/Nickelony</c> yet, with <c>GetPressedKey</c> for host code that checks the key of an event itself (DECISIONS H.24). The gate and the router read it through <see cref="PressedKey"/> meanwhile.
+/// still ran its command. <see cref="CreateKeyDownOptions"/> turns the first two off. The third has no option: the Toolkit reads the key that an accent processed (Toolkit 83.10), and host
+/// code that checks the key of an event itself uses <c>KeyEventArgsExtensions.GetPressedKey</c>, as the gate does (DECISIONS H.24).
 /// </remarks>
 public static class TombEditorKeys
 {

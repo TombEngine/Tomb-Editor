@@ -1,8 +1,8 @@
 #nullable enable
 
 using Keys = TombLib.Input.EditorKey;
+using Nickelony.Toolkit.KeyBindings.Wpf;
 using System.Windows.Input;
-using TombLib.Workbench.Wpf.Input;
 
 namespace TombEditor.Commands;
 
@@ -19,11 +19,11 @@ internal static class EditorKeyData
     /// <summary>
     /// Gets the key data of a key-down event.
     /// </summary>
-    /// <param name="e">The event. The key is the real key of a system key and of a key that an accent processed (<see cref="PressedKey"/>).</param>
+    /// <param name="e">The event. The key is the real key of a system key and of a key that an accent processed (<see cref="KeyEventArgsExtensions.GetPressedKey"/>).</param>
     /// <returns>The virtual key code and the modifiers.</returns>
     public static Keys From(KeyEventArgs e)
     {
-        Key key = PressedKey.Get(e);
+        Key key = e.GetPressedKey();
 
         Keys keyCode = key switch
         {

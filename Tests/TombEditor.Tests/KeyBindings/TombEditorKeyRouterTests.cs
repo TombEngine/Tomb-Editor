@@ -3,9 +3,7 @@ using AvalonDock.Layout;
 using Moq;
 using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.KeyBindings.Wpf;
-using System.Reflection;
 using System.Runtime.ExceptionServices;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -23,15 +21,12 @@ namespace TombEditor.Tests.KeyBindings;
 /// </summary>
 [TestClass]
 [DoNotParallelize]
-public partial class TombEditorKeyRouterTests
+public class TombEditorKeyRouterTests
 {
     // The layouts of the accent tests: the identifier of the Windows layout, and the layout whose defaults the editor declares for it.
     private const string French = "0000040C";
     private const string German = "00000407";
     private const string UsInternational = "00020409";
-
-    // The last package that is known to have no GetPressedKey.
-    private static readonly Version s_toolkitWithoutGetPressedKey = new(83, 9);
 
     [TestMethod]
     public void TheKeyDownOptionsKeepTheRepeatAndTheAltGrOfTheOldFilter()
@@ -303,8 +298,8 @@ public partial class TombEditorKeyRouterTests
         }));
     }
 
-    // While an accent is pending WPF reports Key.DeadCharProcessed for every key. The old filter read the virtual key and ran these; the Toolkit reads the key through GetPressedKey in the
-    // package that follows 83.9. Until it is installed each of these runs, finds that the key did not dispatch, and ends Inconclusive with that reason; afterwards it enforces the dispatch.
+    // While an accent is pending WPF reports Key.DeadCharProcessed for every key. The old filter read the virtual key and ran these; the Toolkit reads the key behind the mark since 83.10
+    // (KeyEventArgsExtensions.GetPressedKey, and the key press of the dispatcher), so each of these dispatches.
     [DataTestMethod]
     [DataRow(French, KeyboardLayout.Azerty, Key.F1, ModifierKeys.None, "Switch2DMode", DisplayName = "an F-key under a pending French accent")]
     [DataRow(French, KeyboardLayout.Azerty, Key.Left, ModifierKeys.Control, "MoveObjectLeft", DisplayName = "an arrow key (Ctrl+Left) under a pending French accent")]
@@ -312,7 +307,8 @@ public partial class TombEditorKeyRouterTests
     [DataRow(French, KeyboardLayout.Azerty, Key.Escape, ModifierKeys.None, "CancelAnyAction", DisplayName = "Escape under a pending French accent")]
     [DataRow(French, KeyboardLayout.Azerty, Key.W, ModifierKeys.Control, "Undo", DisplayName = "a letter (Ctrl+Z on AZERTY) under a pending French accent")]
     [DataRow(German, KeyboardLayout.Qwertz, Key.F1, ModifierKeys.None, "Switch2DMode", DisplayName = "an F-key under a pending German accent")]
-    [DataRow(German, KeyboardLayout.Qwertz, Key.Z, ModifierKeys.Control, "Undo", DisplayName = "a letter (Ctrl+Z on QWERTZ) under a pending German accent")]
+    // The defaults of the QWERTZ layout put Undo on the character key that the QWERTY table calls Y (the old table swaps Y and Z), which is the key labeled Y on a German keyboard.
+    [DataRow(German, KeyboardLayout.Qwertz, Key.Y, ModifierKeys.Control, "Undo", DisplayName = "a letter (Ctrl+Y, the Undo key of QWERTZ) under a pending German accent")]
     [DataRow(UsInternational, KeyboardLayout.Qwerty, Key.F1, ModifierKeys.None, "Switch2DMode", DisplayName = "an F-key under a pending US International accent")]
     [DataRow(UsInternational, KeyboardLayout.Qwerty, Key.Escape, ModifierKeys.None, "CancelAnyAction", DisplayName = "Escape under a pending US International accent")]
     public void AKeyPressedWhileAnAccentIsPendingDispatchesItsBinding(string layoutId, KeyboardLayout defaults, Key key, ModifierKeys modifiers, string command)
@@ -325,7 +321,7 @@ public partial class TombEditorKeyRouterTests
 
             window.RaiseEvent(e);
 
-            AssertDispatchedOrAwaitToolkit(rig.RunsOf(command) == 1, $"{key} with {modifiers} did not run {command}");
+            Assert.AreEqual(1, rig.RunsOf(command), $"{key} with {modifiers} under a pending accent did not run {command}.");
         }));
     }
 
@@ -353,44 +349,6 @@ public partial class TombEditorKeyRouterTests
             Assert.AreEqual(KeyGateDecision.DispatchAndHandle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.C, ModifierKeys.Alt, isDeadKey: true)), "Alt is consumed under a pending accent too.");
         });
     }
-
-    private static void AssertDispatchedOrAwaitToolkit(bool dispatched, string whatFailed)
-    {
-        if (dispatched)
-            return;
-
-        if (HasGetPressedKey())
-            Assert.Fail($"The installed Toolkit has GetPressedKey and the key still does not dispatch under a pending accent: {whatFailed}.");
-
-        // A package newer than 83.9 that has no GetPressedKey of this name and shape would leave these tests Inconclusive for ever: look for the new place of the API.
-        if (GetToolkitPreview() > s_toolkitWithoutGetPressedKey)
-            Assert.Fail($"The installed Toolkit ({GetToolkitVersion()}) is newer than {s_toolkitWithoutGetPressedKey}, which has no GetPressedKey, and KeyEventArgsExtensions.GetPressedKey(KeyEventArgs) is not there: {whatFailed}. The API was renamed or moved; follow it.");
-
-        Assert.Inconclusive($"Awaiting the Toolkit GetPressedKey (DECISIONS H.24): {whatFailed}. Installed: {GetToolkitVersion()}.");
-    }
-
-    private static bool HasGetPressedKey()
-        => typeof(KeyEventArgsExtensions).GetMethod("GetPressedKey", BindingFlags.Public | BindingFlags.Static, [typeof(KeyEventArgs)]) is not null;
-
-    // The preview number of the installed package, such as 83.9 for 1.0.0-preview.83.9.
-    private static Version GetToolkitPreview()
-    {
-        string version = GetToolkitVersion();
-
-        // A release has no preview number: it is newer than every preview, so a release without GetPressedKey fails the tests too.
-        if (!version.Contains("preview", StringComparison.OrdinalIgnoreCase) && Version.TryParse(version.Split('+', '-')[0], out _))
-            return new Version(int.MaxValue, 0);
-
-        System.Text.RegularExpressions.Match match = PreviewNumber().Match(version);
-
-        return match.Success ? Version.Parse(match.Groups["number"].Value.Contains('.', StringComparison.Ordinal) ? match.Groups["number"].Value : match.Groups["number"].Value + ".0") : new Version(0, 0);
-    }
-
-    [GeneratedRegex(@"preview\.(?<number>\d+(\.\d+)?)")]
-    private static partial Regex PreviewNumber();
-
-    private static string GetToolkitVersion()
-        => typeof(KeyEventArgsExtensions).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
     // The router and the rig over a window that no screen shows. The body runs on the thread that the caller is on, which has a dispatcher.
     private static void WithRouter(KeyboardLayout defaults, Action<TombEditorKeyRig, Window, PresentationSource> body)

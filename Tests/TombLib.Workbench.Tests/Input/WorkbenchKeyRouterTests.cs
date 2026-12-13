@@ -618,29 +618,6 @@ public class WorkbenchKeyRouterTests
     }
 
     [TestMethod]
-    public void PressedKey_IsTheRealKeyOfASystemKeyAndOfAKeyThatAnAccentProcessed()
-    {
-        WpfTestHost.Run(() =>
-        {
-            Window window = CreateWindow();
-
-            try
-            {
-                PresentationSource source = PresentationSource.FromVisual(window)!;
-
-                Assert.AreEqual(Key.F5, PressedKey.Get(SyntheticKeyEvents.KeyDown(source, Key.F5)));
-                Assert.AreEqual(Key.C, PressedKey.Get(SyntheticKeyEvents.KeyDown(source, Key.C, ModifierKeys.Alt)), "Alt makes it a system key.");
-                Assert.AreEqual(Key.Delete, PressedKey.Get(SyntheticKeyEvents.KeyDown(source, Key.Delete, isDeadKey: true)), "An accent is pending.");
-                Assert.AreEqual(Key.Left, PressedKey.Get(SyntheticKeyEvents.KeyDown(source, Key.Left, ModifierKeys.Control, isDeadKey: true)));
-            }
-            finally
-            {
-                window.Close();
-            }
-        });
-    }
-
-    [TestMethod]
     public void MouseDown_RunsTheCommandOfAMouseGesture()
     {
         WpfTestHost.Run(() => WithRouter((kit, router, window) =>
