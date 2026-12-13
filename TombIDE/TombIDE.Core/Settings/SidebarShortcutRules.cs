@@ -101,15 +101,12 @@ public static class SidebarShortcutRules
 	}
 
 	/// <summary>
-	/// Finds the FLEP program of a project: only an engine that has FLEP offers it, and only when the file is in the engine folder of the project.
+	/// Finds the FLEP program of a project: any engine whose folder holds <c>flep.exe</c> offers it, as the old IDE did (a TR4 project with FLEP added by hand included).
 	/// </summary>
 	/// <param name="project">The project.</param>
-	/// <returns>The path of <c>flep.exe</c>, or <see langword="null"/> when the engine has no FLEP or the file is not there.</returns>
+	/// <returns>The path of <c>flep.exe</c>, or <see langword="null"/> when the file is not in the engine folder.</returns>
 	public static string? FindFlep(Project project)
 	{
-		if (!project.Engine.Features.Flep)
-			return null;
-
 		string path = Path.Combine(project.EngineRoot, FlepFileName);
 
 		return File.Exists(path) ? path : null;
