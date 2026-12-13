@@ -62,25 +62,46 @@ public class IdeSettingsThemeStoreTests
 
 		_ = settings.UpdateAsync(static current => current with { ColorTheme = "darkui.classic" }).GetAwaiter().GetResult();
 
-		Assert.AreEqual(TextRenderingChoice.Aliased, IdeSettingsTextRenderingStore.ReadChoice(IdeSettingsThemeStore.ReadStored(settings)), "No choice is stored: aliased, as Classic draws it.");
+		var store = new IdeSettingsTextRenderingStore(TextRenderingSetting.ReadAtStartup(settings));
 
-		var store = new IdeSettingsTextRenderingStore(settings, TextRenderingChoice.Aliased);
+		Assert.AreEqual(TextRenderingChoice.Aliased, store.Load(), "No choice is stored: aliased, as Classic draws it.");
 
 		store.SaveAsync(TextRenderingChoice.SmoothInScriptEditor).AsTask().GetAwaiter().GetResult();
 
 		Assert.AreEqual(TextRenderingChoice.SmoothInScriptEditor, store.Load());
 
 		var next = new IdeSettingsStore(folder.Path);
-		IdeSettings stored = IdeSettingsThemeStore.ReadStored(next);
 
-		Assert.AreEqual(TextRenderingChoice.SmoothInScriptEditor, IdeSettingsTextRenderingStore.ReadChoice(stored));
-		Assert.AreEqual("darkui.classic", stored.ColorTheme, "The theme is kept.");
+		Assert.AreEqual(TextRenderingChoice.SmoothInScriptEditor, new IdeSettingsTextRenderingStore(TextRenderingSetting.ReadAtStartup(next)).Load());
+		Assert.AreEqual("darkui.classic", IdeSettingsThemeStore.ReadStored(next).ColorTheme, "The theme is kept.");
 		StringAssert.Contains(File.ReadAllText(Path.Combine(folder.Path, IdeSettingsStore.FileName)), "\"textRendering\": \"SmoothInScriptEditor\"");
 	}
 
 	[TestMethod]
 	public void ANameThatNoChoiceHas_ReadsAsAliased()
-		=> Assert.AreEqual(TextRenderingChoice.Aliased, IdeSettingsTextRenderingStore.ReadChoice(new IdeSettings { TextRendering = "Crisp" }));
+		=> Assert.AreEqual(TextRenderingChoice.Aliased, new IdeSettingsTextRenderingStore(new TextRenderingSetting(new IdeSettingsStore(Path.Combine(Path.GetTempPath(), "tombide-unused-store")), "Crisp")).Load());
+
+	[TestMethod]
+	public void TheChoiceThatTheNewShellStored_IsTheOneThatTheWinFormsShellStartsOn_AndTheWayBack()
+	{
+		using var folder = new TempFolder();
+
+		// The new shell stores a choice; the WinForms shell opens the same file and finds it, with an old field that must not win.
+		var newShell = new IdeSettingsTextRenderingStore(TextRenderingSetting.ReadAtStartup(new IdeSettingsStore(folder.Path)));
+
+		newShell.SaveAsync(TextRenderingChoice.Smooth).AsTask().GetAwaiter().GetResult();
+
+		TextRenderingSetting winForms = TextRenderingSetting.ReadAtStartup(new IdeSettingsStore(folder.Path), legacyName: "SmoothInScriptEditor");
+
+		Assert.AreEqual(TextRenderingChoice.Smooth, TextRenderingStore.Parse(winForms.Name));
+
+		// The WinForms shell stores another choice; the next start of the new shell reads it.
+		winForms.SaveAsync(TextRenderingChoice.Aliased.ToString()).AsTask().GetAwaiter().GetResult();
+
+		var restarted = new IdeSettingsTextRenderingStore(TextRenderingSetting.ReadAtStartup(new IdeSettingsStore(folder.Path)));
+
+		Assert.AreEqual(TextRenderingChoice.Aliased, restarted.Load());
+	}
 
 	private sealed class TempFolder : IDisposable
 	{

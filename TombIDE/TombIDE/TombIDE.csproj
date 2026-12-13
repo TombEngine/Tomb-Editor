@@ -62,6 +62,7 @@
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
     <ProjectReference Include="..\TombIDE.ProjectMaster\TombIDE.ProjectMaster.csproj" />
     <ProjectReference Include="..\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
     <ProjectReference Include="..\TombIDE.ScriptingStudio.Hosting\TombIDE.ScriptingStudio.Hosting.csproj" />

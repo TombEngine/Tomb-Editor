@@ -149,7 +149,7 @@ internal static class Program
 		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), Path.Combine(environment.ConfigDirectory, "Themes"))
 		{
 			Suite = CreateSuiteTheme(environment),
-			TextRendering = new IdeSettingsTextRenderingStore(settings, IdeSettingsTextRenderingStore.ReadChoice(startupSettings))
+			TextRendering = new IdeSettingsTextRenderingStore(new TextRenderingSetting(settings, startupSettings.TextRendering))
 		};
 
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.

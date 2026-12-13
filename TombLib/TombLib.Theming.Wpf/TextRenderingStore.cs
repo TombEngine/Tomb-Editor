@@ -17,9 +17,6 @@ public static class TextRenderingStore
     /// <returns>The store.</returns>
     public static ITextRenderingStore FromDelegates(Func<TextRenderingChoice> load, Func<TextRenderingChoice, CancellationToken, ValueTask> save)
     {
-        ArgumentNullException.ThrowIfNull(load);
-        ArgumentNullException.ThrowIfNull(save);
-
         return new DelegateStore(load, save);
     }
 
