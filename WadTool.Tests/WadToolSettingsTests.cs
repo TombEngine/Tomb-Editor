@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Text;
+using System.Text.Json.Nodes;
 using TombLib.Utils;
 using WadTool.Settings;
 
@@ -435,8 +436,8 @@ public class WadToolSettingsTests
         Assert.AreEqual(1, store.Current.AnimationEditorUndoDepth);
         Assert.AreEqual("Land", store.Current.AnimationEditorSoundPreviewType, "An unknown surface is the default.");
         Assert.AreEqual(0, store.Current.AnimationEditorDockLayoutVersion);
-        Assert.AreEqual(10, store.Current.RecentFiles.Count, "At most ten, and no file twice.");
-        Assert.AreEqual(10, store.Current.RecentFiles.Select(static entry => entry.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.AreEqual(14, store.Current.RecentFiles.Count, "The store leaves the list as it is, so the file holds what the merge removes later; the list that is shown is folded and capped.");
+        Assert.AreEqual(10, RecentFileList.NewestFirst(store.Current.RecentFiles).Count, "At most ten, and no file twice.");
         CollectionAssert.AreEqual(
             new[] { "f1.wad2", "f0.wad2", "f11.wad2", "f10.wad2", "f9.wad2", "f8.wad2", "f7.wad2", "f6.wad2", "f5.wad2", "f4.wad2" },
             RecentFileList.NewestFirst(store.Current.RecentFiles).ToArray(),
@@ -1087,6 +1088,112 @@ public class WadToolSettingsTests
         Assert.AreEqual(2, RecentFileList.Open(entries, "x.wad2", Now.AddDays(1), maxCount: 2).Count);
     }
 
+    [TestMethod]
+    public void TwoInstancesThatOpenedTheSameWadLeaveNothingThatClearCannotRemove_InTheFile()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+
+        WadToolSettingsStore.Open(file, static () => new WadToolSettings { RecentFiles = Entries("a.wad2", "b.wad2") });
+
+        var clock = new StepClock();
+        var first = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+        var second = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+
+        first.AddRecentFile("a.wad2");
+        clock.Step();
+        second.AddRecentFile("a.wad2");
+
+        Assert.IsTrue(RawEntries(file).Count(entry => entry.Path == "a.wad2") >= 1);
+
+        second.ClearRecentFiles();
+        first.Configuration.MeshEditor_Wireframe = true;
+        first.Save();
+
+        Assert.AreEqual(0, RawEntries(file).Count, "The file holds no entry of the list that was cleared, not even a duplicate that the two instances made.");
+
+        var restarted = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()));
+
+        Assert.AreEqual(0, restarted.RecentFiles.Count);
+        Assert.AreEqual(0, RawEntries(file).Count);
+    }
+
+    [TestMethod]
+    public void ConcurrentOpeningsOfAFullListLeaveAtMostTenEntriesInTheFileAfterTheNextOpening()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+
+        WadToolSettingsStore.Open(file, static () => new WadToolSettings { RecentFiles = Entries("f0.wad2", "f1.wad2", "f2.wad2", "f3.wad2", "f4.wad2", "f5.wad2", "f6.wad2", "f7.wad2", "f8.wad2", "f9.wad2") });
+
+        var clock = new StepClock();
+        var first = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+        var second = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+
+        first.AddRecentFile("x.wad2");
+        clock.Step();
+        second.AddRecentFile("y.wad2");
+
+        Assert.AreEqual(11, RawEntries(file).Count, "Both instances added to a full list, and the merge keeps what each added.");
+        Assert.AreEqual(10, second.RecentFiles.Count, "The menu shows at most ten.");
+
+        clock.Step();
+        second.AddRecentFile("z.wad2");
+
+        var raw = RawEntries(file);
+
+        Assert.IsTrue(raw.Count <= WadToolSettings.MaxRecentFiles, "The next opening removes what the cap dropped, so the file is not longer than the list.");
+        Assert.AreEqual("z.wad2", raw.OrderByDescending(static entry => entry.Opened).First().Path);
+    }
+
+    [TestMethod]
+    public void TheEntriesInTheFileAreTheOnesTheStoreHolds_WithTheirTimesAndNoOtherOrder()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+        var clock = new StepClock();
+        var session = new WadToolSettingsSession(WadToolSettingsStore.Open(file, static () => new WadToolSettings()), clock);
+
+        foreach (string name in new[] { "a.wad2", "b.wad2", "a.wad2", "c.wad2" })
+        {
+            clock.Step();
+            session.AddRecentFile(name);
+        }
+
+        var raw = RawEntries(file);
+
+        CollectionAssert.AreEqual(new[] { "c.wad2", "a.wad2", "b.wad2" }, raw.OrderByDescending(static entry => entry.Opened).Select(static entry => entry.Path).ToArray());
+        Assert.AreEqual(3, raw.Count, "A file that was opened again has one entry in the file.");
+    }
+
+    [TestMethod]
+    public void ATimeWithoutAZoneIsUtc_AndAFarFutureTimeDoesNotPinLaterOpenings()
+    {
+        var unspecified = new DateTime(2026, 12, 13, 18, 0, 0, DateTimeKind.Unspecified);
+        var listed = RecentFileList.Normalize([new RecentFileEntry("a.wad2", unspecified)]);
+
+        Assert.AreEqual(DateTimeKind.Utc, listed[0].Opened.Kind);
+        Assert.AreEqual(unspecified.Ticks, listed[0].Opened.Ticks, "The time is taken as UTC, not shifted as a local time.");
+
+        var opened = RecentFileList.Open(listed, "b.wad2", DateTime.SpecifyKind(unspecified.AddHours(1), DateTimeKind.Unspecified));
+
+        Assert.AreEqual("b.wad2", opened[0].Path);
+        Assert.AreEqual(unspecified.AddHours(1).Ticks, opened[0].Opened.Ticks);
+        Assert.AreEqual(unspecified.Ticks, RecentFileList.FromNewestFirst(["x.wad2"], unspecified)[0].Opened.Ticks);
+
+        var damaged = new[] { new RecentFileEntry("future.wad2", new DateTime(9000, 1, 1, 0, 0, 0, DateTimeKind.Utc)) };
+        var afterFuture = RecentFileList.Open(damaged, "now.wad2", Now);
+
+        Assert.AreEqual("now.wad2", afterFuture[0].Path, "An entry from the far future does not keep every later opening below it.");
+        Assert.IsTrue(afterFuture[1].Opened <= afterFuture[0].Opened);
+
+        var atTheEnd = new[] { new RecentFileEntry("end.wad2", DateTime.MaxValue) };
+        var saturated = RecentFileList.Open(atTheEnd, "other.wad2", DateTime.MaxValue);
+
+        Assert.AreEqual(2, saturated.Count, "A time at the end of the range does not throw.");
+        Assert.AreEqual(DateTime.MaxValue, saturated[0].Opened);
+    }
+
     // Helpers.
 
     private static readonly DateTime Now = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
@@ -1094,6 +1201,12 @@ public class WadToolSettingsTests
     // Entries whose order is the one of the arguments, the newest first.
     private static IReadOnlyList<RecentFileEntry> Entries(params string[] newestFirst)
         => RecentFileList.FromNewestFirst(newestFirst, Now);
+
+    // The entries as the file holds them, read as plain JSON: nothing of the store (its parse, its normalizing) stands between the test and the bytes.
+    private static List<RecentFileEntry> RawEntries(string file)
+        => JsonNode.Parse(File.ReadAllText(file)) is JsonObject root && root["recentFiles"] is JsonArray list
+            ? [.. list.Select(static node => new RecentFileEntry(node?["path"]?.GetValue<string>() ?? string.Empty, node?["opened"]?.GetValue<DateTime>() ?? default))]
+            : [];
 
     // A clock that stands still until a test moves it, so the openings of a test have times that it controls.
     private sealed class StepClock : TimeProvider

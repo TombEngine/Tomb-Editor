@@ -39,6 +39,5 @@ public sealed class InMemoryWadToolSettingsStore : IWadToolSettingsStore
 
     /// <inheritdoc />
     public void Flush()
-    {
-    }
+    { }
 }

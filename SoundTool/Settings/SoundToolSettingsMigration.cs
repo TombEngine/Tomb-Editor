@@ -54,8 +54,6 @@ public static class SoundToolSettingsMigration
     /// <returns>The settings, with the values that the old configuration held.</returns>
     public static SoundToolSettings FromLegacy(Configuration configuration, IEnumerable<string>? recentFiles, DateTime? nowUtc = null)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
-
         var position = configuration.Window_FormMain_Position;
         var size = configuration.Window_FormMain_Size;
         bool hasPosition = position.X >= 0 && position.Y >= 0;

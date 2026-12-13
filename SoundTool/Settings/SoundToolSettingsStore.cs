@@ -114,6 +114,16 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
             _startupLog = null;
     }
 
+    // For the tests: a change is in the session and not in the file because the write of it failed.
+    internal bool HasUnwrittenChanges
+    {
+        get
+        {
+            lock (_gate)
+                return _unwritten.Count > 0;
+        }
+    }
+
     /// <summary>Gets a value indicating whether the file is never written in this session, because it is of a newer version or cannot be read.</summary>
     public bool IsReadOnly
     {
@@ -133,8 +143,6 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     /// <returns>The store, loaded.</returns>
     public static SoundToolSettingsStore Open(string filePath, Func<SoundToolSettings> readLegacy, ICollection<LogEventInfo>? startupLog = null)
     {
-        ArgumentNullException.ThrowIfNull(readLegacy);
-
         var store = new SoundToolSettingsStore(filePath, startupLog);
 
         if (store.FileIsOfANewerVersion())
@@ -178,8 +186,6 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     /// </remarks>
     public void Update(Func<SoundToolSettings, SoundToolSettings> change)
     {
-        ArgumentNullException.ThrowIfNull(change);
-
         lock (_gate)
             Commit(change);
 
@@ -195,25 +201,33 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
             LastMainSfxPath = settings.LastMainSfxPath ?? string.Empty,
             LogMinLevel = s_logLevels.TryGetValue(settings.LogMinLevel ?? string.Empty, out string? level) ? level : "Debug",
             LogArchiveCount = Math.Max(0, settings.LogArchiveCount),
-            RecentFiles = RecentFileList.Normalize(settings.RecentFiles, SoundToolSettings.MaxRecentFiles),
+
+            // The list stays as it is: the merge writes the raw list and removes only what the document of the session held, so folding or capping it here would leave the
+            // dropped entries in the file for good. RecentFileList.Open folds and caps before the save, and RecentFileList.NewestFirst shows at most the cap.
+            RecentFiles = settings.RecentFiles ?? [],
             Window = settings.Window ?? new SoundToolWindowPlacement()
         };
 
-    // The step from version 1 to 2: a path of the old list becomes an entry, and the first path (the newest) gets the time now and each next one a second less. An entry that is one already stays.
+    // The step from version 1 to 2: a path of the old list becomes an entry. The times are a function of the file alone (the last path gets one second after the epoch, each path
+    // before it a second more), because the merge of the Toolkit runs the upgrade again on every read of a file that is still of version 1: a time from the clock would differ
+    // between the load and the merge, and the merge would take the entries of the second read for entries of another instance. Every opening is later than the epoch.
+    // An entry that is one already stays.
     private static void ConvertRecentFilesToEntries(JsonObject root)
     {
         if (root["recentFiles"] is not JsonArray files)
             return;
 
-        var now = DateTime.UtcNow;
+        var nodes = files.ToList();
+        int count = nodes.Count(static node => node is JsonValue value && value.TryGetValue(out string? path) && !string.IsNullOrWhiteSpace(path));
         var entries = new JsonArray();
+        int index = 0;
 
-        foreach (var node in files.ToList())
+        foreach (var node in nodes)
         {
             if (node is JsonValue value && value.TryGetValue(out string? path))
             {
                 if (!string.IsNullOrWhiteSpace(path))
-                    entries.Add(new JsonObject { ["path"] = path, ["opened"] = now.AddSeconds(-entries.Count) });
+                    entries.Add(new JsonObject { ["path"] = path, ["opened"] = DateTime.UnixEpoch.AddSeconds(count - index++) });
             }
             else if (node is JsonObject entry)
             {

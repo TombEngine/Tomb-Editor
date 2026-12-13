@@ -22,7 +22,8 @@ namespace WadTool.Settings;
 /// <remarks>
 /// <para>
 /// The store holds the settings of the session itself, and the Toolkit store is only the file: a change is always in <see cref="Current"/>, and a write that fails
-/// (the file is locked, another instance changed it and the merge failed, the disk is full) is logged and tried again with the next change, which writes the whole document.
+/// (the file is locked, another instance changed it and the merge failed, the disk is full) is logged and tried again with the next change, which writes the whole document, or with
+/// <see cref="Flush"/>, which the program calls when the window closes.
 /// </para>
 /// <para>
 /// A file that is not valid settings JSON is moved aside under a name of its own (<c>.corrupt-</c> and the time, never over an older backup) and the defaults apply. A file
@@ -49,7 +50,7 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     // The lowest depth of the undo of the animation editor that makes sense; the dialog of the options allows no less.
     private const int MinUndoDepth = 1;
 
-    // The ranges that the dialog of the options allows for the font and the field of view; a value outside is not a setting of the user but a damaged file.
+    // A font needs a size of at least 1 to be drawn, and the dialog of the options allows a field of view from 10 to 179 degrees; a value outside is not a setting of the user but a damaged file.
     private const int MinFontSize = 1;
     private const float MinFieldOfView = 10.0f;
     private const float MaxFieldOfView = 179.0f;
@@ -230,7 +231,10 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
                 : s_defaults.RenderingItemFieldOfView,
             RenderingItemBackgroundColor = settings.RenderingItemBackgroundColor ?? s_defaults.RenderingItemBackgroundColor,
             Windows = NormalizeWindows(settings.Windows),
-            RecentFiles = RecentFileList.Normalize(settings.RecentFiles, WadToolSettings.MaxRecentFiles)
+
+            // The list stays as it is: the merge writes the raw list and removes only what the document of the session held, so folding or capping it here would leave the
+            // dropped entries in the file for good. RecentFileList.Open folds and caps before the save, and RecentFileList.NewestFirst shows at most the cap.
+            RecentFiles = settings.RecentFiles ?? []
         };
 
     // A speed is not negative; a value that is not a number is the default.

@@ -9,6 +9,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using TombLib.Utils;
 
 namespace SoundTool.Tests;
@@ -205,8 +206,8 @@ public class SoundToolSettingsTests
 
         Assert.AreEqual("Debug", store.Current.LogMinLevel, "An unknown level is the default.");
         Assert.AreEqual(0, store.Current.LogArchiveCount);
-        Assert.AreEqual(10, store.Current.RecentFiles.Count, "At most ten, and no file twice.");
-        Assert.AreEqual(10, store.Current.RecentFiles.Select(static entry => entry.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.AreEqual(14, store.Current.RecentFiles.Count, "The store leaves the list as it is, so the file holds what the merge removes later; the list that is shown is folded and capped.");
+        Assert.AreEqual(10, RecentFileList.NewestFirst(store.Current.RecentFiles).Count, "At most ten, and no file twice.");
     }
 
     [TestMethod]
@@ -441,7 +442,7 @@ public class SoundToolSettingsTests
     }
 
     [TestMethod]
-    public void AFileOfTheFirstVersionKeepsTheOrderOfItsRecentFilesWhenItIsUpgraded()
+    public void AFileOfTheFirstVersionKeepsTheOrderOfItsRecentFilesWhenItIsUpgraded_AndTheFirstOpeningStaysOnTop()
     {
         using var folder = new TemporaryFolder();
         string file = Path.Combine(folder.Path, "SoundToolSettings.json");
@@ -455,12 +456,101 @@ public class SoundToolSettingsTests
         CollectionAssert.AreEqual(new[] { "newest.xml", "middle.xml", "oldest.xml" }, RecentFileList.NewestFirst(store.Current.RecentFiles).ToArray());
         Assert.IsFalse(store.IsReadOnly);
 
-        store.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "oldest.xml", DateTime.UtcNow.AddMinutes(1)) });
+        // The time of the opening is stamped before the save, as the program does, and is earlier than the time at which the merge reads the file again.
+        store.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "c.xml", Now) });
+
+        CollectionAssert.AreEqual(
+            new[] { "c.xml", "newest.xml", "middle.xml", "oldest.xml" },
+            RawEntries(file).OrderByDescending(static entry => entry.Opened).Select(static entry => entry.Path).ToArray(),
+            "The file itself has the new catalog on top, and no entry twice.");
+        Assert.AreEqual(4, RawEntries(file).Count);
+        StringAssert.Contains(File.ReadAllText(file), "\"version\": 2");
 
         var restarted = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
 
-        StringAssert.Contains(File.ReadAllText(file), "\"version\": 2");
-        CollectionAssert.AreEqual(new[] { "oldest.xml", "newest.xml", "middle.xml" }, RecentFileList.NewestFirst(restarted.Current.RecentFiles).ToArray());
+        CollectionAssert.AreEqual(new[] { "c.xml", "newest.xml", "middle.xml", "oldest.xml" }, RecentFileList.NewestFirst(restarted.Current.RecentFiles).ToArray());
+
+        restarted.Update(static settings => settings with { RecentFiles = [] });
+
+        Assert.AreEqual(0, RawEntries(file).Count, "A cleared list is empty in the file, not only in the session.");
+        Assert.AreEqual(0, SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles.Count);
+    }
+
+    [TestMethod]
+    public void ClearInTheFirstSessionAfterTheUpgradeEmptiesTheFile()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        File.WriteAllText(file, "{ \"version\": 1, \"recentFiles\": [ \"a.xml\", \"b.xml\" ] }");
+
+        var store = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("The file exists."));
+
+        store.Update(static settings => settings with { RecentFiles = [] });
+
+        Assert.AreEqual(0, RawEntries(file).Count);
+    }
+
+    [TestMethod]
+    public void TwoInstancesThatOpenedTheSameCatalogLeaveNothingThatClearCannotRemove_InTheFile()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        SoundToolSettingsStore.Open(file, static () => new SoundToolSettings { RecentFiles = Entries("a.xml", "b.xml") });
+
+        var first = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+        var second = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        first.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "a.xml", Now.AddMinutes(1)) });
+        second.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "a.xml", Now.AddMinutes(2)) });
+        second.Update(static settings => settings with { RecentFiles = [] });
+        first.Update(settings => settings with { AllowMultipleInstances = true });
+
+        Assert.AreEqual(0, RawEntries(file).Count, "The file holds no entry of the list that was cleared, not even a duplicate that the two instances made.");
+        Assert.AreEqual(0, SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.RecentFiles.Count);
+    }
+
+    [TestMethod]
+    public void ConcurrentOpeningsOfAFullListLeaveAtMostTenEntriesInTheFileAfterTheNextOpening()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        SoundToolSettingsStore.Open(file, static () => new SoundToolSettings { RecentFiles = Entries("f0.xml", "f1.xml", "f2.xml", "f3.xml", "f4.xml", "f5.xml", "f6.xml", "f7.xml", "f8.xml", "f9.xml") });
+
+        var first = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+        var second = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        first.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "x.xml", Now.AddMinutes(1)) });
+        second.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "y.xml", Now.AddMinutes(2)) });
+
+        Assert.AreEqual(11, RawEntries(file).Count, "Both instances added to a full list, and the merge keeps what each added.");
+
+        second.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, "z.xml", Now.AddMinutes(3)) });
+
+        var raw = RawEntries(file);
+
+        Assert.IsTrue(raw.Count <= SoundToolSettings.MaxRecentFiles, "The next opening removes what the cap dropped, so the file is not longer than the list.");
+        Assert.AreEqual("z.xml", raw.OrderByDescending(static entry => entry.Opened).First().Path);
+    }
+
+    [TestMethod]
+    public void AStoreThatNeverWritesKeepsNoListOfUnwrittenChanges()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        File.WriteAllText(file, "{ \"version\": 99 }");
+
+        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        for (int index = 0; index < 5; index++)
+            store.Update(settings => settings with { AllowMultipleInstances = !settings.AllowMultipleInstances });
+
+        Assert.IsTrue(store.IsReadOnly);
+        Assert.IsFalse(store.HasUnwrittenChanges, "A read-only session has nothing to retry, so the list does not grow.");
+        Assert.IsTrue(store.Current.AllowMultipleInstances);
     }
 
     [TestMethod]
@@ -529,6 +619,12 @@ public class SoundToolSettingsTests
     }
 
     private static readonly DateTime Now = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+
+    // The entries as the file holds them, read as plain JSON: nothing of the store (its parse, its normalizing) stands between the test and the bytes.
+    private static List<RecentFileEntry> RawEntries(string file)
+        => JsonNode.Parse(File.ReadAllText(file)) is JsonObject root && root["recentFiles"] is JsonArray list
+            ? [.. list.Select(static node => new RecentFileEntry(node?["path"]?.GetValue<string>() ?? string.Empty, node?["opened"]?.GetValue<DateTime>() ?? default))]
+            : [];
 
     private static IReadOnlyList<RecentFileEntry> Entries(params string[] newestFirst)
         => RecentFileList.FromNewestFirst(newestFirst, Now);
