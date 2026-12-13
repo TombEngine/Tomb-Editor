@@ -65,7 +65,11 @@ public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingCon
     public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
     {
         yield return WorkbenchKeyBinding.Create(UndoCommandSet.UndoCommandId, KeyScope.Editor, primary.Stroke(KeyCode.Z));
-        yield return WorkbenchKeyBinding.Create(UndoCommandSet.RedoCommandId, KeyScope.Editor, primary.Stroke(KeyCode.Y), primary.Stroke(KeyCode.Z, KeyModifiers.Shift));
+        yield return WorkbenchKeyBinding.Create(
+            UndoCommandSet.RedoCommandId,
+            KeyScope.Editor,
+            primary.Stroke(KeyCode.Y),
+            primary.Stroke(KeyCode.Z, KeyModifiers.Shift));
     }
 
     // The group of a run is named by the title of the command; the two undo commands open none. A run of an agent has the label in front, which the Edit menu then shows.

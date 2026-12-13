@@ -217,7 +217,7 @@ public class WadToolShellStateTests
             tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(41)]);
             tool.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = new WadMoveableId(41) };
 
-            Assert.IsFalse(command.CanExecute(null), "A conversion that the user does not see coming cannot be undone.");
+            Assert.IsFalse(command.CanExecute(null), "A conversion of objects that are not the visible target is a surprise, even though it can be undone.");
             Assert.IsTrue(notices > before, "The menu was told that the main selection moved between the trees.");
 
             tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };

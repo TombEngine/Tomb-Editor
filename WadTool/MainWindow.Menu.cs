@@ -1,9 +1,7 @@
 #nullable enable
 
 using System.Windows;
-using TombLib.Graphics;
 using TombLib.Wad.Catalog;
-using TombLib.WPF.Dialogs;
 using WadTool.Commands;
 
 namespace WadTool;
@@ -24,8 +22,6 @@ public partial class MainWindow
 
     private void DebugMeshEditorMenu_Click(object? sender, RoutedEventArgs? e)
     {
-        var meshViewModel = new Features.Dialogs.MeshEditor.MeshEditorWindowViewModel(
-            _tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad);
-        DialogHost.Show(meshViewModel, this);
+        _shell.ShowDebugMeshEditor();
     }
 }

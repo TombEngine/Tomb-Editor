@@ -2,7 +2,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Undo.Commands;
@@ -74,8 +73,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton(static provider => new CommandFailureReporter(
             provider.GetRequiredService<CommandHost>(),
             provider.GetRequiredService<IMessageService>(),
-            "WadTool",
-            provider.GetService<ILogger<CommandFailureReporter>>()));
+            "WadTool"));
         services.AddSingleton<ConversionResultReporter>();
 
         // The reporters listen from their construction, so the window is built after them: a failed run that a user starts, and the result of a conversion, are shown from the
@@ -100,7 +98,8 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton(static provider => new WadHistory(
             provider.GetRequiredService<WadToolClass>(),
             provider.GetRequiredService<UndoTracker>(),
-            provider.GetRequiredService<WadHistoryOptions>()));
+            provider.GetRequiredService<WadHistoryOptions>(),
+            provider.GetRequiredService<ILocalizationService>()));
 
         services.AddSingleton(static provider => new UndoCommandSet(
             provider.GetRequiredService<UndoTracker>(),

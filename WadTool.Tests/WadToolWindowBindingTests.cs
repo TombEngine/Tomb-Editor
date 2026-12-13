@@ -89,7 +89,16 @@ public class WadToolWindowBindingTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            host.Session.AddRecentFile(System.IO.Path.GetTempFileName());
+            string recent = System.IO.Path.GetTempFileName();
+
+            try
+            {
+                host.Session.AddRecentFile(recent);
+            }
+            finally
+            {
+                System.IO.File.Delete(recent);
+            }
 
             var window = host.Provider.GetRequiredService<MainWindow>();
             var menus = Descendants(window).OfType<MenuItem>().Where(static item => item.Name == "openRecentMenu").ToList();

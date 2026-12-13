@@ -1,0 +1,660 @@
+#nullable enable
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Undo;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using TestSupport;
+using TombLib.LevelData;
+using TombLib.Services;
+using TombLib.Utils;
+using TombLib.Wad;
+using WadTool.Commands;
+using WadTool.Features.Main;
+using WadTool.History;
+using WadTool.Operations;
+using WadTool.Services;
+using WadTool.Tests.Characterization;
+
+namespace WadTool.Tests;
+
+/// <summary>
+/// What keeps the undo of the destination wad from losing or corrupting data: the unsaved mark over changes that no step records, the record of a change that failed halfway, the
+/// estimate of the memory of a step, the refusal of a step over a change that nothing recorded, the questions that come before a step begins, and the end of the history at the save of a
+/// new wad.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class WadToolUndoSafetyTests
+{
+    // Every command that is not a query, by what it does to the history, with the reason. Recorded: a step of its own. Barrier: an editor that may change the wad, which ends the history when it did.
+    // Ends: another wad becomes the destination. Nothing: the wad is not changed (the state that it changes is not part of the history). History: the undo and the redo themselves.
+    private static readonly Dictionary<string, (string Kind, string Reason)> s_classes = new()
+    {
+        [WadToolCommandIds.FileNew] = ("Ends", "a new wad replaces the destination"),
+        [WadToolCommandIds.FileOpenDestination] = ("Ends", "another wad replaces the destination"),
+        [WadToolCommandIds.FileOpenSource] = ("Nothing", "loads the source wad, which has no history"),
+        [WadToolCommandIds.FileSave] = ("Ends", "the first save of a new or imported wad reloads it; a save of a wad with a file marks the saved point"),
+        [WadToolCommandIds.FileSaveAs] = ("Ends", "the first save of a new or imported wad reloads it; a save of a wad with a file marks the saved point"),
+        [WadToolCommandIds.FileClearRecent] = ("Nothing", "changes the settings, not the wad"),
+        [WadToolCommandIds.FileExit] = ("Nothing", "closes the program"),
+        [WadToolCommandIds.ReferenceLoad] = ("Nothing", "the reference level is not part of the wad"),
+        [WadToolCommandIds.ReferenceUnload] = ("Nothing", "the reference level is not part of the wad"),
+        [WadToolCommandIds.ObjectNewMoveable] = ("Recorded", "adds an object"),
+        [WadToolCommandIds.ObjectNewStatic] = ("Recorded", "adds an object"),
+        [WadToolCommandIds.ObjectNewSpriteSequence] = ("Recorded", "adds an object"),
+        [WadToolCommandIds.ObjectEdit] = ("Barrier", "the editors of the animations, statics and sprite sequences commit into the wad"),
+        [WadToolCommandIds.ObjectEditSkeleton] = ("Barrier", "the skeleton editor commits into the wad"),
+        [WadToolCommandIds.ObjectEditProperties] = ("Barrier", "the properties are written into the objects"),
+        [WadToolCommandIds.ObjectChangeSlot] = ("Recorded", "moves an object to another slot"),
+        [WadToolCommandIds.ObjectDelete] = ("Recorded", "removes objects"),
+        [WadToolCommandIds.ObjectCopyFromSource] = ("Recorded", "adds or replaces objects"),
+        [WadToolCommandIds.ObjectCopyFromSourceToSlot] = ("Recorded", "adds or replaces objects"),
+        [WadToolCommandIds.ObjectRemove] = ("Recorded", "removes objects"),
+        [WadToolCommandIds.ObjectAssignId] = ("Recorded", "moves an object to another slot"),
+        [WadToolCommandIds.LightingToVertexColors] = ("Recorded", "changes the lighting of meshes in place"),
+        [WadToolCommandIds.LightingToNormals] = ("Recorded", "changes the lighting of meshes in place"),
+        [WadToolCommandIds.UvToTiled] = ("Recorded", "changes the polygons of meshes in place"),
+        [WadToolCommandIds.UvToUvMapped] = ("Recorded", "changes the polygons of meshes in place"),
+        [WadToolCommandIds.TexturesConsolidate] = ("Recorded", "changes the polygons of meshes in place"),
+        [WadToolCommandIds.ToolsAnimatedTextures] = ("Nothing", "changes the animated texture sets, which no step holds; the unsaved mark stays set"),
+        [WadToolCommandIds.ToolsMeshEditor] = ("Barrier", "the mesh editor commits into the meshes of the wad"),
+        [WadToolCommandIds.ToolsItemProperties] = ("Barrier", "the properties are written into the objects"),
+        [WadToolCommandIds.ToolsConvertToTombEngine] = ("Ends", "saves the converted wad and opens it as the destination"),
+        [WadToolCommandIds.ToolsOptions] = ("Nothing", "changes the settings, not the wad"),
+        [WadToolCommandIds.HelpAbout] = ("Nothing", "shows a window"),
+        ["edit.undo"] = ("History", "is the undo"),
+        ["edit.redo"] = ("History", "is the redo")
+    };
+
+    [TestMethod]
+    public void EveryCommandThatIsNotAQueryIsClassifiedByWhatItDoesToTheHistory()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+
+            string[] commands = [.. host.Host.Catalog.Descriptors.Where(static descriptor => descriptor.Kind is not CommandKind.Query).Select(static descriptor => descriptor.Id)];
+            string[] unclassified = [.. commands.Where(static id => !s_classes.ContainsKey(id))];
+            string[] unknown = [.. s_classes.Keys.Where(id => !commands.Contains(id))];
+
+            Assert.AreEqual(string.Empty, string.Join(", ", unclassified), "A command that is not a query needs a class and a reason.");
+            Assert.AreEqual(string.Empty, string.Join(", ", unknown), "The table names a command that does not exist.");
+            Assert.IsTrue(s_classes.Values.All(static entry => entry.Reason.Length > 0));
+        });
+    }
+
+    [TestMethod]
+    public void TheNotesKeepTheUnsavedMarkOverAnUndoToTheSavedPoint_AlsoWhenTheWadWasDirtyBefore()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+
+            host.Tool.DestinationWad = WadFixture.Create();
+            host.Tool.ToggleUnsavedChanges(false);
+
+            // A step makes the history dirty; the notes are edited after it, in the tree.
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+            Assert.IsTrue(host.History.IsDirty);
+
+            var notes = (TextBox)((FrameworkElement)window.FindName("treeDestWad")).FindName("tbNotes");
+
+            notes.Text = "notes of the user";
+
+            WadToolCommandTests.Run(host, "edit.undo");
+
+            Assert.IsTrue(host.Tool.HasUnsavedChanges, "The undo went back to the saved point of the objects, but the notes are not saved.");
+            Assert.IsTrue(host.History.IsDirty);
+            Assert.AreEqual("notes of the user", host.Tool.DestinationWad.UserNotes);
+        });
+    }
+
+    [TestMethod]
+    public void TheGameVersionKeepsTheUnsavedMarkOverAnUndoToTheSavedPoint()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+
+            host.Tool.DestinationWad = WadFixture.Create();
+            host.Tool.ToggleUnsavedChanges(false);
+
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+
+            var combo = (ComboBox)((FrameworkElement)window.FindName("treeDestWad")).FindName("comboGameVersion");
+            var current = host.Tool.DestinationWad.GameVersion;
+
+            combo.SelectedItem = combo.Items.Cast<object>().First(item => (TRVersion.Game)item != current);
+
+            Assert.AreNotEqual(current, host.Tool.DestinationWad.GameVersion, "The combo set the game version of the wad.");
+
+            WadToolCommandTests.Run(host, "edit.undo");
+
+            Assert.IsTrue(host.Tool.HasUnsavedChanges, "The game version is not part of any step, and it is not saved.");
+        });
+    }
+
+    [TestMethod]
+    public void AnUnrecordedChangeWhileTheHistoryIsDirtyKeepsTheMarkOverAnUndoAndARedo()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+
+            host.Tool.DestinationWad = WadFixture.Create();
+            host.Tool.ToggleUnsavedChanges(false);
+
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+
+            // What the animated textures dialog does when the sets changed.
+            host.Tool.ToggleUnsavedChanges();
+
+            WadToolCommandTests.Run(host, "edit.undo");
+            Assert.IsTrue(host.Tool.HasUnsavedChanges);
+
+            WadToolCommandTests.Run(host, "edit.redo");
+            Assert.IsTrue(host.Tool.HasUnsavedChanges);
+            Assert.IsTrue(host.History.IsDirty);
+        });
+    }
+
+    [TestMethod]
+    public void TheAnimatedTextureSetsAreComparedByEveryFieldTheWadStores()
+    {
+        var frame = new AnimatedTextureFrame { Texture = null!, TexCoord0 = new(1, 2), TexCoord1 = new(3, 4), TexCoord2 = new(5, 6), TexCoord3 = new(7, 8), Repeat = 2 };
+        AnimatedTextureSet Make() => new() { Name = "set", Fps = 8.0f, UvRotate = 1, Frames = [frame.Clone()] };
+
+        Assert.IsTrue(WadToolDialogs.AreSame([Make()], [Make()]));
+
+        var cases = new Func<AnimatedTextureSet, AnimatedTextureSet>[]
+        {
+            static set => { set.Name = "other"; return set; },
+            static set => { set.Fps = 9.0f; return set; },
+            static set => { set.UvRotate = 2; return set; },
+            static set => { set.AnimationType = AnimatedTextureAnimationType.PFrames; return set; },
+            static set => { set.TenUvRotateSpeed = 3.0f; return set; },
+            static set => { set.TenUvRotateDirection = 3.0f; return set; },
+            static set => { set.Frames[0].Repeat = 5; return set; },
+            static set => { set.Frames[0].TexCoord0 = new(9, 9); return set; },
+            static set => { set.Frames.Add(set.Frames[0].Clone()); return set; }
+        };
+
+        foreach (var change in cases)
+            Assert.IsFalse(WadToolDialogs.AreSame([Make()], [change(Make())]));
+
+        Assert.IsFalse(WadToolDialogs.AreSame([Make()], []), "A set that was removed counts as a change.");
+    }
+
+    [TestMethod]
+    public void AChangeThatFailsHalfwayIsRecordedAsAStep_AndTheOriginalExceptionIsTheOneThatComesOut()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+
+            host.Tool.DestinationWad = wad;
+            host.Tool.ToggleUnsavedChanges(false);
+
+            string before = WadTextDump.Dump(wad);
+            var failure = new InvalidOperationException("boom");
+
+            var thrown = Assert.ThrowsException<InvalidOperationException>(() => host.WadHistory.RunRecorded<int>("StepRemoveObjects", () =>
+            {
+                wad.Remove(new WadStaticId(5));
+                host.Tool.WadChanged(WadArea.Destination);
+
+                throw failure;
+            }));
+
+            Assert.AreSame(failure, thrown);
+            Assert.AreEqual(1, host.History.UndoDescriptions.Count, "What changed before the failure can be taken back.");
+            Assert.IsFalse(wad.Statics.ContainsKey(new WadStaticId(5)));
+
+            WadToolCommandTests.Run(host, "edit.undo");
+
+            Assert.AreEqual(before, WadTextDump.Dump(wad));
+
+            // A change that asks first and fails after the user answered is the same.
+            var late = Assert.ThrowsException<InvalidOperationException>(() => host.WadHistory.RunRecordedAfterAsking<int>("StepRemoveObjects", begin =>
+            {
+                begin();
+                wad.Remove(new WadStaticId(6));
+
+                throw new InvalidOperationException("late");
+            }));
+
+            Assert.AreEqual("late", late.Message);
+            Assert.IsTrue(host.History.CanUndo);
+            Assert.IsFalse(wad.Statics.ContainsKey(new WadStaticId(6)));
+
+            // A failure before anything changed records nothing.
+            host.WadHistory.History.Clear();
+
+            Assert.ThrowsException<InvalidOperationException>(() => host.WadHistory.RunRecorded<int>("StepRemoveObjects", static () => throw new InvalidOperationException("early")));
+            Assert.IsFalse(host.History.CanUndo);
+        });
+    }
+
+    [TestMethod]
+    public void TheEstimateCountsWhatOnlyTheStepKeepsAlive_AndNotTheInstancesThatTheWadHolds()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+
+            host.Tool.DestinationWad = wad;
+
+            // An object that is added: the wad holds it, so the step costs only its own overhead.
+            using (var change = host.WadHistory.Begin("StepCreateObject"))
+            {
+                wad.Add(new WadStaticId(77), wad.Statics[new WadStaticId(5)]);
+
+                Assert.AreEqual(WadChangeSize.EntryOverhead, change.CreateEntry()?.EstimatedBytes);
+            }
+
+            wad.Remove(new WadStaticId(77));
+
+            // An object that is removed while another object still uses its textures: the object counts, the images do not.
+            var removed = wad.Statics[new WadStaticId(6)];
+
+            using (var change = host.WadHistory.Begin("StepRemoveObjects"))
+            {
+                wad.Remove(new WadStaticId(6));
+
+                Assert.AreEqual(WadChangeSize.EntryOverhead + WadObjectSize.Estimate(removed), change.CreateEntry()?.EstimatedBytes);
+            }
+
+            wad.Statics[new WadStaticId(6)] = removed;
+
+            // An object that moves to another slot as the same instance costs nothing but the overhead.
+            var moving = wad.Statics[new WadStaticId(5)];
+
+            using (var change = host.WadHistory.Begin("StepChangeSlot"))
+            {
+                wad.Statics.Remove(new WadStaticId(5));
+                wad.Statics[new WadStaticId(55)] = moving;
+
+                Assert.AreEqual(WadChangeSize.EntryOverhead, change.CreateEntry()?.EstimatedBytes);
+            }
+
+            wad.Statics.Remove(new WadStaticId(55));
+            wad.Statics[new WadStaticId(5)] = moving;
+
+            // Everything removed: the images that nothing else holds count, each once.
+            var textures = new HashSet<Texture>(ReferenceEqualityComparer.Instance);
+            long objects = 0;
+
+            foreach (var wadObject in wad.Moveables.Values.Cast<IWadObject>().Concat(wad.Statics.Values).Concat(wad.SpriteSequences.Values))
+            {
+                objects += WadObjectSize.Estimate(wadObject);
+
+                IEnumerable<WadMesh> meshes = wadObject switch
+                {
+                    WadMoveable moveable => moveable.Meshes.Concat(moveable.Skin is null ? [] : [moveable.Skin]),
+                    WadStatic wadStatic => [wadStatic.Mesh],
+                    _ => []
+                };
+
+                foreach (var poly in meshes.SelectMany(static mesh => mesh.Polys))
+                    textures.Add(poly.Texture.Texture);
+            }
+
+            long images = textures.Sum(static texture => (long)texture.Image.DataSize);
+
+            Assert.IsTrue(images > 0);
+
+            using (var change = host.WadHistory.Begin("StepRemoveObjects"))
+            {
+                var all = wad.Moveables.Keys.Cast<IWadObjectId>().Concat(wad.Statics.Keys.Cast<IWadObjectId>()).Concat(wad.SpriteSequences.Keys.Cast<IWadObjectId>()).ToList();
+
+                foreach (var id in all)
+                    wad.Remove(id);
+
+                Assert.AreEqual(WadChangeSize.EntryOverhead + objects + images, change.CreateEntry()?.EstimatedBytes);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void ALightingConversionCopiesNoPolygons_AndATextureConversionCopiesThemOnce()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+            var ids = wad.Moveables.Keys.Cast<IWadObjectId>().Concat(wad.Statics.Keys.Cast<IWadObjectId>()).ToList();
+            var meshes = WadObjectOperations.GatherObjectMeshes(wad, ids, out _);
+
+            host.Tool.DestinationWad = wad;
+
+            // The lighting: a state is the type only.
+            int converted;
+            long lightingBytes;
+
+            using (var change = host.WadHistory.Begin("StepConvertLighting", meshes, WadMeshParts.Lighting))
+            {
+                converted = WadObjectOperations.ConvertLighting(wad, ids, WadMeshLightingType.Normals);
+                lightingBytes = change.CreateEntry()?.EstimatedBytes ?? -1;
+            }
+
+            Assert.IsTrue(converted > 0);
+            Assert.AreEqual(WadChangeSize.EntryOverhead + converted * WadChangeSize.MeshStateBytes, lightingBytes, "A lighting conversion holds one number per mesh and no polygon.");
+
+            // The mapping: a state holds the polygons before and after, as two arrays; the images are still used, so none is counted.
+            var polygonsBefore = meshes.ToDictionary(static mesh => mesh, static mesh => mesh.Polys.ToArray());
+            long textureBytes;
+
+            using (var change = host.WadHistory.Begin("StepConvertTextureMapping", meshes, WadMeshParts.Polygons))
+            {
+                WadObjectOperations.ConvertUvMapping(wad, ids, uvMapped: true);
+                textureBytes = change.CreateEntry()?.EstimatedBytes ?? -1;
+            }
+
+            var changed = meshes.Where(mesh => !mesh.Polys.SequenceEqual(polygonsBefore[mesh])).ToList();
+            long polygons = changed.Sum(mesh => 2L * mesh.Polys.Count);
+
+            Assert.IsTrue(changed.Count > 0);
+            Assert.AreEqual(WadChangeSize.EntryOverhead + changed.Count * WadChangeSize.MeshStateBytes + polygons * WadObjectSize.PolygonBytes, textureBytes);
+        });
+    }
+
+    [TestMethod]
+    public void TheConsolidationCountsTheImagesThatOnlyTheStepStillReferences()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+            var ids = wad.Moveables.Keys.Cast<IWadObjectId>().Concat(wad.Statics.Keys.Cast<IWadObjectId>()).ToList();
+            var meshes = WadObjectOperations.GatherObjectMeshes(wad, ids, out _);
+            var imagesBefore = new HashSet<Texture>(meshes.SelectMany(static mesh => mesh.Polys).Select(static poly => poly.Texture.Texture), ReferenceEqualityComparer.Instance);
+
+            host.Tool.DestinationWad = wad;
+
+            var polygonsBefore = meshes.ToDictionary(static mesh => mesh, static mesh => mesh.Polys.ToArray());
+
+            using var change = host.WadHistory.Begin("StepConsolidateTextures", meshes, WadMeshParts.Polygons);
+
+            Assert.IsTrue(WadObjectOperations.ConsolidateTextures(wad, ids, out _));
+
+            // The wad as a whole: a skin that nothing consolidated may still hold an old page, and that page is not the step's.
+            var wadMeshes = wad.Moveables.Values.SelectMany(static moveable => moveable.Meshes.Concat(moveable.Skin is null ? [] : [moveable.Skin])).Concat(wad.Statics.Values.Select(static wadStatic => wadStatic.Mesh));
+            var imagesAfter = new HashSet<Texture>(wadMeshes.SelectMany(static mesh => mesh.Polys).Select(static poly => poly.Texture.Texture), ReferenceEqualityComparer.Instance);
+            long gone = imagesBefore.Where(texture => !imagesAfter.Contains(texture)).Sum(static texture => (long)texture.Image.DataSize);
+
+            var changed = meshes.Where(mesh => !mesh.Polys.SequenceEqual(polygonsBefore[mesh])).ToList();
+
+            Assert.IsTrue(gone > 0, "The consolidation replaced the old pages.");
+
+            long bytes = change.CreateEntry()?.EstimatedBytes ?? -1;
+            long polygons = changed.Sum(mesh => 2L * mesh.Polys.Count);
+            long kept = bytes - WadChangeSize.EntryOverhead - changed.Count * WadChangeSize.MeshStateBytes - polygons * WadObjectSize.PolygonBytes;
+
+            Assert.AreEqual(gone, kept, "The images that the polygons before the step reference and the wad no longer does are kept alive by the step, each once.");
+        });
+    }
+
+    [TestMethod]
+    public void ATextureConversionOfMeshesThatTwoObjectsShareIsOneStepForTheMesh_AndUndoesAndRedoesExactly()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+
+            // The two statics hold one mesh instance.
+            wad.Statics[new WadStaticId(6)].Mesh = wad.Statics[new WadStaticId(5)].Mesh;
+
+            host.Tool.DestinationWad = wad;
+            host.Tool.ToggleUnsavedChanges(false);
+
+            var shared = wad.Statics[new WadStaticId(5)].Mesh;
+            var arguments = new ObjectIdsArguments([new(WadObjectIdArgument.Static, 5), new(WadObjectIdArgument.Static, 6)]);
+            string before = WadTextDump.Dump(wad);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, WadToolCommandTests.Run(host, WadToolCommandIds.LightingToVertexColors, arguments).Outcome);
+            Assert.AreEqual(CommandRunOutcome.Completed, WadToolCommandTests.Run(host, WadToolCommandIds.UvToUvMapped, arguments).Outcome);
+
+            string after = WadTextDump.Dump(wad);
+
+            Assert.AreNotEqual(before, after);
+
+            WadToolCommandTests.Run(host, "edit.undo");
+            WadToolCommandTests.Run(host, "edit.undo");
+
+            Assert.AreEqual(before, WadTextDump.Dump(wad));
+            Assert.AreSame(shared, wad.Statics[new WadStaticId(5)].Mesh);
+            Assert.AreSame(shared, wad.Statics[new WadStaticId(6)].Mesh, "The two objects still share the mesh after the undo.");
+
+            WadToolCommandTests.Run(host, "edit.redo");
+            WadToolCommandTests.Run(host, "edit.redo");
+
+            Assert.AreEqual(after, WadTextDump.Dump(wad));
+            Assert.AreSame(wad.Statics[new WadStaticId(5)].Mesh, wad.Statics[new WadStaticId(6)].Mesh);
+        });
+    }
+
+    [TestMethod]
+    public void AStepRefusesToUndoOverAChangeThatNothingRecorded_AndTheWadStaysAsThatChangeLeftIt()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+
+            host.Tool.DestinationWad = wad;
+
+            // A removal, then something puts another object into the slot without a step or a barrier.
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+
+            var newcomer = new WadStatic(new WadStaticId(5)) { Mesh = new WadMesh() };
+
+            wad.Statics[new WadStaticId(5)] = newcomer;
+
+            var result = host.History.UndoAsync().AsTask().GetAwaiter().GetResult();
+
+            Assert.AreEqual(UndoOutcome.Refused, result.Outcome);
+            StringAssert.Contains(result.Message, "slot", StringComparison.OrdinalIgnoreCase);
+            Assert.AreSame(newcomer, wad.Statics[new WadStaticId(5)], "The object that came after the step was not overwritten.");
+            Assert.IsFalse(host.History.CanUndo, "A refusal that cannot be undone later drops the step.");
+        });
+    }
+
+    [TestMethod]
+    public void AStepRefusesToUndoOverAMeshThatWasChangedAfterIt_AndToRedoOverOneChangedAfterTheUndo()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+            var mesh = wad.Statics[new WadStaticId(5)].Mesh;
+
+            host.Tool.DestinationWad = wad;
+
+            WadToolCommandTests.Run(host, WadToolCommandIds.LightingToNormals, new ObjectIdsArguments([new(WadObjectIdArgument.Static, 5)]));
+            Assert.AreEqual(WadMeshLightingType.Normals, mesh.LightingType);
+
+            // An editor that missed its barrier set the lighting back.
+            mesh.LightingType = WadMeshLightingType.VertexColors;
+
+            var undone = host.History.UndoAsync().AsTask().GetAwaiter().GetResult();
+
+            Assert.AreEqual(UndoOutcome.Refused, undone.Outcome);
+
+            // Redo: an undo that worked, then a change of the mesh.
+            WadToolCommandTests.Run(host, WadToolCommandIds.LightingToNormals, new ObjectIdsArguments([new(WadObjectIdArgument.Static, 5)]));
+            Assert.AreEqual(UndoOutcome.Applied, host.History.UndoAsync().AsTask().GetAwaiter().GetResult().Outcome);
+
+            mesh.LightingType = WadMeshLightingType.Normals;
+
+            var redone = host.History.RedoAsync().AsTask().GetAwaiter().GetResult();
+
+            Assert.AreEqual(UndoOutcome.Refused, redone.Outcome);
+        });
+    }
+
+    [TestMethod]
+    public void TheDebugMeshEditorEndsTheHistoryLikeTheOneOfTheToolsMenu()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var shell = host.Provider.GetRequiredService<WadToolShell>();
+
+            host.Tool.DestinationWad = WadFixture.Create();
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+
+            host.Dialogs.OnShowMeshEditor = static () => { };
+            shell.ShowDebugMeshEditor();
+
+            Assert.IsTrue(host.History.CanUndo, "An editor that changed nothing leaves the history.");
+
+            host.Dialogs.OnShowMeshEditor = () => host.Tool.WadChanged(WadArea.Destination);
+            shell.ShowDebugMeshEditor();
+
+            Assert.IsFalse(host.History.CanUndo);
+
+            var result = host.History.UndoAsync().AsTask().GetAwaiter().GetResult();
+
+            Assert.AreEqual(UndoOutcome.NothingToApply, result.Outcome);
+            StringAssert.Contains(result.Message, "Edit meshes");
+        });
+    }
+
+    [TestMethod]
+    public void ACanceledDialogRecordsNothing_AndAnAnsweredOneIsOneStep()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+
+            host.Tool.DestinationWad = wad;
+            host.Tool.ToggleUnsavedChanges(false);
+
+            // Create: the slot dialog is canceled.
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectNewMoveable);
+
+            Assert.IsFalse(host.History.CanUndo);
+            Assert.IsFalse(host.Tool.HasUnsavedChanges);
+            Assert.AreEqual(1, host.Dialogs.Calls);
+
+            // Create: answered.
+            host.Dialogs.SlotAnswers.Enqueue(new WadMoveableId(100));
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectNewMoveable);
+
+            Assert.IsTrue(wad.Moveables.ContainsKey(new WadMoveableId(100)));
+            Assert.AreEqual(1, host.History.UndoDescriptions.Count);
+
+            WadToolCommandTests.Run(host, "edit.undo");
+            Assert.IsFalse(wad.Moveables.ContainsKey(new WadMoveableId(100)));
+            Assert.IsFalse(host.Tool.HasUnsavedChanges);
+
+            // Change slot: canceled, then answered.
+            host.Tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(39) };
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectChangeSlot);
+
+            Assert.IsFalse(host.History.CanUndo, "The slot dialog was canceled.");
+
+            string before = WadTextDump.Dump(wad);
+
+            host.Dialogs.SlotAnswers.Enqueue(new WadMoveableId(200));
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectChangeSlot);
+
+            Assert.IsTrue(wad.Moveables.ContainsKey(new WadMoveableId(200)));
+            Assert.IsFalse(wad.Moveables.ContainsKey(new WadMoveableId(39)));
+
+            WadToolCommandTests.Run(host, "edit.undo");
+            Assert.AreEqual(before, WadTextDump.Dump(wad));
+        });
+    }
+
+    [TestMethod]
+    public void ACopyOntoAnOccupiedSlotRecordsNothingWhenTheQuestionIsCanceled_AndOneStepThatBringsTheOldObjectBackWhenItIsReplaced()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
+            var source = WadFixture.CreateSource();
+
+            // The source has an object in a slot that the destination holds too.
+            source.Add(new WadMoveableId(37), wad.Moveables[new WadMoveableId(37)]);
+            host.Tool.DestinationWad = wad;
+            host.Tool.SourceWad = source;
+            host.Tool.ToggleUnsavedChanges(false);
+            host.Tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(37)]);
+
+            var original = wad.Moveables[new WadMoveableId(37)];
+            string before = WadTextDump.Dump(wad);
+
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
+
+            Assert.IsFalse(host.History.CanUndo, "The question was canceled.");
+            Assert.AreEqual(before, WadTextDump.Dump(wad));
+            Assert.IsFalse(host.Tool.HasUnsavedChanges);
+
+            host.Dialogs.ReplaceAnswers.Enqueue(DialogChoice.Yes);
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
+
+            Assert.AreNotSame(original, wad.Moveables[new WadMoveableId(37)]);
+            Assert.AreEqual(1, host.History.UndoDescriptions.Count);
+
+            WadToolCommandTests.Run(host, "edit.undo");
+
+            Assert.AreSame(original, wad.Moveables[new WadMoveableId(37)], "The replaced object comes back as the same instance.");
+            Assert.AreEqual(before, WadTextDump.Dump(wad));
+            Assert.IsFalse(host.Tool.HasUnsavedChanges);
+        });
+    }
+
+    [TestMethod]
+    public void TheFirstSaveOfANewWadReloadsItAndEndsTheHistory()
+    {
+        StaUiThread.Run(() =>
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "wadtool-save-" + Guid.NewGuid().ToString("N"));
+
+            Directory.CreateDirectory(folder);
+
+            try
+            {
+                using var host = new WadToolTestHost();
+                var wad = WadFixture.Create();
+
+                wad.FileName = null;
+                host.Tool.DestinationWad = wad;
+                WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+
+                Assert.IsTrue(host.History.CanUndo);
+
+                string path = Path.Combine(folder, "new.wad2");
+
+                host.Dialogs.SavePath = path;
+
+                var run = WadToolCommandTests.Run(host, WadToolCommandIds.FileSave);
+
+                Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+                Assert.AreEqual(path, host.Tool.DestinationWad.FileName);
+                Assert.IsFalse(host.Tool.HasUnsavedChanges);
+                Assert.IsFalse(host.History.CanUndo, "The save loaded the wad again: it is a new wad, and the old steps belong to the old one.");
+                Assert.IsFalse(host.History.CanRedo);
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+}

@@ -50,6 +50,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     private bool _readingValues;
     private bool _unsavedChanges;
+    private bool _replacedMesh;
     private bool _initializing = true;
     private MeshEditorTreeNode? _currentNode;
     private int _searchIndex = -1;
@@ -345,14 +346,21 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (obj is WadMoveable mov)
         {
             if (mov.Meshes.Count == _currentNode.MeshIndex)
+            {
+                _replacedMesh |= !ReferenceEquals(mov.Skin, _panelMesh.Mesh);
                 mov.Skin = _currentNode.WadMesh = _panelMesh.Mesh;
+            }
             else
+            {
+                _replacedMesh |= !ReferenceEquals(mov.Bones[_currentNode.MeshIndex].Mesh, _panelMesh.Mesh);
                 mov.Meshes[_currentNode.MeshIndex] = mov.Bones[_currentNode.MeshIndex].Mesh = _currentNode.WadMesh = _panelMesh.Mesh;
+            }
 
             mov.Version = DataVersion.GetNext();
         }
         else if (obj is WadStatic stat)
         {
+            _replacedMesh |= !ReferenceEquals(stat.Mesh, _panelMesh.Mesh);
             stat.Mesh = _currentNode.WadMesh = _panelMesh.Mesh;
             stat.Version = DataVersion.GetNext();
         }
@@ -1465,15 +1473,22 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         return true;
     }
 
-    /// <summary>Saves the mesh of an accepted editor, whichever way the window closed.</summary>
+    /// <summary>
+    /// Saves the mesh of an accepted editor, whichever way the window closed, and tells the tool object of a change only when the editor edited something: every edit of the editor pushes its
+    /// own undo (which sets the flag of unsaved changes) or replaces the mesh of its object, so a window that closes with no edit leaves the unsaved mark and the undo history of the wad alone.
+    /// </summary>
     public override void OnClosed()
     {
         if (TreeMode || DialogResult == true)
         {
             SaveCurrentMesh();
             SelectedMesh = _panelMesh?.Mesh;
-            _tool.ToggleUnsavedChanges();
-            _tool.WadChanged(WadArea.Destination);
+
+            if (_unsavedChanges || _replacedMesh)
+            {
+                _tool.ToggleUnsavedChanges();
+                _tool.WadChanged(WadArea.Destination);
+            }
         }
 
         _tool.UndoManager.ClearAll();

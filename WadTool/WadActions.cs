@@ -207,7 +207,7 @@ namespace WadTool
             tool.Configuration.Tool_ReferenceProject = string.Empty;
         }
 
-        public static IWadObjectId ChangeSlot(WadToolClass tool, IWindowOwner owner)
+        public static IWadObjectId ChangeSlot(WadToolClass tool, IWindowOwner owner, IWadToolDialogs dialogs = null, Action beforeChange = null)
         {
             if (tool.MainSelection?.WadArea == WadArea.Source)
                 return null;
@@ -221,23 +221,26 @@ namespace WadTool
             }
 
             // Ask for the new slot
-            var slotViewModel = new SelectSlotWindowViewModel(tool.DestinationWad, wadObject.Id);
-            DialogHost.Show(slotViewModel, owner);
+            var newId = PickSlot(dialogs, owner, tool.DestinationWad, wadObject.Id);
 
-            if (slotViewModel.DialogResult != true)
+            if (newId is null)
                 return null;
 
-            if (slotViewModel.NewId == wadObject.Id)
+            if (newId == wadObject.Id)
                 return null;
 
-            if (wad.Contains(slotViewModel.NewId))
+            if (wad.Contains(newId))
             {
-                tool.SendMessage("The slot " + slotViewModel.NewId.ToString(wad.GameVersion) + " is already occupied.", PopupType.Error);
+                tool.SendMessage("The slot " + newId.ToString(wad.GameVersion) + " is already occupied.", PopupType.Error);
                 return null;
             }
-            wad.AssignNewId(wadObject.Id, slotViewModel.NewId);
+
+            // The user has answered: from here the wad changes (the caller starts the record of the step here).
+            beforeChange?.Invoke();
+
+            wad.AssignNewId(wadObject.Id, newId);
             tool.WadChanged(tool.MainSelection.Value.WadArea);
-            return slotViewModel.NewId;
+            return newId;
         }
 
         private static void UpdateBoneAbsolutePositions(List<WadBone> bones)
@@ -606,8 +609,21 @@ namespace WadTool
             tool.SendMessage(ConversionMessages.Consolidation(counter), PopupType.Info);
         }
 
-        public static List<IWadObjectId> CopyObject(WadToolClass tool, IWindowOwner owner, List<IWadObjectId> objectIdsToMove, bool alwaysChooseId)
+        public static List<IWadObjectId> CopyObject(
+            WadToolClass tool,
+            IWindowOwner owner,
+            List<IWadObjectId> objectIdsToMove,
+            bool alwaysChooseId,
+            IWadToolDialogs dialogs = null,
+            Action beforeChange = null)
         {
+            // The record of the step starts at the first change of the wad. The dialogs that come after the first removal of an occupied slot are inside it.
+            void StartChange()
+            {
+                beforeChange?.Invoke();
+                beforeChange = null;
+            }
+
             Wad2 sourceWad = tool.SourceWad;
             Wad2 destinationWad = tool.DestinationWad;
 
@@ -675,9 +691,12 @@ namespace WadTool
                     DialogChoice dialogResult;
                     if (askConfirm)
                     {
-                        dialogResult = UserDialogs.Show(owner, "The id " + newIds[i].ToString(destinationWad.GameVersion) + " is already occupied in the destination wad.\n" +
-                                                         "Do you want to replace it (Yes) or to select another Id (No)?",
-                                                         "Occupied slot", DialogButtons.YesNoCancel, DialogIcon.Question);
+                        string question = "The id " + newIds[i].ToString(destinationWad.GameVersion) + " is already occupied in the destination wad.\n" +
+                                          "Do you want to replace it (Yes) or to select another Id (No)?";
+
+                        dialogResult = dialogs is not null
+                            ? dialogs.AskReplaceOccupiedSlot(question)
+                            : UserDialogs.Show(owner, question, "Occupied slot", DialogButtons.YesNoCancel, DialogIcon.Question);
                     }
                     else
                     {
@@ -697,30 +716,31 @@ namespace WadTool
                         if (newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out filteredSlots))
                             allowedSlots = filteredSlots;
 
-                        var slotViewModel = new SelectSlotWindowViewModel(destinationWad, newIds[i], listInProgress, allowedSlots);
-                        DialogHost.Show(slotViewModel, owner);
+                        var chosenId = PickSlot(dialogs, owner, destinationWad, newIds[i], listInProgress, allowedSlots);
 
-                        if (slotViewModel.DialogResult != true)
+                        if (chosenId is null)
                             return null;
 
-                        if (destinationWad.Contains(slotViewModel.NewId) || newIds.Take(i).Contains(slotViewModel.NewId))
+                        if (destinationWad.Contains(chosenId) || newIds.Take(i).Contains(chosenId))
                         {
-                            destinationWad.Remove(slotViewModel.NewId);
+                            StartChange();
+                            destinationWad.Remove(chosenId);
                             tool.WadChanged(WadArea.Destination);
                         }
-                        newIds[i] = slotViewModel.NewId;
+                        newIds[i] = chosenId;
 
-                        if (slotViewModel.NewId is WadStaticId)
-                            listInProgress.Add(((WadStaticId)slotViewModel.NewId).TypeId);
-                        else if (slotViewModel.NewId is WadMoveableId)
-                            listInProgress.Add(((WadMoveableId)slotViewModel.NewId).TypeId);
-                        else if (slotViewModel.NewId is WadSpriteSequenceId)
-                            listInProgress.Add(((WadSpriteSequenceId)slotViewModel.NewId).TypeId);
+                        if (chosenId is WadStaticId)
+                            listInProgress.Add(((WadStaticId)chosenId).TypeId);
+                        else if (chosenId is WadMoveableId)
+                            listInProgress.Add(((WadMoveableId)chosenId).TypeId);
+                        else if (chosenId is WadSpriteSequenceId)
+                            listInProgress.Add(((WadSpriteSequenceId)chosenId).TypeId);
 
                         break;
                     }
                     else
                     {
+                        StartChange();
                         destinationWad.Remove(newIds[i]);
                         tool.WadChanged(WadArea.Destination);
                         break;
@@ -729,6 +749,10 @@ namespace WadTool
             }
 
             Wad2 referenceWad = null;
+
+            StartChange();
+
+            var copiedIds = new List<IWadObjectId>();
 
             // Move objects
             for (int i = 0; i < objectIdsToMove.Count; ++i)
@@ -779,13 +803,14 @@ namespace WadTool
                 }
 
                 destinationWad.Add(newIds[i], obj);
+                copiedIds.Add(newIds[i]);
             }
 
             // Optionally consolidate the just-copied objects' textures into shared pages, so
             // textures coming out of legacy/TR files don't pile up as per-object duplicates.
             if (tool.Configuration.Tool_AutoConsolidateTexturesOnCopy)
             {
-                var copiedMeshes = WadObjectOperations.GatherObjectMeshes(destinationWad, newIds, out _);
+                var copiedMeshes = WadObjectOperations.GatherObjectMeshes(destinationWad, copiedIds, out _);
                 WadMesh.ConsolidateTextures(copiedMeshes, 0, WadObjectOperations.ConsolidateTexturePageSize);
             }
 
@@ -858,7 +883,31 @@ namespace WadTool
             DialogHost.Show(luaViewModel, owner);
         }
 
-        public static IWadObjectId CreateObject(WadToolClass tool, IWindowOwner owner, IWadObject initialWadObject)
+        // Asks for a slot, through the dialogs of the program when the caller has them (a test answers them), and returns null when the user cancels.
+        // The wad is not touched before the answer: the callers start the record of the step after it.
+        private static IWadObjectId PickSlot(
+            IWadToolDialogs dialogs,
+            IWindowOwner owner,
+            Wad2 wad,
+            IWadObjectId currentId,
+            List<uint> alreadyChosen = null,
+            IEnumerable<uint> allowedIds = null)
+        {
+            if (dialogs is not null)
+                return dialogs.PickSlot(wad, currentId, alreadyChosen, allowedIds);
+
+            var slotViewModel = new SelectSlotWindowViewModel(wad, currentId, alreadyChosen, allowedIds);
+            DialogHost.Show(slotViewModel, owner);
+
+            return slotViewModel.DialogResult == true ? slotViewModel.NewId : null;
+        }
+
+        public static IWadObjectId CreateObject(
+            WadToolClass tool,
+            IWindowOwner owner,
+            IWadObject initialWadObject,
+            IWadToolDialogs dialogs = null,
+            Action beforeChange = null)
         {
             Wad2 destinationWad = tool.DestinationWad;
             if (destinationWad is null)
@@ -869,17 +918,19 @@ namespace WadTool
 
             IWadObjectId result;
 
-            var slotViewModel = new SelectSlotWindowViewModel(tool.DestinationWad, initialWadObject.Id);
-            DialogHost.Show(slotViewModel, owner);
+            var newId = PickSlot(dialogs, owner, tool.DestinationWad, initialWadObject.Id);
 
-            if (slotViewModel.DialogResult != true)
+            if (newId is null)
                 return null;
 
-            if (destinationWad.Contains(slotViewModel.NewId))
+            if (destinationWad.Contains(newId))
             {
-                tool.SendMessage("The slot " + slotViewModel.NewId.ToString(destinationWad.GameVersion) + " is already occupied.", PopupType.Error);
+                tool.SendMessage("The slot " + newId.ToString(destinationWad.GameVersion) + " is already occupied.", PopupType.Error);
                 return null;
             }
+
+            // The user has answered: from here the wad changes (the caller starts the record of the step here).
+            beforeChange?.Invoke();
 
             if (initialWadObject is WadMoveable)
             {
@@ -892,8 +943,8 @@ namespace WadTool
                 moveable.Bones.Add(bone);
             }
 
-            destinationWad.Add(slotViewModel.NewId, initialWadObject);
-            result = slotViewModel.NewId;
+            destinationWad.Add(newId, initialWadObject);
+            result = newId;
 
             tool.WadChanged(WadArea.Destination);
             tool.ToggleUnsavedChanges();

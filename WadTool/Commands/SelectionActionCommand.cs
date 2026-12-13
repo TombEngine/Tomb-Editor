@@ -58,8 +58,8 @@ public sealed class SelectionActionCommand : ICommand
     /// <inheritdoc />
     public bool CanExecute(object? parameter)
     {
-        // The wrappers of the old menu did nothing while the selected object was in the source wad, and a conversion that nobody sees coming cannot be undone: the item is
-        // unavailable then (DECISIONS-SUITE G.17). The guard is for the menu; an agent names the ids and is not asked.
+        // The wrappers of the old menu did nothing while the selected object was in the source wad, and a conversion of objects that the user does not see as the target is a
+        // surprise even when it can be undone: the item is unavailable then (DECISIONS-SUITE G.17). The guard is for the menu; an agent names the ids and is not asked.
         if (_selection.MainSelection?.WadArea == WadArea.Source)
             return false;
 

@@ -116,8 +116,7 @@ public class WadToolUndoTests
 
             Assert.AreEqual("Remove objects", host.History.NextUndoDescription, "The title of the command names the step.");
 
-            host.Host.Catalog.TryGetDescriptor("edit.undo", out CommandDescriptor? undo);
-
+            Assert.IsTrue(host.Host.Catalog.TryGetDescriptor("edit.undo", out CommandDescriptor? undo));
             Assert.AreEqual("Undo Remove objects", undo.GetContextTitle(), "The title of the menu names the step that the undo takes back.");
         });
     }

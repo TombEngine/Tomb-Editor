@@ -97,7 +97,7 @@
                 </MenuItem>
             </MenuItem>
 
-            <MenuItem Header="{tombLib:Localize ~WadToolCommands.CategoryEdit}">
+            <MenuItem Header="{tombLib:Localize ~WadToolCommands.MenuEdit}">
                 <MenuItem
                     Command="{Binding Commands[edit.undo], ElementName=Root}"
                     Header="{Binding Titles[edit.undo], ElementName=Root}"

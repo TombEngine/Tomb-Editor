@@ -2,7 +2,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Undo.Commands;
@@ -84,8 +83,7 @@ public static class SoundToolServiceCollectionExtensions
         services.AddSingleton(static provider => new CommandFailureReporter(
             provider.GetRequiredService<CommandHost>(),
             provider.GetRequiredService<IMessageService>(),
-            "SoundTool",
-            provider.GetService<ILogger<CommandFailureReporter>>()));
+            "SoundTool"));
 
         AddAgent(services, agentBridgeName);
 

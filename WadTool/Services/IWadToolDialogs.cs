@@ -10,7 +10,8 @@ namespace WadTool.Services;
 /// The dialogs and windows that the interactive commands of WadTool open, and the main window that they act on. A command of the kind Action or Query never uses it.
 /// </summary>
 /// <remarks>
-/// The dialogs that the operations of <see cref="WadActions"/> open themselves (the file pickers, the slot picker, the editors) still take the <see cref="Owner"/> as they always did.
+/// The dialogs that the operations of <see cref="WadActions"/> open themselves (the editors, the dialog of a new wad) still take the <see cref="Owner"/> as they always did; the pickers of
+/// files and slots and the question of the copy come through this interface when the caller gives it.
 /// A test registers a fake, which counts the requests and answers them.
 /// </remarks>
 public interface IWadToolDialogs
@@ -36,6 +37,19 @@ public interface IWadToolDialogs
     /// <param name="currentPath">The file that the wad has now, or <see langword="null"/>.</param>
     /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
     string? PickWadToSave(string? currentPath);
+
+    /// <summary>Asks for a slot of the destination wad, for a new object, a moved object or a copy.</summary>
+    /// <param name="wad">The wad whose free slots the dialog offers.</param>
+    /// <param name="currentId">The slot that the dialog starts on.</param>
+    /// <param name="alreadyChosen">The slots that an earlier answer of the same run took, which the dialog hides; <see langword="null"/> for none.</param>
+    /// <param name="allowedIds">The slots that the dialog may offer; <see langword="null"/> for every free slot.</param>
+    /// <returns>The slot, or <see langword="null"/> when the user cancels.</returns>
+    IWadObjectId? PickSlot(Wad2 wad, IWadObjectId currentId, List<uint>? alreadyChosen, IEnumerable<uint>? allowedIds);
+
+    /// <summary>Asks whether an occupied slot of the destination should be replaced by the object that is copied into it.</summary>
+    /// <param name="question">The text of the question, which names the slot.</param>
+    /// <returns><see cref="DialogChoice.Yes"/> to replace, <see cref="DialogChoice.No"/> to choose another slot and <see cref="DialogChoice.Cancel"/> to stop.</returns>
+    DialogChoice AskReplaceOccupiedSlot(string question);
 
     /// <summary>Selects objects in the tree of the destination wad.</summary>
     /// <param name="ids">The ids to select.</param>

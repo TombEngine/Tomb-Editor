@@ -1,142 +1,156 @@
 #nullable enable
 
-using Nickelony.Toolkit.Undo;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace WadTool.History;
 
-/// <summary>An object of the wad that a change replaced, added or removed: the instance before and the instance after, either of which is <see langword="null"/> when the slot was empty.</summary>
-/// <param name="Id">The slot.</param>
-/// <param name="Before">The object that was in the slot before the change.</param>
-/// <param name="After">The object that is in the slot after the change.</param>
-internal sealed record ObjectChange(IWadObjectId Id, IWadObject? Before, IWadObject? After);
-
-/// <summary>The state of a mesh that the conversions change in place: its lighting type and its polygons.</summary>
-/// <param name="Mesh">The mesh; the state is put back into this instance.</param>
-/// <param name="Lighting">The lighting type.</param>
-/// <param name="Polys">The polygons, with their textures and mapping.</param>
-internal sealed record MeshState(WadMesh Mesh, WadMeshLightingType Lighting, WadPolygon[] Polys)
+/// <summary>The parts of a mesh that a change touches in place, which the change captures before it runs.</summary>
+[Flags]
+public enum WadMeshParts
 {
-    /// <summary>Reads the state of a mesh now.</summary>
-    /// <param name="mesh">The mesh.</param>
-    /// <returns>The state, which owns a copy of the polygons.</returns>
-    public static MeshState Take(WadMesh mesh)
-        => new(mesh, mesh.LightingType, [.. mesh.Polys]);
+    /// <summary>Nothing.</summary>
+    None = 0,
 
-    /// <summary>Tells whether two states hold the same lighting and the same polygons.</summary>
-    /// <param name="other">The other state.</param>
-    /// <returns><see langword="true"/> when nothing differs.</returns>
-    public bool HoldsTheSameAs(MeshState other)
-        => Lighting == other.Lighting && Polys.AsSpan().SequenceEqual(other.Polys);
+    /// <summary>The lighting type.</summary>
+    Lighting = 1,
 
-    /// <summary>Puts the state back into the mesh, keeping the list of polygons that the mesh has.</summary>
-    public void Apply()
-    {
-        Mesh.LightingType = Lighting;
-        Mesh.Polys.Clear();
-        Mesh.Polys.AddRange(Polys);
-    }
+    /// <summary>The polygons, with their textures and mapping; capturing them copies the list.</summary>
+    Polygons = 2
 }
 
-/// <summary>A change of the destination wad that a command made, which the history undoes and redoes as one step.</summary>
-/// <remarks>
-/// The entry holds only what the change touched: the objects of the slots that changed (the instances themselves, so an undo puts back the object that was there and a redo the one
-/// that came, with no copy and no loss of what a copy does not carry), and the meshes that a conversion changed in place (their polygons and lighting).
-/// </remarks>
-internal sealed class WadChangeEntry : IUndoEntry
+/// <summary>The state of what a change touches, taken before the change; it records the step when the change is done.</summary>
+public sealed class WadChange : IDisposable
 {
-    private readonly Wad2 _wad;
-    private readonly IReadOnlyList<ObjectChange> _objects;
-    private readonly IReadOnlyList<(MeshState Before, MeshState After)> _meshes;
-    private readonly Action _applied;
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-    public WadChangeEntry(
-        string description,
-        Wad2 wad,
-        IReadOnlyList<ObjectChange> objects,
-        IReadOnlyList<(MeshState Before, MeshState After)> meshes,
-        Action applied)
+    private readonly WadHistory _history;
+    private readonly Wad2? _wad;
+    private readonly string _description;
+    private readonly Dictionary<IWadObjectId, IWadObject> _before;
+    private readonly List<MeshState> _meshesBefore;
+    private bool _finished;
+
+    internal WadChange(WadHistory history, Wad2? wad, string description, IEnumerable<WadMesh>? meshes, WadMeshParts parts)
     {
-        Description = description;
+        _history = history;
         _wad = wad;
-        _objects = objects;
-        _meshes = meshes;
-        _applied = applied;
+        _description = description;
+        _before = wad is null ? [] : Snapshot(wad);
+        _meshesBefore = [.. (meshes ?? []).Distinct().Select(mesh => MeshState.Take(mesh, parts))];
 
-        EstimatedBytes = objects.Sum(static change => WadObjectSize.Estimate(change.Before) + WadObjectSize.Estimate(change.After))
-            + meshes.Sum(static pair => (pair.Before.Polys.Length + pair.After.Polys.Length) * 100L)
-            + 128;
+        _history.BeginRecording();
     }
 
-    /// <inheritdoc />
-    public string Description { get; }
-
-    /// <inheritdoc />
-    public long EstimatedBytes { get; }
-
-    /// <summary>Gets the objects that the change touched.</summary>
-    public IReadOnlyList<ObjectChange> Objects => _objects;
-
-    /// <inheritdoc />
-    public ValueTask UndoAsync(CancellationToken cancellationToken)
+    /// <summary>Records the step when the wad differs from what it was at <see cref="WadHistory.Begin"/>.</summary>
+    /// <returns><see langword="true"/> when a step was recorded; <see langword="false"/> when nothing changed.</returns>
+    public bool Commit()
     {
-        Apply(undo: true);
+        if (_finished)
+            return false;
 
-        return ValueTask.CompletedTask;
-    }
+        _finished = true;
 
-    /// <inheritdoc />
-    public ValueTask RedoAsync(CancellationToken cancellationToken)
-    {
-        Apply(undo: false);
-
-        return ValueTask.CompletedTask;
-    }
-
-    private void Apply(bool undo)
-    {
-        foreach (var change in _objects)
-            SetObject(change.Id, undo ? change.Before : change.After);
-
-        foreach (var (before, after) in _meshes)
-            (undo ? before : after).Apply();
-
-        _applied();
-    }
-
-    private void SetObject(IWadObjectId id, IWadObject? wadObject)
-    {
-        // The instances go back into the slots as they are: Wad2.Add would store a copy.
-        switch (id)
+        try
         {
-            case WadMoveableId moveableId:
-                if (wadObject is WadMoveable moveable)
-                    _wad.Moveables[moveableId] = moveable;
-                else
-                    _wad.Moveables.Remove(moveableId);
+            var entry = CreateEntry();
 
-                break;
+            if (entry is null)
+                return false;
 
-            case WadStaticId staticId:
-                if (wadObject is WadStatic wadStatic)
-                    _wad.Statics[staticId] = wadStatic;
-                else
-                    _wad.Statics.Remove(staticId);
+            _history.Record(entry);
 
-                break;
-
-            case WadSpriteSequenceId sequenceId:
-                if (wadObject is WadSpriteSequence sequence)
-                    _wad.SpriteSequences[sequenceId] = sequence;
-                else
-                    _wad.SpriteSequences.Remove(sequenceId);
-
-                break;
+            return true;
         }
+        finally
+        {
+            _history.EndRecording();
+        }
+    }
+
+    /// <summary>
+    /// Records the step of a change that failed halfway: what changed stays in the wad, so the user must be able to take it back. A failure of the record itself is logged and does not hide
+    /// the failure of the change, which the caller rethrows.
+    /// </summary>
+    public void CommitAfterFailure()
+    {
+        try
+        {
+            Commit();
+        }
+        catch (Exception exception)
+        {
+            s_logger.Error(exception, "The undo step of '{0}' could not be recorded after the command failed.", _description);
+        }
+    }
+
+    /// <summary>Ends the change without recording a step when <see cref="Commit"/> did not run.</summary>
+    public void Dispose()
+    {
+        if (_finished)
+            return;
+
+        _finished = true;
+        _history.EndRecording();
+    }
+
+    // The step that the wad now differs by, or null when nothing differs. The commit records it; a test reads its size.
+    internal WadChangeEntry? CreateEntry()
+    {
+        if (_wad is null)
+            return null;
+
+        var after = Snapshot(_wad);
+        var objects = new List<ObjectChange>();
+
+        foreach (var id in _before.Keys.Union(after.Keys))
+        {
+            _before.TryGetValue(id, out var before);
+            after.TryGetValue(id, out var current);
+
+            if (!ReferenceEquals(before, current))
+                objects.Add(new ObjectChange(id, before, current));
+        }
+
+        var meshes = new List<(MeshState, MeshState)>();
+
+        foreach (var before in _meshesBefore)
+        {
+            var current = MeshState.TakeAfter(before);
+
+            if (!before.Matches(before.Mesh))
+                meshes.Add((before, current));
+        }
+
+        if (objects.Count == 0 && meshes.Count == 0)
+            return null;
+
+        long bytes = WadChangeSize.Estimate(_wad, objects, meshes);
+
+        // The conversions changed the meshes in place, and what caches a model by the version of its object has to rebuild it.
+        WadChangeEntry.TouchOwners(_wad, meshes.Select(static pair => pair.Item1.Mesh));
+
+        return new WadChangeEntry(_history, _description, _wad, objects, meshes, bytes);
+    }
+
+    private static Dictionary<IWadObjectId, IWadObject> Snapshot(Wad2 wad)
+    {
+        // The references of the three slot lists, with no copy of any object: the steps hold only the slots that differ afterwards.
+        var snapshot = new Dictionary<IWadObjectId, IWadObject>();
+
+        foreach (var (id, moveable) in wad.Moveables)
+            snapshot[id] = moveable;
+
+        foreach (var (id, wadStatic) in wad.Statics)
+            snapshot[id] = wadStatic;
+
+        foreach (var (id, sequence) in wad.SpriteSequences)
+            snapshot[id] = sequence;
+
+        return snapshot;
     }
 }

@@ -48,7 +48,14 @@ public partial class MainWindow : Window, IWadToolWindow
     private readonly ContextMenu _contextMenuStatics;
 
 
-    public MainWindow(WadToolClass tool, WadToolShell shell, WadToolWindowSlot slot, WadToolCommandBindings commands, HostCommandTitles titles, ShortcutTexts shortcuts, IPreviewPanelFactory previewFactory)
+    public MainWindow(
+        WadToolClass tool,
+        WadToolShell shell,
+        WadToolWindowSlot slot,
+        WadToolCommandBindings commands,
+        HostCommandTitles titles,
+        ShortcutTexts shortcuts,
+        IPreviewPanelFactory previewFactory)
     {
         _tool = tool;
         _shell = shell;

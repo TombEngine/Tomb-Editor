@@ -114,9 +114,21 @@ public class WadToolCommandTests
             using var host = new WadToolTestHost();
             var text = host.Provider.GetRequiredService<ILocalizationService>();
 
-            // The texts for the reasons that the availability gives.
-            string[] reasons = ["NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationSelection", "EditUndoNext", "EditRedoNext", "UndoAgentRun"];
-            var used = new HashSet<string>(reasons, StringComparer.Ordinal);
+            // The texts that no descriptor names: the reasons of the availability, the titles that the undo commands build, the header of the Edit menu, and the texts of the undo history
+            // (the steps, the barriers and the refusals, which the history tests read through the history).
+            string[] textsOfOtherParts =
+            [
+                "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationSelection",
+                "EditUndoNext", "EditRedoNext", "UndoAgentRun", "MenuEdit",
+                "StepCreateObject", "StepChangeSlot", "StepCopyObjects", "StepConvertLighting", "StepConvertTextureMapping", "StepConsolidateTextures", "StepRemoveObjects",
+                "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
+                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh"
+            ];
+
+            foreach (string key in textsOfOtherParts)
+                Assert.IsTrue(text.TryGet("~WadToolCommands." + key, out _), key);
+
+            var used = new HashSet<string>(textsOfOtherParts, StringComparer.Ordinal);
 
             foreach (var (id, _, titleKey, _) in s_commands)
             {

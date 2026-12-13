@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Wad;
+using TombLib.WPF.Services.Abstract;
 
 namespace WadTool.History;
 
@@ -29,6 +30,7 @@ namespace WadTool.History;
 public sealed class WadHistory : IDisposable
 {
     private readonly WadToolClass _tool;
+    private readonly ILocalizationService _text;
     private int _recording;
     private int _suppressed;
 
@@ -36,11 +38,15 @@ public sealed class WadHistory : IDisposable
     /// <param name="tool">The tool object whose destination wad the history belongs to.</param>
     /// <param name="tracker">The tracker that holds the history and the groups of the runs.</param>
     /// <param name="options">The limits of the history.</param>
-    public WadHistory(WadToolClass tool, UndoTracker tracker, WadHistoryOptions options)
+    /// <param name="text">The texts of the steps, the barriers and the refusals.</param>
+    public WadHistory(WadToolClass tool, UndoTracker tracker, WadHistoryOptions options, ILocalizationService text)
     {
         _tool = tool;
+        _text = text;
 
-        History = tracker.CreateHistory("destination wad", UndoHistoryOptions.Default with { MaxDepth = options.MaxDepth, MaxEstimatedBytes = options.MaxEstimatedBytes });
+        var limits = UndoHistoryOptions.Default with { MaxDepth = options.MaxDepth, MaxEstimatedBytes = options.MaxEstimatedBytes };
+
+        History = tracker.CreateHistory("destination wad", limits);
         tracker.ActiveHistory = History;
         History.MarkSaved();
         History.Changed += HandleHistoryChanged;
@@ -51,21 +57,57 @@ public sealed class WadHistory : IDisposable
     public UndoHistory History { get; }
 
     /// <summary>Takes the state of what a change is about to touch.</summary>
-    /// <param name="description">The text of the step, when the change is not part of a run that names it.</param>
+    /// <param name="step">The key of the text of the step in the localization file of the commands, when the change is not part of a run that names it.</param>
     /// <param name="meshes">The meshes that the change changes in place (a conversion); the objects that are added, removed or replaced need no mention.</param>
+    /// <param name="parts">What the change touches of those meshes; the polygons are copied only when it includes them.</param>
     /// <returns>The change; <see cref="WadChange.Commit"/> records it when something differs, and disposing it without that records nothing.</returns>
-    public WadChange Begin(string description, IEnumerable<WadMesh>? meshes = null)
-        => new(this, _tool.DestinationWad, description, meshes);
+    public WadChange Begin(string step, IEnumerable<WadMesh>? meshes = null, WadMeshParts parts = WadMeshParts.Lighting | WadMeshParts.Polygons)
+        => new(this, _tool.DestinationWad, Text(step), meshes, parts);
 
-    /// <summary>Ends the history at a change that cannot be taken back, such as the commit of an editor into the wad.</summary>
-    /// <param name="description">What happened.</param>
-    public void RecordBarrier(string description)
-        => History.RecordBarrier(description);
+    /// <summary>Runs a change and records its step, also when the change fails halfway: what it did stays in the wad, so the user can take it back.</summary>
+    /// <typeparam name="T">The result of the change.</typeparam>
+    /// <param name="step">The key of the text of the step.</param>
+    /// <param name="operation">The change.</param>
+    /// <param name="meshes">The meshes that the change changes in place.</param>
+    /// <param name="parts">What the change touches of those meshes.</param>
+    /// <returns>What the change returned.</returns>
+    public T RunRecorded<T>(
+        string step,
+        Func<T> operation,
+        IEnumerable<WadMesh>? meshes = null,
+        WadMeshParts parts = WadMeshParts.Lighting | WadMeshParts.Polygons)
+    {
+        using var change = Begin(step, meshes, parts);
+
+        return Finish(change, operation);
+    }
+
+    /// <summary>
+    /// Runs a change that asks the user first: the state is taken when the operation calls the action that it gets, which it does once the user has answered and before it changes the wad, so
+    /// a canceled dialog records nothing and a change that never began has no step.
+    /// </summary>
+    /// <typeparam name="T">The result of the change.</typeparam>
+    /// <param name="step">The key of the text of the step.</param>
+    /// <param name="operation">The change; it calls the action it gets before the first change of the wad.</param>
+    /// <returns>What the change returned.</returns>
+    public T RunRecordedAfterAsking<T>(string step, Func<Action, T> operation)
+    {
+        WadChange? change = null;
+
+        try
+        {
+            return Finish(null, () => operation(() => change ??= Begin(step)), () => change);
+        }
+        finally
+        {
+            change?.Dispose();
+        }
+    }
 
     /// <summary>Runs an operation that may change the wad in a way that the history does not record (an editor), and ends the history when it did.</summary>
-    /// <param name="description">What the operation is, for the barrier.</param>
+    /// <param name="barrier">The key of the text of the barrier in the localization file of the commands: what the operation is.</param>
     /// <param name="operation">The operation.</param>
-    public void RunUnrecorded(string description, Action operation)
+    public void RunUnrecorded(string barrier, Action operation)
     {
         bool changed = false;
 
@@ -86,7 +128,7 @@ public sealed class WadHistory : IDisposable
             _tool.EditorEventRaised -= Watch;
 
             if (changed)
-                RecordBarrier(description);
+                History.RecordBarrier(Text(barrier));
         }
     }
 
@@ -96,6 +138,9 @@ public sealed class WadHistory : IDisposable
         History.Changed -= HandleHistoryChanged;
         _tool.EditorEventRaised -= HandleEditorEvent;
     }
+
+    internal string Text(string key, params object[] arguments)
+        => arguments.Length == 0 ? _text["~WadToolCommands." + key] : _text.Format("~WadToolCommands." + key, arguments);
 
     internal void BeginRecording()
         => _recording++;
@@ -124,6 +169,27 @@ public sealed class WadHistory : IDisposable
         }
     }
 
+    // Commits what changed when the operation ends, and also when it throws: the original exception is the one that the caller sees, whatever the record does.
+    private static T Finish<T>(WadChange? change, Func<T> operation, Func<WadChange?>? lateChange = null)
+    {
+        T result;
+
+        try
+        {
+            result = operation();
+        }
+        catch
+        {
+            (change ?? lateChange?.Invoke())?.CommitAfterFailure();
+
+            throw;
+        }
+
+        (change ?? lateChange?.Invoke())?.Commit();
+
+        return result;
+    }
+
     private void HandleEditorEvent(IEditorEvent editorEvent)
     {
         switch (editorEvent)
@@ -138,8 +204,9 @@ public sealed class WadHistory : IDisposable
                 History.MarkSaved();
                 break;
 
-            case WadToolClass.UnsavedChangesEvent { UnsavedChanges: true } when _suppressed == 0 && _recording == 0 && !History.IsDirty:
-                // Something changed the wad that no step records (the notes, the game version): the mark stays set, and there is no saved point to undo back to.
+            case WadToolClass.UnsavedChangesEvent { UnsavedChanges: true } when _suppressed == 0 && _recording == 0:
+                // Something changed the wad that no step records (the notes, the game version, the animated textures): the mark stays set whatever the history does, so an undo back
+                // to the saved point cannot clear it over those changes.
                 History.MarkUnsaved();
                 break;
         }
@@ -160,103 +227,5 @@ public sealed class WadHistory : IDisposable
         {
             _suppressed--;
         }
-    }
-}
-
-/// <summary>The state of what a change touches, taken before the change; it records the step when the change is done.</summary>
-public sealed class WadChange : IDisposable
-{
-    private readonly WadHistory _history;
-    private readonly Wad2? _wad;
-    private readonly string _description;
-    private readonly Dictionary<IWadObjectId, IWadObject> _before;
-    private readonly List<MeshState> _meshesBefore;
-    private bool _finished;
-
-    internal WadChange(WadHistory history, Wad2? wad, string description, IEnumerable<WadMesh>? meshes)
-    {
-        _history = history;
-        _wad = wad;
-        _description = description;
-        _before = wad is null ? [] : Snapshot(wad);
-        _meshesBefore = [.. (meshes ?? []).Distinct().Select(MeshState.Take)];
-
-        _history.BeginRecording();
-    }
-
-    /// <summary>Records the step when the wad differs from what it was at <see cref="WadHistory.Begin"/>.</summary>
-    /// <returns><see langword="true"/> when a step was recorded; <see langword="false"/> when nothing changed.</returns>
-    public bool Commit()
-    {
-        if (_finished)
-            return false;
-
-        _finished = true;
-
-        try
-        {
-            if (_wad is null)
-                return false;
-
-            var after = Snapshot(_wad);
-            var objects = new List<ObjectChange>();
-
-            foreach (var id in _before.Keys.Union(after.Keys))
-            {
-                _before.TryGetValue(id, out var before);
-                after.TryGetValue(id, out var current);
-
-                if (!ReferenceEquals(before, current))
-                    objects.Add(new ObjectChange(id, before, current));
-            }
-
-            var meshes = new List<(MeshState, MeshState)>();
-
-            foreach (var before in _meshesBefore)
-            {
-                var current = MeshState.Take(before.Mesh);
-
-                if (!before.HoldsTheSameAs(current))
-                    meshes.Add((before, current));
-            }
-
-            if (objects.Count == 0 && meshes.Count == 0)
-                return false;
-
-            _history.Record(new WadChangeEntry(_description, _wad, objects, meshes, _history.AfterApply));
-
-            return true;
-        }
-        finally
-        {
-            _history.EndRecording();
-        }
-    }
-
-    /// <summary>Ends the change without recording a step when <see cref="Commit"/> did not run.</summary>
-    public void Dispose()
-    {
-        if (_finished)
-            return;
-
-        _finished = true;
-        _history.EndRecording();
-    }
-
-    private static Dictionary<IWadObjectId, IWadObject> Snapshot(Wad2 wad)
-    {
-        // The references of the three slot lists, with no copy of any object: the steps hold only the slots that differ afterwards.
-        var snapshot = new Dictionary<IWadObjectId, IWadObject>();
-
-        foreach (var (id, moveable) in wad.Moveables)
-            snapshot[id] = moveable;
-
-        foreach (var (id, wadStatic) in wad.Statics)
-            snapshot[id] = wadStatic;
-
-        foreach (var (id, sequence) in wad.SpriteSequences)
-            snapshot[id] = sequence;
-
-        return snapshot;
     }
 }

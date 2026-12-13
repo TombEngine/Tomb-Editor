@@ -9,7 +9,7 @@ namespace WadTool.History;
 public static class WadObjectSize
 {
     private const long ObjectOverhead = 256;
-    private const long PolygonBytes = 100;
+    internal const long PolygonBytes = 100;
     private const long VertexBytes = 12 + 12 + 12 + 96 + 8;
     private const long KeyFrameBytes = 24 + 12 + 64;
     private const long AngleBytes = 12;

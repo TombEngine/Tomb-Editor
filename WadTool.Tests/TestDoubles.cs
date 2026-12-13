@@ -25,6 +25,15 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
 
     public bool DeleteAnswer { get; set; } = true;
 
+    /// <summary>Gets the answers to the slot dialog, in order; a <see langword="null"/> entry is a canceled dialog, and an empty queue cancels too.</summary>
+    public Queue<IWadObjectId?> SlotAnswers { get; } = new();
+
+    /// <summary>Gets the answers to the question about an occupied slot, in order; an empty queue cancels.</summary>
+    public Queue<DialogChoice> ReplaceAnswers { get; } = new();
+
+    /// <summary>Gets or sets what the mesh editor does while it is open, so a test can play an editor that changed the wad.</summary>
+    public Action? OnShowMeshEditor { get; set; }
+
     public List<string> Requests { get; } = [];
 
     public List<IReadOnlyList<IWadObjectId>> Selected { get; } = [];
@@ -59,6 +68,20 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
         return SavePath;
     }
 
+    public IWadObjectId? PickSlot(Wad2 wad, IWadObjectId currentId, List<uint>? alreadyChosen, IEnumerable<uint>? allowedIds)
+    {
+        Count(nameof(PickSlot));
+
+        return SlotAnswers.Count == 0 ? null : SlotAnswers.Dequeue();
+    }
+
+    public DialogChoice AskReplaceOccupiedSlot(string question)
+    {
+        Count(nameof(AskReplaceOccupiedSlot));
+
+        return ReplaceAnswers.Count == 0 ? DialogChoice.Cancel : ReplaceAnswers.Dequeue();
+    }
+
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)
     {
         Count(nameof(SelectInDestinationTree));
@@ -78,7 +101,10 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
         => Count(nameof(ShowAnimatedTextures));
 
     public void ShowMeshEditor(IWadObjectId? focusObjectId)
-        => Count(nameof(ShowMeshEditor));
+    {
+        Count(nameof(ShowMeshEditor));
+        OnShowMeshEditor?.Invoke();
+    }
 
     private void Count(string request)
     {

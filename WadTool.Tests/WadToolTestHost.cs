@@ -44,6 +44,9 @@ internal sealed class WadToolTestHost : IDisposable
         services.AddWadTool(Session, KeyBindingsFile);
 
         Provider = services.BuildServiceProvider();
+
+        // The history follows the tool object from its construction, so it exists before the first test step and no test depends on who resolved it first.
+        _ = Provider.GetRequiredService<WadHistory>();
     }
 
     public TestWadToolDialogs Dialogs { get; } = new();
@@ -52,7 +55,9 @@ internal sealed class WadToolTestHost : IDisposable
 
     public WadToolSettingsSession Session { get; }
 
-    public Nickelony.Toolkit.Undo.UndoHistory History => Provider.GetRequiredService<WadHistory>().History;
+    public Nickelony.Toolkit.Undo.UndoHistory History => WadHistory.History;
+
+    public WadHistory WadHistory => Provider.GetRequiredService<WadHistory>();
 
     public string KeyBindingsFile { get; }
 
