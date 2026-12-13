@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Draws the views of the WPF applications of the suite to PNG files, and compares two such renders pixel by pixel (README.md). It is not part of the solution:
+       Compare-ViewRender.ps1 builds it twice, once in a worktree of the baseline commit and once in this tree, so that both sides draw the same views with their own
+       libraries. The tool names no type of the layout code it is meant to check (it finds the spaced panels by their name), so it builds on both sides of a change
+       to DarkUI.WPF or to the panels. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseSharedOutputPath>false</UseSharedOutputPath>
+    <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Wpf\TombIDE.Wpf.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
+    <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
+    <ProjectReference Include="..\..\WadTool\WadTool.csproj" />
+    <ProjectReference Include="..\..\SoundTool\SoundTool.csproj" />
+  </ItemGroup>
+
+</Project>

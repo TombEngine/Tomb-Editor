@@ -1,0 +1,236 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace ViewRender;
+
+/// <summary>The <c>compare</c> command: reads two render folders and reports every picture whose pixels, size or layout differ.</summary>
+internal static class Compare
+{
+    private const int PanelGap = 8;
+
+    /// <summary>Runs the command.</summary>
+    /// <param name="args">The two folders (baseline, then changed), then optionally <c>--diff FOLDER</c> for the side-by-side pictures and <c>--report FILE</c> for the text.</param>
+    /// <returns>0 when every picture and every desired size is identical, 1 when something differs, 2 for wrong arguments.</returns>
+    public static int Run(string[] args)
+    {
+        var folders = new List<string>();
+        string? diff = null;
+        string? report = null;
+
+        for (int i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--diff" when i + 1 < args.Length:
+                    diff = Path.GetFullPath(args[++i]);
+                    break;
+
+                case "--report" when i + 1 < args.Length:
+                    report = Path.GetFullPath(args[++i]);
+                    break;
+
+                default:
+                    folders.Add(Path.GetFullPath(args[i]));
+                    break;
+            }
+        }
+
+        if (folders.Count != 2 || folders.Any(static folder => !Directory.Exists(folder)))
+        {
+            Console.Error.WriteLine("Usage: ViewRender compare <baseline folder> <changed folder> [--diff <folder>] [--report <file>]");
+
+            return 2;
+        }
+
+        var lines = new List<string>();
+        int differences = 0;
+        int identical = 0;
+
+        // The two folders hold one sub folder per theme; a theme that only one side drew is a difference.
+        foreach (string theme in ThemeFolders(folders[0]).Union(ThemeFolders(folders[1])).Order(StringComparer.Ordinal))
+        {
+            (int changed, int same) = CompareTheme(theme, folders[0], folders[1], diff, lines);
+
+            differences += changed;
+            identical += same;
+        }
+
+        lines.Add($"{identical} identical, {differences} different.");
+
+        foreach (string line in lines)
+            Console.WriteLine(line);
+
+        if (report is not null)
+            File.WriteAllLines(report, lines);
+
+        return differences == 0 ? 0 : 1;
+    }
+
+    private static IEnumerable<string> ThemeFolders(string root)
+        => Directory.GetDirectories(root).Select(static folder => Path.GetFileName(folder));
+
+    private static (int Different, int Identical) CompareTheme(string theme, string baselineRoot, string changedRoot, string? diffRoot, List<string> lines)
+    {
+        string baseline = Path.Combine(baselineRoot, theme);
+        string changed = Path.Combine(changedRoot, theme);
+
+        if (!Directory.Exists(baseline) || !Directory.Exists(changed))
+        {
+            lines.Add($"[{theme}] drawn by one side only.");
+
+            return (1, 0);
+        }
+
+        Dictionary<string, ManifestRow> baselineRows = ManifestRow.ReadAll(baseline);
+        Dictionary<string, ManifestRow> changedRows = ManifestRow.ReadAll(changed);
+        int different = 0;
+        int identical = 0;
+
+        foreach (string name in baselineRows.Keys.Union(changedRows.Keys).Order(StringComparer.Ordinal))
+        {
+            baselineRows.TryGetValue(name, out ManifestRow? before);
+            changedRows.TryGetValue(name, out ManifestRow? after);
+
+            if (before is null || after is null)
+            {
+                lines.Add($"[{theme}] {name}: only in the {(before is null ? "changed" : "baseline")} render.");
+                different++;
+
+                continue;
+            }
+
+            if (before.Status != after.Status)
+            {
+                lines.Add($"[{theme}] {name}: {before.Status} before, {after.Status} after ({(after.Status == "ok" ? before.Note : after.Note)}).");
+                different++;
+
+                continue;
+            }
+
+            if (before.Status != "ok")
+                continue;
+
+            // Two pictures of the same size with the same hash of the pixels are identical; the files are read only for the pictures that differ.
+            bool sameBytes = before.Size == after.Size && before.Hash == after.Hash && before.Hash != "-";
+            string? finding = sameBytes ? null : ComparePicture(Path.Combine(baseline, name + ".png"), Path.Combine(changed, name + ".png"), diffRoot is null ? null : Path.Combine(diffRoot, theme, name + ".cmp.png"));
+            string desired = before.Desired == after.Desired ? string.Empty : $"asks for {before.Desired} before, {after.Desired} after";
+
+            if (finding is null && desired.Length == 0)
+            {
+                identical++;
+
+                continue;
+            }
+
+            different++;
+            lines.Add($"[{theme}] {name}: {string.Join("; ", new[] { finding, desired }.Where(static part => !string.IsNullOrEmpty(part)))}{(before.Note.Length > 0 ? " [" + before.Note + "]" : string.Empty)}");
+        }
+
+        return (different, identical);
+    }
+
+    // Returns the finding, or null when the two pictures have the same size and the same pixels.
+    private static string? ComparePicture(string baselinePath, string changedPath, string? sideBySidePath)
+    {
+        (int w1, int h1, byte[] p1) = Read(baselinePath);
+        (int w2, int h2, byte[] p2) = Read(changedPath);
+
+        int width = Math.Max(w1, w2);
+        int height = Math.Max(h1, h2);
+        int count = 0;
+        int minX = int.MaxValue;
+        int minY = int.MaxValue;
+        int maxX = -1;
+        int maxY = -1;
+        var marks = new byte[width * height * 4];
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                bool inFirst = x < w1 && y < h1;
+                bool inSecond = x < w2 && y < h2;
+                int a = ((y * w1) + x) * 4;
+                int b = ((y * w2) + x) * 4;
+                bool same = inFirst && inSecond && p1[a] == p2[b] && p1[a + 1] == p2[b + 1] && p1[a + 2] == p2[b + 2] && p1[a + 3] == p2[b + 3];
+                int m = ((y * width) + x) * 4;
+
+                if (same)
+                {
+                    // The unchanged picture is drawn as a faint gray, so that the changed pixels carry the eye.
+                    byte gray = (byte)(128 + (((p1[a] + p1[a + 1] + p1[a + 2]) / 3) >> 2));
+
+                    marks[m] = marks[m + 1] = marks[m + 2] = gray;
+                    marks[m + 3] = 255;
+
+                    continue;
+                }
+
+                count++;
+                minX = Math.Min(minX, x);
+                minY = Math.Min(minY, y);
+                maxX = Math.Max(maxX, x);
+                maxY = Math.Max(maxY, y);
+                marks[m] = 0;
+                marks[m + 1] = 0;
+                marks[m + 2] = 255;
+                marks[m + 3] = 255;
+            }
+        }
+
+        if (count == 0)
+            return null;
+
+        if (sideBySidePath is not null)
+            WriteSideBySide(sideBySidePath, (w1, h1, p1), (w2, h2, p2), (width, height, marks));
+
+        string size = w1 == w2 && h1 == h2 ? string.Empty : $"size {w1}x{h1} before, {w2}x{h2} after; ";
+
+        return $"{size}{count} pixels differ, in x {minX}..{maxX}, y {minY}..{maxY} ({maxX - minX + 1}x{maxY - minY + 1})";
+    }
+
+    private static (int Width, int Height, byte[] Pixels) Read(string path)
+    {
+        using FileStream stream = File.OpenRead(path);
+
+        var decoder = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        var converted = new FormatConvertedBitmap(decoder.Frames[0], PixelFormats.Pbgra32, null, 0.0);
+        var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
+
+        converted.CopyPixels(pixels, converted.PixelWidth * 4, 0);
+
+        return (converted.PixelWidth, converted.PixelHeight, pixels);
+    }
+
+    // Baseline, changed and the marks of the differences, side by side.
+    private static void WriteSideBySide(string path, (int Width, int Height, byte[] Pixels) first, (int Width, int Height, byte[] Pixels) second, (int Width, int Height, byte[] Pixels) marks)
+    {
+        int height = Math.Max(first.Height, Math.Max(second.Height, marks.Height));
+        int width = first.Width + second.Width + marks.Width + (2 * PanelGap);
+        var canvas = new byte[width * height * 4];
+
+        Array.Fill(canvas, (byte)255);
+        Blit(canvas, width, first, 0);
+        Blit(canvas, width, second, first.Width + PanelGap);
+        Blit(canvas, width, marks, first.Width + second.Width + (2 * PanelGap));
+
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
+
+        BitmapSource bitmap = BitmapSource.Create(width, height, 96.0, 96.0, PixelFormats.Pbgra32, null, canvas, width * 4);
+        var encoder = new PngBitmapEncoder();
+
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+        using FileStream stream = File.Create(path);
+
+        encoder.Save(stream);
+    }
+
+    private static void Blit(byte[] canvas, int canvasWidth, (int Width, int Height, byte[] Pixels) image, int left)
+    {
+        for (int y = 0; y < image.Height; y++)
+            Buffer.BlockCopy(image.Pixels, y * image.Width * 4, canvas, ((y * canvasWidth) + left) * 4, image.Width * 4);
+    }
+}
