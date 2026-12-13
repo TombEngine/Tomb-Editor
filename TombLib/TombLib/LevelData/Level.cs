@@ -423,6 +423,10 @@ namespace TombLib.LevelData
             LevelSettings oldSettings = Settings;
             Settings = newSettings;
 
+            // Entries that were taken over from other settings still resolve their static meshes against those.
+            foreach (var mergeEntry in newSettings.AutoStaticMeshMerges)
+                mergeEntry.MoveTo(newSettings);
+
             // Wads
             {
                 // Reuse old wad objects to keep references up to date

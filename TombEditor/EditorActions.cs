@@ -4590,7 +4590,7 @@ namespace TombEditor
 
         public static bool AddAndPlaceImportedGeometry(IWindowOwner owner, VectorInt2 position, string file)
         {
-            if (!File.Exists(file))
+            if (!File.Exists(file) || !_editor.EnsureNoResourceChangePending())
                 return false;
 
             file = _editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory);
@@ -4598,19 +4598,37 @@ namespace TombEditor
             ImportedGeometry geometryToPlace = _editor.Level.Settings.ImportedGeometries.Find(
                 item => _editor.Level.Settings.MakeRelative(item.Info.Path, VariableType.LevelDirectory).Equals(file, StringComparison.InvariantCultureIgnoreCase));
 
-            if (geometryToPlace == null)
-                geometryToPlace = AddImportedGeometry(owner, file);
-
-            if (geometryToPlace != null)
+            if (geometryToPlace is null)
             {
-                PlaceObject(_editor.SelectedRoom, position, new ImportedGeometryInstance { Model = geometryToPlace });
+                geometryToPlace = LoadImportedGeometry(owner, file);
+
+                if (geometryToPlace is null)
+                    return false;
+
+                AddAndPlaceImportedGeometry(geometryToPlace, position);
                 return true;
             }
 
-            return false;
+            PlaceObject(_editor.SelectedRoom, position, new ImportedGeometryInstance { Model = geometryToPlace });
+            return true;
         }
 
         public static ImportedGeometry AddImportedGeometry(IWindowOwner owner, string predefinedPath = null)
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return null;
+
+            var geometry = LoadImportedGeometry(owner, predefinedPath);
+
+            if (geometry is null)
+                return null;
+
+            AddImportedGeometryToLevel(geometry).Dispose();
+            return geometry;
+        }
+
+        // Asks for the file and the import settings and loads the geometry. The level does not change.
+        private static ImportedGeometry LoadImportedGeometry(IWindowOwner owner, string predefinedPath)
         {
             string path = (predefinedPath ?? LevelFileDialog.BrowseFile(owner, _editor.Level.Settings,
                 PathC.GetDirectoryNameTry(_editor.Level.Settings.LevelFilePath),
@@ -4636,14 +4654,54 @@ namespace TombEditor
             var settings = viewModel.GetCurrentSettings();
             var info = new ImportedGeometryInfo(path, settings);
             _editor.Level.Settings.ImportedGeometryUpdate(geometry, info);
-            _editor.Level.Settings.ImportedGeometries.Add(geometry);
-            _editor.LoadedImportedGeometriesChange();
 
             return geometry;
         }
 
+#nullable enable
+
+        /// <summary>
+        /// Adds a loaded geometry to the level and places its first instance in the selected room. The geometry and the instance are
+        /// one undo step.
+        /// </summary>
+        public static void AddAndPlaceImportedGeometry(ImportedGeometry geometry, VectorInt2 position)
+        {
+            using var undo = AddImportedGeometryToLevel(geometry);
+            var instance = new ImportedGeometryInstance { Model = geometry };
+
+            PlaceObjectWithoutUpdate(_editor.SelectedRoom, position, instance);
+            undo.AddCompanion(new AddRemoveObjectUndoInstance(_editor.UndoManager, instance, true));
+        }
+
+        /// <summary>
+        /// Adds a loaded geometry to the level. Dispose the returned scope to push the undo step, after adding what belongs to the same
+        /// user action, for example the first instance of the geometry.
+        /// </summary>
+        public static ResourceChangeScope AddImportedGeometryToLevel(ImportedGeometry geometry)
+        {
+            var undo = _editor.BeginResourceChange(settings => settings.ImportedGeometries.Add(geometry));
+
+            try
+            {
+                _editor.Level.Settings.ImportedGeometries.Add(geometry);
+                _editor.LoadedImportedGeometriesChange();
+            }
+            catch
+            {
+                undo.Fail();
+                throw;
+            }
+
+            return undo;
+        }
+
+#nullable restore
+
         public static IEnumerable<LevelTexture> AddTexture(IWindowOwner owner, IEnumerable<string> predefinedPaths = null)
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return new LevelTexture[0];
+
             List<string> paths = (predefinedPaths ?? LevelFileDialog.BrowseFiles(owner, _editor.Level.Settings,
                 PathC.GetDirectoryNameTry(_editor.Level.Settings.LevelFilePath),
                 "Load texture files", ImageC.FileExtensions, VariableType.LevelDirectory)).ToList();
@@ -4674,9 +4732,13 @@ namespace TombEditor
                     }
 
             // Update level
-            _editor.Level.Settings.Textures.AddRange(results.Where(result => result != null));
-            _editor.LoadedTexturesChange(results.FirstOrDefault(result => result != null));
-            return results.Where(result => result != null);
+            var loadedTextures = results.Where(result => result != null).ToList();
+
+            using var undo = _editor.BeginResourceChange(settings => settings.Textures.AddRange(loadedTextures));
+
+            _editor.Level.Settings.Textures.AddRange(loadedTextures);
+            _editor.LoadedTexturesChange(loadedTextures.FirstOrDefault());
+            return loadedTextures;
         }
 
         public static void ClearAllTexturesInLevel(Level level)
@@ -4710,37 +4772,100 @@ namespace TombEditor
             if (UserDialogs.Show(owner, "Are you sure to unload ALL " + _editor.Level.Settings.Textures.Count +
                 " texture files loaded?", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                 return;
+
+            UnloadAllTextures();
+        }
+
+#nullable enable
+
+        /// <summary>
+        /// Forgets the path and the image of every texture but keeps the texture entries and what uses them. The path is level data,
+        /// so this is one undo step; the image comes back with the path.
+        /// </summary>
+        public static void UnloadAllTextures()
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
+            using var undo = _editor.BeginResourceChange();
+
             foreach (LevelTexture texture in _editor.Level.Settings.Textures)
                 texture.SetPath(_editor.Level.Settings, null);
+
             _editor.LoadedTexturesChange();
         }
+
+#nullable restore
 
         public static void RemoveTextures(IWindowOwner owner)
         {
             if (UserDialogs.Show(owner, "Are you sure to DELETE ALL " + _editor.Level.Settings.Textures.Count +
                 " texture files loaded? Everything will be untextured.", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                 return;
-            _editor.SelectedTexture = TextureArea.None;
-            _editor.Level.RemoveTextures(texture => true);
-            _editor.Level.Settings.Textures.Clear();
-            _editor.Level.Settings.AnimatedTextureSets.Clear();
-            _editor.LoadedTexturesChange();
+
+            RemoveAllTextures();
         }
+
+#nullable enable
+
+        /// <summary>
+        /// Removes every texture and animated texture set, and untextures everything that used them. One undo step brings it all back.
+        /// </summary>
+        public static void RemoveAllTextures()
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
+            // The replacement settings are applied like the level settings window does, which strips the faces, frames and the
+            // default texture of the removed textures, and which the undo step records.
+            var settings = _editor.Level.Settings.Clone();
+
+            settings.Textures.Clear();
+            settings.AnimatedTextureSets.Clear();
+
+            _editor.SelectedTexture = TextureArea.None;
+            _editor.UpdateLevelSettingsWithUndo(settings);
+        }
+
+#nullable restore
 
         public static void RemoveTexture(IWindowOwner owner, LevelTexture textureToDelete)
         {
             if (UserDialogs.Show(owner, "Are you sure to DELETE the texture " + textureToDelete +
                 "? Everything using the texture will be untextured.", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                 return;
+
+            RemoveTexture(textureToDelete);
+        }
+
+#nullable enable
+
+        /// <summary>
+        /// Removes one texture and untextures everything that used it. One undo step brings it all back.
+        /// </summary>
+        public static void RemoveTexture(LevelTexture textureToDelete)
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
+            var settings = _editor.Level.Settings.Clone();
+
+            settings.Textures.RemoveAll(texture => texture.UniqueID == textureToDelete.UniqueID);
+
             if (_editor.SelectedTexture.Texture == textureToDelete)
                 _editor.SelectedTexture = TextureArea.None;
-            _editor.Level.Settings.Textures.Remove(textureToDelete);
-            _editor.Level.RemoveTextures(texture => texture == textureToDelete);
+
+            _editor.UpdateLevelSettingsWithUndo(settings);
             _editor.LoadedTexturesChange(_editor.Level.Settings.Textures.FirstOrDefault());
         }
 
+#nullable restore
+
         public static IEnumerable<ReferencedWad> AddWad(IWindowOwner owner, IEnumerable<string> predefinedPaths = null)
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return new ReferencedWad[0];
+
             List<string> paths = (predefinedPaths ?? LevelFileDialog.BrowseFiles(owner, _editor.Level.Settings,
                 PathC.GetDirectoryNameTry(_editor.Level.Settings.LevelFilePath),
                 "Load object files (*.wad)", Wad2.FileExtensions, VariableType.LevelDirectory)).ToList();
@@ -4808,20 +4933,38 @@ namespace TombEditor
                     DispatcherEvents.ProcessPending(); // Keep dialog handler responsive, otherwise wad loading can deadlock waiting on GUI thread, while GUI thread is waiting for Parallel.For.
                 }
 
-            var loadedWads = results.Where(result => result != null);
+            var loadedWads = results.Where(result => result != null).ToList();
 
+            AddWadsToLevel(loadedWads, soundsResults.Where(result => result != null).ToList());
+            return loadedWads;
+        }
+
+#nullable enable
+
+        /// <summary>
+        /// Adds loaded wads and their sound catalogs to the level and switches the game version to the one of the wads if needed.
+        /// All of it is one undo step.
+        /// </summary>
+        public static void AddWadsToLevel(List<ReferencedWad> wads, List<ReferencedSoundCatalog> soundCatalogs)
+        {
             // Don't do anything if there's nothing to load
-            if (!loadedWads.Any())
-                return loadedWads;
+            if (wads.Count == 0 || !_editor.EnsureNoResourceChangePending())
+                return;
 
             // Check if there's unknown chunks present
-            if (loadedWads.Any(result => result?.Wad.HasUnknownData ?? false))
+            if (wads.Any(result => result.Wad?.HasUnknownData ?? false))
                 _editor.SendMessage("Loaded wad2 is of newer version than your editor.\n" +
                     "Some data was lost. Please use newer version of Tomb Editor.", PopupType.Warning);
 
             // Update level
-            _editor.Level.Settings.Wads.InsertRange(0, results.Where(result => result != null));
-            _editor.Level.Settings.SoundCatalogs.InsertRange(0, soundsResults.Where(result => result != null));
+            using var undo = _editor.BeginResourceChange(settings =>
+            {
+                settings.Wads.InsertRange(0, wads);
+                settings.SoundCatalogs.InsertRange(0, soundCatalogs);
+            });
+
+            _editor.Level.Settings.Wads.InsertRange(0, wads);
+            _editor.Level.Settings.SoundCatalogs.InsertRange(0, soundCatalogs);
             _editor.LoadedWadsChange();
 
             // Autoswitch game version if necessary
@@ -4830,9 +4973,9 @@ namespace TombEditor
                 _editor.GameVersionChange();
                 _editor.SendMessage("Game version was changed to " + _editor.Level.Settings.GameVersion + " to match loaded wads version.", PopupType.Info);
             }
-
-            return results.Where(result => result != null);
         }
+
+#nullable restore
 
         public static bool AutoswitchGameVersion(LevelSettings settings, IEnumerable<Wad2> wads = null)
         {
@@ -4880,10 +5023,30 @@ namespace TombEditor
             if (UserDialogs.Show(owner, "Are you sure to delete ALL " + _editor.Level.Settings.Wads.Count +
                 " wad files loaded?", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                 return;
-            _editor.Level.Settings.Wads.Clear();
-            _editor.LoadedWadsChange();
+
+            RemoveAllWads();
         }
 
+#nullable enable
+
+        /// <summary>
+        /// Removes every wad from the level as one undo step. The sound catalogs stay.
+        /// </summary>
+        public static void RemoveAllWads()
+        {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
+            var settings = _editor.Level.Settings.Clone();
+
+            settings.Wads.Clear();
+            _editor.UpdateLevelSettingsWithUndo(settings);
+        }
+
+#nullable restore
+
+        // No undo step: the paths stay as they are and only the content of the files is read again. An undo would have to bring
+        // back the content that the files had before, which lives outside the level.
         public static void ReloadWads(IWindowOwner owner)
         {
             var dialogHandler = new GraphicalDialogHandler(owner);
@@ -4898,6 +5061,18 @@ namespace TombEditor
                 "Select a new file for " + toReplace.ResourceType.ToString(), toReplace.FileExtensions, VariableType.LevelDirectory, false);
 
             if (string.IsNullOrEmpty(path) || (path == toReplace.GetPath() && toReplace?.LoadException == null))
+                return false;
+
+            return ReloadResourceFromPath(owner, settings, toReplace, path, sendEvent, searchForOthers, onCompleted);
+        }
+
+        // The replacement of the file of a resource, after the user has picked the new file.
+        public static bool ReloadResourceFromPath(
+            IWindowOwner owner, LevelSettings settings, IReloadableResource toReplace, string path, bool sendEvent, bool searchForOthers, Action onCompleted)
+        {
+            bool isLevelSettings = ReferenceEquals(settings, _editor.Level.Settings);
+
+            if (isLevelSettings && !_editor.EnsureNoResourceChangePending())
                 return false;
 
             var resourceTypeString = toReplace.ResourceType.ToString().SplitCamelcase().ToLower();
@@ -4927,6 +5102,30 @@ namespace TombEditor
                 }
             }
 
+            // Replacing the files of the resources of the level is one undo step, pushed on the UI thread when all are replaced.
+            // Undo is blocked until then, because the files are replaced in the background, and an undo in the meantime would
+            // race with it and be cleared by the late push. The settings of an open level settings window are a copy, which that
+            // window applies and undoes as a whole.
+            var undo = isLevelSettings
+                ? _editor.BeginResourceChange(null, "Undo is blocked while the files of resources are being replaced.")
+                : null;
+
+            try
+            {
+                ReplaceResourceFiles(settings, toReplace, list, message, sendEvent, onCompleted, undo);
+            }
+            catch
+            {
+                undo?.Fail();
+                throw;
+            }
+
+            return true;
+        }
+
+        private static void ReplaceResourceFiles(LevelSettings settings, IReloadableResource toReplace, Dictionary<IReloadableResource, string> list,
+            Action<string> message, bool sendEvent, Action onCompleted, ResourceChangeScope undo)
+        {
             if (toReplace.ResourceType == ReloadableResourceType.ImportedGeometry)
             {
                 // HACK: Because imp geo uses extremely hacky DX model workflow, we need
@@ -4942,6 +5141,8 @@ namespace TombEditor
                         onCompleted?.Invoke();
                     }, null);
                 });
+
+                SynchronizationContext.Current.Post(tmp => undo?.Dispose(), null);
             }
             else
             {
@@ -4966,12 +5167,11 @@ namespace TombEditor
                     });
 
                     onCompleted?.Invoke();
-                });
+                }).ContinueWith(task => _editor.SynchronizationContext.Post(tmp => undo?.Dispose(), null));
             }
-
-            return true;
         }
 
+        // No undo step, for the same reason as ReloadWads.
         public static void ReloadSounds(IWindowOwner owner)
         {
             var dialogHandler = new GraphicalDialogHandler(owner);

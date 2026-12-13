@@ -35,7 +35,7 @@ namespace TombLib.LevelData
     {
         public string StaticMesh => parent.WadTryGetStatic(new WadStaticId(meshId)).ToString(parent.GameVersion);
 
-        private readonly LevelSettings parent;
+        private LevelSettings parent;
         public uint meshId;
         public bool Merge { get; set; }
         public bool InterpretShadesAsEffect { get; set; }
@@ -55,6 +55,23 @@ namespace TombLib.LevelData
         {
             return (AutoStaticMeshMergeEntry)MemberwiseClone();
         }
+
+        /// <summary>
+        /// Copies the entry for another settings object, which the copy resolves the name of its static mesh against.
+        /// </summary>
+        public AutoStaticMeshMergeEntry Clone(LevelSettings newParent)
+        {
+            var result = Clone();
+
+            result.parent = newParent;
+            return result;
+        }
+
+        /// <summary>
+        /// Makes the entry resolve the name of its static mesh against other settings, for entries that move to them as they are.
+        /// </summary>
+        internal void MoveTo(LevelSettings newParent)
+            => parent = newParent;
 
         object ICloneable.Clone()
         {
@@ -244,7 +261,7 @@ namespace TombLib.LevelData
             result.Textures = Textures.ConvertAll(texture => (LevelTexture)texture.Clone());
             result.AnimatedTextureSets = AnimatedTextureSets.ConvertAll(set => set.Clone());
             result.ImportedGeometries = ImportedGeometries.ConvertAll(geometry => geometry.Clone());
-            result.AutoStaticMeshMerges = AutoStaticMeshMerges.ConvertAll(entry => entry.Clone());
+            result.AutoStaticMeshMerges = AutoStaticMeshMerges.ConvertAll(entry => entry.Clone(result));
             result.SelectedSounds = new List<int>(SelectedSounds);
 			result.CollapsedGlobalEventSetFolders = new HashSet<string>(CollapsedGlobalEventSetFolders);
 			result.CollapsedVolumeEventSetFolders = new HashSet<string>(CollapsedVolumeEventSetFolders);

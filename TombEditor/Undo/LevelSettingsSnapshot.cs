@@ -277,10 +277,14 @@ public sealed class LevelSettingsSnapshot
         PrepareTarget(editor.Level);
         editor.UpdateLevelSettings(Settings);
 
-        foreach (var cleared in _clearedModels.Where(cleared => cleared.Instance.Room is not null && cleared.Instance.Model is null))
+        // An instance that left its room in the meantime gets its model back too, because an undo step that places it again
+        // (the placement of the instance together with a new geometry) runs after this restore.
+        foreach (var cleared in _clearedModels.Where(cleared => cleared.Instance.Model is null))
         {
             cleared.Instance.Model = cleared.Model;
-            editor.ObjectChange(cleared.Instance, ObjectChangeType.Change);
+
+            if (cleared.Instance.Room is not null)
+                editor.ObjectChange(cleared.Instance, ObjectChangeType.Change);
         }
 
         RestoreFaces(editor);
