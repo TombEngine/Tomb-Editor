@@ -558,6 +558,11 @@ namespace TombEditor
         public void PushGhostBlockDeleted(GhostBlockInstance obj) => Push(new AddRemoveGhostBlockUndoInstance(this, obj, false));
         public void PushGhostBlockTransformed(GhostBlockInstance obj) => Push(new TransformGhostBlockUndoInstance(this, obj));
 
+        /// <summary>
+        /// Snapshots the properties of a room and pushes them as one undo step. Call it before the properties change.
+        /// </summary>
+        public void PushRoomPropertiesChanged(Room room) => Push(new RoomPropertyUndoInstance(this, room));
+
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));
 
