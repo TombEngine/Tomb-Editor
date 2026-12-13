@@ -69,7 +69,6 @@ internal static class DefaultPaths
     public static string TombIDEExecutable => Path.Combine(ProgramDirectory, "TombIDE.Wpf.exe");
 
     public static string LibraryRegistrationExecutable => Path.Combine(ProgramDirectory, "TombIDE Library Registration.exe");
-    public static string FileAssociationExecutable => Path.Combine(ProgramDirectory, "File Association.exe");
 
     public static string NGCExecutable => Path.Combine(InternalNGCDirectory, "NG_Center.exe");
     public static string GameFlow2Executable => Path.Combine(GameFlow2Directory, "gameflow.exe");

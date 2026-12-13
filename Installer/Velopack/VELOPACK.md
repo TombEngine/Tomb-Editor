@@ -73,8 +73,15 @@ pre-releases pile up after it, stable installs no longer see it and report that 
 nightly channel to a repository of its own (then change `SuiteUpdater`).
 
 The feed starts fresh with the first Velopack release: no older version is back-filled, so the feed holds no versions from before Velopack.
-Installs made by the NSIS installer are not updated in place. Their users install the Velopack package once, and the first start copies their
-settings over.
+Installs made by the old NSIS installer (releases before 2.1) are not updated in place. Their users install the Velopack package once; the first
+start copies their settings over, and Tomb Editor then offers to remove the old install (see below).
+
+## Builds on GitHub
+
+CI packs nothing for pull requests. Pushes to `master` (channel `stable`) and to `develop` (the nightly workflow, channel `nightly`) also run
+`Pack-Suite.ps1` with the version of the build (`<Version>.<run number>`). They upload `Setup.exe`, `Portable.zip`, the full package and the feed
+files as the build artifact `TombEditor-velopack-<channel>-<version>`. Nothing is uploaded to a release: publishing stays the owner's step above.
+These packages have no delta, since the runner holds no earlier release; pack again locally after `vpk download` for a release with a delta.
 
 ## Where the tools keep user data
 
@@ -89,6 +96,33 @@ An update replaces the install folder (`current`), so nothing the user changes l
 On the first start of each tool, the settings of an old install are copied, never moved. The script looks in this order: the folder of the
 executable, the folder of the NSIS installer (its uninstall key), then `C:\Tomb Editor`. A marker file `Migrated.txt` in each folder makes this
 happen once. Delete the marker to copy the old settings again.
+
+## Hand-off from the NSIS installer
+
+The NSIS installer of earlier releases installed into `C:\Tomb Editor` (or the folder of its uninstall key,
+`HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\TombEditor`), as administrator. Once an installed copy of Tomb Editor has copied
+the old settings, it offers once, never by itself, to run the uninstaller of that install (`OldInstallActions`). The offer comes only from an
+installed copy: never from a portable copy, a build folder, or a run with `TOMBEDITOR_USERDATA_DIR`. No, or no to the administrator prompt, leaves
+everything as it is, and the question is not asked again (the state is in `%AppData%\TombEditor\Shared\OldInstall.json`).
+
+What the old uninstaller deletes depends on the release that installed it last; all of its builds are assumed to delete all of this:
+
+- the files it installed, by its own list (`Uninstall.dat` in the newest builds);
+- the logs of the tools, `TombIDE*.xml` beside the executables, and the folders `Assets`, `Catalogs`, `Configs`, `Game`, `Rendering`,
+  `Resources`, `Runtimes` and `TIDE` whole;
+- `%LocalAppData%\TombEditor`, `\WadTool` and `\SoundTool`: the .NET user settings (recent files) of builds that named no company, which
+  named their folders after the tool. This version keeps its own in `%LocalAppData%\Tomb_Engine_Team` and its install in
+  `%LocalAppData%\TombEngine.TombEditor`, so nothing it uses is there;
+- the uninstall key, its Start menu folder, its desktop shortcuts (including `Tomb Editor.lnk`, the name Velopack gives its own), and the file
+  types (`File Association.exe -d`, which also clears the per-user choice of the user);
+- the install folder itself, only when nothing is left in it.
+
+Before the offer, Tomb Editor reads the old folder (`OldInstallScanner`). A file in one of the folders deleted whole that this version does not ship
+byte for byte, and that is not a setting it already copied, is copied to `Documents\Tomb Editor - files of the old install` before the uninstaller
+runs; the offer lists these files. Files elsewhere that the installer did not put there stay where they are, and the offer lists them too. A
+folder that cannot be read is not offered. The uninstaller runs from a temporary copy with `_?=<folder>`, as administrator, and Tomb Editor waits
+for it; then it puts back its own desktop and Start menu shortcuts and registers its file types and shortcuts again. If Tomb Editor closes while
+the uninstaller runs, its next start does that.
 
 ## Install hooks
 
@@ -126,4 +160,5 @@ These environment variables keep a trial run away from your real data:
 Extract the `Portable.zip` of one release into a scratch folder to try an update without the installer, and set the variables above before you
 start a tool from its `current` folder. Then pack a newer version into the same output folder, set `TOMBEDITOR_UPDATE_FEED` to that folder, and
 check for updates. Do not run `Setup.exe` for a trial: it writes the uninstall entry, the shortcuts and, unless
-`TOMBEDITOR_SKIP_SHELL_INTEGRATION` reaches its hooks, the file types into your real profile.
+`TOMBEDITOR_SKIP_SHELL_INTEGRATION` reaches its hooks, the file types into your real profile. A portable copy never offers to remove an NSIS
+install; try the hand-off only on a scratch Windows user or a virtual machine with an old release installed.

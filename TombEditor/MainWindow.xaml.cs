@@ -184,6 +184,9 @@ public partial class MainWindow : Window
         ScheduleDockMinimums();
 
         ApplyToolboxPositionsFrom(ActiveLayout());
+
+        // Once the window is up and idle: an install of the old installer is offered for removal, once.
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => _ = OldInstallActions.OfferRemovalAsync(this.GetWin32Window())));
     }
 
     private void OnEditorEventRaised(IEditorEvent obj)
