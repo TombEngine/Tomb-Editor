@@ -25,6 +25,7 @@ namespace TombEditor.Commands;
 /// </remarks>
 public sealed class CommandFailureReporter
 {
+    private readonly CommandHost _host;
     private readonly IMessageService _messages;
     private readonly string _caption;
 
@@ -36,6 +37,7 @@ public sealed class CommandFailureReporter
     /// <param name="caption">The caption of the message box, the name of the program.</param>
     public CommandFailureReporter(CommandHost host, IMessageService messages, string caption)
     {
+        _host = host;
         _messages = messages;
         _caption = caption;
 
@@ -47,8 +49,9 @@ public sealed class CommandFailureReporter
         if (e.Result.Outcome is not CommandRunOutcome.Failed)
             return;
 
-        string message = e.Result.Exception?.Message ?? e.Result.Message ?? e.Request.CommandId;
+        string reason = e.Result.Exception?.Message ?? e.Result.Message ?? e.Request.CommandId;
+        string title = _host.Catalog.TryGetDescriptor(e.Request.CommandId, out CommandDescriptor? descriptor) ? descriptor.Title : e.Request.CommandId;
 
-        _messages.ShowError(message, _caption);
+        _messages.ShowError($"{title}: {reason}", _caption);
     }
 }

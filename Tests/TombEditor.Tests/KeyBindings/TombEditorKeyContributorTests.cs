@@ -15,7 +15,7 @@ using TombLib.Workbench.Keys;
 namespace TombEditor.Tests.KeyBindings;
 
 /// <summary>
-/// The key bindings that the editor declares for its 340 commands: the defaults of each keyboard layout against the defaults of the old hotkeys, the scope of each command, and
+/// The key bindings that the editor declares for its 340 commands: the defaults of each keyboard layout against the defaults of the old hotkeys, the scope of each command (all Global), and
 /// the declarations as the key bindings service takes them.
 /// </summary>
 [TestClass]
@@ -26,23 +26,9 @@ public partial class TombEditorKeyContributorTests
     public static IEnumerable<object[]> Layouts
         => [[KeyboardLayout.Qwerty], [KeyboardLayout.Azerty], [KeyboardLayout.Qwertz]];
 
-    // The commands that are Global: every default key of the command, in every layout, has Ctrl or Alt and the old filter of the text inputs lets it run (see IsTextRelevant). The list is
-    // pinned on purpose: a command joins it only by a decision.
-    private static readonly string[] s_globalCommands =
-    [
-        "AddBoxVolume", "AddCamera", "AddFlybyCamera", "AddImportedGeometry", "AddSink", "AddSoundSource", "AverageCeiling", "DeleteRooms", "EditObjectTransform",
-        "GridWallsIn3", "GridWallsIn5", "LowerED1ClickSmooth", "LowerED4ClickSmooth", "LowerQA1ClickSmooth", "LowerQA4ClickSmooth", "LowerRF1ClickSmooth",
-        "LowerRF4ClickSmooth", "LowerWS1ClickSmooth", "LowerWS4ClickSmooth", "MirrorRoomsX", "MoveObjectBack", "MoveObjectDown", "MoveObjectForward", "MoveObjectLeft",
-        "MoveObjectRight", "MoveObjectUp", "MoveRoomBack", "MoveRoomDown", "MoveRoomForward", "MoveRoomLeft", "MoveRoomRight", "MoveRoomUp", "NewLevel", "NewRoomDown",
-        "QuitEditor", "RaiseED1ClickSmooth", "RaiseED4ClickSmooth", "RaiseQA1ClickSmooth", "RaiseQA4ClickSmooth", "RaiseRF1ClickSmooth", "RaiseRF4ClickSmooth",
-        "RaiseWS1ClickSmooth", "RaiseWS4ClickSmooth", "RelocateCamera", "RemapTexture", "RotateObject45", "RotateObject5", "RotateRoomsClockwise", "Search",
-        "SearchAndReplaceObjects", "SelectPreviousRoom", "SharpRandomCeilingDown", "SharpRandomFloorDown", "ShowTexturePanel", "SmoothRandomCeilingDown",
-        "SmoothRandomFloorDown", "SplitSectorObjectOnSelection", "StampObject", "TextureFloor"
-    ];
-
     [DataTestMethod]
     [DynamicData(nameof(Layouts), DynamicDataSourceType.Property)]
-    public void TheDefaultsAreTheDefaultsOfTheLayoutAndTheScopesAreThoseOfTheOldTextRule(KeyboardLayout layout)
+    public void TheDefaultsAreTheDefaultsOfTheLayout_AndEveryCommandIsGlobal(KeyboardLayout layout)
     {
         string text = DescribeDeclarations(layout);
 
@@ -70,29 +56,14 @@ public partial class TombEditorKeyContributorTests
         }
     }
 
-    [TestMethod]
-    public void TheGlobalCommandsAreThoseOfThePinnedList()
+    [DataTestMethod]
+    [DynamicData(nameof(Layouts), DynamicDataSourceType.Property)]
+    public void EveryCommandIsGlobal_BecauseTheGateAppliesTheTextRuleToEachKey(KeyboardLayout layout)
     {
-        string[] actual = [.. new TombEditorKeyContributor(() => KeyboardLayout.Qwerty).CreateKeyBindings(PrimaryModifierProfile.Windows).Where(static binding => binding.Scope == KeyScope.Global).Select(static binding => binding.CommandId).Order(StringComparer.Ordinal)];
+        WorkbenchKeyBinding[] declared = [.. new TombEditorKeyContributor(() => layout).CreateKeyBindings(PrimaryModifierProfile.Windows)];
 
-        CollectionAssert.AreEqual(s_globalCommands.Order(StringComparer.Ordinal).ToArray(), actual, "Global: " + string.Join(", ", actual));
-    }
-
-    [TestMethod]
-    public void AUndoOrSaveInATextBoxStaysWithTheTextBox_AsItDidWithTheOldFilter()
-    {
-        // The old bit test lets Ctrl+Z, Ctrl+Y, Ctrl+S and Ctrl+O through to a text input, and not Ctrl+N or Ctrl+F: so Undo, Redo, SaveLevel and OpenLevel are Editor, NewLevel is Global.
-        Dictionary<string, KeyScope> scopes = new TombEditorKeyContributor(() => KeyboardLayout.Qwerty).CreateKeyBindings(PrimaryModifierProfile.Windows).ToDictionary(static binding => binding.CommandId, static binding => binding.Scope);
-
-        Assert.AreEqual(KeyScope.Editor, scopes["Undo"]);
-        Assert.AreEqual(KeyScope.Editor, scopes["Redo"]);
-        Assert.AreEqual(KeyScope.Editor, scopes["SaveLevel"]);
-        Assert.AreEqual(KeyScope.Editor, scopes["OpenLevel"]);
-        Assert.AreEqual(KeyScope.Editor, scopes["Copy"]);
-        Assert.AreEqual(KeyScope.Editor, scopes["Delete"], "A plain key is a text key.");
-        Assert.AreEqual(KeyScope.Global, scopes["NewLevel"]);
-        Assert.AreEqual(KeyScope.Global, scopes["Search"]);
-        Assert.AreEqual(KeyScope.Editor, scopes["AddItem"], "A command with no default key is Editor, so a key that the user gives it never takes a key from a text input.");
+        Assert.AreEqual(CommandHandler.Commands.Count(), declared.Length);
+        Assert.IsTrue(declared.All(static binding => binding.Scope == KeyScope.Global), "H.26: no command is Editor scope, a key in a text box is the gate's business.");
     }
 
     [DataTestMethod]
@@ -110,7 +81,7 @@ public partial class TombEditorKeyContributorTests
     [DataRow(EditorKey.F5, true)]
     [DataRow(EditorKey.Alt | EditorKey.F4, false)]
     public void TheOldTextRuleIsReproducedAsWritten(EditorKey keyData, bool isTextRelevant)
-        => Assert.AreEqual(isTextRelevant, TombEditorKeyContributor.IsTextRelevant(keyData), keyData.ToString());
+        => Assert.AreEqual(isTextRelevant, TombEditorKeyGate.IsTextRelevant(keyData), keyData.ToString());
 
     [DataTestMethod]
     [DynamicData(nameof(Layouts), DynamicDataSourceType.Property)]
@@ -132,7 +103,7 @@ public partial class TombEditorKeyContributorTests
             Assert.AreEqual(CommandHandler.Commands.Count(), keys.Descriptors.Count);
             Assert.AreEqual(0, keys.FindUnknownCommands(host.Catalog).Count, "Every key is bound to a command of the catalog.");
             Assert.AreNotEqual(string.Empty, keys.GetDisplayText("Undo"));
-            Assert.AreEqual(KeyScope.Editor, keys.GetScope("Undo"));
+            Assert.AreEqual(KeyScope.Global, keys.GetScope("Undo"));
             Assert.IsFalse(File.Exists(file), "Loading the defaults writes no file.");
         });
     }
@@ -165,7 +136,7 @@ public partial class TombEditorKeyContributorTests
         var text = new StringBuilder();
 
         text.Append("# The key bindings that the editor declares for the ").Append(layout).Append(" keyboard layout: command | scope | default chords. Written by the key contributor; the\n");
-        text.Append("# chords equal the default hotkeys of the old table of the layout (default.").Append(layout.ToString().ToLowerInvariant()).Append(".expected.txt), and the scope is the one of the old text rule.\n");
+        text.Append("# chords equal the default hotkeys of the old table of the layout (default.").Append(layout.ToString().ToLowerInvariant()).Append(".expected.txt); every command is Global (H.26), the text rule is the gate's.\n");
 
         foreach (WorkbenchKeyBinding binding in new TombEditorKeyContributor(() => layout).CreateKeyBindings(PrimaryModifierProfile.Windows).OrderBy(static binding => binding.CommandId, StringComparer.Ordinal))
             text.Append(binding.CommandId).Append(" | ").Append(binding.Scope).Append(" | ").Append(binding.DefaultBindings.Count == 0 ? "-" : string.Join(", ", binding.DefaultBindings)).Append('\n');

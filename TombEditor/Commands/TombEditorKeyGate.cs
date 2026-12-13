@@ -26,9 +26,10 @@ namespace TombEditor.Commands;
 /// <item><description><b>Fly mode.</b> Every key but the key of <c>ToggleFlyMode</c> is dropped, and a key that holds Alt is consumed so that the menu bar does not open.</description></item>
 /// <item><description><b>Camera preview mode.</b> Escape leaves the preview and is consumed. Every key but the key of <c>PreviewCamera</c> is consumed.</description></item>
 /// <item><description><b>Reserved camera keys.</b> The plain arrow keys and PageUp and PageDown (<see cref="KeyboardInput.DirectionalCameraKeys"/>) are no hotkeys: the movement timer of the 3D view uses them.</description></item>
-/// <item><description><b>The text rule.</b> A key that a text input keeps (<see cref="TombEditorKeyContributor.IsTextRelevant"/>, the old expression as it was written) is no hotkey while the focus is in a text box, a password box or a combo box.</description></item>
+/// <item><description><b>The text rule.</b> A key that a text input keeps (<see cref="IsTextRelevant"/>, the old expression as it was written) is no hotkey while the focus is in a text box, a password box or a combo box. It is the only place of this rule (DECISIONS H.26): every command is Global, so the rule is applied to each key and never to a command.</description></item>
 /// <item><description><b>The flyby timeline.</b> Delete, Back, Space and Ctrl+A belong to the timeline control while it has the focus.</description></item>
 /// <item><description><b>Alt.</b> A key that holds Alt is consumed even when no command ran, so a command on Alt+key never opens the menu bar.</description></item>
+/// <item><description><b>Pass on.</b> Any other key runs its command and still reaches the control that has the focus (<see cref="KeyGateDecision.DispatchAndPassOn"/>, DECISIONS H.28): the old filter returned "not handled" for them, so Escape also clears the selection of the asset grid and Delete also runs the delete of the trigger list.</description></item>
 /// </list>
 /// <para>
 /// The old filter also ran only while the main window or one of its floating dock windows was the active window. The router is attached to those windows and to no other, so a key
@@ -56,7 +57,7 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     /// <summary>
     /// Initializes a new instance of the <see cref="TombEditorKeyGate"/> class.
     /// </summary>
-    /// <param name="getMode">Returns the mode of the editor, or <see langword="null"/> while there is no editor; with no editor the gate lets every key through.</param>
+    /// <param name="getMode">Returns the mode of the editor, or <see langword="null"/> while there is no editor; with no editor there is no fly mode and no camera preview, and the other rules apply.</param>
     /// <param name="keys">The key bindings, which tell whether a press is the key of <c>ToggleFlyMode</c> or of <c>PreviewCamera</c>.</param>
     /// <param name="focus">Tells whether the keyboard focus is outside a text input (<see cref="TombEditorEditingFocus"/>).</param>
     /// <param name="getFocusedElement">Returns the element that has the keyboard focus, or <see langword="null"/> for the keyboard focus (<see cref="Keyboard.FocusedElement"/>); a test gives its own.</param>
@@ -71,19 +72,17 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     /// <inheritdoc />
     public KeyGateDecision Check(KeyEventArgs e)
     {
-        if (_getMode() is not { } mode)
-            return KeyGateDecision.Dispatch;
-
+        IEditorMode? mode = _getMode();
         Keys keyData = EditorKeyData.From(e);
 
-        if (mode.FlyMode && !IsKeyOf(ToggleFlyMode, e))
+        if (mode is { FlyMode: true } && !IsKeyOf(ToggleFlyMode, e))
             return keyData.HasFlag(Keys.Alt) ? KeyGateDecision.Handle : KeyGateDecision.Ignore;
 
-        if (mode.CameraPreviewMode != CameraPreviewType.None)
+        if (mode is { } previewing && previewing.CameraPreviewMode != CameraPreviewType.None)
         {
             if (keyData == Keys.Escape)
             {
-                mode.ToggleCameraPreview(false);
+                previewing.ToggleCameraPreview(false);
 
                 return KeyGateDecision.Handle;
             }
@@ -95,30 +94,46 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
         if (KeyboardInput.DirectionalCameraKeys.Contains(keyData))
             return KeyGateDecision.Ignore;
 
-        if (TombEditorKeyContributor.IsTextRelevant(keyData) && !_focus.IsEditorFocused)
+        if (IsTextRelevant(keyData) && !_focus.IsEditorFocused)
             return KeyGateDecision.Ignore;
 
         if (_getFocusedElement() is FlybyTimelineControl && IsTimelineKey(keyData))
             return KeyGateDecision.Ignore;
 
-        return keyData.HasFlag(Keys.Alt) ? KeyGateDecision.DispatchAndHandle : KeyGateDecision.Dispatch;
+        return keyData.HasFlag(Keys.Alt) ? KeyGateDecision.DispatchAndHandle : KeyGateDecision.DispatchAndPassOn;
     }
+
+    /// <summary>
+    /// Tells whether the old key filter left a key to a text input. This is the expression of the old filter (<c>FocusedControlSupportsTextInput</c> of <c>MainWindow.Hotkeys.cs</c>) as it was written,
+    /// not as it was meant: <c>HasFlag(Keys.Control | Keys.A)</c> tests that all the bits of Control and of A are set, so it holds for every Ctrl chord whose key code holds the bits
+    /// of A (0x41), X (0x58), C (0x43) or V (0x56), for instance Ctrl+S, Ctrl+O, Ctrl+Z and Ctrl+Y, and not for Ctrl+N or Ctrl+F.
+    /// </summary>
+    /// <param name="keyData">The key with its modifiers.</param>
+    /// <returns><see langword="true"/> when a text input keeps the key.</returns>
+    internal static bool IsTextRelevant(Keys keyData)
+        => keyData.HasFlag(Keys.Control | Keys.A)
+            || keyData.HasFlag(Keys.Control | Keys.X)
+            || keyData.HasFlag(Keys.Control | Keys.C)
+            || keyData.HasFlag(Keys.Control | Keys.V)
+            || (!keyData.HasFlag(Keys.Control) && !keyData.HasFlag(Keys.Alt));
 
     // The flyby timeline has its own Delete, Space and Select all shortcuts (renumbering, single undo, playback).
     private static bool IsTimelineKey(Keys keyData)
         => keyData is Keys.Delete or Keys.Back or Keys.Space or (Keys.Control | Keys.A);
 
-    // Does the press resolve to the command? The dispatcher reads a press as a stroke by character and a stroke by position and probes the character first; so does this.
+    // Does the press resolve to the command? The dispatcher reads a press as a stroke by character and a stroke by position, probes the character first and runs the first command that it finds:
+    // so does this, and the command of the reading by character wins even when the reading by position is bound to another command.
     private bool IsKeyOf(string commandName, KeyEventArgs e)
     {
         if (e.ToKeyPress() is not { } press)
             return false;
 
-        return IsBoundTo(commandName, press.CharacterStroke) || IsBoundTo(commandName, press.PositionStroke);
-    }
+        foreach (KeyStroke? reading in new[] { press.CharacterStroke, press.PositionStroke })
+        {
+            if (reading is { } stroke && _keys.Service.TryGetCommandId(new KeyChord(stroke), context: null, out string? boundCommand))
+                return string.Equals(boundCommand, commandName, StringComparison.Ordinal);
+        }
 
-    private bool IsBoundTo(string commandName, KeyStroke? stroke)
-        => stroke is { } reading
-            && _keys.Service.TryGetCommandId(new KeyChord(reading), context: null, out string? boundCommand)
-            && string.Equals(boundCommand, commandName, StringComparison.Ordinal);
+        return false;
+    }
 }

@@ -42,7 +42,8 @@ internal static class EditorKeyData
         if (modifiers.HasFlag(ModifierKeys.Shift))
             result |= Keys.Shift;
 
-        if (modifiers.HasFlag(ModifierKeys.Alt))
+        // The key of Alt always has Alt in the old key data, whatever the device reports for it (a tap of Alt must never go unnoticed as an unhandled press).
+        if (modifiers.HasFlag(ModifierKeys.Alt) || key is Key.LeftAlt or Key.RightAlt)
             result |= Keys.Alt;
 
         return result;

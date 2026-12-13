@@ -13,6 +13,8 @@ namespace TombEditor.Tests.KeyBindings;
 /// </remarks>
 internal sealed class KeyboardLayoutScope : IDisposable
 {
+    private const uint KlfNoTellShell = 0x80;
+
     private readonly IntPtr _previous;
     private readonly IntPtr _loaded;
     private readonly bool _unloadOnDispose;
@@ -25,7 +27,8 @@ internal sealed class KeyboardLayoutScope : IDisposable
 
         IntPtr[] before = GetLayouts();
 
-        _loaded = LoadKeyboardLayout(layoutId, 0);
+        // KLF_NOTELLSHELL: the shell is not told, so the layout does not show in the language bar of the user, even if a run is killed before it is unloaded.
+        _loaded = LoadKeyboardLayout(layoutId, KlfNoTellShell);
 
         if (_loaded == IntPtr.Zero)
             throw new InvalidOperationException($"The keyboard layout {layoutId} cannot be loaded (error {Marshal.GetLastWin32Error()}).");

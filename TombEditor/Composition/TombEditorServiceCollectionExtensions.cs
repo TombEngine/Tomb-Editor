@@ -42,8 +42,8 @@ public static class TombEditorServiceCollectionExtensions
     /// A contributor takes the <see cref="EditorAccessor"/> and reads the editor, as the interface it needs, when a command runs.
     /// </para>
     /// <para>
-    /// The probe that tells where the editor tier of the key bindings applies is registered before <c>AddWorkbenchWpf</c>, which keeps what is there
-    /// (see <see cref="TombEditorEditingFocus"/>).
+    /// The focus probe is registered before <c>AddWorkbenchWpf</c>, which keeps what is there (see <see cref="TombEditorEditingFocus"/>). Every command is declared Global (see
+    /// <see cref="TombEditorKeyContributor"/>), so the probe serves the text rule of the key gate and the commands that are migrated later.
     /// </para>
     /// <para>
     /// The key bindings are declared (<see cref="TombEditorKeyContributor"/>) and loaded on demand, but nothing routes a key to the host yet: the old filter of the main window is still the

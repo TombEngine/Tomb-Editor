@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows.Threading;
 
 namespace TombEditor.Tests.KeyBindings;
@@ -36,7 +37,7 @@ internal static class UiPump
     /// <param name="because">What the test waited for, for the failure message.</param>
     public static void WaitUntil(Func<bool> condition, string because)
     {
-        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var watch = Stopwatch.StartNew();
 
         while (!condition())
         {

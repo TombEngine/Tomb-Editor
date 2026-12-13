@@ -49,7 +49,7 @@ public class TombEditorKeysStartTests
                 UiPump.WaitUntil(() => messages.Invocations.Any(static call => call.Method.Name == nameof(IMessageService.ShowError)), "the failure to reach the user");
                 UiPump.Flush();
 
-                Assert.IsTrue(e.Handled, "The key of Switch2DMode is consumed by the router.");
+                Assert.IsFalse(e.Handled, "The key of Switch2DMode ran its command and goes on to the control, as it did with the old filter.");
                 messages.Verify(static service => service.ShowError(It.IsAny<string>(), "Tomb Editor"), Times.Once());
             }
             finally
@@ -62,7 +62,7 @@ public class TombEditorKeysStartTests
     }
 
     [TestMethod]
-    public void AFailureThatTheLegacyCommandsShowThemselvesIsNotReportedTwice_AndAnAgentRunNeverShowsABox()
+    public void AnAgentRunNeverShowsAMessageBox_ItGetsTheFailedResult()
     {
         StaUiThread.Run(() =>
         {

@@ -10,8 +10,8 @@ using TombLib.Workbench.Keys;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// Tells the key bindings whether the keyboard focus is outside a text input, which opens the editor tier of the key bindings for the commands that are declared
-/// <see cref="KeyScope.Editor"/>.
+/// Tells whether the keyboard focus is outside a text input (a text box, a password box or a combo box), which is where the rule of the old key filter for text keys does not apply. It is the focus
+/// probe of the key bindings, and the gate of the key router reads it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,10 +21,9 @@ namespace TombEditor.Commands;
 /// X (0x58), C (0x43) or V (0x56) is text relevant, among them Ctrl+S, Ctrl+O, Ctrl+Z and Ctrl+Y, while Ctrl+N and Ctrl+F are not. A key with no Ctrl and no Alt is text relevant too.
 /// </para>
 /// <para>
-/// The key bindings decide that for each command and not for each key: a command is declared <see cref="KeyScope.Global"/> only when every default key of it is not text relevant,
-/// and <see cref="KeyScope.Editor"/> otherwise (<see cref="TombEditorKeyContributor"/>), and this probe is false in those three controls. The scope of a command therefore
-/// reproduces the old filter for the default keys, and a key that the user binds later follows the scope of its command. The probe is not wired to any key yet: the old filter is
-/// still the only path of a key.
+/// Every command is <see cref="KeyScope.Global"/> (DECISIONS H.26), so the key bindings never ask this probe for a command of the editor: the gate of the key router
+/// (<see cref="TombEditorKeyGate"/>) applies the text rule to each key and uses the probe to know whether the focus is in one of the three controls. The probe stays registered
+/// for commands that are migrated later with a scope of their own.
 /// </para>
 /// </remarks>
 public sealed class TombEditorEditingFocus : IEditorFocusProbe

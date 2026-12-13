@@ -142,7 +142,7 @@ public class TombEditorKeyGateTests
                 }
 
                 Assert.AreEqual(4 * s_focuses.Length * s_presses.Length, compared);
-                CollectionAssert.AreEquivalent(Enum.GetValues<KeyGateDecision>(), seen.ToArray(), "The table reaches every decision of the gate, so the comparison is not empty.");
+                CollectionAssert.AreEquivalent(new[] { KeyGateDecision.DispatchAndPassOn, KeyGateDecision.DispatchAndHandle, KeyGateDecision.Ignore, KeyGateDecision.Handle }, seen.ToArray(), "The table reaches every decision that the gate gives, so the comparison is not empty. A plain Dispatch is never given: a key whose command ran goes on to the control.");
             }
             finally
             {
@@ -168,14 +168,14 @@ public class TombEditorKeyGateTests
 
                 var gate = new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => null);
 
-                Assert.AreEqual(KeyGateDecision.Dispatch, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Z, ModifierKeys.Shift)), "The default key of ToggleFlyMode.");
+                Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Z, ModifierKeys.Shift)), "The default key of ToggleFlyMode.");
                 Assert.AreEqual(KeyGateDecision.Ignore, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.F9)), "Another key is dropped.");
 
                 var f9 = new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.None));
 
                 Assert.AreEqual(KeyBindingOutcome.Succeeded, rig.Keys.Service.ApplyAsync("ToggleFlyMode", [f9], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
 
-                Assert.AreEqual(KeyGateDecision.Dispatch, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.F9)), "The key that the user chose is the key of the command now.");
+                Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.F9)), "The key that the user chose is the key of the command now.");
                 Assert.AreEqual(KeyGateDecision.Ignore, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Z, ModifierKeys.Shift)), "The old key is dropped.");
             }
             finally
@@ -202,7 +202,7 @@ public class TombEditorKeyGateTests
 
                 var gate = new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => null);
 
-                Assert.AreEqual(KeyGateDecision.Dispatch, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.F8)), "F8 is the key of PreviewCamera.");
+                Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.F8)), "F8 is the key of PreviewCamera.");
                 Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Q)), "Every other key is consumed.");
                 Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Left)), "The arrow keys too: the preview has no camera to move.");
 
@@ -220,7 +220,7 @@ public class TombEditorKeyGateTests
     }
 
     [TestMethod]
-    public void WithNoEditorTheGateLetsEveryKeyThrough()
+    public void WithNoEditorThereIsNoFlyModeAndNoPreview_ButTheOtherRulesApply()
     {
         StaUiThread.Run(() =>
         {
@@ -229,12 +229,89 @@ public class TombEditorKeyGateTests
 
             try
             {
-                var gate = new TombEditorKeyGate(static () => null, rig.Keys, rig.Focus, () => new TextBox());
+                PresentationSource source = OffscreenWindow.GetSource(window);
+                IInputElement? focused = null;
+                var gate = new TombEditorKeyGate(static () => null, rig.Keys, rig.Focus, () => focused);
 
-                Assert.AreEqual(KeyGateDecision.Dispatch, gate.Check(SyntheticKeyEvents.KeyDown(OffscreenWindow.GetSource(window), Key.Q)));
+                Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Q)));
+
+                focused = new TextBox();
+                rig.FocusedElement = focused;
+
+                Assert.AreEqual(KeyGateDecision.Ignore, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Q)), "The text rule applies without an editor too.");
+                Assert.AreEqual(KeyGateDecision.DispatchAndHandle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.C, ModifierKeys.Alt)));
             }
             finally
             {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheRouterConsumesTheKeysThatTheOldFilterSwallowed_AndOnlyThose()
+    {
+        // H.28: the oracle's "swallowed" is the old return value, which the host (the thread filter) turned into "the key goes no further". Through the router the same keys, with bound commands,
+        // must end consumed (Handled) or not, key for key.
+        StaUiThread.Run(() =>
+        {
+            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
+            var oldHotkeys = new HotkeySets(KeyboardLayout.Qwerty);
+            Window window = OffscreenWindow.Create();
+            bool flyMode = false;
+            bool previewMode = false;
+            var mode = new Mock<IEditorMode>();
+
+            mode.SetupGet(static editor => editor.FlyMode).Returns(() => flyMode);
+            mode.SetupGet(static editor => editor.CameraPreviewMode).Returns(() => previewMode ? CameraPreviewType.Static : CameraPreviewType.None);
+
+            var router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
+            int bound = 0;
+
+            try
+            {
+                router.Attach(window);
+
+                PresentationSource source = OffscreenWindow.GetSource(window);
+
+                foreach ((bool fly, bool preview) in new[] { (false, false), (true, false), (false, true), (true, true) })
+                {
+                    flyMode = fly;
+                    previewMode = preview;
+
+                    foreach ((string focusName, Func<IInputElement?> create) in s_focuses)
+                    {
+                        rig.FocusedElement = create();
+
+                        foreach (Press press in s_presses)
+                        {
+                            int before = rig.Ran.Count;
+                            KeyEventArgs e = SyntheticKeyEvents.KeyDown(source, press.Key, press.Modifiers);
+
+                            window.RaiseEvent(e);
+
+                            LegacyKeyFilterOracle.Decision expected = LegacyKeyFilterOracle.Run(
+                                press.KeyData,
+                                fly,
+                                preview,
+                                oldHotkeys["ToggleFlyMode"].Contains((Hotkey)press.KeyData),
+                                oldHotkeys["PreviewCamera"].Contains((Hotkey)press.KeyData),
+                                rig.FocusedElement);
+
+                            Assert.AreEqual(expected.Swallowed, e.Handled, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: consumed");
+                            Assert.IsTrue(rig.Ran.Count == before || expected.RanHotkeys, $"{press.Name}, fly={fly}, preview={preview}, focus={focusName}: a command ran where the old filter did not run the hotkeys");
+
+                            if (expected.RanHotkeys && rig.Ran.Count > before)
+                                bound++;
+                        }
+                    }
+                }
+
+                Assert.IsTrue(bound > 100, "The table has plenty of keys with a bound command that ran: " + bound);
+            }
+            finally
+            {
+                router.Dispose();
                 window.Close();
             }
         });
@@ -269,5 +346,5 @@ public class TombEditorKeyGateTests
         => decision is KeyGateDecision.DispatchAndHandle or KeyGateDecision.Handle;
 
     private static bool RunsCommands(KeyGateDecision decision)
-        => decision is KeyGateDecision.Dispatch or KeyGateDecision.DispatchAndHandle;
+        => decision is KeyGateDecision.Dispatch or KeyGateDecision.DispatchAndPassOn or KeyGateDecision.DispatchAndHandle;
 }
