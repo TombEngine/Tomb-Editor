@@ -4,132 +4,232 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData;
-using TombLib.Utils;
 
 namespace TombEditor;
 
 /// <summary>
-/// What deleting an object takes with it, recorded before the deletion so that an undo can put all of it back: the place of a
-/// position based object in the object list of its room, and the triggers that the deletion removes with it (they can be
-/// in any room), each at its place in the trigger list of every sector it covers.
+/// What deleting some objects and triggers takes with it, recorded before the deletion so that an undo can put all of it back:
+/// the place of each position based object in the object list of its room, and the triggers that the deletion removes (they can be
+/// in any room), each at its place in the trigger list of every sector it covers. One record covers a whole delete step, so the
+/// level is scanned once for the triggers and once for the Lua names, however many objects the step holds.
 /// </summary>
 internal sealed class ObjectDeletionRecord
 {
-    private readonly PositionBasedObjectInstance? _object;
-    private readonly Room? _room;
+    private readonly List<RemovedObject> _objects;
     private readonly List<RemovedTrigger> _triggers;
 
-    private ObjectDeletionRecord(PositionBasedObjectInstance? instance, Room? room, int index, List<RemovedTrigger> triggers)
+    private ObjectDeletionRecord(List<RemovedObject> objects, List<RemovedTrigger> triggers)
     {
-        _object = instance;
-        _room = room;
-        Index = index;
+        _objects = objects;
         _triggers = triggers;
     }
 
     /// <summary>
-    /// The index of the object in <see cref="Room.Objects"/> before the deletion, or <c>-1</c> if it was not known.
+    /// Records objects and triggers that are still part of their rooms, together with the triggers that point at the objects. An object that was
+    /// removed already (it has no room) is recorded with <paramref name="removedFrom"/> as its room; it comes back at the end of that room.
     /// </summary>
-    public int Index { get; }
-
-    /// <summary>
-    /// Records an object that is still part of its room, together with the triggers that its deletion removes. If the object was
-    /// removed already, only the room that it was removed from is known, and the object comes back at the end of that room.
-    /// </summary>
-    public static ObjectDeletionRecord Capture(PositionBasedObjectInstance instance, Room? removedFrom = null)
+    public static ObjectDeletionRecord Capture(
+        Level level,
+        IReadOnlyCollection<PositionBasedObjectInstance> objects,
+        IReadOnlyCollection<TriggerInstance> triggers,
+        Room? removedFrom = null)
     {
-        var room = instance.Room;
+        var triggersByTarget = objects.Count > 0 ? level.GetTriggersByTarget() : new Dictionary<ObjectInstance, List<TriggerInstance>>();
+        var nameCounts = objects.Any(instance => instance is IHasLuaName { LuaName: { Length: > 0 } }) ? CountLuaNames(level) : new Dictionary<string, int>();
+        var indexes = new Dictionary<Room, Dictionary<PositionBasedObjectInstance, int>>();
+        var removedObjects = new List<RemovedObject>();
+        var allTriggers = new HashSet<TriggerInstance>(ReferenceEqualityComparer.Instance);
+        var removedTriggers = new List<RemovedTrigger>();
 
-        if (room is null)
-            return new ObjectDeletionRecord(instance, removedFrom, -1, []);
+        foreach (var instance in objects)
+        {
+            var room = instance.Room ?? removedFrom;
 
-        var triggers = room.Level.GetTriggersForObject(instance).Select(RemovedTrigger.Capture).OfType<RemovedTrigger>().ToList();
-        return new ObjectDeletionRecord(instance, room, IndexOf(room, instance), triggers);
+            if (room is null)
+                continue;
+
+            int index = -1;
+
+            if (instance.Room is not null)
+            {
+                if (!indexes.TryGetValue(room, out var roomIndexes))
+                {
+                    roomIndexes = new Dictionary<PositionBasedObjectInstance, int>(ReferenceEqualityComparer.Instance);
+
+                    for (int position = 0; position < room.Objects.Count; position++)
+                        roomIndexes[room.Objects[position]] = position;
+
+                    indexes[room] = roomIndexes;
+                }
+
+                index = roomIndexes.GetValueOrDefault(instance, -1);
+            }
+
+            // A Lua name that was unique when the object was deleted must stay unique when it comes back. A name that other
+            // objects shared already is no reason to refuse the undo.
+            string? uniqueName = null;
+
+            if (instance is IHasLuaName { LuaName: { Length: > 0 } luaName } &&
+                nameCounts.GetValueOrDefault(luaName) - (instance.Room is null ? 0 : 1) == 0)
+            {
+                uniqueName = luaName;
+            }
+
+            removedObjects.Add(new RemovedObject(instance, room, index, uniqueName));
+
+            if (triggersByTarget.TryGetValue(instance, out var targeting))
+            {
+                foreach (var trigger in targeting)
+                    allTriggers.Add(trigger);
+            }
+        }
+
+        foreach (var trigger in triggers)
+            allTriggers.Add(trigger);
+
+        foreach (var trigger in allTriggers)
+        {
+            if (RemovedTrigger.Capture(trigger) is { } removed)
+                removedTriggers.Add(removed);
+        }
+
+        return new ObjectDeletionRecord(removedObjects, removedTriggers);
     }
 
     /// <summary>
-    /// Records a trigger that is still part of its room.
+    /// Tells whether every recorded object and trigger is still part of its room, so that the deletion can run again.
     /// </summary>
-    public static ObjectDeletionRecord Capture(TriggerInstance trigger)
+    public bool AllPresent()
     {
-        var removed = RemovedTrigger.Capture(trigger);
-        return new ObjectDeletionRecord(null, null, -1, removed is null ? [] : [removed]);
+        return _objects.All(removed => removed.Instance.Room is { ExistsInLevel: true }) &&
+               _triggers.All(removed => removed.Trigger.Room is { ExistsInLevel: true });
     }
 
     /// <summary>
-    /// Tells whether <see cref="Restore"/> can run without damaging the level: the rooms of the triggers exist and still have
-    /// their sectors, and no other object took over the script ID or the Lua name of the object.
+    /// Tells whether <see cref="Restore"/> can run without damaging the level: the rooms of the objects and triggers exist and still have
+    /// their sectors, no other object took over a script ID, and no other object took over a Lua name that was unique.
     /// </summary>
     public bool CanRestore(Level level)
     {
         if (_triggers.Any(removed => !removed.CanRestore()))
             return false;
 
-        if (_object is null)
-            return true;
+        foreach (var removed in _objects)
+        {
+            if (removed.Instance.Room is not null)
+                continue;
 
-        if (_object is IHasScriptID { ScriptId: { } scriptId } &&
-            scriptId < level.GlobalScriptingIdsTable.Length &&
-            level.GlobalScriptingIdsTable[(int)scriptId] is { } holder &&
-            !ReferenceEquals(holder, _object))
-            return false;
+            var room = removed.Room;
 
-        if (_object is IHasLuaName { LuaName: { Length: > 0 } luaName } &&
-            level.GetAllObjects().Any(other => !ReferenceEquals(other, _object) && other is IHasLuaName named && named.LuaName == luaName))
-            return false;
+            if (!room.ExistsInLevel || room.LocalArea.Width <= removed.Instance.SectorPosition.X || room.LocalArea.Height <= removed.Instance.SectorPosition.Y)
+                return false;
+
+            if (removed.Instance is IHasScriptID { ScriptId: { } scriptId } &&
+                scriptId < level.GlobalScriptingIdsTable.Length &&
+                level.GlobalScriptingIdsTable[(int)scriptId] is { } holder &&
+                !ReferenceEquals(holder, removed.Instance))
+            {
+                return false;
+            }
+        }
+
+        if (_objects.Any(removed => removed.UniqueLuaName is not null))
+        {
+            var currentNames = CountLuaNames(level);
+
+            if (_objects.Any(removed => removed.UniqueLuaName is { } name && currentNames.ContainsKey(name)))
+                return false;
+        }
 
         return true;
     }
 
     /// <summary>
-    /// Puts the object back into its room at its old index and brings back its triggers. The caller handles lighting and selection.
+    /// Puts the objects back into their rooms at their old indexes and brings back the triggers, and returns the objects that it put back.
+    /// The caller handles lighting and selection.
     /// </summary>
-    public void Restore(Editor editor)
+    public List<PositionBasedObjectInstance> Restore(Editor editor)
     {
-        if (_object is not null && _room is not null && _object.Room is null)
+        var restored = new List<PositionBasedObjectInstance>();
+        var changedRooms = new HashSet<Room>();
+
+        // Ascending by old index, so that every object finds the objects before it in place again.
+        foreach (var removed in _objects.OrderBy(item => item.Index < 0 ? int.MaxValue : item.Index))
         {
-            _room.AddObject(editor.Level, _object);
+            if (removed.Instance.Room is not null)
+                continue;
 
-            if (Index >= 0)
-                _room.MoveObjectToIndex(_object, Index);
+            removed.Room.AddObject(editor.Level, removed.Instance);
 
-            editor.ObjectChange(_object, ObjectChangeType.Add);
+            if (removed.Index >= 0)
+                removed.Room.MoveObjectToIndex(removed.Instance, removed.Index);
+
+            editor.ObjectChange(removed.Instance, ObjectChangeType.Add);
+            restored.Add(removed.Instance);
         }
 
         foreach (var removed in _triggers)
+        {
             removed.Restore(editor);
+            changedRooms.Add(removed.Room);
+        }
+
+        foreach (var room in changedRooms)
+            editor.RoomSectorPropertiesChange(room);
+
+        return restored;
     }
 
     /// <summary>
-    /// Orders the entries of a delete step so that their undo puts the objects back in the order of their old indexes.
+    /// Deletes the recorded objects (which deletes the triggers that point at them) and then the recorded triggers that are left.
+    /// What is not part of a room any more is skipped.
     /// </summary>
-    public static List<UndoRedoInstance> OrderForRestore(IEnumerable<UndoRedoInstance> instances)
-        => [.. instances.OrderBy(instance => instance is AddRemoveObjectUndoInstance { RestoreIndex: var index } ? index : -1)];
-
-    private static int IndexOf(Room room, PositionBasedObjectInstance instance)
+    public void Delete()
     {
-        for (int index = 0; index < room.Objects.Count; index++)
+        foreach (var removed in _objects)
         {
-            if (ReferenceEquals(room.Objects[index], instance))
-                return index;
+            if (removed.Instance.Room is not null)
+                EditorActions.DeleteObjectWithoutUpdate(removed.Instance);
         }
 
-        return -1;
+        foreach (var removed in _triggers)
+        {
+            if (removed.Trigger.Room is not null)
+                EditorActions.DeleteObjectWithoutUpdate(removed.Trigger);
+        }
     }
+
+    // The number of objects of the level per non-empty Lua name.
+    private static Dictionary<string, int> CountLuaNames(Level level)
+    {
+        var counts = new Dictionary<string, int>();
+
+        foreach (var instance in level.GetAllObjects().OfType<IHasLuaName>())
+        {
+            if (!string.IsNullOrEmpty(instance.LuaName))
+                counts[instance.LuaName] = counts.GetValueOrDefault(instance.LuaName) + 1;
+        }
+
+        return counts;
+    }
+
+    private sealed record RemovedObject(PositionBasedObjectInstance Instance, Room Room, int Index, string? UniqueLuaName);
 
     // A trigger with the trigger lists of its sectors as they were.
     private sealed class RemovedTrigger
     {
-        private readonly TriggerInstance _trigger;
-        private readonly Room _room;
         private readonly List<(List<TriggerInstance> Sector, TriggerInstance[] Order)> _sectors;
 
         private RemovedTrigger(TriggerInstance trigger, Room room, List<(List<TriggerInstance>, TriggerInstance[])> sectors)
         {
-            _trigger = trigger;
-            _room = room;
+            Trigger = trigger;
+            Room = room;
             _sectors = sectors;
         }
+
+        public TriggerInstance Trigger { get; }
+
+        public Room Room { get; }
 
         public static RemovedTrigger? Capture(TriggerInstance trigger)
         {
@@ -151,22 +251,20 @@ internal sealed class ObjectDeletionRecord
         }
 
         public bool CanRestore()
-            => _trigger.Room is not null || (_room.ExistsInLevel && _room.LocalArea.Contains(_trigger.Area));
+            => Trigger.Room is not null || (Room.ExistsInLevel && Room.LocalArea.Contains(Trigger.Area));
 
         public void Restore(Editor editor)
         {
-            if (_trigger.Room is null)
+            if (Trigger.Room is null)
             {
-                _room.AddObject(editor.Level, _trigger);
-                editor.ObjectChange(_trigger, ObjectChangeType.Add);
+                Room.AddObject(editor.Level, Trigger);
+                editor.ObjectChange(Trigger, ObjectChangeType.Add);
             }
 
             // Put the trigger back where it was in the lists of the sectors. The other triggers of the list keep their places,
             // so this does not depend on the order in which the triggers of one step come back.
             foreach (var (sector, order) in _sectors)
                 Reorder(sector, order);
-
-            editor.RoomSectorPropertiesChange(_room);
         }
 
         private static void Reorder(List<TriggerInstance> sector, TriggerInstance[] order)

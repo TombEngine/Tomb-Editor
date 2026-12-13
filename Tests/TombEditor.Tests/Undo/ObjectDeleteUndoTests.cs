@@ -122,6 +122,53 @@ public class ObjectDeleteUndoTests
     }
 
     [TestMethod]
+    public void ObjectAndTriggerThatPointsAtItComeBackOnceWhateverTheOrderOfTheSelection()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        // The object first: deleting it removes the trigger, so the trigger is gone before the delete loop reaches it.
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObjects([scenario.Camera, scenario.TriggerInRoom1], null));
+
+        Assert.IsNull(scenario.TriggerInRoom1.Room);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room1, scenario.TriggerInRoom1.Room);
+        Assert.AreEqual(1, scenario.Room1.Sectors[9, 9].Triggers.Count(trigger => trigger == scenario.TriggerInRoom1));
+    }
+
+    [TestMethod]
+    public void LuaNameThatOtherObjectsSharedBeforeTheDeleteDoesNotBlockTheUndo()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        var camera = scenario.Camera;
+        var twin = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f), LuaName = "shared" };
+
+        camera.LuaName = "shared";
+        scenario.Room2.AddObject(scenario.Level, twin);
+
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObject(camera, null));
+    }
+
+    [TestMethod]
+    public void DeletingOnlyPortalsEndsTheRedoOfTheStepsBeforeIt()
+    {
+        using var scenario = new RoomStructureScenario();
+        var portal = scenario.Room0.Portals.Single();
+
+        EditorActions.DeleteRooms([scenario.Room3], null);
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsTrue(scenario.Editor.UndoManager.RedoPossible);
+
+        EditorActions.DeleteObject(portal, null);
+
+        Assert.IsNull(portal.Room);
+        Assert.IsFalse(scenario.Editor.UndoManager.RedoPossible, "The redo could bring back the deleted portal.");
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible, "The portal delete pushed an empty step.");
+    }
+
+    [TestMethod]
     public void UndoIsRefusedWhenAnotherObjectTookOverTheScriptId()
     {
         using var scenario = new RoomStructureScenario();

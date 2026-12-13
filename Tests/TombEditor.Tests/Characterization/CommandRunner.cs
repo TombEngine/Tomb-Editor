@@ -101,7 +101,10 @@ internal static partial class CommandRunner
 
             try
             {
-                command.Execute(new CommandArgs { Editor = editor });
+                if (commandCase.Action is { } action)
+                    action(editor, handles);
+                else
+                    command.Execute(new CommandArgs { Editor = editor });
             }
             catch (Exception caught)
             {

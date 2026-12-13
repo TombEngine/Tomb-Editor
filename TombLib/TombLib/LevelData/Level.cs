@@ -181,29 +181,39 @@ namespace TombLib.LevelData
                 DeleteRoom(room.AlternateOpposite);
         }
 
+#nullable enable
         private static bool IsTriggerTarget(ObjectInstance instance)
             => instance is MoveableInstance || instance is StaticInstance || instance is CameraInstance ||
                instance is FlybyCameraInstance || instance is SinkInstance || instance is SoundSourceInstance;
 
         /// <summary>
-        /// Finds the triggers in any room that have the given object as their target, which are the triggers that
-        /// <see cref="DeleteTriggersForObject"/> removes with it.
+        /// Finds the triggers of every room by their target object, in one pass over the level. These are the triggers that
+        /// <see cref="DeleteTriggersForObject"/> removes with the object.
         /// </summary>
-        public List<TriggerInstance> GetTriggersForObject(ObjectInstance instance)
+        public Dictionary<ObjectInstance, List<TriggerInstance>> GetTriggersByTarget()
         {
-            var result = new List<TriggerInstance>();
-
-            if (!IsTriggerTarget(instance))
-                return result;
+            var result = new Dictionary<ObjectInstance, List<TriggerInstance>>(ReferenceEqualityComparer.Instance);
 
             foreach (var room in Rooms)
-                if (room != null)
-                    foreach (var trigger in room.Triggers)
-                        if (trigger.Target == instance)
-                            result.Add(trigger);
+            {
+                if (room is null)
+                    continue;
+
+                foreach (var trigger in room.Triggers)
+                {
+                    if (trigger.Target is not ObjectInstance target || !IsTriggerTarget(target))
+                        continue;
+
+                    if (!result.TryGetValue(target, out var triggers))
+                        result[target] = triggers = [];
+
+                    triggers.Add(trigger);
+                }
+            }
 
             return result;
         }
+#nullable restore
 
         public List<Room> DeleteTriggersForObject(ObjectInstance instance)
         {

@@ -1364,23 +1364,19 @@ namespace TombEditor
 
             if (undo)
             {
-                // Prepare undo
+                // Prepare undo: objects and triggers are one entry, ghost blocks have their own.
                 var undoList = new List<UndoRedoInstance>();
-                foreach (var instance in objects)
-                {
-                    if (instance is ObjectGroup)
-                        undoList.AddRange(((ObjectGroup)instance).Select(o => new AddRemoveObjectUndoInstance(_editor.UndoManager, o, false)));
-                    else if (instance is PositionBasedObjectInstance )
-                        undoList.Add(new AddRemoveObjectUndoInstance(_editor.UndoManager, (PositionBasedObjectInstance)instance, false));
-                    else if (instance is GhostBlockInstance)
-                        undoList.Add(new AddRemoveGhostBlockUndoInstance(_editor.UndoManager, (GhostBlockInstance)instance, false));
-                    else if (instance is TriggerInstance trigger)
-                        undoList.Add(new TriggerRemovalUndoInstance(_editor.UndoManager, trigger));
-                }
 
-                // Push undo (the objects come back in the order of their old indexes)
+                if (ObjectsDeletionUndoInstance.Capture(_editor.UndoManager, objects) is { } deletion)
+                    undoList.Add(deletion);
+
+                undoList.AddRange(objects.OfType<GhostBlockInstance>().Select(ghost => new AddRemoveGhostBlockUndoInstance(_editor.UndoManager, ghost, false)));
+
+                // Push undo. A delete that leaves nothing to undo (portals) still ends the redo of the steps before it.
                 if (undoList.Count > 0)
-                    _editor.UndoManager.Push(ObjectDeletionRecord.OrderForRestore(undoList));
+                    _editor.UndoManager.Push(undoList);
+                else
+                    _editor.UndoManager.RedoClear();
             }
 
             // Delete objects
@@ -1392,7 +1388,7 @@ namespace TombEditor
                     if (_editor.SelectedObject == instance)
                         _editor.SelectedObject = null;
                 }
-                else
+                else if (instance.Room is not null) // Deleting an object removed the triggers that point at it already.
                     DeleteObjectWithoutUpdate(instance);
             }
 
@@ -3740,11 +3736,11 @@ namespace TombEditor
             switch (direction)
             {
                 case PortalDirection.WallNegativeX:
-                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
                 case PortalDirection.WallPositiveX:
                     if (!(clampedSelection.Value.Area.Start.X == selectionRefPoint || clampedSelection.Value.Area.End.X == selectionRefPoint))
                     {
                         _editor.SendMessage("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
+                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
                         return null; // Don't create room aside if selection doesn't touch border wall
                     }
 
@@ -3777,11 +3773,11 @@ namespace TombEditor
                     break;
 
                 case PortalDirection.WallNegativeZ:
-                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
                 case PortalDirection.WallPositiveZ:
                     if (!(clampedSelection.Value.Area.Start.Y == selectionRefPoint || clampedSelection.Value.Area.End.Y == selectionRefPoint))
                     {
                         _editor.SendMessage("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
+                        undo.Discard(); // Nothing was changed, so there is nothing to roll back.
                         return null; // Don't create room aside if selection doesn't touch border wall
                     }
 
@@ -4671,6 +4667,10 @@ namespace TombEditor
             _editor.LoadedTexturesChange(results.FirstOrDefault(result => result != null));
             return results.Where(result => result != null);
         }
+
+        public static void ClearAllTexturesInLevel(Level level)
+        {
+            var emptyTexture = new TextureArea() { Texture = null };
             var rooms = level.ExistingRooms;
 
             // Clearing switches a room to a skybox, if the option is on and the room is none yet (an empty texture counts as invisible).
@@ -4686,10 +4686,6 @@ namespace TombEditor
                 switchingRooms.ForEach(SwitchToSkybox);
             }
 
-
-        public static void ClearAllTexturesInLevel(Level level)
-        {
-            var emptyTexture = new TextureArea() { Texture = null };
             foreach (var room in level.Rooms)
             {
                 if (room != null)

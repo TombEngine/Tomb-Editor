@@ -43,6 +43,7 @@ public class UndoRoundTripTests
             ["RotateObjectLeft", ""],
             ["Delete", ""],
             ["Delete", "trigger"],
+            ["Delete", "object-and-trigger"],
             ["MoveObjectToCurrentRoom", ""],
             ["AddGhostBlocksToSelection", ""],
             ["SplitSectorObjectOnSelection", ""],
