@@ -14,7 +14,8 @@ namespace ViewRender;
 /// <param name="Name">The full name of the type, which names the picture.</param>
 /// <param name="Host">The host that runs the view.</param>
 /// <param name="Type">The type of the view.</param>
-internal sealed record ViewEntry(string Name, HostKind Host, Type Type);
+/// <param name="Factory">What makes the view, or <see langword="null"/> for a view that the catalog makes from its type (a scene of <see cref="IdeScenes"/> makes its own, with data).</param>
+internal sealed record ViewEntry(string Name, HostKind Host, Type Type, Func<FrameworkElement>? Factory = null);
 
 /// <summary>A view that the tool does not draw, and why.</summary>
 /// <param name="Name">The full name of the type.</param>
@@ -103,6 +104,15 @@ internal static class ViewCatalog
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
+
+        if (entry.Factory is not null)
+        {
+            FrameworkElement made = entry.Factory();
+
+            dataContext = made.DataContext?.GetType().Name ?? "-";
+
+            return made;
+        }
 
         var element = (FrameworkElement)(Activator.CreateInstance(entry.Type, nonPublic: true)
             ?? throw new InvalidOperationException("The constructor returned nothing."));

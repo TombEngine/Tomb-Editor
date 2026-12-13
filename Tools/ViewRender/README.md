@@ -89,6 +89,13 @@ The shell shows the path of the fixture project, so the tool compiles its own `F
 renders of one build draw the same text. A picture that cannot be made repeatable is marked `volatile:` in its manifest note, and `compare` lists a difference there on its own line
 without counting it as different or as identical; there is none today.
 
+Plus the IDE scenes (`IdeScenes.cs`): the views of the setup, wizard and single-task pages of TombIDE with the data of a project, one picture for each state a person reaches, named
+`TombIDE.Wpf.Views.<view>@<state>` (the loading surface with its steps, the rename dialogs with sections, suffix and error, New Project step 1, its errors and the settings of five engines,
+Import Project with an issue, with errors, with an ambiguous engine and for a project file of TombIDE 1.x, New Level and Import Level, the Update Engine page as an offer, blocked, working, done and
+failed, the Publish page ready and done, and the footers of the pages while their operation runs). A scene is a view over a view model that the fakes of the shell tests make; it is a view for the
+renderer like any other, so `--states collapse-all` collapses each of its children too. The scenes share one shell and one fixture project with fixed folder names, so the paths that they show are the
+same in two runs. `list` does not print them.
+
 Not covered, with the reason (`ViewRender list` prints the same):
 
 | View | Reason |
