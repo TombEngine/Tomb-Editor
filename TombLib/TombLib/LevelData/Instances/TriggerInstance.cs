@@ -128,29 +128,29 @@ namespace TombLib.LevelData
         private ITriggerParameter _plugin = new TriggerParameterUshort(0);
         public ITriggerParameter Plugin
         {
-            get { return _plugin; }
-            set { UpdateEvents(ref _plugin, value); }
+            get => _plugin;
+            set => _plugin = value;
         }
 
         private ITriggerParameter _target;
         public ITriggerParameter Target
         {
-            get { return _target; }
-            set { UpdateEvents(ref _target, value); }
+            get => _target;
+            set => _target = value;
         }
 
         private ITriggerParameter _timer;
         public ITriggerParameter Timer
         {
-            get { return _timer; }
-            set { UpdateEvents(ref _timer, value); }
+            get => _timer;
+            set => _timer = value;
         }
 
         private ITriggerParameter _extra;
         public ITriggerParameter Extra
         {
-            get { return _extra; }
-            set { UpdateEvents(ref _extra, value); }
+            get => _extra;
+            set => _extra = value;
         }
 
         public bool OneShot { get; set; } = false;
@@ -208,43 +208,6 @@ namespace TombLib.LevelData
             for (int x = Area.X0; x <= Area.X1; x++)
                 for (int z = Area.Y0; z <= Area.Y1; z++)
                     room.Sectors[x, z].Triggers.Remove(this);
-        }
-
-        private void ParameterDeletedEvent(ITriggerParameter parameter)
-        {
-            if (_target == parameter)
-                _target = null;
-            if (_timer == parameter)
-                _timer = null;
-            if (_extra == parameter)
-                _extra = null;
-        }
-        private void ObjectParameterDeletedEvent(ObjectInstance instance)
-        {
-            ParameterDeletedEvent(instance);
-        }
-
-        private void RoomParameterDeletedEvent(Room instance)
-        {
-            ParameterDeletedEvent(instance);
-        }
-
-        private void UpdateEvents(ref ITriggerParameter oldValue, ITriggerParameter newValue)
-        {
-            if (oldValue == newValue)
-                return;
-
-            if (newValue is ObjectInstance)
-                ((ObjectInstance)newValue).DeletedEvent += ObjectParameterDeletedEvent;
-            if (newValue is Room)
-                ((Room)newValue).DeletedEvent += RoomParameterDeletedEvent;
-
-            if (newValue is ObjectInstance)
-                ((ObjectInstance)newValue).DeletedEvent -= ObjectParameterDeletedEvent;
-            if (newValue is Room)
-                ((Room)newValue).DeletedEvent -= RoomParameterDeletedEvent;
-
-            oldValue = newValue;
         }
 
         public bool IsPointingTo(ITriggerParameter value)
