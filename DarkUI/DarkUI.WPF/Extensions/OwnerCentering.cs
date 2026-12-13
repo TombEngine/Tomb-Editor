@@ -246,7 +246,7 @@ internal static class OwnerCentering
         {
             window = default;
 
-            return IsWindowVisible(_window) && !IsIconic(_window) && !IsZoomed(_window) && TryGetVisibleFrame(_window, out window);
+            return IsOnScreen(_window) && !IsZoomed(_window) && TryGetVisibleFrame(_window, out window);
         }
 
         public void MoveBy(int dx, int dy)

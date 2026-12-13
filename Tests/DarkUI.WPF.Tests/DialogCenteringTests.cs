@@ -117,6 +117,8 @@ public class DialogCenteringTests
 
                 WindowPlacementKit.NativeRect moved = WindowPlacementKit.GetRect(dialog);
 
+                // A change of size after the first idle is what a re-centering would answer; the move alone is not answered by anything.
+                dialog.Width += 60.0;
                 WindowPlacementKit.Settle();
 
                 WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
@@ -184,11 +186,11 @@ public class DialogCenteringTests
                 dialog.Show();
                 WindowPlacementKit.Settle();
 
-                double scale = VisualTreeHelper.GetDpi(dialog).DpiScaleX;
+                DpiScale dpi = VisualTreeHelper.GetDpi(dialog);
                 WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
 
-                Assert.AreEqual(40.0 * scale, rect.Left, Tolerance, $"The saved left is kept; dialog {rect}.");
-                Assert.AreEqual(60.0 * scale, rect.Top, Tolerance, $"The saved top is kept; dialog {rect}.");
+                Assert.AreEqual(40.0 * dpi.DpiScaleX, rect.Left, Tolerance, $"The saved left is kept; dialog {rect}.");
+                Assert.AreEqual(60.0 * dpi.DpiScaleY, rect.Top, Tolerance, $"The saved top is kept; dialog {rect}.");
             }
             finally
             {
@@ -198,16 +200,29 @@ public class DialogCenteringTests
     }
 
     [TestMethod]
-    public void ADialogOverAMinimizedOwner_IsCenteredOnTheWorkAreaWithItsFinalSize()
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    public void ADialogOverAnOwnerThatIsNotOnScreen_IsCenteredWhereTheSystemCentersItWithItsFinalSize(bool isNativeOwner, bool isOwnerHidden)
     {
-        // The style cannot center over an owner that is not on screen. The window system then centers the window on the work area with the size that it has before the pin, so the shift
-        // by half the excess that the pin removes still applies, as for a window that is centered on the screen.
-        DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
+        // The style cannot center over an owner that is hidden or minimized, so the window keeps the place that the window system gives it with the size that it has before the pin: the
+        // work area of the monitor for a minimized WPF owner, the restored place of the owner for a hidden one and for a native one. The shift by half the excess that the pin removes
+        // still applies, so the window with its final size is centered on that place. The window system centers on the rectangle of the owner, with the invisible resize borders of a system frame.
+        DarkUiTestHost.Run(() => WithOwner(isNativeOwner ? OwnerKind.Native : OwnerKind.Wpf, isMaximized: false, owner =>
         {
-            owner.WindowState = WindowState.Minimized;
+            WindowPlacementKit.NativeRect ownerFrame = WindowPlacementKit.GetRect(owner);
+
+            if (isOwnerHidden)
+                owner.Hide();
+            else
+                owner.WindowState = WindowState.Minimized;
+
             WindowPlacementKit.Settle();
 
-            Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });
+            Window dialog = CreateDialog(isNativeOwner ? null : owner, new Border { Width = 320.0, Height = 180.0 });
+
+            if (isNativeOwner)
+                new WindowInteropHelper(dialog).Owner = new WindowInteropHelper(owner).Handle;
 
             try
             {
@@ -216,9 +231,11 @@ public class DialogCenteringTests
 
                 WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
                 WindowPlacementKit.NativeRect work = WindowPlacementKit.GetMonitors()[0];
+                WindowPlacementKit.NativeRect expected = isNativeOwner || isOwnerHidden ? ownerFrame : work;
+                string description = $"native owner: {isNativeOwner}, hidden: {isOwnerHidden}; dialog {rect}, expected place {expected}.";
 
-                Assert.AreEqual(work.CenterX, rect.CenterX, Tolerance, $"Horizontal center; dialog {rect}, work area {work}.");
-                Assert.AreEqual(work.CenterY, rect.CenterY, Tolerance, $"Vertical center; dialog {rect}, work area {work}.");
+                Assert.AreEqual(expected.CenterX, rect.CenterX, Tolerance, "Horizontal center, " + description);
+                Assert.AreEqual(expected.CenterY, rect.CenterY, Tolerance, "Vertical center, " + description);
             }
             finally
             {
