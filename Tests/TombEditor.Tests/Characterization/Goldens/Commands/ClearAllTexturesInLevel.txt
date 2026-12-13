@@ -10,35 +10,11 @@ messages: none
 events: 
   UndoStackChangedEvent undo=True redo=False
   HasUnsavedChangesChangedEvent True
-  RoomTextureChangedEvent room 0
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 0
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 0
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 1
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 1
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 1
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 2
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 2
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 2
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 3
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 3
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 3
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 4
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 4
-  UndoStackChangedEvent undo=True redo=False
-  RoomTextureChangedEvent room 4
+  RoomTextureChangedEvent room 0 x3
+  RoomTextureChangedEvent room 1 x3
+  RoomTextureChangedEvent room 2 x3
+  RoomTextureChangedEvent room 3 x3
+  RoomTextureChangedEvent room 4 x3
 configuration changes: none
 editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0

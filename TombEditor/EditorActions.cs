@@ -1736,11 +1736,11 @@ namespace TombEditor
         {
             if (!ShouldAutoSwitchToSkybox(room, texture))
             {
-                _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+                _editor.UndoManager.PushGeometryChanged(room);
                 return;
             }
 
-            _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(_editor.SelectedRoom, room);
+            _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(room, room);
             SwitchToSkybox(room);
         }
 
@@ -2398,9 +2398,10 @@ namespace TombEditor
             _editor.RoomTextureChange(room);
         }
 
-        public static void TexturizeAll(Room room, SectorSelection selection, TextureArea texture, SectorFaceType type)
+        public static void TexturizeAll(Room room, SectorSelection selection, TextureArea texture, SectorFaceType type, bool disableUndo = false)
         {
-            PushTextureUndo(room, texture);
+            if (!disableUndo)
+                PushTextureUndo(room, texture);
 
             if (type == SectorFaceType.Ceiling) texture.Mirror();
             RectangleInt2 area = selection.Valid ? selection.Area : _editor.SelectedRoom.LocalArea;
@@ -4671,6 +4672,9 @@ namespace TombEditor
 
         public static void ClearAllTexturesInLevel(Level level)
         {
+            // One undo step for the geometry of every room, taken before any texture changes.
+            _editor.UndoManager.PushGeometryChanged(level.ExistingRooms);
+
             var emptyTexture = new TextureArea() { Texture = null };
             foreach (var room in level.Rooms)
             {
@@ -4679,9 +4683,9 @@ namespace TombEditor
                     var selection = new SectorSelection();
                     selection.Area = new RectangleInt2(VectorInt2.Zero, new VectorInt2(room.NumXSectors - 1, room.NumZSectors - 1));
 
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Floor);
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Ceiling);
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Wall);
+                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Floor, disableUndo: true);
+                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Ceiling, disableUndo: true);
+                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Wall, disableUndo: true);
                 }
             }
         }
