@@ -2772,6 +2772,13 @@ namespace TombEditor
                     " Do you want to continue?", "Crop room", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                     return;
 
+            CropRoomToArea(room, newArea, useFloor);
+        }
+
+        public static void CropRoomToArea(Room room, RectangleInt2 newArea, bool useFloor)
+        {
+            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+
             // Resize room
             var relevantRooms = new HashSet<Room>(room.Portals.Select(p => p.AdjoiningRoom));
             if (room.Alternated)
@@ -2795,6 +2802,8 @@ namespace TombEditor
                 _editor.RoomPropertiesChange(relevantRoom);
                 _editor.RoomSectorPropertiesChange(relevantRoom);
             }
+
+            _editor.UndoManager.Push(undo);
         }
 
         public static void SetDiagonalFloorSplit(Room room, RectangleInt2 area)
@@ -3911,6 +3920,7 @@ namespace TombEditor
                     return;
 
             // Create new room and start merging
+            var undo = new RoomStructureUndoInstance(_editor.UndoManager, rooms);
             var relevantRooms = new HashSet<Room>(rooms.SelectMany(room => room.Portals).Select(portal => portal.AdjoiningRoom));
             Room newRoom = alternated ? rooms.First(room => room.Alternated) : rooms.First();
             var resizeParameter = RectangleInt2.FromLTRB(minSectorPos - newRoom.SectorPos - VectorInt2.One, size);
@@ -4125,6 +4135,8 @@ namespace TombEditor
                 _editor.RoomSectorPropertiesChange(relevantRoom);
             }
             _editor.RoomListChange();
+
+            _editor.UndoManager.Push(undo);
         }
 
         public static void SplitRoom(IWindowOwner owner)
@@ -4141,6 +4153,8 @@ namespace TombEditor
                 _editor.SendMessage("Selected area is not suitable for splitting.", PopupType.Error);
                 return;
             }
+
+            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Split alternate room
             var relevantRooms = new HashSet<Room>(room.Portals.Select(p => p.AdjoiningRoom));
@@ -4174,6 +4188,8 @@ namespace TombEditor
                 _editor.RoomSectorPropertiesChange(relevantRoom);
             }
             _editor.RoomListChange();
+
+            _editor.UndoManager.Push(undo);
         }
 
         public static void SelectConnectedRooms()

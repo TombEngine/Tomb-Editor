@@ -195,4 +195,130 @@ public class RoomStructureUndoTests
 
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }
+
+    [TestMethod]
+    public void SplitRoomUndoRemovesTheSplitRoomAndRestoresObjectsAndPortals()
+    {
+        using var scenario = new RoomStructureScenario();
+        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
+
+        scenario.AssertRoundTrip(() => EditorActions.SplitRoom(null));
+
+        Assert.AreEqual(4, scenario.Level.ExistingRooms.Count);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreEqual(3, scenario.Level.ExistingRooms.Count);
+        Assert.AreSame(scenario.Camera, scenario.Level.GlobalScriptingIdsTable[7]);
+        Assert.AreSame(scenario.Room1, scenario.Camera.Room);
+    }
+
+    [TestMethod]
+    public void SplitRoomAlongAnEdgeUndoRestoresTheOriginalSize()
+    {
+        using var scenario = new RoomStructureScenario();
+        var size = scenario.Room1.SectorSize;
+        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(0, 0), End = new VectorInt2(18, 6) };
+
+        scenario.AssertRoundTrip(() => EditorActions.SplitRoom(null));
+
+        Assert.AreNotEqual(size, scenario.Room1.SectorSize);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreEqual(size, scenario.Room1.SectorSize);
+    }
+
+    [TestMethod]
+    public void SplitRoomWithAFlipRoomUndoRemovesBothSplitRooms()
+    {
+        using var scenario = new RoomStructureScenario();
+        EditorActions.AlternateRoomEnable(scenario.Room1, 1);
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.Editor.SelectedRoom = scenario.Room1;
+        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
+
+        scenario.AssertRoundTrip(() => EditorActions.SplitRoom(null));
+
+        Assert.AreEqual(6, scenario.Level.ExistingRooms.Count);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreEqual(4, scenario.Level.ExistingRooms.Count);
+    }
+
+    [TestMethod]
+    public void SplitRoomWithoutASectorSelectionPushesNothing()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        EditorActions.SplitRoom(null);
+
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void CropRoomUndoRestoresTheSectorsObjectsAndPortalsThatTheCropRemoved()
+    {
+        using var scenario = new RoomStructureScenario();
+        var size = scenario.Room1.SectorSize;
+        var camera = scenario.Camera;
+        var position = camera.Position;
+
+        scenario.AssertRoundTrip(() => EditorActions.CropRoomToArea(scenario.Room1, new RectangleInt2(2, 2, 15, 15), true));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreEqual(size, scenario.Room1.SectorSize);
+        Assert.AreEqual(position, camera.Position);
+        Assert.AreEqual(2, scenario.Room1.Portals.Count());
+    }
+
+    [TestMethod]
+    public void CropRoomWithAFlipRoomUndoRestoresBothRooms()
+    {
+        using var scenario = new RoomStructureScenario();
+        EditorActions.AlternateRoomEnable(scenario.Room1, 1);
+        scenario.Editor.UndoManager.ClearAll();
+
+        scenario.AssertRoundTrip(() => EditorActions.CropRoomToArea(scenario.Room1, new RectangleInt2(2, 2, 15, 15), false));
+    }
+
+    [TestMethod]
+    public void MergeRoomsHorizontallyUndoBringsBackTheMergedRooms()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+
+        scenario.AssertRoundTrip(() => EditorActions.MergeRoomsHorizontally([scenario.Room1, scenario.Room2], null));
+
+        Assert.IsNotNull(scenario.Level.Rooms[1]);
+        Assert.IsNull(scenario.Level.Rooms[2]);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room2, scenario.Level.Rooms[2]);
+        Assert.AreSame(scenario.FarCamera, scenario.Level.GlobalScriptingIdsTable[9]);
+        Assert.AreSame(scenario.Room2, scenario.FarCamera.Room);
+    }
+
+    [TestMethod]
+    public void MergeRoomsHorizontallyWithFlipRoomsUndoRestoresAllRooms()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        EditorActions.AlternateRoomEnable(scenario.Room1, 1);
+        EditorActions.AlternateRoomEnable(scenario.Room2, 2);
+        scenario.Editor.UndoManager.ClearAll();
+
+        scenario.AssertRoundTrip(() => EditorActions.MergeRoomsHorizontally([scenario.Room1, scenario.Room2], null));
+    }
+
+    [TestMethod]
+    public void MergeRoomsHorizontallyOfOneRoomPushesNothing()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        EditorActions.MergeRoomsHorizontally([scenario.Room1], null);
+
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
 }
