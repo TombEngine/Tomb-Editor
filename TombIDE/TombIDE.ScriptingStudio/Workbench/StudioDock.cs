@@ -12,6 +12,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Forms.Integration;
+using System.Windows.Input;
 using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -116,6 +117,9 @@ internal sealed class StudioDock : IDisposable
 
 		// The header shows the unsaved marker of a tab, so a change of the document refreshes the tabs.
 		documents.Coordinator.AttachedDocumentChanged += HandleDocumentChanged;
+
+		// A double click on the header of a tab keeps it open, as in VS Code. The double click event of a control is direct (it never reaches the manager), so the second press is read as it tunnels down.
+		Manager.PreviewMouseLeftButtonDown += HandleManagerMouseDown;
 
 		// A tab that moved and a panel that was docked or resized are one thing to the session: the arrangement changed.
 		Manager.LayoutChanged += HandleArrangementChanged;
@@ -244,6 +248,7 @@ internal sealed class StudioDock : IDisposable
 	public void Dispose()
 	{
 		Documents.Coordinator.AttachedDocumentChanged -= HandleDocumentChanged;
+		Manager.PreviewMouseLeftButtonDown -= HandleManagerMouseDown;
 		Manager.LayoutChanged -= HandleArrangementChanged;
 		Documents.Layout.Changed -= HandleArrangementChanged;
 
@@ -257,6 +262,12 @@ internal sealed class StudioDock : IDisposable
 
 	private void HandleDocumentChanged(object? sender, EventArgs e)
 		=> Presenter.Refresh();
+
+	private void HandleManagerMouseDown(object sender, MouseButtonEventArgs e)
+	{
+		if (e.ClickCount == 2 && (e.OriginalSource ?? e.Source) is DependencyObject source && Presenter.TabOfHeader(source) is { IsOpen: true } tab)
+			Documents.Layout.KeepOpen(tab);
+	}
 
 	private void HandleArrangementChanged(object? sender, EventArgs e)
 		=> ArrangementChanged?.Invoke(this, EventArgs.Empty);

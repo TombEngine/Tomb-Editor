@@ -83,6 +83,17 @@ internal static class SurfaceMouse
 	}
 
 	/// <summary>
+	/// Presses the left button over any element, as the input system raises it: the tunneling and the bubbling event of the press.
+	/// </summary>
+	/// <param name="element">The element under the pointer.</param>
+	/// <param name="clickCount">The click count of the press: 2 for the second press of a double click.</param>
+	public static void PressOn(UIElement element, int clickCount = 1)
+	{
+		RaiseButton(element, Mouse.PreviewMouseDownEvent, clickCount);
+		RaiseButton(element, Mouse.MouseDownEvent, clickCount);
+	}
+
+	/// <summary>
 	/// Moves the pointer over the text.
 	/// </summary>
 	/// <param name="editor">The editor.</param>
