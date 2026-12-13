@@ -7,6 +7,7 @@
 	xmlns:engine="clr-namespace:TombIDE.Presentation.EngineUpdate;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
 	d:DataContext="{d:DesignInstance Type=engine:UpdateEnginePageViewModel}"
 	TextElement.Foreground="{DynamicResource Brush_Text}"
@@ -20,9 +21,11 @@
 
 			<!--  A check of "Before updating": the tick, or the error icon and the reason in the error color.  -->
 			<DataTemplate DataType="{x:Type engine:UpdateCheckRow}">
-				<StackPanel
+				<spaced:SpacedStackPanel
 					Margin="0,0,0,4"
-					Orientation="Horizontal">
+					Orientation="Horizontal"
+					Spacing="8">
+					<!--  spacing-ok: the icon is moved 3 px down onto the first line of the text; it is no gap between siblings  -->
 					<Image
 						Width="14"
 						Height="14"
@@ -35,7 +38,6 @@
 					</Image>
 					<TextBlock
 						MaxWidth="780"
-						Margin="8,0,0,0"
 						LineHeight="20"
 						Text="{Binding Text}"
 						TextWrapping="Wrap">
@@ -49,7 +51,7 @@
 							</Style>
 						</TextBlock.Style>
 					</TextBlock>
-				</StackPanel>
+				</spaced:SpacedStackPanel>
 			</DataTemplate>
 
 			<!--  A section of the offer: a 13 px semibold title and its muted text.  -->
@@ -93,44 +95,50 @@
 				<StackPanel
 					VerticalAlignment="Center"
 					Orientation="Horizontal">
-					<Button
-						AutomationProperties.AutomationId="UpdateNotNow"
-						Command="{Binding NotNowCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Footer.NotNow}"
-						IsCancel="True"
-						Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}" />
-					<TextBlock
-						Margin="16,0,0,0"
-						VerticalAlignment="Center"
-						Foreground="{DynamicResource Brush_Text_Muted}"
-						Text="{Binding FooterHint}"
-						Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}" />
-					<Button
-						AutomationProperties.AutomationId="UpdateClose"
-						Command="{Binding DoneCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.Close}"
-						IsCancel="True"
-						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
-					<Button
-						Margin="8,0,0,0"
-						AutomationProperties.AutomationId="UpdateShowLog"
-						Command="{Binding ShowLogCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.ShowLog}"
-						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
+					<spaced:SpacedStackPanel
+						Orientation="Horizontal"
+						Spacing="16">
+						<Button
+							AutomationProperties.AutomationId="UpdateNotNow"
+							Command="{Binding NotNowCommand}"
+							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Footer.NotNow}"
+							IsCancel="True"
+							Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}" />
+						<TextBlock
+							VerticalAlignment="Center"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding FooterHint}"
+							Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}" />
+					</spaced:SpacedStackPanel>
+					<spaced:SpacedStackPanel
+						Orientation="Horizontal"
+						Spacing="8">
+						<Button
+							AutomationProperties.AutomationId="UpdateClose"
+							Command="{Binding DoneCommand}"
+							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.Close}"
+							IsCancel="True"
+							Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
+						<Button
+							AutomationProperties.AutomationId="UpdateShowLog"
+							Command="{Binding ShowLogCommand}"
+							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Failed.ShowLog}"
+							Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
+					</spaced:SpacedStackPanel>
 					<Button
 						AutomationProperties.AutomationId="UpdateShowBackup"
 						Command="{Binding ShowBackupCommand}"
 						Visibility="{Binding IsDone, Converter={StaticResource VisibleIfTrue}}">
-						<StackPanel Orientation="Horizontal">
+						<spaced:SpacedStackPanel
+							Orientation="Horizontal"
+							Spacing="6">
 							<Image
 								Width="16"
 								Height="16"
 								RenderOptions.BitmapScalingMode="HighQuality"
 								Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
-							<TextBlock
-								Margin="6,0,0,0"
-								Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Done.ShowBackup}" />
-						</StackPanel>
+							<TextBlock Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Done.ShowBackup}" />
+						</spaced:SpacedStackPanel>
 					</Button>
 				</StackPanel>
 
@@ -185,11 +193,11 @@
 					</StackPanel.Style>
 
 					<!--  The offer: Check Again and Update together.  -->
-					<StackPanel
+					<spaced:SpacedStackPanel
 						Orientation="Horizontal"
+						Spacing="8"
 						Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}">
 						<Button
-							Margin="0,0,8,0"
 							AutomationProperties.AutomationId="UpdateCheckAgain"
 							Command="{Binding CheckAgainCommand}"
 							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Footer.CheckAgain}"
@@ -199,23 +207,23 @@
 							Command="{Binding UpdateCommand}"
 							Content="{Binding UpdateText}"
 							IsDefault="True" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 
 					<!--  Done.  -->
-					<StackPanel
+					<spaced:SpacedStackPanel
 						Orientation="Horizontal"
+						Spacing="8"
 						Visibility="{Binding IsDone, Converter={StaticResource VisibleIfTrue}}">
 						<Button
 							AutomationProperties.AutomationId="UpdateRebuildAll"
 							Command="{Binding RebuildAllCommand}"
 							Content="{loc:Localize ~TombIDE.Shell.LevelManager.Heading.RebuildAll}" />
 						<Button
-							Margin="8,0,0,0"
 							AutomationProperties.AutomationId="UpdateDone"
 							Command="{Binding DoneCommand}"
 							Content="{loc:Localize ~TombIDE.Shell.EngineUpdate.Done.Done}"
 							IsDefault="True" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 
 					<!--  Failed: Try Again at the right; Close and Show Log are at the left.  -->
 					<Button
@@ -239,85 +247,88 @@
 		<ScrollViewer
 			HorizontalScrollBarVisibility="Disabled"
 			VerticalScrollBarVisibility="Auto">
-			<StackPanel>
-				<!--  The headline, with the icon of a finished update.  -->
-				<StackPanel Orientation="Horizontal">
-					<Image
-						Width="20"
-						Height="20"
-						Margin="0,0,8,0"
-						VerticalAlignment="Center"
-						RenderOptions.BitmapScalingMode="HighQuality"
-						Source="{Binding Source=Misc/tick, Converter={StaticResource IconImage}}"
-						Visibility="{Binding IsDone, Converter={StaticResource VisibleIfTrue}}" />
-					<Image
-						Width="20"
-						Height="20"
-						Margin="0,0,8,0"
-						VerticalAlignment="Center"
-						RenderOptions.BitmapScalingMode="HighQuality"
-						Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}"
-						Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
-					<TextBlock
-						AutomationProperties.AutomationId="UpdateHeadline"
-						FontSize="{StaticResource Metric_H1FontSize}"
-						FontWeight="SemiBold"
-						Text="{Binding Headline}"
-						TextWrapping="Wrap" />
-				</StackPanel>
-				<TextBlock
-					Margin="0,4,0,0"
-					AutomationProperties.AutomationId="UpdateSubline"
-					FontSize="{StaticResource Metric_LargeFontSize}"
-					Foreground="{DynamicResource Brush_Text_Muted}"
-					Text="{Binding Subline}"
-					TextWrapping="Wrap" />
-				<TextBlock
-					Margin="0,2,0,0"
-					AutomationProperties.AutomationId="UpdatePackage"
-					Foreground="{DynamicResource Brush_Text_Muted}"
-					Text="{Binding PackageText}"
-					Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}" />
+			<spaced:SpacedStackPanel Spacing="16">
+				<spaced:SpacedStackPanel Spacing="4">
+					<!--  The headline, with the icon of a finished update.  -->
+					<spaced:SpacedStackPanel
+						Orientation="Horizontal"
+						Spacing="8">
+						<Image
+							Width="20"
+							Height="20"
+							VerticalAlignment="Center"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding Source=Misc/tick, Converter={StaticResource IconImage}}"
+							Visibility="{Binding IsDone, Converter={StaticResource VisibleIfTrue}}" />
+						<Image
+							Width="20"
+							Height="20"
+							VerticalAlignment="Center"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}"
+							Visibility="{Binding IsFailed, Converter={StaticResource VisibleIfTrue}}" />
+						<TextBlock
+							AutomationProperties.AutomationId="UpdateHeadline"
+							FontSize="{StaticResource Metric_H1FontSize}"
+							FontWeight="SemiBold"
+							Text="{Binding Headline}"
+							TextWrapping="Wrap" />
+					</spaced:SpacedStackPanel>
+					<StackPanel>
+						<spaced:SpacedStackPanel Spacing="2">
+							<TextBlock
+								AutomationProperties.AutomationId="UpdateSubline"
+								FontSize="{StaticResource Metric_LargeFontSize}"
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{Binding Subline}"
+								TextWrapping="Wrap" />
+							<TextBlock
+								AutomationProperties.AutomationId="UpdatePackage"
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{Binding PackageText}"
+								Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}" />
+						</spaced:SpacedStackPanel>
+						<!--  The offer: what is replaced, what is kept, and the checks.  -->
+						<StackPanel Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}">
+							<TextBlock
+								Style="{StaticResource SectionTitle}"
+								Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Replaced.Title}" />
+							<TextBlock
+								AutomationProperties.AutomationId="UpdateReplaced"
+								Style="{StaticResource SettingsDescription}"
+								Text="{Binding ReplacedText}" />
 
-				<!--  The offer: what is replaced, what is kept, and the checks.  -->
-				<StackPanel Visibility="{Binding IsOffer, Converter={StaticResource VisibleIfTrue}}">
-					<TextBlock
-						Style="{StaticResource SectionTitle}"
-						Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Replaced.Title}" />
-					<TextBlock
-						AutomationProperties.AutomationId="UpdateReplaced"
-						Style="{StaticResource SettingsDescription}"
-						Text="{Binding ReplacedText}" />
+							<TextBlock
+								Style="{StaticResource SectionTitle}"
+								Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Kept.Title}" />
+							<TextBlock
+								Style="{StaticResource SettingsDescription}"
+								Text="{Binding KeptText}" />
 
-					<TextBlock
-						Style="{StaticResource SectionTitle}"
-						Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Kept.Title}" />
-					<TextBlock
-						Style="{StaticResource SettingsDescription}"
-						Text="{Binding KeptText}" />
-
-					<TextBlock
-						Style="{StaticResource SectionTitle}"
-						Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Check.Title}" />
-					<ItemsControl
-						Margin="0,8,0,0"
-						AutomationProperties.AutomationId="UpdateChecks"
-						Focusable="False"
-						ItemsSource="{Binding Checks}" />
-				</StackPanel>
+							<spaced:SpacedStackPanel Spacing="8">
+								<TextBlock
+									Style="{StaticResource SectionTitle}"
+									Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Check.Title}" />
+								<ItemsControl
+									AutomationProperties.AutomationId="UpdateChecks"
+									Focusable="False"
+									ItemsSource="{Binding Checks}" />
+							</spaced:SpacedStackPanel>
+						</StackPanel>
+					</StackPanel>
+				</spaced:SpacedStackPanel>
 
 				<!--  Working: what comes next.  -->
 				<TextBlock
-					Margin="0,16,0,0"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{loc:Localize ~TombIDE.Shell.EngineUpdate.Working.Next}"
 					TextWrapping="Wrap"
 					Visibility="{Binding IsWorking, Converter={StaticResource VisibleIfTrue}}" />
 
 				<!--  Done and failed: the result and what follows from it.  -->
-				<StackPanel Margin="0,16,0,0">
-					<StackPanel.Style>
-						<Style TargetType="{x:Type StackPanel}">
+				<spaced:SpacedStackPanel Spacing="8">
+					<spaced:SpacedStackPanel.Style>
+						<Style TargetType="{x:Type spaced:SpacedStackPanel}">
 							<Setter Property="Visibility" Value="Collapsed" />
 							<Style.Triggers>
 								<DataTrigger Binding="{Binding IsDone}" Value="True">
@@ -328,7 +339,7 @@
 								</DataTrigger>
 							</Style.Triggers>
 						</Style>
-					</StackPanel.Style>
+					</spaced:SpacedStackPanel.Style>
 					<TextBlock
 						AutomationProperties.AutomationId="UpdateResult"
 						Text="{Binding ResultText}"
@@ -344,13 +355,12 @@
 						</TextBlock.Style>
 					</TextBlock>
 					<TextBlock
-						Margin="0,8,0,0"
 						AutomationProperties.AutomationId="UpdateDetail"
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding DetailText}"
 						TextWrapping="Wrap" />
-				</StackPanel>
-			</StackPanel>
+				</spaced:SpacedStackPanel>
+			</spaced:SpacedStackPanel>
 		</ScrollViewer>
 	</controls:PageFrame>
 </UserControl>
