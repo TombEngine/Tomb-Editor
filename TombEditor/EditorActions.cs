@@ -2677,7 +2677,7 @@ namespace TombEditor
                 GridWallsSquares(newRoom, newRoom.LocalArea, false, false);
         }
 
-        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null)
+        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null, bool recordUndo = true)
         {
             if (!rooms_.Any())
                 return;
@@ -2703,6 +2703,7 @@ namespace TombEditor
             }
 
             // Do it finally
+            var undo = recordUndo ? new RoomStructureUndoInstance(_editor.UndoManager, rooms) : null;
             List<Room> adjoiningRooms = rooms.SelectMany(room => room.Portals)
                 .Select(portal => portal.AdjoiningRoom)
                 .Distinct()
@@ -2737,6 +2738,9 @@ namespace TombEditor
 
             _editor.RoomListChange();
             _editor.RoomGeometryChange(_editor.SelectedRoom);
+
+            if (undo is not null)
+                _editor.UndoManager.Push(undo);
         }
 
         public static void CropRoom(Room room, RectangleInt2 newArea, IWindowOwner owner)

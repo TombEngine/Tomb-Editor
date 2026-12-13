@@ -64,7 +64,7 @@ namespace TombEditor
         public AddRoomUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
         {
             Valid = () => Room != null && Room.ExistsInLevel && Room.AnyObjects.Count() == 0;
-            UndoAction = () => EditorActions.DeleteRooms(new[] { Room });
+            UndoAction = () => EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
         }
     }
 
@@ -84,7 +84,7 @@ namespace TombEditor
             UndoAction = () =>
             {
                 Parent.Editor.SelectedRoom = ParentRoom;
-                EditorActions.DeleteRooms(new[] { Room });
+                EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
             };
         }
     }
