@@ -51,7 +51,7 @@ public static class KeyBindingMigrations
 	/// <remarks>
 	/// An entry that is left with no key is removed, so the command follows its defaults (Ctrl+Shift+P). A chord that starts with F1 is not touched: only the single key F1 was a default.
 	/// </remarks>
-	public static bool RemoveQuickPickF1(KeyBindingOverrides overrides)
+	internal static bool RemoveQuickPickF1(KeyBindingOverrides overrides)
 	{
 		bool changed = false;
 
@@ -75,7 +75,7 @@ public static class KeyBindingMigrations
 	/// <param name="file">The full path of the shortcut file.</param>
 	/// <param name="migration">The id of the migration.</param>
 	/// <returns><see langword="true"/> when the note beside the file lists the migration.</returns>
-	public static bool IsApplied(string file, string migration)
+	internal static bool IsApplied(string file, string migration)
 	{
 		try
 		{
@@ -95,7 +95,7 @@ public static class KeyBindingMigrations
 	/// </summary>
 	/// <param name="file">The full path of the shortcut file.</param>
 	/// <param name="migration">The id of the migration.</param>
-	public static void MarkApplied(string file, string migration)
+	internal static void MarkApplied(string file, string migration)
 	{
 		try
 		{
