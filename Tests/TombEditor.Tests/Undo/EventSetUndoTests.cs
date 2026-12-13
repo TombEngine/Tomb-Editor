@@ -1,12 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
-using Moq;
-using Nickelony.Toolkit.Dialogs;
 using System.Numerics;
 using TombEditor.Features.Dialogs.EventSetEditor;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Undo;
 
@@ -124,7 +119,7 @@ public class EventSetUndoTests
     [TestMethod]
     public void EditorSessionUndoesAndRedoesEverythingAsOneStep()
     {
-        using var scope = new ServiceScope();
+        using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         var sets = editor.Level.Settings.VolumeEventSets;
         var first = AddVolumeSet(editor, "First");
@@ -200,7 +195,7 @@ public class EventSetUndoTests
     [TestMethod]
     public void GlobalEditorSessionUndoesAndRedoes()
     {
-        using var scope = new ServiceScope();
+        using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         var sets = editor.Level.Settings.GlobalEventSets;
         var first = AddGlobalSet(editor, "First");
@@ -233,7 +228,7 @@ public class EventSetUndoTests
     [TestMethod]
     public void CancelRestoresTheStateAndPushesNothing()
     {
-        using var scope = new ServiceScope();
+        using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         var first = AddVolumeSet(editor, "First");
         var second = AddVolumeSet(editor, "Second");
@@ -262,7 +257,7 @@ public class EventSetUndoTests
     [TestMethod]
     public void ASessionWithoutChangesPushesNothing()
     {
-        using var scope = new ServiceScope();
+        using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         var first = AddVolumeSet(editor, "First");
 
@@ -283,7 +278,7 @@ public class EventSetUndoTests
     [TestMethod]
     public void OlderEntriesThatHoldAVolumeStayValid()
     {
-        using var scope = new ServiceScope();
+        using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         var set = AddVolumeSet(editor, "Only");
         var volume = AddVolume(editor, set);
@@ -326,7 +321,7 @@ public class EventSetUndoTests
     [TestMethod]
     public void AnEntryBeforeACancelledSessionStaysUsable()
     {
-        using var scope = new ServiceScope();
+        using var scope = new DialogServiceScope();
         using var editor = UndoTestSupport.CreateEditor();
         var first = AddVolumeSet(editor, "First");
         var second = AddVolumeSet(editor, "Second");
@@ -399,27 +394,5 @@ public class EventSetUndoTests
 
         public int Compare(object? x, object? y)
             => ReferenceEquals(x, y) ? 0 : 1;
-    }
-
-    /// <summary>
-    /// Gives the editor dialog its services and puts the previous provider back afterwards.
-    /// </summary>
-    private sealed class ServiceScope : IDisposable
-    {
-        private readonly IServiceProvider? _previous = ServiceLocator.Current;
-
-        public ServiceScope()
-            => ServiceLocator.Configure(new ServiceCollection()
-                .AddSingleton<ILocalizationService>(_ => new LocalizationService())
-                .AddSingleton(new Mock<IMessageService>().Object)
-                .AddSingleton(new Mock<IDialogService>().Object)
-                .AddSingleton(new Mock<IColorPickerService>().Object)
-                .BuildServiceProvider());
-
-        public void Dispose()
-        {
-            if (_previous is not null)
-                ServiceLocator.Configure(_previous);
-        }
     }
 }
