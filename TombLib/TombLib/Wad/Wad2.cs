@@ -185,6 +185,8 @@ namespace TombLib.Wad
                 throw new ArgumentException("Argument not of a valid type.");
         }
 
+#nullable enable
+
         public void Add(IWadObjectId newId, IWadObject wadObject)
         {
             // The given object is never changed: the copy that is stored carries the new id.
@@ -214,9 +216,16 @@ namespace TombLib.Wad
 
         private static void ChangeId(IWadObject wadObject, IWadObjectId newId)
         {
-            if (newId != wadObject.Id)
-                wadObject.GetType().GetProperty("Id").SetValue(wadObject, newId);
+            if (newId.Equals(wadObject.Id))
+                return;
+
+            var property = wadObject.GetType().GetProperty("Id")
+                ?? throw new InvalidOperationException("The wad object " + wadObject.GetType().Name + " has no Id property.");
+
+            property.SetValue(wadObject, newId);
         }
+
+#nullable restore
 
         public bool Contains(IWadObjectId wadObjectId)
         {

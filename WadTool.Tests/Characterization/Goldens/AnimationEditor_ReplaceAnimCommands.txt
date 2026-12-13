@@ -75,7 +75,7 @@ moveable 35
     stateChange[1] state=0 dispatches=1
       dispatch[0] in=0 out=2 next=0:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
     command[0] SetPosition 10,-20,30
-    command[1] PlaySound 9,8,2
+    command[1] PlaySound 3,8,2
     command[2] FlipEffect 2,7,1
     command[3] EmptyHands 0,0,0
     keyFrames=6 anglesPerFrame=4 n=6 fnv=89cbe988eef2a923
@@ -83,7 +83,7 @@ moveable 35
     velocity start=0.0000 end=0.0000 lateralStart=0.0000 lateralEnd=0.0000
     blend frames=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000) rootMotion=None
     command[0] SetJumpDistance 40,50,0
-    command[1] PlaySound 9,8,2
+    command[1] PlaySound 7,8,2
     keyFrames=3 anglesPerFrame=4 n=3 fnv=1a7178da3b674f56
 
 moveable 37
