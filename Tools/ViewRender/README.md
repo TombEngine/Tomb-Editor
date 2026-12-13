@@ -97,6 +97,13 @@ Not covered, with the reason (`ViewRender list` prints the same):
 Known limits: a view that fills itself on `Loaded` is drawn unfilled, because nothing is shown; a view that needs items (a list that a view model fills) is drawn empty;
 a view that needs a GPU surface (the texture maps, the 3D panels) is drawn without the surface.
 
+## Compare clean checkouts
+
+The shell scenarios read the folders of the checkout (the templates and the assets of the repository), and the number of problems that the status bar shows depends on what is
+there. A working tree that has been built many times and a fresh worktree of the same commit can differ in those pictures (a status bar that says 2 problems and one that says 3).
+For a result that is not about the checkout, compare a worktree of the change with a worktree of the baseline: `git worktree add --detach <folder> <commit>`, then run the script
+from that folder (the script already builds the baseline in a fresh worktree).
+
 ## Using it in a parity lane
 
 1. `Compare-ViewRender.ps1 -Baseline <the commit you started from>` after each step. A change that is meant to leave the layout alone must report `0 different`.
