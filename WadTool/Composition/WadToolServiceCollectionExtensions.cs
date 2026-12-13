@@ -70,6 +70,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<HostCommands>();
         services.AddSingleton<WadToolCommandBindings>();
+        services.AddSingleton(static provider => new HostCommandTitles(provider.GetRequiredService<CommandHost>(), AppLocalization.Instance));
         services.AddSingleton(static provider => new CommandFailureReporter(
             provider.GetRequiredService<CommandHost>(),
             provider.GetRequiredService<IMessageService>(),

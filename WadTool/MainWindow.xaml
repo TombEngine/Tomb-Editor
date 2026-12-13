@@ -97,6 +97,17 @@
                 </MenuItem>
             </MenuItem>
 
+            <MenuItem Header="{tombLib:Localize ~WadToolCommands.CategoryEdit}">
+                <MenuItem
+                    Command="{Binding Commands[edit.undo], ElementName=Root}"
+                    Header="{Binding Titles[edit.undo], ElementName=Root}"
+                    InputGestureText="{Binding Shortcuts[edit.undo], ElementName=Root}" />
+                <MenuItem
+                    Command="{Binding Commands[edit.redo], ElementName=Root}"
+                    Header="{Binding Titles[edit.redo], ElementName=Root}"
+                    InputGestureText="{Binding Shortcuts[edit.redo], ElementName=Root}" />
+            </MenuItem>
+
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.Create}">
                 <MenuItem Command="{Binding Commands[object.newMoveable], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.NewMoveable}">
                     <MenuItem.Icon>

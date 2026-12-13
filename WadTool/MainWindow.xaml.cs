@@ -48,11 +48,12 @@ public partial class MainWindow : Window, IWadToolWindow
     private readonly ContextMenu _contextMenuStatics;
 
 
-    public MainWindow(WadToolClass tool, WadToolShell shell, WadToolWindowSlot slot, WadToolCommandBindings commands, ShortcutTexts shortcuts, IPreviewPanelFactory previewFactory)
+    public MainWindow(WadToolClass tool, WadToolShell shell, WadToolWindowSlot slot, WadToolCommandBindings commands, HostCommandTitles titles, ShortcutTexts shortcuts, IPreviewPanelFactory previewFactory)
     {
         _tool = tool;
         _shell = shell;
         Commands = commands;
+        Titles = titles;
         Shortcuts = shortcuts;
         slot.Window = this;
 
@@ -121,6 +122,9 @@ public partial class MainWindow : Window, IWadToolWindow
 
     /// <summary>Gets the commands that the menus, the toolbars and the context menus bind to.</summary>
     public WadToolCommandBindings Commands { get; }
+
+    /// <summary>Gets the titles that the commands have now, which the menus show as <c>Titles[edit.undo]</c>.</summary>
+    public HostCommandTitles Titles { get; }
 
     /// <summary>Gets the shortcuts that the menus show.</summary>
     public ShortcutTexts Shortcuts { get; }

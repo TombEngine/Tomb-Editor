@@ -263,7 +263,7 @@ public class WadToolShellStateTests
             using var host = new WadToolTestHost();
             string folder = Path.Combine(XamlLocalizationKeys.FindRepositoryRoot(), "WadTool");
             string[] files = [.. Directory.EnumerateFiles(folder, "*.xaml", SearchOption.AllDirectories).Where(file => !file.Contains(@"\obj\") && !file.Contains(@"\bin\"))];
-            string[] ids = [.. files.SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?:Commands|Shortcuts)\[([\w.]+)\]").Select(match => match.Groups[1].Value)).Distinct()];
+            string[] ids = [.. files.SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?:Commands|Shortcuts|Titles)\[([\w.]+)\]").Select(match => match.Groups[1].Value)).Distinct()];
 
             Assert.IsTrue(ids.Length >= 25, "The XAML of the window names its commands.");
 

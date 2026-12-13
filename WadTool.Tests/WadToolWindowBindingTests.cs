@@ -8,6 +8,7 @@ using System.Windows.Data;
 using TestSupport;
 using TombLib.Workbench.Wpf.Commands;
 using WadTool.Commands;
+using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 
@@ -48,6 +49,39 @@ public class WadToolWindowBindingTests
             Assert.AreEqual("Ctrl+S", save.InputGestureText);
         });
     }
+
+    [TestMethod]
+    public void TheEditMenuShowsTheNextStepAndItsShortcut()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var keys = WadToolKeyBindingTests.CreateKeys(host, new WadTreeFocus(static () => null, static () => null));
+
+            host.Provider.GetRequiredService<ShortcutTexts>().Attach(keys);
+
+            var items = Descendants(window).OfType<MenuItem>().ToList();
+            var undo = items.First(static item => item.Command is HostCommand { CommandId: "edit.undo" });
+            var redo = items.First(static item => item.Command is HostCommand { CommandId: "edit.redo" });
+
+            Assert.AreEqual("Ctrl+Z", undo.InputGestureText);
+            Assert.AreEqual("Ctrl+Y / Ctrl+Shift+Z", redo.InputGestureText);
+            Assert.AreEqual("Undo", undo.Header);
+            Assert.IsFalse(undo.Command.CanExecute(null), "There is nothing to undo yet.");
+
+            host.Tool.DestinationWad = WadFixture.Create();
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+            Pump();
+
+            Assert.AreEqual("Undo Remove objects", undo.Header, "The menu names the step that the undo takes back.");
+            Assert.IsTrue(undo.Command.CanExecute(null));
+        });
+    }
+
+    // The titles refresh when the dispatcher has had a turn.
+    private static void Pump()
+        => System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(static () => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
 
     [TestMethod]
     public void TheRecentMenuAndTheContextMenusAreBuiltOverCommandsOfTheHost()
