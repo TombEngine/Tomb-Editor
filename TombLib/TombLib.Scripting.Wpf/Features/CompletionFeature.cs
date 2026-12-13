@@ -9,6 +9,7 @@ using Nickelony.CodeKit.Markdown;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Media;
 
 namespace TombLib.Scripting.Wpf.Features;
@@ -19,6 +20,17 @@ namespace TombLib.Scripting.Wpf.Features;
 /// </summary>
 internal sealed class CompletionFeature : IDisposable
 {
+	/// <summary>
+	/// The key of the font size that the host theme gives its text blocks (DarkUI), which the rows of the list drew with before the library stopped
+	/// reading the implicit text block style of the host.
+	/// </summary>
+	internal const string RowFontSizeKey = "Metric_DefaultFontSize";
+
+	/// <summary>
+	/// The row font size when the application defines no <see cref="RowFontSizeKey"/>.
+	/// </summary>
+	internal const double DefaultRowFontSize = 11.0;
+
 	private readonly TextEditor _editor;
 	private readonly CommentSyntax _comments;
 
@@ -49,6 +61,7 @@ internal sealed class CompletionFeature : IDisposable
 		// The documentation of a library function and of a server item is Markdown, so the tooltip renders it as the hover does.
 		CompletionPresenterHooks hooks = new()
 		{
+			ConfigurePopup = popup => popup.CompletionList.FontSize = GetRowFontSize(),
 			BuildMarkdownContent = markdown => presentation.RenderMarkdown(markdown, MarkdownRenderOptions.Default with { TryOpenLinkFallback = HoverFeature.OpenInBrowser }),
 			ItemAdapterHooks = itemHooks
 		};
@@ -70,6 +83,13 @@ internal sealed class CompletionFeature : IDisposable
 			kernel: new CompletionSessionKernel(filter: CompletionFilter.FilterByFuzzyWord),
 			logger: logger);
 	}
+
+	/// <summary>
+	/// Gets the font size of the rows of the completion list: the text size of the host theme, so the rows stay as small as the rest of the UI.
+	/// </summary>
+	/// <returns>The font size in device independent pixels.</returns>
+	internal static double GetRowFontSize()
+		=> Application.Current is { } app && app.Dispatcher.CheckAccess() && app.TryFindResource(RowFontSizeKey) is double size and > 0.0 ? size : DefaultRowFontSize;
 
 	/// <summary>
 	/// Gets the presenter of the popup.
