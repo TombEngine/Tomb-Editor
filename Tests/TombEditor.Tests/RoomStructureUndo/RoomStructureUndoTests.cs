@@ -521,6 +521,50 @@ public class RoomStructureUndoTests
         Assert.AreEqual(1, neighbor.Portals.Count());
     }
 
+    // The closure: flip rooms of neighbors and rooms that are reached only through triggers.
+
+    [TestMethod]
+    public void DeleteRoomsUndoRestoresTheFlipRoomOfANeighbor()
+    {
+        using var scenario = new RoomStructureScenario();
+        scenario.AddFlipRoomWithoutTriggers(scenario.Room0);
+        var room1 = scenario.Room1;
+
+        scenario.AssertRoundTrip(() => EditorActions.DeleteRooms([room1], null));
+    }
+
+    [TestMethod]
+    public void CropRoomUndoRestoresTheFlipRoomOfANeighbor()
+    {
+        using var scenario = new RoomStructureScenario();
+        scenario.AddFlipRoomWithoutTriggers(scenario.Room0);
+
+        scenario.AssertRoundTrip(() => EditorActions.CropRoomToArea(scenario.Room1, new RectangleInt2(2, 2, 15, 15), true));
+    }
+
+    [TestMethod]
+    public void TransformRoomsUndoRestoresTheFlipRoomOfANeighbor()
+    {
+        using var scenario = new RoomStructureScenario();
+        scenario.AddFlipRoomWithoutTriggers(scenario.Room0);
+        scenario.Editor.SelectedRooms = [scenario.Room1];
+
+        scenario.AssertRoundTrip(() => EditorActions.TransformSelectedRooms(new RectTransformation { MirrorX = true }, _ => true));
+    }
+
+    [TestMethod]
+    public void DeleteRoomsUndoRestoresTheTriggerInARoomWithoutPortals()
+    {
+        using var scenario = new RoomStructureScenario();
+        var room1 = scenario.Room1;
+
+        scenario.AssertRoundTrip(() => EditorActions.DeleteRooms([room1], null));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.TriggerInRoom3, scenario.Room3.Sectors[3, 3].Triggers.Single());
+    }
+
     // A failing operation.
 
     [TestMethod]
