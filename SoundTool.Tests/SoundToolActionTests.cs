@@ -8,10 +8,11 @@ using SoundTool.ViewModels;
 using System;
 using System.IO;
 using System.Linq;
-using System.Windows.Input;
+using System.Runtime.InteropServices;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 
 namespace SoundTool.Tests;
 
@@ -83,17 +84,20 @@ public class SoundToolActionTests
         {
             using var host = new SoundToolTestHost();
 
-            Prepare(host);
-            host.ViewModel.SelectedSound!.Volume = 42;
+            var sound = Prepare(host);
+
+            sound.Volume = 42;
 
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SoundCopy).Outcome);
             Assert.IsNotNull(host.Clipboard.Data);
 
-            host.ViewModel.SelectedSound.Volume = 7;
+            sound.Volume = 7;
 
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SoundPaste).Outcome);
-            Assert.AreEqual(42, host.ViewModel.SelectedSound!.Volume);
-            Assert.AreEqual(1, host.ViewModel.SelectedSound.Id, "The pasted sound keeps the id of the selected one.");
+            var pasted = host.ViewModel.SelectedSound ?? throw new AssertFailedException("No sound is selected after the paste.");
+
+            Assert.AreEqual(42, pasted.Volume);
+            Assert.AreEqual(1, pasted.Id, "The pasted sound keeps the id of the selected one.");
         });
     }
 
@@ -103,7 +107,7 @@ public class SoundToolActionTests
         StaUiThread.Run(() =>
         {
             Failure(SoundToolCommandIds.SoundCopy, host => host.Clipboard.SetFailure = new InvalidOperationException("The clipboard is busy."));
-            Failure(SoundToolCommandIds.SoundPaste, host => host.Clipboard.GetFailure = new System.Runtime.InteropServices.COMException("The clipboard is busy."));
+            Failure(SoundToolCommandIds.SoundPaste, host => host.Clipboard.GetFailure = new COMException("The clipboard is busy."));
             Failure(SoundToolCommandIds.SoundPaste, host => host.Clipboard.Data = [1, 2, 3, 4]);
             Failure(SoundToolCommandIds.SoundPaste, host => host.Clipboard.Data = "<WadSoundInfo><unclosed>"u8.ToArray());
             Failure(SoundToolCommandIds.SoundPlay, host => host.Player.PlayFailure = new IOException("The sample cannot be played."));
@@ -147,7 +151,7 @@ public class SoundToolActionTests
             Assert.AreEqual(0, host.Messages.Calls, "An agent never causes a message box; it gets the failed result.");
 
             // A menu, a button or a key runs through the host, as the command of the window does.
-            var command = host.Provider.GetRequiredService<TombLib.Workbench.Wpf.Commands.HostCommands>()[SoundToolCommandIds.SoundCopy];
+            var command = host.Provider.GetRequiredService<HostCommands>()[SoundToolCommandIds.SoundCopy];
 
             command.Execute(null);
 
@@ -173,13 +177,15 @@ public class SoundToolActionTests
     }
 
     // A catalog with one selected sound that has a sample, and a reference project, so every command of the table has something to act on.
-    private static void Prepare(SoundToolTestHost host)
+    private static SoundInfoViewModel Prepare(SoundToolTestHost host)
     {
         var sound = host.ViewModel.CreateSound(1, "ONE");
 
         sound.Samples.Add(new SampleViewModel("one.wav"));
         host.ViewModel.SelectedSounds = [sound];
         host.ViewModel.SetReferenceLevel(new Level());
+
+        return sound;
     }
 
     private static CommandRunResult Run(SoundToolTestHost host, string id)

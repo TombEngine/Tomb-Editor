@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Nickelony.Toolkit.Commands;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Tests.Infrastructure;
@@ -95,7 +96,7 @@ public class HostCommandTests
         Assert.IsFalse(weak.IsAlive, "The host holds a command only while something listens to it, so a menu item that was removed lets it go.");
     }
 
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference CreateListenedCommandAndDropIt(HostCommandKit kit)
     {
         var command = new HostCommand(kit.Host, "file.save");
