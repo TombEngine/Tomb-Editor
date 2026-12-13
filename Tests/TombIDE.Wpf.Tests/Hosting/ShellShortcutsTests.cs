@@ -82,7 +82,7 @@ public class ShellShortcutsTests
 			Assert.IsNull(registry.Keys.RejectionReason);
 			Assert.AreEqual(0, registry.Keys.FindUnknownCommands(registry.Host.Catalog).Count);
 			Assert.AreEqual("F4", registry.Texts.Get(ShellCommandIds.LaunchGame));
-			Assert.AreEqual("F3", registry.Texts.Get(ShellCommandIds.OpenProjectFolder));
+			Assert.AreEqual("Shift+Alt+R", registry.Texts.Get(ShellCommandIds.OpenProjectFolder));
 			Assert.AreEqual("Ctrl+Alt+P", registry.Texts.Get(ShellCommandIds.SwitchProject));
 			Assert.AreEqual("Ctrl+Shift+P", registry.Texts.Get(ShellCommandIds.ShowAllCommands), "F1 is no key of the Quick Pick.");
 			Assert.AreEqual("Alt+Left / Back Button", registry.Texts.Get(ShellCommandIds.NavigateBack), "The button of the mouse is a key of Back, shown next to Alt+Left.");

@@ -17,7 +17,7 @@ public static class ShellShortcuts
 	public static IReadOnlyDictionary<string, IReadOnlyList<string>> Defaults { get; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
 	{
 		[ShellCommandIds.LaunchGame] = ["F4"],
-		[ShellCommandIds.OpenProjectFolder] = ["F3"],
+		[ShellCommandIds.OpenProjectFolder] = ["Shift+Alt+R"],
 		[ShellCommandIds.SwitchProject] = ["Ctrl+Alt+P"],
 		[ShellCommandIds.OpenProjectFile] = ["Ctrl+O"],
 		[ShellCommandIds.GoToAnything] = ["Ctrl+P"],
