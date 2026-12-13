@@ -698,8 +698,11 @@ public class StringTableEditorTests
 		{
 			window.UpdateLayout();
 
-			System.Windows.Controls.Button[] buttons = [.. FindDescendants<System.Windows.Controls.Button>(view).Where(static button => button.Content is System.Windows.Controls.StackPanel)];
-			TombIDE.ScriptingStudio.Icons.SvgIconImage[] icons = [.. buttons.SelectMany(static button => ((System.Windows.Controls.StackPanel)button.Content).Children.OfType<TombIDE.ScriptingStudio.Icons.SvgIconImage>())];
+			// An icon and its text share a panel inside the button; which panel lays them out (a stack or the spaced stack of the Toolkit) is not the contract.
+			TombIDE.ScriptingStudio.Icons.SvgIconImage[] icons = [.. FindDescendants<System.Windows.Controls.Button>(view)
+				.Select(static button => button.Content)
+				.OfType<System.Windows.Controls.Panel>()
+				.SelectMany(static panel => panel.Children.OfType<TombIDE.ScriptingStudio.Icons.SvgIconImage>())];
 
 			CollectionAssert.AreEquivalent(new[] { "General/plus_math", "Misc/minus_math", "Misc/ide-script" }, icons.Select(static icon => icon.Icon).ToArray(), "Add and Remove each show an icon of TombLib.Icons, and so does the View Code button of the section list.");
 			Assert.IsTrue(icons.All(static icon => icon.Source is not null), "The icons were loaded.");
