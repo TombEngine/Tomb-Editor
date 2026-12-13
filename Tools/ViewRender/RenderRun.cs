@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Media3D;
 using DarkUI.WPF;
 
 namespace ViewRender;
@@ -243,7 +244,7 @@ internal static class RenderRun
             if (node is Panel panel && s_spacedPanelNames.Contains(node.GetType().Name))
                 panels.Add(panel);
 
-            int count = node is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetChildrenCount(node) : 0;
+            int count = node is Visual or Visual3D ? VisualTreeHelper.GetChildrenCount(node) : 0;
 
             for (int i = 0; i < count; i++)
                 Walk(VisualTreeHelper.GetChild(node, i));

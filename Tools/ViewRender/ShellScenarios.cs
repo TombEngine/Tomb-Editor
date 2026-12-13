@@ -41,14 +41,47 @@ internal static class ShellScenarios
     /// <returns>One row for each picture, or for each scenario that failed.</returns>
     public static List<ManifestRow> Render(RenderOptions options, string folder)
     {
+        // The fixture folders have fixed names (the shell shows them), so two runs at the same time would delete each other's folders; the second waits for the first.
+        using var turn = new Mutex(initiallyOwned: false, @"Local\ViewRender-fixtures");
+
+        try
+        {
+            _ = turn.WaitOne(TimeSpan.FromMinutes(30));
+        }
+        catch (AbandonedMutexException)
+        {
+            // The run that held it ended without releasing it; the folders it left are emptied by the numbers that are used again.
+        }
+
+        try
+        {
+            return RenderScenarios(options, folder);
+        }
+        finally
+        {
+            turn.ReleaseMutex();
+        }
+    }
+
+    private static List<ManifestRow> RenderScenarios(RenderOptions options, string folder)
+    {
         var rows = new List<ManifestRow>();
         var entry = new ViewEntry(WindowName, HostKind.Ide, typeof(ShellWindow));
 
         // The scenarios copy a few files of the repository into their fixture (the launcher, the icons) and read two folders in place; a file there that git does not track would reach
         // the pictures, and make them differ from checkout to checkout.
-        if (FixtureSources.FindUntracked() is { Count: > 0 } untracked)
+        try
         {
-            rows.Add(ManifestRow.Missing(WindowName + "@fixture-sources", HostKind.Ide, "failed", "files that git does not track in the folders that the fixture reads: " + string.Join(", ", untracked.Take(5))));
+            if (FixtureSources.FindUntracked() is { Count: > 0 } untracked)
+            {
+                rows.Add(ManifestRow.Missing(WindowName + "@fixture-sources", HostKind.Ide, "failed", "files that git does not track in the folders that the fixture reads: " + string.Join(", ", untracked.Take(5))));
+
+                return rows;
+            }
+        }
+        catch (InvalidOperationException exception)
+        {
+            rows.Add(ManifestRow.Missing(WindowName + "@fixture-sources", HostKind.Ide, "failed", exception.Message));
 
             return rows;
         }
@@ -76,10 +109,8 @@ internal static class ShellScenarios
 
             ProjectSessionViewModel session = Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
 
-            // The Game page reads and measures the pictures of the project on the thread pool, and reports how many problems they have to the status bar of every page. What the status bar
-            // says depends on whether that work has finished, which is a matter of time (the first decode of a process is slow), so the scenarios wait for it.
-            if (session.GetPage(ShellPageIds.Game) is GamePageViewModel game)
-                Await(game.Loaded);
+            WaitForShell(parts, session);
+
             DockPanel host = CreateHost(new ShellWindow(parts.Shell));
 
             foreach ((string name, string pageId) in s_pages)
@@ -87,9 +118,8 @@ internal static class ShellScenarios
                 {
                     bool reached = session.NavigateTo(pageId);
 
-                    // A page that is made again for each visit (the Game page is not reusable on every engine) is waited for too.
-                    if (session.CurrentPage is GamePageViewModel visited)
-                        Await(visited.Loaded);
+                    // A page that is made again for each visit is waited for too.
+                    WaitForShell(parts, session);
 
                     return reached;
                 }));
@@ -101,7 +131,22 @@ internal static class ShellScenarios
             rows.Add(ManifestRow.Missing(WindowName + "@pages", HostKind.Ide, "failed", reason.GetType().Name + ": " + reason.Message));
         }
 
+        DeleteFixtureFolder();
+
         return rows;
+    }
+
+    // What the workspaces left (a folder that a scanner held for a moment): the run removes its fixtures when it is done.
+    private static void DeleteFixtureFolder()
+    {
+        try
+        {
+            Directory.Delete(Path.Combine(Path.GetTempPath(), "ViewRender-fixtures"), recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The system cleans the temporary folder; the next run empties the numbers it uses.
+        }
     }
 
     private static ManifestRow Draw(RenderOptions options, string folder, ViewEntry entry, string scenario, Func<ShellParts, Task> reach)
@@ -113,6 +158,7 @@ internal static class ShellScenarios
             using var parts = new ShellParts(static self => self.StandardPages());
 
             Await(reach(parts));
+            WaitForShell(parts, null);
 
             return DrawPage(options, folder, entry, CreateHost(new ShellWindow(parts.Shell)), scenario, () => true);
         }
@@ -162,6 +208,42 @@ internal static class ShellScenarios
 
             return ManifestRow.Missing(name, HostKind.Ide, "failed", reason.GetType().Name + ": " + reason.Message);
         }
+    }
+
+    // The shell starts work on the thread pool and does not wait for it: the Game page reads and measures the pictures of the project, the engine status reads the installed version and the
+    // latest package (the status bar and the notices of every page show it), the Level Manager and the Plugin Manager list their items, the start page and the switcher read the recent
+    // projects. What a picture shows depends on whether that work has finished, which is a matter of time, so every task that the view models expose is awaited, twice because the
+    // answer of one can start another.
+    private static void WaitForShell(ShellParts parts, ProjectSessionViewModel? session)
+    {
+        for (int pass = 0; pass < 2; pass++)
+        {
+            Await(parts.StartPage.Refreshed);
+            Await(parts.Switcher.RecentsRefreshed);
+
+            if (session is not null)
+            {
+                Await(parts.EngineStatus.For(session).RefreshAsync(force: false));
+
+                foreach ((_, string pageId) in s_pages)
+                {
+                    if (session.GetPage(pageId) is { } reusable)
+                        AwaitLoaded(reusable);
+                }
+
+                if (session.CurrentPage is { } current)
+                    AwaitLoaded(current);
+            }
+
+            RenderHost.Quiesce();
+        }
+    }
+
+    // A page that starts its own work exposes it as a public Loaded task.
+    private static void AwaitLoaded(object page)
+    {
+        if (page.GetType().GetProperty("Loaded")?.GetValue(page) is Task loaded)
+            Await(loaded);
     }
 
     // The continuations of the shell need the dispatcher of this thread, so a wait runs it.

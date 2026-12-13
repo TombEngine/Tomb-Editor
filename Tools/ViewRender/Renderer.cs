@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
 using TombLib.WPF.Dialogs;
 
 namespace ViewRender;
@@ -43,6 +44,9 @@ internal static class Renderer
 
         Lay(root, size);
         RenderHost.Settle();
+
+        // The icons of programs are read on the pool after the first layout; the picture waits for them.
+        PoolWork.Wait(root);
 
         // Controls that size their parts in a later pass (star columns of a data grid, templates that apply on the dispatcher) have finished; the layout runs once more.
         Lay(root, size);
@@ -86,10 +90,12 @@ internal static class Renderer
         return new Picture(Encode(bitmap), pixels, width, height, desired, settled, frozen);
     }
 
-    // Walks the visual tree and removes every animation of an element: the property keeps its base value.
+    // Walks the visual tree and removes every animation of an element and of the objects it holds (brushes, transforms, pens, gradient stops, and what they hold): the property keeps its
+    // base value. What this does not reach (an animation that a template starts again, a timer) is caught by the re-take, which reports the picture as unsettled.
     private static int FreezeAnimations(DependencyObject root)
     {
         int frozen = 0;
+        var seen = new HashSet<DependencyObject>(ReferenceEqualityComparer.Instance);
         var pending = new Stack<DependencyObject>();
 
         pending.Push(root);
@@ -98,30 +104,49 @@ internal static class Renderer
         {
             DependencyObject node = pending.Pop();
 
-            if (node is IAnimatable animatable)
-            {
-                var animated = new List<DependencyProperty>();
-                LocalValueEnumerator values = node.GetLocalValueEnumerator();
+            frozen += FreezeValues(node, seen);
 
-                while (values.MoveNext())
-                {
-                    if (DependencyPropertyHelper.GetValueSource(node, values.Current.Property).IsAnimated)
-                        animated.Add(values.Current.Property);
-                }
-
-                foreach (DependencyProperty property in animated)
-                {
-                    animatable.BeginAnimation(property, null);
-                    frozen++;
-                }
-            }
-
-            if (node is Visual or System.Windows.Media.Media3D.Visual3D)
+            if (node is Visual or Visual3D)
             {
                 for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
                     pending.Push(VisualTreeHelper.GetChild(node, i));
             }
         }
+
+        return frozen;
+    }
+
+    private static int FreezeValues(DependencyObject node, HashSet<DependencyObject> seen)
+    {
+        if (!seen.Add(node))
+            return 0;
+
+        int frozen = 0;
+        var animated = new List<DependencyProperty>();
+        var held = new List<DependencyObject>();
+        LocalValueEnumerator values = node.GetLocalValueEnumerator();
+
+        while (values.MoveNext())
+        {
+            DependencyProperty property = values.Current.Property;
+
+            if (DependencyPropertyHelper.GetValueSource(node, property).IsAnimated)
+                animated.Add(property);
+            else if (values.Current.Value is Freezable { IsFrozen: false } inner)
+                held.Add(inner);
+        }
+
+        if (node is IAnimatable animatable && node is not Freezable { IsFrozen: true })
+        {
+            foreach (DependencyProperty property in animated)
+            {
+                animatable.BeginAnimation(property, null);
+                frozen++;
+            }
+        }
+
+        foreach (DependencyObject inner in held)
+            frozen += FreezeValues(inner, seen);
 
         return frozen;
     }

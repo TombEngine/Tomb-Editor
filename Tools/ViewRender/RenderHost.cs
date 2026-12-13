@@ -72,6 +72,21 @@ internal static class RenderHost
         return failure;
     }
 
+    /// <summary>Waits for a task while the dispatcher runs, because the continuations of the shell and of the views need it.</summary>
+    /// <param name="task">The task.</param>
+    public static void Await(Task task)
+    {
+        if (!task.IsCompleted)
+        {
+            var frame = new DispatcherFrame();
+
+            _ = task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+            Dispatcher.PushFrame(frame);
+        }
+
+        task.GetAwaiter().GetResult();
+    }
+
     /// <summary>Runs the dispatcher down to idle priority, so that bindings, triggers and the layout that they ask for settle as in a real window.</summary>
     public static void Settle()
     {
