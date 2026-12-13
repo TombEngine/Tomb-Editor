@@ -497,6 +497,7 @@ namespace TombEditor
     {
         public Editor Editor;
         private HashSet<Room> _lightingBatchRooms;
+        private readonly List<string> _undoBlocks = [];
 
         public EditorUndoManager(Editor editor, int undoDepth) : base(undoDepth)
         {
@@ -595,6 +596,106 @@ namespace TombEditor
         /// Call it before the group number changes.
         /// </summary>
         public void PushAlternateGroupChanged(Room room, Room alternateOpposite) => Push(new AlternateGroupUndoInstance(this, room, alternateOpposite));
+
+#nullable enable
+
+        /// <summary>
+        /// Pushes one undo step that restores the event sets to a snapshot taken before they changed.
+        /// Nothing is pushed if the current state equals the snapshot. Returns whether a step was pushed.
+        /// </summary>
+        public bool PushEventSetsChanged(EventSetsSnapshot before)
+        {
+            if (before.IsSameAs(EventSetsSnapshot.Capture(Editor.Level)))
+                return false;
+
+            Push(new EventSetsUndoInstance(this, before));
+            return true;
+        }
+
+        /// <summary>
+        /// Pushes one undo step that restores the level settings, and what applying new settings destroyed, to a snapshot taken before
+        /// the new settings were applied. The companions are further steps of the same user action, for example the change of an object.
+        /// They are pushed even if the settings did not change. Returns whether a settings step was pushed.
+        /// </summary>
+        public bool PushLevelSettingsChanged(LevelSettingsSnapshot before, IEnumerable<UndoRedoInstance>? companions = null)
+        {
+            var steps = new List<UndoRedoInstance>();
+            bool settingsChanged = !before.IsSameAs(Editor.Level.Settings);
+
+            if (settingsChanged)
+            {
+                before.RecordApplied(Editor.Level);
+                steps.Add(new LevelSettingsUndoInstance(this, before));
+            }
+
+            if (companions is not null)
+                steps.AddRange(companions);
+
+            if (steps.Count > 0)
+                Push(steps);
+
+            return settingsChanged;
+        }
+
+        /// <summary>
+        /// Blocks undo and redo until the returned token is disposed, for a modeless editor that keeps a copy of the state it edits.
+        /// Disposing the token again does nothing. While blocked, undo and redo only tell the user why they do nothing.
+        /// </summary>
+        public IDisposable BlockUndo(string reason)
+        {
+            _undoBlocks.Add(reason);
+            Editor.UndoStackChanged();
+
+            return new UndoBlock(this, reason);
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>False while undo is blocked, so the buttons and menu items of undo are disabled.</remarks>
+        public override bool UndoPossible => _undoBlocks.Count == 0 && base.UndoPossible;
+
+        /// <inheritdoc/>
+        /// <remarks>False while undo is blocked, so the buttons and menu items of redo are disabled.</remarks>
+        public override bool RedoPossible => _undoBlocks.Count == 0 && base.RedoPossible;
+
+        /// <inheritdoc/>
+        public override void Undo()
+        {
+            if (!IsBlocked())
+                base.Undo();
+        }
+
+        /// <inheritdoc/>
+        public override void Redo()
+        {
+            if (!IsBlocked())
+                base.Redo();
+        }
+
+        private bool IsBlocked()
+        {
+            if (_undoBlocks.Count == 0)
+                return false;
+
+            Editor.SendMessage(_undoBlocks[^1], PopupType.Warning);
+            return true;
+        }
+
+        private sealed class UndoBlock(EditorUndoManager manager, string reason) : IDisposable
+        {
+            private bool _disposed;
+
+            public void Dispose()
+            {
+                if (_disposed)
+                    return;
+
+                _disposed = true;
+                manager._undoBlocks.Remove(reason);
+                manager.Editor.UndoStackChanged();
+            }
+        }
+
+#nullable restore
 
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));

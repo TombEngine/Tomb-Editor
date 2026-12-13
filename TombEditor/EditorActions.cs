@@ -1259,12 +1259,14 @@ namespace TombEditor
                     EditColor(owner, (ImportedGeometryInstance)instance);
                 else
                 {
+                    // The dialog changes the model of the instance, so the undo step of the settings carries the old model along.
+                    var modelUndo = new ChangeObjectPropertyUndoInstance(_editor.UndoManager, (ImportedGeometryInstance)instance);
                     var geometryViewModel = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindowViewModel((ImportedGeometryInstance)instance, _editor.Level.Settings);
                     DialogHost.Show(geometryViewModel, owner);
 
                     if (geometryViewModel.DialogResult != true)
                         return;
-                    _editor.UpdateLevelSettings(geometryViewModel.NewLevelSettings);
+                    _editor.UpdateLevelSettingsWithUndo(geometryViewModel.NewLevelSettings, modelUndo);
                 }
                 _editor.ObjectChange(instance, ObjectChangeType.Change);
             }
@@ -1464,13 +1466,17 @@ namespace TombEditor
                 }
             }
 
-            dialogs.ShowTool(new TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel(_editor, global, targetVolume), owner);
+            TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel.Show(_editor, global, targetVolume,
+                viewModel => dialogs.ShowTool(viewModel, owner, viewModel.ReleaseUndoBlock));
         }
 
-        public static void DeleteEventSet(EventSet eventSet)
+        public static void DeleteEventSet(EventSet eventSet, bool recordUndo = true)
         {
             if (eventSet == null)
                 return;
+
+            // The event set editor passes false, because it pushes one undo step for its whole session.
+            var undoSnapshot = recordUndo ? EventSetsSnapshot.Capture(_editor.Level) : null;
 
             if (_editor.Level.Settings.GlobalEventSets.Contains(eventSet))
             {
@@ -1489,6 +1495,9 @@ namespace TombEditor
                     }
                 }
             }
+
+            if (undoSnapshot != null)
+                _editor.UndoManager.PushEventSetsChanged(undoSnapshot);
         }
 
         public static void ReplaceEventSetNames(List<EventSet> list, string oldName, string newName)

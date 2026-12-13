@@ -709,14 +709,14 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private void Apply()
         {
             CommitCollections();
-            _editor.UpdateLevelSettings(_settings.Clone());
+            _editor.UpdateLevelSettingsWithUndo(_settings.Clone());
         }
 
         [RelayCommand]
         private void Ok()
         {
             CommitCollections();
-            _editor.UpdateLevelSettings(_settings.Clone());
+            _editor.UpdateLevelSettingsWithUndo(_settings.Clone());
             RequestClose(true);
         }
 
