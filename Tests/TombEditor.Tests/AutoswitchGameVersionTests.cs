@@ -69,12 +69,6 @@ public class AutoswitchGameVersionTests
         Assert.AreEqual(TRVersion.Game.TombEngine, settings.GameVersion);
     }
 
-    // A wad that holds no data, like the ones of the resource undo tests, so that no file is needed.
     private static ReferencedWad CreateWad(TRVersion.Game version)
-    {
-        var wad = new ReferencedWad();
-
-        typeof(ReferencedWad).GetProperty(nameof(ReferencedWad.Wad))!.SetValue(wad, new Wad2 { GameVersion = version });
-        return wad;
-    }
+        => UndoTestSupport.CreateReferencedWad(new Wad2 { GameVersion = version });
 }
