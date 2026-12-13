@@ -3,7 +3,6 @@ using AvalonDock.Layout;
 using Moq;
 using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.KeyBindings.Wpf;
-using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -288,7 +287,7 @@ public class TombEditorKeyRouterTests
     [DataRow(UsInternational, KeyboardLayout.Qwerty, Key.Oem3, ModifierKeys.Shift, "MirrorTexture", DisplayName = "US International tilde")]
     public void TheAccentsOwnKeyDispatchesItsBinding(string layoutId, KeyboardLayout defaults, Key key, ModifierKeys modifiers, string command)
     {
-        WithLayout(layoutId, () => WithRouter(defaults, (rig, window, source) =>
+        KeyboardLayoutScope.Run(layoutId, () => WithRouter(defaults, (rig, window, source) =>
         {
             KeyEventArgs e = SyntheticKeyEvents.KeyDown(source, key, modifiers);
 
@@ -313,7 +312,7 @@ public class TombEditorKeyRouterTests
     [DataRow(UsInternational, KeyboardLayout.Qwerty, Key.Escape, ModifierKeys.None, "CancelAnyAction", DisplayName = "Escape under a pending US International accent")]
     public void AKeyPressedWhileAnAccentIsPendingDispatchesItsBinding(string layoutId, KeyboardLayout defaults, Key key, ModifierKeys modifiers, string command)
     {
-        WithLayout(layoutId, () => WithRouter(defaults, (rig, window, source) =>
+        KeyboardLayoutScope.Run(layoutId, () => WithRouter(defaults, (rig, window, source) =>
         {
             KeyEventArgs e = SyntheticKeyEvents.KeyDown(source, key, modifiers, isDeadKey: true);
 
@@ -373,39 +372,6 @@ public class TombEditorKeyRouterTests
     // The same on the shared thread of the view tests, which has the application.
     private static void WithRouterOnUiThread(KeyboardLayout defaults, Action<TombEditorKeyRig, Window, PresentationSource> body)
         => StaUiThread.Run(() => WithRouter(defaults, body));
-
-    // Runs the body on a thread of its own with a keyboard layout active, and gives the layout back. The body creates its own windows, which need no application.
-    private static void WithLayout(string layoutId, Action body)
-    {
-        ExceptionDispatchInfo? failure = null;
-
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                using var layout = new KeyboardLayoutScope(layoutId);
-
-                body();
-            }
-            catch (Exception exception)
-            {
-                failure = ExceptionDispatchInfo.Capture(exception);
-            }
-            finally
-            {
-                Dispatcher.CurrentDispatcher.InvokeShutdown();
-            }
-        })
-        {
-            Name = "Keyboard layout test " + layoutId
-        };
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        failure?.Throw();
-    }
 
     // A docking manager with one anchorable that can be floated, for the test of the floating windows.
     private sealed class DockBox

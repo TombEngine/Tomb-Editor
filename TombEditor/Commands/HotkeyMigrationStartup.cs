@@ -20,12 +20,12 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Not wired in yet.</b> Nothing calls <see cref="RunWhenMissing"/> in this step. The program must call it in the same commit that makes the file of the key bindings the only store of
-/// the keys (step W2b), which retires every reader and writer of <c>UI_Hotkeys</c> (the old key filter, the key dialog, the menus, the toolbar, the tool tips and the 3D panel). Until
-/// then the XML is the live store: a migration that ran now would freeze a snapshot, and every key that the user changed afterwards in the old dialog would be lost when the switch comes.
+/// <b>Run once, by the program.</b> <c>Program.Main</c> calls <see cref="RunWhenMissing"/> in the change that made the file of the key bindings the only store of the keys and retired every reader and
+/// writer of <c>UI_Hotkeys</c> (the old key filter, the key dialog, the menus, the toolbar, the tool tips and the 3D panel). A migration that ran while the XML was still live would have frozen a
+/// snapshot, and every key that the user changed afterwards in the old dialog would have been lost.
 /// </para>
 /// <para>
-/// When it runs, it runs at the start of the program, before anything writes the XML file (the theme store and the first save of the configuration do), and only when
+/// It runs at the start of the program, before anything writes the XML file (the theme store and the first save of the configuration do), and only when
 /// <c>TombEditorKeyBindings.json</c> does not exist. It reads the element <c>UI_Hotkeys</c> of the XML as it is on the disk, with no help of the loader, and it never changes
 /// the XML: the element stays in the file as it was, so an older version of the editor still finds its keys.
 /// </para>

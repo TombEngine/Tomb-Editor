@@ -3,12 +3,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Keys = TombLib.Input.EditorKey;
+using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
-using Nickelony.Toolkit.KeyBindings;
 using TombEditor.Commands;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
@@ -18,8 +18,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Features.Dialogs.KeyboardLayout;
 
 /// <summary>
-/// The keyboard dialog. It edits either the hotkey table of the configuration (the old store, <see cref="HotkeySets"/>) or, when it is given a <see cref="KeyBindingEditSession"/>, the keys of the
-/// key bindings, and OK then writes them through the key binding service. The session is the path of the router; the table is the path of the old key filter, which goes away with it.
+/// The keyboard dialog. It edits the keys of the key bindings through a <see cref="KeyBindingEditSession"/>, and OK writes the commands that changed through the key binding service.
 /// </summary>
 public partial class KeyboardLayoutWindowViewModel : DialogViewModel
 {
@@ -32,13 +31,11 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         [ObservableProperty] private bool _isConflicting;
     }
 
-    private readonly Editor _editor;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
-    private readonly KeyBindingEditSession? _session;
+    private readonly KeyBindingEditSession _session;
 
-    private HotkeySets _currConfig;
     private HotkeyRow? _listeningTarget;
     private bool _listeningClearAfterwards;
     private Keys _listeningKeys = Keys.None;
@@ -53,17 +50,13 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
     public ObservableCollection<HotkeyRow> Rows { get; } = new();
 
     public KeyboardLayoutWindowViewModel(
-        Editor editor,
-        KeyBindingEditSession? session = null,
+        KeyBindingEditSession session,
         IMessageService? messageService = null,
         ILocalizationService? localizationService = null)
     {
-        _editor = editor;
         _session = session;
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
-
-        _currConfig = session is null ? _editor.Configuration.UI_Hotkeys.Clone() : new HotkeySets();
 
         foreach (var cmd in CommandHandler.Commands)
             Rows.Add(new HotkeyRow { Command = cmd });
@@ -73,33 +66,10 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
 
     private void RefreshAllRows()
     {
-        if (_session is not null)
-        {
-            RefreshAllRows(_session);
-            return;
-        }
-
         foreach (var row in Rows)
-            row.HotkeysText = string.Join(", ", _currConfig[row.Command].Select(h => h.ToString()));
+            row.HotkeysText = _session.GetText(row.Command.Name);
 
-        // Conflict detection mirrors the previous FormKeyboardLayout: any two commands
-        // sharing at least one hotkey are flagged.
-        var conflictPairs = new List<(string, string)>();
-        var entries = _currConfig.ToList();
-        for (int i = 0; i < entries.Count; i++)
-            for (int j = i + 1; j < entries.Count; j++)
-                if (entries[i].Value.Intersect(entries[j].Value).Any())
-                    conflictPairs.Add((entries[i].Key, entries[j].Key));
-
-        ShowConflicts(conflictPairs);
-    }
-
-    private void RefreshAllRows(KeyBindingEditSession session)
-    {
-        foreach (var row in Rows)
-            row.HotkeysText = session.GetText(row.Command.Name);
-
-        ShowConflicts([.. session.FindConflicts().Select(static conflict => (conflict.First, conflict.Second))]);
+        ShowConflicts([.. _session.FindConflicts().Select(static conflict => (conflict.First, conflict.Second))]);
     }
 
     private void ShowConflicts(List<(string, string)> conflictPairs)
@@ -184,27 +154,18 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
             return;
         }
 
-        if (_session is not null)
+        // The key bindings cannot hold every key of the old table (the lock keys, the Windows key).
+        if (!EditorKeyMap.TryCreateStroke(_listeningKeys, out KeyStroke stroke))
         {
-            // The key bindings cannot hold every key of the old table (the lock keys, the Windows key).
-            if (!EditorKeyMap.TryCreateStroke(_listeningKeys, out KeyStroke stroke))
-            {
-                _messageService.ShowError(_localizationService["KeyNotSupported"]);
-                StopListening();
-                return;
-            }
+            _messageService.ShowError(_localizationService["KeyNotSupported"]);
+            StopListening();
+            return;
+        }
 
-            if (_listeningClearAfterwards)
-                _session.Replace(_listeningTarget.Command.Name, new KeyChord(stroke));
-            else
-                _session.Add(_listeningTarget.Command.Name, new KeyChord(stroke));
-        }
+        if (_listeningClearAfterwards)
+            _session.Replace(_listeningTarget.Command.Name, new KeyChord(stroke));
         else
-        {
-            if (_listeningClearAfterwards)
-                _currConfig[_listeningTarget.Command.Name]?.Clear();
-            _currConfig[_listeningTarget.Command.Name].Add(_listeningKeys);
-        }
+            _session.Add(_listeningTarget.Command.Name, new KeyChord(stroke));
 
         RefreshAllRows();
         StopListening();
@@ -216,11 +177,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         if (row is null)
             return;
 
-        if (_session is not null)
-            _session.Clear(row.Command.Name);
-        else
-            _currConfig[row.Command].Clear();
-
+        _session.Clear(row.Command.Name);
         RefreshAllRows();
     }
 
@@ -266,25 +223,13 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
         if (!_messageService.ShowConfirmation(_localizationService["RestoreDefaultsConfirm"]))
             return;
 
-        if (_session is not null)
-            _session.RestoreDefaults();
-        else
-            _currConfig = new HotkeySets();
-
+        _session.RestoreDefaults();
         RefreshAllRows();
     }
 
     [RelayCommand]
     private async Task OkAsync()
     {
-        if (_session is null)
-        {
-            _editor.Configuration.UI_Hotkeys = _currConfig;
-            _editor.ConfigurationChange(true);
-            RequestClose(true);
-            return;
-        }
-
         // The key bindings hold one command for a key, so a key that two commands share keeps the dialog open: the user takes it from one of them.
         KeyBindingEditResult result = await _session.ApplyAsync();
 

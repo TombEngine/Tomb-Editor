@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
+using System.Windows.Threading;
 
 namespace TombEditor.Tests.KeyBindings;
 
@@ -44,6 +46,43 @@ internal sealed class KeyboardLayoutScope : IDisposable
 
         if (language != expected)
             throw new InvalidOperationException($"The test thread has the layout of language 0x{language:X4} and not 0x{expected:X4}.");
+    }
+
+    /// <summary>
+    /// Runs a body on a thread of its own with a keyboard layout active, and gives the layout back. The body creates its own windows, which need no application.
+    /// </summary>
+    /// <param name="layoutId">The eight digits of the layout.</param>
+    /// <param name="body">The body. An exception of it, an inconclusive result included, is thrown again on the caller.</param>
+    public static void Run(string layoutId, Action body)
+    {
+        ExceptionDispatchInfo? failure = null;
+
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var layout = new KeyboardLayoutScope(layoutId);
+
+                body();
+            }
+            catch (Exception exception)
+            {
+                failure = ExceptionDispatchInfo.Capture(exception);
+            }
+            finally
+            {
+                Dispatcher.CurrentDispatcher.InvokeShutdown();
+            }
+        })
+        {
+            Name = "Keyboard layout test " + layoutId
+        };
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        failure?.Throw();
     }
 
     public void Dispose()

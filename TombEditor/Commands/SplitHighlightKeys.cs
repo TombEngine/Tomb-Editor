@@ -19,20 +19,36 @@ namespace TombEditor.Commands;
 /// reads them again when the bindings change.
 /// </para>
 /// <para>
-/// A key of a chord of several strokes ends no highlight (the command runs on the last stroke, which the old table could not express). The key is the legacy key code with the modifiers of the stroke, as the
+/// The 3D view reads <see cref="Current"/> when a key is released, so the keys follow a rebinding without the view subscribing to anything. A key of a chord of several strokes ends no highlight (the command runs on the last stroke, which the old table could not express). The key is the legacy key code with the modifiers of the stroke, as the
 /// old table held it, so the test of the view (<c>HasFlag(e.KeyCode)</c>) is unchanged.
 /// </para>
 /// </remarks>
-internal static class SplitHighlightKeys
+public sealed class SplitHighlightKeys
 {
     private const string CommandPrefix = "HighlightSplit";
+
+    private IReadOnlyList<Keys> _current = [];
+
+    /// <summary>Gets the keys that end a highlight when they are released, as of the last change of the key bindings.</summary>
+    public IReadOnlyList<Keys> Current => _current;
+
+    /// <summary>
+    /// Reads the keys now, and again whenever the key bindings change.
+    /// </summary>
+    /// <param name="keys">The key bindings.</param>
+    public void Attach(WorkbenchKeyBindings keys)
+    {
+        _current = Read(keys);
+
+        keys.BindingsChanged += (_, _) => _current = Read(keys);
+    }
 
     /// <summary>
     /// Reads the keys of the split highlight commands.
     /// </summary>
     /// <param name="keys">The key bindings.</param>
     /// <returns>The keys, with their modifiers.</returns>
-    public static IReadOnlyList<Keys> Read(WorkbenchKeyBindings keys)
+    internal static IReadOnlyList<Keys> Read(WorkbenchKeyBindings keys)
     {
         List<Keys> result = [];
 

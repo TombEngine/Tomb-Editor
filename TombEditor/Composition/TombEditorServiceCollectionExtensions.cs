@@ -46,11 +46,10 @@ public static class TombEditorServiceCollectionExtensions
     /// <see cref="TombEditorKeyContributor"/>), so the probe serves the text rule of the key gate and the commands that are migrated later.
     /// </para>
     /// <para>
-    /// The key bindings are declared (<see cref="TombEditorKeyContributor"/>) and loaded on demand, but nothing routes a key to the host yet: the old filter of the main window is still the
-    /// only path of a key, and the commands of the host (<see cref="LegacyCommandContributor"/>) are not bound to a menu or a button either. The pieces of the switch are registered and
-    /// wait for it: the shortcut texts (<see cref="ShortcutTexts"/>) and the reporter of the commands that fail (<see cref="CommandFailureReporter"/>); <see cref="TombEditorKeys.StartAsync"/> starts
-    /// them with the router. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program does not run
-    /// yet (the same change that makes the file the only store of the keys calls it).
+    /// The key bindings are declared (<see cref="TombEditorKeyContributor"/>) and loaded on demand. <see cref="TombEditorKeys.StartAsync"/>, which the main window calls, loads them, attaches the
+    /// router (the only path of a key) and starts the shortcut texts (<see cref="ShortcutTexts"/>), the keys of the split highlight (<see cref="SplitHighlightKeys"/>) and the reporter of the commands
+    /// that fail (<see cref="CommandFailureReporter"/>). The commands of the host (<see cref="LegacyCommandContributor"/>) are not bound to a menu or a button yet; the menus and the toolbar still run
+    /// the legacy commands. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
     /// </para>
     /// </remarks>
     public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null, string? keyBindingsFile = null)
@@ -72,6 +71,7 @@ public static class TombEditorServiceCollectionExtensions
         services.AddWorkbenchKeyBindings(overridesFile, static provider => provider.GetRequiredService<SharedKeyBindingOverrideStore>());
         services.AddKeyBindingContributor<TombEditorKeyContributor>();
         services.AddSingleton<ShortcutTexts>();
+        services.AddSingleton<SplitHighlightKeys>();
         services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
 
         return services;

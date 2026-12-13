@@ -284,25 +284,16 @@ namespace TombEditor.Controls.Panel3D
             return true;
         }
 
-        private IReadOnlyList<Keys> _splitHighlightHotkeys;
+        // The keys of the HighlightSplit commands, which end the highlight when one is released; the key bindings give them.
+        private static IReadOnlyList<Keys> SplitHighlightHotkeys
+            => TombLib.WPF.Services.ServiceLocator.GetService<TombEditor.Commands.SplitHighlightKeys>()?.Current ?? [];
 
         private void EditorEventRaised(IEditorEvent obj)
         {
-            if (obj is Editor.InitEvent)
-            {
-                _splitHighlightHotkeys = _editor.Configuration.UI_Hotkeys
-                    .Where(x => x.Key.StartsWith("HighlightSplit"))
-                        .SelectMany(kv => kv.Value.Select(hk => hk.Keys)).ToList();
-            }
-
             // Update FOV
             if (obj is Editor.ConfigurationChangedEvent)
             {
                 Camera.FieldOfView = _editor.Configuration.Rendering3D_FieldOfView * (float)(Math.PI / 180);
-
-                _splitHighlightHotkeys = _editor.Configuration.UI_Hotkeys
-                    .Where(x => x.Key.StartsWith("HighlightSplit"))
-                        .SelectMany(kv => kv.Value.Select(hk => hk.Keys)).ToList();
             }
 
             // Move camera position with room movements
@@ -455,14 +446,10 @@ namespace TombEditor.Controls.Panel3D
         {
             base.OnPreviewKeyDown(e);
 
-            // Block keyboard input during camera preview (except ESC)
+            // Block keyboard input during camera preview. Escape, which leaves the preview, is the gate of the key router's business: this handler runs before the router sees the key,
+            // so leaving the preview here would let the same key run the command of Escape (cancel any action, which clears the selection) as well.
             if (_editor.CameraPreviewMode != CameraPreviewType.None)
-            {
-                if (e.KeyCode == Keys.Escape)
-                    ToggleCameraPreview(false);
-
                 return;
-            }
 
             if ((ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
                 _movementTimer.Engage(e.KeyCode);
@@ -476,7 +463,7 @@ namespace TombEditor.Controls.Panel3D
             if (_editor.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;
 
-            if (_editor.HighlightedSplit != 0 && _splitHighlightHotkeys.Any(hk => hk.HasFlag(e.KeyCode)))
+            if (_editor.HighlightedSplit != 0 && SplitHighlightHotkeys.Any(hk => hk.HasFlag(e.KeyCode)))
                 _editor.HighlightedSplit = 0;
         }
 

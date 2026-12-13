@@ -19,8 +19,9 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Not started by the program yet.</b> The old filter of the main window (<c>MainWindow.Hotkeys.cs</c>) is still the only path of a key, and the router and the old filter must never both be
-/// active: a key would run twice. The step that switches the keys (W2b, on the branch of the routing) calls <see cref="StartAsync"/> and removes the old filter in the same change.
+/// <b>The only path of a key.</b> <c>MainWindow</c> calls <see cref="StartAsync"/> when it opens, and the old thread filter (<c>MainWindow.Hotkeys.cs</c>) is gone, so a key never runs twice. The
+/// keys that the user saved in the XML configuration reach <c>TombEditorKeyBindings.json</c> once, at the start of the program (<c>HotkeyMigrationStartup</c>), and nothing reads or writes the
+/// hotkey table of the configuration (<c>UI_Hotkeys</c>) any more.
 /// </para>
 /// <para>
 /// <b>The three points of the old filter that the router keeps (DECISIONS H.21).</b> The old filter ran on every repeat of a held key (holding a key raised the floor continuously), it counted AltGr as
@@ -80,6 +81,7 @@ public static class TombEditorKeys
             WorkbenchKeyBindings keys = await provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 
             provider.GetRequiredService<ShortcutTexts>().Attach(keys);
+            provider.GetRequiredService<SplitHighlightKeys>().Attach(keys);
 
             // The reporter listens from its creation on, so it exists before the first key can run a command.
             _ = provider.GetRequiredService<CommandFailureReporter>();

@@ -3,8 +3,6 @@ using Moq;
 using System.ComponentModel;
 using TombEditor.Commands;
 using TombEditor.Features.Dialogs.KeyboardLayout;
-using TombEditor.Tests.Characterization;
-using TombLib.LevelData;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.KeyBindings;
@@ -19,7 +17,7 @@ public class KeyboardLayoutDialogSessionTests
     [TestMethod]
     public void TheKeysThatTheUserRecordsAreWrittenWhenTheUserPressesOk()
     {
-        WithDialog((rig, editor, messages, dialog) =>
+        WithDialog((rig, messages, dialog) =>
         {
             KeyboardLayoutWindowViewModel.HotkeyRow row = dialog.Rows.Single(static row => row.Command.Name == "AddItem");
 
@@ -41,7 +39,7 @@ public class KeyboardLayoutDialogSessionTests
     [TestMethod]
     public void AKeyThatTwoCommandsHoldIsMarkedAndKeepsTheDialogOpen()
     {
-        WithDialog((rig, editor, messages, dialog) =>
+        WithDialog((rig, messages, dialog) =>
         {
             KeyboardLayoutWindowViewModel.HotkeyRow row = dialog.Rows.Single(static row => row.Command.Name == "AddItem");
 
@@ -62,7 +60,7 @@ public class KeyboardLayoutDialogSessionTests
     [TestMethod]
     public void AKeyThatTheKeyBindingsCannotHoldIsRefused_AndTheReservedCameraKeysStayReserved()
     {
-        WithDialog((rig, editor, messages, dialog) =>
+        WithDialog((rig, messages, dialog) =>
         {
             KeyboardLayoutWindowViewModel.HotkeyRow row = dialog.Rows.Single(static row => row.Command.Name == "AddItem");
 
@@ -77,7 +75,7 @@ public class KeyboardLayoutDialogSessionTests
     [TestMethod]
     public void RestoreDefaultsAndDeleteChangeTheWorkingCopy_AndOkWritesThem()
     {
-        WithDialog((rig, editor, messages, dialog) =>
+        WithDialog((rig, messages, dialog) =>
         {
             KeyboardLayoutWindowViewModel.HotkeyRow save = dialog.Rows.Single(static row => row.Command.Name == "SaveLevel");
 
@@ -103,29 +101,19 @@ public class KeyboardLayoutDialogSessionTests
         dialog.OnListenKeyUp();
     }
 
-    private static void WithDialog(Action<TombEditorKeyRig, Editor, Mock<IMessageService>, KeyboardLayoutWindowViewModel> body)
+    private static void WithDialog(Action<TombEditorKeyRig, Mock<IMessageService>, KeyboardLayoutWindowViewModel> body)
     {
-        Editor? previous = Editor.Instance;
+        using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
+        var messages = new Mock<IMessageService>();
+        var localization = new Mock<ILocalizationService>();
 
-        try
-        {
-            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
-            var messages = new Mock<IMessageService>();
-            var localization = new Mock<ILocalizationService>();
+        messages.Setup(static service => service.ShowConfirmation(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool?>(), It.IsAny<bool>())).Returns(true);
+        localization.Setup(static service => service.WithKeysFor(It.IsAny<INotifyPropertyChanged>())).Returns(localization.Object);
+        localization.Setup(static service => service[It.IsAny<string>()]).Returns("text");
+        localization.Setup(static service => service.Format(It.IsAny<string>(), It.IsAny<object[]>())).Returns("text");
 
-            messages.Setup(static service => service.ShowConfirmation(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool?>(), It.IsAny<bool>())).Returns(true);
-            localization.Setup(static service => service.WithKeysFor(It.IsAny<INotifyPropertyChanged>())).Returns(localization.Object);
-            localization.Setup(static service => service[It.IsAny<string>()]).Returns("text");
-            localization.Setup(static service => service.Format(It.IsAny<string>(), It.IsAny<object[]>())).Returns("text");
+        var dialog = new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(rig.Keys), messages.Object, localization.Object);
 
-            var dialog = new KeyboardLayoutWindowViewModel(editor, new KeyBindingEditSession(rig.Keys), messages.Object, localization.Object);
-
-            body(rig, editor, messages, dialog);
-        }
-        finally
-        {
-            Editor.Instance = previous;
-        }
+        body(rig, messages, dialog);
     }
 }

@@ -17,6 +17,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using TombEditor.Commands;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.DockableViews;
 using TombEditor.Features.MenuSearch;
@@ -130,9 +131,9 @@ public partial class MainWindow : Window
         _editor.EditorEventRaised += OnEditorEventRaised;
         Application.Current.SessionEnding += (_, _) => _sessionEnding = true;
 
-        // Route global editor hotkeys (the WPF shell has no ProcessCmdKey). Without this, keys
-        // pressed while the hosted Panel3D has focus never reach the editor command system.
-        InstallHotkeyFilter();
+        // Route the hotkeys: the key router takes the key presses of this window and of the floating dock windows, also the ones of the hosted Panel3D, which raises them as WPF key events.
+        if (ServiceLocator.Current is { } services)
+            _ = TombEditorKeys.StartAsync(services, this, dockManager, editorDockManager);
 
         // Apply the current configuration to the freshly-created Panel3D so toolbar toggles
         // (DrawAllRooms, DrawPortals, etc.) reflect the persisted state on first paint.
@@ -193,12 +194,6 @@ public partial class MainWindow : Window
     {
         OnEditorEventForFloatingToolboxes(obj);
         _menuState.Handle(obj);
-
-        if (obj is Editor.ConfigurationChangedEvent { UpdateKeyboardShortcuts: true })
-        {
-            foreach (var item in mainMenu.Items.OfType<MenuItem>())
-                EditorMenu.RefreshHotkeyText(item);
-        }
 
         if (obj is Editor.DefaultControlActivationEvent { ContainerName: not "FormMain" } activation)
             ActivateSearch(activation.ContainerName);
@@ -428,7 +423,6 @@ public partial class MainWindow : Window
 
         _flyoutSizing.Dispose();
         _editor.EditorEventRaised -= OnEditorEventRaised;
-        RemoveHotkeyFilter();
 
         // Each migrated WPF view subscribes to Editor.EditorEventRaised in its constructor;
         // Cleanup() unsubscribes and releases ViewModels. Without this the Editor leaks event
@@ -998,14 +992,7 @@ public partial class MainWindow : Window
 
                 if (i < Configuration.MaxWindowLayouts)
                 {
-                    var hotkeyName = "SwitchLayout" + (i + 1);
-                    if (config.UI_Hotkeys.Any(h => h.Key == hotkeyName))
-                    {
-                        item.InputGestureText = string.Join(", ",
-                            config.UI_Hotkeys[hotkeyName]
-                                .Select(h => h.ToString())
-                                .Where(s => !string.IsNullOrWhiteSpace(s)));
-                    }
+                    EditorMenu.BindShortcut(item, "SwitchLayout" + (i + 1));
                 }
 
                 int layoutIndex = i;

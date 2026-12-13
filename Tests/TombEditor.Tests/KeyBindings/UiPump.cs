@@ -32,6 +32,26 @@ internal static class UiPump
         Dispatcher.PushFrame(frame);
     }
 
+    /// <summary>Runs the dispatcher until a condition holds or a time has passed.</summary>
+    /// <param name="condition">The condition.</param>
+    /// <param name="timeout">How long to wait.</param>
+    /// <returns><see langword="true"/> when the condition held.</returns>
+    public static bool WaitFor(Func<bool> condition, TimeSpan timeout)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        while (!condition() && watch.Elapsed < timeout)
+        {
+            var frame = new DispatcherFrame();
+
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+            Dispatcher.PushFrame(frame);
+            Thread.Sleep(5);
+        }
+
+        return condition();
+    }
+
     /// <summary>Runs the dispatcher until a condition holds.</summary>
     /// <param name="condition">The condition.</param>
     /// <param name="because">What the test waited for, for the failure message.</param>
