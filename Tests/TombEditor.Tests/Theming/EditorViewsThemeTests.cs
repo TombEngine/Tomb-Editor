@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -9,9 +8,8 @@ using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.DockableViews.ContentBrowser;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.StatisticsBar;
+using TombEditor.Tests.Undo;
 using TombLib.LevelData;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Theming;
 
 namespace TombEditor.Tests.Theming;
@@ -31,8 +29,8 @@ public class EditorViewsThemeTests
         {
             DarkUiTestApplication.Install(Application.Current);
 
-            // The toolbox resolves its localization from the service locator.
-            ServiceLocator.Configure(new ServiceCollection().AddSingleton<ILocalizationService>(_ => new LocalizationService()).BuildServiceProvider());
+            // The toolbox resolves its localization from the service locator; the scope puts the previous provider back, so no later test finds this one.
+            using var services = new DialogServiceScope();
 
             using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
 
