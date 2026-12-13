@@ -14,8 +14,8 @@ using TombLib.WPF;
 namespace TombEditor.Features.Updates;
 
 /// <summary>
-/// Help, Check for Updates: finds a newer release of the suite in the channel of the install, downloads it, asks the other tools to close, and
-/// restarts Tomb Editor on the new version.
+/// Help, Check for Updates: finds a newer release of the suite in the channel of the install, downloads it, asks to save the work of Tomb Editor,
+/// asks the other tools to close, and restarts Tomb Editor on the new version.
 /// </summary>
 public static class UpdateActions
 {
@@ -26,12 +26,13 @@ public static class UpdateActions
     private static bool s_running;
 
     /// <summary>
-    /// Runs the check, and the update when the user agrees.
+    /// Runs the check, and the update when the user agrees. A failure is shown to the user, never thrown.
     /// </summary>
     /// <param name="owner">The main window.</param>
     /// <param name="editor">The editor, which shows the progress in its status messages.</param>
+    /// <param name="closeForUpdate">Closes the main window without asking again, after the user saved or discarded the work.</param>
     /// <returns>The check.</returns>
-    public static async Task CheckForUpdatesAsync(IWindowOwner owner, Editor editor)
+    public static async Task CheckForUpdatesAsync(IWindowOwner owner, Editor editor, Action closeForUpdate)
     {
         if (s_running)
             return;
@@ -40,7 +41,13 @@ public static class UpdateActions
 
         try
         {
-            await RunAsync(owner, editor);
+            await RunAsync(owner, editor, closeForUpdate);
+        }
+        catch (Exception exception)
+        {
+            // The menu handler is the boundary of the UI: a bad feed or install is reported, not a crash.
+            s_logger.Error(exception, "The update failed.");
+            UserDialogs.Show(owner, "The update failed: " + exception.Message, Caption, DialogIcon.Warning);
         }
         finally
         {
@@ -48,7 +55,7 @@ public static class UpdateActions
         }
     }
 
-    private static async Task RunAsync(IWindowOwner owner, Editor editor)
+    private static async Task RunAsync(IWindowOwner owner, Editor editor, Action closeForUpdate)
     {
         var updater = new SuiteUpdater();
         SuiteUpdateCheck check = await updater.CheckAsync();
@@ -73,25 +80,18 @@ public static class UpdateActions
             return;
 
         if (UserDialogs.Show(owner, "Tomb Editor " + check.NewVersion + " is available (this is " + check.CurrentVersion + ").\n\n" +
-            "Download and install it now? WadTool, SoundTool and TombIDE are asked to close, and Tomb Editor starts again on the new version.",
-            Caption, DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+            "Download and install it now? Tomb Editor asks to save your level, WadTool, SoundTool and TombIDE are asked to close, and Tomb Editor " +
+            "starts again on the new version.", Caption, DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
         {
             return;
         }
 
-        try
-        {
-            editor.SendMessage("Downloading Tomb Editor " + check.NewVersion + "...", PopupType.Info);
+        editor.SendMessage("Downloading Tomb Editor " + check.NewVersion + "...", PopupType.Info);
+        await updater.DownloadAsync(check.Update);
 
-            await updater.DownloadAsync(check.Update);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidOperationException)
-        {
-            s_logger.Warn(exception, "The update could not be downloaded.");
-            UserDialogs.Show(owner, "The update could not be downloaded: " + exception.Message, Caption, DialogIcon.Warning);
-
+        // The own work first: a cancel here leaves the other tools open.
+        if (!EditorActions.ContinueOnFileDrop(owner, "Update"))
             return;
-        }
 
         SingleInstanceCloseResult closed = await SuiteUpdater.CloseOtherToolsAsync(SuiteCloseSlot.Current, "Updating Tomb Editor to " + check.NewVersion);
 
@@ -103,9 +103,8 @@ public static class UpdateActions
             return;
         }
 
-        if (!EditorActions.ContinueOnFileDrop(owner, "Update"))
-            return;
-
-        updater.ApplyAndRestart(check.Update);
+        // The update waits for Tomb Editor to exit; the window closes as on any exit, so the layout and the settings are saved.
+        updater.ApplyOnExit(check.Update, restart: true);
+        closeForUpdate();
     }
 }

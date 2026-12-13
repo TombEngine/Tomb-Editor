@@ -25,6 +25,7 @@ using TombLib.WPF.Services;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.Theming;
+using Velopack;
 
 namespace TombIDE.Wpf;
 
@@ -50,7 +51,7 @@ internal static class Program
 			return AgentBridgeRelay.Run();
 
 		// Velopack runs its hooks in the main executable (Tomb Editor) only; here it only notes the start.
-		SuiteStartup.Run(args);
+		SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombIDE, args).Run();
 
 		CommandLineOptions options = CommandLineOptions.Parse(args);
 
@@ -247,8 +248,9 @@ internal static class Program
 
 		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, commands, handler);
 
-		// An update that another tool runs asks TombIDE to close its projects (which asks about unsaved work) and exit.
-		using SuiteCloseSlot? closeSlot = AcquireCloseSlot(window, provider.GetRequiredService<ShellViewModel>());
+		// An update that another tool runs asks TombIDE to close its projects (which asks about unsaved work) and exit. The slot stays taken until the
+		// process ends, so the update waits for the studios and language servers to stop.
+		_ = AcquireCloseSlot(window, provider.GetRequiredService<ShellViewModel>());
 
 		int exitCode = application.Run(window);
 

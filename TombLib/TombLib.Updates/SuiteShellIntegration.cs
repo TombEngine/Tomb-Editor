@@ -17,7 +17,16 @@ namespace TombLib.Updates;
 /// </remarks>
 public static class SuiteShellIntegration
 {
+    /// <summary>
+    /// The environment variable that turns the registration off: when it is set to anything, the hooks write nothing to the registry or the Start
+    /// menu. A trial install on a developer machine sets it, so it never changes the file types of the user.
+    /// </summary>
+    public const string SkipEnvironmentVariable = "TOMBEDITOR_SKIP_SHELL_INTEGRATION";
+
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    private static bool IsSkipped
+        => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(SkipEnvironmentVariable));
 
     /// <summary>
     /// Gets the file types of the suite: the extension, the tool that opens it, the description and the icon in <c>Resources</c>.
@@ -38,6 +47,9 @@ public static class SuiteShellIntegration
     /// <param name="installFolder">The folder of the executables.</param>
     public static void Register(string installFolder)
     {
+        if (IsSkipped)
+            return;
+
         var service = new FileAssociationService();
 
         foreach (var (extension, app, description, iconFile) in FileTypes)
@@ -58,7 +70,7 @@ public static class SuiteShellIntegration
         {
             try
             {
-                ShellShortcut.Create(GetShortcutPath(app), Path.Combine(installFolder, app.ExecutableName), installFolder, app.DisplayName);
+                ShellShortcut.Create(GetShortcutPath(app), Path.Combine(installFolder, app.ExecutableName), installFolder, app.DisplayName, app.AppUserModelId);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or COMException)
             {
@@ -73,6 +85,9 @@ public static class SuiteShellIntegration
     /// <param name="installFolder">The folder of the executables.</param>
     public static void Unregister(string installFolder)
     {
+        if (IsSkipped)
+            return;
+
         var service = new FileAssociationService();
 
         foreach (var (extension, app, _, _) in FileTypes)

@@ -1111,16 +1111,32 @@ internal sealed class FakeAppUpdater : IAppUpdater
 
 	public IReadOnlyList<string> StillOpen { get; set; } = [];
 
-	public int Prepared { get; private set; }
+	public Exception? CheckFailure { get; set; }
+
+	public Exception? DownloadFailure { get; set; }
+
+	public int Downloaded { get; private set; }
+
+	public int OthersAsked { get; private set; }
 
 	public int Applied { get; private set; }
 
 	public Task<AppUpdateCheck> CheckAsync(CancellationToken cancellationToken = default)
-		=> Task.FromResult(Check);
+		=> CheckFailure is null ? Task.FromResult(Check) : Task.FromException<AppUpdateCheck>(CheckFailure);
 
-	public Task<IReadOnlyList<string>> PrepareAsync(CancellationToken cancellationToken = default)
+	public Task DownloadAsync(CancellationToken cancellationToken = default)
 	{
-		Prepared++;
+		if (DownloadFailure is not null)
+			return Task.FromException(DownloadFailure);
+
+		Downloaded++;
+
+		return Task.CompletedTask;
+	}
+
+	public Task<IReadOnlyList<string>> CloseOtherToolsAsync(CancellationToken cancellationToken = default)
+	{
+		OthersAsked++;
 
 		return Task.FromResult(StillOpen);
 	}

@@ -402,17 +402,19 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Asks to save unsaved changes before an update closes Tomb Editor. The window then closes without asking again.
+    /// Asks to save unsaved changes before an update closes Tomb Editor.
     /// </summary>
     /// <returns><see langword="false"/> when the user keeps Tomb Editor open.</returns>
     public bool ConfirmCloseForUpdate()
+        => EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Update");
+
+    /// <summary>
+    /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
+    /// </summary>
+    public void CloseForUpdate()
     {
-        if (!EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Update"))
-            return false;
-
         _closeConfirmed = true;
-
-        return true;
+        Close();
     }
 
     protected override void OnClosed(System.EventArgs e)
@@ -636,7 +638,7 @@ public partial class MainWindow : Window
     #endregion
 
     private async void CheckForUpdatesMenu_Click(object sender, RoutedEventArgs e)
-        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _editor);
+        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _editor, CloseForUpdate);
 
     private void AboutMenu_Click(object sender, RoutedEventArgs e)
     {

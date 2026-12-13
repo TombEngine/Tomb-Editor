@@ -100,7 +100,7 @@ public class TitleBarTests
 		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
 
 		StringAssert.Contains(_parts.Prompts.Confirmations.Single(), "UpdateAvailable");
-		Assert.AreEqual(0, _parts.Updater.Prepared);
+		Assert.AreEqual(0, _parts.Updater.Downloaded);
 		Assert.AreEqual(0, _parts.Updater.Applied);
 	}
 
@@ -112,7 +112,8 @@ public class TitleBarTests
 
 		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
 
-		Assert.AreEqual(1, _parts.Updater.Prepared);
+		Assert.AreEqual(1, _parts.Updater.Downloaded);
+		Assert.AreEqual(1, _parts.Updater.OthersAsked);
 		Assert.AreEqual(0, _parts.Updater.Applied);
 		StringAssert.Contains(_parts.Prompts.Information.Single(), "UpdateToolsStayOpen");
 		Assert.AreEqual(0, _parts.Host.Exits);
@@ -127,5 +128,29 @@ public class TitleBarTests
 
 		Assert.AreEqual(1, _parts.Updater.Applied);
 		Assert.AreEqual(1, _parts.Host.Exits);
+	}
+
+	[TestMethod]
+	public void ACheckThatThrows_IsAnErrorAndNotACrash()
+	{
+		_parts.Updater.CheckFailure = new TaskCanceledException("timed out");
+
+		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
+
+		StringAssert.Contains(_parts.Prompts.Errors.Single(), "UpdateCheckFailed");
+	}
+
+	[TestMethod]
+	public void AFailedDownload_AsksNoOtherToolToClose()
+	{
+		_parts.Updater.Check = new AppUpdateCheck(AppUpdateState.Available, "2.1.5", "2.1.6", "stable", null);
+		_parts.Updater.DownloadFailure = new InvalidDataException("bad checksum");
+
+		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
+
+		StringAssert.Contains(_parts.Prompts.Errors.Single(), "UpdateDownloadFailed");
+		Assert.AreEqual(0, _parts.Updater.OthersAsked);
+		Assert.AreEqual(0, _parts.Updater.Applied);
+		Assert.AreEqual(0, _parts.Host.Exits);
 	}
 }

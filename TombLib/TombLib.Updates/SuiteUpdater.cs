@@ -20,8 +20,11 @@ namespace TombLib.Updates;
 /// <remarks>
 /// <para>
 /// The steps are separate so a tool can ask its user between them: <see cref="CheckAsync"/>, <see cref="DownloadAsync"/>, then
-/// <see cref="CloseOtherToolsAsync"/> (which asks every other running tool to save and exit), and last <see cref="ApplyAndRestart"/> or
-/// <see cref="ApplyOnExit"/>.
+/// <see cref="CloseOtherToolsAsync"/> (which asks every other running tool to save and exit), and last <see cref="ApplyOnExit"/>.
+/// </para>
+/// <para>
+/// The GitHub source of Velopack reads only the newest page of releases (about ten), so a stable release must stay among the newest releases of
+/// <see cref="RepositoryUrl"/>: nightly pre-releases that pile up after it hide it from the stable channel.
 /// </para>
 /// <para>
 /// The environment variable <see cref="FeedEnvironmentVariable"/> names a local folder or a web address of releases in place of GitHub, for a test
@@ -107,8 +110,10 @@ public sealed class SuiteUpdater
 
             return new SuiteUpdateCheck(SuiteUpdateState.Available, CurrentVersion, update.TargetFullRelease.Version.ToString(), update, null);
         }
-        catch (Exception exception) when (exception is HttpRequestException or TimeoutException or IOException or InvalidOperationException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
+            // Any failure of the feed is an answer of the check: a timeout of the web client is a TaskCanceledException, and a bad feed throws
+            // its own errors.
             s_logger.Warn(exception, "The check for updates of channel {0} failed.", Channel);
 
             return new SuiteUpdateCheck(SuiteUpdateState.Failed, CurrentVersion, null, null, exception.Message);
@@ -155,18 +160,16 @@ public sealed class SuiteUpdater
     }
 
     /// <summary>
-    /// Ends this process at once, applies the downloaded update and starts Tomb Editor, the main executable of the package. Save first.
+    /// Applies the downloaded update once this process has exited, which it must do within a minute: the caller closes its window right after, so
+    /// the tool saves its layout and settings as on any exit.
     /// </summary>
     /// <param name="update">The update.</param>
-    public void ApplyAndRestart(UpdateInfo update)
-        => _manager.ApplyUpdatesAndRestart(update.TargetFullRelease);
-
-    /// <summary>
-    /// Applies the downloaded update once this process has exited, which it must do within a minute, and starts nothing afterwards.
-    /// </summary>
-    /// <param name="update">The update.</param>
-    public void ApplyOnExit(UpdateInfo update)
-        => _manager.WaitExitThenApplyUpdates(update.TargetFullRelease, silent: false, restart: false);
+    /// <param name="restart">
+    /// <see langword="true"/> to start Tomb Editor, the main executable of the package, on the new version; any other tool passes
+    /// <see langword="false"/>, since Velopack can start only the main executable.
+    /// </param>
+    public void ApplyOnExit(UpdateInfo update, bool restart)
+        => _manager.WaitExitThenApplyUpdates(update.TargetFullRelease, silent: false, restart: restart);
 
     internal static string NormalizeChannel(string? channel)
         => string.Equals(channel, NightlyChannel, StringComparison.OrdinalIgnoreCase) ? NightlyChannel : StableChannel;

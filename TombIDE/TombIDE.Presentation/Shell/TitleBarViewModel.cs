@@ -163,7 +163,19 @@ public sealed class TitleBarViewModel : ObservableObject
 	private async Task CheckForUpdatesAsync()
 	{
 		string title = _text["TombIDE.Shell.TitleBar.CheckForUpdates"];
-		AppUpdateCheck check = await _updater.CheckAsync();
+		AppUpdateCheck check;
+
+		try
+		{
+			check = await _updater.CheckAsync();
+		}
+		catch (Exception exception)
+		{
+			// The command is a boundary of the UI: any failure of the updater is shown, never thrown.
+			await _prompts.ShowErrorAsync(title, _text.Format("TombIDE.Shell.TitleBar.UpdateCheckFailed", exception.Message));
+
+			return;
+		}
 
 		switch (check.State)
 		{
@@ -185,7 +197,8 @@ public sealed class TitleBarViewModel : ObservableObject
 		}
 	}
 
-	// The update closes the other tools (each asks about its own unsaved work), then the projects of this IDE, and is applied once TombIDE has exited.
+	// The update downloads, closes the projects of this IDE (which asks about their unsaved work), then asks the other tools to close (each asks
+	// about its own), and is applied once TombIDE has exited. A cancel at any step leaves the other tools open and applies nothing.
 	private async Task InstallUpdateAsync(string title, AppUpdateCheck check)
 	{
 		string question = _text.Format("TombIDE.Shell.TitleBar.UpdateAvailable", check.NewVersion ?? string.Empty, check.CurrentVersion ?? string.Empty);
@@ -197,9 +210,14 @@ public sealed class TitleBarViewModel : ObservableObject
 
 		try
 		{
-			stillOpen = await _updater.PrepareAsync();
+			await _updater.DownloadAsync();
+
+			if (!await Shell.CloseAllAsync())
+				return;
+
+			stillOpen = await _updater.CloseOtherToolsAsync();
 		}
-		catch (Exception exception) when (exception is IOException or InvalidOperationException or HttpRequestException)
+		catch (Exception exception)
 		{
 			await _prompts.ShowErrorAsync(title, _text.Format("TombIDE.Shell.TitleBar.UpdateDownloadFailed", exception.Message));
 
@@ -212,9 +230,6 @@ public sealed class TitleBarViewModel : ObservableObject
 
 			return;
 		}
-
-		if (!await Shell.CloseAllAsync())
-			return;
 
 		_updater.ApplyOnExit();
 		Shell.ExitCommand.Execute(null);

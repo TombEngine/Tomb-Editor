@@ -36,17 +36,18 @@ public sealed class SuiteCloseSlot : IDisposable
     public string Name { get; }
 
     /// <summary>
-    /// Takes the first free name of a tool and answers the request to close with a handler.
+    /// Takes the first free name of a tool and answers the request to close with a handler. The tool keeps the slot until its process ends, so
+    /// an update waits for the whole shutdown of the tool before it replaces the files.
     /// </summary>
     /// <param name="app">The tool.</param>
-    /// <param name="dispatcher">The dispatcher of the UI thread, where the handler runs.</param>
+    /// <param name="dispatcher">The dispatcher of the UI thread, where the handler runs, or <see langword="null"/> for a thread-pool thread.</param>
     /// <param name="handleCloseRequestAsync">Saves or asks the user, and answers.</param>
-    /// <returns>The slot to dispose when the tool exits, or <see langword="null"/> when every name is taken or the lock cannot be taken.</returns>
-    public static SuiteCloseSlot? Acquire(SuiteApp app, Dispatcher dispatcher, Func<string, CancellationToken, Task<SingleInstanceCloseDecision>> handleCloseRequestAsync)
+    /// <returns>The slot, or <see langword="null"/> when every name is taken or the lock cannot be taken.</returns>
+    public static SuiteCloseSlot? Acquire(SuiteApp app, Dispatcher? dispatcher, Func<string, CancellationToken, Task<SingleInstanceCloseDecision>> handleCloseRequestAsync)
     {
         var options = new SingleInstanceGateOptions
         {
-            Dispatcher = UiDispatcher.From(dispatcher),
+            Dispatcher = dispatcher is null ? null : UiDispatcher.From(dispatcher),
             HandleCloseRequestAsync = handleCloseRequestAsync,
             ReportFault = static exception => s_logger.Warn(exception, "A request to close was not answered.")
         };
@@ -79,20 +80,21 @@ public sealed class SuiteCloseSlot : IDisposable
 
     /// <summary>
     /// Takes the first free name of a tool for its main window: the request asks the window whether it may close (which saves or asks the user), and
-    /// closes it after the answer has left.
+    /// closes it once the requester has the answer and still wants the tool to exit.
     /// </summary>
     /// <param name="app">The tool.</param>
     /// <param name="window">The main window.</param>
-    /// <param name="confirmClose">Asks the user to save unsaved work; <see langword="false"/> keeps the tool open. The window then closes without asking again.</param>
-    /// <returns>The slot to dispose when the tool exits, or <see langword="null"/> when no name is free.</returns>
-    public static SuiteCloseSlot? AcquireForWindow(SuiteApp app, Window window, Func<bool> confirmClose)
+    /// <param name="confirmClose">Asks the user to save unsaved work; <see langword="false"/> keeps the tool open.</param>
+    /// <param name="closeConfirmed">Closes the window without asking again; it runs only when the requester goes on with the update.</param>
+    /// <returns>The slot, or <see langword="null"/> when no name is free.</returns>
+    public static SuiteCloseSlot? AcquireForWindow(SuiteApp app, Window window, Func<bool> confirmClose, Action closeConfirmed)
     {
         return Acquire(app, window.Dispatcher, (_, _) =>
         {
             BringToFront(window);
 
             SingleInstanceCloseDecision decision = confirmClose()
-                ? SingleInstanceCloseDecision.Agree(exit: () => window.Dispatcher.BeginInvoke(window.Close))
+                ? SingleInstanceCloseDecision.Agree(exit: () => window.Dispatcher.BeginInvoke(closeConfirmed))
                 : SingleInstanceCloseDecision.Refuse(app.DisplayName + " has unsaved work.");
 
             return Task.FromResult(decision);
@@ -100,7 +102,17 @@ public sealed class SuiteCloseSlot : IDisposable
     }
 
     /// <summary>
-    /// Stops answering and frees the name.
+    /// Takes the first free name of a tool that runs without a window, such as a batch build: it refuses every request to close, so an update waits
+    /// until the work ends.
+    /// </summary>
+    /// <param name="app">The tool.</param>
+    /// <param name="reason">What the requester tells its user, such as "Tomb Editor is building levels."</param>
+    /// <returns>The slot, or <see langword="null"/> when no name is free.</returns>
+    public static SuiteCloseSlot? AcquireBusy(SuiteApp app, string reason)
+        => Acquire(app, null, (_, _) => Task.FromResult(SingleInstanceCloseDecision.Refuse(reason)));
+
+    /// <summary>
+    /// Stops answering and frees the name. A tool does not call it: the process exit frees the name after the tool has released its files.
     /// </summary>
     public void Dispose()
     {

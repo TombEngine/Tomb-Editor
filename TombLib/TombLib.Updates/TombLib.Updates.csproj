@@ -21,4 +21,9 @@
     <InternalsVisibleTo Include="TombLib.Tests" />
   </ItemGroup>
 
+  <!-- The icons of the file types that the install hook registers (SuiteShellIntegration.FileTypes), beside every tool that references the library. -->
+  <ItemGroup>
+    <Content Include="..\..\FileAssociation\Resources\*.ico" Link="Resources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

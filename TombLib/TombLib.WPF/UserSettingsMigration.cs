@@ -3,6 +3,7 @@ using System;
 using System.Configuration;
 using System.IO;
 using System.Linq;
+using TombLib.Utils;
 
 namespace TombLib.WPF;
 
@@ -21,11 +22,15 @@ public static class UserSettingsMigration
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Copies the newest earlier <c>user.config</c> of this executable when this version has none. A failure is logged and changes nothing.
+    /// Copies the newest earlier <c>user.config</c> of this executable when this version has none. A failure is logged and changes nothing. A run
+    /// whose user data is isolated (<see cref="SuiteUserData.EnvironmentVariable"/>, a test or a trial run) copies nothing.
     /// </summary>
     /// <returns><see langword="true"/> when a file was copied.</returns>
     public static bool CopyLatestWhenMissing()
     {
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SuiteUserData.EnvironmentVariable)))
+            return false;
+
         try
         {
             string current = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.PerUserRoamingAndLocal).FilePath;

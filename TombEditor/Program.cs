@@ -26,6 +26,7 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using Velopack;
 
 namespace TombEditor;
 
@@ -40,7 +41,7 @@ public static class Program
     public static void Main(string[] args)
     {
         // Velopack runs its install, update and uninstall hooks here and ends the process; every other start goes on.
-        SuiteStartup.Run(args);
+        SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombEditor, args).Run();
         UserSettingsMigration.CopyLatestWhenMissing();
 
         SetProcessDpiAwarenessContext(new IntPtr(-4));
@@ -97,9 +98,15 @@ public static class Program
             using var editor = new Editor(synchronizationContext, configuration);
 
             if (batchFile is not null && batchReport is not null)
+            {
+                // An update waits until the build ends.
+                _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
                 exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
+            }
             else
+            {
                 RunEditor(application, editor, startFile, log, messages);
+            }
         }
         else if (startFile is not null)
         {
@@ -188,8 +195,8 @@ public static class Program
         {
             var mainWindow = new MainWindow(editor);
 
-            // An update that another tool runs asks Tomb Editor to save and close.
-            using var closeSlot = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate);
+            // An update that another tool runs asks Tomb Editor to save and close. The slot stays taken until the process ends.
+            _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
 
             mainWindow.ContentRendered += (_, _) =>
             {

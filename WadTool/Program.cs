@@ -20,6 +20,7 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using Velopack;
 using WadTool.Features.Dialogs;
 
 namespace WadTool;
@@ -31,7 +32,7 @@ internal static class Program
     public static void Main(string[] args)
     {
         // Velopack runs its hooks in the main executable only; here it only notes the start.
-        SuiteStartup.Run(args);
+        SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.WadTool, args).Run();
         UserSettingsMigration.CopyLatestWhenMissing();
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -89,8 +90,8 @@ internal static class Program
             var startup = ParseArguments(args);
             var mainWindow = new MainWindow(tool);
 
-            // An update that another tool runs asks WadTool to save and close.
-            using var closeSlot = SuiteCloseSlot.AcquireForWindow(SuiteApp.WadTool, mainWindow, mainWindow.ConfirmCloseForUpdate);
+            // An update that another tool runs asks WadTool to save and close. The slot stays taken until the process ends.
+            _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.WadTool, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
 
             mainWindow.ContentRendered += (_, _) => {
                 // The themes folder is read and watched once the window is up.

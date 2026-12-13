@@ -8,24 +8,35 @@ namespace TombIDE.Core.Updates;
 /// The update of the suite that TombIDE ships in (one package for Tomb Editor, WadTool, SoundTool and TombIDE). The host implements it over the
 /// updater; the tests give the shell a fake.
 /// </summary>
+/// <remarks>
+/// The steps run in this order: <see cref="CheckAsync"/>, <see cref="DownloadAsync"/>, then the shell closes its own projects, then
+/// <see cref="CloseOtherToolsAsync"/>, and last <see cref="ApplyOnExit"/>. A failed download or request throws.
+/// </remarks>
 public interface IAppUpdater
 {
 	/// <summary>
-	/// Asks the feed of the channel of the install whether a newer version exists, and keeps what it found for <see cref="PrepareAsync"/>.
+	/// Asks the feed of the channel of the install whether a newer version exists, and keeps what it found for <see cref="DownloadAsync"/>.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the check.</param>
 	/// <returns>What the check found.</returns>
 	Task<AppUpdateCheck> CheckAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Downloads the update that the last check found and asks the other running tools of the suite to save their work and exit.
+	/// Downloads the update that the last check found.
 	/// </summary>
-	/// <param name="cancellationToken">A token that cancels the download and the request.</param>
-	/// <returns>The tools that stay open, one line each with the reason; empty when the update can be applied.</returns>
-	Task<IReadOnlyList<string>> PrepareAsync(CancellationToken cancellationToken = default);
+	/// <param name="cancellationToken">A token that cancels the download.</param>
+	/// <returns>The download.</returns>
+	Task DownloadAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Applies the prepared update once TombIDE has exited. The caller exits right after.
+	/// Asks the other running tools of the suite to save their work and exit.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>The tools that stay open, one line each with the reason; empty when the update can be applied.</returns>
+	Task<IReadOnlyList<string>> CloseOtherToolsAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Applies the downloaded update once TombIDE has exited, when every other tool closed. The caller exits right after.
 	/// </summary>
 	void ApplyOnExit();
 }

@@ -19,6 +19,7 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using Velopack;
 
 namespace SoundTool;
 
@@ -28,7 +29,7 @@ internal static class Program
     public static void Main(string[] args)
     {
         // Velopack runs its hooks in the main executable only; here it only notes the start.
-        SuiteStartup.Run(args);
+        SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.SoundTool, args).Run();
         UserSettingsMigration.CopyLatestWhenMissing();
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -102,8 +103,8 @@ internal static class Program
             var viewModel = provider.GetRequiredService<MainViewModel>();
             var window = new MainWindow(configuration, viewModel);
 
-            // An update that another tool runs asks SoundTool to save and close.
-            using var closeSlot = SuiteCloseSlot.AcquireForWindow(SuiteApp.SoundTool, window, window.ConfirmCloseForUpdate);
+            // An update that another tool runs asks SoundTool to save and close. The slot stays taken until the process ends.
+            _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.SoundTool, window, window.ConfirmCloseForUpdate, window.CloseForUpdate);
 
             application.MainWindow = window;
             application.ShutdownMode = ShutdownMode.OnMainWindowClose;

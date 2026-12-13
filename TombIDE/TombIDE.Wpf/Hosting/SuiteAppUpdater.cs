@@ -13,18 +13,21 @@ namespace TombIDE.Wpf.Hosting;
 /// </summary>
 internal sealed class SuiteAppUpdater : IAppUpdater
 {
-	private readonly SuiteUpdater _updater = new();
+	// Made on the first check, not when the shell is built, so a broken install never stops TombIDE from starting.
+	private readonly Lazy<SuiteUpdater> _updater = new(() => new SuiteUpdater());
 
 	private SuiteUpdateCheck? _found;
-	private bool _prepared;
+	private bool _downloaded;
+	private bool _othersClosed;
 
 	/// <inheritdoc/>
 	public async Task<AppUpdateCheck> CheckAsync(CancellationToken cancellationToken = default)
 	{
-		SuiteUpdateCheck check = await _updater.CheckAsync(cancellationToken);
+		SuiteUpdateCheck check = await _updater.Value.CheckAsync(cancellationToken);
 
 		_found = check.State is SuiteUpdateState.Available ? check : null;
-		_prepared = false;
+		_downloaded = false;
+		_othersClosed = false;
 
 		AppUpdateState state = check.State switch
 		{
@@ -34,20 +37,27 @@ internal sealed class SuiteAppUpdater : IAppUpdater
 			_ => AppUpdateState.NotInstalled
 		};
 
-		return new AppUpdateCheck(state, check.CurrentVersion, check.NewVersion, _updater.Channel, check.Error);
+		return new AppUpdateCheck(state, check.CurrentVersion, check.NewVersion, _updater.Value.Channel, check.Error);
 	}
 
 	/// <inheritdoc/>
-	public async Task<IReadOnlyList<string>> PrepareAsync(CancellationToken cancellationToken = default)
+	public async Task DownloadAsync(CancellationToken cancellationToken = default)
 	{
 		if (_found?.Update is not { } update)
 			throw new InvalidOperationException("No update was found to download.");
 
-		await _updater.DownloadAsync(update, cancellationToken: cancellationToken);
+		await _updater.Value.DownloadAsync(update, cancellationToken: cancellationToken);
 
-		SingleInstanceCloseResult closed = await SuiteUpdater.CloseOtherToolsAsync(SuiteCloseSlot.Current, "Updating to " + _found.NewVersion, cancellationToken);
+		_downloaded = true;
+	}
 
-		_prepared = closed.CanProceed;
+	/// <inheritdoc/>
+	public async Task<IReadOnlyList<string>> CloseOtherToolsAsync(CancellationToken cancellationToken = default)
+	{
+		string reason = "Updating to " + (_found?.NewVersion ?? "a new version");
+		SingleInstanceCloseResult closed = await SuiteUpdater.CloseOtherToolsAsync(SuiteCloseSlot.Current, reason, cancellationToken);
+
+		_othersClosed = closed.CanProceed;
 
 		return closed.CanProceed ? [] : SuiteUpdater.DescribeStillOpen(closed);
 	}
@@ -55,9 +65,9 @@ internal sealed class SuiteAppUpdater : IAppUpdater
 	/// <inheritdoc/>
 	public void ApplyOnExit()
 	{
-		if (!_prepared || _found?.Update is not { } update)
+		if (!_downloaded || !_othersClosed || _found?.Update is not { } update)
 			throw new InvalidOperationException("The update is not downloaded, or another tool is still open.");
 
-		_updater.ApplyOnExit(update);
+		_updater.Value.ApplyOnExit(update, restart: false);
 	}
 }

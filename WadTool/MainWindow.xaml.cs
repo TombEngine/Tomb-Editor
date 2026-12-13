@@ -442,14 +442,19 @@ public partial class MainWindow : Window
     #endregion
 
     /// <summary>
-    /// Asks to save unsaved changes before an update closes WadTool. The window then closes without asking again.
+    /// Asks to save unsaved changes before an update closes WadTool.
     /// </summary>
     /// <returns><see langword="false"/> when the user keeps WadTool open.</returns>
     public bool ConfirmCloseForUpdate()
-    {
-        _closeConfirmed = CanDiscardChanges();
+        => CanDiscardChanges();
 
-        return _closeConfirmed;
+    /// <summary>
+    /// Closes the window for an update after <see cref="ConfirmCloseForUpdate"/>, without asking again.
+    /// </summary>
+    public void CloseForUpdate()
+    {
+        _closeConfirmed = true;
+        Close();
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
