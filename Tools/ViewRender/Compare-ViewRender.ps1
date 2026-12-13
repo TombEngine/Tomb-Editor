@@ -97,7 +97,8 @@ function Build-Tool {
     $project = Join-Path $Root 'Tools\ViewRender\ViewRender.csproj'
 
     if (-not $SkipBuild) {
-        Invoke-Native "Build of $project" { dotnet build $project -c $Configuration -p:Platform=x64 -m:2 -nologo -v q }
+        # Out-Host keeps what the build prints out of the value that this function returns.
+        Invoke-Native "Build of $project" { dotnet build $project -c $Configuration -p:Platform=x64 -m:2 -nologo -v q | Out-Host }
     }
 
     $exe = Get-ChildItem (Join-Path $Root 'Tools\ViewRender\bin') -Recurse -Filter 'ViewRender.exe' |
@@ -105,7 +106,7 @@ function Build-Tool {
 
     if (-not $exe) { throw "ViewRender.exe was not found below $Root." }
 
-    return $exe.FullName
+    return [string]$exe.FullName
 }
 
 function Invoke-Render {
@@ -115,7 +116,7 @@ function Invoke-Render {
 
     if ($Filter) { $arguments += @('--filter', $Filter) }
 
-    Invoke-Native "Render into $Folder" { & $Exe @arguments }
+    Invoke-Native "Render into $Folder" { & $Exe @arguments | Out-Host }
 }
 
 $work = $null

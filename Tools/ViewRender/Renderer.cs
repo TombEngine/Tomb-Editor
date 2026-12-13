@@ -125,8 +125,9 @@ internal static class Renderer
                 break;
 
             default:
-                width = options.FixedSize.Width;
-                height = options.FixedSize.Height;
+                // A view that states its size has it; the others (a docked panel, a control) have the size of the run.
+                width = StatedOr(root.Width, options.FixedSize.Width);
+                height = StatedOr(root.Height, options.FixedSize.Height);
 
                 break;
         }

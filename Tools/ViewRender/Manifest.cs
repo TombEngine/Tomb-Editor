@@ -16,6 +16,9 @@ namespace ViewRender;
 /// <param name="Note">The reason for a failure or a skip, or what a collapsed state collapsed.</param>
 internal sealed record ManifestRow(string Name, HostKind Host, string Status, string Size, string Desired, string DataContext, string Hash, string Note)
 {
+    /// <summary>The start of the note of a picture that is known to change between two renders of the same build; a difference in it is listed but does not count.</summary>
+    public const string VolatileNote = "volatile:";
+
     private const string Header = "name\thost\tstatus\tsize\tdesired\tdatacontext\thash\tnote";
 
     /// <summary>Makes the row of a picture that was drawn.</summary>

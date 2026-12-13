@@ -63,8 +63,15 @@ reached.
 
 Drawn (Dark and Light, 0 failures): every concrete XAML view of TombEditor, WadTool, SoundTool, TombLib.WPF, TombLib.Workbench.Wpf, TombIDE.Wpf and
 TombIDE.ScriptingStudio that has a constructor without parameters: 86 in the Suite host and 39 in the IDE host. `ViewRender list` prints them with the ones below. Most
-dialogs of Tomb Editor have their view model, so they show data; the IDE views and the Wad Tool dialogs are drawn without data (their view models need a running shell
+dialogs of Tomb Editor have their view model, so they show data; the other IDE views and the Wad Tool dialogs are drawn without data (their view models need a running shell
 or a loaded wad).
+
+Plus nine shell scenarios (`ShellScenarios.cs`): the TombIDE shell over the fakes and the fixture project of the shell tests (`ShellParts` of `Tests/TombIDE.Core.Tests`,
+linked into the tool), as `TombIDE.Wpf.Views.ShellWindow@<scenario>`: `start-page`, `new-project`, and the pages `page-levels`, `page-levels-new`, `page-levels-publish`,
+`page-update-engine`, `page-script`, `page-plugins` and `page-game` of an open project, each with the title bar, the sidebar and the status bar. A window that is not shown has no
+visual tree, so the window is drawn as its title bar over its content (without the frame of the window style). The texts are the keys of the localizer of the shell tests.
+`new-project`, `page-levels` and `page-levels-publish` show the folder of the fixture project, whose name is random: their manifest note says `volatile:`, and
+`compare` lists a difference there without counting it.
 
 Not covered, with the reason (`ViewRender list` prints the same):
 
@@ -76,6 +83,7 @@ Not covered, with the reason (`ViewRender list` prints the same):
 | `TombLib.Workbench.Wpf.Options.OptionsWindow`, `TombIDE.Wpf.Views.ShellWindow` | Need the options view model or the shell view model of a running IDE. |
 | Scripting Studio: `ExplorerView`, `FindInFilesView`, `OutputView`, `ProblemsView`, `ReferencesView`, `ScriptCatalogView`, `StringTableEditorView`, `ThemeOptionsView`, `StatusBarView`, `CommandCenterBox`, `WorkbenchView`, `EditorViewSwitchHost`, `AgentChangeReviewWindow` | Constructed with the view model, the studio services or the editor of a running studio. |
 | `TombIDE/TombIDE/Forms/EngineHelpWindow` (the WinForms TombIDE) | The old TombIDE is a WinForms program; the tool does not reference it. |
+| `ShellWindow@page-levels-import` | The Import Level page needs the file that is imported. |
 | Resource dictionaries (`ShellTemplates`, `ShellStyles`, the DarkUI styles) | Not views. The templates are drawn through the views that use them; a template that needs items is drawn when its view has a view model. |
 
 Known limits: a view that fills itself on `Loaded` is drawn unfilled, because nothing is shown; a view that needs items (a list that a view model fills) is drawn empty;

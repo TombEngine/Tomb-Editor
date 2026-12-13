@@ -108,10 +108,17 @@ internal static class RenderRun
                 rows.AddRange(RenderCollapsedStates(options, entry, folder));
         }
 
+        // The shell of the IDE is drawn with the data of a project, over the fakes of the shell tests.
+        if (host == HostKind.Ide && (options.Filters.Length == 0 || options.Filters.Any(static filter => WindowFilterMatches(filter))))
+            rows.AddRange(ShellScenarios.Render(options, folder));
+
         ManifestRow.Write(Path.Combine(folder, "manifest-" + host.ToString().ToLowerInvariant() + ".tsv"), rows);
 
         Console.WriteLine($"{theme} / {host}: {rows.Count(static row => row.Status == "ok")} drawn, {rows.Count(static row => row.Status == "failed")} failed, {rows.Count(static row => row.Status == "skipped")} not covered.");
     }
+
+    private static bool WindowFilterMatches(string filter)
+        => "TombIDE.Wpf.Views.ShellWindow".Contains(filter, StringComparison.OrdinalIgnoreCase);
 
     // Draws a fresh copy of a view; with a collapse target, the child of a spaced panel is collapsed before the picture.
     private static ManifestRow RenderOne(RenderOptions options, ViewEntry entry, string folder, string pictureName, (int Panel, int Child)? collapse)

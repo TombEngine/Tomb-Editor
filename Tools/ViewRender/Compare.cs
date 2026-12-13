@@ -124,8 +124,19 @@ internal static class Compare
                 continue;
             }
 
+            string text = $"[{theme}] {name}: {string.Join("; ", new[] { finding, desired }.Where(static part => !string.IsNullOrEmpty(part)))}{(before.Note.Length > 0 ? " [" + before.Note + "]" : string.Empty)}";
+
+            if (before.Note.StartsWith(ManifestRow.VolatileNote, StringComparison.Ordinal))
+            {
+                // Listed, not counted: the picture shows text that differs from run to run.
+                lines.Add(text + " (not counted)");
+                identical++;
+
+                continue;
+            }
+
             different++;
-            lines.Add($"[{theme}] {name}: {string.Join("; ", new[] { finding, desired }.Where(static part => !string.IsNullOrEmpty(part)))}{(before.Note.Length > 0 ? " [" + before.Note + "]" : string.Empty)}");
+            lines.Add(text);
         }
 
         return (different, identical);

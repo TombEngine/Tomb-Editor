@@ -23,6 +23,35 @@
     <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
     <ProjectReference Include="..\..\WadTool\WadTool.csproj" />
     <ProjectReference Include="..\..\SoundTool\SoundTool.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+  </ItemGroup>
+
+  <!-- The shell scenarios (ShellScenarios.cs) draw the TombIDE shell over the fakes and the fixtures of the shell tests of Core, linked as TombIDE.Wpf.Tests links them. The files
+       use Assert and AssertFailedException of the test framework, so the tool takes that package; it runs no test. -->
+  <ItemGroup>
+    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Shell\ShellFakes.cs" Link="Shell\ShellFakes.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Shell\ShellBuilder.cs" Link="Shell\ShellBuilder.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Shell\EchoLocalizer.cs" Link="Shell\EchoLocalizer.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Support\FakeInstallation.cs" Link="Support\FakeInstallation.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Support\Zips.cs" Link="Support\Zips.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Support\TestImages.cs" Link="Support\TestImages.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Support\Documents.cs" Link="Support\Documents.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\Game\GameWorkspace.cs" Link="Game\GameWorkspace.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Core.Tests\GamePage\GamePageHarness.cs" Link="GamePage\GamePageHarness.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Wpf.Tests\Support\RepositoryResources.cs" Link="Support\RepositoryResources.cs" />
+    <Compile Include="..\..\Tests\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="System.IO" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
   </ItemGroup>
 
 </Project>
