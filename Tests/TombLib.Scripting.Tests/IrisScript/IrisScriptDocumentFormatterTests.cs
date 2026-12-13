@@ -19,7 +19,7 @@ public class IrisScriptDocumentFormatterTests
 
 		string formatted = formatter.FormatDocument("Customize= CUST_BAR,foo   \r\nLegend =1\t");
 
-		Assert.AreEqual("Customize = CUST_BAR, foo" + Environment.NewLine + "Legend = 1", formatted);
+		Assert.AreEqual("Customize = CUST_BAR, foo\r\nLegend = 1", formatted);
 	}
 
 	[TestMethod]
@@ -92,7 +92,7 @@ public class IrisScriptDocumentFormatterTests
 	{
 		IrisScriptDocumentFormatter formatter = CreateRuleFormatter();
 		string input = string.Join("\r\n", "Name=A,B", ";[Level]", ";Name=  x,y   z", ";   Legend =1,2  ", "  ;Level= DATA\\KARNAK,105", "Legend=2");
-		string expected = string.Join(Environment.NewLine, "Name = A , B", ";[Level]", ";Name=  x,y   z", ";   Legend =1,2  ", "  ;Level= DATA\\KARNAK,105", "Legend = 2");
+		string expected = string.Join("\r\n", "Name = A , B", ";[Level]", ";Name=  x,y   z", ";   Legend =1,2  ", "  ;Level= DATA\\KARNAK,105", "Legend = 2");
 
 		Assert.AreEqual(expected, formatter.FormatDocument(input));
 	}
@@ -132,6 +132,14 @@ public class IrisScriptDocumentFormatterTests
 	{
 		string formatted = IrisScriptDocumentFormatter.FormatCompilerOutput("Legend =1   \r\nCustomize =  CUST_BAR\t");
 
-		Assert.AreEqual("Legend=1" + Environment.NewLine + "Customize=  CUST_BAR", formatted);
+		Assert.AreEqual("Legend=1\r\nCustomize=  CUST_BAR", formatted);
+	}
+
+	[TestMethod]
+	public void FormatCompilerOutput_TreatsALoneCarriageReturnAsALineBreak_AndWritesEveryBreakAsCrLf()
+	{
+		// Dropping the CR would join "c=2" onto the comment of the line before it, and the compiler would never see it.
+		Assert.AreEqual("a=1\r\n; keep\r\nc=2", IrisScriptDocumentFormatter.FormatCompilerOutput("a =1\r; keep\rc =2"));
+		Assert.AreEqual("a=1\r\nb=2\r\nc=3\r\n", IrisScriptDocumentFormatter.FormatCompilerOutput("a =1  \r\nb =2\nc =3\r\n"));
 	}
 }

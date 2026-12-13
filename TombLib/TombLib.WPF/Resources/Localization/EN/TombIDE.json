@@ -794,7 +794,7 @@
 					"Title": "Draw the characters"
 				},
 				"scale": {
-					"Description": "How wide a cell of the minimap is, in device-independent pixels (0.5 to 3, in steps of 0.25), the same with blocks and with characters; the height of a line scales with it too, so the minimap is as many times taller for the same lines. The shapes of characters read clearly from about scale 2.",
+					"Description": "How wide a cell of the minimap is, in device-independent pixels (0.5 to 3, in steps of 0.25), the same with blocks and with characters. The minimap is as many times wider (its width is the number of columns times the scale) and, with the Proportional size, as many times taller for the same lines. The shapes of characters read clearly from about scale 2.",
 					"Title": "Scale"
 				},
 				"size": {

@@ -110,7 +110,7 @@ public static class EditorSettings
 		MinimapGroup,
 		1.0,
 		Text("editor.minimap.scale", "Title", "Scale"),
-		Text("editor.minimap.scale", "Description", "How wide a cell of the minimap is, in device-independent pixels (0.5 to 3, in steps of 0.25), the same with blocks and with characters; the height of a line scales with it too, so the minimap is as many times taller for the same lines. The shapes of characters read clearly from about scale 2."),
+		Text("editor.minimap.scale", "Description", "How wide a cell of the minimap is, in device-independent pixels (0.5 to 3, in steps of 0.25), the same with blocks and with characters. The minimap is as many times wider (its width is the number of columns times the scale) and, with the Proportional size, as many times taller for the same lines. The shapes of characters read clearly from about scale 2."),
 		SettingScopes.UserAndProject,
 		new SettingEditorHint.Range(MinimapScaleMinimum, MinimapScaleMaximum, 0.25),
 		static value => value is >= MinimapScaleMinimum and <= MinimapScaleMaximum ? null : "The scale of the minimap is between 0.5 and 3.");

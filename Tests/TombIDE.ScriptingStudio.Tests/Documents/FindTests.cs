@@ -121,8 +121,8 @@ public class FindTests
 		// The window as the user sees it, for a person to look at.
 		_ = studio.Render("find-replace-window", DarkUI.WPF.Theme.Dark);
 
-		// The replace row is open with its buttons drawn: Replace, Replace All and the arrow of the replace history, each with a size.
-		var replaceButtons = new[] { "PART_Replace", "PART_ReplaceAll", "PART_ReplaceHistory" }.Select(name => (Name: name, Button: Find<Button>(view.FindBar, name))).ToArray();
+		// The bar is open with its buttons drawn: Find Next with the arrow of its split button, and Replace, Replace All and the arrow of the replace history, each with a size.
+		var replaceButtons = new[] { "PART_Next", "PART_NextMenu", "PART_Replace", "PART_ReplaceAll", "PART_ReplaceHistory" }.Select(name => (Name: name, Button: Find<Button>(view.FindBar, name))).ToArray();
 
 		foreach ((string name, Button? button) in replaceButtons)
 		{
@@ -145,6 +145,9 @@ public class FindTests
 
 		foreach ((string name, Button? button) in replaceButtons)
 			Assert.AreSame(darkUiFlatIcon, button?.Style?.BasedOn, name + " draws with a style based on the DarkUI style.");
+
+		// The arrow of the split button of Find Next is the one that the split button key styles.
+		Assert.AreSame(view.FindBar.TryFindResource(EditorResourceKeys.FindBarSplitButtonStyle), Find<Button>(view.FindBar, "PART_NextMenu")?.Style, "The arrow of Find Next draws with the mapped split button style.");
 
 		Assert.IsTrue(view.FindBar.ActualHeight > 20.0, "The bar has a size.");
 	});
