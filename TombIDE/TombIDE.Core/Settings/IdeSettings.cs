@@ -39,6 +39,9 @@ public sealed record IdeSettings
 	/// </summary>
 	public string? TextRendering { get; init; }
 
+	/// <summary>Where the main window was when it closed, or <see langword="null"/> when it never was saved: the window then opens at its default size, centered.</summary>
+	public WindowPlacement? MainWindow { get; init; }
+
 	/// <summary>Whether the IDE opens the project that was in front when it was closed, instead of the start page. Off by default; a start that was told what to open, or that restarts the IDE, ignores it.</summary>
 	public bool OpenLastProjectAtStartup { get; init; }
 
