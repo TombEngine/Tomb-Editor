@@ -685,6 +685,33 @@ Nickelony.Toolkit.SpacedPanels.Wpf, referenced by TombIDE.ScriptingStudio; DarkU
 DarkUI's SpacedStack (the Problems toggles). R11 decides whether DarkUI gets its own wrap panel or the package becomes the one
 source for spaced panels.
 
+R11 lane 0 (done, 2026-12-13): the Toolkit panels are the only spaced panels of the repository. DarkUI.WPF references
+`Nickelony.Toolkit.SpacedPanels.Wpf`, every `SpacedGrid` and `SpacedStack` of DarkUI became the Toolkit `SpacedGrid` and `SpacedStackPanel`
+(`RowSpacing`, `ColumnSpacing`, `Spacing` and `Orientation` keep their names; `StackPanel.Margin` property elements became `SpacedStackPanel.Margin`), and
+`SpacedGrid.cs`, `SpacedStack.cs` and `SpacingSetter.cs` are gone. Two tools serve the parity lanes:
+
+- `Tools/ViewRender` (README there) draws every view of the suite off-screen and compares two builds pixel by pixel:
+  `Tools/ViewRender/Compare-ViewRender.ps1 -Baseline <commit>`. The move above was proved with it: 262 pictures (Dark and Light) byte-identical and asking for the same sizes.
+- `SpacingRatchetTests` counts one-sided sibling margins per XAML file against `Tests/DarkUI.WPF.Tests/Goldens/spacing-ratchet.json` (694 in 99 files at the start;
+  heuristic in `Infrastructure/SpacingScan.cs`; `SPACING_RATCHET_UPDATE=1` lowers the baseline; the report with every line is `artifacts/spacing-ratchet.txt`).
+
+The one behavior change of the move is the collapsed child of a stack: the Toolkit stack leaves no gap for it, the DarkUI one left a gap after every child. Children of the
+converted stacks whose `Visibility` is bound, triggered or set (XAML scan; no code-behind sets the `Visibility` of a child of a stack), the old gap in a real state, and the call.
+Grids are not affected (both grids space rows and columns, not children). The pictures are `artifacts/viewrender-collapse/diff/Dark/<view>~c<panel>.<child>.cmp.png`
+(`-States collapse`: baseline, change, changed pixels):
+
+| Stack | Collapsed child | Old gap visible? | Call |
+|---|---|---|---|
+| `EventSetEditorWindow` event set toolbar (spacing 4, left aligned) | last: Unassign button, shown only for volumes | No: a 4 px phantom after the last icon, nothing is aligned to it | Removing is right; no pixel changes. |
+| `MeshEditorWindow` footer (spacing 8, right aligned) | last: Cancel, hidden in tree mode with editing tools | Yes: OK sat 8 px off the right edge (`MeshEditorWindow~c0.1`) | Right: OK is flush with the edge, as in every dialog. |
+| `MeshEditorWindow` toolbar (spacing 3) | Button and Separator after the tree buttons, hidden unless tree mode | Yes: two phantom gaps (6 px) in the middle of the toolbar outside tree mode (`~c2.13`, `~c2.14`) | Right: even spacing. |
+| `MeshEditorWindow` texture toolbar (spacing 3, right aligned) | last: the "show all textures" toggle | Yes: 3 px off the right edge (`~c3.4`) | Right. |
+| `MeshEditorWindow` texture tools (spacing 4) | both buttons, hidden together | A 4 px empty stack (`~c5.0`) | Right. |
+| `SkeletonEditorWindow` right column (spacing 4) | the Skin row, TombEngine wads only | Yes, in every wad of another engine: 8 px between the bone buttons and the current mesh instead of 4 (`~c3.1`) | Right: it was a doubled gap. |
+| `StringTableEditorView` section row (spacing 4, horizontal) | first: the diagnostic icon, hidden until the section has a diagnostic | The badge sat 4 px right of where it belongs in every row without a diagnostic (not in the render: the view needs the studio) | Right. |
+
+No view relied on a phantom gap for real spacing, so no margin was added. `DialogFooter` items (the dialog footer is a spaced stack too) are never collapsed in the repository.
+
 ## Review
 
 - Before R3: an Opus review of this file. Check the token levels, the state-layer model, the
