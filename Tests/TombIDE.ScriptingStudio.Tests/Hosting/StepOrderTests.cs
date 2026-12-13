@@ -28,13 +28,13 @@ public class StepOrderTests
 			"FileCommands", "TabCommands", "DesignerCommands", "EditCommands", "OptionsCommands", "IndentationCommands", "SavePassService", "EditorFeatureCommands", "ProblemsCommands", "ScriptCatalogCommands", "StudioPaletteModes", "BuildCommands", "ExplorerCommands", "OutlineCommands", "FindWidgetHosting", "SearchCommands", "ReferencesCommands", "NavigationCommands", "StudioPlaces", "ViewCommands", "LayoutCommands", "EditorViewCommands", "AgentCommands",
 			// Window, then the modules (their menus come after the core menus), then the restore, then the drafts.
 			"WorkbenchStartup", "PaneCommands", "PartCommands",
-			"BuildOnSaveService",
+			"BuildOnSaveService", "HoverActionShortcuts",
 			"LanguageActivationStep", "HelpCommands", "AgentBridgeController",
 			"SessionPersistence",
 			"DocumentDraftService", "DocumentAutosaveService"
 		];
 
-		CollectionAssert.AreEqual(expected, order);
+		CollectionAssert.AreEqual(expected, order, string.Join(", ", order));
 	});
 
 	[TestMethod]
