@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 using DarkUI.WPF.Extensions;
 using DarkUI.WPF.Tests.Infrastructure;
 using TestSupport;
@@ -90,6 +91,104 @@ public class DialogCenteringTests
 
                 Assert.AreEqual(before.Left, rect.Left, Tolerance, "A window with a place of its own keeps it.");
                 Assert.AreEqual(before.Top, rect.Top, Tolerance);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    public void AUserMoveAfterTheFirstIdle_IsNotCenteredAgain()
+    {
+        DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
+        {
+            Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });
+
+            try
+            {
+                dialog.Show();
+                WindowPlacementKit.Settle();
+
+                // The end of a drag of the title bar sets the place of the window, as the code does here.
+                dialog.Left += 120.0;
+                dialog.Top += 80.0;
+
+                WindowPlacementKit.NativeRect moved = WindowPlacementKit.GetRect(dialog);
+
+                WindowPlacementKit.Settle();
+
+                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
+
+                Assert.AreEqual(moved.Left, rect.Left, Tolerance, "A window that the user moved stays where the user put it.");
+                Assert.AreEqual(moved.Top, rect.Top, Tolerance);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    public void AGrowthAfterTheFirstIdle_IsNotCenteredAgain()
+    {
+        // By design (round 6 decision 172): a dialog does not jump after the user has seen it. The style pins the window to its content once, so a later growth of the view does not resize
+        // the window; the size that a view or the user gives it later is the case, and the window grows from its corner.
+        DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
+        {
+            Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });
+
+            try
+            {
+                dialog.Show();
+                WindowPlacementKit.Settle();
+
+                WindowPlacementKit.NativeRect before = WindowPlacementKit.GetRect(dialog);
+
+                dialog.Width = 520.0;
+                dialog.Height = 360.0;
+                WindowPlacementKit.Settle();
+
+                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
+
+                Assert.IsTrue(rect.Width > before.Width && rect.Height > before.Height, $"The window grew: {before} then {rect}.");
+                Assert.AreEqual(before.Left, rect.Left, Tolerance, "The window keeps its corner while it grows.");
+                Assert.AreEqual(before.Top, rect.Top, Tolerance);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    public void ASavedPositionSetWhenTheViewLoads_IsLeftWhereItIs()
+    {
+        // As WindowConfiguration does it: the dialog starts over its owner, and when the view has loaded the saved place replaces the startup location with a manual one.
+        DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
+        {
+            Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });
+
+            dialog.Loaded += (_, _) =>
+            {
+                dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+                dialog.Left = 40.0;
+                dialog.Top = 60.0;
+            };
+
+            try
+            {
+                dialog.Show();
+                WindowPlacementKit.Settle();
+
+                double scale = VisualTreeHelper.GetDpi(dialog).DpiScaleX;
+                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
+
+                Assert.AreEqual(40.0 * scale, rect.Left, Tolerance, $"The saved left is kept; dialog {rect}.");
+                Assert.AreEqual(60.0 * scale, rect.Top, Tolerance, $"The saved top is kept; dialog {rect}.");
             }
             finally
             {
