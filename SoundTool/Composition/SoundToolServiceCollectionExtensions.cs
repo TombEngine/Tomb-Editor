@@ -45,7 +45,7 @@ public static class SoundToolServiceCollectionExtensions
     /// </para>
     /// <para>
     /// The contributor is one instance for the commands and the keys: two registrations would make two subscriptions to the view model.
-    /// The agent bridge (<c>AddAgentBridge</c>) and the undo commands are added to this root by their own slices.
+    /// The undo history and its commands (<see cref="SoundToolUndoContributor"/>) and the agent bridge (<see cref="SoundToolAgentController"/>, off until the setting turns it on) are part of this root.
     /// </para>
     /// </remarks>
     public static IServiceCollection AddSoundTool(

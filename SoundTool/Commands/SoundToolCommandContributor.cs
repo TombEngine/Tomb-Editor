@@ -32,8 +32,8 @@ namespace SoundTool.Commands;
 /// bind it in the override file.
 /// </para>
 /// <para>
-/// The keys of Undo and Redo (Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z) are declared with the commands <c>edit.undo</c> and <c>edit.redo</c> by the undo
-/// slice, as <see cref="KeyScope.Editor"/> commands.
+/// The commands <c>edit.undo</c> and <c>edit.redo</c> and their keys (Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z) are declared by <see cref="SoundToolUndoContributor"/>,
+/// as <see cref="KeyScope.Editor"/> commands.
 /// </para>
 /// </remarks>
 public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindingContributor
