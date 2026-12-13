@@ -585,6 +585,12 @@ namespace TombEditor
                 Push(new ChangeObjectPropertyUndoInstance(this, obj));
         }
 
+        /// <summary>
+        /// Snapshots the properties of several objects and pushes them as one undo step. Call it before the properties change.
+        /// </summary>
+        public void PushObjectPropertiesChanged(IEnumerable<PositionBasedObjectInstance> objs)
+            => Push(objs.Select(obj => (UndoRedoInstance)new ChangeObjectPropertyUndoInstance(this, obj)).ToList());
+
         public void PushObjectTransformed(PositionBasedObjectInstance obj)
         {
             if (obj is ObjectGroup)

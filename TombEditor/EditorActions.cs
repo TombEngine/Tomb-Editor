@@ -5814,16 +5814,9 @@ namespace TombEditor
 
         public static void SetStaticMeshesColorToRoomAmbientLight()
         {
-            IEnumerable<Room> SelectedRooms = _editor.SelectedRooms;
-            foreach (Room room in SelectedRooms)
-            {
-                IEnumerable<StaticInstance> staticMeshes = room.Objects.OfType<StaticInstance>();
-                foreach (StaticInstance staticMesh in staticMeshes)
-                {
-                    staticMesh.Color = room.Properties.AmbientLight;
-                    _editor.ObjectChange(staticMesh, ObjectChangeType.Change);
-                }
-            }
+            ApplyStaticMeshesColor(_editor.SelectedRooms
+                .SelectMany(room => room.Objects.OfType<StaticInstance>()
+                    .Select(staticMesh => (staticMesh, room.Properties.AmbientLight))));
         }
 
 #nullable enable
@@ -5834,7 +5827,22 @@ namespace TombEditor
             if (picker.PickColor(Vector3.Zero) is not { } color)
                 return;
 
-            foreach (var staticMesh in _editor.SelectedRooms.SelectMany(room => room.Objects.OfType<StaticInstance>()))
+            ApplyStaticMeshesColor(_editor.SelectedRooms
+                .SelectMany(room => room.Objects.OfType<StaticInstance>())
+                .Select(staticMesh => (staticMesh, color)));
+        }
+
+        // Pushes one undo step for the static meshes whose color changes, then applies the new colors.
+        private static void ApplyStaticMeshesColor(IEnumerable<(StaticInstance Mesh, Vector3 Color)> colors)
+        {
+            var changes = colors.Where(change => change.Mesh.Color != change.Color).ToList();
+
+            if (changes.Count == 0)
+                return;
+
+            _editor.UndoManager.PushObjectPropertiesChanged(changes.Select(change => change.Mesh));
+
+            foreach (var (staticMesh, color) in changes)
             {
                 staticMesh.Color = color;
                 _editor.ObjectChange(staticMesh, ObjectChangeType.Change);
