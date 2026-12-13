@@ -20,6 +20,7 @@ using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using Velopack;
+using WadTool.Agent;
 using WadTool.Composition;
 using WadTool.Features.Dialogs;
 using WadTool.Settings;
@@ -37,6 +38,11 @@ internal static class Program
         UserSettingsMigration.CopyLatestWhenMissing();
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+        // An agent starts WadTool.exe --mcp-relay to reach the running program. The relay creates no window and must come before anything that looks at the other instances.
+        if (WadToolAgentRelay.TryRun(args))
+            return;
+
         var initialEvents = new List<LogEventInfo>();
 
         // The first start migrates the XML configuration and the recent files of the earlier versions into the JSON file; the live configuration is filled from the store.
@@ -102,8 +108,8 @@ internal static class Program
                 // The themes folder is read and watched once the window is up.
                 themes.StartWatching();
 
-                // The keys load without blocking the window; a failure is logged and the menus and buttons work.
-                _ = WadToolKeys.StartAsync(provider, mainWindow);
+                // The agent bridge starts when the user turned it on in Options, and the keys load without blocking the window; a failure of either is logged and the menus and buttons work.
+                _ = WadToolStartup.StartAsync(provider, mainWindow);
 
                 if (startup.ReferenceLevel is not null)
                     WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);

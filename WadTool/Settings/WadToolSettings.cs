@@ -51,6 +51,12 @@ public sealed record WadToolSettings
     /// <summary>Gets a value indicating whether the textures of copied objects are consolidated at once.</summary>
     public bool AutoConsolidateTexturesOnCopy { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the agent bridge is on, so an AI agent can run the commands that the program allows it. It is off by default, and the user turns it on in Options
+    /// (General, System).
+    /// </summary>
+    public bool AgentBridgeEnabled { get; init; }
+
     /// <summary>Gets the path of the level project (<c>.prj2</c>) that gives the reference objects, or an empty string for none.</summary>
     public string ReferenceProject { get; init; } = string.Empty;
 

@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Services;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Services;
 
@@ -188,5 +191,21 @@ internal sealed class TestMessages : IMessageService
 
         if (Strict)
             throw new InvalidOperationException("A message box was asked for.");
+    }
+}
+
+/// <summary>The question that asks the user before an agent runs a command, answered by the test; it records every question.</summary>
+internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
+{
+    public AgentApprovalDecision Decision { get; set; } = AgentApprovalDecision.AllowForSession;
+
+    public List<AgentApprovalRequest> Requests { get; } = [];
+
+    public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
+    {
+        lock (Requests)
+            Requests.Add(request);
+
+        return Task.FromResult(Decision);
     }
 }

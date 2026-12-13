@@ -14,6 +14,7 @@ using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Theming;
+using WadTool.Agent;
 using WadTool.Settings;
 using WpfColor = System.Windows.Media.Color;
 
@@ -31,6 +32,7 @@ namespace WadTool.Features.Dialogs.Options
         private readonly WadToolSettingsSession _settings;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
+        private readonly AgentBridgeUserRequest? _agentRequest;
 
         public ObservableCollection<OptionTab> Tabs { get; } = new();
 
@@ -48,6 +50,7 @@ namespace WadTool.Features.Dialogs.Options
         {
             _config = tool.Configuration;
             _settings = tool.Settings;
+            _agentRequest = ServiceLocator.GetService<AgentBridgeUserRequest>();
             _colorPickerService = colorPickerService ?? new ColorPickerService();
 
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -189,8 +192,9 @@ namespace WadTool.Features.Dialogs.Options
                 }
             }
 
-            // Mirrors the legacy WriteConfigFromControls override.
-            _settings.Save();
+            // Mirrors the legacy WriteConfigFromControls override. The write is the user's request, which tells the agent bridge that a start that fails is shown.
+            using (_agentRequest?.Begin())
+                _settings.Save();
         }
 
         // Search filtering.
@@ -257,6 +261,7 @@ namespace WadTool.Features.Dialogs.Options
                     Num(_localizationService["Opt_RenderingItem_NavigationSpeedMouseRotate"], "RenderingItem_NavigationSpeedMouseRotate", 0, 10000)),
                 Group(_localizationService["Group_System"],
                     Bool(_localizationService["Opt_Tool_MakeEmptyWadAtStartup"], "Tool_MakeEmptyWadAtStartup"),
+                    Bool(_localizationService["Opt_Tool_AgentBridgeEnabled"], "Tool_AgentBridgeEnabled"),
                     Bool(_localizationService["Opt_Log_WriteToFile"], "Log_WriteToFile"),
                     Num(_localizationService["Opt_Log_ArchiveN"], "Log_ArchiveN", 0, 100))));
 

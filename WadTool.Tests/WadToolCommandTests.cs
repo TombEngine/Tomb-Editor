@@ -122,7 +122,10 @@ public class WadToolCommandTests
                 "EditUndoNext", "EditRedoNext", "UndoAgentRun", "MenuEdit",
                 "StepCreateObject", "StepChangeSlot", "StepCopyObjects", "StepConvertLighting", "StepConvertTextureMapping", "StepConsolidateTextures", "StepRemoveObjects",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
-                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh"
+                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh",
+                "AgentStartFailedCaption", "AgentNameInUse", "AgentNotReady", "AgentStartFailed", "AgentBusy",
+                "AgentApprovalCaption", "AgentApprovalAllowOnce", "AgentApprovalAllowForSession", "AgentApprovalRefuse", "AgentApprovalIntro",
+                "AgentApprovalCommand", "AgentApprovalWhatItDoes", "AgentApprovalArguments", "AgentApprovalClaim"
             ];
 
             foreach (string key in textsOfOtherParts)

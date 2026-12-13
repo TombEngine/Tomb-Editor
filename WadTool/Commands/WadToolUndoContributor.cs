@@ -10,6 +10,7 @@ using System.Linq;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Agent;
 
 namespace WadTool.Commands;
 
@@ -33,13 +34,16 @@ public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingCon
     private readonly UndoCommandSet _undo;
     private readonly UndoTracker _tracker;
     private readonly ILocalizationService _text;
+    private readonly WadToolRunActivity _activity;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolUndoContributor"/> class.</summary>
     /// <param name="undo">The undo and redo commands over the history of the destination wad.</param>
     /// <param name="tracker">The tracker whose active history the commands follow, which names the next step in their titles.</param>
     /// <param name="text">The texts of the titles.</param>
-    public WadToolUndoContributor(UndoCommandSet undo, UndoTracker tracker, ILocalizationService text)
+    /// <param name="activity">Counts the runs of the user, which the agent bridge reads; it is a source of groups of the host beside the undo groups.</param>
+    public WadToolUndoContributor(UndoCommandSet undo, UndoTracker tracker, ILocalizationService text, WadToolRunActivity activity)
     {
+        _activity = activity;
         _undo = undo;
         _tracker = tracker;
         _text = text;
@@ -56,6 +60,7 @@ public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingCon
             throw new InvalidOperationException("The undo commands are registered by the command host, which opens the undo groups of the runs.");
 
         host.AddUndoGroupSource(BeginGroup);
+        host.AddUndoGroupSource(_activity.Begin);
         _undo.Attach(host.Runner);
 
         return [.. _undo.Commands.Select(Localize)];

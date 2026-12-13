@@ -8,6 +8,7 @@ using Nickelony.Toolkit.Undo.Commands;
 using NLog;
 using NLog.Extensions.Logging;
 using System;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
@@ -15,6 +16,7 @@ using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Agent;
 using WadTool.Commands;
 using WadTool.Features.Main;
 using WadTool.History;
@@ -34,13 +36,18 @@ public static class WadToolServiceCollectionExtensions
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="settings">The settings session of the program: the store of the settings and the live configuration.</param>
     /// <param name="keyBindingsFile">The full path of the file that holds the shortcuts that the user changed.</param>
+    /// <param name="agentBridgeName">The name of the agent bridge, which its pipe derives from; a test gives each host a name of its own.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// The dialogs are registered only when the caller did not register its own, so a test supplies fakes first. The tool object is one instance for the program: the narrow
     /// interfaces <see cref="IWadDocument"/> and <see cref="IWadSelection"/> that the commands read are views of it. The tool object needs a synchronization context on the thread
     /// that raises its events, so the program resolves it after it has set one.
     /// </remarks>
-    public static IServiceCollection AddWadTool(this IServiceCollection services, WadToolSettingsSession settings, string keyBindingsFile)
+    public static IServiceCollection AddWadTool(
+        this IServiceCollection services,
+        WadToolSettingsSession settings,
+        string keyBindingsFile,
+        string agentBridgeName = WadToolAgentRules.BridgeName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(keyBindingsFile);
 
@@ -55,6 +62,7 @@ public static class WadToolServiceCollectionExtensions
         services.TryAddSingleton<IPreviewPanelFactory, PreviewPanelFactory>();
         services.AddSingleton<WadToolShell>();
         AddUndo(services);
+        AddAgent(services, agentBridgeName);
 
         // The probe is registered first: AddWorkbenchWpf only adds the stock probe when there is none.
         services.AddSingleton<IEditorFocusProbe, WadTreeFocus>();
@@ -120,6 +128,32 @@ public static class WadToolServiceCollectionExtensions
         var history = provider.GetRequiredService<WadHistory>();
 
         return new UndoCommandOptions { Dispatcher = provider.GetService<IUiDispatcher>(), UndoAsync = history.UndoAsync, RedoAsync = history.RedoAsync };
+    }
+
+    // The bridge host is registered and starts nothing; the controller starts it when the setting AgentBridgeEnabled (off by default) says so. An agent reaches the commands of the
+    // explicit list of WadToolAgentRules, through a runner whose gate labels the steps of an agent and refuses a run while the user is busy.
+    private static void AddAgent(IServiceCollection services, string bridgeName)
+    {
+        services.AddSingleton<WadToolRunActivity>();
+        services.AddSingleton<WadToolAgentGate>();
+        services.AddAgentBridge(
+            static _ => WadToolAgentRules.Create(),
+            provider => new AgentBridgeOptions
+            {
+                Name = bridgeName,
+                Instructions = WadToolAgentController.Instructions,
+                BeginRun = provider.GetRequiredService<WadToolAgentGate>().Begin
+            });
+
+        services.AddSingleton<AgentBridgeUserRequest>();
+        services.AddSingleton(static provider => new WadToolAgentController(
+            provider.GetRequiredService<AgentBridgeHost>(),
+            provider.GetRequiredService<WadToolSettingsSession>().Store,
+            provider.GetRequiredService<IMessageService>(),
+            provider.GetRequiredService<IAgentApprovalPrompt>(),
+            provider.GetRequiredService<ILocalizationService>(),
+            provider.GetRequiredService<IUiDispatcher>(),
+            provider.GetRequiredService<AgentBridgeUserRequest>()));
     }
 
     private static CommandHostOptions CreateHostOptions(IServiceProvider provider)
