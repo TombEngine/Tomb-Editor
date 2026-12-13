@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using TombLib.WPF.Dialogs;
 
@@ -13,7 +14,9 @@ namespace ViewRender;
 /// <param name="Width">The width of the picture in pixels (device independent pixels at 96 dpi).</param>
 /// <param name="Height">The height of the picture in pixels.</param>
 /// <param name="Desired">The size that the view asks for when nothing limits it.</param>
-internal sealed record Picture(byte[] Png, byte[] Pixels, int Width, int Height, Size Desired);
+/// <param name="Settled"><see langword="false"/> when two pictures in a row never matched: the view changes by itself, and the picture is one frame of it.</param>
+/// <param name="Frozen">How many running animations were stopped before the picture.</param>
+internal sealed record Picture(byte[] Png, byte[] Pixels, int Width, int Height, Size Desired, bool Settled, int Frozen);
 
 /// <summary>Lays a view out off-screen and draws it with <see cref="RenderTargetBitmap"/>: the software rasterizer, at 96 dpi, so the same build draws the same bytes.</summary>
 internal static class Renderer
@@ -48,8 +51,19 @@ internal static class Renderer
         int height = (int)size.Height;
         byte[] pixels = Draw(root, width, height, out BitmapSource bitmap);
 
-        // A view that has a timer or a delayed binding still changes after the first layout. The picture is taken again, with the dispatcher running in between, until two
-        // pictures in a row are the same; a view that never settles is drawn as it is after the last try.
+        // An animation that repeats (a spinner, a blinking caret) is stopped at its base value, so it cannot make the picture depend on the time of the frame.
+        int frozen = FreezeAnimations(root);
+
+        if (frozen > 0)
+        {
+            Lay(root, size);
+            pixels = Draw(root, width, height, out bitmap);
+        }
+
+        // A view that has a timer or a delayed binding still changes after the first layout. As a fallback the picture is taken again, with the dispatcher running in between,
+        // until two pictures in a row are the same; a view that never settles is reported as unsettled, with the picture of the last try.
+        bool settled = false;
+
         for (int attempt = 0; attempt < MaxSettlingPasses; attempt++)
         {
             Thread.Sleep(20);
@@ -59,13 +73,57 @@ internal static class Renderer
             byte[] again = Draw(root, width, height, out BitmapSource next);
 
             if (again.AsSpan().SequenceEqual(pixels))
+            {
+                settled = true;
+
                 break;
+            }
 
             pixels = again;
             bitmap = next;
         }
 
-        return new Picture(Encode(bitmap), pixels, width, height, desired);
+        return new Picture(Encode(bitmap), pixels, width, height, desired, settled, frozen);
+    }
+
+    // Walks the visual tree and removes every animation of an element: the property keeps its base value.
+    private static int FreezeAnimations(DependencyObject root)
+    {
+        int frozen = 0;
+        var pending = new Stack<DependencyObject>();
+
+        pending.Push(root);
+
+        while (pending.Count > 0)
+        {
+            DependencyObject node = pending.Pop();
+
+            if (node is IAnimatable animatable)
+            {
+                var animated = new List<DependencyProperty>();
+                LocalValueEnumerator values = node.GetLocalValueEnumerator();
+
+                while (values.MoveNext())
+                {
+                    if (DependencyPropertyHelper.GetValueSource(node, values.Current.Property).IsAnimated)
+                        animated.Add(values.Current.Property);
+                }
+
+                foreach (DependencyProperty property in animated)
+                {
+                    animatable.BeginAnimation(property, null);
+                    frozen++;
+                }
+            }
+
+            if (node is Visual or System.Windows.Media.Media3D.Visual3D)
+            {
+                for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                    pending.Push(VisualTreeHelper.GetChild(node, i));
+            }
+        }
+
+        return frozen;
     }
 
     private static byte[] Draw(FrameworkElement root, int width, int height, out BitmapSource picture)

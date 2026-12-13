@@ -3,19 +3,18 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using DarkUI.WPF;
-using TombIDE.Wpf.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor;
+using TombIDE.Wpf.Hosting;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Services.Abstract;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.WPF;
-using TombLib.Services.Abstract;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ViewRender;
 
@@ -25,6 +24,8 @@ namespace ViewRender;
 /// </summary>
 internal static class RenderHost
 {
+    private static readonly List<string> s_unhandled = [];
+
     private static Editor? s_editor;
 
     private static HostKind s_kind;
@@ -54,6 +55,10 @@ internal static class RenderHost
             catch (Exception exception)
             {
                 failure = exception;
+            }
+            finally
+            {
+                DeleteScratch();
             }
         })
         {
@@ -107,6 +112,30 @@ internal static class RenderHost
         Settle();
     }
 
+    /// <summary>Takes the exceptions that views threw on the dispatcher since the last call (a binding or a handler that failed), which the unhandled handler swallowed.</summary>
+    /// <returns>The messages.</returns>
+    public static string[] TakeUnhandled()
+    {
+        string[] messages = [.. s_unhandled];
+
+        s_unhandled.Clear();
+
+        return messages;
+    }
+
+    // The folder of this process holds the user data of the run; it goes with the process.
+    private static void DeleteScratch()
+    {
+        try
+        {
+            Directory.Delete(Path.Combine(Path.GetTempPath(), "ViewRender-" + Environment.ProcessId), recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A log file that is still open stays; the temporary folder is cleaned by the system.
+        }
+    }
+
     // The user data of the suite (configurations, themes, logs) goes to a folder of this process, never to the folders of the user.
     private static void IsolateUserData()
     {
@@ -154,6 +183,7 @@ internal static class RenderHost
         Application.Current.DispatcherUnhandledException += (_, e) =>
         {
             Console.Error.WriteLine("  unhandled in a view: " + e.Exception.GetBaseException().Message);
+            s_unhandled.Add(e.Exception.GetBaseException().GetType().Name + ": " + e.Exception.GetBaseException().Message);
             e.Handled = true;
         };
     }

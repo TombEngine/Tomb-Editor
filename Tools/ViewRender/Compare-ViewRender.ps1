@@ -132,6 +132,9 @@ try {
         Invoke-Render -Exe $current -Folder $first
         Invoke-Render -Exe $current -Folder $second
 
+        # The side-by-side pictures of an earlier run would look like this run's.
+        if (Test-Path (Join-Path $Output 'determinism-diff')) { Remove-Item (Join-Path $Output 'determinism-diff') -Recurse -Force }
+
         & $current compare $first $second --diff (Join-Path $Output 'determinism-diff') --report (Join-Path $Output 'determinism-report.txt')
 
         exit $LASTEXITCODE
@@ -164,6 +167,8 @@ try {
 
     Invoke-Render -Exe $baselineExe -Folder $baselineImages
     Invoke-Render -Exe $current -Folder $changedImages
+
+    if (Test-Path (Join-Path $Output 'diff')) { Remove-Item (Join-Path $Output 'diff') -Recurse -Force }
 
     & $current compare $baselineImages $changedImages --diff (Join-Path $Output 'diff') --report (Join-Path $Output 'report.txt')
 

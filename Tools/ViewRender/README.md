@@ -33,10 +33,17 @@ ViewRender list [--filter text]
 `WPFInitializer`; `Ide` is the TombIDE shell and the Scripting Studio, started with `ShellApplication`, the shell templates and the shell localizer. Set the environment
 variable `VIEWRENDER_TRACE=1` to see why a view failed.
 
+A picture has a status in the manifest: `ok`; `failed` (the view threw while it was made, or threw on the dispatcher while it was drawn; the note says what); `unsettled` (the picture
+still changed in all six re-takes, so it is one frame of a view that changes by itself); `skipped` (the tool cannot create the view: the not-covered list below). `render` exits with 1
+when any picture is `failed` or `unsettled`, and a view whose panels cannot be listed for `--states collapse` is a `failed` picture (`<view>~probe`). Running animations are stopped at
+their base value before the picture; the re-take is the fallback for timers and delayed bindings.
+
 `compare` reads the manifests. Two pictures with the same size and the same hash of the pixels are identical (the PNG files are read only when the hashes differ). It
 reports, per picture: the changed pixel count and the bounding box of the change, a change of the size of the picture, and a change of the size that the view asks for
 (`desired`) even when the picture is identical, because a view that is drawn at a fixed size can hide a layout change. A picture that one side could not draw, or drew
-and the other did not, is reported too.
+and the other did not, is reported too, and a picture that failed or never settled on both sides is listed by name on its own line (nothing was compared, and the exit code is 1).
+The last line splits the result: compared and identical, compared and different, failed, unsettled, volatile, not covered. Stale pictures, manifests and side-by-side pictures of an
+earlier run are deleted when a run starts.
 
 ## What a picture is
 
@@ -70,8 +77,9 @@ Plus nine shell scenarios (`ShellScenarios.cs`): the TombIDE shell over the fake
 linked into the tool), as `TombIDE.Wpf.Views.ShellWindow@<scenario>`: `start-page`, `new-project`, and the pages `page-levels`, `page-levels-new`, `page-levels-publish`,
 `page-update-engine`, `page-script`, `page-plugins` and `page-game` of an open project, each with the title bar, the sidebar and the status bar. A window that is not shown has no
 visual tree, so the window is drawn as its title bar over its content (without the frame of the window style). The texts are the keys of the localizer of the shell tests.
-`new-project`, `page-levels` and `page-levels-publish` show the folder of the fixture project, whose name is random: their manifest note says `volatile:`, and
-`compare` lists a difference there without counting it.
+The shell shows the path of the fixture project, so the tool compiles its own `FixtureWorkspace.cs` (a folder named by a number, not a GUID) in place of the one of the tests: two
+renders of one build draw the same text. A picture that cannot be made repeatable is marked `volatile:` in its manifest note, and `compare` lists a difference there on its own line
+without counting it as different or as identical; there is none today.
 
 Not covered, with the reason (`ViewRender list` prints the same):
 

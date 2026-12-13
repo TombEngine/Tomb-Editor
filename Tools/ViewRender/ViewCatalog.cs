@@ -1,6 +1,9 @@
+using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Windows;
+using Nickelony.Toolkit.Dialogs;
 using TombEditor.Features.Dialogs;
 using TombLib.WPF.Dialogs;
 using WadTool.Features.Dialogs;
@@ -192,6 +195,7 @@ internal static class ViewCatalog
     private static bool IsRepositoryAssembly(string? name)
         => name is not null && (name.StartsWith("Tomb", StringComparison.Ordinal) || name is "WadTool" or "SoundTool");
 
+    // The options of a dialog are those of its registration, which the catalog gives for a view model; the view models here are only asked their type, so they are not constructed.
     private static Dictionary<string, (double Width, double Height)> ReadDialogMinimums()
     {
         var result = new Dictionary<string, (double Width, double Height)>(StringComparer.Ordinal);
@@ -203,16 +207,19 @@ internal static class ViewCatalog
             EditorDialogs.Register(catalog);
             WadToolDialogs.Register(catalog);
 
-            // The options are private to the catalog; the tool only reads them.
-            if (typeof(DialogCatalog).GetField("_options", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(catalog) is System.Collections.IDictionary options)
+            foreach (string assemblyName in new[] { "TombEditor", "WadTool", "TombLib.WPF" })
             {
-                foreach (System.Collections.DictionaryEntry pair in options)
-                {
-                    object value = pair.Value ?? throw new InvalidOperationException("A dialog has no options.");
-                    double width = Convert.ToDouble(value.GetType().GetProperty("MinWidth")?.GetValue(value) ?? 0.0);
-                    double height = Convert.ToDouble(value.GetType().GetProperty("MinHeight")?.GetValue(value) ?? 0.0);
+                if (TryLoad(assemblyName) is not { } assembly)
+                    continue;
 
-                    result[((Type)pair.Key).FullName ?? string.Empty] = (double.IsFinite(width) ? width : 0.0, double.IsFinite(height) ? height : 0.0);
+                foreach (Type type in LoadableTypes(assembly).Where(static type => type is { IsClass: true, IsAbstract: false } && typeof(IDialogViewModel).IsAssignableFrom(type)))
+                {
+                    var viewModel = (IDialogViewModel)RuntimeHelpers.GetUninitializedObject(type);
+                    DialogOptions options = catalog.OptionsFor(viewModel);
+                    double width = Convert.ToDouble((object?)options.MinWidth ?? 0.0, CultureInfo.InvariantCulture);
+                    double height = Convert.ToDouble((object?)options.MinHeight ?? 0.0, CultureInfo.InvariantCulture);
+
+                    result[type.FullName ?? type.Name] = (double.IsFinite(width) ? width : 0.0, double.IsFinite(height) ? height : 0.0);
                 }
             }
         }

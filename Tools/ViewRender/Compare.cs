@@ -45,19 +45,23 @@ internal static class Compare
         }
 
         var lines = new List<string>();
-        int differences = 0;
-        int identical = 0;
+        var tally = new Tally();
 
         // The two folders hold one sub folder per theme; a theme that only one side drew is a difference.
         foreach (string theme in ThemeFolders(folders[0]).Union(ThemeFolders(folders[1])).Order(StringComparer.Ordinal))
         {
-            (int changed, int same) = CompareTheme(theme, folders[0], folders[1], diff, lines);
-
-            differences += changed;
-            identical += same;
+            CompareTheme(theme, folders[0], folders[1], diff, lines, tally);
         }
 
-        lines.Add($"{identical} identical, {differences} different.");
+        lines.Add(
+            $"{tally.Identical} compared and identical, {tally.Different} compared and different, {tally.Failed.Count} failed on both sides, {tally.Unsettled.Count} unsettled on both sides, "
+            + $"{tally.VolatileDifferent} volatile and different (listed, not counted), {tally.VolatileSame} volatile and identical, {tally.Skipped} not covered on both sides.");
+
+        if (tally.Failed.Count > 0)
+            lines.Add("Failed on both sides (nothing was compared): " + string.Join(", ", tally.Failed));
+
+        if (tally.Unsettled.Count > 0)
+            lines.Add("Unsettled on both sides (the picture changes by itself, nothing was compared): " + string.Join(", ", tally.Unsettled));
 
         foreach (string line in lines)
             Console.WriteLine(line);
@@ -65,13 +69,30 @@ internal static class Compare
         if (report is not null)
             File.WriteAllLines(report, lines);
 
-        return differences == 0 ? 0 : 1;
+        return tally.Different == 0 && tally.Failed.Count == 0 && tally.Unsettled.Count == 0 ? 0 : 1;
     }
 
     private static IEnumerable<string> ThemeFolders(string root)
         => Directory.GetDirectories(root).Select(static folder => Path.GetFileName(folder));
 
-    private static (int Different, int Identical) CompareTheme(string theme, string baselineRoot, string changedRoot, string? diffRoot, List<string> lines)
+    private sealed class Tally
+    {
+        public int Identical { get; set; }
+
+        public int Different { get; set; }
+
+        public int VolatileSame { get; set; }
+
+        public int VolatileDifferent { get; set; }
+
+        public int Skipped { get; set; }
+
+        public List<string> Failed { get; } = [];
+
+        public List<string> Unsettled { get; } = [];
+    }
+
+    private static void CompareTheme(string theme, string baselineRoot, string changedRoot, string? diffRoot, List<string> lines, Tally tally)
     {
         string baseline = Path.Combine(baselineRoot, theme);
         string changed = Path.Combine(changedRoot, theme);
@@ -79,14 +100,13 @@ internal static class Compare
         if (!Directory.Exists(baseline) || !Directory.Exists(changed))
         {
             lines.Add($"[{theme}] drawn by one side only.");
+            tally.Different++;
 
-            return (1, 0);
+            return;
         }
 
         Dictionary<string, ManifestRow> baselineRows = ManifestRow.ReadAll(baseline);
         Dictionary<string, ManifestRow> changedRows = ManifestRow.ReadAll(changed);
-        int different = 0;
-        int identical = 0;
 
         foreach (string name in baselineRows.Keys.Union(changedRows.Keys).Order(StringComparer.Ordinal))
         {
@@ -96,7 +116,7 @@ internal static class Compare
             if (before is null || after is null)
             {
                 lines.Add($"[{theme}] {name}: only in the {(before is null ? "changed" : "baseline")} render.");
-                different++;
+                tally.Different++;
 
                 continue;
             }
@@ -104,13 +124,33 @@ internal static class Compare
             if (before.Status != after.Status)
             {
                 lines.Add($"[{theme}] {name}: {before.Status} before, {after.Status} after ({(after.Status == "ok" ? before.Note : after.Note)}).");
-                different++;
+                tally.Different++;
 
                 continue;
             }
 
             if (before.Status != "ok")
+            {
+                // The same status on both sides says nothing about the change, so nothing was compared.
+                switch (before.Status)
+                {
+                    case "failed":
+                        tally.Failed.Add($"[{theme}] {name} ({before.Note})");
+                        break;
+
+                    case "unsettled":
+                        tally.Unsettled.Add($"[{theme}] {name}");
+                        break;
+
+                    default:
+                        tally.Skipped++;
+                        break;
+                }
+
                 continue;
+            }
+
+            bool isVolatile = before.Note.StartsWith(ManifestRow.VolatileNote, StringComparison.Ordinal);
 
             // Two pictures of the same size with the same hash of the pixels are identical; the files are read only for the pictures that differ.
             bool sameBytes = before.Size == after.Size && before.Hash == after.Hash && before.Hash != "-";
@@ -119,27 +159,28 @@ internal static class Compare
 
             if (finding is null && desired.Length == 0)
             {
-                identical++;
+                if (isVolatile)
+                    tally.VolatileSame++;
+                else
+                    tally.Identical++;
 
                 continue;
             }
 
             string text = $"[{theme}] {name}: {string.Join("; ", new[] { finding, desired }.Where(static part => !string.IsNullOrEmpty(part)))}{(before.Note.Length > 0 ? " [" + before.Note + "]" : string.Empty)}";
 
-            if (before.Note.StartsWith(ManifestRow.VolatileNote, StringComparison.Ordinal))
+            if (isVolatile)
             {
-                // Listed, not counted: the picture shows text that differs from run to run.
-                lines.Add(text + " (not counted)");
-                identical++;
+                // Listed on its own, not counted as a difference or as identical: the picture is known to change from run to run.
+                lines.Add(text + " (volatile, not counted)");
+                tally.VolatileDifferent++;
 
                 continue;
             }
 
-            different++;
+            tally.Different++;
             lines.Add(text);
         }
-
-        return (different, identical);
     }
 
     // Returns the finding, or null when the two pictures have the same size and the same pixels.

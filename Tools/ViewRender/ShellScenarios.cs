@@ -20,8 +20,8 @@ internal static class ShellScenarios
 {
     private const string WindowName = "TombIDE.Wpf.Views.ShellWindow";
 
-    // The scenarios that show the folder of the fixture project, which has a random name: a difference between two renders is not a finding there.
-    private static readonly HashSet<string> s_volatile = ["new-project", "page-levels", "page-levels-publish"];
+    // The scenarios whose picture changes from run to run for a reason that cannot be removed; none today (the fixture folder has a fixed name, see FixtureWorkspace.cs).
+    private static readonly HashSet<string> s_volatile = [];
 
     private static readonly (string Name, string PageId)[] s_pages =
     [
@@ -130,9 +130,7 @@ internal static class ShellScenarios
 
             Picture picture = Renderer.Capture(window, entry, options);
 
-            File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.Png);
-
-            return ManifestRow.Drawn(name, HostKind.Ide, picture, "ShellViewModel", s_volatile.Contains(scenario) ? ManifestRow.VolatileNote + " the random folder of the fixture project" : string.Empty);
+            return ManifestRow.Save(folder, name, HostKind.Ide, picture, "ShellViewModel", s_volatile.Contains(scenario) ? ManifestRow.VolatileNote + " " + scenario : string.Empty);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {

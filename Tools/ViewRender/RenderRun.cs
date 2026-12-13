@@ -29,7 +29,8 @@ internal static class RenderRun
         if (options.Host is { } host)
             return RunHost(options, host);
 
-        foreach (Theme theme in options.Themes)
+        // The pictures and manifests of an earlier run, of every theme, would be compared as if they were this run's.
+        foreach (Theme theme in Enum.GetValues<Theme>())
             Clean(Path.Combine(options.Output, theme.ToString()));
 
         int exitCode = 0;
@@ -68,12 +69,13 @@ internal static class RenderRun
 
     private static int RunHost(RenderOptions options, HostKind host)
     {
+        int bad = 0;
         Exception? failure = RenderHost.Run(host, () =>
         {
             foreach (Theme theme in options.Themes)
             {
                 ThemeManager.Apply(theme);
-                RenderTheme(options, host, theme);
+                bad += RenderTheme(options, host, theme);
             }
         });
 
@@ -84,10 +86,17 @@ internal static class RenderRun
             return 1;
         }
 
+        if (bad > 0)
+        {
+            Console.Error.WriteLine($"{bad} pictures failed or never settled; the manifests say why. A view that cannot be drawn on purpose is listed as not covered in the README and is skipped.");
+
+            return 1;
+        }
+
         return 0;
     }
 
-    private static void RenderTheme(RenderOptions options, HostKind host, Theme theme)
+    private static int RenderTheme(RenderOptions options, HostKind host, Theme theme)
     {
         string folder = Path.Combine(options.Output, theme.ToString());
         var rows = new List<ManifestRow>();
@@ -114,7 +123,15 @@ internal static class RenderRun
 
         ManifestRow.Write(Path.Combine(folder, "manifest-" + host.ToString().ToLowerInvariant() + ".tsv"), rows);
 
-        Console.WriteLine($"{theme} / {host}: {rows.Count(static row => row.Status == "ok")} drawn, {rows.Count(static row => row.Status == "failed")} failed, {rows.Count(static row => row.Status == "skipped")} not covered.");
+        int failed = rows.Count(static row => row.Status == "failed");
+        int unsettled = rows.Count(static row => row.Status == "unsettled");
+
+        Console.WriteLine($"{theme} / {host}: {rows.Count(static row => row.Status == "ok")} drawn, {failed} failed, {unsettled} unsettled, {rows.Count(static row => row.Status == "skipped")} not covered.");
+
+        foreach (ManifestRow row in rows.Where(static row => row.Status is "failed" or "unsettled"))
+            Console.Error.WriteLine($"  {row.Status}: {row.Name}: {row.Note}");
+
+        return failed + unsettled;
     }
 
     private static bool WindowFilterMatches(string filter)
@@ -124,6 +141,8 @@ internal static class RenderRun
     private static ManifestRow RenderOne(RenderOptions options, ViewEntry entry, string folder, string pictureName, (int Panel, int Child)? collapse)
     {
         FrameworkElement? view = null;
+
+        _ = RenderHost.TakeUnhandled();
 
         try
         {
@@ -146,9 +165,7 @@ internal static class RenderRun
 
             Picture picture = Renderer.Capture(view, entry, options);
 
-            File.WriteAllBytes(Path.Combine(folder, pictureName + ".png"), picture.Png);
-
-            return ManifestRow.Drawn(pictureName, entry.Host, picture, dataContext, note);
+            return ManifestRow.Save(folder, pictureName, entry.Host, picture, dataContext, note);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -192,6 +209,11 @@ internal static class RenderRun
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
+            // A view that cannot be probed has no collapsed states; that is a failure of the run, not a view without panels.
+            Exception reason = exception.GetBaseException();
+
+            rows.Add(ManifestRow.Missing(entry.Name + "~probe", entry.Host, "failed", "the panels could not be listed: " + reason.GetType().Name + ": " + reason.Message));
+
             return rows;
         }
         finally

@@ -8,7 +8,7 @@ namespace ViewRender;
 /// <summary>One line of a manifest: what the tool did with one picture of one view.</summary>
 /// <param name="Name">The name of the picture (the type name, and <c>~c1.2</c> for a collapsed state).</param>
 /// <param name="Host">The host that ran the view.</param>
-/// <param name="Status"><c>ok</c>, <c>failed</c> (the view threw) or <c>skipped</c> (the tool cannot create it).</param>
+/// <param name="Status"><c>ok</c>; <c>failed</c> (the view threw); <c>unsettled</c> (it never stopped changing); or <c>skipped</c> (the tool cannot create it, which the README lists).</param>
 /// <param name="Size">The size of the picture, <c>WxH</c>, or <c>-</c>.</param>
 /// <param name="Desired">The size that the view asks for when nothing limits it, or <c>-</c>.</param>
 /// <param name="DataContext">The data context that the tool made, or <c>-</c>.</param>
@@ -29,15 +29,45 @@ internal sealed record ManifestRow(string Name, HostKind Host, string Status, st
     /// <param name="note">What a collapsed state collapsed, or an empty text.</param>
     /// <returns>The row.</returns>
     public static ManifestRow Drawn(string name, HostKind host, Picture picture, string dataContext, string note)
-        => new(
+    {
+        string text = note;
+
+        if (picture.Frozen > 0)
+            text = (text + " froze " + picture.Frozen + " animations.").Trim();
+
+        if (!picture.Settled)
+            text = (text + " unsettled: the picture still changed in every re-take.").Trim();
+
+        return new ManifestRow(
             name,
             host,
-            "ok",
+            picture.Settled ? "ok" : "unsettled",
             Format(picture.Width, picture.Height),
             Format(picture.Desired.Width, picture.Desired.Height),
             dataContext,
             Convert.ToHexString(SHA256.HashData(picture.Pixels), 0, 16),
-            note);
+            text);
+    }
+
+    /// <summary>Saves the picture of a view and makes its row; a view that threw on the dispatcher while it was drawn is a failure, and its picture is not kept.</summary>
+    /// <param name="folder">The theme folder.</param>
+    /// <param name="name">The name of the picture.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="picture">The picture.</param>
+    /// <param name="dataContext">The data context that the tool made.</param>
+    /// <param name="note">What a collapsed state collapsed, or an empty text.</param>
+    /// <returns>The row.</returns>
+    public static ManifestRow Save(string folder, string name, HostKind host, Picture picture, string dataContext, string note)
+    {
+        string[] unhandled = RenderHost.TakeUnhandled();
+
+        if (unhandled.Length > 0)
+            return Missing(name, host, "failed", "threw on the dispatcher: " + string.Join(" | ", unhandled.Distinct().Take(3)));
+
+        File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.Png);
+
+        return Drawn(name, host, picture, dataContext, note);
+    }
 
     /// <summary>Makes the row of a view that could not be drawn.</summary>
     /// <param name="name">The name of the picture.</param>
