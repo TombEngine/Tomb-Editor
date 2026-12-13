@@ -1,0 +1,63 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using TombLib.Wad;
+
+namespace WadTool.Tests.Characterization;
+
+/// <summary>
+/// A <see cref="WadToolClass"/> without a window: the synchronization context that <c>WadToolClass.RaiseEvent</c> needs, a default
+/// configuration (never loaded from or saved to the user settings) and the events that the operations raise, collected for assertions.
+/// </summary>
+internal sealed class ToolScope : IDisposable
+{
+    private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
+
+    public ToolScope()
+    {
+        SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
+        Tool = new WadToolClass(new Configuration());
+        Tool.EditorEventRaised += OnEditorEvent;
+    }
+
+    public WadToolClass Tool { get; }
+
+    /// <summary>Gets the messages that the operations sent to the user, as "Type: text".</summary>
+    public List<string> Messages { get; } = [];
+
+    /// <summary>Gets the number of times that an operation reported a change of the destination wad.</summary>
+    public int DestinationChanges { get; private set; }
+
+    public Wad2 Destination
+    {
+        get => Tool.DestinationWad;
+        set => Tool.DestinationWad = value;
+    }
+
+    public Wad2 Source
+    {
+        get => Tool.SourceWad;
+        set => Tool.SourceWad = value;
+    }
+
+    public void Dispose()
+    {
+        Tool.EditorEventRaised -= OnEditorEvent;
+        Tool.Dispose();
+        SynchronizationContext.SetSynchronizationContext(_previousContext);
+    }
+
+    private void OnEditorEvent(IEditorEvent editorEvent)
+    {
+        switch (editorEvent)
+        {
+            case WadToolClass.MessageEvent message:
+                Messages.Add(message.Type + ": " + message.Message);
+                break;
+
+            case WadToolClass.DestinationWadChangedEvent:
+                DestinationChanges++;
+                break;
+        }
+    }
+}
