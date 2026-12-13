@@ -153,6 +153,67 @@ public class IrisScriptCommandColorTests
 		Assert.IsTrue(IrisScriptModule.DefaultSettleDelay < TimeSpan.FromMilliseconds(300));
 	});
 
+	[TestMethod]
+	public void AnEditThatMakesACommandNew_ChangesItsColor_AndClosingTheTabReleasesTheText() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No);
+
+		await using StudioHarness studio = await StartTrngAsync(messages);
+
+		await studio.ShowThemeAsync("tombide.vs15");
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = documents.Layout.ActiveTab!;
+		ScriptEditorView view = ActiveView(studio);
+
+		await WpfTestHost.WaitUntilAsync(() => ColorAt(view, "LoadSave") == OldCommandColor, "LoadSave= to have the color of the old commands");
+
+		var source = (IrisScriptSemanticTokensSource)view.Features!.SemanticTokens!;
+
+		Assert.AreEqual(1, source.OpenDocumentCount, "The open script is held by the language service.");
+
+		// Snow= takes the place of the old command LoadSave=.
+		int offset = view.Editor.Text.IndexOf("LoadSave", StringComparison.Ordinal);
+
+		view.Editor.Document.Replace(offset, "LoadSave".Length, "Snow");
+
+		await WpfTestHost.WaitUntilAsync(() => ColorAtOffset(view, offset) == NewCommandColor, "the edited line to take the color of the new commands");
+
+		DocumentUri uri = view.DocumentUri ?? throw new AssertFailedException("The view shows a document.");
+
+		_ = await documents.Closer.CloseAsync(tab);
+
+		await WpfTestHost.WaitUntilAsync(() => source.OpenDocumentCount == 0, "the open buffers of the language service to be empty after the tab closed");
+
+		Assert.AreEqual(0, source.GetSemanticTokens(uri).Tokens.Count, "The tokens of the closed document went with it.");
+	});
+
+	[TestMethod]
+	public void ALuaDocument_StaysOutOfTheIrisScriptSync() => WpfTestHost.RunAsync(async () =>
+	{
+		var servers = new List<LuaModuleTests.ProbeProvider>();
+
+		await using StudioHarness studio = await MixedWorkspaceTests.StartAsync(TestProfiles.IrisScriptAndLua, servers);
+
+		(ScriptEditorView script, ScriptEditorView lua) = await MixedWorkspaceTests.OpenBothAsync(studio);
+
+		var source = (IrisScriptSemanticTokensSource)script.Features!.SemanticTokens!;
+
+		Assert.AreEqual(1, source.OpenDocumentCount, "Only the script is held; the Lua file is not.");
+
+		DocumentUri scriptUri = script.DocumentUri ?? throw new AssertFailedException("The script view shows a document.");
+		DocumentUri luaUri = lua.DocumentUri ?? throw new AssertFailedException("The Lua view shows a document.");
+		long? before = source.GetSemanticTokens(scriptUri).Version;
+
+		lua.Editor.Document.Insert(0, "-- typed\r\n");
+		script.Editor.Document.Insert(0, "; typed\r\n");
+
+		await WpfTestHost.WaitUntilAsync(() => source.GetSemanticTokens(scriptUri).Version != before, "the typed script to reach the language service");
+
+		Assert.AreEqual(1, source.OpenDocumentCount, "Typing into the Lua file does not add it either.");
+		Assert.AreEqual(0, source.GetSemanticTokens(luaUri).Tokens.Count, "No tokens were made for the Lua text.");
+	});
+
 	private static Task<StudioHarness> StartTrngAsync(ScriptedMessageBox? messages = null, IrisScriptSyncOptions? options = null)
 		=> StudioHarness.StartAsync(
 			seed: static harness =>
