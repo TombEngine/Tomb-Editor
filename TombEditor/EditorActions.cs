@@ -2703,7 +2703,7 @@ namespace TombEditor
             }
 
             // Do it finally
-            var undo = recordUndo ? new RoomStructureUndoInstance(_editor.UndoManager, rooms) : null;
+            using var undo = recordUndo ? new RoomStructureUndoInstance(_editor.UndoManager, rooms) : null;
             List<Room> adjoiningRooms = rooms.SelectMany(room => room.Portals)
                 .Select(portal => portal.AdjoiningRoom)
                 .Distinct()
@@ -2739,8 +2739,7 @@ namespace TombEditor
             _editor.RoomListChange();
             _editor.RoomGeometryChange(_editor.SelectedRoom);
 
-            if (undo is not null)
-                _editor.UndoManager.Push(undo);
+            undo?.Push();
         }
 
         public static void CropRoom(Room room, RectangleInt2 newArea, IWindowOwner owner)
@@ -2775,9 +2774,12 @@ namespace TombEditor
             CropRoomToArea(room, newArea, useFloor);
         }
 
+        /// <summary>
+        /// Crops the room and its flip room to the area and records one undo entry. The dialogs of <see cref="CropRoom"/> come before this.
+        /// </summary>
         public static void CropRoomToArea(Room room, RectangleInt2 newArea, bool useFloor)
         {
-            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Resize room
             var relevantRooms = new HashSet<Room>(room.Portals.Select(p => p.AdjoiningRoom));
@@ -2803,7 +2805,7 @@ namespace TombEditor
                 _editor.RoomSectorPropertiesChange(relevantRoom);
             }
 
-            _editor.UndoManager.Push(undo);
+            undo.Push();
         }
 
         public static void SetDiagonalFloorSplit(Room room, RectangleInt2 area)
@@ -3329,7 +3331,7 @@ namespace TombEditor
 
         public static void AlternateRoomEnable(Room room, short AlternateGroup)
         {
-            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Create new room
             var newRoom = room.Clone(_editor.Level, instance => instance.CopyToAlternateRooms);
@@ -3353,7 +3355,7 @@ namespace TombEditor
             _editor.RoomPropertiesChange(room);
             _editor.RoomPropertiesChange(newRoom);
 
-            _editor.UndoManager.Push(undo);
+            undo.Push();
         }
 
         public static void AlternateRoomDisableWithWarning(Room room, IWindowOwner owner)
@@ -3370,6 +3372,9 @@ namespace TombEditor
             AlternateRoomDisable(room);
         }
 
+        /// <summary>
+        /// Deletes the flip room of the room without asking, and records one undo entry. Does nothing if the room has no flip room.
+        /// </summary>
         public static void AlternateRoomDisable(Room room)
         {
             room = room.AlternateBaseRoom ?? room;
@@ -3377,7 +3382,7 @@ namespace TombEditor
             if (room.AlternateRoom == null)
                 return;
 
-            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Change room selection if necessary
             if (_editor.SelectedRoom == room.AlternateRoom)
@@ -3395,7 +3400,7 @@ namespace TombEditor
             _editor.RoomListChange();
             _editor.RoomPropertiesChange(room);
 
-            _editor.UndoManager.Push(undo);
+            undo.Push();
         }
 
         public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
@@ -3920,7 +3925,7 @@ namespace TombEditor
                     return;
 
             // Create new room and start merging
-            var undo = new RoomStructureUndoInstance(_editor.UndoManager, rooms);
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, rooms);
             var relevantRooms = new HashSet<Room>(rooms.SelectMany(room => room.Portals).Select(portal => portal.AdjoiningRoom));
             Room newRoom = alternated ? rooms.First(room => room.Alternated) : rooms.First();
             var resizeParameter = RectangleInt2.FromLTRB(minSectorPos - newRoom.SectorPos - VectorInt2.One, size);
@@ -4136,7 +4141,7 @@ namespace TombEditor
             }
             _editor.RoomListChange();
 
-            _editor.UndoManager.Push(undo);
+            undo.Push();
         }
 
         public static void SplitRoom(IWindowOwner owner)
@@ -4154,7 +4159,7 @@ namespace TombEditor
                 return;
             }
 
-            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Split alternate room
             var relevantRooms = new HashSet<Room>(room.Portals.Select(p => p.AdjoiningRoom));
@@ -4189,7 +4194,7 @@ namespace TombEditor
             }
             _editor.RoomListChange();
 
-            _editor.UndoManager.Push(undo);
+            undo.Push();
         }
 
         public static void SelectConnectedRooms()
@@ -4893,11 +4898,6 @@ namespace TombEditor
             _editor.LoadedSoundsCatalogsChange();
         }
 
-        public static bool EnsureNoOutsidePortalsInSelecton(IWindowOwner owner)
-        {
-            return Room.RemoveOutsidePortals(_editor.Level, _editor.SelectedRooms, list => ConfirmOutsidePortalRemoval(owner, list));
-        }
-
         private static bool ConfirmOutsidePortalRemoval(IWindowOwner owner, IReadOnlyList<PortalInstance> list)
         {
             StringBuilder portalsToRemoveList = list.Aggregate(new StringBuilder(), (str, room) => str.Append(room).Append("\n"), str => str.Remove(str.Length - 1, 1));
@@ -4909,13 +4909,24 @@ namespace TombEditor
         public static bool TransformRooms(RectTransformation transformation, IWindowOwner owner)
             => TransformSelectedRooms(transformation, list => ConfirmOutsidePortalRemoval(owner, list));
 
+        /// <summary>
+        /// Rotates or mirrors the selected rooms. When portals lead to rooms outside the selection,
+        /// <paramref name="confirmOutsidePortalRemoval"/> decides whether to remove them and go on.
+        /// </summary>
+        /// <returns><see langword="true"/> if the rooms were transformed; <see langword="false"/> if the callback declined.</returns>
         public static bool TransformSelectedRooms(RectTransformation transformation, Func<IReadOnlyList<PortalInstance>, bool> confirmOutsidePortalRemoval)
         {
-            // The snapshot comes first: removing the portals to rooms outside the selection changes those rooms too.
-            var undo = new RoomStructureUndoInstance(_editor.UndoManager, _editor.SelectedRooms);
+            // The snapshot is taken before the confirmation (and the portal removal that follows it) on purpose: removing the
+            // portals to rooms outside the selection changes those rooms, and the undo has to bring the portals back.
+            // A declined confirmation changes nothing.
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, _editor.SelectedRooms);
 
             if (!Room.RemoveOutsidePortals(_editor.Level, _editor.SelectedRooms, confirmOutsidePortalRemoval))
+            {
+                undo.Discard();
                 return false;
+            }
+
             var newRooms = _editor.Level.TransformRooms(_editor.SelectedRooms, transformation);
             foreach (Room room in newRooms)
             {
@@ -4931,7 +4942,7 @@ namespace TombEditor
                 _editor.RoomSectorPropertiesChange(room);
             }
 
-            _editor.UndoManager.Push(undo);
+            undo.Push();
             return true;
         }
 
@@ -5665,7 +5676,7 @@ namespace TombEditor
                 return;
             }
             bool wasSelected = _editor.SelectedObject == @object;
-            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+            using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Figure out where trigger was placed
             int[,] triggerIndices = null;
@@ -5730,7 +5741,7 @@ namespace TombEditor
             if (wasSelected)
                 _editor.SelectedObject = newObject;
 
-            _editor.UndoManager.Push(undo);
+            undo.Push();
         }
 
         public static void BookmarkObject(ObjectInstance objectToBookmark)

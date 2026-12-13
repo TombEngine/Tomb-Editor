@@ -7,8 +7,9 @@ using TombLib.Wad.Catalog;
 namespace TombEditor.Tests.RoomStructureUndo;
 
 /// <summary>
-/// A small level for the structure undo tests: three rooms in a row, connected by wall portals. Room 1 holds a camera
-/// with script ID 7, a light and a trigger; room 0 holds a trigger that points to the camera; room 2 holds a camera with script ID 9.
+/// A small level for the structure undo tests: three rooms in a row, connected by wall portals, and a fourth room
+/// without portals. Room 1 holds a camera with script ID 7, a light and a trigger; room 0 and room 3 hold a trigger that
+/// points to the camera (room 3 is reachable only through that trigger); room 2 holds a camera with script ID 9.
 /// </summary>
 internal sealed class RoomStructureScenario : IDisposable
 {
@@ -32,6 +33,7 @@ internal sealed class RoomStructureScenario : IDisposable
         Room0 = level.Rooms[0];
         Room1 = AddRoom(1, RoomSize - 2);
         Room2 = AddRoom(2, 2 * (RoomSize - 2));
+        Room3 = AddRoom(3, 0, 40);
 
         Room0.AddObject(level, new PortalInstance(new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, RoomSize - 2), PortalDirection.WallPositiveX, Room1));
         Room1.AddObject(level, new PortalInstance(new RectangleInt2(RoomSize - 1, 1, RoomSize - 1, RoomSize - 2), PortalDirection.WallPositiveX, Room2));
@@ -53,6 +55,9 @@ internal sealed class RoomStructureScenario : IDisposable
         TriggerInRoom1 = new TriggerInstance(new RectangleInt2(8, 8, 11, 10)) { TargetType = TriggerTargetType.Camera, Target = Camera };
         Room1.AddObject(level, TriggerInRoom1);
 
+        TriggerInRoom3 = new TriggerInstance(new RectangleInt2(3, 3, 3, 3)) { TargetType = TriggerTargetType.Camera, Target = Camera };
+        Room3.AddObject(level, TriggerInRoom3);
+
         Editor.SelectedRooms = [Room1];
     }
 
@@ -66,6 +71,8 @@ internal sealed class RoomStructureScenario : IDisposable
 
     public Room Room2 { get; }
 
+    public Room Room3 { get; }
+
     public CameraInstance Camera { get; }
 
     public CameraInstance FarCamera { get; }
@@ -75,6 +82,8 @@ internal sealed class RoomStructureScenario : IDisposable
     public TriggerInstance TriggerInRoom0 { get; }
 
     public TriggerInstance TriggerInRoom1 { get; }
+
+    public TriggerInstance TriggerInRoom3 { get; }
 
     public string Fingerprint => LevelFingerprint.Of(Level);
 
@@ -108,15 +117,43 @@ internal sealed class RoomStructureScenario : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gives the room a flip room that holds no triggers, so that the flip room is reachable only through its portals.
+    /// The undo stack is empty afterwards.
+    /// </summary>
+    public Room AddFlipRoomWithoutTriggers(Room room, short group = 1)
+    {
+        EditorActions.AlternateRoomEnable(room, group);
+
+        var flip = room.AlternateRoom ?? throw new InvalidOperationException("The flip room was not created.");
+
+        foreach (var trigger in flip.Triggers.ToList())
+            flip.RemoveObjectAndSingularPortalAndKeepAlive(Level, trigger);
+
+        Editor.UndoManager.ClearAll();
+        return flip;
+    }
+
+    /// <summary>
+    /// Adds an object-less room without portals in a free slot and returns it. It stands for a room that arrives through a
+    /// step with no undo of its own, such as a paste.
+    /// </summary>
+    public Room AddForeignRoom(int slot, string name = "Pasted")
+    {
+        var room = new Room(Level, 5, 5, Vector3.Zero, name) { Position = new VectorInt3(100, 0, 100) };
+        Level.Rooms[slot] = room;
+        return room;
+    }
+
     public void AssertSlots(Room?[] expected)
     {
         for (int index = 0; index < expected.Length; index++)
             Assert.AreSame(expected[index], Level.Rooms[index], $"Slot {index} holds another room instance.");
     }
 
-    private Room AddRoom(int index, int sectorX)
+    private Room AddRoom(int index, int sectorX, int sectorZ = 0)
     {
-        var room = new Room(Level, RoomSize, RoomSize, Vector3.Zero, $"Room {index}") { Position = new VectorInt3(sectorX, 0, 0) };
+        var room = new Room(Level, RoomSize, RoomSize, Vector3.Zero, $"Room {index}") { Position = new VectorInt3(sectorX, 0, sectorZ) };
         Level.Rooms[index] = room;
         return room;
     }

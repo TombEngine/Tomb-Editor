@@ -1,5 +1,7 @@
 #nullable enable
 
+using NLog;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -13,18 +15,30 @@ namespace TombEditor;
 /// instances, so older undo entries that refer to them stay valid.
 /// </summary>
 /// <remarks>
-/// Create the instance BEFORE the operation changes anything and push it only when the operation really changed the
-/// level. Never push it from inside an undo action.
+/// Create the instance BEFORE the operation changes anything, in a using declaration, and call <see cref="Push"/> when the
+/// operation really changed the level (or <see cref="Discard"/> when it ended without a change). If the scope ends
+/// without either, which means that the operation threw, the dispose rolls the level back to the snapshot.
+/// Never push it from inside an undo action.
+/// The undo is refused (the usual "level state changed" message) when the level no longer allows the restore, see
+/// <see cref="RoomStructureSnapshot.CanRestore"/>.
 /// </remarks>
-public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance
+public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposable
 {
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
     private readonly RoomStructureSnapshot _snapshot;
     private readonly IReadOnlyList<Room> _selectedRooms;
     private readonly SectorSelection _selectedSectors;
     private readonly ObjectInstance? _selectedObject;
+    private RoomStructureUndoInstance? _redo;
+    private bool _finished;
 
+    /// <summary>
+    /// Records the given rooms, their flip rooms, their portal neighbors and the rooms with triggers that point into them,
+    /// together with the current selection.
+    /// </summary>
     public RoomStructureUndoInstance(EditorUndoManager parent, IEnumerable<Room> rooms)
-        : base(parent, null!)
+        : base(parent, null)
     {
         var editor = parent.Editor;
 
@@ -33,11 +47,61 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance
         _selectedSectors = editor.SelectedSectors;
         _selectedObject = editor.SelectedObject;
 
-        Valid = () => ReferenceEquals(Parent.Editor.Level, _snapshot.Level);
-        UndoAction = Restore;
+        Valid = () => ReferenceEquals(Parent.Editor.Level, _snapshot.Level) && _snapshot.CanRestore();
+        UndoAction = () =>
+        {
+            Restore();
+
+            // The redo instance recorded the state before this restore; now it can tell which rooms the restore created.
+            _redo?.Commit();
+            _redo = null;
+        };
 
         // The redo instance is created before the undo action runs, so it records the state the operation left.
-        RedoInstance = () => new RoomStructureUndoInstance(Parent, _snapshot.Rooms.Concat(_snapshot.GetRoomsCreatedSinceCapture()));
+        RedoInstance = () => _redo = new RoomStructureUndoInstance(Parent, _snapshot.Rooms.Concat(_snapshot.CreatedRooms));
+    }
+
+    /// <summary>
+    /// Ends the operation: records the rooms it created and pushes the instance onto the undo stack.
+    /// </summary>
+    public void Push()
+    {
+        Commit();
+        Parent.Push(this);
+    }
+
+    /// <summary>
+    /// Ends the operation without an undo entry, because it did not change the level.
+    /// </summary>
+    public void Discard()
+        => _finished = true;
+
+    /// <summary>
+    /// Rolls the level back to the recorded state if the operation neither pushed nor discarded the instance.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_finished)
+            return;
+
+        _finished = true;
+
+        try
+        {
+            // Record the rooms the failed operation already created, so that the rollback frees their slots.
+            _snapshot.Commit();
+            Restore();
+        }
+        catch (Exception exception)
+        {
+            s_logger.Error(exception, "Rolling back a failed room operation did not complete.");
+        }
+    }
+
+    private void Commit()
+    {
+        _finished = true;
+        _snapshot.Commit();
     }
 
     private void Restore()
@@ -49,7 +113,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance
 
         try
         {
-            var scanned = _snapshot.Rooms.Concat(_snapshot.GetRoomsCreatedSinceCapture()).Distinct().ToList();
+            var scanned = _snapshot.Rooms.Concat(_snapshot.CreatedRooms).Distinct().ToList();
             var objectsBefore = GetObjectRooms(level, scanned);
 
             var rooms = _snapshot.Restore();
@@ -68,7 +132,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance
                 editor.RoomSectorPropertiesChange(room);
             }
 
-            RestoreSelection(editor, rooms);
+            RestoreSelection(editor);
             Parent.UpdateRoomsLighting(rooms);
         }
         finally
@@ -113,14 +177,14 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance
         }
     }
 
-    private void RestoreSelection(Editor editor, IReadOnlyCollection<Room> rooms)
+    private void RestoreSelection(Editor editor)
     {
         var existing = editor.Level.ExistingRooms;
         var selection = _selectedRooms.Where(existing.Contains).ToList();
 
         if (selection.Count == 0)
         {
-            var fallback = rooms.FirstOrDefault() ?? existing.FirstOrDefault();
+            var fallback = _snapshot.PrimaryRooms.FirstOrDefault(existing.Contains) ?? existing.FirstOrDefault();
 
             if (fallback is not null)
                 selection.Add(fallback);

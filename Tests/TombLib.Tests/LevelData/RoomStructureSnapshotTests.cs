@@ -194,13 +194,15 @@ public class RoomStructureSnapshotTests
         flip.AlternateGroup = 3;
         flip.AlternateBaseRoom = room1;
 
+        snapshot.Commit();
+        CollectionAssert.AreEqual(new[] { flip }, snapshot.CreatedRooms.ToArray());
+
         snapshot.Restore();
 
         Assert.IsNull(room1.AlternateRoom);
         Assert.AreEqual(-1, room1.AlternateGroup);
         Assert.IsFalse(level.Rooms.Contains(flip));
         Assert.AreSame(room0, level.Rooms[0]);
-        Assert.AreEqual(0, snapshot.GetRoomsCreatedSinceCapture().Count);
     }
 
     [TestMethod]

@@ -117,7 +117,7 @@ internal static class LevelFingerprint
             case null:
                 return "null";
             case string or Enum:
-                return value.ToString()!;
+                return value.ToString() ?? string.Empty;
             case Room room:
                 return Slot(level, room);
             case ObjectInstance instance:
@@ -129,7 +129,7 @@ internal static class LevelFingerprint
         var type = value.GetType();
 
         if (type.IsPrimitive)
-            return Convert.ToString(value, CultureInfo.InvariantCulture)!;
+            return Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
 
         if (!type.IsValueType && type != typeof(TombLib.LevelData.SectorStructs.SectorSplit))
             return value is ITriggerParameter ? value.ToString() ?? type.Name : $"{type.Name}@{Hash(value)}";

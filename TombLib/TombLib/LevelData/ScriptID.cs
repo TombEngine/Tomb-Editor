@@ -92,19 +92,23 @@ namespace TombLib.LevelData
         public T[] Capture()
         {
             lock (_table)
+            {
                 return (T[])_table.Clone();
+            }
         }
 
         /// <summary>
         /// Writes the entries of a <see cref="Capture"/> result back into this table, keeping its identity.
-        /// An entry whose current object satisfies <paramref name="keepCurrent"/> is left alone.
+        /// An entry whose current object satisfies <paramref name="keepCurrent"/> is left alone. A snapshot entry is only
+        /// written when it is empty or its object satisfies <paramref name="canWrite"/>; otherwise the entry is cleared.
         /// </summary>
-        public void Restore(T[] snapshot, Predicate<T> keepCurrent)
+        public void Restore(T[] snapshot, Predicate<T> keepCurrent, Predicate<T> canWrite)
         {
             if (snapshot.Length != _table.Length)
                 throw new ArgumentException("The snapshot does not belong to a table of this size.", nameof(snapshot));
 
             lock (_table)
+            {
                 for (int i = 0; i < _table.Length; i++)
                 {
                     if (ReferenceEquals(_table[i], snapshot[i]))
@@ -113,8 +117,9 @@ namespace TombLib.LevelData
                     if (_table[i] != null && keepCurrent(_table[i]))
                         continue;
 
-                    _table[i] = snapshot[i];
+                    _table[i] = snapshot[i] == null || canWrite(snapshot[i]) ? snapshot[i] : null;
                 }
+            }
         }
 
         public ScriptIdTable<T> Clone() => new ScriptIdTable<T> { _table = (T[])_table.Clone() };

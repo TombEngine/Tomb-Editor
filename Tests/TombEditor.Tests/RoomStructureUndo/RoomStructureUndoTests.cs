@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
 namespace TombEditor.Tests.RoomStructureUndo;
@@ -50,7 +51,7 @@ public class RoomStructureUndoTests
     {
         using var scenario = new RoomStructureScenario();
 
-        EditorActions.DeleteRooms([scenario.Room0, scenario.Room1, scenario.Room2], null);
+        EditorActions.DeleteRooms([scenario.Room0, scenario.Room1, scenario.Room2, scenario.Room3], null);
 
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
         Assert.IsNotNull(scenario.Level.Rooms[0]);
@@ -85,7 +86,7 @@ public class RoomStructureUndoTests
 
         Assert.IsNull(room1.AlternateRoom);
         Assert.AreEqual(-1, room1.AlternateGroup);
-        Assert.AreEqual(3, scenario.Level.ExistingRooms.Count);
+        Assert.AreEqual(4, scenario.Level.ExistingRooms.Count);
     }
 
     [TestMethod]
@@ -97,7 +98,7 @@ public class RoomStructureUndoTests
         EditorActions.AlternateRoomEnable(room1, 2);
         scenario.Editor.UndoManager.ClearAll();
 
-        var flipRoom = room1.AlternateRoom!;
+        var flipRoom = room1.AlternateRoom ?? throw new InvalidOperationException("The flip room was not created.");
         scenario.Editor.SelectedRoom = flipRoom;
 
         scenario.AssertRoundTrip(() => EditorActions.AlternateRoomDisable(room1));
@@ -127,7 +128,7 @@ public class RoomStructureUndoTests
         var start = scenario.Fingerprint;
 
         EditorActions.AlternateRoomEnable(room1, 1);
-        var flipRoom = room1.AlternateRoom!;
+        var flipRoom = room1.AlternateRoom ?? throw new InvalidOperationException("The flip room was not created.");
         var flipped = scenario.Fingerprint;
 
         EditorActions.AlternateRoomDisable(room1);
@@ -205,11 +206,11 @@ public class RoomStructureUndoTests
 
         scenario.AssertRoundTrip(() => EditorActions.SplitRoom(null));
 
-        Assert.AreEqual(4, scenario.Level.ExistingRooms.Count);
+        Assert.AreEqual(5, scenario.Level.ExistingRooms.Count);
 
         scenario.Editor.UndoManager.Undo();
 
-        Assert.AreEqual(3, scenario.Level.ExistingRooms.Count);
+        Assert.AreEqual(4, scenario.Level.ExistingRooms.Count);
         Assert.AreSame(scenario.Camera, scenario.Level.GlobalScriptingIdsTable[7]);
         Assert.AreSame(scenario.Room1, scenario.Camera.Room);
     }
@@ -241,11 +242,11 @@ public class RoomStructureUndoTests
 
         scenario.AssertRoundTrip(() => EditorActions.SplitRoom(null));
 
-        Assert.AreEqual(6, scenario.Level.ExistingRooms.Count);
+        Assert.AreEqual(7, scenario.Level.ExistingRooms.Count);
 
         scenario.Editor.UndoManager.Undo();
 
-        Assert.AreEqual(4, scenario.Level.ExistingRooms.Count);
+        Assert.AreEqual(5, scenario.Level.ExistingRooms.Count);
     }
 
     [TestMethod]
@@ -384,6 +385,161 @@ public class RoomStructureUndoTests
 
         Assert.IsFalse(result);
         Assert.AreEqual(before, scenario.Fingerprint);
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
+
+    // Script IDs and Lua names.
+
+    [TestMethod]
+    public void UndoIsRefusedWhenAnObjectOutsideTookOverAScriptIdOfADeletedObject()
+    {
+        using var scenario = new RoomStructureScenario();
+        var outsideRoom = scenario.AddForeignRoom(9);
+        var outsider = new CameraInstance { Position = new Vector3(1024.0f, 0.0f, 1024.0f) };
+        outsideRoom.AddObject(scenario.Level, outsider);
+
+        EditorActions.DeleteRooms([scenario.Room1], null);
+        Assert.IsNull(scenario.Level.GlobalScriptingIdsTable[7]);
+
+        // The trigger window allocates a free ID without an undo entry of its own.
+        outsider.ScriptId = 7;
+        var before = scenario.Fingerprint;
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreEqual(before, scenario.Fingerprint);
+        Assert.IsNull(scenario.Level.Rooms[1]);
+        Assert.AreSame(outsider, scenario.Level.GlobalScriptingIdsTable[7]);
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void UndoIsRefusedWhenAnObjectOutsideTookOverTheLuaNameOfADeletedObject()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        scenario.Camera.LuaName = "lookout";
+        var outsideRoom = scenario.AddForeignRoom(9);
+        var outsider = new CameraInstance { Position = new Vector3(1024.0f, 0.0f, 1024.0f) };
+        outsideRoom.AddObject(scenario.Level, outsider);
+
+        EditorActions.DeleteRooms([scenario.Room1], null);
+        outsider.LuaName = "lookout";
+        var before = scenario.Fingerprint;
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreEqual(before, scenario.Fingerprint);
+        Assert.IsNull(scenario.Level.Rooms[1]);
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void UndoWorksWhenAnObjectOutsideTookADifferentScriptIdAndLuaName()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        scenario.Camera.LuaName = "lookout";
+        var outsideRoom = scenario.AddForeignRoom(9);
+        var outsider = new CameraInstance { Position = new Vector3(1024.0f, 0.0f, 1024.0f) };
+        outsideRoom.AddObject(scenario.Level, outsider);
+
+        EditorActions.DeleteRooms([scenario.Room1], null);
+        outsider.ScriptId = 12;
+        outsider.LuaName = "other";
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room1, scenario.Level.Rooms[1]);
+        Assert.AreSame(scenario.Camera, scenario.Level.GlobalScriptingIdsTable[7]);
+        Assert.AreSame(outsider, scenario.Level.GlobalScriptingIdsTable[12]);
+    }
+
+    // Room slots.
+
+    [TestMethod]
+    public void UndoOfADeleteIsRefusedWhenARoomWasPastedIntoTheFreedSlot()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        EditorActions.DeleteRooms([scenario.Room1], null);
+        var pasted = scenario.AddForeignRoom(1);
+        var before = scenario.Fingerprint;
+
+        scenario.Editor.UndoManager.Undo();
+
+        // The room number matters to scripts, so the room is not moved to another slot. The step is refused and the pasted room stays.
+        Assert.AreEqual(before, scenario.Fingerprint);
+        Assert.AreSame(pasted, scenario.Level.Rooms[1]);
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void RoomsPastedAfterASplitSurviveTheUndoAndTheRedo()
+    {
+        using var scenario = new RoomStructureScenario();
+        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
+        var before = scenario.Fingerprint;
+
+        EditorActions.SplitRoom(null);
+        var pasted = scenario.AddForeignRoom(9);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(pasted, scenario.Level.Rooms[9]);
+        Assert.IsNull(scenario.Level.Rooms[4]);
+
+        scenario.Level.Rooms[9] = null;
+        Assert.AreEqual(before, scenario.Fingerprint);
+        scenario.Level.Rooms[9] = pasted;
+
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.AreSame(pasted, scenario.Level.Rooms[9]);
+        Assert.IsNotNull(scenario.Level.Rooms[4]);
+    }
+
+    // Rooms that are not primary.
+
+    [TestMethod]
+    public void EditsToANeighborWithoutUndoSurviveTheUndoOfADelete()
+    {
+        using var scenario = new RoomStructureScenario();
+        var neighbor = scenario.Room0;
+
+        EditorActions.DeleteRooms([scenario.Room1], null);
+
+        neighbor.Sectors[7, 7].Floor.XnZn = 512;
+        neighbor.Sectors[7, 7].SetFaceTexture(SectorFace.Wall_PositiveZ_QA, TombLib.Utils.TextureArea.Invisible);
+        neighbor.Sectors[8, 8].Type = SectorType.Wall;
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room1, scenario.Level.Rooms[1]);
+        Assert.AreEqual(512, neighbor.Sectors[7, 7].Floor.XnZn);
+        Assert.IsTrue(neighbor.Sectors[7, 7].GetFaceTexture(SectorFace.Wall_PositiveZ_QA).TextureIsInvisible);
+        Assert.AreEqual(SectorType.Wall, neighbor.Sectors[8, 8].Type);
+        Assert.AreSame(scenario.TriggerInRoom0, neighbor.Sectors[5, 5].Triggers.Single());
+        Assert.AreEqual(1, neighbor.Portals.Count());
+    }
+
+    // A failing operation.
+
+    [TestMethod]
+    public void AnOperationThatThrowsHalfwayIsRolledBack()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        // Fill every free slot, so that SplitRoom fails when it assigns the slot of the split room, after it changed the room.
+        for (int slot = 4; slot < scenario.Level.Rooms.Length; slot++)
+            scenario.Level.Rooms[slot] = new Room(scenario.Level, 3, 3, Vector3.Zero, $"Filler {slot}");
+
+        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
+        var before = scenario.Fingerprint;
+        var slots = (Room?[])scenario.Level.Rooms.Clone();
+
+        Assert.ThrowsException<Exception>(() => EditorActions.SplitRoom(null));
+
+        Assert.AreEqual(before, scenario.Fingerprint);
+        scenario.AssertSlots(slots);
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }
 }

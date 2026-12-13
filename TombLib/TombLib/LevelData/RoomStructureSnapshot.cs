@@ -13,11 +13,17 @@ namespace TombLib.LevelData;
 /// create/delete, split sector object) can change, and writes it back into the SAME objects.
 /// </summary>
 /// <remarks>
-/// The snapshot keeps the <see cref="Level.Rooms"/> slots, the script ID table and the field values of every room,
-/// room property object, sector and object involved. <see cref="Restore"/> writes those values back into the same
-/// objects, so every other reference to a room or an object (older undo entries, selections) stays valid.
-/// The rooms involved are the requested rooms and their flip rooms, every room that shares a portal with them (and its
-/// flip room), and every room whose triggers point to an object or room of the set.
+/// The snapshot keeps the slots of the rooms involved, the script ID table and the field values of every room and
+/// object involved. <see cref="Restore"/> writes those values back into the same objects, so every other reference to a
+/// room or an object (older undo entries, selections) stays valid.
+/// The primary rooms are the requested rooms and their flip rooms. They are recorded in full: room properties, every
+/// sector and its splits. The other rooms involved (every room that shares a portal with a primary room, with its flip
+/// room, and every room whose triggers point to an object or room of the set) are recorded lightly: the room and its
+/// objects, and per sector only the portal, ghost block and trigger links. An edit to the geometry or the textures of
+/// such a room therefore survives <see cref="Restore"/>.
+/// <see cref="Commit"/> marks the end of the operation. It records the rooms the operation created, so that
+/// <see cref="Restore"/> clears exactly their slots and leaves rooms that arrived later (for example a paste) alone.
+/// <see cref="CanRestore"/> tells whether the level still allows a restore without breaking script IDs, Lua names or room slots.
 /// </remarks>
 public sealed class RoomStructureSnapshot
 {
@@ -61,27 +67,35 @@ public sealed class RoomStructureSnapshot
 
     private static readonly ConcurrentDictionary<Type, FieldLayout[]> s_layouts = new();
 
-    private readonly Room?[] _slots;
-    private readonly IHasScriptID?[] _scriptIds;
+    private readonly List<(int Index, Room Room)> _closureSlots;
+    private readonly IHasScriptID[] _scriptIds;
     private readonly List<ObjectState> _states;
+    private readonly List<SectorLinks> _sectorLinks;
     private readonly HashSet<object> _capturedObjects;
+    private readonly HashSet<string> _capturedLuaNames;
     private readonly HashSet<Room> _slotRooms;
     private readonly HashSet<Room> _roomSet;
+    private List<Room> _createdRooms = [];
 
     private RoomStructureSnapshot(
         Level level,
         List<Room> rooms,
+        int primaryCount,
         List<ObjectState> states,
+        List<SectorLinks> sectorLinks,
         HashSet<object> capturedObjects)
     {
         Level = level;
         Rooms = rooms;
+        PrimaryRooms = rooms.Take(primaryCount).ToList();
         _roomSet = [.. rooms];
         _states = states;
+        _sectorLinks = sectorLinks;
         _capturedObjects = capturedObjects;
-        _slots = (Room?[])level.Rooms.Clone();
-        _slotRooms = [.. _slots.Where(room => room is not null).Select(room => room!)];
+        _slotRooms = [.. level.Rooms.OfType<Room>()];
+        _closureSlots = [.. rooms.Select(room => (Index: Array.IndexOf(level.Rooms, room), Room: room)).Where(entry => entry.Index >= 0)];
         _scriptIds = level.GlobalScriptingIdsTable.Capture();
+        _capturedLuaNames = [.. capturedObjects.OfType<IHasLuaName>().Select(instance => instance.LuaName).Where(name => !string.IsNullOrEmpty(name))];
     }
 
     /// <summary>
@@ -90,56 +104,135 @@ public sealed class RoomStructureSnapshot
     public Level Level { get; }
 
     /// <summary>
-    /// The rooms the snapshot covers: the requested rooms, their flip rooms, their portal neighbors and the rooms with triggers that point into them.
+    /// The rooms the snapshot covers: the primary rooms first, then their portal neighbors and the rooms with triggers that point into them.
     /// </summary>
     public IReadOnlyList<Room> Rooms { get; }
+
+    /// <summary>
+    /// The requested rooms and their flip rooms, which the snapshot records in full.
+    /// </summary>
+    public IReadOnlyList<Room> PrimaryRooms { get; }
+
+    /// <summary>
+    /// The rooms that the operation created, known after <see cref="Commit"/>. Empty before.
+    /// </summary>
+    public IReadOnlyList<Room> CreatedRooms => _createdRooms;
 
     /// <summary>
     /// Records the state of the given rooms and everything that an operation on them can touch.
     /// </summary>
     public static RoomStructureSnapshot Capture(Level level, IEnumerable<Room> rooms)
     {
-        var closure = GetClosure(level, rooms);
+        var closure = GetClosure(level, rooms, out var primaryCount);
         var states = new List<ObjectState>();
+        var sectorLinks = new List<SectorLinks>();
         var captured = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var capturedObjects = new HashSet<object>(ReferenceEqualityComparer.Instance);
 
-        void Add(object? target)
+        void Add(object target)
         {
-            if (target is not null && captured.Add(target))
+            if (captured.Add(target))
                 states.Add(new ObjectState(target));
         }
 
-        foreach (var room in closure)
+        for (int index = 0; index < closure.Count; index++)
         {
+            var room = closure[index];
+            bool primary = index < primaryCount;
+
             Add(room);
-            Add(room.Properties);
 
             if (room.Sectors is null)
                 continue;
 
-            foreach (var sector in room.Sectors)
-            {
-                Add(sector);
-
-                foreach (var split in sector.ExtraFloorSplits)
-                    Add(split);
-
-                foreach (var split in sector.ExtraCeilingSplits)
-                    Add(split);
-            }
+            if (primary)
+                AddFullSectors(room, Add);
+            else
+                AddSectorLinks(room, sectorLinks);
 
             foreach (var instance in room.AnyObjects)
+            {
                 Add(instance);
+                capturedObjects.Add(instance);
+            }
         }
 
-        return new RoomStructureSnapshot(level, closure, states, captured);
+        return new RoomStructureSnapshot(level, closure, primaryCount, states, sectorLinks, capturedObjects);
+    }
+
+    private static void AddFullSectors(Room room, Action<object> add)
+    {
+        add(room.Properties);
+
+        foreach (var sector in room.Sectors)
+        {
+            add(sector);
+
+            foreach (var split in sector.ExtraFloorSplits)
+                add(split);
+
+            foreach (var split in sector.ExtraCeilingSplits)
+                add(split);
+        }
+    }
+
+    private static void AddSectorLinks(Room room, List<SectorLinks> sectorLinks)
+    {
+        foreach (var sector in room.Sectors)
+            sectorLinks.Add(new SectorLinks(sector));
     }
 
     /// <summary>
-    /// The rooms that exist in the level now but did not occupy a slot when the snapshot was captured.
+    /// Marks the end of the operation: records the rooms that now occupy a slot without having occupied one at capture time.
     /// </summary>
-    public IReadOnlyList<Room> GetRoomsCreatedSinceCapture()
-        => Level.Rooms.Where(room => room is not null && !_slotRooms.Contains(room)).Select(room => room!).ToList();
+    public void Commit()
+        => _createdRooms = [.. Level.Rooms.OfType<Room>().Where(room => !_slotRooms.Contains(room))];
+
+    /// <summary>
+    /// Tells whether <see cref="Restore"/> can run without damaging the level. It cannot when a room that arrived after the
+    /// operation holds one of the slots the snapshot rooms need, when an object outside the snapshot rooms took over a script ID
+    /// of a captured object, or when such an object took over the Lua name of a captured object.
+    /// </summary>
+    public bool CanRestore()
+    {
+        foreach (var (index, room) in _closureSlots)
+        {
+            var current = Level.Rooms[index];
+
+            if (current is not null && current != room && !_createdRooms.Contains(current))
+                return false;
+        }
+
+        for (int index = 0; index < _scriptIds.Length; index++)
+        {
+            var wanted = _scriptIds[index];
+
+            if (wanted is null || !_capturedObjects.Contains(wanted))
+                continue;
+
+            var holder = Level.GlobalScriptingIdsTable[index];
+
+            if (holder is ObjectInstance candidate && !ReferenceEquals(holder, wanted) && IsOutsideObject(candidate))
+                return false;
+        }
+
+        if (_capturedLuaNames.Count == 0)
+            return true;
+
+        foreach (var room in Level.Rooms)
+        {
+            if (room is null || _roomSet.Contains(room) || _createdRooms.Contains(room))
+                continue;
+
+            foreach (var instance in room.Objects.OfType<IHasLuaName>())
+            {
+                if (!string.IsNullOrEmpty(instance.LuaName) && _capturedLuaNames.Contains(instance.LuaName))
+                    return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Writes the recorded state back. Returns the rooms of the snapshot that exist in the level afterwards. They need
@@ -147,20 +240,40 @@ public sealed class RoomStructureSnapshot
     /// </summary>
     public IReadOnlyCollection<Room> Restore()
     {
-        Array.Copy(_slots, Level.Rooms, _slots.Length);
+        // Free the slots of the rooms the operation created, then put the snapshot rooms back. Other slots stay as they are.
+        foreach (var room in _createdRooms)
+        {
+            int index = Array.IndexOf(Level.Rooms, room);
+
+            if (index >= 0)
+                Level.Rooms[index] = null;
+        }
+
+        foreach (var (index, room) in _closureSlots)
+            Level.Rooms[index] = room;
 
         foreach (var state in _states)
             state.Restore();
 
-        // An entry that now belongs to an object outside the snapshot rooms (so not created by the operation) is left alone.
-        Level.GlobalScriptingIdsTable.Restore(_scriptIds, instance =>
-            instance is ObjectInstance { Room: { } room } candidate &&
-            !_capturedObjects.Contains(candidate) &&
-            !_roomSet.Contains(room) &&
-            Array.IndexOf(Level.Rooms, room) >= 0);
+        foreach (var links in _sectorLinks)
+            links.Restore();
+
+        // An entry held by an object outside the snapshot rooms is left alone, and only captured objects are written back.
+        Level.GlobalScriptingIdsTable.Restore(
+            _scriptIds,
+            instance => instance is ObjectInstance candidate && IsOutsideObject(candidate),
+            instance => _capturedObjects.Contains(instance));
 
         return Rooms.Where(room => Array.IndexOf(Level.Rooms, room) >= 0).ToList();
     }
+
+    // An object that lives in a room the snapshot neither covers nor created.
+    private bool IsOutsideObject(ObjectInstance candidate)
+        => candidate is { Room: { } room } &&
+           !_capturedObjects.Contains(candidate) &&
+           !_roomSet.Contains(room) &&
+           !_createdRooms.Contains(room) &&
+           Array.IndexOf(Level.Rooms, room) >= 0;
 
     /// <summary>
     /// Describes how the snapshot treats each instance field of a type, including fields of its base types,
@@ -168,11 +281,11 @@ public sealed class RoomStructureSnapshot
     /// </summary>
     public static IReadOnlyList<string> DescribeFields(Type type)
         => GetLayout(type)
-            .Select(field => $"{field.Info.DeclaringType!.Name}.{field.Name}: {field.Kind}")
+            .Select(field => $"{field.Info.DeclaringType?.Name}.{field.Name}: {field.Kind}")
             .OrderBy(line => line, StringComparer.Ordinal)
             .ToList();
 
-    private static List<Room> GetClosure(Level level, IEnumerable<Room> rooms)
+    private static List<Room> GetClosure(Level level, IEnumerable<Room> rooms, out int primaryCount)
     {
         var closure = new List<Room>();
         var set = new HashSet<Room>();
@@ -193,6 +306,7 @@ public sealed class RoomStructureSnapshot
         }
 
         var primary = closure.ToList();
+        primaryCount = primary.Count;
 
         // Rooms that share a portal with the primary rooms, with their flip rooms.
         foreach (var room in primary)
@@ -297,7 +411,8 @@ public sealed class RoomStructureSnapshot
     }
 
     private static CollectionAccessor CreateAccessor(Type definition, Type[] arguments)
-        => (CollectionAccessor)Activator.CreateInstance(definition.MakeGenericType(arguments))!;
+        => Activator.CreateInstance(definition.MakeGenericType(arguments)) as CollectionAccessor
+            ?? throw new InvalidOperationException($"Cannot create a collection accessor for {definition.Name}.");
 
     // Auto-property backing fields are named <Name>k__BackingField.
     private static string GetFieldName(FieldInfo info)
@@ -321,6 +436,37 @@ public sealed class RoomStructureSnapshot
         public CollectionAccessor? Accessor { get; } = accessor;
 
         public bool Reset { get; } = reset;
+    }
+
+    // The light record of a sector in a room that is not primary: the links to sector based objects.
+    private sealed class SectorLinks
+    {
+        private readonly Sector _sector;
+        private readonly PortalInstance _floorPortal;
+        private readonly PortalInstance _wallPortal;
+        private readonly PortalInstance _ceilingPortal;
+        private readonly GhostBlockInstance _ghostBlock;
+        private readonly TriggerInstance[] _triggers;
+
+        public SectorLinks(Sector sector)
+        {
+            _sector = sector;
+            _floorPortal = sector.FloorPortal;
+            _wallPortal = sector.WallPortal;
+            _ceilingPortal = sector.CeilingPortal;
+            _ghostBlock = sector.GhostBlock;
+            _triggers = [.. sector.Triggers];
+        }
+
+        public void Restore()
+        {
+            _sector.FloorPortal = _floorPortal;
+            _sector.WallPortal = _wallPortal;
+            _sector.CeilingPortal = _ceilingPortal;
+            _sector.GhostBlock = _ghostBlock;
+            _sector.Triggers.Clear();
+            _sector.Triggers.AddRange(_triggers);
+        }
     }
 
     private sealed class ObjectState
