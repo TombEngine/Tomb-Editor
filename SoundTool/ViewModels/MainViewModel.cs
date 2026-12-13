@@ -205,7 +205,7 @@ public partial class MainViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(name))
             info.Name = name;
 
-        return Edit("CreateSound", () =>
+        return Edit(() =>
         {
             var sound = new SoundInfoViewModel(info);
             Add(sound);
@@ -227,7 +227,7 @@ public partial class MainViewModel : ObservableObject
         if (selected.Length == 0 || !_messages.ShowConfirmation("Do you really want to delete selected sound infos?", "Delete", defaultValue: true))
             return;
 
-        Edit("DeleteSounds", () =>
+        Edit(() =>
         {
             foreach (var sound in selected)
             {
@@ -307,7 +307,7 @@ public partial class MainViewModel : ObservableObject
             var sound = SelectedSound;
             string fileName = name.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) ? name : name + ".wav";
 
-            Edit("AddSample", () => sound.Samples.Add(new SampleViewModel(fileName)));
+            Edit(() => sound.Samples.Add(new SampleViewModel(fileName)));
             ResolveSamples();
         }
     }
@@ -320,7 +320,7 @@ public partial class MainViewModel : ObservableObject
         var sound = SelectedSound;
         string[] files = _dialogs.OpenSamples(GetFirstReferenceSamplePath());
 
-        Edit("BrowseSamples", () =>
+        Edit(() =>
         {
             foreach (var file in files)
             {
@@ -351,7 +351,7 @@ public partial class MainViewModel : ObservableObject
         SampleViewModel[] selected = SelectedSamples.Count > 0 ? [.. SelectedSamples] : SelectedSample is null ? [] : [SelectedSample];
         var sound = SelectedSound;
 
-        Edit("DeleteSample", () =>
+        Edit(() =>
         {
             foreach (var sample in selected)
                 sound.Samples.Remove(sample);
@@ -415,6 +415,7 @@ public partial class MainViewModel : ObservableObject
     partial void OnSelectedSoundChanged(SoundInfoViewModel? value)
     {
         SelectedSample = null;
+        EndEditRun();
         OnPropertyChanged(nameof(HasSelection));
         ResolveSamples();
     }
@@ -455,7 +456,7 @@ public partial class MainViewModel : ObservableObject
         if (SelectedSound is not { } selected)
             return;
 
-        Edit("ReplaceSound", () => selected.Apply(new SoundInfoViewModel(sound).ToState()));
+        Edit(() => selected.Apply(new SoundInfoViewModel(sound).ToState()));
     }
 
     private void SetIndexed(bool indexed)
@@ -463,7 +464,7 @@ public partial class MainViewModel : ObservableObject
         if (Sounds.All(sound => sound.Indexed == indexed))
             return;
 
-        Edit("SetIndexed", () =>
+        Edit(() =>
         {
             foreach (var sound in Sounds)
                 sound.Indexed = indexed;

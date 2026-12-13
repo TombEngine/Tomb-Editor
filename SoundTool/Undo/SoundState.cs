@@ -39,7 +39,8 @@ public sealed record SoundState(
 {
     /// <inheritdoc />
     public bool Equals(SoundState? other)
-        => other is not null
+    {
+        return other is not null
             && Id == other.Id
             && Name == other.Name
             && Volume == other.Volume
@@ -53,6 +54,7 @@ public sealed record SoundState(
             && Indexed == other.Indexed
             && LoopBehaviour == other.LoopBehaviour
             && Samples.AsSpan().SequenceEqual(other.Samples);
+    }
 
     /// <inheritdoc />
     public override int GetHashCode()

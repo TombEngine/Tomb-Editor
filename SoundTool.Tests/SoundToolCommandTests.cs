@@ -243,7 +243,7 @@ public class SoundToolCommandTests
             string folder = Path.Combine(XamlLocalizationKeys.FindRepositoryRoot(), "SoundTool");
             string[] files = [.. Directory.EnumerateFiles(folder, "*.xaml", SearchOption.AllDirectories).Where(file => !file.Contains(@"\obj\") && !file.Contains(@"\bin\"))];
             var ids = files
-                .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?:Commands|Shortcuts)\[([^\]\s]+)\]").Select(match => match.Groups[1].Value))
+                .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?:Commands|Shortcuts|Titles)\[([^\]\s]+)\]").Select(match => match.Groups[1].Value))
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
 

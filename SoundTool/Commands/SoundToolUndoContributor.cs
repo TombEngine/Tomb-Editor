@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Undo.Commands;
 using System;
 using System.Collections.Generic;
@@ -29,16 +30,19 @@ namespace SoundTool.Commands;
 public sealed class SoundToolUndoContributor : ICommandContributor, IKeyBindingContributor
 {
     private readonly UndoCommandSet _undo;
+    private readonly UndoTracker _tracker;
     private readonly ILocalizationService _text;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SoundToolUndoContributor"/> class.
     /// </summary>
     /// <param name="undo">The undo and redo commands over the history of the catalog.</param>
+    /// <param name="tracker">The tracker whose active history the commands follow, which names the next step in their titles.</param>
     /// <param name="text">The texts of the titles.</param>
-    public SoundToolUndoContributor(UndoCommandSet undo, ILocalizationService text)
+    public SoundToolUndoContributor(UndoCommandSet undo, UndoTracker tracker, ILocalizationService text)
     {
         _undo = undo;
+        _tracker = tracker;
         _text = text;
     }
 
@@ -65,8 +69,22 @@ public sealed class SoundToolUndoContributor : ICommandContributor, IKeyBindingC
         yield return WorkbenchKeyBinding.Create(UndoCommandSet.RedoCommandId, KeyScope.Editor, primary.Stroke(KeyCode.Y), primary.Stroke(KeyCode.Z, KeyModifiers.Shift));
     }
 
+    // The title, the category and the title with the next step ("Undo Edit volume") speak the language of the program; the Toolkit makes the last one in English.
     private CommandDescriptor Localize(CommandDescriptor descriptor)
-        => descriptor
-            .WithTitle(_text["~SoundTool.Commands." + (descriptor.Id == UndoCommandSet.UndoCommandId ? "EditUndo" : "EditRedo")])
-            .WithCategory(_text["~SoundTool.Commands.CategoryEdit"]);
+    {
+        bool isUndo = descriptor.Id == UndoCommandSet.UndoCommandId;
+
+        return descriptor
+            .WithTitle(_text["~SoundTool.Commands." + (isUndo ? "EditUndo" : "EditRedo")])
+            .WithCategory(_text["~SoundTool.Commands.CategoryEdit"])
+            .WithContextTitle(() => GetNextTitle(isUndo));
+    }
+
+    private string? GetNextTitle(bool isUndo)
+    {
+        var history = _tracker.ActiveHistory;
+        string? next = isUndo ? history?.NextUndoDescription : history?.NextRedoDescription;
+
+        return next is null ? null : _text.Format("~SoundTool.Commands." + (isUndo ? "EditUndoNext" : "EditRedoNext"), next);
+    }
 }

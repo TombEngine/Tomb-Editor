@@ -77,6 +77,7 @@ public static class SoundToolServiceCollectionExtensions
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<SoundToolCommandContributor>());
 
         services.AddSingleton<HostCommands>();
+        services.AddSingleton<HostCommandTitles>();
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<CommandFailureReporter>();
 

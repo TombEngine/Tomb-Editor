@@ -9,6 +9,7 @@ using Nickelony.Toolkit.Undo.Commands;
 using SoundTool.Commands;
 using SoundTool.ViewModels;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -27,6 +28,31 @@ namespace SoundTool.Tests;
 [DoNotParallelize]
 public class SoundToolUndoTests
 {
+    // The commands that are not Queries and that need no step of the catalog history, each with the reason. Every other command that is not a Query is in the table of the test below.
+    private static readonly Dictionary<string, string> s_notUndoable = new()
+    {
+        [SoundToolCommandIds.FileNew] = "starts an empty catalog with a history of its own (TheHistoryIsClearedByNewAndOpen)",
+        [SoundToolCommandIds.FileOpen] = "replaces the catalog and starts a history of its own (TheHistoryIsClearedByNewAndOpen)",
+        [SoundToolCommandIds.FileSave] = "writes the file and marks the saved point (TheDirtyStateAndSaveFollowTheUndo)",
+        [SoundToolCommandIds.FileSaveAs] = "writes the file and marks the saved point (TheDirtyStateAndSaveFollowTheUndo)",
+        [SoundToolCommandIds.FileClearRecent] = "changes the settings, not the catalog",
+        [SoundToolCommandIds.ReferenceLoad] = "loads the reference project, which is not part of the catalog",
+        [SoundToolCommandIds.ReferenceUnload] = "unloads the reference project, which is not part of the catalog",
+        [SoundToolCommandIds.AppExit] = "closes the window",
+        [SoundToolCommandIds.SoundSelect] = "moves the selection only, which is not a change of the catalog",
+        [SoundToolCommandIds.SoundCopy] = "reads the catalog and writes the clipboard",
+        [SoundToolCommandIds.SoundPlay] = "plays a sound",
+        [SoundToolCommandIds.SoundStop] = "stops a sound",
+        [SoundToolCommandIds.SoundFindNext] = "moves the selection only",
+        [SoundToolCommandIds.SfxBuildTr2] = "writes a MAIN.SFX file",
+        [SoundToolCommandIds.SfxBuildTr3] = "writes a MAIN.SFX file",
+        [SoundToolCommandIds.SfxUnpack] = "writes sample files",
+        [SoundToolCommandIds.ToolsOptions] = "shows a dialog",
+        [SoundToolCommandIds.HelpAbout] = "shows a dialog",
+        [UndoCommandSet.UndoCommandId] = "is the undo",
+        [UndoCommandSet.RedoCommandId] = "is the redo"
+    };
+
     [TestMethod]
     public void EveryCommandThatChangesTheCatalogUndoesAndRedoesThroughTheHost()
     {
@@ -43,6 +69,18 @@ public class SoundToolUndoTests
             (SoundToolCommandIds.SampleBrowse, host => host.Dialogs.SamplePaths = [@"C:\Samples\browsed.wav"], null),
             (SoundToolCommandIds.SampleDelete, host => host.ViewModel.SelectedSamples = [host.ViewModel.SelectedSound!.Samples[0]], null)
         };
+
+        // The table is checked against the catalog: a command that is added later and changes the catalog must be put in the table, or in the list of those that do not, with a reason.
+        StaUiThread.Run(() =>
+        {
+            using var catalogHost = new SoundToolTestHost();
+
+            string[] changing = [.. catalogHost.Host.Catalog.Descriptors.Where(descriptor => descriptor.Kind is not CommandKind.Query).Select(descriptor => descriptor.Id)];
+            string[] unclassified = [.. changing.Where(id => !cases.Any(entry => entry.Id == id) && !s_notUndoable.ContainsKey(id))];
+
+            Assert.AreEqual(string.Empty, string.Join(", ", unclassified), "These commands are neither undone in the table nor listed as not changing the catalog.");
+            Assert.AreEqual(string.Empty, string.Join(", ", cases.Select(entry => entry.Id).Where(id => s_notUndoable.ContainsKey(id))), "A command is in both lists.");
+        });
 
         StaUiThread.Run(() =>
         {
@@ -115,6 +153,76 @@ public class SoundToolUndoTests
             Run(host, UndoCommandSet.UndoCommandId);
 
             Assert.AreEqual(typed, Dump(host.ViewModel));
+        });
+    }
+
+    [TestMethod]
+    public void TheSamePropertyEditedAgainAfterTheSelectionOrTheFocusMovedIsAStepOfItsOwn()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+
+            Baseline(host);
+
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+            var viewModel = host.ViewModel;
+            var one = viewModel.SelectedSound!;
+
+            history.Clear();
+
+            one.Name = "A";
+            one.Name = "AB";
+
+            Assert.AreEqual(1, history.UndoDescriptions.Count, "The keys of one name are one step.");
+
+            viewModel.SelectSound(2);
+            viewModel.SelectSound(1);
+            one.Name = "ABC";
+            one.Name = "ABCD";
+
+            Assert.AreEqual(2, history.UndoDescriptions.Count, "The selection moved away and back: the next typing is a new step.");
+
+            viewModel.EndEditRun();
+            one.Name = "ABCDE";
+
+            Assert.AreEqual(3, history.UndoDescriptions.Count, "The focus moved: a new step.");
+
+            viewModel.CreateSound(9);
+            one.Name = "ABCDEF";
+
+            Assert.AreEqual(5, history.UndoDescriptions.Count, "A command change ends the run too.");
+        });
+    }
+
+    [TestMethod]
+    public void ACommandThatFailsAfterItChangedTheCatalogKeepsTheChangeAsAStep_AndTheUndoTakesItBack()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+
+            Baseline(host);
+            host.Host.Register("test", [CommandDescriptor.CreateWithoutResult("test.fail", CommandKind.Action, (_, _) =>
+            {
+                host.ViewModel.CreateSound(20);
+
+                throw new InvalidOperationException("The command failed after it created a sound.");
+            }).WithTitle("Failing command")]);
+
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+            string before = Dump(host.ViewModel);
+
+            var result = Run(host, "test.fail");
+
+            Assert.AreEqual(CommandRunOutcome.Failed, result.Outcome);
+            StringAssert.Contains(result.Exception?.Message ?? string.Empty, "after it created a sound");
+            Assert.IsTrue(host.ViewModel.Sounds.Any(sound => sound.Id == 20), "The state did change.");
+            Assert.AreEqual(1, history.UndoDescriptions.Count, "What was changed is a step.");
+
+            Run(host, UndoCommandSet.UndoCommandId);
+
+            Assert.AreEqual(before, Dump(host.ViewModel));
         });
     }
 
@@ -386,7 +494,8 @@ public class SoundToolUndoTests
         });
     }
 
-    // Two sounds, the first selected with a sample, which is the state that the history starts from.
+    // Two sounds, the first selected with a sample, which is the state that the history starts from. The setup writes through the view model directly and then clears the history
+    // on purpose: it is the starting state, not a change under test, and the sample is added to the collection the way a loaded catalog has it.
     private static void Baseline(SoundToolTestHost host)
     {
         var viewModel = host.ViewModel;

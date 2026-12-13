@@ -1,6 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Undo;
+using NLog;
 using SoundTool.Undo;
 using System;
 using System.ComponentModel;
@@ -15,12 +16,22 @@ namespace SoundTool.ViewModels;
 /// <remarks>
 /// <para>
 /// A change that a command makes goes through <see cref="Edit{T}"/>, which captures the catalog before and after. The run of the command has opened an undo group
-/// (the command host does it for every run), so all the captures of the run are one step with the name of the command.
+/// (the command host does it for every run), so all the captures of the run are one step with the name of the command. The step has the description of the group; the
+/// generic description of <see cref="Edit{T}"/> shows only for a direct call outside a run, which only a test makes.
+/// </para>
+/// <para>
+/// A command that fails after it changed something keeps what it changed as a step: the state did change, and the undo can take it back. The failure still reaches the caller.
 /// </para>
 /// <para>
 /// A change that a view makes by a binding (a text box, a check box, a number box of the selected sound) reaches the view model as the change of a property of the
 /// sound, with no command. <see cref="Hook"/> captures it from the <c>PropertyChanging</c> and <c>PropertyChanged</c> pair of the property, and the capture merges with the
-/// one before it when both change the same property of the same sound, so typing a name is one step.
+/// one before it when both change the same property of the same sound in the same run of edits, so typing a name is one step. A run of edits ends (<see cref="EndEditRun"/>) when the
+/// selection changes, when the keyboard focus moves, and after every <see cref="Edit{T}"/>, so the same property edited again later is a step of its own.
+/// </para>
+/// <para>
+/// A change of a collection inside a sound (its samples) does not raise <c>PropertyChanging</c>, so it must go through <see cref="Edit{T}"/>. A binding that holds its value until
+/// it is committed (a box that commits when it loses the focus) records its step when the commit arrives, which can be after an undo that ran meanwhile; the step then
+/// belongs to the state that the undo made. Every change of the catalog is made on the UI thread, and a dialog is shown before or after an <see cref="Edit{T}"/> and never inside it.
 /// </para>
 /// <para>
 /// The history also holds the saved point, so <see cref="IsDirty"/>, the title and Save follow an undo back to the file.
@@ -28,46 +39,79 @@ namespace SoundTool.ViewModels;
 /// </remarks>
 public partial class MainViewModel
 {
+    private static readonly Logger s_undoLogger = LogManager.GetCurrentClassLogger();
+
     private int _trackingSuspended;
+    private int _editRun;
     private UndoCaptureHandle<CatalogState>? _propertyEdit;
     private string? _propertyEditName;
 
+    /// <summary>Ends the run of the edits that merge into one step: the next edit of a property is a step of its own.</summary>
+    /// <remarks>The window calls it when the keyboard focus moves; the view model calls it when the selection changes and after every command change.</remarks>
+    public void EndEditRun()
+        => _editRun++;
+
     /// <summary>Makes a change of the catalog that the undo history records as one step; a change inside another one joins it.</summary>
     /// <typeparam name="T">The type that the change answers.</typeparam>
-    /// <param name="descriptionKey">The key of the name of the step in the Undo section of the texts; a command run gives the step the name of the command.</param>
-    /// <param name="change">The change.</param>
+    /// <param name="change">The change. It makes no dialog: the user is asked before the change.</param>
     /// <returns>What the change answered.</returns>
-    private T Edit<T>(string descriptionKey, Func<T> change)
+    private T Edit<T>(Func<T> change)
     {
         if (_trackingSuspended > 0)
             return change();
 
         AbandonPropertyEdit();
 
-        using var capture = _history.BeginCapture(CreateCaptureRequest(Describe(descriptionKey), mergeKey: null));
+        using var capture = _history.BeginCapture(CreateCaptureRequest(Describe("EditCatalog"), mergeKey: null));
 
         _trackingSuspended++;
 
+        T result;
+
         try
         {
-            return change();
+            result = change();
         }
-        finally
+        catch
         {
             _trackingSuspended--;
 
-            // What was changed is changed, whether or not the change ended: the step records it.
-            capture.Commit();
+            // What was changed before the failure is changed: the step records it, and the failure is the one that the change threw.
+            CommitAfterFailure(capture);
+            EndEditRun();
+
+            throw;
         }
+
+        _trackingSuspended--;
+        capture.Commit();
+        EndEditRun();
+
+        return result;
     }
 
-    private void Edit(string descriptionKey, Action change)
-        => Edit(descriptionKey, () =>
+    private void Edit(Action change)
+    {
+        _ = Edit(() =>
         {
             change();
 
             return 0;
         });
+    }
+
+    // A commit that fails must not hide the failure of the change: it is logged and the original goes on.
+    private static void CommitAfterFailure(UndoCaptureHandle<CatalogState> capture)
+    {
+        try
+        {
+            _ = capture.Commit();
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            s_undoLogger.Error(exception, "The step of a change that failed could not be recorded.");
+        }
+    }
 
     private UndoCaptureRequest<CatalogState> CreateCaptureRequest(string description, object? mergeKey)
         => new()
@@ -152,9 +196,9 @@ public partial class MainViewModel
 
         AbandonPropertyEdit();
 
-        string description = string.Format(Describe("EditProperty"), Describe("Property" + name));
+        string description = _text.Format("~SoundTool.Undo.EditProperty", Describe("Property" + name));
 
-        _propertyEdit = _history.BeginCapture(CreateCaptureRequest(description, (sound.Id, name)));
+        _propertyEdit = _history.BeginCapture(CreateCaptureRequest(description, (sound.Id, name, _editRun)));
         _propertyEditName = name;
     }
 
