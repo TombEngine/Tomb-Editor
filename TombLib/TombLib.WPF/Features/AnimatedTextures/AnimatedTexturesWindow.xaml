@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:local="clr-namespace:TombLib.WPF.Features.AnimatedTextures"
@@ -51,7 +52,7 @@
 						Grid.Column="1"
 						ItemsSource="{Binding Sets}"
 						SelectedItem="{Binding SelectedSet, Mode=TwoWay}" />
-					<controls:SpacedStack
+					<spaced:SpacedStackPanel
 						Grid.Column="2"
 						Margin="6,0,0,0"
 						Orientation="Horizontal"
@@ -68,7 +69,7 @@
 						<Button Command="{Binding DeleteSetCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize DeleteSetTooltip}">
 							<Image Source="{tomb:Icon General/trash}" />
 						</Button>
-					</controls:SpacedStack>
+					</spaced:SpacedStackPanel>
 				</Grid>
 
 				<!--  Settings (very bottom)  -->
@@ -171,11 +172,11 @@
 									<controls:NumericUpDown Grid.Column="3" Maximum="256" Minimum="1" ToolTip="{tombLib:Localize FrameCountTooltip}" Value="{Binding GenFrameCount, Mode=TwoWay}" />
 								</Grid>
 								<Grid Margin="0,0,0,4">
-									<controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+									<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
 										<CheckBox Content="{tombLib:Localize Symmetric}" IsChecked="{Binding GenLoop, Mode=TwoWay}" ToolTip="{tombLib:Localize SymmetricTooltip}" />
 										<CheckBox Content="{tombLib:Localize Smooth}" IsChecked="{Binding GenSmooth, Mode=TwoWay}" ToolTip="{tombLib:Localize SmoothTooltip}" />
-									</controls:SpacedStack>
-									<controls:SpacedStack HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+									</spaced:SpacedStackPanel>
+									<spaced:SpacedStackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 										<Button Command="{Binding GenerateNewCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize GenerateTooltip}">
 											<Image Source="{tomb:Icon General/edit}" />
 										</Button>
@@ -191,7 +192,7 @@
 										<Button Command="{Binding GenerateReplaceCommand}" IsEnabled="{Binding HasSelectedSet}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize ReplaceTooltip}">
 											<Image Source="{tomb:Icon Actions/refresh}" />
 										</Button>
-									</controls:SpacedStack>
+									</spaced:SpacedStackPanel>
 								</Grid>
 							</StackPanel>
 						</Border>
@@ -294,7 +295,7 @@
 						</DataGrid.Columns>
 					</DataGrid>
 
-					<controls:SpacedStack
+					<spaced:SpacedStackPanel
 						Grid.Column="1"
 						Margin="4,0,0,0"
 						VerticalAlignment="Top"
@@ -315,7 +316,7 @@
 						<Button Command="{Binding MoveFrameDownCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize MoveDownTooltip}">
 							<Image Source="{tomb:Icon General/ArrowDown}" />
 						</Button>
-					</controls:SpacedStack>
+					</spaced:SpacedStackPanel>
 				</Grid>
 			</DockPanel>
 

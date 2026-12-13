@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:converters="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -23,7 +24,7 @@
         <converters:InverseBoolConverter x:Key="InverseBool" />
     </UserControl.Resources>
 
-    <controls:SpacedGrid
+    <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
@@ -34,7 +35,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Grid.Row="0"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Grid.ColumnDefinitions>
@@ -60,7 +61,7 @@
                 ToolTip="{tombLib:Localize ~Common.Search}">
                 <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
             </Button>
-        </controls:SpacedGrid>
+        </spaced:SpacedGrid>
 
         <Grid Grid.Row="1">
             <DataGrid
@@ -152,7 +153,7 @@
             Text="{Binding ConflictsText}"
             Visibility="{Binding HasConflicts, Converter={StaticResource BoolToVis}}" />
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Grid.Row="3"
             ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
             <Grid.ColumnDefinitions>
@@ -178,6 +179,6 @@
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
-        </controls:SpacedGrid>
-    </controls:SpacedGrid>
+        </spaced:SpacedGrid>
+    </spaced:SpacedGrid>
 </dialogs:DialogView>

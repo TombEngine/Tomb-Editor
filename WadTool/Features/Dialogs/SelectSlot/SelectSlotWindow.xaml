@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
@@ -14,7 +15,7 @@
 	WindowWidth="422"
 	WindowHeight="473">
 
-	<controls:SpacedGrid
+	<spaced:SpacedGrid
 		Margin="{StaticResource Metric_MediumThickness}"
 		ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
 		RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
@@ -72,7 +73,7 @@
 			MouseDoubleClick="OnSlotsListMouseDoubleClick"
 			SelectedItem="{Binding SelectedSlot, Mode=TwoWay}" />
 
-		<controls:SpacedStack
+		<spaced:SpacedStackPanel
 			Grid.Row="3"
 			Grid.Column="0"
 			Grid.ColumnSpan="2"
@@ -89,6 +90,6 @@
 				Command="{Binding CancelCommand}"
 				Content="{tombLib:Localize ~Common.Cancel}"
 				IsCancel="True" />
-		</controls:SpacedStack>
-	</controls:SpacedGrid>
+		</spaced:SpacedStackPanel>
+	</spaced:SpacedGrid>
 </dialogs:DialogView>

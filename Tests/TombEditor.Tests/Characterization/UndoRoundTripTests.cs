@@ -44,6 +44,8 @@ public class UndoRoundTripTests
             ["Delete", ""],
             ["Delete", "trigger"],
             ["Delete", "object-and-trigger"],
+            ["Delete", "object-in-timer"],
+            ["Delete", "object-in-extra"],
             ["Delete", "portal"],
             ["Delete", "portal-and-object"],
             ["MoveObjectToCurrentRoom", ""],
@@ -53,11 +55,14 @@ public class UndoRoundTripTests
             ["SetStaticMeshesColorToRoomLight", ""],
             ["GenerateObjectNames", ""],
             ["DeleteRooms", "room"],
+            ["DeleteRooms", "room-in-timer"],
             ["DuplicateRoom", ""],
             ["NewRoomUp", ""],
             ["MoveRoomLeft", ""],
             ["AddPortal", ""],
             ["MirrorRoomsX", ""],
+            ["MirrorRoomsX", "room-in-timer"],
+            ["RotateRoomsClockwise", "room-in-timer"],
             ["SplitRoom", ""],
             ["LockRoom", ""]
         ];

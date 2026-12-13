@@ -3,7 +3,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
-	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
@@ -20,7 +20,7 @@
 		<KeyBinding Key="Delete" Command="{Binding DeleteSelectedCommand}" />
 	</UserControl.InputBindings>
 
-	<controls:SpacedGrid
+	<spaced:SpacedGrid
 		Margin="{StaticResource Metric_MediumThickness}"
 		RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
@@ -31,7 +31,7 @@
 			<RowDefinition Height="Auto" />
 		</Grid.RowDefinitions>
 
-		<controls:SpacedGrid
+		<spaced:SpacedGrid
 			Grid.Row="0"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
@@ -49,9 +49,9 @@
 				Grid.Column="1"
 				VerticalAlignment="Center"
 				Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}" />
-		</controls:SpacedGrid>
+		</spaced:SpacedGrid>
 
-		<controls:SpacedGrid
+		<spaced:SpacedGrid
 			Grid.Row="1"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
@@ -70,7 +70,7 @@
 				ItemsSource="{Binding Scopes}"
 				SelectedValue="{Binding Scope, Mode=TwoWay}"
 				SelectedValuePath="Mode" />
-		</controls:SpacedGrid>
+		</spaced:SpacedGrid>
 
 		<DataGrid
 			x:Name="resultsGrid"
@@ -135,5 +135,5 @@
 				IsCancel="True"
 				IsDefault="True" />
 		</DockPanel>
-	</controls:SpacedGrid>
+	</spaced:SpacedGrid>
 </dialogs:DialogView>

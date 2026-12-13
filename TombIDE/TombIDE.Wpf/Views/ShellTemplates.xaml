@@ -3,6 +3,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:engine="clr-namespace:TombIDE.Presentation.EngineUpdate;assembly=TombIDE.Presentation"
 	xmlns:game="clr-namespace:TombIDE.Presentation.Game;assembly=TombIDE.Presentation"
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
@@ -30,7 +31,7 @@
 			ItemsSource="{Binding}">
 			<ItemsControl.ItemsPanel>
 				<ItemsPanelTemplate>
-					<darkUI:SpacedStack
+					<spaced:SpacedStackPanel
 						Orientation="Horizontal"
 						Spacing="8" />
 				</ItemsPanelTemplate>
@@ -76,7 +77,7 @@
 			ItemsSource="{Binding}">
 			<ItemsControl.ItemsPanel>
 				<ItemsPanelTemplate>
-					<darkUI:SpacedStack
+					<spaced:SpacedStackPanel
 						Orientation="Horizontal"
 						Spacing="8" />
 				</ItemsPanelTemplate>

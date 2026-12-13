@@ -4,6 +4,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:viewSwitch="clr-namespace:TombIDE.ScriptingStudio.Documents.ViewSwitch"
@@ -155,7 +156,7 @@
 
 									<TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
 
-									<darkUI:SpacedStack Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+									<spaced:SpacedStackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 										<icons:StudioIconImage Icon="{Binding Icon}" VerticalAlignment="Center">
 											<icons:StudioIconImage.Style>
 												<Style TargetType="icons:StudioIconImage">
@@ -169,7 +170,7 @@
 											</icons:StudioIconImage.Style>
 										</icons:StudioIconImage>
 										<darkUI:Badge VerticalAlignment="Center" Content="{Binding RowCount}" />
-									</darkUI:SpacedStack>
+									</spaced:SpacedStackPanel>
 								</Grid>
 
 								<DataTemplate.Triggers>

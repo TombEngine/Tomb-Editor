@@ -504,7 +504,7 @@ WithText, Disabled.
 
 ### C7. `DialogFooter`
 
-- `DialogFooter : ItemsControl`. Items are the buttons, right-aligned in a `SpacedStack` with `Spacing` `Metric_MediumThicknessWidth`; DP
+- `DialogFooter : ItemsControl`. Items are the buttons, right-aligned in a Toolkit `SpacedStackPanel` (it was the DarkUI `SpacedStack` until R11 lane 0) with `Spacing` `Metric_MediumThicknessWidth`; DP
   `LeadingContent` (`object?`, null) at the left (a reset button, a status text, "Select all"). Its resources give `Button` children
   `MinWidth` new `Metric_DialogButton_Width` 80 (today's Width 80; `Metric_StandardButtonWidth` is 75). Top margin `Metric_MediumThickness`
   top only. No background (today's look; owner question Q9).

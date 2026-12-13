@@ -76,6 +76,8 @@ internal static partial class CommandRunner
             foreach (string preparation in commandCase.Prelude ?? [])
                 CommandHandler.GetCommand(preparation).Execute(new CommandArgs { Editor = editor });
 
+            commandCase.Setup?.Invoke(editor, handles);
+
             editor.EditorEventRaised += eventObject =>
             {
                 lock (sync)

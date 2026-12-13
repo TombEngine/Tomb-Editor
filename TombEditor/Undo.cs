@@ -63,9 +63,14 @@ namespace TombEditor
     {
         public AddRoomUndoInstance(EditorUndoManager parent, Room room) : base(parent, room)
         {
-            Valid = () => Room != null && Room.ExistsInLevel && Room.AnyObjects.Count() == 0;
+            // The undo deletes the room without a record, which also deletes the triggers that point at the room (as their target, timer or extra).
+            // Such a trigger can only come from an edit that has no undo step, and it would be lost for good.
+            Valid = () => Room != null && Room.ExistsInLevel && Room.AnyObjects.Count() == 0 && !IsPointedAtFromOutside(parent.Editor.Level, Room);
             UndoAction = () => EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
         }
+
+        internal static bool IsPointedAtFromOutside(Level level, Room room)
+            => level.FindTriggersPointingAt([], [room]).Any(trigger => trigger.Room != room);
     }
 
     public class AddAdjoiningRoomUndoInstance : EditorUndoRedoInstance
@@ -79,7 +84,8 @@ namespace TombEditor
             Valid = () => Room != null && ParentRoom != null &&
                          Room.ExistsInLevel && ParentRoom.ExistsInLevel &&
                          Room.Portals.Count(p => p.AdjoiningRoom == ParentRoom) == 1 && Room.AnyObjects.Count(obj => (obj is PortalInstance)) == 1 &&
-                         Room.AnyObjects.Count(obj => !(obj is PortalInstance)) == 0;
+                         Room.AnyObjects.Count(obj => !(obj is PortalInstance)) == 0 &&
+                         !AddRoomUndoInstance.IsPointedAtFromOutside(parent.Editor.Level, Room);
 
             UndoAction = () =>
             {

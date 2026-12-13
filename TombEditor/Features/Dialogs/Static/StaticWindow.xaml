@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.Static"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -18,7 +19,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </UserControl.Resources>
 
-    <controls:SpacedGrid
+    <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
@@ -31,7 +32,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             Grid.Row="0"
             IsEnabled="{Binding StandardFlagsEnabled}"
             Spacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -45,14 +46,14 @@
             <CheckBox Content="{tombLib:Localize HugeCollision}" IsChecked="{Binding HugeCollision, Mode=TwoWay}" />
             <CheckBox Content="{tombLib:Localize HardShatter}" IsChecked="{Binding HardShatter, Mode=TwoWay}" />
             <CheckBox Content="{tombLib:Localize HeavyTriggerOnCollision}" IsChecked="{Binding HeavyTriggerOnCollision, Mode=TwoWay}" />
-        </controls:SpacedStack>
+        </spaced:SpacedStackPanel>
 
         <CheckBox
             Grid.Row="1"
             Content="{tombLib:Localize SpecificShatter}"
             IsChecked="{Binding SpecificShatter, Mode=TwoWay}" />
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Grid.Row="2"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Grid.ColumnDefinitions>
@@ -73,9 +74,9 @@
                 Maximum="1023"
                 Minimum="0"
                 Value="{Binding ScalableValue, Mode=TwoWay}" />
-        </controls:SpacedGrid>
+        </spaced:SpacedGrid>
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Grid.Row="3"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Grid.ColumnDefinitions>
@@ -91,9 +92,9 @@
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 PreviewTextInput="OcbTextBox_PreviewTextInput" Text="{Binding OcbText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-        </controls:SpacedGrid>
+        </spaced:SpacedGrid>
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Grid.Row="4"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
             Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
@@ -111,9 +112,9 @@
                 Height="24"
                 Command="{Binding PickColorCommand}"
                 SelectedColor="{Binding DisplayColor, Mode=TwoWay}" />
-        </controls:SpacedGrid>
+        </spaced:SpacedGrid>
 
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             Grid.Row="5"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
@@ -128,6 +129,6 @@
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
-        </controls:SpacedStack>
-    </controls:SpacedGrid>
+        </spaced:SpacedStackPanel>
+    </spaced:SpacedGrid>
 </dialogs:DialogView>

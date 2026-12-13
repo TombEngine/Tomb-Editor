@@ -3,6 +3,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:editor="clr-namespace:TombEditor"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -21,13 +22,13 @@
 			<RowDefinition Height="Auto" />
 		</Grid.RowDefinitions>
 
-		<controls:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+		<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition />
 				<ColumnDefinition Width="Auto" />
 			</Grid.ColumnDefinitions>
 
-			<controls:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+			<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<Grid.RowDefinitions>
 					<RowDefinition Height="Auto" />
 					<RowDefinition Height="Auto" />
@@ -51,7 +52,7 @@
 					</ComboBox.ItemsPanel>
 				</controls:SearchableComboBox>
 
-				<controls:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+				<spaced:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="Auto" />
 						<ColumnDefinition />
@@ -64,9 +65,9 @@
 						ItemsSource="{Binding TagsAutoCompleteData}"
 						Text="{Binding Tags}"
 						ToolTip="{tombLib:Localize TagsTooltip}" />
-				</controls:SpacedGrid>
+				</spaced:SpacedGrid>
 
-				<controls:SpacedGrid Grid.Row="2" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+				<spaced:SpacedGrid Grid.Row="2" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition />
 						<ColumnDefinition Width="58" />
@@ -99,9 +100,9 @@
 						ItemsSource="{Binding ReverbValues}"
 						SelectedIndex="{Binding SelectedReverb}"
 						ToolTip="{Binding ReverbTooltip}" />
-				</controls:SpacedGrid>
+				</spaced:SpacedGrid>
 
-				<controls:SpacedGrid
+				<spaced:SpacedGrid
 					Grid.Row="3"
 					ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
 					RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -165,9 +166,9 @@
 						IsChecked="{Binding NoCaustics}"
 						IsEnabled="{Binding SupportsNoCaustics}"
 						ToolTip="{editor:CommandToolTip SetRoomNoCaustics, Key=NoCausticsTooltip}" />
-				</controls:SpacedGrid>
+				</spaced:SpacedGrid>
 
-				<controls:SpacedGrid Grid.Row="4" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+				<spaced:SpacedGrid Grid.Row="4" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="60" />
 						<ColumnDefinition Width="70" />
@@ -183,10 +184,10 @@
 						Grid.Column="2"
 						VerticalAlignment="Bottom"
 						Content="{tombLib:Localize Effect}" />
-				</controls:SpacedGrid>
-			</controls:SpacedGrid>
+				</spaced:SpacedGrid>
+			</spaced:SpacedGrid>
 
-			<controls:SpacedGrid
+			<spaced:SpacedGrid
 				Grid.Column="1"
 				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
 				RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -291,10 +292,10 @@
 					ToolTip="{editor:CommandToolTip HideRoom, Key=HideRoomTooltip}">
 					<Image Source="{tomb:Icon General/Invisible}" />
 				</ToggleButton>
-			</controls:SpacedGrid>
-		</controls:SpacedGrid>
+			</spaced:SpacedGrid>
+		</spaced:SpacedGrid>
 
-		<controls:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+		<spaced:SpacedGrid Grid.Row="1" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="60" />
 				<ColumnDefinition Width="70" />
@@ -325,6 +326,6 @@
 				Minimum="0"
 				ToolTip="{tombLib:Localize EffectStrengthTooltip}"
 				Value="{Binding EffectStrength}" />
-		</controls:SpacedGrid>
+		</spaced:SpacedGrid>
 	</Grid>
 </UserControl>

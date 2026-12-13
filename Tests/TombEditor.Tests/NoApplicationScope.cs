@@ -9,10 +9,10 @@ namespace TombEditor.Tests;
 /// <remarks>
 /// <para>
 /// The view tests start one WPF application on the thread of <c>StaUiThread</c> and keep it for the rest of the run. <see cref="Application.Current"/> is a
-/// process wide static, so every test that runs later on another thread sees that application too, and the editor code that reads its windows
-/// (<c>WPFUtils.GetWindowOwner</c>, the dialog owner lookup of <c>CustomMessageBox</c>) fails with "the calling thread cannot access this object because a
-/// different thread owns it". Without the application, the same code finds no window and returns an empty owner or fails in a way of its own, as it does in a
-/// filtered run. A test that runs editor code on a thread of its own, and does not need a window, uses this scope to get that headless state in every run.
+/// process wide static, so every test that runs later on another thread sees that application too, and the editor code that reads it
+/// (for example <c>GraphicalDialogHandler</c>, which sends its work to <c>Application.Current.Dispatcher</c>) runs on the thread of the view tests instead of
+/// the thread of the case. Without the application, the same code runs where it is called, as it does in a filtered run. A test that runs editor code on a
+/// thread of its own, and does not need a window, uses this scope to get that headless state in every run.
 /// </para>
 /// <para>
 /// The scope is for tests that run one after another; it does not protect the user interface thread against a callback that reads the application meanwhile.

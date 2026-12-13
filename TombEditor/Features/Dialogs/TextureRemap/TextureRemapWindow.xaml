@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.TextureRemap"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -24,7 +25,7 @@
 
 
 
-    <controls:SpacedGrid
+    <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
@@ -98,7 +99,7 @@
                 Value="{Binding Scaling, Mode=TwoWay}" />
         </Grid>
 
-        <controls:SpacedGrid
+        <spaced:SpacedGrid
             Grid.Row="2"
             ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
             <Grid.ColumnDefinitions>
@@ -107,7 +108,7 @@
             </Grid.ColumnDefinitions>
 
             <GroupBox Grid.Column="0" Header="{tombLib:Localize SourceHeader}">
-                <controls:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -122,14 +123,14 @@
                         x:Name="SourceMapView"
                         Grid.Row="1"
                         IsDestination="False" />
-                </controls:SpacedGrid>
+                </spaced:SpacedGrid>
             </GroupBox>
 
             <GroupBox
                 Grid.Column="1"
                 Header="{tombLib:Localize DestinationHeader}"
                 IsEnabled="{Binding IsDestinationPanelEnabled}">
-                <controls:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -144,11 +145,11 @@
                         x:Name="DestinationMapView"
                         Grid.Row="1"
                         IsDestination="True" />
-                </controls:SpacedGrid>
+                </spaced:SpacedGrid>
             </GroupBox>
-        </controls:SpacedGrid>
+        </spaced:SpacedGrid>
 
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             Grid.Row="3"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
@@ -164,12 +165,12 @@
                 Command="{Binding CloseCommand}"
                 Content="{tombLib:Localize ~Common.Close}"
                 IsCancel="True" />
-        </controls:SpacedStack>
+        </spaced:SpacedStackPanel>
 
         <StatusBar Grid.Row="4">
             <StatusBarItem>
                 <TextBlock Text="{Binding StatusText}" />
             </StatusBarItem>
         </StatusBar>
-    </controls:SpacedGrid>
+    </spaced:SpacedGrid>
 </dialogs:DialogView>
