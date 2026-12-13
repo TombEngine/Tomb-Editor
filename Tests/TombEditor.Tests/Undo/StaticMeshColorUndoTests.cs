@@ -135,8 +135,8 @@ public class StaticMeshColorUndoTests
         }
         finally
         {
-            if (previousProvider is not null)
-                ServiceLocator.Configure(previousProvider);
+            // An empty provider resolves nothing, like no provider at all, so later tests see the same state as before.
+            ServiceLocator.Configure(previousProvider ?? new ServiceCollection().BuildServiceProvider());
         }
     }
 

@@ -14,8 +14,8 @@ namespace TombEditor.Tests.Characterization;
 /// <para>KNOWN GAPS: the goldens whose verdict is "no" or whose undo depth is 0. They freeze the editor as it is; the merges of the lane that fixes the undo will turn
 /// several of them to "yes" and their goldens are then regenerated on purpose.</para>
 /// <list type="bullet">
-/// <item><description>No undo step (depth 0): DeleteRooms.room, SplitRoom, MirrorRoomsX, LockRoom, ToggleOpacity, GenerateObjectNames, SplitSectorObjectOnSelection and
-/// SetStaticMeshesColorToRoomLight push nothing to the undo manager.</description></item>
+/// <item><description>No undo step (depth 0): DeleteRooms.room, SplitRoom, MirrorRoomsX, GenerateObjectNames and SplitSectorObjectOnSelection push nothing to the
+/// undo manager. (LockRoom, ToggleOpacity and SetStaticMeshesColorToRoomLight were closed by E1.)</description></item>
 /// <item><description>Delete: the undo puts the object back at the end of the room's list (the indexes of the objects after it shift) and does not restore the triggers
 /// that point at it, one of them in another room.</description></item>
 /// <item><description>Delete.trigger: the undo restores nothing and there is nothing to redo.</description></item>
