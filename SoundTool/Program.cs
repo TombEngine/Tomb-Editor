@@ -2,7 +2,10 @@
 
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
+using NLog;
+using SoundTool.Composition;
 using SoundTool.Services;
+using SoundTool.Settings;
 using SoundTool.ViewModels;
 using SoundTool.Views;
 using System;
@@ -27,7 +30,7 @@ internal static class Program
     public static void Main(string[] args)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        var configuration = new Configuration().LoadOrUseDefault<Configuration>();
+        var configuration = SoundToolSettingsStore.Open(SoundToolUserData.SettingsFile, SoundToolSettingsMigration.ReadInstalled);
         using var mutex = new Mutex(false, "{CB5908BE-8C0C-435E-886D-3B3B67308FB0}");
         var (archive, referenceLevel) = ParseArguments(args);
         bool ownsMutex = false;
@@ -40,7 +43,7 @@ internal static class Program
             ownsMutex = true;
         }
 
-        if (!configuration.SoundTool_AllowMultipleInstances && !ownsMutex)
+        if (!configuration.Current.AllowMultipleInstances && !ownsMutex)
         {
             if (archive is not null)
                 SingleInstanceManagement.Send(Process.GetCurrentProcess(), [Path.GetExtension(archive)], archive);
@@ -61,13 +64,11 @@ internal static class Program
         }
     }
 
-    private static void Run(Configuration configuration, string? archive, string? referenceLevel)
+    private static void Run(SoundToolSettingsStore configuration, string? archive, string? referenceLevel)
     {
-        configuration.MigrateLegacyBrightness();
-
         // Like Tomb Editor, this tool keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
-        using var logging = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, []);
+        using var logging = new Logging(LogLevel.FromString(configuration.Current.LogMinLevel), configuration.Current.LogWriteToFile, configuration.Current.LogArchiveCount, []);
 
         // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
         var themeOptions = new AppThemeOptions(ConfigurationThemeStore.Create(configuration), AppThemeOptions.ProgramUserFolder)
@@ -75,9 +76,7 @@ internal static class Program
             Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.SoundTool)
         };
         var services = WPFInitializer.InitializeWPF(themeOptions, catalog => catalog.Add<OptionsViewModel, OptionsWindow>());
-        services.AddSingleton(configuration);
-        services.AddSingleton<ISoundToolDialogs, SoundToolDialogs>();
-        services.AddSingleton<MainViewModel>();
+        services.AddSoundTool(configuration, SoundToolUserData.KeyBindingsFile);
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
         var application = Application.Current;
@@ -94,7 +93,7 @@ internal static class Program
 
             TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
             var viewModel = provider.GetRequiredService<MainViewModel>();
-            var window = new MainWindow(configuration, viewModel);
+            var window = provider.GetRequiredService<MainWindow>();
             application.MainWindow = window;
             application.ShutdownMode = ShutdownMode.OnMainWindowClose;
             window.ContentRendered += Initialize;
@@ -104,6 +103,7 @@ internal static class Program
             {
                 window.ContentRendered -= Initialize;
                 provider.GetRequiredService<AppThemeService>().StartWatching();
+                _ = SoundToolKeys.StartAsync(provider, window);
                 viewModel.Initialize(archive, referenceLevel);
             }
         }

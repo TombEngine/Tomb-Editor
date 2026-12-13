@@ -4,6 +4,7 @@ using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SoundTool.Services;
+using SoundTool.Settings;
 using SoundTool.ViewModels;
 using SoundTool.Views;
 using System;
@@ -32,7 +33,7 @@ namespace SoundTool.Tests;
 public class OptionsThemeTests
 {
     [TestMethod]
-    public void TheChoiceIsAnOptionalSettingOfTheConfiguration_AndADefaultConfigurationWritesNone()
+    public void TheOldXmlConfiguration_StillHoldsTheOptionalChoice_ForTheMigration()
     {
         Assert.IsNull(new Configuration().UI_ColorTheme, "No choice was made, so the default (Dark) is not stored.");
         StringAssert.DoesNotMatch(Save(new Configuration()), new Regex("UI_ColorTheme"));
@@ -48,18 +49,17 @@ public class OptionsThemeTests
     }
 
     [TestMethod]
-    public void TheStoreReadsAndWritesTheConfiguration_AndWritesTheFileOnce()
+    public void TheStoreReadsAndWritesTheSettings_AndWritesTheFileOnce()
     {
-        int saves = 0;
-        var configuration = new Configuration { UI_ColorTheme = "darkui.light" };
-        var store = ConfigurationThemeStore.Create(configuration, () => saves++);
+        var settings = new MemorySoundToolSettings(new SoundToolSettings { ColorThemeId = "darkui.light" });
+        var store = ConfigurationThemeStore.Create(settings);
 
         Assert.AreEqual("darkui.light", store.Load());
 
         store.SaveAsync("darkui.classic").AsTask().GetAwaiter().GetResult();
 
-        Assert.AreEqual("darkui.classic", configuration.UI_ColorTheme);
-        Assert.AreEqual(1, saves);
+        Assert.AreEqual("darkui.classic", settings.Current.ColorThemeId);
+        Assert.AreEqual(1, settings.Updates);
     }
 
     [TestMethod]
@@ -89,7 +89,7 @@ public class OptionsThemeTests
 
             Assert.AreEqual("Light", ThemeManager.Current.Name, "Selecting previews at once.");
             Assert.AreEqual(0, harness.Saves);
-            Assert.IsNull(harness.Configuration.UI_ColorTheme);
+            Assert.IsNull(harness.Settings.Current.ColorThemeId);
             Assert.IsNull(harness.Applied, "A preview is not an Apply.");
 
             options.OnClosed();
@@ -107,7 +107,7 @@ public class OptionsThemeTests
             options.ThemePicker.SelectedItem = options.ThemePicker.Items.Single(item => item.Id == "darkui.light");
             options.ApplyCommand.ExecuteAsync(null).GetAwaiter().GetResult();
 
-            Assert.AreEqual("darkui.light", harness.Configuration.UI_ColorTheme);
+            Assert.AreEqual("darkui.light", harness.Settings.Current.ColorThemeId);
             Assert.AreEqual(1, harness.Saves);
             Assert.AreSame(options, harness.Applied);
             Assert.IsNull(options.DialogResult);
@@ -117,7 +117,7 @@ public class OptionsThemeTests
             options.OnClosed();
 
             Assert.AreEqual("Light", ThemeManager.Current.Name);
-            Assert.AreEqual("darkui.light", harness.Configuration.UI_ColorTheme);
+            Assert.AreEqual("darkui.light", harness.Settings.Current.ColorThemeId);
         });
     }
 
@@ -132,7 +132,7 @@ public class OptionsThemeTests
             options.ThemePicker.SelectedItem = options.ThemePicker.Items.Single(item => item.Id == "darkui.classic");
             options.AcceptCommand.ExecuteAsync(null).GetAwaiter().GetResult();
 
-            Assert.AreEqual("darkui.classic", harness.Configuration.UI_ColorTheme);
+            Assert.AreEqual("darkui.classic", harness.Settings.Current.ColorThemeId);
             Assert.AreEqual(true, options.DialogResult);
             Assert.AreSame(options, harness.Applied);
 
@@ -157,7 +157,7 @@ public class OptionsThemeTests
             options.OnClosed();
 
             Assert.AreEqual("Light", ThemeManager.Current.Name);
-            Assert.AreEqual("darkui.light", harness.Configuration.UI_ColorTheme);
+            Assert.AreEqual("darkui.light", harness.Settings.Current.ColorThemeId);
             Assert.AreEqual(0, harness.Saves);
             Assert.IsNull(harness.Applied);
         });
@@ -259,9 +259,9 @@ public class OptionsThemeTests
 
         public Harness(string? stored = null)
         {
-            Configuration = new Configuration { UI_ColorTheme = stored };
+            Settings = new MemorySoundToolSettings(new SoundToolSettings { ColorThemeId = stored });
 
-            var options = new AppThemeOptions(ConfigurationThemeStore.Create(Configuration, () => Saves++), _folder)
+            var options = new AppThemeOptions(ConfigurationThemeStore.Create(Settings), _folder)
             {
                 Debounce = TimeSpan.FromMilliseconds(20)
             };
@@ -270,18 +270,18 @@ public class OptionsThemeTests
             Service.ApplyStored();
         }
 
-        public Configuration Configuration { get; }
+        public MemorySoundToolSettings Settings { get; }
 
         public AppThemeService Service { get; }
 
-        public int Saves { get; private set; }
+        public int Saves => Settings.Updates;
 
         public OptionsViewModel? Applied { get; private set; }
 
         public OptionsViewModel CreateOptions()
         {
             var picker = new ThemePickerViewModel(Service, new LocalizationService()) { PreviewDelay = TimeSpan.Zero };
-            var options = new OptionsViewModel(Configuration, picker);
+            var options = new OptionsViewModel(Settings.Current, picker);
 
             options.Applied += (sender, _) => Applied = sender as OptionsViewModel;
 

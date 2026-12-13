@@ -1,7 +1,7 @@
 using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SoundTool.Services;
 using SoundTool.ViewModels;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +10,6 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
 using TestSupport;
-using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Tests;
 
@@ -24,14 +23,15 @@ public class MainWindowStyleTests
     {
         StaUiThread.Run(() =>
         {
-            var viewModel = CreateViewModel();
-            var window = new MainWindow(new Configuration(), viewModel);
+            using var host = new SoundToolTestHost();
+            var viewModel = host.ViewModel;
+            var window = host.Provider.GetRequiredService<MainWindow>();
 
             Flush();
 
             var search = FindDescendants<SearchBox>(window).Single();
 
-            Assert.AreSame(viewModel.SearchCommand, search.SubmitCommand);
+            Assert.AreSame(window.Commands["sound.findNext"], search.SubmitCommand, "The search runs through the command host.");
 
             search.Text = "step";
 
@@ -46,7 +46,8 @@ public class MainWindowStyleTests
     {
         StaUiThread.Run(() =>
         {
-            var window = new MainWindow(new Configuration(), CreateViewModel());
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
             var samples = FindDescendants<DataGrid>(window).Single(grid => grid.RowStyle is not null);
             var row = new DataGridRow { Style = samples.RowStyle, DataContext = new SampleViewModel("missing.wav") { ResolvedPath = "[not found]" } };
 
@@ -64,9 +65,6 @@ public class MainWindowStyleTests
         });
     }
 
-    private static MainViewModel CreateViewModel()
-        => new(new Configuration(), new Dialogs(), new Messages());
-
     private static void Flush()
         => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
@@ -81,27 +79,5 @@ public class MainWindowStyleTests
             foreach (var descendant in FindDescendants<T>(child))
                 yield return descendant;
         }
-    }
-
-    private sealed class Dialogs : ISoundToolDialogs
-    {
-        public string? OpenFile(string title, string filter, string? initialPath = null) => null;
-        public string[] OpenSamples(string? initialDirectory = null) => [];
-        public string? SaveFile(string title, string filter, string? initialPath = null) => null;
-        public string? SelectFolder(string title, string? initialPath = null) => null;
-        public string? Prompt(string title, string label, string value = "") => null;
-        public void ShowOptions(Configuration configuration) { }
-        public void ShowAbout() { }
-        public void Close() { }
-    }
-
-    private sealed class Messages : IMessageService
-    {
-        public void ShowInformation(string message, string caption = "Information") { }
-        public void ShowError(string message, string caption = "Error") { }
-        public bool ShowConfirmation(string message, string caption = "Are you sure?", bool? defaultValue = null, bool isRisky = false) => true;
-
-        public T ShowConfirmation<T>(string message, string caption, T yesValue, T noValue,
-            T? cancelValue = null, T? defaultValue = null, bool isRisky = false) where T : struct => yesValue;
     }
 }

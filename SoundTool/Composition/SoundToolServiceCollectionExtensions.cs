@@ -1,0 +1,79 @@
+#nullable enable
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using NLog;
+using NLog.Extensions.Logging;
+using SoundTool.Commands;
+using SoundTool.Services;
+using SoundTool.Settings;
+using SoundTool.ViewModels;
+using System;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.DependencyInjection;
+
+namespace SoundTool.Composition;
+
+/// <summary>
+/// The composition root of SoundTool: everything that the program needs besides what <c>WPFInitializer</c> registers (WPF, the theme and the dialog services).
+/// </summary>
+public static class SoundToolServiceCollectionExtensions
+{
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    /// <summary>
+    /// Registers the view models, the dialogs, the settings, the command host with the commands and the key bindings of SoundTool, and the main window.
+    /// </summary>
+    /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
+    /// <param name="settings">The settings of the program.</param>
+    /// <param name="keyBindingsFile">The full path of the file that holds the shortcuts that the user changed.</param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// <para>
+    /// The dialogs are registered only when the caller did not register its own, so a test supplies fakes first. The probe that tells where the
+    /// editor tier of the key bindings applies is registered before <c>AddWorkbenchWpf</c>, which keeps what is there (see <see cref="SoundEditingFocus"/>).
+    /// </para>
+    /// <para>
+    /// The contributor is one instance for the commands and the keys: two registrations would make two subscriptions to the view model.
+    /// The agent bridge (<c>AddAgentBridge</c>) and the undo commands are added to this root by their own slices.
+    /// </para>
+    /// </remarks>
+    public static IServiceCollection AddSoundTool(this IServiceCollection services, ISoundToolSettingsStore settings, string keyBindingsFile)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentException.ThrowIfNullOrWhiteSpace(keyBindingsFile);
+
+        services.AddLogging(static builder => builder.AddNLog());
+
+        services.AddSingleton(settings);
+        services.TryAddSingleton<ISoundToolDialogs, SoundToolDialogs>();
+        services.AddSingleton<MainViewModel>();
+
+        services.AddSingleton<IEditorFocusProbe, SoundEditingFocus>();
+        services.AddWorkbenchWpf();
+        services.AddWorkbenchCommands(CreateHostOptions);
+        services.AddWorkbenchKeyBindings(keyBindingsFile);
+
+        services.AddSingleton<SoundToolCommandContributor>();
+        services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<SoundToolCommandContributor>());
+        services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<SoundToolCommandContributor>());
+
+        services.AddSingleton<HostCommands>();
+        services.AddSingleton<ShortcutTexts>();
+        services.AddSingleton<MainWindow>();
+
+        return services;
+    }
+
+    private static CommandHostOptions CreateHostOptions(IServiceProvider provider)
+        => new()
+        {
+            Dispatcher = provider.GetService<IUiDispatcher>(),
+            ReportFault = static exception => s_logger.Error(exception, "A command or a surface of SoundTool failed.")
+        };
+}

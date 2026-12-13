@@ -5,5 +5,17 @@
   },
   "Options": {
     "Options": "Options", "General": "General", "SetPageToDefault": "Set page to default", "AllowMultipleInstances": "Allow multiple instances", "ColorTheme": "Theme:"
+  },
+  "Commands": {
+    "CategoryFile": "File", "CategoryReference": "Reference project", "CategoryCatalog": "Catalog", "CategorySound": "Sound", "CategorySample": "Sample", "CategorySfx": "MAIN.SFX", "CategoryTools": "Tools", "CategoryHelp": "Help", "CategoryApplication": "Application",
+    "FileNew": "New sound catalog", "FileOpen": "Open sound catalog", "FileSave": "Save sound catalog", "FileSaveAs": "Save sound catalog as", "FileClearRecent": "Clear recent file list",
+    "ReferenceLoad": "Load reference project", "ReferenceUnload": "Unload reference project", "AppExit": "Exit SoundTool",
+    "CatalogList": "List the sounds of the catalog", "CatalogListDescription": "Lists the open catalog: its file, whether it has unsaved changes, and each sound with its id, name, number of samples and whether it is included for MAIN.SFX.",
+    "SoundAdd": "Add sound info", "SoundCreate": "Create sound info", "SoundCreateDescription": "Adds a sound with the defaults of a new sound and selects it. The id must not be negative or assigned already. The name is optional.", "SoundSelect": "Select sound info", "SoundSelectDescription": "Selects the sound with an id.",
+    "SoundDelete": "Delete sound infos", "SoundCopy": "Copy sound info", "SoundPaste": "Paste sound info", "SoundReset": "Reset sound parameters", "SoundPlay": "Preview sound", "SoundStop": "Stop preview", "SoundFindNext": "Find next sound", "SoundIncludeAll": "Include all sounds for MAIN.SFX", "SoundExcludeAll": "Exclude all sounds from MAIN.SFX",
+    "SampleAdd": "Add sample", "SampleBrowse": "Browse for samples", "SampleDelete": "Delete samples",
+    "SfxBuildTr2": "Build MAIN.SFX for TR2", "SfxBuildTr3": "Build MAIN.SFX for TR3", "SfxUnpack": "Unpack MAIN.SFX",
+    "ToolsOptions": "Options", "HelpAbout": "About Sound Tool",
+    "NothingToSave": "There is nothing to save.", "NoSoundSelected": "No sound is selected.", "NoReferenceProject": "No reference project is loaded."
   }
 }

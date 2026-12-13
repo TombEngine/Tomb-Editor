@@ -1,11 +1,9 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using SoundTool.Services;
 using SoundTool.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using TombLib.Wad;
-using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Tests;
 
@@ -20,7 +18,7 @@ public class CatalogEditingTests
         var original = context.AddSound(7);
         context.Messages.Answer = 1;
 
-        context.ViewModel.NewCommand.Execute(null);
+        context.ViewModel.New();
 
         Assert.AreEqual(1, context.ViewModel.Sounds.Count);
         Assert.AreSame(original, context.ViewModel.SelectedSound);
@@ -36,7 +34,7 @@ public class CatalogEditingTests
         var original = context.AddSound(7);
         context.Messages.Answer = 1;
 
-        context.ViewModel.OpenCommand.Execute(null);
+        context.ViewModel.Open();
 
         Assert.AreEqual(0, context.Dialogs.OpenRequests);
         Assert.AreEqual(1, context.ViewModel.Sounds.Count);
@@ -52,7 +50,7 @@ public class CatalogEditingTests
         context.Messages.Answer = 1;
         context.Dialogs.SavePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "catalog.xml");
 
-        context.ViewModel.NewCommand.Execute(null);
+        context.ViewModel.New();
 
         Assert.AreEqual(1, context.Messages.Errors.Count);
         Assert.AreEqual(1, context.ViewModel.Sounds.Count);
@@ -70,7 +68,7 @@ public class CatalogEditingTests
         original.RandomizePitch = true;
         original.Samples.Add(new SampleViewModel("custom.wav"));
 
-        context.ViewModel.ResetCommand.Execute(null);
+        context.ViewModel.Reset();
 
         var reset = context.ViewModel.SelectedSound ?? throw new AssertFailedException("Reset did not select the updated sound.");
         Assert.AreEqual(42, reset.Id);
@@ -91,11 +89,11 @@ public class CatalogEditingTests
         context.AddSound(30);
         context.ViewModel.SearchText = "first";
 
-        context.ViewModel.SearchCommand.Execute(null);
+        context.ViewModel.FindNext();
 
         Assert.AreSame(first, context.ViewModel.SelectedSound);
         context.ViewModel.SearchText = "20";
-        context.ViewModel.SearchCommand.Execute(null);
+        context.ViewModel.FindNext();
         Assert.AreSame(second, context.ViewModel.SelectedSound);
     }
 
@@ -139,12 +137,12 @@ public class CatalogEditingTests
         first.Indexed = false;
         second.Indexed = false;
 
-        context.ViewModel.IndexAllCommand.Execute(null);
+        context.ViewModel.IncludeAll();
 
         Assert.IsTrue(first.Indexed);
         Assert.IsTrue(second.Indexed);
 
-        context.ViewModel.UnindexAllCommand.Execute(null);
+        context.ViewModel.ExcludeAll();
 
         Assert.IsFalse(first.Indexed);
         Assert.IsFalse(second.Indexed);
@@ -159,7 +157,7 @@ public class CatalogEditingTests
         context.ViewModel.SelectedSounds = [second];
         context.ViewModel.SelectedSound = second;
 
-        context.ViewModel.DeleteSoundsCommand.Execute(null);
+        context.ViewModel.DeleteSounds();
 
         Assert.AreEqual(1, context.ViewModel.Sounds.Count);
         Assert.AreSame(first, context.ViewModel.SelectedSound);
@@ -213,7 +211,7 @@ public class CatalogEditingTests
 
             context.Dialogs.FolderPath = samples;
             context.Dialogs.SavePath = sfx;
-            context.ViewModel.CompileTr2Command.Execute(null);
+            context.ViewModel.BuildTr2();
 
             Assert.AreEqual(0, context.Messages.Errors.Count, string.Join(" | ", context.Messages.Errors));
             Assert.IsTrue(File.Exists(sfx), "MAIN.SFX was not written.");
@@ -221,7 +219,7 @@ public class CatalogEditingTests
 
             context.Dialogs.OpenPath = sfx;
             context.Dialogs.FolderPath = unpacked;
-            context.ViewModel.UnpackCommand.Execute(null);
+            context.ViewModel.Unpack();
 
             Assert.AreEqual(0, context.Messages.Errors.Count, string.Join(" | ", context.Messages.Errors));
             Assert.IsTrue(File.Exists(Path.Combine(unpacked, "one.wav")), "one.wav was not unpacked.");
@@ -253,7 +251,7 @@ public class CatalogEditingTests
 
             context.Dialogs.OpenPath = sfx;
             context.Dialogs.FolderPath = unpacked;
-            context.ViewModel.UnpackCommand.Execute(null);
+            context.ViewModel.Unpack();
 
             Assert.IsFalse(File.Exists(Path.Combine(root, "escape.wav")));
             Assert.AreEqual(1, context.Messages.Errors.Count);
@@ -289,57 +287,13 @@ public class CatalogEditingTests
         public TestDialogs Dialogs { get; } = new();
         public TestMessages Messages { get; } = new();
 
-        public EditorContext() => ViewModel = new MainViewModel(new Configuration(), Dialogs, Messages);
+        public EditorContext() => ViewModel = new MainViewModel(new MemorySoundToolSettings(), Dialogs, Messages);
 
         public SoundInfoViewModel AddSound(int id)
         {
             Dialogs.Prompts.Enqueue(id.ToString());
-            ViewModel.AddSoundCommand.Execute(null);
+            ViewModel.AddSound();
             return ViewModel.SelectedSound ?? throw new AssertFailedException("The added sound was not selected.");
         }
-    }
-
-    private sealed class TestDialogs : ISoundToolDialogs
-    {
-        public Queue<string?> Prompts { get; } = new();
-        public string? SavePath { get; set; }
-        public string? OpenPath { get; set; }
-        public string? FolderPath { get; set; }
-        public int OpenRequests { get; private set; }
-        public int SaveRequests { get; private set; }
-
-        public string? OpenFile(string title, string filter, string? initialPath = null)
-        {
-            OpenRequests++;
-            return OpenPath;
-        }
-
-        public string[] OpenSamples(string? initialDirectory = null) => [];
-
-        public string? SaveFile(string title, string filter, string? initialPath = null)
-        {
-            SaveRequests++;
-            return SavePath;
-        }
-
-        public string? SelectFolder(string title, string? initialPath = null) => FolderPath;
-        public string? Prompt(string title, string label, string value = "") => Prompts.Dequeue();
-        public void ShowOptions(Configuration configuration) { }
-        public void ShowAbout() { }
-        public void Close() { }
-    }
-
-    private sealed class TestMessages : IMessageService
-    {
-        public int Answer { get; set; }
-        public List<string> Errors { get; } = [];
-        public List<string> Information { get; } = [];
-
-        public void ShowInformation(string message, string caption = "Information") => Information.Add(message);
-        public void ShowError(string message, string caption = "Error") => Errors.Add(message);
-        public bool ShowConfirmation(string message, string caption = "Are you sure?", bool? defaultValue = null, bool isRisky = false) => true;
-
-        public T ShowConfirmation<T>(string message, string caption, T yesValue, T noValue,
-            T? cancelValue = null, T? defaultValue = null, bool isRisky = false) where T : struct => (T)(object)Answer;
     }
 }

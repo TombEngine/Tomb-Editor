@@ -1,9 +1,9 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using NLog;
 using SoundTool.Services;
+using SoundTool.Settings;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -19,12 +19,18 @@ using TombLib.Wad;
 
 namespace SoundTool.ViewModels;
 
-/// <summary>Coordinates catalog editing, sample preview and persistence independently of the view.</summary>
+/// <summary>
+/// Coordinates catalog editing, sample preview and persistence independently of the view.
+/// </summary>
+/// <remarks>
+/// The public methods are the operations of the application. The views and the agents do not call them directly: the commands of
+/// <see cref="SoundToolCommandContributor"/> do, so every run goes through the command host.
+/// </remarks>
 public partial class MainViewModel : ObservableObject
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private const string CatalogFilter = "Sound catalogs|*.xml;*.txt;*.sfx|XML sound catalogs|*.xml|Legacy sound catalogs|*.txt|Compiled TRLE sound files|*.sfx";
-    private readonly Configuration _configuration;
+    private readonly ISoundToolSettingsStore _settings;
     private readonly ISoundToolDialogs _dialogs;
     private readonly IMessageService _messages;
     private string? _currentArchive;
@@ -46,11 +52,11 @@ public partial class MainViewModel : ObservableObject
     public bool CanSave => _currentArchive is null || !_saved;
     public bool HasRecentFiles => RecentFiles.Count > 0;
     public string Title => "SoundTool - " + (_currentArchive ?? "Untitled") + (_saved ? string.Empty : "*");
-    public string Status => "Sound Infos: " + Sounds.Count + (_referenceLevel is null ? string.Empty : " | Reference project: " + _configuration.SoundTool_ReferenceProject);
+    public string Status => "Sound Infos: " + Sounds.Count + (_referenceLevel is null ? string.Empty : " | Reference project: " + _settings.Current.ReferenceProject);
 
-    public MainViewModel(Configuration configuration, ISoundToolDialogs dialogs, IMessageService messages)
+    public MainViewModel(ISoundToolSettingsStore settings, ISoundToolDialogs dialogs, IMessageService messages)
     {
-        _configuration = configuration;
+        _settings = settings;
         _dialogs = dialogs;
         _messages = messages;
         RefreshRecentFiles();
@@ -58,7 +64,7 @@ public partial class MainViewModel : ObservableObject
 
     public void Initialize(string? archive, string? referenceLevel)
     {
-        var reference = referenceLevel ?? _configuration.SoundTool_ReferenceProject;
+        var reference = referenceLevel ?? _settings.Current.ReferenceProject;
         if (!string.IsNullOrWhiteSpace(reference))
             LoadReference(reference);
 
@@ -68,8 +74,15 @@ public partial class MainViewModel : ObservableObject
 
     public bool CanClose() => ConfirmDiscard();
 
-    [RelayCommand]
-    private void New()
+    /// <summary>Lists the catalog for an agent: the file, whether it has unsaved changes and each sound with its sample count.</summary>
+    /// <returns>The summary, with the sounds in the order of their ids.</returns>
+    public CatalogSummary GetCatalogSummary()
+        => new(
+            _currentArchive,
+            !_saved,
+            [.. Sounds.OrderBy(sound => sound.Id).Select(SoundSummary.From)]);
+
+    public void New()
     {
         if (!ConfirmDiscard())
             return;
@@ -80,13 +93,14 @@ public partial class MainViewModel : ObservableObject
         RefreshState();
     }
 
-    [RelayCommand]
+    /// <summary>Opens a catalog.</summary>
+    /// <param name="filename">The file to open, or <see langword="null"/> to ask the user.</param>
     public void Open(string? filename = null)
     {
         if (!ConfirmDiscard())
             return;
 
-        filename ??= _dialogs.OpenFile("Select archive to open", CatalogFilter, _configuration.SoundTool_LastCatalogPath);
+        filename ??= _dialogs.OpenFile("Select archive to open", CatalogFilter, _settings.Current.LastCatalogPath);
         if (filename is null)
             return;
 
@@ -99,7 +113,7 @@ public partial class MainViewModel : ObservableObject
             foreach (var sound in archive.SoundInfos.OrderBy(sound => sound.Id))
                 Add(new SoundInfoViewModel(sound));
 
-            _configuration.SoundTool_LastCatalogPath = filename;
+            _settings.Update(settings => settings with { LastCatalogPath = filename });
             _saved = Path.GetExtension(filename).Equals(".xml", StringComparison.OrdinalIgnoreCase);
             _currentArchive = _saved ? filename : null;
             SelectedSound = Sounds.FirstOrDefault();
@@ -110,11 +124,9 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
-    [RelayCommand(CanExecute = nameof(CanSave))]
-    private void Save() => SaveArchive(_currentArchive);
+    public void Save() => SaveArchive(_currentArchive);
 
-    [RelayCommand]
-    private void SaveAs() => SaveArchive(null);
+    public void SaveAs() => SaveArchive(null);
 
     private bool SaveArchive(string? filename)
     {
@@ -131,8 +143,8 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
-    [RelayCommand]
-    private void AddSound()
+    /// <summary>Asks the user for the id of a new sound and adds it.</summary>
+    public void AddSound()
     {
         int nextId = 0;
         while (Sounds.Any(sound => sound.Id == nextId))
@@ -156,14 +168,41 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        var sound = new SoundInfoViewModel(new WadSoundInfo(id));
+        CreateSound(id);
+    }
+
+    /// <summary>Adds a sound with the defaults of a new sound and selects it, without asking the user.</summary>
+    /// <param name="id">The id of the sound; it must not be negative or assigned already.</param>
+    /// <param name="name">The name of the sound, or <see langword="null"/> or blank for the default name.</param>
+    /// <returns>The new sound.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="id"/> is negative.</exception>
+    /// <exception cref="InvalidOperationException">The id is assigned already.</exception>
+    public SoundInfoViewModel CreateSound(int id, string? name = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(id);
+
+        if (Sounds.Any(existing => existing.Id == id))
+            throw new InvalidOperationException("The sound ID " + id + " is already assigned.");
+
+        var info = new WadSoundInfo(id);
+        if (!string.IsNullOrWhiteSpace(name))
+            info.Name = name;
+
+        var sound = new SoundInfoViewModel(info);
         Add(sound);
         SelectedSound = sound;
         MarkChanged();
+
+        return sound;
     }
 
-    [RelayCommand]
-    private void DeleteSounds()
+    /// <summary>Selects the sound with an id.</summary>
+    /// <param name="id">The id of the sound.</param>
+    /// <exception cref="InvalidOperationException">No sound has the id.</exception>
+    public void SelectSound(int id)
+        => SelectedSound = Sounds.FirstOrDefault(sound => sound.Id == id) ?? throw new InvalidOperationException("No sound has the ID " + id + ".");
+
+    public void DeleteSounds()
     {
         SoundInfoViewModel[] selected = SelectedSounds.Count > 0 ? [.. SelectedSounds] : SelectedSound is null ? [] : [SelectedSound];
         if (selected.Length == 0 || !_messages.ShowConfirmation("Do you really want to delete selected sound infos?", "Delete", defaultValue: true))
@@ -178,8 +217,8 @@ public partial class MainViewModel : ObservableObject
         SelectedSound = Sounds.FirstOrDefault();
         MarkChanged();
     }
-    [RelayCommand]
-    private void Search()
+
+    public void FindNext()
     {
         if (Sounds.Count == 0)
         {
@@ -199,8 +238,7 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private void LoadReference(string? filename = null)
+    public void LoadReference(string? filename = null)
     {
         filename ??= _dialogs.OpenFile("Open Tomb Editor reference project", "Tomb Editor project|*.prj2");
         if (filename is null || !File.Exists(filename))
@@ -209,31 +247,27 @@ public partial class MainViewModel : ObservableObject
         Run(() => {
             _referenceLevel = Prj2Loader.LoadFromPrj2(filename, null, CancellationToken.None,
                 new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true });
-            _configuration.SoundTool_ReferenceProject = filename;
+            _settings.Update(settings => settings with { ReferenceProject = filename });
             RefreshState();
         });
     }
 
-    [RelayCommand]
-    private void UnloadReference()
+    public void UnloadReference()
     {
         _referenceLevel = null;
-        _configuration.SoundTool_ReferenceProject = string.Empty;
+        _settings.Update(settings => settings with { ReferenceProject = string.Empty });
         RefreshState();
     }
 
-    [RelayCommand]
-    private void Play()
+    public void Play()
     {
         if (_referenceLevel is not null && SelectedSound is not null)
             Run(() => WadSoundPlayer.PlaySoundInfo(_referenceLevel, SelectedSound.ToSound()));
     }
 
-    [RelayCommand]
-    private void Stop() => WadSoundPlayer.StopSample();
+    public void Stop() => WadSoundPlayer.StopSample();
 
-    [RelayCommand]
-    private void AddSample()
+    public void AddSample()
     {
         if (SelectedSound is null)
             return;
@@ -246,8 +280,7 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private void BrowseSamples()
+    public void BrowseSamples()
     {
         if (SelectedSound is null)
             return;
@@ -272,8 +305,7 @@ public partial class MainViewModel : ObservableObject
         return settings is null || firstPath is null ? null : settings.MakeAbsolute(firstPath.Path);
     }
 
-    [RelayCommand]
-    private void DeleteSample()
+    public void DeleteSample()
     {
         if (SelectedSound is null)
             return;
@@ -282,8 +314,8 @@ public partial class MainViewModel : ObservableObject
         foreach (var sample in selected)
             SelectedSound.Samples.Remove(sample);
     }
-    [RelayCommand]
-    private void Copy()
+
+    public void Copy()
     {
         if (SelectedSound is null)
             return;
@@ -295,8 +327,7 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
-    [RelayCommand]
-    private void Paste()
+    public void Paste()
     {
         if (SelectedSound is null)
             return;
@@ -314,8 +345,7 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
-    [RelayCommand]
-    private void Reset()
+    public void Reset()
     {
         if (SelectedSound is null)
             return;
@@ -328,28 +358,21 @@ public partial class MainViewModel : ObservableObject
         ReplaceSelected(sound);
     }
 
-    [RelayCommand]
-    private void IndexAll() => SetIndexed(true);
+    public void IncludeAll() => SetIndexed(true);
 
-    [RelayCommand]
-    private void UnindexAll() => SetIndexed(false);
+    public void ExcludeAll() => SetIndexed(false);
 
-    [RelayCommand]
-    private void ClearRecent()
+    public void ClearRecent()
     {
-        Properties.Settings.Default.RecentProjects?.Clear();
-        Properties.Settings.Default.Save();
+        _settings.Update(settings => settings with { RecentFiles = [] });
         RefreshRecentFiles();
     }
 
-    [RelayCommand]
-    private void Options() => _dialogs.ShowOptions(_configuration);
+    public void ShowOptions() => _dialogs.ShowOptions();
 
-    [RelayCommand]
-    private void About() => _dialogs.ShowAbout();
+    public void ShowAbout() => _dialogs.ShowAbout();
 
-    [RelayCommand]
-    private void Exit() => _dialogs.Close();
+    public void Exit() => _dialogs.Close();
 
     partial void OnSelectedSoundChanged(SoundInfoViewModel? value)
     {
@@ -441,10 +464,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     private void RefreshSaveState()
-    {
-        OnPropertyChanged(nameof(CanSave));
-        SaveCommand.NotifyCanExecuteChanged();
-    }
+        => OnPropertyChanged(nameof(CanSave));
 
     private void RefreshState()
     {
@@ -468,14 +488,10 @@ public partial class MainViewModel : ObservableObject
 
     private void AddRecent(string filename)
     {
-        Properties.Settings.Default.RecentProjects ??= [];
-        var recent = Properties.Settings.Default.RecentProjects;
-        recent.RemoveAll(path => path.Equals(filename, StringComparison.OrdinalIgnoreCase));
-        recent.Insert(0, filename);
-        if (recent.Count > 10)
-            recent.RemoveRange(10, recent.Count - 10);
-
-        Properties.Settings.Default.Save();
+        _settings.Update(settings => settings with
+        {
+            RecentFiles = [.. settings.RecentFiles.Where(path => !path.Equals(filename, StringComparison.OrdinalIgnoreCase)).Prepend(filename).Take(SoundToolSettings.MaxRecentFiles)]
+        });
         RefreshRecentFiles();
     }
 
@@ -483,10 +499,8 @@ public partial class MainViewModel : ObservableObject
     {
         RecentFiles.Clear();
         OnPropertyChanged(nameof(HasRecentFiles));
-        if (Properties.Settings.Default.RecentProjects is not { } recent)
-            return;
 
-        foreach (var file in recent.Where(file => file != _currentArchive && File.Exists(file)))
+        foreach (var file in _settings.Current.RecentFiles.Where(file => file != _currentArchive && File.Exists(file)))
             RecentFiles.Add(file);
 
         OnPropertyChanged(nameof(HasRecentFiles));
@@ -512,4 +526,24 @@ public partial class MainViewModel : ObservableObject
         Logger.Warn(message);
         _messages.ShowInformation(message, "SoundTool");
     }
+}
+
+/// <summary>What the command <c>catalog.list</c> answers: the open catalog and its sounds.</summary>
+/// <param name="File">The path of the XML catalog that is open, or <see langword="null"/> for a new or imported catalog that has no XML file yet.</param>
+/// <param name="HasUnsavedChanges">Whether the catalog changed since it was opened or saved.</param>
+/// <param name="Sounds">The sounds in the order of their ids.</param>
+public sealed record CatalogSummary(string? File, bool HasUnsavedChanges, IReadOnlyList<SoundSummary> Sounds);
+
+/// <summary>One sound in <see cref="CatalogSummary"/>.</summary>
+/// <param name="Id">The id of the sound.</param>
+/// <param name="Name">The name of the sound.</param>
+/// <param name="SampleCount">The number of samples of the sound.</param>
+/// <param name="Included">Whether the sound is included for MAIN.SFX.</param>
+public sealed record SoundSummary(int Id, string Name, int SampleCount, bool Included)
+{
+    /// <summary>Summarizes a sound of the catalog.</summary>
+    /// <param name="sound">The sound.</param>
+    /// <returns>The summary.</returns>
+    public static SoundSummary From(SoundInfoViewModel sound)
+        => new(sound.Id, sound.Name, sound.Samples.Count, sound.Indexed);
 }
