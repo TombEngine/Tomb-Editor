@@ -119,10 +119,21 @@ public sealed class RoomStructureSnapshot
     public IReadOnlyList<Room> CreatedRooms => _createdRooms;
 
     /// <summary>
+    /// The objects the snapshot recorded (the objects of the recorded rooms, and the extra objects given to <see cref="Capture"/>).
+    /// </summary>
+    public IReadOnlyCollection<ObjectInstance> CapturedObjects => [.. _capturedObjects.OfType<ObjectInstance>()];
+
+    /// <summary>
     /// Records the state of the given (primary) rooms and everything that an operation on them can touch. The light rooms are
     /// added to the rooms recorded lightly; they are for the caller that knows rooms the portals of the primary rooms no longer reach.
+    /// The extra objects are recorded as well, wherever they are: an object that an earlier state held and the operation removed is
+    /// part of no room any more, and recording it is what lets a restore put its room link back to "removed" instead of leaving it stale.
     /// </summary>
-    public static RoomStructureSnapshot Capture(Level level, IEnumerable<Room> rooms, IEnumerable<Room>? lightRooms = null)
+    public static RoomStructureSnapshot Capture(
+        Level level,
+        IEnumerable<Room> rooms,
+        IEnumerable<Room>? lightRooms = null,
+        IEnumerable<ObjectInstance>? extraObjects = null)
     {
         var closure = GetClosure(level, rooms, lightRooms ?? [], out var primaryCount);
         var states = new List<ObjectState>();
@@ -156,6 +167,12 @@ public sealed class RoomStructureSnapshot
                 Add(instance);
                 capturedObjects.Add(instance);
             }
+        }
+
+        foreach (var instance in extraObjects ?? [])
+        {
+            if (capturedObjects.Add(instance))
+                Add(instance);
         }
 
         return new RoomStructureSnapshot(level, closure, primaryCount, states, sectorLinks, capturedObjects);
