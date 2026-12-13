@@ -1,6 +1,8 @@
 using ICSharpCode.AvalonEdit;
 using Nickelony.CodeKit.Editor.Languages;
 using Nickelony.CodeKit.Editor.LineEditing;
+using System.Windows;
+using System.Windows.Input;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.Resources;
@@ -289,4 +291,58 @@ public class ScriptEditingBehaviorsTests
 
 		Assert.AreEqual("[", editor.Text);
 	});
+
+	[TestMethod]
+	public void BackspaceBetweenAnAutoClosedPair_RemovesBothCharacters() => WpfTest.Run(() =>
+	{
+		TextEditor editor = CreateEditor();
+		using ScriptEditingBehaviors behaviors = new(editor, Parse(SemicolonLanguage));
+		Window window = new() { Content = editor, Left = -10000, Top = -10000, Width = 300, Height = 200, ShowInTaskbar = false, ShowActivated = false };
+
+		try
+		{
+			window.Show();
+			Type(editor, "[");
+
+			Assert.AreEqual("[]", editor.Text);
+			Assert.IsTrue(EditorInput.Press(editor, Key.Back), "The key is the session's.");
+			Assert.AreEqual(string.Empty, editor.Text);
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void TheSwitches_StopTheClosingOfAKindAtOnce() => WpfTest.Run(() =>
+	{
+		TextEditor editor = CreateEditor();
+		using ScriptEditingBehaviors behaviors = new(editor, Parse(SemicolonLanguage));
+
+		behaviors.AutoClosing = new ScriptAutoClosingSwitches(Brackets: false);
+		Type(editor, "[");
+
+		Assert.AreEqual("[", editor.Text, "The bracket is not closed.");
+
+		behaviors.AutoClosing = new ScriptAutoClosingSwitches();
+		Type(editor, "[");
+
+		Assert.AreEqual("[[]", editor.Text, "The switch is on again.");
+	});
+
+	[TestMethod]
+	public void ApplyingAnotherConfiguration_ChangesThePairsTheEditorCloses() => WpfTest.Run(() =>
+	{
+		TextEditor editor = CreateEditor();
+		using ScriptEditingBehaviors behaviors = new(editor, Parse(SemicolonLanguage));
+
+		behaviors.Apply(Parse(HashLanguage));
+		Type(editor, "[");
+		Type(editor, "(");
+
+		Assert.AreEqual("[()", editor.Text, "The bracket of the first language is no pair now, the parenthesis of the second is.");
+	});
 }
+
