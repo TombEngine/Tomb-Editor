@@ -61,7 +61,7 @@ internal sealed class CompletionFeature : IDisposable
 		// The documentation of a library function and of a server item is Markdown, so the tooltip renders it as the hover does.
 		CompletionPresenterHooks hooks = new()
 		{
-			ConfigurePopup = popup => popup.CompletionList.FontSize = GetRowFontSize(),
+			ConfigurePopup = popup => popup.CompletionList.FontSize = GetRowFontSize(editor),
 			BuildMarkdownContent = markdown => presentation.RenderMarkdown(markdown, MarkdownRenderOptions.Default with { TryOpenLinkFallback = HoverFeature.OpenInBrowser }),
 			ItemAdapterHooks = itemHooks
 		};
@@ -87,9 +87,10 @@ internal sealed class CompletionFeature : IDisposable
 	/// <summary>
 	/// Gets the font size of the rows of the completion list: the text size of the host theme, so the rows stay as small as the rest of the UI.
 	/// </summary>
+	/// <param name="scope">The element whose resources, then those of the application, define the text size.</param>
 	/// <returns>The font size in device independent pixels.</returns>
-	internal static double GetRowFontSize()
-		=> Application.Current?.TryFindResource(RowFontSizeKey) is double size and > 0.0 ? size : DefaultRowFontSize;
+	internal static double GetRowFontSize(FrameworkElement scope)
+		=> scope.TryFindResource(RowFontSizeKey) is double size and > 0.0 ? size : DefaultRowFontSize;
 
 	/// <summary>
 	/// Gets the presenter of the popup.

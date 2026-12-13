@@ -60,7 +60,7 @@ public class CompletionListForegroundTests
 	}
 
 	// Opens the completion list of the commands in a script editor and hands the list and its scroll viewer to the body.
-	private static async Task WithCompletionListAsync(Func<ListBox, ScrollViewer, Task> body)
+	private static async Task WithCompletionListAsync(Func<ListBox, ScrollViewer, Task> body, Action<ScriptEditorView>? prepare = null)
 	{
 		string root = Path.Combine(Path.GetTempPath(), "TombLibScriptingWpfTests", Guid.NewGuid().ToString("N"));
 		string engine = Path.Combine(root, "Engine");
@@ -91,6 +91,7 @@ public class CompletionListForegroundTests
 			view.Attach(DocumentUri.FromLocalPath(Path.Combine(scripts, "script.txt")), set.Features);
 			view.Editor.TextArea.Focus();
 			view.Editor.CaretOffset = Text.Length;
+			prepare?.Invoke(view);
 
 			Assert.IsTrue(await view.RequestCompletionAsync(), "the list of the commands to open");
 
@@ -144,25 +145,13 @@ public class CompletionListForegroundTests
 	[TestMethod]
 	public void TheRowsOfTheList_DrawWithTheTextSizeOfTheHostTheme() => WpfTest.Run(() => AssertRowFontSizeAsync(11.0));
 
-	// A theme that defines another text size (the key of DarkUI is looked up in the application) reaches the rows: the lookup really runs, not only the fallback.
+	// A theme that defines another text size (the key of DarkUI, looked up from the editor up to the application) reaches the rows: the lookup really runs,
+	// not only the fallback. The value sits on the view, so the test needs no application (another test asserts that none exists).
 	[TestMethod]
-	public void TheRowsOfTheList_FollowTheTextSizeThatTheApplicationDefines() => WpfTest.Run(async () =>
-	{
-		Application application = WpfTestApplication.Ensure();
+	public void TheRowsOfTheList_FollowTheTextSizeThatTheThemeDefines()
+		=> WpfTest.Run(() => AssertRowFontSizeAsync(13.0, view => view.Resources[CompletionFeature.RowFontSizeKey] = 13.0));
 
-		application.Dispatcher.Invoke(() => application.Resources[CompletionFeature.RowFontSizeKey] = 13.0);
-
-		try
-		{
-			await AssertRowFontSizeAsync(13.0);
-		}
-		finally
-		{
-			application.Dispatcher.Invoke(() => application.Resources.Remove(CompletionFeature.RowFontSizeKey));
-		}
-	});
-
-	private static Task AssertRowFontSizeAsync(double expected)
+	private static Task AssertRowFontSizeAsync(double expected, Action<ScriptEditorView>? prepare = null)
 		=> WithCompletionListAsync(async (list, scroll) =>
 		{
 			Assert.AreEqual(expected, list.FontSize, "the list font is the text size of the host theme");
@@ -184,5 +173,5 @@ public class CompletionListForegroundTests
 			}
 
 			Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures.Take(5)));
-		});
+		}, prepare);
 }
