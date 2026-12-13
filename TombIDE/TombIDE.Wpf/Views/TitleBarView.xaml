@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:conv="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
+	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -21,6 +22,16 @@
 			</ResourceDictionary.MergedDictionaries>
 
 			<conv:InverseBoolConverter x:Key="InverseBool" />
+
+			<!--
+				The switcher is at most 420 px wide, and at most half of the bar less the 66 px that Back and Forward hang to the left of the box and the half of its 120 px minimum: the two outer columns
+				share one width, so a wider switcher would take the room of the box and put Back and Forward over its name (F109).
+			-->
+			<converters:FractionConverter
+				x:Key="SwitcherMaxWidth"
+				Fraction="0.5"
+				Maximum="420"
+				Offset="126" />
 			<GridLength x:Key="SwitcherIconColumnWidth">40</GridLength>
 			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 
@@ -288,13 +299,17 @@
 			<ColumnDefinition Width="Auto" SharedSizeGroup="TitleBarSide" />
 		</Grid.ColumnDefinitions>
 
-		<!--  The logo button: the logo over the sidebar column, the name of the project in front, its badge, its state and the chevron.  -->
+		<!--
+			The logo button: the logo over the sidebar column, the name of the project in front, its badge, its state and the chevron. Its right margin is the 66 px that Back and Forward hang over the left
+			column (see the middle of the bar): the column is as wide as the button and the margin, so they never reach the name.
+		-->
 		<ToggleButton
 			x:Name="SwitcherButton"
 			AutomationProperties.AutomationId="Switcher"
 			Grid.Column="0"
 			Height="40"
-			MaxWidth="420"
+			Margin="0,0,66,0"
+			MaxWidth="{Binding ActualWidth, ElementName=Root, Converter={StaticResource SwitcherMaxWidth}}"
 			Padding="0"
 			HorizontalAlignment="Left"
 			HorizontalContentAlignment="Left"
