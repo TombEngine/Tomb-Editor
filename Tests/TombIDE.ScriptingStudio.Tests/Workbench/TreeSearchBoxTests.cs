@@ -131,12 +131,12 @@ public class TreeSearchBoxTests
 		using Pane pane = new();
 
 		pane.Box.Text = "text";
-		Assert.IsTrue(pane.View.Tree.Focus());
+		pane.FocusTree();
 
 		KeyEventArgs e = pane.PressControlF(pane.View.Tree);
 
 		Assert.IsTrue(e.Handled, "The key is the pane's, so the window does not take it for another command.");
-		Assert.IsTrue(pane.Box.IsKeyboardFocused, "The focus is in the search box.");
+		Assert.IsTrue(pane.IsFocusInBox, "The focus is in the search box.");
 		Assert.AreEqual("text", pane.Box.SelectedText, "The text is selected, so typing replaces it.");
 	});
 
@@ -148,12 +148,12 @@ public class TreeSearchBoxTests
 		TextBox rename = pane.View.Tree.FindVisualDescendants<TextBox>().First(static box => box.Name == "PART_RenameInput");
 
 		pane.Box.Text = "text";
-		Assert.IsTrue(pane.View.Tree.Focus());
+		pane.FocusTree();
 
 		KeyEventArgs e = pane.PressControlF(rename);
 
 		Assert.IsFalse(e.Handled, "The text in the rename box keeps the key.");
-		Assert.IsFalse(pane.Box.IsKeyboardFocused);
+		Assert.IsFalse(pane.IsFocusInBox);
 	});
 
 	[TestMethod]
@@ -164,7 +164,7 @@ public class TreeSearchBoxTests
 		KeyEventArgs e = pane.PressControlF(pane.Neighbor);
 
 		Assert.IsFalse(e.Handled, "A key of another part of the window is not the pane's.");
-		Assert.IsFalse(pane.Box.IsKeyboardFocused);
+		Assert.IsFalse(pane.IsFocusInBox);
 	});
 
 	[TestMethod]
@@ -173,11 +173,11 @@ public class TreeSearchBoxTests
 		using Pane pane = new();
 
 		pane.Box.Text = "text";
-		Assert.IsTrue(pane.View.Tree.Focus());
+		pane.FocusTree();
 
 		pane.Model.Controller.BeginFilter();
 
-		Assert.IsTrue(pane.Box.IsKeyboardFocused, "The tree draws no filter box, so the request goes to the box of the pane.");
+		Assert.IsTrue(pane.IsFocusInBox, "The tree draws no filter box, so the request goes to the box of the pane.");
 		Assert.AreEqual("text", pane.Box.SelectedText);
 	});
 
@@ -202,7 +202,7 @@ public class TreeSearchBoxTests
 			grid.Children.Add(View);
 			grid.Children.Add(Neighbor);
 
-			Window = new Window { Content = grid, Width = 320, Height = 300, Left = -10000, Top = -10000, ShowInTaskbar = false };
+			Window = new Window { Content = grid, Width = 320, Height = 300, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
 
 			Window.Show();
 			Window.UpdateLayout();
@@ -217,6 +217,14 @@ public class TreeSearchBoxTests
 		public Button Neighbor { get; }
 
 		public Window Window { get; }
+
+		// The window is never activated (a test window must not take the foreground, and Windows refuses it to a background process while the user works
+		// in another application), so the tests read the focus of the focus scope: the element that gets the keyboard focus when the window is active.
+		public bool IsFocusInBox
+			=> FocusManager.GetFocusedElement(FocusManager.GetFocusScope(Box)) is DependencyObject focused && (ReferenceEquals(focused, Box) || Box.IsAncestorOf(focused));
+
+		public void FocusTree()
+			=> FocusManager.SetFocusedElement(FocusManager.GetFocusScope(View.Tree), View.Tree);
 
 		// Raises Control+F as a preview key press on an element, with the Control key held in the state of the thread (the pane reads the modifiers from the keyboard device).
 		public KeyEventArgs PressControlF(UIElement source)
