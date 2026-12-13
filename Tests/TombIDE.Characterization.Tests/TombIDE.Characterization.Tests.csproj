@@ -34,4 +34,10 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <!-- The stock archives of the engines, which the tests extract from the output folder. They ship with TombIDE.Wpf (they were copied through TombIDE.Shared before), so they are linked from there. -->
+  <ItemGroup>
+    <None Include="..\..\TombIDE\TombIDE.Wpf\TIDE\Templates\Presets\**\*" Link="TIDE\Templates\Presets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\TombIDE\TombIDE.Wpf\TIDE\Templates\Shared\**\*" Link="TIDE\Templates\Shared\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

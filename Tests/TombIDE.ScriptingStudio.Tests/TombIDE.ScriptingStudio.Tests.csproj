@@ -52,4 +52,10 @@
     <Using Include="Nickelony.Lsp.Provider.Abstractions" />
   </ItemGroup>
 
+  <!-- The TIDE folder (the stock archives of the engines, the API of the Tomb Engine, NG Center), which the tests read from the output folder. It ships with TombIDE.Wpf (it was copied through
+       TombIDE.Shared before), so it is linked from there, without the Lua language server archive. -->
+  <ItemGroup>
+    <None Include="..\..\TombIDE\TombIDE.Wpf\TIDE\**\*" Exclude="..\..\TombIDE\TombIDE.Wpf\TIDE\LuaLS.zip;..\..\TombIDE\TombIDE.Wpf\TIDE\LuaLS\**" Link="TIDE\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
