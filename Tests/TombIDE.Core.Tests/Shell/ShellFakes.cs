@@ -14,6 +14,7 @@ using TombIDE.Core.Processes;
 using TombIDE.Core.Publish;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
+using TombIDE.Core.Updates;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
@@ -1101,4 +1102,29 @@ internal sealed class FakeTextClipboard : ITextClipboard
 
 	public void SetText(string text)
 		=> Texts.Add(text);
+}
+
+/// <summary>An updater that answers as the test says and records what the shell asked of it; by default the IDE does not run from an install.</summary>
+internal sealed class FakeAppUpdater : IAppUpdater
+{
+	public AppUpdateCheck Check { get; set; } = new(AppUpdateState.NotInstalled, null, null, "stable", null);
+
+	public IReadOnlyList<string> StillOpen { get; set; } = [];
+
+	public int Prepared { get; private set; }
+
+	public int Applied { get; private set; }
+
+	public Task<AppUpdateCheck> CheckAsync(CancellationToken cancellationToken = default)
+		=> Task.FromResult(Check);
+
+	public Task<IReadOnlyList<string>> PrepareAsync(CancellationToken cancellationToken = default)
+	{
+		Prepared++;
+
+		return Task.FromResult(StillOpen);
+	}
+
+	public void ApplyOnExit()
+		=> Applied++;
 }

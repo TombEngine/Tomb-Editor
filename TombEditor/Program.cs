@@ -20,6 +20,7 @@ using TombLib.NG;
 using TombLib.Services;
 using TombLib.Services.Abstract;
 using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -38,6 +39,10 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Velopack runs its install, update and uninstall hooks here and ends the process; every other start goes on.
+        SuiteStartup.Run(args);
+        UserSettingsMigration.CopyLatestWhenMissing();
+
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
@@ -179,11 +184,13 @@ public static class Program
 
     private static void RunEditor(Application application, Editor editor, string? startFile, Logging log, IMessageService messages)
     {
-
-
         try
         {
             var mainWindow = new MainWindow(editor);
+
+            // An update that another tool runs asks Tomb Editor to save and close.
+            using var closeSlot = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate);
+
             mainWindow.ContentRendered += (_, _) =>
             {
                 // The themes folder is watched from here on, so a theme file that the user drops in or edits shows without a restart.

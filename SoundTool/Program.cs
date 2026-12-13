@@ -13,6 +13,7 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -26,6 +27,10 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Velopack runs its hooks in the main executable only; here it only notes the start.
+        SuiteStartup.Run(args);
+        UserSettingsMigration.CopyLatestWhenMissing();
+
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var configuration = new Configuration().LoadOrUseDefault<Configuration>();
         using var mutex = new Mutex(false, "{CB5908BE-8C0C-435E-886D-3B3B67308FB0}");
@@ -96,6 +101,10 @@ internal static class Program
             TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
             var viewModel = provider.GetRequiredService<MainViewModel>();
             var window = new MainWindow(configuration, viewModel);
+
+            // An update that another tool runs asks SoundTool to save and close.
+            using var closeSlot = SuiteCloseSlot.AcquireForWindow(SuiteApp.SoundTool, window, window.ConfirmCloseForUpdate);
+
             application.MainWindow = window;
             application.ShutdownMode = ShutdownMode.OnMainWindowClose;
             window.ContentRendered += Initialize;

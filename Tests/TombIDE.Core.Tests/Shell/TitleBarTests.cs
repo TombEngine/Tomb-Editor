@@ -1,3 +1,4 @@
+using TombIDE.Core.Updates;
 using TombIDE.Presentation.Shell;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -67,5 +68,64 @@ public class TitleBarTests
 		Assert.AreEqual(0, _parts.Starter.Addresses.Count);
 		Assert.AreEqual(1, _parts.Prompts.Information.Count, "The user is told the address instead.");
 		StringAssert.Contains(_parts.Prompts.Information[0], "CheckForUpdatesNoBrowser");
+	}
+
+	[TestMethod]
+	public void AnInstalledIdeThatIsUpToDate_SaysSo()
+	{
+		_parts.Updater.Check = new AppUpdateCheck(AppUpdateState.UpToDate, "2.1.5", null, "stable", null);
+
+		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
+
+		Assert.AreEqual(0, _parts.Starter.Addresses.Count, "No page opens when the updater answers.");
+		StringAssert.Contains(_parts.Prompts.Information.Single(), "UpdateUpToDate");
+	}
+
+	[TestMethod]
+	public void AFailedCheck_IsAnError()
+	{
+		_parts.Updater.Check = new AppUpdateCheck(AppUpdateState.Failed, "2.1.5", null, "stable", "offline");
+
+		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
+
+		StringAssert.Contains(_parts.Prompts.Errors.Single(), "UpdateCheckFailed");
+	}
+
+	[TestMethod]
+	public void AnUpdateThatTheUserDeclines_IsNotDownloaded()
+	{
+		_parts.Updater.Check = new AppUpdateCheck(AppUpdateState.Available, "2.1.5", "2.1.6", "stable", null);
+		_parts.Prompts.ConfirmAnswer = false;
+
+		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
+
+		StringAssert.Contains(_parts.Prompts.Confirmations.Single(), "UpdateAvailable");
+		Assert.AreEqual(0, _parts.Updater.Prepared);
+		Assert.AreEqual(0, _parts.Updater.Applied);
+	}
+
+	[TestMethod]
+	public void AnUpdate_WaitsForTheOtherToolsThatStayOpen()
+	{
+		_parts.Updater.Check = new AppUpdateCheck(AppUpdateState.Available, "2.1.5", "2.1.6", "stable", null);
+		_parts.Updater.StillOpen = ["WadTool: WadTool has unsaved work."];
+
+		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
+
+		Assert.AreEqual(1, _parts.Updater.Prepared);
+		Assert.AreEqual(0, _parts.Updater.Applied);
+		StringAssert.Contains(_parts.Prompts.Information.Single(), "UpdateToolsStayOpen");
+		Assert.AreEqual(0, _parts.Host.Exits);
+	}
+
+	[TestMethod]
+	public void AnUpdateThatCanProceed_IsAppliedOnExitAndTheIdeExits()
+	{
+		_parts.Updater.Check = new AppUpdateCheck(AppUpdateState.Available, "2.1.5", "2.1.6", "stable", null);
+
+		_parts.TitleBar.CheckForUpdatesCommand.Execute(null);
+
+		Assert.AreEqual(1, _parts.Updater.Applied);
+		Assert.AreEqual(1, _parts.Host.Exits);
 	}
 }

@@ -14,6 +14,7 @@ using System.Windows.Threading;
 using TombLib.Services;
 using TombLib.Services.Abstract;
 using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -29,6 +30,10 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Velopack runs its hooks in the main executable only; here it only notes the start.
+        SuiteStartup.Run(args);
+        UserSettingsMigration.CopyLatestWhenMissing();
+
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var initialEvents = new List<LogEventInfo>();
         var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
@@ -83,6 +88,10 @@ internal static class Program
         {
             var startup = ParseArguments(args);
             var mainWindow = new MainWindow(tool);
+
+            // An update that another tool runs asks WadTool to save and close.
+            using var closeSlot = SuiteCloseSlot.AcquireForWindow(SuiteApp.WadTool, mainWindow, mainWindow.ConfirmCloseForUpdate);
+
             mainWindow.ContentRendered += (_, _) => {
                 // The themes folder is read and watched once the window is up.
                 themes.StartWatching();

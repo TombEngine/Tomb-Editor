@@ -65,7 +65,8 @@ internal static class DefaultPaths
     public static string TombEditorExecutable => Path.Combine(ProgramDirectory, "TombEditor.exe");
     public static string WadToolExecutable => Path.Combine(ProgramDirectory, "WadTool.exe");
     public static string SoundToolExecutable => Path.Combine(ProgramDirectory, "SoundTool.exe");
-    public static string TombIDEExecutable => Path.Combine(ProgramDirectory, "TombIDE.exe");
+    // The suite ships the WPF TombIDE; the WinForms TombIDE.exe is kept in the repository as a reference only and is not packaged.
+    public static string TombIDEExecutable => Path.Combine(ProgramDirectory, "TombIDE.Wpf.exe");
 
     public static string LibraryRegistrationExecutable => Path.Combine(ProgramDirectory, "TombIDE Library Registration.exe");
     public static string FileAssociationExecutable => Path.Combine(ProgramDirectory, "File Association.exe");

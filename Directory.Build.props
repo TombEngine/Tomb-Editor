@@ -27,6 +27,8 @@
     <PfimVersion Condition="'$(PfimVersion)' == ''">0.10.3</PfimVersion>
     <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">3.119.4</SkiaSharpVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
+    <!-- The updater of the suite (TombLib.Updates). The vpk tool that packs the releases (.config/dotnet-tools.json) takes the same version. -->
+    <VelopackVersion Condition="'$(VelopackVersion)' == ''">1.2.161</VelopackVersion>
     <!-- Every project copies into one shared output folder, so a package that two projects resolve to different versions
          is a race: the last writer wins. The rule is one version for each package, not one version for a whole family. NLog and the
          Microsoft.Extensions.* packages that the projects reference themselves (DependencyInjection, Logging and their

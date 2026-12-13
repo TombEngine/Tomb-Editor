@@ -27,6 +27,7 @@ using TombIDE.Core.Publish;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
+using TombIDE.Core.Updates;
 using TombIDE.Core.Utilities;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Game;
@@ -86,6 +87,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IFolderRecycler, ShellFolderRecycler>();
 		services.AddSingleton<IProcessRunner>(_ => new ProcessRunner());
 		services.AddSingleton<IProgramStarter, ProgramStarter>();
+		services.AddSingleton<IAppUpdater, SuiteAppUpdater>();
 		services.AddSingleton<IVsCodeLocator, VsCodeLocator>();
 		services.AddSingleton<IIdeSettingsStore>(_ => new IdeSettingsStore(environment.ConfigDirectory));
 		services.AddSingleton(SuiteTools.FromProgramDirectory(environment.ProgramDirectory));

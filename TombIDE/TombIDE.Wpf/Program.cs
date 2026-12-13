@@ -13,10 +13,12 @@ using System.Windows;
 using TombIDE.Core;
 using TombIDE.Core.Hosting;
 using TombIDE.Core.Settings;
+using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Views;
 using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -46,6 +48,9 @@ internal static class Program
 		// UI libraries.
 		if (AgentBridgeRelay.IsRequested(args))
 			return AgentBridgeRelay.Run();
+
+		// Velopack runs its hooks in the main executable (Tomb Editor) only; here it only notes the start.
+		SuiteStartup.Run(args);
 
 		CommandLineOptions options = CommandLineOptions.Parse(args);
 
@@ -242,6 +247,9 @@ internal static class Program
 
 		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, commands, handler);
 
+		// An update that another tool runs asks TombIDE to close its projects (which asks about unsaved work) and exit.
+		using SuiteCloseSlot? closeSlot = AcquireCloseSlot(window, provider.GetRequiredService<ShellViewModel>());
+
 		int exitCode = application.Run(window);
 
 		application.Shutdown();
@@ -249,6 +257,19 @@ internal static class Program
 		relaunch = provider.GetRequiredService<WpfApplicationHost>().PendingRelaunch;
 
 		return exitCode;
+	}
+
+	private static SuiteCloseSlot? AcquireCloseSlot(ShellWindow window, ShellViewModel shell)
+	{
+		return SuiteCloseSlot.Acquire(SuiteApp.TombIDE, window.Dispatcher, async (_, _) =>
+		{
+			window.BringToFront();
+
+			if (!await shell.CloseAllAsync())
+				return SingleInstanceCloseDecision.Refuse("TombIDE has unsaved work.");
+
+			return SingleInstanceCloseDecision.Agree(exit: () => window.Dispatcher.BeginInvoke(window.Close));
+		});
 	}
 
 	// The window is on screen: later starts can hand their command lines over, the jump list is written, and the project of the command line opens.

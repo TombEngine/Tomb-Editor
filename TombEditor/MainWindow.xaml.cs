@@ -23,6 +23,7 @@ using TombEditor.Features.MenuSearch;
 using TombEditor.Features.MenuState;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
+using TombEditor.Features.Updates;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -57,6 +58,7 @@ public partial class MainWindow : Window
     private string _defaultDockState = string.Empty;
 
     private bool _sessionEnding;
+    private bool _closeConfirmed;
 
     // Height of an anchorable caption, and the sizes of an auto-hide flyout that has none of its own yet.
     private const double DockCaptionHeight = 25.0;
@@ -395,8 +397,22 @@ public partial class MainWindow : Window
 
         // Ask to save unsaved changes before quitting (not when Windows is ending the session),
         // mirroring FormMain.OnFormClosing. Window state is saved in OnClosed, so a cancelled close saves nothing.
-        if (!_sessionEnding && !EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Exit"))
+        if (!_sessionEnding && !_closeConfirmed && !EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Exit"))
             e.Cancel = true;
+    }
+
+    /// <summary>
+    /// Asks to save unsaved changes before an update closes Tomb Editor. The window then closes without asking again.
+    /// </summary>
+    /// <returns><see langword="false"/> when the user keeps Tomb Editor open.</returns>
+    public bool ConfirmCloseForUpdate()
+    {
+        if (!EditorActions.ContinueOnFileDrop(this.GetWin32Window(), "Update"))
+            return false;
+
+        _closeConfirmed = true;
+
+        return true;
     }
 
     protected override void OnClosed(System.EventArgs e)
@@ -618,6 +634,9 @@ public partial class MainWindow : Window
     }
 
     #endregion
+
+    private async void CheckForUpdatesMenu_Click(object sender, RoutedEventArgs e)
+        => await UpdateActions.CheckForUpdatesAsync(this.GetWin32Window(), _editor);
 
     private void AboutMenu_Click(object sender, RoutedEventArgs e)
     {

@@ -19,6 +19,7 @@ public partial class MainWindow : Window
 {
     private readonly Configuration _configuration;
     private readonly MainViewModel _viewModel;
+    private bool _closeConfirmed;
 
     public MainWindow(Configuration configuration, MainViewModel viewModel)
     {
@@ -82,9 +83,20 @@ public partial class MainWindow : Window
 
     private void SoundListDoubleClick(object sender, MouseButtonEventArgs e) => _viewModel.PlayCommand.Execute(null);
 
+    /// <summary>
+    /// Asks to save unsaved changes before an update closes SoundTool. The window then closes without asking again.
+    /// </summary>
+    /// <returns><see langword="false"/> when the user keeps SoundTool open.</returns>
+    public bool ConfirmCloseForUpdate()
+    {
+        _closeConfirmed = _viewModel.CanClose();
+
+        return _closeConfirmed;
+    }
+
     private void WindowClosing(object? sender, CancelEventArgs e)
     {
-        if (!_viewModel.CanClose())
+        if (!_closeConfirmed && !_viewModel.CanClose())
         {
             e.Cancel = true;
             return;

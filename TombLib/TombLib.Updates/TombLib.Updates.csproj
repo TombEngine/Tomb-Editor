@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The updates of the suite (Velopack): the start-up code that every shipped executable runs first, the install and uninstall hooks of the main
+       executable (file associations and the shortcuts of the other tools, for the current user), the request to close that an update sends to the
+       running tools, and the update check of the Help menus. It references no editor or UI project, so every tool can use it. -->
+  <PropertyGroup>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.FileAssociation" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.SingleInstance" Version="$(NickelonyVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
+    <PackageReference Include="Velopack" Version="$(VelopackVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombLib.Tests" />
+  </ItemGroup>
+
+</Project>
