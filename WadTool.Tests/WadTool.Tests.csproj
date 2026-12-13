@@ -20,4 +20,8 @@
     <Compile Include="../Tests/Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
     <Compile Include="../Tests/Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
   </ItemGroup>
+  <!-- The conversion to Tomb Engine reads the reference wad from the Assets folder next to the assemblies. -->
+  <ItemGroup>
+    <None Include="../TombEditor/Resources/assets/Wads/TombEngine.wad2" Link="Assets/Wads/TombEngine.wad2" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

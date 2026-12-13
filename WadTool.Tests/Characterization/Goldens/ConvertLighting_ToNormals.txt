@@ -1,0 +1,185 @@
+wad
+  gameVersion=TR4
+  soundSystem=Xml
+  userNotes="characterization fixture"
+  counts: moveables=3 statics=2 spriteSequences=1 animatedTextureSets=1 soundInfos=1
+
+moveable 35
+  bones=4 animations=3 skin=yes
+  lua "Health"="40"
+  lua "Name"="rich"
+  bone[0] name="Root" opcode=NotUseStack translation=(0.0000,0.0000,0.0000) mesh="M35_Root"
+    mesh name="M35_Root" lighting=Normals hidden=False vertices=8 polys=3 quads=2 triangles=1
+      sphere center=(113.0000,0.0000,-68.0000) radius=153.9351 box=[(1.0000,-64.0000,-152.0000)..(225.0000,64.0000,16.0000)]
+      positions=n=8 fnv=dff40fec235fd0d0
+      normals count=8 n=8 fnv=865336c601b04b4f
+      colors count=8 n=8 fnv=c778d371fb0bff0b
+      weights count=0 n=0 fnv=cbf29ce484222325
+      attributes count=0 n=0 fnv=cbf29ce484222325
+      polygons=n=3 fnv=5dd99206f0aed08d
+      textureAreas=n=3 fnv=2c9a6135cb30d26a
+      textureUse=T0x3
+  bone[1] name="Spine" opcode=Push translation=(0.0000,-256.0000,0.0000) mesh="M35_Spine"
+    mesh name="M35_Spine" lighting=Normals hidden=False vertices=6 polys=3 quads=2 triangles=1
+      sphere center=(82.0000,0.0000,-28.0000) radius=118.7266 box=[(2.0000,-64.0000,-88.0000)..(162.0000,64.0000,32.0000)]
+      positions=n=6 fnv=1cae3a624905418e
+      normals count=6 n=6 fnv=ebad7fdae8435fac
+      colors count=6 n=6 fnv=8d118a9bc3a9f69b
+      weights count=0 n=0 fnv=cbf29ce484222325
+      attributes count=0 n=0 fnv=cbf29ce484222325
+      polygons=n=3 fnv=5dd99206f0aed08d
+      textureAreas=n=3 fnv=b37f52b0d3615e4f
+      textureUse=T1x3
+  bone[2] name="ArmLeft" opcode=Push translation=(-128.0000,-64.0000,0.0000) mesh="M35_ArmLeft"
+    mesh name="M35_ArmLeft" lighting=VertexColors hidden=False vertices=5 polys=3 quads=2 triangles=1
+      sphere center=(67.0000,0.0000,0.0000) radius=102.4500 box=[(3.0000,-64.0000,-48.0000)..(131.0000,64.0000,48.0000)]
+      positions=n=5 fnv=4d4284e76fdc8f43
+      normals count=5 n=5 fnv=4bfe5f76a6fb9b63
+      colors count=5 n=5 fnv=fef84e8b4b62d807
+      weights count=0 n=0 fnv=cbf29ce484222325
+      attributes count=0 n=0 fnv=cbf29ce484222325
+      polygons=n=3 fnv=5dd99206f0aed08d
+      textureAreas=n=3 fnv=2c9a6135cb30d26a
+      textureUse=T0x3
+  bone[3] name="ArmRight" opcode=Pop translation=(128.0000,-64.0000,0.0000) mesh="M35_ArmRight"
+    mesh name="M35_ArmRight" lighting=VertexColors hidden=False vertices=5 polys=3 quads=2 triangles=1
+      sphere center=(68.0000,0.0000,16.0000) radius=102.4500 box=[(4.0000,-64.0000,-32.0000)..(132.0000,64.0000,64.0000)]
+      positions=n=5 fnv=6ce9b392428544ba
+      normals count=5 n=5 fnv=d7ace4b9298c4d74
+      colors count=5 n=5 fnv=bebffac9f1a24815
+      weights count=0 n=0 fnv=cbf29ce484222325
+      attributes count=0 n=0 fnv=cbf29ce484222325
+      polygons=n=3 fnv=5dd99206f0aed08d
+      textureAreas=n=3 fnv=b37f52b0d3615e4f
+      textureUse=T1x3
+  skin
+    mesh name="M35_Skin" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+      sphere center=(105.0000,0.0000,72.0000) radius=136.0000 box=[(9.0000,-64.0000,0.0000)..(201.0000,64.0000,144.0000)]
+      positions=n=7 fnv=1554d0335f242c37
+      normals count=7 n=7 fnv=1d7276183ab217f0
+      colors count=7 n=7 fnv=188ae0f636be7ed2
+      weights count=0 n=0 fnv=cbf29ce484222325
+      attributes count=0 n=0 fnv=cbf29ce484222325
+      polygons=n=3 fnv=5dd99206f0aed08d
+      textureAreas=n=3 fnv=2c9a6135cb30d26a
+      textureUse=T0x3
+  animation[0] name="Stand" frameRate=2 state=0 endFrame=6 next=1:0
+    velocity start=0.0000 end=0.0000 lateralStart=0.0000 lateralEnd=0.0000
+    blend frames=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000) rootMotion=None
+    keyFrames=4 anglesPerFrame=4 n=4 fnv=bc6417bf1d556874
+  animation[1] name="Walk" frameRate=1 state=1 endFrame=5 next=2:1
+    velocity start=12.5000 end=20.0000 lateralStart=1.5000 lateralEnd=2.5000
+    blend frames=4 curve=(0.0000,0.0000)(0.2500,0.0000)(0.7500,1.0000)(1.0000,1.0000) rootMotion=TranslationX, RotationY
+    stateChange[0] state=2 dispatches=2
+      dispatch[0] in=1 out=3 next=2:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+      dispatch[1] in=4 out=5 next=0:1-2 blend=3 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+    stateChange[1] state=0 dispatches=1
+      dispatch[0] in=0 out=2 next=0:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+    command[0] SetPosition 10,-20,30
+    command[1] PlaySound 3,5,1
+    command[2] FlipEffect 2,7,1
+    command[3] EmptyHands 0,0,0
+    keyFrames=6 anglesPerFrame=4 n=6 fnv=89cbe988eef2a923
+  animation[2] name="Jump" frameRate=3 state=2 endFrame=6 next=0:0
+    velocity start=0.0000 end=0.0000 lateralStart=0.0000 lateralEnd=0.0000
+    blend frames=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000) rootMotion=None
+    command[0] SetJumpDistance 40,50,0
+    keyFrames=3 anglesPerFrame=4 n=3 fnv=1a7178da3b674f56
+
+moveable 37
+  bones=2 animations=1 skin=none
+  bone[0] name="Body" opcode=NotUseStack translation=(0.0000,0.0000,0.0000) mesh="M37_Body"
+    mesh name="M37_Body" lighting=Normals hidden=True vertices=6 polys=3 quads=2 triangles=1
+      sphere center=(85.0000,0.0000,20.0000) radius=118.7266 box=[(5.0000,-64.0000,-40.0000)..(165.0000,64.0000,80.0000)]
+      positions=n=6 fnv=0c0a2bb396720357
+      normals count=6 n=6 fnv=5beb0bf400e3851f
+      colors count=6 n=6 fnv=3e467b7896aef461
+      weights count=0 n=0 fnv=cbf29ce484222325
+      attributes count=0 n=0 fnv=cbf29ce484222325
+      polygons=n=3 fnv=5dd99206f0aed08d
+      textureAreas=n=3 fnv=b37f52b0d3615e4f
+      textureUse=T1x3
+  bone[1] name="Head" opcode=NotUseStack translation=(0.0000,-192.0000,32.0000) mesh="M37_Head"
+    mesh name="M37_Head" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+      sphere center=(70.0000,0.0000,48.0000) radius=102.4500 box=[(6.0000,-64.0000,0.0000)..(134.0000,64.0000,96.0000)]
+      positions=n=5 fnv=ce380f9131d4db6b
+      normals count=5 n=5 fnv=be05604d61e0ab3c
+      colors count=5 n=5 fnv=d4bad13cd82e7793
+      weights count=0 n=0 fnv=cbf29ce484222325
+      attributes count=0 n=0 fnv=cbf29ce484222325
+      polygons=n=3 fnv=5dd99206f0aed08d
+      textureAreas=n=3 fnv=ecce1a0c69388345
+      textureUse=T2x3
+  animation[0] name="Idle" frameRate=1 state=0 endFrame=2 next=0:0
+    velocity start=0.0000 end=0.0000 lateralStart=0.0000 lateralEnd=0.0000
+    blend frames=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000) rootMotion=None
+    keyFrames=3 anglesPerFrame=2 n=3 fnv=349d6f8614b1901e
+
+moveable 39
+  bones=1 animations=0 skin=none
+  lua "Note"="bare"
+  bone[0] name="Only" opcode=NotUseStack translation=(0.0000,0.0000,0.0000) mesh="M39_Only"
+    mesh name="M39_Only" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+      sphere center=(71.0000,0.0000,64.0000) radius=102.4500 box=[(7.0000,-64.0000,16.0000)..(135.0000,64.0000,112.0000)]
+      positions=n=5 fnv=8800c0df27fcc00b
+      normals count=5 n=5 fnv=1ecae197692ccf38
+      colors count=5 n=5 fnv=2ae5ed77500de3f3
+      weights count=0 n=0 fnv=cbf29ce484222325
+      attributes count=0 n=0 fnv=cbf29ce484222325
+      polygons=n=3 fnv=5dd99206f0aed08d
+      textureAreas=n=3 fnv=ecce1a0c69388345
+      textureUse=T2x3
+
+static 5
+  flags=3 ambientLight=100 shatter=True shatterSoundId=7
+  visibilityBox=[(-512.0000,-1024.0000,-512.0000)..(512.0000,0.0000,512.0000)] collisionBox=[(-256.0000,-768.0000,-256.0000)..(256.0000,0.0000,256.0000)]
+  light[0] position=(0.0000,-512.0000,0.0000) radius=3.0000 intensity=0.7500
+  light[1] position=(128.0000,-256.0000,64.0000) radius=1.5000 intensity=0.2500
+  lua "Solid"="true"
+  mesh name="S5" lighting=Normals hidden=True vertices=6 polys=3 quads=2 triangles=1
+    sphere center=(95.0000,0.0000,180.0000) radius=118.7266 box=[(15.0000,-64.0000,120.0000)..(175.0000,64.0000,240.0000)]
+    positions=n=6 fnv=89c01b5dcab6365a
+    normals count=6 n=6 fnv=db0a6d9e68c0ce8d
+    colors count=6 n=6 fnv=0cbb9e28f5d6da2f
+    weights count=0 n=0 fnv=cbf29ce484222325
+    attributes count=0 n=0 fnv=cbf29ce484222325
+    polygons=n=3 fnv=5dd99206f0aed08d
+    textureAreas=n=3 fnv=2c9a6135cb30d26a
+    textureUse=T0x3
+
+static 6
+  flags=3 ambientLight=100 shatter=True shatterSoundId=7
+  visibilityBox=[(-512.0000,-1024.0000,-512.0000)..(512.0000,0.0000,512.0000)] collisionBox=[(-256.0000,-768.0000,-256.0000)..(256.0000,0.0000,256.0000)]
+  light[0] position=(0.0000,-512.0000,0.0000) radius=3.0000 intensity=0.7500
+  light[1] position=(128.0000,-256.0000,64.0000) radius=1.5000 intensity=0.2500
+  lua "Solid"="true"
+  mesh name="S6" lighting=Normals hidden=False vertices=6 polys=3 quads=2 triangles=1
+    sphere center=(96.0000,0.0000,196.0000) radius=118.7266 box=[(16.0000,-64.0000,136.0000)..(176.0000,64.0000,256.0000)]
+    positions=n=6 fnv=4b3f0ec667f9f1bb
+    normals count=6 n=6 fnv=80d9f1f866309a2f
+    colors count=6 n=6 fnv=a1bb6e2b74e717e3
+    weights count=0 n=0 fnv=cbf29ce484222325
+    attributes count=0 n=0 fnv=cbf29ce484222325
+    polygons=n=3 fnv=5dd99206f0aed08d
+    textureAreas=n=3 fnv=ecce1a0c69388345
+    textureUse=T2x3
+
+spriteSequence 14 sprites=2
+  sprite[0] texture=T3 alignment=(-40,-80,40,0)
+  sprite[1] texture=T4 alignment=(-80,-80,80,0)
+
+animatedTextureSet name="FixtureWater" type=Frames fps=8.0000 uvRotate=2 tenUvRotateDirection=0.0000 tenUvRotateSpeed=1.0000 frames=2
+  frame[0] texture=T1 uv=(0.0000,0.0000)(16.0000,0.0000)(16.0000,16.0000)(0.0000,16.0000) repeat=2
+  frame[1] texture=T2 uv=(0.0000,0.0000)(32.0000,0.0000)(32.0000,16.0000)(0.0000,16.0000) repeat=1
+
+sounds count=1
+  sound 5 name="FIXTURE_SOUND" volume=80 range=12 chance=50 pitch=3 noPanning=False randomPitch=True randomVolume=False loop=OneShotRewound global=False indexed=False
+    sample "fixture_a.wav"
+    sample "fixture_b.wav"
+
+textures count=5
+  T0 size=64x64 pixels=8d6128f02850d461
+  T1 size=32x32 pixels=4507cea1ce8cbb25
+  T2 size=128x32 pixels=2dcceb9c435af925
+  T3 size=16x16 pixels=b7c7ca805c8474c1
+  T4 size=32x16 pixels=c32b9fe1bd4763a9
