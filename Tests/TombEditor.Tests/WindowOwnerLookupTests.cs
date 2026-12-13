@@ -48,9 +48,9 @@ public class WindowOwnerLookupTests
 
         StaUiThread.Run(() =>
         {
+            previousMain = Application.Current.MainWindow;
             window = new Window();
             handle = new WindowInteropHelper(window).EnsureHandle();
-            previousMain = Application.Current.MainWindow;
             Application.Current.MainWindow = window;
         });
 
@@ -68,7 +68,7 @@ public class WindowOwnerLookupTests
             StaUiThread.Run(() =>
             {
                 Application.Current.MainWindow = previousMain;
-                window!.Close();
+                window?.Close();
             });
         }
     }

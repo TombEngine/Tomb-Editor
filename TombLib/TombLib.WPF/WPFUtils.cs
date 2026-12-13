@@ -15,16 +15,13 @@ public static class WPFUtils
 {
     private const uint RootAncestor = 2;
 
-    /// <summary>
-    /// The windows that the calling thread may read. A thread that does not own the application, or a window, sees no such window: waiting for the user
-    /// interface thread here could deadlock when that thread waits for the caller.
-    /// </summary>
+    /// <summary>Returns only windows the calling thread owns; from a thread that does not own the application it returns none.</summary>
     internal static IEnumerable<Window> OpenWindows
     {
         get
         {
             if (Application.Current is { } application)
-                return application.CheckAccess() ? application.Windows.OfType<Window>().Where(window => window.CheckAccess()) : [];
+                return application.CheckAccess() ? application.Windows.OfType<Window>() : [];
 
             return PresentationSource.CurrentSources.OfType<HwndSource>()
                 .Where(source => source.CheckAccess())
