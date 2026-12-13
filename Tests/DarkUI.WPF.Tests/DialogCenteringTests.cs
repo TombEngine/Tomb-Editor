@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 using DarkUI.WPF.Extensions;
 using DarkUI.WPF.Tests.Infrastructure;
 using TestSupport;
@@ -90,6 +91,151 @@ public class DialogCenteringTests
 
                 Assert.AreEqual(before.Left, rect.Left, Tolerance, "A window with a place of its own keeps it.");
                 Assert.AreEqual(before.Top, rect.Top, Tolerance);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    public void AUserMoveAfterTheFirstIdle_IsNotCenteredAgain()
+    {
+        DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
+        {
+            Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });
+
+            try
+            {
+                dialog.Show();
+                WindowPlacementKit.Settle();
+
+                // The end of a drag of the title bar sets the place of the window, as the code does here.
+                dialog.Left += 120.0;
+                dialog.Top += 80.0;
+
+                WindowPlacementKit.NativeRect moved = WindowPlacementKit.GetRect(dialog);
+
+                // A change of size after the first idle is what a re-centering would answer; the move alone is not answered by anything.
+                dialog.Width += 60.0;
+                WindowPlacementKit.Settle();
+
+                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
+
+                Assert.AreEqual(moved.Left, rect.Left, Tolerance, "A window that the user moved stays where the user put it.");
+                Assert.AreEqual(moved.Top, rect.Top, Tolerance);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    public void AGrowthAfterTheFirstIdle_IsNotCenteredAgain()
+    {
+        // By design (round 6 decision 172): a dialog does not jump after the user has seen it. The style pins the window to its content once, so a later growth of the view does not resize
+        // the window; the size that a view or the user gives it later is the case, and the window grows from its corner.
+        DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
+        {
+            Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });
+
+            try
+            {
+                dialog.Show();
+                WindowPlacementKit.Settle();
+
+                WindowPlacementKit.NativeRect before = WindowPlacementKit.GetRect(dialog);
+
+                dialog.Width = 520.0;
+                dialog.Height = 360.0;
+                WindowPlacementKit.Settle();
+
+                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
+
+                Assert.IsTrue(rect.Width > before.Width && rect.Height > before.Height, $"The window grew: {before} then {rect}.");
+                Assert.AreEqual(before.Left, rect.Left, Tolerance, "The window keeps its corner while it grows.");
+                Assert.AreEqual(before.Top, rect.Top, Tolerance);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    public void ASavedPositionSetWhenTheViewLoads_IsLeftWhereItIs()
+    {
+        // As WindowConfiguration does it: the dialog starts over its owner, and when the view has loaded the saved place replaces the startup location with a manual one.
+        DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
+        {
+            Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });
+
+            dialog.Loaded += (_, _) =>
+            {
+                dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+                dialog.Left = 40.0;
+                dialog.Top = 60.0;
+            };
+
+            try
+            {
+                dialog.Show();
+                WindowPlacementKit.Settle();
+
+                DpiScale dpi = VisualTreeHelper.GetDpi(dialog);
+                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
+
+                Assert.AreEqual(40.0 * dpi.DpiScaleX, rect.Left, Tolerance, $"The saved left is kept; dialog {rect}.");
+                Assert.AreEqual(60.0 * dpi.DpiScaleY, rect.Top, Tolerance, $"The saved top is kept; dialog {rect}.");
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    public void ADialogOverAnOwnerThatIsNotOnScreen_IsCenteredWhereTheSystemCentersItWithItsFinalSize(bool isNativeOwner, bool isOwnerHidden)
+    {
+        // The style cannot center over an owner that is hidden or minimized, so the window keeps the place that the window system gives it with the size that it has before the pin: the
+        // work area of the monitor for a minimized WPF owner, the restored place of the owner for a hidden one and for a native one. The shift by half the excess that the pin removes
+        // still applies, so the window with its final size is centered on that place. The window system centers on the rectangle of the owner, with the invisible resize borders of a system frame.
+        DarkUiTestHost.Run(() => WithOwner(isNativeOwner ? OwnerKind.Native : OwnerKind.Wpf, isMaximized: false, owner =>
+        {
+            WindowPlacementKit.NativeRect ownerFrame = WindowPlacementKit.GetRect(owner);
+
+            if (isOwnerHidden)
+                owner.Hide();
+            else
+                owner.WindowState = WindowState.Minimized;
+
+            WindowPlacementKit.Settle();
+
+            Window dialog = CreateDialog(isNativeOwner ? null : owner, new Border { Width = 320.0, Height = 180.0 });
+
+            if (isNativeOwner)
+                new WindowInteropHelper(dialog).Owner = new WindowInteropHelper(owner).Handle;
+
+            try
+            {
+                dialog.Show();
+                WindowPlacementKit.Settle();
+
+                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
+                WindowPlacementKit.NativeRect work = WindowPlacementKit.GetMonitors()[0];
+                WindowPlacementKit.NativeRect expected = isNativeOwner || isOwnerHidden ? ownerFrame : work;
+                string description = $"native owner: {isNativeOwner}, hidden: {isOwnerHidden}; dialog {rect}, expected place {expected}.";
+
+                Assert.AreEqual(expected.CenterX, rect.CenterX, Tolerance, "Horizontal center, " + description);
+                Assert.AreEqual(expected.CenterY, rect.CenterY, Tolerance, "Vertical center, " + description);
             }
             finally
             {
