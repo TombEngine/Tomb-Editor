@@ -24,7 +24,7 @@ public sealed class ShellKeyBindingOverrideStore : SharedKeyBindingOverrideStore
 	/// </summary>
 	/// <param name="path">The full path of the override file; it is created on the first save.</param>
 	public ShellKeyBindingOverrideStore(string path)
-		: base(path, s_loggerProvider.CreateLogger("TombIDE.Shortcuts"))
+		: base(path, s_loggerProvider.CreateLogger(nameof(ShellKeyBindingOverrideStore)))
 	{
 	}
 
