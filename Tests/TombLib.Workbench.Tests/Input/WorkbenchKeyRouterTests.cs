@@ -423,6 +423,106 @@ public class WorkbenchKeyRouterTests
     }
 
     [TestMethod]
+    public void Gate_SeesEveryKeyDownAndLetsADispatchDecisionRunTheCommand()
+    {
+        var gate = new TestGate(static _ => KeyGateDecision.Dispatch);
+
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs bound = KeyDown(window, Key.F5);
+            KeyEventArgs unbound = KeyDown(window, Key.F12);
+
+            window.RaiseEvent(bound);
+            window.RaiseEvent(unbound);
+
+            CollectionAssert.AreEqual(new[] { Key.F5, Key.F12 }, gate.Seen, "A key that no command is bound to reaches the gate too.");
+            Assert.IsTrue(bound.Handled);
+            Assert.IsFalse(unbound.Handled);
+            Assert.AreEqual(1, kit.RunsOf("build.run"));
+        }, gate: gate));
+    }
+
+    [TestMethod]
+    public void Gate_IgnoreDispatchesNothingAndLeavesTheKeyToTheControl()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs e = KeyDown(window, Key.F5);
+
+            window.RaiseEvent(e);
+
+            Assert.AreEqual(0, kit.RunsOf("build.run"));
+            Assert.IsFalse(e.Handled, "A control that has the focus gets the key.");
+        }, gate: new TestGate(static _ => KeyGateDecision.Ignore)));
+    }
+
+    [TestMethod]
+    public void Gate_HandleConsumesTheKeyAndDispatchesNothing()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs bound = KeyDown(window, Key.F5);
+            KeyEventArgs unbound = KeyDown(window, Key.F12);
+
+            window.RaiseEvent(bound);
+            window.RaiseEvent(unbound);
+
+            Assert.AreEqual(0, kit.RunsOf("build.run"), "The command of a consumed key does not run.");
+            Assert.IsTrue(bound.Handled);
+            Assert.IsTrue(unbound.Handled, "A consumed key reaches no control, whether or not a command is bound to it.");
+        }, gate: new TestGate(static _ => KeyGateDecision.Handle)));
+    }
+
+    [TestMethod]
+    public void Gate_DispatchAndHandleConsumesAKeyThatNoCommandIsBoundTo()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs bound = KeyDown(window, Key.F5);
+            KeyEventArgs unbound = KeyDown(window, Key.F12);
+
+            window.RaiseEvent(bound);
+            window.RaiseEvent(unbound);
+
+            Assert.AreEqual(1, kit.RunsOf("build.run"), "The key is dispatched first.");
+            Assert.IsTrue(bound.Handled);
+            Assert.IsTrue(unbound.Handled, "The key is consumed although nothing ran.");
+        }, gate: new TestGate(static _ => KeyGateDecision.DispatchAndHandle)));
+    }
+
+    [TestMethod]
+    public void Gate_DecidesForEveryAttachedWindow_AndNotForAKeyUp()
+    {
+        var gate = new TestGate(static e => e.Key == Key.F5 ? KeyGateDecision.Handle : KeyGateDecision.Dispatch);
+
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            var floating = CreateWindow();
+
+            try
+            {
+                router.Attach(floating);
+
+                KeyEventArgs blocked = KeyDown(floating, Key.F5);
+                KeyEventArgs allowed = KeyDown(floating, Key.F8);
+
+                floating.RaiseEvent(blocked);
+                floating.RaiseEvent(allowed);
+                floating.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(floating)!, Environment.TickCount, Key.F5) { RoutedEvent = Keyboard.PreviewKeyUpEvent });
+
+                Assert.IsTrue(blocked.Handled);
+                Assert.AreEqual(0, kit.RunsOf("build.run"));
+                Assert.AreEqual(1, kit.RunsOf("view.problems"));
+                CollectionAssert.AreEqual(new[] { Key.F5, Key.F8 }, gate.Seen, "The gate sees the key-down events of the floating window, and no key-up event.");
+            }
+            finally
+            {
+                floating.Close();
+            }
+        }, gate: gate));
+    }
+
+    [TestMethod]
     public void MouseDown_RunsTheCommandOfAMouseGesture()
     {
         WpfTestHost.Run(() => WithRouter((kit, router, window) =>
@@ -440,14 +540,14 @@ public class WorkbenchKeyRouterTests
         }, extra: [WorkbenchKeyBinding.Create("view.middle", KeyScope.Global, s_middleButton)]));
     }
 
-    private static void WithRouter(Action<KeyTestKit, WorkbenchKeyRouter, Window> test, IEnumerable<WorkbenchKeyBinding>? extra = null, KeyDownHandlingOptions? options = null)
+    private static void WithRouter(Action<KeyTestKit, WorkbenchKeyRouter, Window> test, IEnumerable<WorkbenchKeyBinding>? extra = null, KeyDownHandlingOptions? options = null, IWorkbenchKeyGate? gate = null)
     {
         var kit = new KeyTestKit();
 
         kit.CreateAsync(extra: extra).GetAwaiter().GetResult();
 
         var window = CreateWindow();
-        var router = new WorkbenchKeyRouter(kit.Keys, options);
+        var router = new WorkbenchKeyRouter(kit.Keys, options, gate);
 
         try
         {
@@ -495,5 +595,18 @@ public class WorkbenchKeyRouterTests
         PresentationSource source = PresentationSource.FromVisual(window) ?? throw new InvalidOperationException("The window has no presentation source.");
 
         return new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+    }
+
+    // A gate that answers what the test says and keeps the keys it saw.
+    private sealed class TestGate(Func<KeyEventArgs, KeyGateDecision> decide) : IWorkbenchKeyGate
+    {
+        public List<Key> Seen { get; } = [];
+
+        public KeyGateDecision Check(KeyEventArgs e)
+        {
+            Seen.Add(e.Key);
+
+            return decide(e);
+        }
     }
 }
