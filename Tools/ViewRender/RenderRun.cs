@@ -115,7 +115,7 @@ internal static class RenderRun
             rows.Add(RenderOne(options, entry, folder, entry.Name, collapse: null));
 
             if (options.CollapseStates && rows[^1].Status == "ok")
-                rows.AddRange(RenderCollapsedStates(options, entry, folder));
+                rows.AddRange(options.CollapseAllPanels ? CollapseAll.Render(options, entry, folder) : RenderCollapsedStates(options, entry, folder));
         }
 
         // The shell of the IDE is drawn with the data of a project, over the fakes of the shell tests.

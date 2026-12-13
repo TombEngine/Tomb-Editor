@@ -24,7 +24,7 @@ to DarkUI.WPF or to the panels.
 ## Commands
 
 ```text
-ViewRender render --output <folder> [--themes Dark,Light] [--filter text,text] [--host Suite|Ide] [--states none|collapse] [--size 800x600]
+ViewRender render --output <folder> [--themes Dark,Light] [--filter text,text] [--host Suite|Ide] [--states none|collapse|collapse-all] [--size 800x600]
 ViewRender compare <baseline folder> <changed folder> [--diff <folder>] [--report <file>]
 ViewRender list [--filter text]
 ```
@@ -65,6 +65,14 @@ For every child of a spaced panel (`SpacedGrid`, `SpacedStack`, `SpacedStackPane
 `<view>~c<panel>.<child>` (the panel in the order of the visual tree, the child in the order of its panel). The manifest names the panel and the child. This is how a panel
 that leaves a gap for a collapsed child is told from one that does not, without a view model that can collapse anything. Panels inside templates that need items are not
 reached.
+
+### `--states collapse-all`
+
+For a change that moves the spacing of siblings from margins to spaced panels, where the baseline has plain panels and `collapse` finds nothing to collapse there (a compare would say
+"only in the changed render" for every picture). Here every visible child of every panel that the XAML of the view declares (`StackPanel`, `Grid`, `DockPanel`, `WrapPanel`,
+`UniformGrid` and the spaced ones; not the panels of a control template or an item template) is collapsed, one picture each, named `<view>~k<Type><n>` after the collapsed element
+(the n-th element of its type in the order of the visual tree, a spaced panel counting as the plain panel it replaces). The names of the elements that are not panels do not move when
+a panel is replaced or a wrapper panel is added; a panel that is a child of a panel that was added or removed has a name that moves, so its picture is not comparable.
 
 ## Coverage
 
