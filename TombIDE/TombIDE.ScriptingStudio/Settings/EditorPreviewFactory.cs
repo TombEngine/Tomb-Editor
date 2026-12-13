@@ -7,6 +7,7 @@ using Nickelony.Toolkit.LocalPaths;
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -85,10 +86,18 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 		if (view.DocumentView.DocumentKey is not { } key || view.DocumentUri is not { } uri || string.Equals(view.Editor.Document.Text, text, StringComparison.Ordinal))
 			return;
 
-		ValueTask<DocumentViewRefreshResult> refreshing = view.DocumentView.RefreshAsync(CreateSnapshot(key, uri, text));
+		DocumentSnapshot snapshot = CreateSnapshot(key, uri, text);
+		ValueTask<DocumentViewRefreshResult> refreshing = view.DocumentView.RefreshAsync(snapshot);
 
 		if (!refreshing.IsCompletedSuccessfully || refreshing.Result.Outcome != DocumentViewRefreshOutcome.Refreshed)
+		{
 			s_logger.Warn("The preview of {0} did not take its new text at once, so it keeps the text it shows.", uri);
+
+			return;
+		}
+
+		// The words of the new text get their colors from the features of the preview, which are given the text as an editor gives it to its features.
+		view.Features?.DocumentSynchronization?.UpdateDocument(uri, text, snapshot.Version);
 	}
 
 	/// <summary>
@@ -104,7 +113,13 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 		var services = new ScriptEditorServices { IdentityPolicy = documents.IdentityPolicy };
 		var view = new ScriptEditorView("preview-" + language.Id.Value, language, workspace.Resources, services, ForPreview(settings));
 
-		var uri = DocumentUri.Untitled("preview-" + language.Id.Value);
+		LanguageFeatures features = CreatePreviewFeatures(language, out string? folder);
+
+		// A language that colors its words through its features needs a file path to name the document by. The sample is never written to it; the features of IrisScript still
+		// read the project around it (Script.txt and its includes, the language files, the TRNG environment) on a pool thread.
+		DocumentUri uri = features.DocumentSynchronization is not null && folder is not null
+			? DocumentUri.FromLocalPath(Path.Combine(folder, "options-preview-" + language.Id.Value + ".txt"))
+			: DocumentUri.Untitled("preview-" + language.Id.Value);
 
 		// The sample is opened as the saved text of the view, so that the change markers see an unmodified file.
 		DocumentSnapshot snapshot = CreateSnapshot(new DocumentKey(Guid.NewGuid()), uri, text ?? PreviewSamples.For(language.Id.Value));
@@ -116,13 +131,25 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 		if (!opening.IsCompletedSuccessfully || opening.Result.Outcome != DocumentViewOpenOutcome.Opened)
 			throw new InvalidOperationException("The preview document did not open at once as a new file; the preview factory cannot wait for it on the UI thread.");
 
-		view.Attach(uri, LanguageFeatures.None, language);
+		view.Attach(uri, features, language);
+		features.DocumentSynchronization?.OpenDocument(uri, snapshot.Content, snapshot.Version);
+
 		view.Editor.IsReadOnly = true;
 		view.Theme = theme;
 
 		HideScrollBars(view);
 
 		return view;
+	}
+
+	// The features that color the sample of a language: what the language tells about a text on its own, as the binding of the workspace sees it.
+	private LanguageFeatures CreatePreviewFeatures(IScriptLanguage language, out string? folder)
+	{
+		ActiveBinding? binding = bindings.Bindings.FirstOrDefault(candidate => candidate.Language.Id == language.Id);
+
+		folder = binding?.Root;
+
+		return binding is null ? LanguageFeatures.None : language.CreatePreviewFeatures(binding.Context);
 	}
 
 	private static DocumentSnapshot CreateSnapshot(DocumentKey key, DocumentUri uri, string text)

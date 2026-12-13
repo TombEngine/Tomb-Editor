@@ -71,4 +71,16 @@ public interface IScriptLanguage
 	/// The call is cheap and never blocks: servers and analysis hosts start lazily on first use.
 	/// </remarks>
 	ILanguageFeatureSet CreateFeatures(LanguageBindingContext binding);
+
+	/// <summary>
+	/// Creates the features that the preview of a sample text shows: what a language can tell about a text on its own, without the open documents of the project, a
+	/// server or an analysis host.
+	/// </summary>
+	/// <param name="binding">What the binding sees: folders, options and resources.</param>
+	/// <returns>
+	/// The features; <see cref="LanguageFeatures.None"/> by default. A language whose colors come from its features (semantic tokens) returns the ones that color the
+	/// sample, and the caller gives the sample to <see cref="LanguageFeatures.DocumentSynchronization"/> like an editor gives it a document. They hold nothing that needs a dispose.
+	/// </returns>
+	LanguageFeatures CreatePreviewFeatures(LanguageBindingContext binding)
+		=> LanguageFeatures.None;
 }

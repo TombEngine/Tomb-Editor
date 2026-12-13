@@ -3620,8 +3620,8 @@ exit so the long-lived branch (T23) does not drift.
 - [x] Lua module: the Lua feature set of each binding owns one `LanguageServerFeatureProvider`, started
       Done 2026-11-23: `LuaModule`, `LuaServerWatcher`, the restart command, the setting and the read-only library files; see the decision log row "Lua module".
       lazily (T35); the module supplies the server path through the resource locator, wires the binding root
-      as workspace folder (the CodeKit `DocumentSynchronizer` is deliberately not wired: the studio store holds no document that no tab
-      shows, the editor view reports the open documents to the provider, and the server watches its workspace files itself; decision
+      as workspace folder (the CodeKit `DocumentSynchronizer` is wired by `LuaDocumentSync` once the feature set exists, since round 7: the editor view does not report
+      the open documents to the provider, so the server would know only the saved files; first claim, "deliberately not wired", was wrong; decision
       row "Lua module"), and recreates the feature set for the restart command;
       configuration from the project's `.luarc.json` only (T32; the studio does not call `TENApiService` and
       does not repeat `duplicate-set-field`); library files read-only; no TEN or TRX constants in the module;

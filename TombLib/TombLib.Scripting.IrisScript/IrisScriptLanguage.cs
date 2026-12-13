@@ -160,10 +160,7 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 
 		// The binding shares one language service, one cached environment and one parse of each document between all its features. The
 		// unsaved texts come from what the editor host reports, never from the application thread.
-		var context = new IrisScriptProjectContext(
-			options.Dialect == IrisScriptDialect.Tr4 ? NgDialect.Tr4 : NgDialect.Trng,
-			() => NgScripterOptionsBuilder.Create(binding, options),
-			new IrisScriptOpenBuffers(binding.Logger));
+		IrisScriptProjectContext context = CreateContext(binding, options);
 
 		var lineService = new IrisScriptLineService();
 		var mnemonicCatalogService = new IrisScriptMnemonicCatalogService(context.Reference, options.Dialect);
@@ -195,6 +192,22 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 
 		return new IrisScriptFeatureSet(features with { DiagnosticsSource = source, WorkspaceDiagnostics = source }, indexService, semanticTokens, source);
 	}
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// The semantic tokens only: they tell a command of the classic script from one that TRNG added, which the grammar cannot, so the sample of the Options window shows
+	/// the colors that an editor of the project shows. The service reads the text it is given for the sample; the context around it still reads the project (Script.txt and
+	/// the files it includes, the language files and the TRNG environment) on a pool thread, as the context of an editor does.
+	/// </remarks>
+	public LanguageFeatures CreatePreviewFeatures(LanguageBindingContext binding)
+	{
+		var semanticTokens = new IrisScriptSemanticTokensSource(CreateContext(binding, binding.GetOptions<IrisScriptOptions>() ?? new IrisScriptOptions()), binding.Logger);
+
+		return new LanguageFeatures { SemanticTokens = semanticTokens, DocumentSynchronization = semanticTokens };
+	}
+
+	private static IrisScriptProjectContext CreateContext(LanguageBindingContext binding, IrisScriptOptions options)
+		=> new(options.Dialect == IrisScriptDialect.Tr4 ? NgDialect.Tr4 : NgDialect.Trng, () => NgScripterOptionsBuilder.Create(binding, options), new IrisScriptOpenBuffers(binding.Logger));
 
 	private static IrisScriptDialect? ParseDialect(JsonElement value, List<ScriptLanguageOptionsIssue> issues)
 	{

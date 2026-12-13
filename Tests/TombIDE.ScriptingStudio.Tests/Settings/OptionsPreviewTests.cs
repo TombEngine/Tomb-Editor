@@ -11,6 +11,8 @@ using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombIDE.ScriptingStudio.Tests.Languages;
+using TombLib.LevelData;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Theming.Wpf;
 using TombLib.Workbench.Commands;
@@ -343,6 +345,43 @@ public class OptionsPreviewTests
 			_ = ThemeTestKit.Render(content, content.ActualWidth, content.ActualHeight, "r6d-after-iris-reindent", Theme.Dark);
 
 			StringAssert.Contains(IrisScriptPreview(model).Editor.Document.Text, "Rain = ENABLED , 12   ; Has error");
+		}
+		finally
+		{
+			window.Close();
+			model.Dispose();
+		}
+	});
+
+	[TestMethod]
+	public void TheIrisScriptPreviewOfATrngProject_ColorsANewCommandApartFromAClassicOne_AndKeepsDoingSoWhenTheSampleChanges() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed, gameVersion: TRVersion.Game.TRNG);
+
+		// VS15 gave the classic commands MediumAquamarine and the new ones SpringGreen.
+		await studio.ShowThemeAsync("tombide.vs15");
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+		ScriptEditorView preview = IrisScriptPreview(model);
+		var window = new Window { Content = model.AllPages.Single(static page => page.Id == "IrisScript").PreviewContent, Width = 600, Height = 300, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		try
+		{
+			window.Show();
+
+			StringAssert.Contains(preview.Editor.Document.Text, "Snow= SNOW_ALL_OUTSIDE", "The sample has a command that TRNG added.");
+
+			await WpfTestHost.WaitUntilAsync(() => IrisScriptCommandColorTests.ColorAt(preview, "Snow") == "#00FF7F", "the new command Snow= of the sample to take the color of the new commands");
+
+			Assert.AreEqual("#66CDAA", IrisScriptCommandColorTests.ColorAt(preview, "Name"), "A classic command of the sample.");
+			Assert.AreEqual("#66CDAA", IrisScriptCommandColorTests.ColorAt(preview, "Layer1"), "A second classic command of the sample.");
+
+			// A change of the options writes the sample again, and the new text gets its colors too.
+			(model.FindItem("irisScript.format.spaceBeforeEquals") ?? throw new AssertFailedException("The option exists.")).ToggleValue = true;
+
+			StringAssert.Contains(preview.Editor.Document.Text, "Snow = SNOW_ALL_OUTSIDE");
+
+			await WpfTestHost.WaitUntilAsync(() => IrisScriptCommandColorTests.ColorAt(preview, "Snow") == "#00FF7F" && IrisScriptCommandColorTests.ColorAt(preview, "Name") == "#66CDAA", "the colors of the sample after the change of an option");
 		}
 		finally
 		{

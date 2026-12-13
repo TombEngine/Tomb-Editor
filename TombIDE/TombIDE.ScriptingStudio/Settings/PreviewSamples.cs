@@ -24,7 +24,8 @@ internal static class PreviewSamples
 		{
 			// The script of the preview of the WinForms studio (ClassicScriptSettingsControl): the spacing is bare, so every Reindent option has something to change. The Name line is
 			// added: a comment and the gap before it are never reformatted, so the reduction of spaces needs spaces inside the code.
-			"irisscript" => "[Level]\r\nName=The  Temple  of  Karnak\r\nRain=ENABLED,12   ; Has error\r\nLayer1=128,128,>\r\n\t\t128,-8\r\nMirror=69,$2137\r\n[Level]",
+			// The Snow line is a command that TRNG added (F100): in a TRNG project the sample shows the color of the new commands next to Name and Layer1 of the classic script.
+			"irisscript" => "[Level]\r\nName=The  Temple  of  Karnak\r\nRain=ENABLED,12   ; Has error\r\nSnow=SNOW_ALL_OUTSIDE\r\nLayer1=128,128,>\r\n\t\t128,-8\r\nMirror=69,$2137\r\n[Level]",
 			"gameflow" => "; The first level\r\nTITLE:\r\n  FILE: DATA\\TITLE\r\n  LEVEL: Caves, DATA\\CAVES, 2\r\n  LOAD_PIC: \"PIX\\CAVES.BMP\"\r\n",
 			"lua" => "-- The first level\r\nlocal function OnStart()\r\n\tlocal health = 1000\r\n\tTEN.Util.PrintLog(\"Welcome, Lara\", TEN.Util.LogLevel.INFO)\r\nend\r\n\r\nLevelFuncs.OnStart = OnStart\r\n",
 			"trx" => "{\r\n\t// The first level\r\n\t\"levels\": [\r\n\t\t{\r\n\t\t\t\"path\": \"data/level1.phd\",\r\n\t\t\t\"music_track\": 57,\r\n\t\t\t\"sequence\": [{\"type\": \"loop_game\"}]\r\n\t\t}\r\n\t]\r\n}\r\n",
