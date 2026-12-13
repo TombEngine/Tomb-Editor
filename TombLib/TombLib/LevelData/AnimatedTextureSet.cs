@@ -95,6 +95,31 @@ namespace TombLib.LevelData
         object ICloneable.Clone() => Clone();
         public bool AnimationIsTrivial => ((Frames.Count <= 1 || Fps == 0.0f) && AnimationType == AnimatedTextureAnimationType.Frames) || Frames.Count == 0;
 
+        /// <summary>Tells whether two sets store the same data: the type, the name, the speeds and every frame with its texture, its coordinates and its repeat count.</summary>
+        /// <remarks><see cref="Equals(AnimatedTextureSet)"/> compares the frames only, and a frame ignores its repeat count, so it cannot tell that a set was edited.</remarks>
+        /// <param name="other">The other set.</param>
+        /// <returns><see langword="true"/> when nothing that the wad or the level stores differs.</returns>
+        public bool HasSameDataAs(AnimatedTextureSet other)
+        {
+            return AnimationType == other.AnimationType &&
+                Name == other.Name &&
+                Fps.Equals(other.Fps) &&
+                UvRotate == other.UvRotate &&
+                TenUvRotateDirection.Equals(other.TenUvRotateDirection) &&
+                TenUvRotateSpeed.Equals(other.TenUvRotateSpeed) &&
+                Frames.Count == other.Frames.Count &&
+                Frames.Zip(other.Frames, (first, second) => first.Equals(second) && first.Repeat == second.Repeat).All(same => same);
+        }
+
+        /// <summary>Tells whether two lists hold the same sets in the same order, by <see cref="HasSameDataAs"/>.</summary>
+        /// <param name="first">The first list.</param>
+        /// <param name="second">The second list.</param>
+        /// <returns><see langword="true"/> when nothing differs.</returns>
+        public static bool AreSame(IReadOnlyList<AnimatedTextureSet> first, IReadOnlyList<AnimatedTextureSet> second)
+        {
+            return first.Count == second.Count && first.Zip(second, (left, right) => left.HasSameDataAs(right)).All(same => same);
+        }
+
         public bool Equals(AnimatedTextureSet other) => Frames.SequenceEqual(other.Frames);
         public override bool Equals(object other) => other is AnimatedTextureSet && Equals((AnimatedTextureSet)other);
         public override int GetHashCode() => base.GetHashCode();

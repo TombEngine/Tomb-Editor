@@ -29,7 +29,6 @@ using TombLib.WPF.ViewModels;
 using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.Features.Dialogs.NewWad2;
-using WadTool.Features.Dialogs.SelectSlot;
 using WadTool.Features.Dialogs.SkeletonEditor;
 using WadTool.Features.Dialogs.SpriteSequenceEditor;
 using WadTool.Features.Dialogs.StaticEditor;
@@ -207,7 +206,7 @@ namespace WadTool
             tool.Configuration.Tool_ReferenceProject = string.Empty;
         }
 
-        public static IWadObjectId ChangeSlot(WadToolClass tool, IWindowOwner owner, IWadToolDialogs dialogs = null, Action beforeChange = null)
+        public static IWadObjectId? ChangeSlot(WadToolClass tool, IWadToolDialogs dialogs, Action beforeChange)
         {
             if (tool.MainSelection?.WadArea == WadArea.Source)
                 return null;
@@ -221,7 +220,7 @@ namespace WadTool
             }
 
             // Ask for the new slot
-            var newId = PickSlot(dialogs, owner, tool.DestinationWad, wadObject.Id);
+            var newId = dialogs.PickSlot(tool.DestinationWad, wadObject.Id, null, null);
 
             if (newId is null)
                 return null;
@@ -236,7 +235,7 @@ namespace WadTool
             }
 
             // The user has answered: from here the wad changes (the caller starts the record of the step here).
-            beforeChange?.Invoke();
+            beforeChange();
 
             wad.AssignNewId(wadObject.Id, newId);
             tool.WadChanged(tool.MainSelection.Value.WadArea);
@@ -609,19 +608,24 @@ namespace WadTool
             tool.SendMessage(ConversionMessages.Consolidation(counter), PopupType.Info);
         }
 
-        public static List<IWadObjectId> CopyObject(
+        public static List<IWadObjectId>? CopyObject(
             WadToolClass tool,
-            IWindowOwner owner,
             List<IWadObjectId> objectIdsToMove,
             bool alwaysChooseId,
-            IWadToolDialogs dialogs = null,
-            Action beforeChange = null)
+            IWadToolDialogs dialogs,
+            Action beforeChange)
         {
-            // The record of the step starts at the first change of the wad. The dialogs that come after the first removal of an occupied slot are inside it.
+            // The record of the step starts at the first change of the wad, and every question of the copy is asked before it (DECISIONS-SUITE G.24): a replaced slot is only noted
+            // here, and the wad loses it when the last answer is in.
+            bool started = false;
+
             void StartChange()
             {
-                beforeChange?.Invoke();
-                beforeChange = null;
+                if (started)
+                    return;
+
+                started = true;
+                beforeChange();
             }
 
             Wad2 sourceWad = tool.SourceWad;
@@ -634,6 +638,9 @@ namespace WadTool
             }
 
             var listInProgress = new List<uint>();
+            var pendingRemovals = new List<IWadObjectId>();
+
+            bool IsTaken(IWadObjectId id) => destinationWad.Contains(id) && !pendingRemovals.Contains(id);
 
             // Figure out the new ids if there are any id collisions
             var newIds = objectIdsToMove.ToArray();
@@ -676,7 +683,7 @@ namespace WadTool
 
                 if (!alwaysChooseId && !mustChooseCompatibleMoveableSlot)
                 {
-                    if (!destinationWad.Contains(newIds[i]))
+                    if (!IsTaken(newIds[i]))
                     {
                         if (!newIds.Take(i).Contains(newIds[i])) // There also must not be collisions with the other custom assigned ids.
                             continue;
@@ -694,9 +701,7 @@ namespace WadTool
                         string question = "The id " + newIds[i].ToString(destinationWad.GameVersion) + " is already occupied in the destination wad.\n" +
                                           "Do you want to replace it (Yes) or to select another Id (No)?";
 
-                        dialogResult = dialogs is not null
-                            ? dialogs.AskReplaceOccupiedSlot(question)
-                            : UserDialogs.Show(owner, question, "Occupied slot", DialogButtons.YesNoCancel, DialogIcon.Question);
+                        dialogResult = dialogs.AskReplaceOccupiedSlot(question);
                     }
                     else
                     {
@@ -716,106 +721,112 @@ namespace WadTool
                         if (newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out filteredSlots))
                             allowedSlots = filteredSlots;
 
-                        var chosenId = PickSlot(dialogs, owner, destinationWad, newIds[i], listInProgress, allowedSlots);
+                        var chosenId = dialogs.PickSlot(destinationWad, newIds[i], listInProgress, allowedSlots);
 
                         if (chosenId is null)
                             return null;
 
-                        if (destinationWad.Contains(chosenId) || newIds.Take(i).Contains(chosenId))
-                        {
-                            StartChange();
-                            destinationWad.Remove(chosenId);
-                            tool.WadChanged(WadArea.Destination);
-                        }
+                        if (IsTaken(chosenId))
+                            pendingRemovals.Add(chosenId);
+
                         newIds[i] = chosenId;
 
-                        if (chosenId is WadStaticId)
-                            listInProgress.Add(((WadStaticId)chosenId).TypeId);
-                        else if (chosenId is WadMoveableId)
-                            listInProgress.Add(((WadMoveableId)chosenId).TypeId);
-                        else if (chosenId is WadSpriteSequenceId)
-                            listInProgress.Add(((WadSpriteSequenceId)chosenId).TypeId);
+                        if (chosenId is WadStaticId staticId)
+                            listInProgress.Add(staticId.TypeId);
+                        else if (chosenId is WadMoveableId moveableId)
+                            listInProgress.Add(moveableId.TypeId);
+                        else if (chosenId is WadSpriteSequenceId sequenceId)
+                            listInProgress.Add(sequenceId.TypeId);
 
                         break;
                     }
                     else
                     {
-                        StartChange();
-                        destinationWad.Remove(newIds[i]);
-                        tool.WadChanged(WadArea.Destination);
+                        if (IsTaken(newIds[i]))
+                            pendingRemovals.Add(newIds[i]);
+
                         break;
                     }
-                } while (destinationWad.Contains(newIds[i]) || newIds.Take(i).Contains(newIds[i])); // There also must not be collisions with the other custom assigned ids.
+                } while (IsTaken(newIds[i]) || newIds.Take(i).Contains(newIds[i])); // There also must not be collisions with the other custom assigned ids.
             }
 
+            // The conversion to the newer engine asks about the incompatible character object once, and needs the reference wad for it: both come before the first change.
             Wad2 referenceWad = null;
+            var useReferenceLara = new HashSet<int>();
 
+            if (destinationWad.GameVersion == TRVersion.Game.TombEngine && sourceWad.GameVersion != TRVersion.Game.TombEngine)
+            {
+                for (int i = 0; i < objectIdsToMove.Count; ++i)
+                {
+                    if (sourceWad.TryGet(objectIdsToMove[i]) is not WadMoveable legacy)
+                        continue;
+
+                    referenceWad ??= File.Exists(TombEngineConverter.ReferenceWadPath)
+                        ? Wad2Loader.LoadFromFile(TombEngineConverter.ReferenceWadPath, true)
+                        : new Wad2();
+
+                    if (legacy.Id.TypeId != 0)
+                        continue;
+
+                    if (!referenceWad.Moveables.ContainsKey(legacy.Id))
+                        dialogs.WarnReferenceWadMissing();
+                    else if (dialogs.AskReplaceIncompatibleLara())
+                        useReferenceLara.Add(i);
+                }
+            }
+
+            // Every answer is in: from here the wad changes.
             StartChange();
+
+            foreach (var id in pendingRemovals)
+                destinationWad.Remove(id);
 
             var copiedIds = new List<IWadObjectId>();
 
-            // Move objects
-            for (int i = 0; i < objectIdsToMove.Count; ++i)
+            // The trees and the previews learn of what changed even when the copy fails halfway: the objects that were copied before the failure are in the wad, and the step holds them.
+            try
             {
-                var obj = sourceWad.TryGet(objectIdsToMove[i]);
-                if (obj is null)
-                    continue;
-
-                // TEN moveables sometimes need conversion procedures.
-                if (destinationWad.GameVersion == TRVersion.Game.TombEngine && sourceWad.GameVersion != TRVersion.Game.TombEngine && obj is WadMoveable)
+                // Move objects
+                for (int i = 0; i < objectIdsToMove.Count; ++i)
                 {
-                    var mov = (obj as WadMoveable).Clone();
+                    var obj = sourceWad.TryGet(objectIdsToMove[i]);
+                    if (obj is null)
+                        continue;
 
-                    if (referenceWad is null)
+                    // TEN moveables sometimes need conversion procedures.
+                    if (destinationWad.GameVersion == TRVersion.Game.TombEngine && sourceWad.GameVersion != TRVersion.Game.TombEngine && obj is WadMoveable)
                     {
-                        if (File.Exists((TombEngineConverter.ReferenceWadPath)))
-                            referenceWad = Wad2Loader.LoadFromFile(TombEngineConverter.ReferenceWadPath, true);
-                        else
-                            referenceWad = new Wad2();
-                    }
+                        var mov = (obj as WadMoveable).Clone();
 
-                    if (mov.Id.TypeId == 0)
-                    {
-                        if (referenceWad.Moveables.ContainsKey(mov.Id))
+                        if (mov.Id.TypeId == 0)
                         {
-                            var dialogResult = UserDialogs.Show(owner,
-                                "You are trying to copy incompatible Lara object from legacy wad to TEN wad. \n" +
-                                "Replace it with compatible Lara object from reference wad?",
-                                "Incompatible Lara object", DialogButtons.YesNo, DialogIcon.Question);
-
-                            if (dialogResult == DialogChoice.Yes)
+                            if (useReferenceLara.Contains(i))
                                 mov = referenceWad.Moveables[new WadMoveableId(0)].Clone();
                         }
                         else
                         {
-                            UserDialogs.Show(owner,
-                                "Reference wad can't be loaded.\n" + 
-                                "Copying original Lara object which is incompatible with TEN.",
-                                "Incompatible Lara object", DialogButtons.OK, DialogIcon.Warning);
+                            mov.ConvertMoveable(sourceWad.GameVersion, referenceWad);
                         }
-                    }
-                    else
-                    {
-                        mov.ConvertMoveable(sourceWad.GameVersion, referenceWad);
+
+                        obj = mov;
                     }
 
-                    obj = mov;
+                    destinationWad.Add(newIds[i], obj);
+                    copiedIds.Add(newIds[i]);
                 }
 
-                destinationWad.Add(newIds[i], obj);
-                copiedIds.Add(newIds[i]);
+                // Optionally consolidate the just-copied objects' textures into shared pages, so
+                // textures coming out of legacy/TR files don't pile up as per-object duplicates.
+                if (tool.Configuration.Tool_AutoConsolidateTexturesOnCopy)
+                {
+                    var copiedMeshes = WadObjectOperations.GatherObjectMeshes(destinationWad, copiedIds, out _);
+                    WadMesh.ConsolidateTextures(copiedMeshes, 0, WadObjectOperations.ConsolidateTexturePageSize);
+                }
             }
-
-            // Optionally consolidate the just-copied objects' textures into shared pages, so
-            // textures coming out of legacy/TR files don't pile up as per-object duplicates.
-            if (tool.Configuration.Tool_AutoConsolidateTexturesOnCopy)
+            finally
             {
-                var copiedMeshes = WadObjectOperations.GatherObjectMeshes(destinationWad, copiedIds, out _);
-                WadMesh.ConsolidateTextures(copiedMeshes, 0, WadObjectOperations.ConsolidateTexturePageSize);
+                tool.WadChanged(WadArea.Destination);
             }
-
-            // Update the situation
-            tool.WadChanged(WadArea.Destination);
 
             // Indicate that object is copied
             string infoString = (objectIdsToMove.Count == 1 ? "Object" : "Objects") + " successfully copied.";
@@ -883,31 +894,7 @@ namespace WadTool
             DialogHost.Show(luaViewModel, owner);
         }
 
-        // Asks for a slot, through the dialogs of the program when the caller has them (a test answers them), and returns null when the user cancels.
-        // The wad is not touched before the answer: the callers start the record of the step after it.
-        private static IWadObjectId PickSlot(
-            IWadToolDialogs dialogs,
-            IWindowOwner owner,
-            Wad2 wad,
-            IWadObjectId currentId,
-            List<uint> alreadyChosen = null,
-            IEnumerable<uint> allowedIds = null)
-        {
-            if (dialogs is not null)
-                return dialogs.PickSlot(wad, currentId, alreadyChosen, allowedIds);
-
-            var slotViewModel = new SelectSlotWindowViewModel(wad, currentId, alreadyChosen, allowedIds);
-            DialogHost.Show(slotViewModel, owner);
-
-            return slotViewModel.DialogResult == true ? slotViewModel.NewId : null;
-        }
-
-        public static IWadObjectId CreateObject(
-            WadToolClass tool,
-            IWindowOwner owner,
-            IWadObject initialWadObject,
-            IWadToolDialogs dialogs = null,
-            Action beforeChange = null)
+        public static IWadObjectId? CreateObject(WadToolClass tool, IWadObject initialWadObject, IWadToolDialogs dialogs, Action beforeChange)
         {
             Wad2 destinationWad = tool.DestinationWad;
             if (destinationWad is null)
@@ -918,7 +905,7 @@ namespace WadTool
 
             IWadObjectId result;
 
-            var newId = PickSlot(dialogs, owner, tool.DestinationWad, initialWadObject.Id);
+            var newId = dialogs.PickSlot(tool.DestinationWad, initialWadObject.Id, null, null);
 
             if (newId is null)
                 return null;
@@ -930,7 +917,7 @@ namespace WadTool
             }
 
             // The user has answered: from here the wad changes (the caller starts the record of the step here).
-            beforeChange?.Invoke();
+            beforeChange();
 
             if (initialWadObject is WadMoveable)
             {

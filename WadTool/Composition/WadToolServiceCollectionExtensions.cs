@@ -75,6 +75,10 @@ public static class WadToolServiceCollectionExtensions
             provider.GetRequiredService<IMessageService>(),
             "WadTool"));
         services.AddSingleton<ConversionResultReporter>();
+        services.AddSingleton(static provider => new UndoRefusalReporter(
+            provider.GetRequiredService<CommandHost>(),
+            provider.GetRequiredService<IMessageService>(),
+            "WadTool"));
 
         // The reporters listen from their construction, so the window is built after them: a failed run that a user starts, and the result of a conversion, are shown from the
         // first moment.
@@ -82,6 +86,7 @@ public static class WadToolServiceCollectionExtensions
         {
             _ = provider.GetRequiredService<CommandFailureReporter>();
             _ = provider.GetRequiredService<ConversionResultReporter>();
+            _ = provider.GetRequiredService<UndoRefusalReporter>();
 
             return ActivatorUtilities.CreateInstance<MainWindow>(provider);
         });
@@ -103,7 +108,12 @@ public static class WadToolServiceCollectionExtensions
 
         services.AddSingleton(static provider => new UndoCommandSet(
             provider.GetRequiredService<UndoTracker>(),
-            new UndoCommandOptions { Dispatcher = provider.GetService<IUiDispatcher>() }));
+            new UndoCommandOptions
+            {
+                Dispatcher = provider.GetService<IUiDispatcher>(),
+                UndoAsync = provider.GetRequiredService<WadHistory>().UndoAsync,
+                RedoAsync = provider.GetRequiredService<WadHistory>().RedoAsync
+            }));
 
         services.AddSingleton<WadToolUndoContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolUndoContributor>());

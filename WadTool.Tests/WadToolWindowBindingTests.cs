@@ -93,20 +93,25 @@ public class WadToolWindowBindingTests
 
             try
             {
+                // The window lists only the files that exist, so the file stays until the assertions are done.
                 host.Session.AddRecentFile(recent);
+
+                var window = host.Provider.GetRequiredService<MainWindow>();
+                var menus = Descendants(window).OfType<MenuItem>().Where(static item => item.Name == "openRecentMenu").ToList();
+
+                Assert.AreEqual(1, menus.Count);
+
+                var items = menus[0].Items.OfType<MenuItem>().ToList();
+
+                Assert.IsTrue(items.Count >= 2, "The recent file and the item that clears the list are there.");
+
+                foreach (var item in items)
+                    Assert.IsInstanceOfType(item.Command, typeof(HostCommand));
             }
             finally
             {
                 System.IO.File.Delete(recent);
             }
-
-            var window = host.Provider.GetRequiredService<MainWindow>();
-            var menus = Descendants(window).OfType<MenuItem>().Where(static item => item.Name == "openRecentMenu").ToList();
-
-            Assert.AreEqual(1, menus.Count);
-
-            foreach (var item in menus[0].Items.OfType<MenuItem>())
-                Assert.IsInstanceOfType(item.Command, typeof(HostCommand));
         });
     }
 

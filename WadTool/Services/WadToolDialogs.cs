@@ -2,11 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Graphics;
-using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Wad;
 using TombLib.WPF;
@@ -70,6 +68,24 @@ public sealed class WadToolDialogs : IWadToolDialogs
         => UserDialogs.Show(Owner, question, "Occupied slot", DialogButtons.YesNoCancel, DialogIcon.Question);
 
     /// <inheritdoc />
+    public bool AskReplaceIncompatibleLara()
+        => UserDialogs.Show(
+            Owner,
+            "You are trying to copy incompatible Lara object from legacy wad to TEN wad. \nReplace it with compatible Lara object from reference wad?",
+            "Incompatible Lara object",
+            DialogButtons.YesNo,
+            DialogIcon.Question) == DialogChoice.Yes;
+
+    /// <inheritdoc />
+    public void WarnReferenceWadMissing()
+        => UserDialogs.Show(
+            Owner,
+            "Reference wad can't be loaded.\nCopying original Lara object which is incompatible with TEN.",
+            "Incompatible Lara object",
+            DialogButtons.OK,
+            DialogIcon.Warning);
+
+    /// <inheritdoc />
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)
         => _slot.Window?.SelectDestination(ids);
 
@@ -104,32 +120,8 @@ public sealed class WadToolDialogs : IWadToolDialogs
         var context = new WadToolAnimatedTexturesContext(_tool, new List<WadTexture>());
         var textureMap = new WpfAnimatedTextureMapView(_tool);
         var viewModel = new AnimatedTexturesWindowViewModel(context, textureMap);
-        var before = _tool.DestinationWad.AnimatedTextureSets.ConvertAll(static set => set.Clone());
 
-        DialogHost.Show(viewModel, _slot.Window?.Window, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures"));
-
-        // The sets are edited in place, so the dialog says nothing of what it changed: compare every field of the sets, because Equals of a set looks at its frames only.
-        if (_tool.DestinationWad is { } wad && !AreSame(before, wad.AnimatedTextureSets))
-            _tool.ToggleUnsavedChanges();
-    }
-
-    /// <summary>Tells whether two lists hold the same animated texture sets, comparing every field that the wad stores.</summary>
-    /// <param name="first">The first list.</param>
-    /// <param name="second">The second list.</param>
-    /// <returns><see langword="true"/> when nothing differs.</returns>
-    internal static bool AreSame(IReadOnlyList<AnimatedTextureSet> first, IReadOnlyList<AnimatedTextureSet> second)
-        => first.Count == second.Count && first.Zip(second).All(static pair => AreSame(pair.First, pair.Second));
-
-    private static bool AreSame(AnimatedTextureSet first, AnimatedTextureSet second)
-    {
-        return first.AnimationType == second.AnimationType &&
-            first.Name == second.Name &&
-            first.Fps.Equals(second.Fps) &&
-            first.UvRotate == second.UvRotate &&
-            first.TenUvRotateDirection.Equals(second.TenUvRotateDirection) &&
-            first.TenUvRotateSpeed.Equals(second.TenUvRotateSpeed) &&
-            first.Frames.Count == second.Frames.Count &&
-            first.Frames.Zip(second.Frames).All(static pair => pair.First.Equals(pair.Second) && pair.First.Repeat == pair.Second.Repeat);
+        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, _slot.Window?.Window, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures")));
     }
 
     /// <inheritdoc />

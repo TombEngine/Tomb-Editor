@@ -4,7 +4,6 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.Utils;
 using TombLib.Wad;
 
 namespace WadTool.History;
@@ -66,6 +65,13 @@ public sealed class WadChange : IDisposable
 
             return true;
         }
+        catch
+        {
+            // The wad holds a change that no step holds: no undo may go back to a saved point over it (DECISIONS-SUITE G.24).
+            _history.MarkUnsaved();
+
+            throw;
+        }
         finally
         {
             _history.EndRecording();
@@ -120,10 +126,12 @@ public sealed class WadChange : IDisposable
 
         foreach (var before in _meshesBefore)
         {
-            var current = MeshState.TakeAfter(before);
+            bool polygonsMatch = before.PolygonsMatch(before.Mesh);
 
-            if (!before.Matches(before.Mesh))
-                meshes.Add((before, current));
+            if (polygonsMatch && before.Lighting == before.Mesh.LightingType)
+                continue;
+
+            meshes.Add((before, MeshState.TakeAfter(before, polygonsMatch)));
         }
 
         if (objects.Count == 0 && meshes.Count == 0)

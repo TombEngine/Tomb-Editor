@@ -38,8 +38,8 @@ internal static class WadChangeSize
 
             bytes += WadObjectSize.Estimate(change.Before);
 
-            foreach (var mesh in GetMeshes(change.Before))
-                AddTextures(candidates, mesh.Polys);
+            foreach (var texture in GetTextures(change.Before))
+                candidates.Add(texture);
         }
 
         foreach (var (before, after) in meshes)
@@ -61,11 +61,8 @@ internal static class WadChangeSize
             return bytes;
 
         // The images that the wad still uses are not the step's cost; what is left is kept alive by the step alone, each once.
-        foreach (var mesh in GetObjects(wad).SelectMany(GetMeshes))
-        {
-            foreach (var poly in mesh.Polys)
-                candidates.Remove(poly.Texture.Texture);
-        }
+        foreach (var texture in GetObjects(wad).SelectMany(GetTextures))
+            candidates.Remove(texture);
 
         return bytes + candidates.Sum(static texture => (long)texture.Image.DataSize);
     }
@@ -80,6 +77,15 @@ internal static class WadChangeSize
             WadStatic wadStatic when wadStatic.Mesh is not null => [wadStatic.Mesh],
             _ => []
         };
+
+    // The images that an object references: the textures of its polygons, and the images of the sprites of a sprite sequence.
+    private static IEnumerable<Texture> GetTextures(IWadObject wadObject)
+    {
+        if (wadObject is WadSpriteSequence sequence)
+            return sequence.Sprites.Select(static sprite => (Texture)sprite.Texture).Where(static texture => texture is { IsAvailable: true });
+
+        return GetMeshes(wadObject).SelectMany(static mesh => mesh.Polys).Select(static poly => poly.Texture.Texture).Where(static texture => texture is { IsAvailable: true });
+    }
 
     private static void AddTextures(HashSet<Texture> textures, IEnumerable<WadPolygon> polygons)
     {

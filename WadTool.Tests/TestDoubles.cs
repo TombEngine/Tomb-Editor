@@ -25,6 +25,11 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
 
     public bool DeleteAnswer { get; set; } = true;
 
+    public bool LaraAnswer { get; set; }
+
+    /// <summary>Gets or sets what the fake does when it is asked, before it answers: a test reads the state of the program at the moment of the question.</summary>
+    public Action<string>? OnAsked { get; set; }
+
     /// <summary>Gets the answers to the slot dialog, in order; a <see langword="null"/> entry is a canceled dialog, and an empty queue cancels too.</summary>
     public Queue<IWadObjectId?> SlotAnswers { get; } = new();
 
@@ -82,6 +87,16 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
         return ReplaceAnswers.Count == 0 ? DialogChoice.Cancel : ReplaceAnswers.Dequeue();
     }
 
+    public bool AskReplaceIncompatibleLara()
+    {
+        Count(nameof(AskReplaceIncompatibleLara));
+
+        return LaraAnswer;
+    }
+
+    public void WarnReferenceWadMissing()
+        => Count(nameof(WarnReferenceWadMissing));
+
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)
     {
         Count(nameof(SelectInDestinationTree));
@@ -110,6 +125,7 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
     {
         Calls++;
         Requests.Add(request);
+        OnAsked?.Invoke(request);
 
         if (Strict)
             throw new InvalidOperationException("A dialog was asked for: " + request);
@@ -137,8 +153,13 @@ internal sealed class TestMessages : IMessageService
 
     public List<string> Errors { get; } = [];
 
+    public List<string> Informations { get; } = [];
+
     public void ShowInformation(string message, string caption = "Information")
-        => Count();
+    {
+        Count();
+        Informations.Add(message);
+    }
 
     public void ShowError(string message, string caption = "Error")
     {

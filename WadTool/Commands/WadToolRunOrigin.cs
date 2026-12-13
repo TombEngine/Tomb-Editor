@@ -11,7 +11,9 @@ namespace WadTool.Commands;
 /// <remarks>
 /// The agent bridge calls <see cref="BeginAgentRun"/> around the runs that it starts; the menus, the keys and the buttons need nothing, because a run is the user's by default.
 /// The Toolkit command server (<c>CommandMcpServer</c>) has no hook around the runs of its tools, so the bridge of step 7 starts them through a runner that marks the run (a decorator of the
-/// runner of the host, which also opens the undo group) and not through the server's own runner.
+/// runner of the host, which also opens the undo group) and not through the server's own runner. The same decorator refuses an agent run while a user step records
+/// (<see cref="History.WadHistory.IsRecording"/>): a command that asks the user questions pumps messages, and a second change that began meanwhile would be recorded twice and fail
+/// at <see cref="History.WadHistory.Begin"/> (DECISIONS-SUITE G.24).
 /// </remarks>
 public static class WadToolRunOrigin
 {

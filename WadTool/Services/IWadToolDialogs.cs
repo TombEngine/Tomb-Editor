@@ -51,6 +51,13 @@ public interface IWadToolDialogs
     /// <returns><see cref="DialogChoice.Yes"/> to replace, <see cref="DialogChoice.No"/> to choose another slot and <see cref="DialogChoice.Cancel"/> to stop.</returns>
     DialogChoice AskReplaceOccupiedSlot(string question);
 
+    /// <summary>Asks whether the character object of a legacy wad, which the newer engine cannot use, should be replaced by the one of the reference wad when it is copied.</summary>
+    /// <returns><see langword="true"/> to replace it.</returns>
+    bool AskReplaceIncompatibleLara();
+
+    /// <summary>Tells the user that the reference wad is missing, so the character object is copied as it is and does not work in the newer engine.</summary>
+    void WarnReferenceWadMissing();
+
     /// <summary>Selects objects in the tree of the destination wad.</summary>
     /// <param name="ids">The ids to select.</param>
     void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids);

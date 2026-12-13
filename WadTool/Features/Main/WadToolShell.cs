@@ -155,7 +155,7 @@ public sealed class WadToolShell : IDisposable
 
         var result = _history.RunRecordedAfterAsking(
             "StepCreateObject",
-            begin => WadActions.CreateObject(_tool, _dialogs.Owner, initial, _dialogs, begin));
+            begin => WadActions.CreateObject(_tool, initial, _dialogs, begin));
 
         if (result is not null)
             _dialogs.SelectInDestinationTree([result]);
@@ -214,7 +214,7 @@ public sealed class WadToolShell : IDisposable
     /// <summary>Asks for a new slot for the selected object and moves it there.</summary>
     public void ChangeSlot()
     {
-        var result = _history.RunRecordedAfterAsking("StepChangeSlot", begin => WadActions.ChangeSlot(_tool, _dialogs.Owner, _dialogs, begin));
+        var result = _history.RunRecordedAfterAsking("StepChangeSlot", begin => WadActions.ChangeSlot(_tool, _dialogs, begin));
 
         if (result is not null)
             _dialogs.SelectInDestinationTree([result]);
@@ -242,7 +242,7 @@ public sealed class WadToolShell : IDisposable
         var ids = _tool.GetSelectedObjects(WadArea.Source);
         var result = _history.RunRecordedAfterAsking(
             "StepCopyObjects",
-            begin => WadActions.CopyObject(_tool, _dialogs.Owner, [.. ids], otherSlot, _dialogs, begin));
+            begin => WadActions.CopyObject(_tool, [.. ids], otherSlot, _dialogs, begin));
 
         if (result is null)
         {

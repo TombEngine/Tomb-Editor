@@ -33,22 +33,29 @@ internal sealed record MeshState(WadMesh Mesh, WadMeshLightingType Lighting, Wad
 
     /// <summary>Reads the state of the mesh after a change, of the same parts as the state before it, and shares the array of the polygons when they did not change.</summary>
     /// <param name="before">The state before the change.</param>
+    /// <param name="polygonsMatch">The answer of <see cref="PolygonsMatch"/> for the mesh now, which the caller has already asked.</param>
     /// <returns>The state after.</returns>
-    public static MeshState TakeAfter(MeshState before)
+    public static MeshState TakeAfter(MeshState before, bool polygonsMatch)
     {
         var mesh = before.Mesh;
 
         if (before.Polys is null)
             return new MeshState(mesh, mesh.LightingType, null);
 
-        return new MeshState(mesh, mesh.LightingType, before.Matches(mesh) ? before.Polys : [.. mesh.Polys]);
+        return new MeshState(mesh, mesh.LightingType, polygonsMatch ? before.Polys : [.. mesh.Polys]);
     }
+
+    /// <summary>Tells whether the polygons of a mesh are the ones of this state; a state without polygons has nothing to differ in.</summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <returns><see langword="true"/> when the polygons are the same.</returns>
+    public bool PolygonsMatch(WadMesh mesh)
+        => Polys is null || CollectionsMarshal.AsSpan(mesh.Polys).SequenceEqual(Polys);
 
     /// <summary>Tells whether a mesh holds this state now.</summary>
     /// <param name="mesh">The mesh, which may be the one of the state or another that stands in for it.</param>
     /// <returns><see langword="true"/> when the lighting and, if the state has them, the polygons are the same.</returns>
     public bool Matches(WadMesh mesh)
-        => Lighting == mesh.LightingType && (Polys is null || CollectionsMarshal.AsSpan(mesh.Polys).SequenceEqual(Polys));
+        => Lighting == mesh.LightingType && PolygonsMatch(mesh);
 
     /// <summary>Puts the state back into the mesh, keeping the list of polygons that the mesh has.</summary>
     public void Apply()

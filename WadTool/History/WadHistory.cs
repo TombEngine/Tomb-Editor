@@ -4,6 +4,8 @@ using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
 
@@ -55,6 +57,20 @@ public sealed class WadHistory : IDisposable
 
     /// <summary>Gets the history, which the undo and redo commands act on.</summary>
     public UndoHistory History { get; }
+
+    /// <summary>Undoes the newest step. A refusal marks the wad unsaved: the change of the step stays in the wad, so the saved point can no longer be reached by undoing.</summary>
+    /// <param name="history">The history that the command acts on, which is the one of the wad.</param>
+    /// <param name="cancellationToken">The token of the run.</param>
+    /// <returns>What the history did.</returns>
+    public async ValueTask<UndoResult> UndoAsync(UndoHistory history, CancellationToken cancellationToken)
+        => MarkWhenRefused(await history.UndoAsync(cancellationToken));
+
+    /// <summary>Does the newest undone step again. A refusal marks the wad unsaved, as <see cref="UndoAsync"/> does.</summary>
+    /// <param name="history">The history that the command acts on, which is the one of the wad.</param>
+    /// <param name="cancellationToken">The token of the run.</param>
+    /// <returns>What the history did.</returns>
+    public async ValueTask<UndoResult> RedoAsync(UndoHistory history, CancellationToken cancellationToken)
+        => MarkWhenRefused(await history.RedoAsync(cancellationToken));
 
     /// <summary>Takes the state of what a change is about to touch.</summary>
     /// <param name="step">The key of the text of the step in the localization file of the commands, when the change is not part of a run that names it.</param>
@@ -139,11 +155,26 @@ public sealed class WadHistory : IDisposable
         _tool.EditorEventRaised -= HandleEditorEvent;
     }
 
+    // The history keeps its saved point when it drops a refused step, and the change of that step is still in the wad: an undo of an older step could go back to the saved point and clear
+    // the mark over it. The same holds for a commit that failed, so both end here.
+    internal void MarkUnsaved()
+        => History.MarkUnsaved();
+
     internal string Text(string key, params object[] arguments)
         => arguments.Length == 0 ? _text["~WadToolCommands." + key] : _text.Format("~WadToolCommands." + key, arguments);
 
+    /// <summary>Gets a value indicating whether a change is being recorded: a command is between the state it took and its commit. The agent bridge refuses the runs of an agent then.</summary>
+    public bool IsRecording => _recording > 0;
+
+    // A second change that begins while one records would be compared against the whole wad and recorded twice, and one undo would run the two in the wrong order. It is a bug of the
+    // caller, so it fails at once and changes nothing (DECISIONS-SUITE G.24).
     internal void BeginRecording()
-        => _recording++;
+    {
+        if (_recording > 0)
+            throw new InvalidOperationException("A change of the destination wad is already being recorded.");
+
+        _recording++;
+    }
 
     internal void EndRecording()
         => _recording--;
@@ -186,6 +217,14 @@ public sealed class WadHistory : IDisposable
         }
 
         (change ?? lateChange?.Invoke())?.Commit();
+
+        return result;
+    }
+
+    private UndoResult MarkWhenRefused(UndoResult result)
+    {
+        if (result.Outcome is UndoOutcome.Refused)
+            MarkUnsaved();
 
         return result;
     }
