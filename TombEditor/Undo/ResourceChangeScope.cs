@@ -24,6 +24,7 @@ public sealed class ResourceChangeScope : IDisposable
     private readonly IDisposable? _undoBlock;
     private readonly List<UndoRedoInstance> _companions = [];
     private bool _disposed;
+    private bool _failed;
 
     internal ResourceChangeScope(Editor editor, LevelSettingsSnapshot? before, IDisposable? undoBlock = null)
     {
@@ -40,9 +41,20 @@ public sealed class ResourceChangeScope : IDisposable
         => _companions.Add(companion);
 
     /// <summary>
+    /// Ends the scope because the action of the caller failed with an exception, which the caller rethrows. The undo step of what
+    /// was changed so far is pushed like in <see cref="Dispose"/>, but a failure to push is only logged, because the user is told
+    /// about the failure of the action.
+    /// </summary>
+    public void Fail()
+    {
+        _failed = true;
+        Dispose();
+    }
+
+    /// <summary>
     /// Pushes the undo step of the action and releases the undo block. Disposing again does nothing, and neither does disposing after
-    /// another level was opened. A failure to push is logged and does not leave the method, because the scope is usually disposed
-    /// while another exception unwinds, which must not be replaced.
+    /// another level was opened. A failure to push is logged and does not leave the method, so that it never replaces an exception
+    /// that unwinds; the user is told that the action is not in the undo history, unless the scope ended through <see cref="Fail"/>.
     /// </summary>
     public void Dispose()
     {
@@ -59,10 +71,17 @@ public sealed class ResourceChangeScope : IDisposable
         catch (Exception exception)
         {
             s_logger.Error(exception, "The undo step of a change of the level resources could not be recorded.");
+
+            if (!_failed)
+                _editor.SendMessage("The action could not be added to the undo history.", PopupType.Warning);
         }
         finally
         {
-            _undoBlock?.Dispose();
+            if (_undoBlock is not null)
+            {
+                _undoBlock.Dispose();
+                _editor.EndBackgroundResourceChange();
+            }
         }
     }
 }

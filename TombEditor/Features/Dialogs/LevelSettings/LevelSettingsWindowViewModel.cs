@@ -708,6 +708,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         [RelayCommand]
         private void Apply()
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
             CommitCollections();
             _editor.UpdateLevelSettingsWithUndo(_settings.Clone());
         }
@@ -715,6 +718,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         [RelayCommand]
         private void Ok()
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
             CommitCollections();
             _editor.UpdateLevelSettingsWithUndo(_settings.Clone());
             RequestClose(true);

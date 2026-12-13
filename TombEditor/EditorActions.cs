@@ -4573,7 +4573,7 @@ namespace TombEditor
 
         public static bool AddAndPlaceImportedGeometry(IWindowOwner owner, VectorInt2 position, string file)
         {
-            if (!File.Exists(file))
+            if (!File.Exists(file) || !_editor.EnsureNoResourceChangePending())
                 return false;
 
             file = _editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory);
@@ -4598,6 +4598,9 @@ namespace TombEditor
 
         public static ImportedGeometry AddImportedGeometry(IWindowOwner owner, string predefinedPath = null)
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return null;
+
             var geometry = LoadImportedGeometry(owner, predefinedPath);
 
             if (geometry is null)
@@ -4668,7 +4671,7 @@ namespace TombEditor
             }
             catch
             {
-                undo.Dispose();
+                undo.Fail();
                 throw;
             }
 
@@ -4679,6 +4682,9 @@ namespace TombEditor
 
         public static IEnumerable<LevelTexture> AddTexture(IWindowOwner owner, IEnumerable<string> predefinedPaths = null)
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return new LevelTexture[0];
+
             List<string> paths = (predefinedPaths ?? LevelFileDialog.BrowseFiles(owner, _editor.Level.Settings,
                 PathC.GetDirectoryNameTry(_editor.Level.Settings.LevelFilePath),
                 "Load texture files", ImageC.FileExtensions, VariableType.LevelDirectory)).ToList();
@@ -4752,6 +4758,9 @@ namespace TombEditor
         /// </summary>
         public static void UnloadAllTextures()
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
             using var undo = _editor.BeginResourceChange();
 
             foreach (LevelTexture texture in _editor.Level.Settings.Textures)
@@ -4778,6 +4787,9 @@ namespace TombEditor
         /// </summary>
         public static void RemoveAllTextures()
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
             // The replacement settings are applied like the level settings window does, which strips the faces, frames and the
             // default texture of the removed textures, and which the undo step records.
             var settings = _editor.Level.Settings.Clone();
@@ -4807,6 +4819,9 @@ namespace TombEditor
         /// </summary>
         public static void RemoveTexture(LevelTexture textureToDelete)
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
             var settings = _editor.Level.Settings.Clone();
 
             settings.Textures.RemoveAll(texture => texture.UniqueID == textureToDelete.UniqueID);
@@ -4822,6 +4837,9 @@ namespace TombEditor
 
         public static IEnumerable<ReferencedWad> AddWad(IWindowOwner owner, IEnumerable<string> predefinedPaths = null)
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return new ReferencedWad[0];
+
             List<string> paths = (predefinedPaths ?? LevelFileDialog.BrowseFiles(owner, _editor.Level.Settings,
                 PathC.GetDirectoryNameTry(_editor.Level.Settings.LevelFilePath),
                 "Load object files (*.wad)", Wad2.FileExtensions, VariableType.LevelDirectory)).ToList();
@@ -4904,7 +4922,7 @@ namespace TombEditor
         public static void AddWadsToLevel(List<ReferencedWad> wads, List<ReferencedSoundCatalog> soundCatalogs)
         {
             // Don't do anything if there's nothing to load
-            if (wads.Count == 0)
+            if (wads.Count == 0 || !_editor.EnsureNoResourceChangePending())
                 return;
 
             // Check if there's unknown chunks present
@@ -4990,6 +5008,9 @@ namespace TombEditor
         /// </summary>
         public static void RemoveAllWads()
         {
+            if (!_editor.EnsureNoResourceChangePending())
+                return;
+
             var settings = _editor.Level.Settings.Clone();
 
             settings.Wads.Clear();
@@ -5016,12 +5037,18 @@ namespace TombEditor
             if (string.IsNullOrEmpty(path) || (path == toReplace.GetPath() && toReplace?.LoadException == null))
                 return false;
 
-            return ReloadResource(owner, settings, toReplace, path, sendEvent, searchForOthers, onCompleted);
+            return ReloadResourceFromPath(owner, settings, toReplace, path, sendEvent, searchForOthers, onCompleted);
         }
 
         // The replacement of the file of a resource, after the user has picked the new file.
-        public static bool ReloadResource(IWindowOwner owner, LevelSettings settings, IReloadableResource toReplace, string path, bool sendEvent, bool searchForOthers, Action onCompleted)
+        public static bool ReloadResourceFromPath(
+            IWindowOwner owner, LevelSettings settings, IReloadableResource toReplace, string path, bool sendEvent, bool searchForOthers, Action onCompleted)
         {
+            bool isLevelSettings = ReferenceEquals(settings, _editor.Level.Settings);
+
+            if (isLevelSettings && !_editor.EnsureNoResourceChangePending())
+                return false;
+
             var resourceTypeString = toReplace.ResourceType.ToString().SplitCamelcase().ToLower();
             var message = new Action<string>(s => _editor.SendMessage("Reconnecting " + Path.GetFileName(s) + "...", PopupType.Info));
             var list = new Dictionary<IReloadableResource, string>() { { toReplace, path } };
@@ -5053,7 +5080,7 @@ namespace TombEditor
             // Undo is blocked until then, because the files are replaced in the background, and an undo in the meantime would
             // race with it and be cleared by the late push. The settings of an open level settings window are a copy, which that
             // window applies and undoes as a whole.
-            var undo = ReferenceEquals(settings, _editor.Level.Settings)
+            var undo = isLevelSettings
                 ? _editor.BeginResourceChange(null, "Undo is blocked while the files of resources are being replaced.")
                 : null;
 
@@ -5063,7 +5090,7 @@ namespace TombEditor
             }
             catch
             {
-                undo?.Dispose();
+                undo?.Fail();
                 throw;
             }
 

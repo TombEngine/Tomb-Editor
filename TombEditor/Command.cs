@@ -1347,6 +1347,9 @@ namespace TombEditor
                     return;
                 }
 
+                if (!args.Editor.EnsureNoResourceChangePending())
+                    return;
+
                 // One undo step for all converted textures, also when the conversion stops half way. The new PNG files stay on disk,
                 // and the undo points the textures at their old files again. Two limits: an old file that was deleted since shows the
                 // image that was in memory, and an existing PNG that the user let it overwrite cannot be restored.

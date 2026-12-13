@@ -1094,9 +1094,6 @@ namespace TombEditor
 
             _level.ApplyNewLevelSettings(newSettings, instance => ObjectChange(instance, ObjectChangeType.Change));
 
-            if (!ReferenceEquals(previousSettings, _level.Settings))
-                RaiseEvent(new LevelSettingsReplacedEvent { Previous = previousSettings, Current = _level.Settings });
-
             // Update state
             if (importedGeometryChanged)
                 LoadedImportedGeometriesChange(false);
@@ -1128,6 +1125,10 @@ namespace TombEditor
             _levelSettingsWatcher?.WatchLevelSettings(_level.Settings);
 
             HasUnsavedChanges = true;
+
+            // Last, so that tools that react to it see the state that the events above announced.
+            if (!ReferenceEquals(previousSettings, _level.Settings))
+                RaiseEvent(new LevelSettingsReplacedEvent { Previous = previousSettings, Current = _level.Settings });
         }
 
 #nullable enable
@@ -1148,6 +1149,26 @@ namespace TombEditor
             UpdateLevelSettings(newSettings);
             UndoManager.PushLevelSettingsChanged(before, companions);
         }
+
+        // The resource changes that run in the background and have not pushed their undo step yet. Another resource change would push
+        // its step first and the late step of the background change would land on top of it, against the order of the actions.
+        private int _pendingBackgroundResourceChanges;
+
+        /// <summary>
+        /// Returns whether a change of the level resources may start. While one runs in the background it may not: the user gets a
+        /// message and the caller must not run its action.
+        /// </summary>
+        public bool EnsureNoResourceChangePending()
+        {
+            if (_pendingBackgroundResourceChanges == 0)
+                return true;
+
+            SendMessage("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
+            return false;
+        }
+
+        internal void EndBackgroundResourceChange()
+            => _pendingBackgroundResourceChanges--;
 
         /// <summary>
         /// Starts the undo step of a change of the level resources that the caller applies in place, for example adding a wad or a
@@ -1171,6 +1192,9 @@ namespace TombEditor
             announceChange?.Invoke(replacement);
 
             var undoBlock = blockUndoReason is null ? null : UndoManager.BlockUndo(blockUndoReason);
+
+            if (undoBlock is not null)
+                _pendingBackgroundResourceChanges++;
 
             return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(_level, replacement), undoBlock);
         }
