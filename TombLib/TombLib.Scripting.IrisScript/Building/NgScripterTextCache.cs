@@ -1,26 +1,24 @@
-using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using TombLib.Scripting.IO;
 
 namespace TombLib.Scripting.IrisScript.Building;
 
 /// <summary>
-/// Reads the text of the files that an analysis or a build reports diagnostics for, once each, as the compiler read them: the unsaved
-/// buffer of the application when there is one, else the file as Windows-1252 text.
+/// Reads the text of the files that an analysis or a build reports diagnostics for, once each: the unsaved buffer of the application
+/// when there is one, else the file as the compiler reads it and as the editor shows it (see <see cref="NgScripterText"/>).
 /// </summary>
 /// <remarks>
-/// The diagnostics of IrisScript count columns and lengths in this text, so the diagnostic mapper reads them against it. A file
-/// that cannot be read has no text, and its diagnostics keep their line and column without a precise range. A cache serves one run, one
+/// The diagnostics of IrisScript count columns and lengths in the text of the compiler, so the diagnostic mapper reads them against it
+/// and moves the range to the text of the editor. A file that cannot be read has no text, and its diagnostics keep their line and column without a precise range. A cache serves one run, one
 /// call at a time (the asynchronous read may continue on another thread, but never overlaps another call).
 /// </remarks>
 internal sealed class NgScripterTextCache
 {
 	private readonly IReadOnlyDictionary<string, string>? _buffers;
-	private readonly Dictionary<string, ITextSnapshot?> _texts = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, NgScripterText?> _texts = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NgScripterTextCache"/> class.
@@ -34,19 +32,19 @@ internal sealed class NgScripterTextCache
 	/// </summary>
 	/// <param name="filePath">The full path of the file, or <see langword="null"/>.</param>
 	/// <returns>The text, or <see langword="null"/> when there is no path or the file cannot be read.</returns>
-	public ITextSnapshot? Get(string? filePath)
+	public NgScripterText? Get(string? filePath)
 	{
 		if (filePath is null)
 			return null;
 
-		if (TryGetKnown(filePath, out ITextSnapshot? known))
+		if (TryGetKnown(filePath, out NgScripterText? known))
 			return known;
 
-		ITextSnapshot? text = null;
+		NgScripterText? text = null;
 
 		try
 		{
-			text = new StringTextSnapshot(File.ReadAllText(filePath, ScriptEncodings.Windows1252));
+			text = NgScripterText.FromBytes(File.ReadAllBytes(filePath));
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -65,19 +63,19 @@ internal sealed class NgScripterTextCache
 	/// <param name="cancellationToken">The token of the analysis.</param>
 	/// <returns>The text, or <see langword="null"/> when there is no path or the file cannot be read.</returns>
 	/// <exception cref="OperationCanceledException">The token was canceled while the file was read.</exception>
-	public async Task<ITextSnapshot?> GetAsync(string? filePath, CancellationToken cancellationToken)
+	public async Task<NgScripterText?> GetAsync(string? filePath, CancellationToken cancellationToken)
 	{
 		if (filePath is null)
 			return null;
 
-		if (TryGetKnown(filePath, out ITextSnapshot? known))
+		if (TryGetKnown(filePath, out NgScripterText? known))
 			return known;
 
-		ITextSnapshot? text = null;
+		NgScripterText? text = null;
 
 		try
 		{
-			text = new StringTextSnapshot(await File.ReadAllTextAsync(filePath, ScriptEncodings.Windows1252, cancellationToken).ConfigureAwait(false));
+			text = NgScripterText.FromBytes(await File.ReadAllBytesAsync(filePath, cancellationToken).ConfigureAwait(false));
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -90,14 +88,14 @@ internal sealed class NgScripterTextCache
 	}
 
 	// The text of a file that was read before, or the unsaved buffer of the application.
-	private bool TryGetKnown(string filePath, out ITextSnapshot? text)
+	private bool TryGetKnown(string filePath, out NgScripterText? text)
 	{
 		if (_texts.TryGetValue(filePath, out text))
 			return true;
 
 		if (_buffers is not null && _buffers.TryGetValue(filePath, out string? buffer))
 		{
-			text = new StringTextSnapshot(buffer);
+			text = NgScripterText.Of(buffer);
 			_texts[filePath] = text;
 
 			return true;

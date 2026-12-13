@@ -176,6 +176,63 @@ public class NgScripterDiagnosticsSourceTests
 		Assert.AreEqual(0, entry.Value.Single().Range.Start.Line);
 	}
 
+	// F112: the compiler reads a file of UTF-8 without a byte-order mark as Windows-1252, the editor decodes the UTF-8; the squiggle is drawn in the text of the editor.
+	private static void WriteUtf8Script(NgProjectFixture project, string levelLines)
+		=> File.WriteAllBytes(project.ScriptPath, new System.Text.UTF8Encoding(false).GetBytes(NgProjectFixture.ValidScript + "; arrow \u2192 and caf\u00e9\r\n" + levelLines));
+
+	private static string TextOfRange(string text, Diagnostic diagnostic)
+		=> text.Substring(diagnostic.Range.Offset, diagnostic.Range.Length);
+
+	[TestMethod]
+	public async Task Analysis_WarningOfALineAfterNonAsciiUtf8Text_MarksTheLineOfTheEditorText()
+	{
+		using var project = new NgProjectFixture();
+		WriteUtf8Script(project, "TriggerGroup= 22, 5, 406, 1, 2, 3\r\n");
+		using var harness = new Harness(project);
+
+		await harness.AnalyzeAsync();
+
+		string editorText = TombLib.Scripting.IO.ScriptTextFile.Read(project.ScriptPath);
+		Diagnostic warning = harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning && diagnostic.Code == DiagnosticIds.ArrayPartialGroup);
+
+		Assert.AreEqual("TriggerGroup= 22, 5, 406, 1, 2, 3", TextOfRange(editorText, warning));
+	}
+
+	[TestMethod]
+	public async Task Analysis_TokenAfterAnEqualsSignOfAnIndentedLine_IsMarkedExactly()
+	{
+		using var project = new NgProjectFixture();
+		WriteUtf8Script(project, "\tTriggerGroup= 1, 70000, 406, 1\r\n");
+		using var harness = new Harness(project);
+
+		await harness.AnalyzeAsync();
+
+		string editorText = TombLib.Scripting.IO.ScriptTextFile.Read(project.ScriptPath);
+		Diagnostic error = harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+		Assert.AreEqual("70000", TextOfRange(editorText, error));
+	}
+
+	[TestMethod]
+	public async Task Analysis_UnopenedUtf8Include_HasTheWorkspacePositionOfTheEditorText()
+	{
+		using var project = new NgProjectFixture();
+		project.WriteScript(NgProjectFixture.ValidScript.Replace("LoadCamera= 0,0,0,0,0,0,0\r\n[", "LoadCamera= 0,0,0,0,0,0,0\r\n#INCLUDE \"extra.txt\"\r\n[", StringComparison.Ordinal)
+			+ "#INCLUDE \"extra.txt\"\r\n");
+		File.WriteAllBytes(Path.Combine(project.ScriptFolder, "extra.txt"), new System.Text.UTF8Encoding(false).GetBytes("; \u2192 \u2192 caf\u00e9\r\n\tNoSuchCommand= 1\r\n"));
+		using var harness = new Harness(project);
+
+		await harness.AnalyzeAsync();
+
+		string includePath = Path.Combine(project.ScriptFolder, "extra.txt");
+		WorkspaceDiagnostic entry = harness.Source.GetWorkspaceDiagnostics().Single(pair => pair.Key.LocalPath!.Equals(includePath, StringComparison.OrdinalIgnoreCase)).Value.Single();
+
+		Assert.AreEqual(1, entry.Range.Start.Line);
+		Assert.AreEqual(1, entry.Range.Start.Character);
+		Assert.AreEqual(1, entry.Range.End.Line);
+		Assert.AreEqual(1 + "NoSuchCommand=".Length, entry.Range.End.Character);
+	}
+
 	[TestMethod]
 	public async Task Analysis_OpenDocument_IsLeftOutOfTheWorkspaceDiagnostics()
 	{

@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.TextFiles;
 using System;
 using System.IO;
+using System.Text;
 
 namespace TombLib.Scripting.IO;
 
@@ -19,9 +20,27 @@ public static class ScriptTextFile
 	/// <returns>The text of the file.</returns>
 	public static string Read(string filePath)
 	{
+		return Decode(File.ReadAllBytes(filePath), out _);
+	}
+
+	/// <summary>
+	/// Decodes the bytes of a text file as <see cref="Read"/> does, and tells whether the text came from UTF-8 that no byte-order mark marks.
+	/// </summary>
+	/// <param name="bytes">The bytes of the file.</param>
+	/// <param name="isUnmarkedUtf8">
+	/// <see langword="true"/> when the file holds characters outside ASCII, no byte-order mark, and valid UTF-8, so that the text has fewer
+	/// characters than the file has bytes (a compiler that reads every byte as one Windows-1252 character counts the file differently).
+	/// </param>
+	/// <returns>The text of the file.</returns>
+	public static string Decode(ReadOnlySpan<byte> bytes, out bool isUnmarkedUtf8)
+	{
 		_ = ScriptEncodings.Windows1252;
 
-		return TextFileCodec.Decode(File.ReadAllBytes(filePath), s_noBomEncodings, out _, out _);
+		string text = TextFileCodec.Decode(bytes, s_noBomEncodings, out TextEncoding encoding, out bool hasBom);
+
+		isUnmarkedUtf8 = !hasBom && encoding == TextEncoding.Utf8 && !Ascii.IsValid(bytes);
+
+		return text;
 	}
 
 	/// <summary>

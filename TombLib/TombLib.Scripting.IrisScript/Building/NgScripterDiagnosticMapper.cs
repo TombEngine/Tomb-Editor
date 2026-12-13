@@ -17,7 +17,8 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// <remarks>
 /// A diagnostic has a one-based line and a zero-based UTF-16 column and length within the physical source line. A column and
 /// length of <c>0</c> mean the whole line, a length of <c>0</c> alone means the rest of the line, and a line ends where its
-/// comment starts. The mapper reads these rules against the text of the file, never by searching for the message.
+/// comment starts. The mapper reads these rules against the text of the file as the compiler read it, never by searching for the
+/// message, and moves the range to the text as the editor shows it (see <see cref="NgScripterText"/>).
 /// </remarks>
 internal static class NgScripterDiagnosticMapper
 {
@@ -63,12 +64,30 @@ internal static class NgScripterDiagnosticMapper
 	}
 
 	/// <summary>
+	/// Gets the range a diagnostic marks in the text of its file as the editor shows it.
+	/// </summary>
+	/// <param name="diagnostic">The diagnostic; it needs a line number.</param>
+	/// <param name="text">The text of the file the diagnostic points at.</param>
+	/// <returns>The offset range in the text of the editor, or <see langword="null"/> when the diagnostic is not tied to a line.</returns>
+	public static TextRange? GetRange(CompilerDiagnostic diagnostic, NgScripterText text)
+		=> GetRange(diagnostic, text.Compiler) is { } range ? text.ToEditorRange(range) : null;
+
+	/// <summary>
 	/// Creates the build problem of a diagnostic.
 	/// </summary>
 	/// <param name="diagnostic">The diagnostic.</param>
 	/// <param name="text">The text of the file the diagnostic points at, or <see langword="null"/> when it cannot be read.</param>
 	/// <returns>The problem with the stable code of the diagnostic; without a text its range is empty at the line and column.</returns>
 	public static ScriptProblem ToProblem(CompilerDiagnostic diagnostic, ITextSnapshot? text)
+		=> ToProblem(diagnostic, text is null ? null : NgScripterText.Of(text));
+
+	/// <summary>
+	/// Creates the build problem of a diagnostic.
+	/// </summary>
+	/// <param name="diagnostic">The diagnostic.</param>
+	/// <param name="text">The text of the file the diagnostic points at, or <see langword="null"/> when it cannot be read.</param>
+	/// <returns>The problem with the stable code of the diagnostic; without a text its range is empty at the line and column.</returns>
+	public static ScriptProblem ToProblem(CompilerDiagnostic diagnostic, NgScripterText? text)
 	{
 		TextPositionRange? range = null;
 
@@ -77,7 +96,7 @@ internal static class NgScripterDiagnosticMapper
 			TextRange? textRange = text is null ? null : GetRange(diagnostic, text);
 
 			range = textRange is { } found && text is not null
-				? new TextPositionRange(SnapshotEdits.GetPosition(text, found.Offset), SnapshotEdits.GetPosition(text, found.EndOffset))
+				? new TextPositionRange(SnapshotEdits.GetPosition(text.Editor, found.Offset), SnapshotEdits.GetPosition(text.Editor, found.EndOffset))
 				: new TextPositionRange(new TextPosition(lineNumber - 1, diagnostic.Column), new TextPosition(lineNumber - 1, diagnostic.Column));
 		}
 
@@ -91,6 +110,15 @@ internal static class NgScripterDiagnosticMapper
 	/// <param name="text">The text of the file the diagnostic points at.</param>
 	/// <returns>The editor diagnostic, or <see langword="null"/> when the diagnostic is not tied to a line.</returns>
 	public static Diagnostic? ToDiagnostic(CompilerDiagnostic diagnostic, ITextSnapshot text)
+		=> ToDiagnostic(diagnostic, NgScripterText.Of(text));
+
+	/// <summary>
+	/// Creates the editor diagnostic of a diagnostic that is tied to a line.
+	/// </summary>
+	/// <param name="diagnostic">The diagnostic; it needs a line number.</param>
+	/// <param name="text">The text of the file the diagnostic points at.</param>
+	/// <returns>The editor diagnostic, or <see langword="null"/> when the diagnostic is not tied to a line.</returns>
+	public static Diagnostic? ToDiagnostic(CompilerDiagnostic diagnostic, NgScripterText text)
 		=> GetRange(diagnostic, text) is { } range
 			? new Diagnostic(ToSeverity(diagnostic.Severity), diagnostic.Message, range) { Source = SourceName, Code = diagnostic.Code }
 			: null;

@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
-using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using System;
@@ -35,7 +34,9 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// </description></item>
 /// <item><description>
 /// The open buffers go to the compiler as the overlay, so unsaved edits are analyzed. Files that are not open are read by the
-/// compiler from disk. Text that the source reads from disk for a range is decoded as Windows-1252.
+/// compiler from disk. Text that the source reads from disk for a range is decoded as the editor decodes it (a byte-order mark, else
+/// UTF-8 when it is valid, else Windows-1252), and the ranges of the diagnostics are moved to it from the text of the compiler, which reads
+/// UTF-8 without a byte-order mark as Windows-1252 (<see cref="NgScripterText"/>).
 /// </description></item>
 /// <item><description>
 /// A diagnostic with a file and a line marks that line (the whole line when its column and length are <c>0</c>). A diagnostic
@@ -252,11 +253,11 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		{
 			if (diagnostic.SourceFile is not { } sourceFile || diagnostic.LineNumber is null)
 			{
-				projectProblems.Add(NgScripterDiagnosticMapper.ToProblem(diagnostic, null));
+				projectProblems.Add(NgScripterDiagnosticMapper.ToProblem(diagnostic, (NgScripterText?)null));
 				continue;
 			}
 
-			ITextSnapshot? text = await texts.GetAsync(sourceFile, cancellationToken).ConfigureAwait(false);
+			NgScripterText? text = await texts.GetAsync(sourceFile, cancellationToken).ConfigureAwait(false);
 
 			if (text is null || NgScripterDiagnosticMapper.ToDiagnostic(diagnostic, text) is not { } editorDiagnostic)
 			{
@@ -303,7 +304,8 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 		try
 		{
-			return await File.ReadAllTextAsync(path, ScriptEncodings.Windows1252, cancellationToken).ConfigureAwait(false);
+			// The workspace list reads the ranges of the diagnostics against the text as the editor shows it.
+			return ScriptTextFile.Decode(await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false), out _);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
