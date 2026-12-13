@@ -51,7 +51,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 
 	private readonly TextEditor _editor;
 	private readonly CodeEditor _codeEditor;
-	private readonly AutoClosingService _autoClosing = new();
+	private readonly AutoClosingSession _autoClosing;
 	private readonly LineCommentService _lineComments = new();
 	private readonly BlockCommentService _blockComments = new();
 	private readonly DocumentFormatterService _formatter = new();
@@ -60,7 +60,6 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	private readonly KeyBinding[] _columnSelectionKeys;
 
 	private LanguageConfiguration _configuration;
-	private AutoClosingOptions _autoClosingOptions;
 	private IIndentationPolicy _indentationPolicy;
 	private ScriptAutoClosingSwitches _autoClosingSwitches = new();
 	private double _baseFontSize;
@@ -85,8 +84,9 @@ public sealed class ScriptEditingBehaviors : IDisposable
 			editor.TextArea.InputBindings.Add(binding);
 
 		_zoom.FontSizeChanged += HandleFontSizeChanged;
-		_editor.TextArea.TextEntering += HandleTextEntering;
-		_editor.PreviewKeyDown += HandlePreviewKeyDown;
+
+		// The session handles the typing from here on, after the sessions above, as the handlers of this class did.
+		_autoClosing = new AutoClosingSession(editor);
 
 		Apply(configuration);
 	}
@@ -161,11 +161,11 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	/// on-enter rules.
 	/// </summary>
 	/// <param name="configuration">The configuration to follow from now on.</param>
-	[MemberNotNull(nameof(_configuration), nameof(_autoClosingOptions), nameof(_indentationPolicy))]
+	[MemberNotNull(nameof(_configuration), nameof(_indentationPolicy))]
 	public void Apply(LanguageConfiguration configuration)
 	{
 		_configuration = configuration;
-		_autoClosingOptions = CreateAutoClosingOptions(configuration, _autoClosingSwitches);
+		_autoClosing.Options = CreateAutoClosingOptions(configuration, _autoClosingSwitches);
 
 		IIndentationPolicy policy = configuration.CreateIndentationPolicy();
 
@@ -319,9 +319,8 @@ public sealed class ScriptEditingBehaviors : IDisposable
 			_editor.TextArea.InputBindings.Remove(binding);
 
 		_zoom.FontSizeChanged -= HandleFontSizeChanged;
-		_editor.TextArea.TextEntering -= HandleTextEntering;
-		_editor.PreviewKeyDown -= HandlePreviewKeyDown;
 
+		_autoClosing.Dispose();
 		_pasteReindent.Dispose();
 		_zoom.Dispose();
 	}
@@ -334,17 +333,11 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	}
 
 	private void UpdateAutoClosingOptions()
-		=> _autoClosingOptions = CreateAutoClosingOptions(_configuration, _autoClosingSwitches);
+		=> _autoClosing.Options = CreateAutoClosingOptions(_configuration, _autoClosingSwitches);
 
 	private static KeyBinding[] CreateColumnSelectionKeys()
 		=> [.. s_columnSelection.Select(static entry => new KeyBinding(entry.Command, entry.Key, ColumnSelectionModifiers))];
 
 	private void HandleFontSizeChanged(object? sender, EventArgs e)
 		=> ZoomChanged?.Invoke(this, EventArgs.Empty);
-
-	private void HandleTextEntering(object? sender, TextCompositionEventArgs e)
-		=> _autoClosing.HandleTextEntering(_editor, e, _autoClosingOptions);
-
-	private void HandlePreviewKeyDown(object sender, KeyEventArgs e)
-		=> _autoClosing.TryDeletePair(_editor, e, _autoClosingOptions);
 }
