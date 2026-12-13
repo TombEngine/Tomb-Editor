@@ -346,7 +346,8 @@ public class ResourceUndoTests
     public void UndoIsBlockedWhileTheFilesOfAResourceAreReplacedInTheBackground()
     {
         using var files = new TempFiles();
-        using var editor = UndoTestSupport.CreateEditor();
+        var context = new UndoTestSupport.QueuedSynchronizationContext();
+        using var editor = UndoTestSupport.CreateEditor(context);
         var texture = EditorActions.AddTexture(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
         var oldPath = texture.Path;
         var changed = editor.Level.Settings.Clone();
@@ -354,30 +355,16 @@ public class ResourceUndoTests
         changed.FastMode = true;
         editor.UpdateLevelSettingsWithUndo(changed);
 
-        using var reached = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
-
         Assert.IsTrue(editor.UndoManager.UndoPossible);
 
-        EditorActions.ReloadResource(UndoTestSupport.Owner, editor.Level.Settings, texture, files.CreateImage("new.png"), false, false, () =>
-        {
-            reached.Set();
-            release.Wait(TimeSpan.FromSeconds(10));
-        });
-
-        Assert.IsTrue(reached.Wait(TimeSpan.FromSeconds(10)));
+        using var reload = StartPendingReload(editor, texture, files.CreateImage("new.png"));
 
         // The files are replaced and the step is not pushed yet: undo does nothing, and the older step is untouched.
         Assert.IsFalse(editor.UndoManager.UndoPossible);
         editor.UndoManager.Undo();
         Assert.IsTrue(editor.Level.Settings.FastMode);
 
-        release.Set();
-
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-
-        while (!editor.UndoManager.UndoPossible && DateTime.UtcNow < deadline)
-            Thread.Sleep(10);
+        reload.Finish(context);
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
         Assert.AreNotEqual(oldPath, texture.Path);
@@ -385,12 +372,86 @@ public class ResourceUndoTests
         editor.UndoManager.Undo();
 
         Assert.AreEqual(oldPath, texture.Path);
-
         Assert.IsTrue(editor.Level.Settings.FastMode);
 
         editor.UndoManager.Undo();
 
         Assert.IsFalse(editor.Level.Settings.FastMode);
+    }
+
+    [TestMethod]
+    public void OtherResourceActionsAreRefusedWhileAReloadIsPending()
+    {
+        using var files = new TempFiles();
+        var context = new UndoTestSupport.QueuedSynchronizationContext();
+        using var editor = UndoTestSupport.CreateEditor(context);
+        var texture = EditorActions.AddTexture(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
+        var events = new EditorEventLog();
+
+        editor.EditorEventRaised += events.Add;
+
+        using var reload = StartPendingReload(editor, texture, files.CreateImage("new.png"));
+
+        EditorActions.RemoveAllTextures();
+        EditorActions.RemoveTexture(texture);
+        EditorActions.UnloadAllTextures();
+        EditorActions.RemoveAllWads();
+        EditorActions.AddWadsToLevel([new ReferencedWad()], []);
+
+        Assert.IsTrue(EditorActions.AddTexture(UndoTestSupport.Owner, [files.CreateImage("other.png")]).Count() == 0);
+        Assert.IsFalse(EditorActions.ReloadResourceFromPath(UndoTestSupport.Owner, editor.Level.Settings, texture, files.CreateImage("again.png"), false, false, null));
+        AssertSame(editor.Level.Settings.Textures, texture);
+        Assert.AreEqual(0, editor.Level.Settings.Wads.Count);
+        Assert.IsTrue(events.OfType<Editor.MessageEvent>().Count(message => message.Message.Contains("still being reloaded")) >= 7);
+
+        reload.Finish(context);
+
+        // The pending change is over, so the actions run again, and the steps are in the order of the actions.
+        EditorActions.RemoveAllTextures();
+
+        Assert.AreEqual(0, editor.Level.Settings.Textures.Count);
+
+        editor.UndoManager.Undo();
+
+        AssertSame(editor.Level.Settings.Textures, texture);
+        Assert.AreNotEqual("old.png", Path.GetFileName(texture.Path));
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual("old.png", Path.GetFileName(texture.Path));
+    }
+
+    [TestMethod]
+    public void AFailedPushIsLoggedAndTheUserIsToldUnlessTheActionFailed()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        var texture = EditorActions.AddTexture(UndoTestSupport.Owner, [files.CreateImage("a.png")]).Single();
+        var events = new EditorEventLog();
+
+        editor.EditorEventRaised += events.Add;
+
+        // The listeners of the undo stack run when a step is pushed, so a failing listener makes the push fail.
+        editor.UndoManager.UndoStackChanged += (_, _) => throw new InvalidOperationException("Listener failed.");
+
+        // A normal end of the scope does not throw, and the user is told that the action is not in the undo history.
+        var scope = editor.BeginResourceChange();
+
+        texture.SetPath(editor.Level.Settings, null);
+        scope.Dispose();
+
+        var warnings = events.OfType<Editor.MessageEvent>().Where(message => message.Type == PopupType.Warning).ToList();
+
+        Assert.AreEqual(1, warnings.Count);
+        Assert.IsTrue(warnings[0].Message.Contains("undo history"));
+
+        // When the action failed, the scope only logs, because the user is told about the failure of the action.
+        events.Clear();
+        scope = editor.BeginResourceChange();
+        texture.SetPath(editor.Level.Settings, "other.png");
+        scope.Fail();
+
+        Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count(message => message.Type == PopupType.Warning));
     }
 
     [TestMethod]
@@ -478,12 +539,7 @@ public class ResourceUndoTests
         // Replaces the settings object by a copy, then adds a wad with the static mesh to the copy in place.
         EditorActions.RemoveAllTextures();
 
-        var wad = new ReferencedWad();
-        var wad2 = new Wad2();
-
-        wad2.Statics.Add(new WadStaticId(5), new WadStatic(new WadStaticId(5)));
-        typeof(ReferencedWad).GetProperty(nameof(ReferencedWad.Wad))!.SetValue(wad, wad2);
-        editor.Level.Settings.Wads.Add(wad);
+        editor.Level.Settings.Wads.Add(CreateWadWithStatics(5));
 
         Assert.AreNotSame(entry, editor.Level.Settings.AutoStaticMeshMerges[0]);
         AssertStaticMeshNameResolves(editor);
@@ -496,6 +552,44 @@ public class ResourceUndoTests
         editor.UndoManager.Redo();
 
         AssertStaticMeshNameResolves(editor);
+    }
+
+    [TestMethod]
+    public void MergeEntriesThatAnUndoTakesOverFromTheLiveSettingsResolveAgainstTheRestoredSettings()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var settings = editor.Level.Settings;
+
+        settings.Wads.Add(CreateWadWithStatics(5, 6));
+        settings.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(5, true, false, false, false, settings));
+
+        // The settings that the step applies have no wad, so the names of the entries cannot resolve against them.
+        EditorActions.RemoveAllWads();
+
+        // An edit in place after the step: the live list now differs from what the step applied, so the undo keeps it as it is.
+        var added = new AutoStaticMeshMergeEntry(6, true, false, false, false, editor.Level.Settings);
+
+        editor.Level.Settings.AutoStaticMeshMerges.Add(added);
+        editor.UndoManager.Undo();
+
+        // The wad is back, and the entries that the undo took over from the live settings belong to the restored settings.
+        Assert.AreEqual(1, editor.Level.Settings.Wads.Count);
+        Assert.AreEqual(2, editor.Level.Settings.AutoStaticMeshMerges.Count);
+        Assert.IsTrue(editor.Level.Settings.AutoStaticMeshMerges.Contains(added));
+        Assert.IsTrue(editor.Level.Settings.AutoStaticMeshMerges.All(entry => !string.IsNullOrEmpty(entry.StaticMesh)));
+    }
+
+    // A wad that holds static meshes without any mesh data, for the names of merge entries.
+    private static ReferencedWad CreateWadWithStatics(params uint[] ids)
+    {
+        var wad = new ReferencedWad();
+        var wad2 = new Wad2();
+
+        foreach (var id in ids)
+            wad2.Statics.Add(new WadStaticId(id), new WadStatic(new WadStaticId(id)));
+
+        typeof(ReferencedWad).GetProperty(nameof(ReferencedWad.Wad))!.SetValue(wad, wad2);
+        return wad;
     }
 
     private static void AssertStaticMeshNameResolves(Editor editor)
@@ -800,6 +894,42 @@ public class ResourceUndoTests
             TexCoord2 = new Vector2(1.0f, 1.0f),
             TexCoord3 = new Vector2(0.0f, 1.0f)
         };
+
+    // A replacement of the file of a texture that has replaced the file and waits in the background, with undo blocked.
+    private static PendingReload StartPendingReload(Editor editor, LevelTexture texture, string newPath)
+    {
+        var reload = new PendingReload();
+
+        EditorActions.ReloadResourceFromPath(UndoTestSupport.Owner, editor.Level.Settings, texture, newPath, false, false, () =>
+        {
+            reload.Reached.Set();
+            reload.Release.Wait(TimeSpan.FromSeconds(10));
+        });
+
+        Assert.IsTrue(reload.Reached.Wait(TimeSpan.FromSeconds(10)));
+        return reload;
+    }
+
+    private sealed class PendingReload : IDisposable
+    {
+        public ManualResetEventSlim Reached { get; } = new();
+
+        public ManualResetEventSlim Release { get; } = new();
+
+        // Lets the background work end and runs the push of the step on the calling thread, which is the thread of the editor.
+        public void Finish(UndoTestSupport.QueuedSynchronizationContext context)
+        {
+            Release.Set();
+            Assert.IsTrue(context.RunPending(TimeSpan.FromSeconds(10)));
+        }
+
+        public void Dispose()
+        {
+            Release.Set();
+            Reached.Dispose();
+            Release.Dispose();
+        }
+    }
 
     // Files in a directory of their own, which is deleted with the object.
     private sealed class TempFiles : IDisposable
