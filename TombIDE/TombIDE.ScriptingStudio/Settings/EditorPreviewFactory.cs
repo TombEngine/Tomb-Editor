@@ -115,7 +115,8 @@ internal sealed class EditorPreviewFactory(ScriptWorkspace workspace, LanguageBi
 
 		LanguageFeatures features = CreatePreviewFeatures(language, out string? folder);
 
-		// A language that colors its words through its features needs a file path to name the document by; no file is read or written.
+		// A language that colors its words through its features needs a file path to name the document by. The sample is never written to it; the features of IrisScript still
+		// read the project around it (Script.txt and its includes, the language files, the TRNG environment) on a pool thread.
 		DocumentUri uri = features.DocumentSynchronization is not null && folder is not null
 			? DocumentUri.FromLocalPath(Path.Combine(folder, "options-preview-" + language.Id.Value + ".txt"))
 			: DocumentUri.Untitled("preview-" + language.Id.Value);

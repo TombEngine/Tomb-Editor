@@ -377,7 +377,7 @@ public class OptionsPreviewTests
 			Assert.AreEqual("#66CDAA", IrisScriptCommandColorTests.ColorAt(preview, "Layer1"), "A second classic command of the sample.");
 
 			// A change of the options writes the sample again, and the new text gets its colors too.
-			model.FindItem("irisScript.format.spaceBeforeEquals")!.ToggleValue = true;
+			(model.FindItem("irisScript.format.spaceBeforeEquals") ?? throw new AssertFailedException("The option exists.")).ToggleValue = true;
 
 			StringAssert.Contains(preview.Editor.Document.Text, "Snow = SNOW_ALL_OUTSIDE");
 

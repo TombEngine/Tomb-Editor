@@ -170,8 +170,8 @@ public class LuaModuleTests
 
 		Assert.AreEqual(0, created.Count, "The wiring of the documents starts no server.");
 
-		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
-		ScriptEditorView view = DocumentSession.GetView(tab)!;
+		EditorTab tab = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")) ?? throw new AssertFailedException("The Lua file opens in a tab.");
+		ScriptEditorView view = DocumentSession.GetView(tab) ?? throw new AssertFailedException("The tab shows an editor.");
 
 		await WpfTestHost.WaitUntilAsync(() => created[0].DocumentLog.Contains("open Level.lua function OnStart() end\r\n"), "the server to be given the text of the open file");
 

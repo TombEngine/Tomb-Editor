@@ -34,12 +34,6 @@ namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 internal sealed class IrisScriptModule(IrisScriptLabels labels, IUiDispatcher dispatcher, DocumentAccess access, IServiceProvider services, ILoggerFactory loggers)
 	: IStudioLanguageModule
 {
-	/// <summary>
-	/// How long the text of a document must rest before the language service reads it again: short enough for the colors to follow an edit within the 300 ms
-	/// that the owner asked for (the editor publishes an edit about 100 ms after it, and the parse takes a few more), long enough that a burst of keystrokes reparses the text once.
-	/// </summary>
-	internal static readonly TimeSpan DefaultSettleDelay = TimeSpan.FromMilliseconds(120);
-
 	/// <inheritdoc/>
 	public ScriptLanguageId LanguageId => IrisScriptIds.Language;
 
@@ -75,10 +69,7 @@ internal sealed class IrisScriptModule(IrisScriptLabels labels, IUiDispatcher di
 			{
 				var bindings = services.GetRequiredService<LanguageBindingRegistry>();
 
-				// Each edit reparses the whole text, so the reports of a burst of keystrokes are held until the typing pauses.
-				var settled = registrations.Add(new DebouncedSynchronizationTarget(target, dispatcher, services.GetService<IrisScriptSyncOptions>()?.SettleDelay ?? DefaultSettleDelay));
-
-				_ = registrations.Add(new DocumentSynchronizer(documents.Coordinator, settled, uri => uri.LocalPath is { } path && ReferenceEquals(bindings.FindBinding(path), binding)));
+				_ = registrations.Add(new DocumentSynchronizer(documents.Coordinator, target, uri => uri.LocalPath is { } path && ReferenceEquals(bindings.FindBinding(path), binding)));
 			}
 
 			// A binding whose feature set has no project analysis (a test language, or a build without the compiler source) has nothing to feed.

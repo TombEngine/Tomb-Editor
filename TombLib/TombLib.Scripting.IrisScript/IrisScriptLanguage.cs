@@ -196,7 +196,8 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 	/// <inheritdoc/>
 	/// <remarks>
 	/// The semantic tokens only: they tell a command of the classic script from one that TRNG added, which the grammar cannot, so the sample of the Options window shows
-	/// the colors that an editor of the project shows. The service reads the text it is given, never a file.
+	/// the colors that an editor of the project shows. The service reads the text it is given for the sample; the context around it still reads the project (Script.txt and
+	/// the files it includes, the language files and the TRNG environment) on a pool thread, as the context of an editor does.
 	/// </remarks>
 	public LanguageFeatures CreatePreviewFeatures(LanguageBindingContext binding)
 	{
