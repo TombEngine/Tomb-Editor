@@ -235,7 +235,7 @@ public class IrisScriptCommandColorTests
 		=> DocumentSession.GetView(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)
 			?? throw new AssertFailedException("The script is open in an editor.");
 
-	private static string ColorAt(ScriptEditorView view, string piece)
+	internal static string ColorAt(ScriptEditorView view, string piece)
 	{
 		int offset = view.Editor.Text.IndexOf(piece, StringComparison.Ordinal);
 
