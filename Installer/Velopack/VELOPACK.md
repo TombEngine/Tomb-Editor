@@ -82,21 +82,29 @@ start copies their settings over, and Tomb Editor then offers to remove the old 
 `.github/workflows/release.yml` publishes every push to `master` as a stable release of TombEngine/TombEditorReleases:
 
 1. **preflight**: the version is `<Version of Directory.Build.props>.<run number of the workflow>` (2.1.57), so every release is newer than
-   the one before. The tag `v<version>` must be free, and the secret `RELEASES_TOKEN` must exist; otherwise the run stops here, before it builds.
+   the one before. The tag `v<version>` must be free, and the secret `RELEASES_TOKEN` must exist and be able to write to TombEditorReleases;
+   otherwise the run stops here, before it builds.
 2. **test**: the build and tests of every CI run (`job_build.yml`). Nothing is released when one fails.
 3. **pack**: `Pack-Release.ps1` downloads the latest stable release (none for the first Velopack release: the NSIS releases have no feed),
-   packs this one with the delta from it, takes the release notes from the newest section of `Installer/Changes.txt` and the commit, and keeps
-   the files to upload as the artifact `velopack-stable-<version>`.
+   refuses a version that is not newer, and packs this one with the delta from it and the commit in every assembly (`2.1.57+abc1234`). The
+   release notes are the newest section of `Installer/Changes.txt` when its heading names this version (`Version 2.1`); otherwise the
+   commits since the previous release. The files to upload are kept as the artifact `velopack-stable-<version>`. The pack publishes the
+   projects again on its own runner, from the same commit that the test job built and tested.
 4. **publish**: in the GitHub environment `release`, `vpk upload github --publish` creates the release `Tomb Editor <version>`, tag
-   `v<version>`. It is the only job that sees the token. vpk uploads to a draft and publishes it last, so a failed upload leaves a draft that
-   nobody downloads; delete it before running the workflow again.
+   `v<version>`. The token is a repository secret, read by this job and by the preflight only. vpk uploads to a draft and publishes it last,
+   so a failed upload leaves a draft that nobody downloads; delete it before running the workflow again, since vpk refuses a tag that a draft
+   holds.
+
+The release numbers count the runs of the release workflow (2.1.1, 2.1.2, ...), while CI and nightly builds stamp the run numbers of their own
+workflows on the same base. A version alone can therefore name both a release and a CI build; the commit after the `+` tells them apart. A
+nightly install never moves to the stable channel by itself.
 
 Pushes that change only Markdown, the other workflows or the notes folders do not release. One release runs at a time, and none is stopped
 halfway: a newer push waits, and GitHub keeps only the newest waiting run, which holds the changes of the runs it replaced. A rerun of a
 published run fails at preflight, because its tag exists.
 
 Run the workflow by hand (Actions, Release, Run workflow) for a dry run: it builds, tests and packs, keeps the artifact, and publishes nothing
-unless "dry_run" is cleared. On a developer machine, `Pack-Release.ps1 -Version 2.1.9001 -OutputDir <scratch> -UploadDir <scratch>` does the
+unless it runs on `master` and "dry_run" is cleared. A run on any other branch never publishes. On a developer machine, `Pack-Release.ps1 -Version 2.1.9001 -OutputDir <scratch> -UploadDir <scratch>` does the
 same as the pack job; it reads the public releases and uploads nothing.
 
 ### One-time setup (the owner)
@@ -105,8 +113,9 @@ same as the pack job; it reads the public releases and uploads nothing.
    resource owner TombEngine, only the repository TombEditorReleases, and the permission Contents: Read and write (a GitHub App installed on
    that repository with the same permission works too). The organization may have to approve a fine-grained token first.
 2. In TombEngine/TombEditor, Settings, Secrets and variables, Actions, add the repository secret `RELEASES_TOKEN` with that token.
-3. Optional: in Settings, Environments, open `release` (the first run creates it) and add required reviewers. Each publish then waits for one
-   of them to approve it. Limit its deployment branches to `master` too.
+3. In Settings, Environments, create `release` (or open it after the first run created it) and set its deployment branches to `master` only.
+   The workflow publishes only from `master` already; this makes GitHub refuse it too.
+4. Optional: add required reviewers to `release`. Each publish then waits for one of them to approve it.
 
 Renew the token before it expires; a run without it stops at preflight with a message that names the secret.
 

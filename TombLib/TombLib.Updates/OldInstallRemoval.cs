@@ -265,13 +265,13 @@ public sealed class OldInstallRemoval
 
         bool removed = !File.Exists(uninstaller);
 
-        // It started, but where it is cannot be told: the copies stay, and the state stays at removing, so the next start finishes once the
-        // uninstaller no longer runs.
-        if (run.ExitCode is null && !removed)
+        // It started, but where it is cannot be told (even with its uninstaller gone, it may still delete the shortcut and the file types): the
+        // copies stay, and the state stays at removing, so the next start finishes once the uninstaller no longer runs.
+        if (run.ExitCode is null)
         {
             s_logger.Warn("The uninstaller of the old install in {0} started, but its end could not be followed.", folder);
 
-            return new OldInstallResult(OldInstallOutcome.Unknown, backup, true, null);
+            return new OldInstallResult(OldInstallOutcome.Unknown, backup, Directory.Exists(folder), null);
         }
 
         // It ran: its first step takes the file types away, whatever it does after.
@@ -391,7 +391,7 @@ public sealed class OldInstallRemoval
         }
     }
 
-    // A file that another process holds open: the copy of an uninstaller that still runs.
+    // The copy of an uninstaller that still runs: Windows refuses write access to the image of a running program (read access it allows).
     private static bool IsInUse(string? file)
     {
         if (file is null || !File.Exists(file))
@@ -399,7 +399,7 @@ public sealed class OldInstallRemoval
 
         try
         {
-            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
             return false;
         }

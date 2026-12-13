@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Text.Json;
 using TombLib.Updates;
 
@@ -181,16 +182,25 @@ public class OldInstallRemovalTests
 
         Assert.AreEqual(OldInstallStage.Removing, NewRemoval().Stage);
 
-        // While the uninstaller still runs from its copy, nothing is put back: it could still delete it.
+        // While the uninstaller still runs from its copy, nothing is put back: it could still delete it. A copy of ping stands in for it.
         string copy = Path.Combine(work, "uninstall.exe");
-        File.WriteAllText(copy, "running");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), copy);
 
-        using (new FileStream(copy, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (Process running = Process.Start(new ProcessStartInfo(copy, "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })
+            ?? throw new InvalidOperationException("The stand-in did not start."))
         {
-            NewRemoval().FinishInterrupted();
+            try
+            {
+                NewRemoval().FinishInterrupted();
 
-            Assert.IsFalse(File.Exists(_shortcut));
-            Assert.AreEqual(OldInstallStage.Removing, NewRemoval().Stage);
+                Assert.IsFalse(File.Exists(_shortcut));
+                Assert.AreEqual(OldInstallStage.Removing, NewRemoval().Stage);
+            }
+            finally
+            {
+                running.Kill();
+                running.WaitForExit();
+            }
         }
 
         NewRemoval().FinishInterrupted();

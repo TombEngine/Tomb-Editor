@@ -13,7 +13,8 @@
     3. vpk packs the staging folder as the release <Version> of the channel. When the output folder already holds the releases of earlier
        versions of the channel, vpk adds the delta packages from the latest one.
 
-    Nothing is uploaded. Publishing a release on GitHub is the owner's step (see VELOPACK.md beside this script).
+    Nothing is uploaded: release.yml publishes the releases of master, and a release from anywhere else is published by hand (see
+    VELOPACK.md beside this script).
 
 .PARAMETER Version
     The version of the release, three numbers (2.1.7). Every release of a channel must be newer than the one before.

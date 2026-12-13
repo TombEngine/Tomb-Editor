@@ -5,8 +5,8 @@ name: Nightly
 #
 # This is a developer/tester channel and is deliberately kept separate from the
 # curated stable channel: stable releases are Velopack packages in
-# TombEngine/TombEditorReleases, published by hand as described in
-# Installer/Velopack/VELOPACK.md. The build job also packs each snapshot as a
+# TombEngine/TombEditorReleases, which release.yml publishes from master, as
+# described in Installer/Velopack/VELOPACK.md. The build job also packs each snapshot as a
 # nightly Velopack release, kept as a workflow artifact only: where nightly
 # packages are published is still the owner's decision. The rolling pre-release
 # below ships a plain zip, pruned to an overlay, see job_build.yml.
