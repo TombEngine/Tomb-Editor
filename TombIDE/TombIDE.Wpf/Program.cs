@@ -243,6 +243,8 @@ internal static class Program
 
 		var window = provider.GetRequiredService<ShellWindow>();
 		var handler = provider.GetRequiredService<ShellCommandHandler>();
+		// The project in front is remembered from now on (it opens at the next start when the user asked for that).
+		using LastProjectTracker lastProject = provider.GetRequiredService<LastProjectTracker>();
 
 		application.MainWindow = window;
 
@@ -258,6 +260,9 @@ internal static class Program
 		int exitCode = application.Run(window);
 
 		application.Shutdown();
+
+		// The message loop is over, so the write waits without the context of the UI thread.
+		lastProject.FlushAsync().GetAwaiter().GetResult();
 
 		relaunch = provider.GetRequiredService<WpfApplicationHost>().PendingRelaunch;
 
@@ -292,7 +297,13 @@ internal static class Program
 
 		if (files.Length > 0)
 			_ = RunCommandAsync(application, OpenStartupFilesAsync(files, handler), exitOnFalse: true);
+		else if (options.WaitFor is null)
+			_ = RunCommandAsync(application, OpenLastProjectAsync(provider.GetRequiredService<IIdeSettingsStore>(), handler), exitOnFalse: false);
 	}
+
+	// With the setting on, the project that was in front when the IDE closed opens instead of the start page. A relaunch (it waits for the old process) shows what it was told to, never this.
+	private static async Task<bool> OpenLastProjectAsync(IIdeSettingsStore settings, ShellCommandHandler handler)
+		=> await LastProjectTracker.FindProjectToOpenAsync(settings) is not { } file || await handler.HandleAsync([file]);
 
 	private static async Task<bool> OpenStartupFilesAsync(string[] files, ShellCommandHandler handler)
 		=> await handler.HandleAsync([Path.GetFullPath(files[0])]);

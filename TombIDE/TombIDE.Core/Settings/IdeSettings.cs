@@ -38,4 +38,10 @@ public sealed record IdeSettings
 	/// it. The other themes draw smooth text and ignore the choice. It is one choice for the IDE and the same for every project.
 	/// </summary>
 	public string? TextRendering { get; init; }
+
+	/// <summary>Whether the IDE opens the project that was in front when it was closed, instead of the start page. Off by default; a start that was told what to open, or that restarts the IDE, ignores it.</summary>
+	public bool OpenLastProjectAtStartup { get; init; }
+
+	/// <summary>The project file of the project that was in front when the IDE closed, or <see langword="null"/> when the start page was in front (Back to start forgets the project).</summary>
+	public string? LastProjectFile { get; init; }
 }

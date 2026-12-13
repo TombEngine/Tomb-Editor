@@ -244,6 +244,8 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<StartPageViewModel>();
 		services.AddSingleton<StartPageHostViewModel>();
 		services.AddSingleton<ShellViewModel>();
+		services.AddSingleton<LastProjectTracker>();
+		services.AddSingleton<StartupPreferences>();
 
 		services.AddSingleton<ShellWindow>();
 		services.AddSingleton<JumpListService>();

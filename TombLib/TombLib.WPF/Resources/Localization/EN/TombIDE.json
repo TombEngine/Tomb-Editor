@@ -951,9 +951,15 @@
 			"GameFlow": "GameFlow",
 			"Keyboard": "Keyboard shortcuts",
 			"Lua": "Lua",
+			"Startup": "Startup",
 			"Theme": "Theme",
 			"TRX": "TRX",
 			"Workbench": "Window"
+		},
+		"Startup": {
+			"Keywords": "start startup open last project remember reopen start page",
+			"OpenLastProject": "Open the last project at startup",
+			"OpenLastProjectDescription": "Opens the project that was in front when TombIDE closed, instead of the start page. Going back to the start page forgets the project. A project file that you start TombIDE with is opened instead."
 		},
 		"Theme": {
 			"Keywords": "colour color theme scheme syntax highlighting dark light window code text rendering aliased smooth anti-aliasing classic",

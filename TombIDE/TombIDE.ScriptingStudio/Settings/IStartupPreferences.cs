@@ -1,0 +1,13 @@
+namespace TombIDE.ScriptingStudio.Settings;
+
+/// <summary>
+/// The choices about how the IDE starts, which the shell keeps in its own settings and the Options window shows on the page "Startup". The shell gives the studio an implementation; a
+/// studio that stands alone has none, and the page is not shown.
+/// </summary>
+public interface IStartupPreferences
+{
+	/// <summary>
+	/// Gets or sets a value indicating whether the IDE opens the project that was in front when it closed, instead of the start page. A set that cannot be saved throws <see cref="System.IO.IOException"/>.
+	/// </summary>
+	bool OpenLastProjectAtStartup { get; set; }
+}
