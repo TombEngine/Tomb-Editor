@@ -38,7 +38,7 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
     public int PointingTriggerCount => _record.PointingTriggerCount;
 
     /// <summary>
-    /// Gets the number of recorded objects.
+    /// Gets the number of recorded objects that a trigger can point at.
     /// </summary>
     public int ObjectCount => _record.ObjectCount;
 

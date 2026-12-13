@@ -170,6 +170,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             DeletionNotice.Report(editor, s_strokeRemovedTriggers, inOtherRooms: false, deleted: s_strokeErasedObjects);
             s_strokeRemovedTriggers = 0;
             s_strokeErasedObjects = 0;
+            s_strokeDeletions = new ObjectDeletionGroup(); // The records keep their group; the field must not keep the last stroke (and its level) alive.
         }
     }
 }

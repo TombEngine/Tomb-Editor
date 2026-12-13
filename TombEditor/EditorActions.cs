@@ -1359,7 +1359,7 @@ namespace TombEditor
 
             // Deleting an object also deletes the triggers that point at it; the user is told how many.
             int pointingTriggers = DeletionNotice.CountForObjects(_editor.Level, objects);
-            int deletedItems = DeletionNotice.CountItems(objects);
+            int deletedItems = DeletionNotice.CountPointable(objects);
 
             if (!silent)
             {
@@ -1397,6 +1397,14 @@ namespace TombEditor
             if (silent && announceTriggers)
                 DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: false, deletedItems);
         }
+
+        /// <summary>
+        /// Finds the objects of a room that have no entry in the wads of the level (the objects that "Delete missing objects" deletes).
+        /// </summary>
+        public static List<PositionBasedObjectInstance> FindMissingObjects(Level level, Room room)
+            => room.Objects.Where(obj => (obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model == null) ||
+                                         (obj is MoveableInstance && level.Settings.WadTryGetMoveable(((MoveableInstance)obj).WadObjectId) == null) ||
+                                         (obj is StaticInstance && level.Settings.WadTryGetStatic(((StaticInstance)obj).WadObjectId) == null)).ToList();
 
         public static void DeleteObject(ObjectInstance instance, IWindowOwner owner = null)
         {
@@ -2731,6 +2739,7 @@ namespace TombEditor
             if (!rooms_.Any())
                 return;
 
+            int selectedRoomCount = rooms_.Distinct().Count();
             rooms_ = rooms_.SelectMany(room => room.Versions).Distinct();
             HashSet<Room> rooms = new HashSet<Room>(rooms_);
 
@@ -2747,7 +2756,7 @@ namespace TombEditor
 
             if (owner != null && UserDialogs.Show(owner,
                     DeletionNotice.WithNotice("All objects (including portals) inside rooms will be deleted and \n" +
-                    "triggers pointing to them will be removed.", pointingTriggers, inOtherRooms: true, rooms.Count),
+                    "triggers pointing to them will be removed.", pointingTriggers, inOtherRooms: true, selectedRoomCount),
                     "Delete rooms?", DialogButtons.YesNo, DialogIcon.Warning) != DialogChoice.Yes)
             {
                 return;
@@ -2798,7 +2807,7 @@ namespace TombEditor
             undo?.Push();
 
             if (owner == null && announceTriggers)
-                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: true, rooms.Count);
+                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: true, selectedRoomCount);
         }
 
         public static void CropRoom(Room room, RectangleInt2 newArea, IWindowOwner owner)
@@ -3425,9 +3434,7 @@ namespace TombEditor
             room = room.AlternateBaseRoom ?? room;
 
             // Ask for confirmation; the flip room goes with its objects, and with the triggers of other rooms that point at them or at it.
-            int pointingTriggers = room.AlternateRoom is null ? 0 : DeletionNotice.CountForRooms(_editor.Level, [room.AlternateRoom]);
-
-            if (UserDialogs.Show(owner, DeletionNotice.WithNotice("Do you really want to delete the flip room?", pointingTriggers, inOtherRooms: true),
+            if (UserDialogs.Show(owner, DeletionNotice.FlipRoomQuestion(_editor.Level, room),
                 "Delete flipped room", DialogButtons.YesNo, DialogIcon.Question, DialogDefaultButton.Button2) != DialogChoice.Yes)
             {
                 return;

@@ -374,12 +374,16 @@ public class TriggerReferenceUndoTests
     public void UndoOfAnAdjoiningRoomCreationIsRefusedWhileATriggerOutsideHoldsTheRoom()
     {
         using var scenario = new RoomStructureScenario();
-        var room = new Room(scenario.Level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.Zero, "Adjoining") { Position = new VectorInt3(-(Room.DefaultRoomDimensions - 2), 0, 0) };
+        const short size = Room.DefaultRoomDimensions;
+
+        // West of room 0, with the same shape of overlap as room 1 has on its east side.
+        var room = new Room(scenario.Level, size, size, Vector3.Zero, "Adjoining") { Position = new VectorInt3(-(size - 2), 0, 0) };
 
         scenario.Level.Rooms[5] = room;
 
-        // The room holds one portal to its parent and nothing else. Nothing pushes this entry at the moment (PushAdjoiningRoomCreated has no caller), so the instance is tested directly.
-        room.AddObject(scenario.Level, new PortalInstance(new RectangleInt2(Room.DefaultRoomDimensions - 1, 1, Room.DefaultRoomDimensions - 1, Room.DefaultRoomDimensions - 2), PortalDirection.WallPositiveX, scenario.Room0));
+        // The room holds one portal to its parent and nothing else. Nothing pushes this entry at the moment (PushAdjoiningRoomCreated has no caller),
+        // so the instance is tested directly.
+        room.AddObject(scenario.Level, new PortalInstance(new RectangleInt2(size - 1, 1, size - 1, size - 2), PortalDirection.WallPositiveX, scenario.Room0));
 
         var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(room, new RectangleInt2(6, 6, 6, 6)));
         var messages = new List<string>();

@@ -34,9 +34,9 @@ internal sealed class ObjectDeletionRecord
     public int PointingTriggerCount { get; }
 
     /// <summary>
-    /// Gets the number of recorded objects.
+    /// Gets the number of recorded objects that a trigger can point at.
     /// </summary>
-    public int ObjectCount => _objects.Count;
+    public int ObjectCount => _objects.Count(removed => Level.IsTriggerTarget(removed.Instance));
 
     /// <summary>
     /// Makes this record a member of a group of records that are undone as one step (the ticks of an eraser stroke): the check of an undo accepts
@@ -186,7 +186,8 @@ internal sealed class ObjectDeletionRecord
         if (_objects.All(removed => removed.Instance.Room is null))
             return false;
 
-        var known = new HashSet<TriggerInstance>((_group?.Records ?? [this]).SelectMany(record => record._triggers).Select(removed => removed.Trigger), ReferenceEqualityComparer.Instance);
+        var knownTriggers = (_group?.Records ?? [this]).SelectMany(record => record._triggers).Select(removed => removed.Trigger);
+        var known = new HashSet<TriggerInstance>(knownTriggers, ReferenceEqualityComparer.Instance);
         var triggersByReference = level.GetTriggersByReference();
 
         return _objects.Any(removed => removed.Instance.Room is not null &&
@@ -210,8 +211,12 @@ internal sealed class ObjectDeletionRecord
 
             var room = removed.Room;
 
-            if (!room.ExistsInLevel || room.LocalArea.Width <= removed.Instance.SectorPosition.X || room.LocalArea.Height <= removed.Instance.SectorPosition.Y)
+            if (!room.ExistsInLevel ||
+                room.LocalArea.Width <= removed.Instance.SectorPosition.X ||
+                room.LocalArea.Height <= removed.Instance.SectorPosition.Y)
+            {
                 return false;
+            }
 
             if (removed.Instance is IHasScriptID { ScriptId: { } scriptId } &&
                 scriptId < level.GlobalScriptingIdsTable.Length &&
@@ -249,7 +254,8 @@ internal sealed class ObjectDeletionRecord
 
     // Whether this record, or another record of its group, brings the object or trigger back.
     private bool RestoresInstance(ObjectInstance instance)
-        => (_group?.Records ?? [this]).Any(record => record.Contains(instance) || record._triggers.Any(removed => ReferenceEquals(removed.Trigger, instance)));
+        => (_group?.Records ?? [this]).Any(record => record.Contains(instance) ||
+                                                      record._triggers.Any(removed => ReferenceEquals(removed.Trigger, instance)));
 
     /// <summary>
     /// Puts the objects back into their rooms at their old indexes and brings back the triggers, and returns the objects that it put back.

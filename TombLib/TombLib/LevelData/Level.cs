@@ -182,7 +182,10 @@ namespace TombLib.LevelData
         }
 
 #nullable enable
-        private static bool IsTriggerTarget(ObjectInstance instance)
+        /// <summary>
+        /// Tells whether a trigger can point at the object, so that deleting the object removes triggers.
+        /// </summary>
+        public static bool IsTriggerTarget(ObjectInstance instance)
             => instance is MoveableInstance || instance is StaticInstance || instance is CameraInstance ||
                instance is FlybyCameraInstance || instance is SinkInstance || instance is SoundSourceInstance;
 

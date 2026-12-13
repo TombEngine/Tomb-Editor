@@ -323,9 +323,9 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
         {
             // The question names how many triggers go with the selection, so the deletes below do not tell the user again.
             var versions = roomsToDelete.SelectMany(room => room.Versions).Distinct().ToList();
-            int pointingTriggers = DeletionNotice.Count(_editor.Level, objectsToDelete, versions, null);
-            string message = DeletionNotice.WithNotice(_localizationService["DeleteConfirmationMessage"], pointingTriggers, inOtherRooms: false,
-                DeletionNotice.CountItems(objectsToDelete) + versions.Count);
+            int pointingTriggers = DeletionNotice.Count(_editor.Level, objectsToDelete, versions);
+            string message = BuildDeleteQuestion(_localizationService, _localizationService["DeleteConfirmationMessage"], pointingTriggers,
+                DeletionNotice.CountPointable(objectsToDelete) + roomsToDelete.Count);
 
             if (_messageService.ShowConfirmation(message, _localizationService["DeleteConfirmationTitle"]))
             {
@@ -338,6 +338,20 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
         if (illegalOperation)
             _messageService.ShowInformation(_localizationService["MapOnlyDeleteMessage"]);
     }
+
+    /// <summary>
+    /// Adds the count of the triggers that go with the selection to the question of the delete, from the localized texts.
+    /// </summary>
+    internal static string BuildDeleteQuestion(ILocalizationService texts, string question, int triggers, int deleted)
+    {
+        if (triggers <= 0)
+            return question;
+
+        string pronoun = deleted > 1 ? "Them" : "It";
+
+        return question + "\n" + (triggers == 1 ? texts["DeleteNoticeOne" + pronoun] : texts.Format("DeleteNoticeMany" + pronoun, triggers));
+    }
+
     [RelayCommand]
     private void Close() => RequestClose(false);
 

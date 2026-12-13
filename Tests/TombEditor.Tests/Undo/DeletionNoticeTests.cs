@@ -1,9 +1,13 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using TombEditor.Features.Dialogs.Search;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF;
+using TombLib.WPF.Services;
 
 namespace TombEditor.Tests.Undo;
 
@@ -81,20 +85,74 @@ public class DeletionNoticeTests
             Extra = scenario.Room2
         });
 
-        Assert.AreEqual(1, DeletionNotice.Count(scenario.Level, [mesh], [scenario.Room2], null));
-        Assert.AreEqual(3, DeletionNotice.CountItems([mesh, new ObjectGroup([mesh, scenario.Light])]));
+        Assert.AreEqual(1, DeletionNotice.Count(scenario.Level, [mesh], [scenario.Room2]));
     }
 
     [TestMethod]
-    public void TheCountOfTheDeleteOfAllObjectsLeavesOutTheTriggersOfTheSelectedRooms()
+    public void TheWordingCountsOnlyTheObjectsThatATriggerCanPointAt()
     {
         using var scenario = new RoomStructureScenario();
+        var mesh = AddStatic(scenario);
+        var trigger = AddTrigger(scenario.Room0, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
+
+        Assert.AreEqual(2, DeletionNotice.CountPointable([mesh, new ObjectGroup([mesh, scenario.Light])]));
+        Assert.AreEqual(1, DeletionNotice.CountPointable([mesh, trigger, scenario.Room0.Portals.Single()]), "A selected trigger or portal is not something a trigger points at.");
+    }
+
+    [TestMethod]
+    public void TheQuestionOfTheDeleteOfAllObjectsCountsTheTriggersOfTheSameRoomToo()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        // Room 1 holds the camera and a trigger that targets it, and three triggers of other rooms target the camera as well (see the scenario).
+        string before = DeletionNotice.DeleteAllObjectsQuestion(scenario.Level, [scenario.Room1]);
         var mesh = AddStatic(scenario);
 
         AddTrigger(scenario.Room1, StaticTimerTrigger(mesh, new RectangleInt2(2, 2, 2, 2)));
         AddTrigger(scenario.Room3, StaticExtraTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
 
-        Assert.AreEqual(1, DeletionNotice.Count(scenario.Level, [mesh], [], [scenario.Room1]));
+        string after = DeletionNotice.DeleteAllObjectsQuestion(scenario.Level, [scenario.Room1]);
+
+        StringAssert.EndsWith(before, "This also removes 3 triggers that point at it.");
+        StringAssert.EndsWith(after, "This also removes 5 triggers that point at them.");
+    }
+
+    [TestMethod]
+    public void TheQuestionOfTheDeleteOfMissingObjectsCountsTheTriggersThatGoWithThem()
+    {
+        using var scenario = new RoomStructureScenario();
+        var mesh = AddStatic(scenario);
+
+        AddTrigger(scenario.Room0, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
+
+        StringAssert.EndsWith(DeletionNotice.DeleteMissingObjectsQuestion(scenario.Level, [mesh]), "This also removes 1 trigger that points at it.");
+        Assert.IsFalse(DeletionNotice.DeleteMissingObjectsQuestion(scenario.Level, []).Contains("This also removes", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void TheQuestionOfTheFlipRoomDeleteCountsTheTriggersOfOtherRooms()
+    {
+        using var scenario = new RoomStructureScenario();
+        var flip = scenario.AddFlipRoomWithoutTriggers(scenario.Room1);
+
+        AddTrigger(scenario.Room3, RoomTimerTrigger(flip, new RectangleInt2(6, 6, 6, 6)));
+
+        StringAssert.EndsWith(DeletionNotice.FlipRoomQuestion(scenario.Level, scenario.Room1), "This also removes 1 trigger in another room that points at it.");
+    }
+
+    [TestMethod]
+    public void TheQuestionOfTheSearchWindowDeleteCountsTheTriggersFromTheLocalizedTexts()
+    {
+        using var scope = new DialogServiceScope();
+
+        // The language of the suite is loaded once per process by whoever needs it first; this test needs it whichever test ran before.
+        Assert.IsTrue(AppLocalization.Instance.LanguageTag is not null || AppLocalization.Instance.LoadLanguage("EN"));
+
+        var texts = new LocalizationService().WithKeysFor((SearchWindowViewModel)RuntimeHelpers.GetUninitializedObject(typeof(SearchWindowViewModel)));
+
+        Assert.AreEqual("Question", SearchWindowViewModel.BuildDeleteQuestion(texts, "Question", 0, 1));
+        Assert.AreEqual("Question\nThis also removes 1 trigger that points at it.", SearchWindowViewModel.BuildDeleteQuestion(texts, "Question", 1, 1));
+        Assert.AreEqual("Question\nThis also removes 3 triggers that point at them.", SearchWindowViewModel.BuildDeleteQuestion(texts, "Question", 3, 2));
     }
 
     [TestMethod]
