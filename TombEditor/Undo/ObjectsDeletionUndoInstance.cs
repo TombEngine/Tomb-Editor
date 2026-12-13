@@ -77,8 +77,8 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
 
     private void Delete()
     {
-        // The deleted objects must not stay selected as a group.
-        if (Parent.Editor.SelectedObject is ObjectGroup)
+        // A group that holds a deleted object must not stay selected.
+        if (Parent.Editor.SelectedObject is ObjectGroup group && group.Any(_record.Contains))
             Parent.Editor.SelectedObject = null;
 
         _record.Delete();

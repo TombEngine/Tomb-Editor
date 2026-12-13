@@ -151,6 +151,80 @@ public class ObjectDeleteUndoTests
     }
 
     [TestMethod]
+    public void LuaNameThatOnlyTheDeletedObjectsSharedIsProtected()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        var messages = new List<string>();
+
+        scenario.Camera.LuaName = "x";
+        scenario.FarCamera.LuaName = "x";
+        scenario.AssertRoundTrip(() => EditorActions.DeleteObjects([scenario.Camera, scenario.FarCamera], null));
+
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        var third = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f), LuaName = "x" };
+
+        scenario.Room0.AddObject(scenario.Level, third);
+        scenario.Editor.UndoManager.Undo();
+
+        // After the round trip the cameras are deleted again; a third object took the name, so the undo is refused.
+        Assert.IsNull(scenario.Camera.Room);
+        Assert.IsNull(scenario.FarCamera.Room);
+        Assert.AreEqual(1, messages.Count);
+    }
+
+    [TestMethod]
+    public void CamerasOfTheFlybyTimelineComeBackAtTheirIndexesInOneStep()
+    {
+        using var scenario = new RoomStructureScenario();
+        var level = scenario.Level;
+        var cameras = Enumerable.Range(0, 3)
+            .Select(number => new FlybyCameraInstance { Number = (ushort)number, Position = new Vector3(2048.0f + number * 1024.0f, 0.0f, 2048.0f) })
+            .ToList();
+
+        foreach (var camera in cameras)
+            scenario.Room1.AddObject(level, camera);
+
+        var before = scenario.Fingerprint;
+
+        // What the timeline does: capture the selected cameras (in selection order), push the entry, delete them.
+        var deletion = ObjectsDeletionUndoInstance.Capture(scenario.Editor.UndoManager, [cameras[2], cameras[0]]);
+
+        Assert.IsNotNull(deletion);
+
+        EditorActions.DeleteObjects([cameras[2], cameras[0]], null, undo: false);
+        scenario.Editor.UndoManager.Push(deletion);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreEqual(before, scenario.Fingerprint);
+        CollectionAssert.AreEqual(cameras, scenario.Room1.Objects.OfType<FlybyCameraInstance>().ToList());
+    }
+
+    [TestMethod]
+    public void ObjectRemovedBeforeTheEntryWasCreatedComesBackNamedAndTheLevelIsNotScanned()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        var camera = scenario.Camera;
+
+        camera.LuaName = "erased";
+
+        // What the eraser brush does: the object is removed first, then the entry is created with the room it came from.
+        scenario.Room1.RemoveObject(scenario.Level, camera);
+        scenario.Editor.UndoManager.Push(new AddRemoveObjectUndoInstance(scenario.Editor.UndoManager, camera, false, scenario.Room1));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room1, camera.Room);
+        Assert.AreEqual("erased", camera.LuaName);
+        Assert.AreSame(camera, scenario.Level.GlobalScriptingIdsTable[7]);
+
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.IsNull(camera.Room);
+    }
+
+    [TestMethod]
     public void DeletingOnlyPortalsEndsTheRedoOfTheStepsBeforeIt()
     {
         using var scenario = new RoomStructureScenario();

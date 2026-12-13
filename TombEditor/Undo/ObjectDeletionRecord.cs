@@ -27,6 +27,7 @@ internal sealed class ObjectDeletionRecord
     /// <summary>
     /// Records objects and triggers that are still part of their rooms, together with the triggers that point at the objects. An object that was
     /// removed already (it has no room) is recorded with <paramref name="removedFrom"/> as its room; it comes back at the end of that room.
+    /// When no object is part of a room any more, the level is not scanned: no trigger can be found, and no Lua name is protected.
     /// </summary>
     public static ObjectDeletionRecord Capture(
         Level level,
@@ -34,12 +35,11 @@ internal sealed class ObjectDeletionRecord
         IReadOnlyCollection<TriggerInstance> triggers,
         Room? removedFrom = null)
     {
-        var triggersByTarget = objects.Count > 0 ? level.GetTriggersByTarget() : new Dictionary<ObjectInstance, List<TriggerInstance>>();
-        var nameCounts = objects.Any(instance => instance is IHasLuaName { LuaName: { Length: > 0 } }) ? CountLuaNames(level) : new Dictionary<string, int>();
+        var present = objects.Where(instance => instance.Room is not null).ToList();
+        var triggersByTarget = present.Count > 0 ? level.GetTriggersByTarget() : new Dictionary<ObjectInstance, List<TriggerInstance>>();
+        var uniqueNames = FindUniqueNames(level, present);
         var indexes = new Dictionary<Room, Dictionary<PositionBasedObjectInstance, int>>();
         var removedObjects = new List<RemovedObject>();
-        var allTriggers = new HashSet<TriggerInstance>(ReferenceEqualityComparer.Instance);
-        var removedTriggers = new List<RemovedTrigger>();
 
         foreach (var instance in objects)
         {
@@ -48,44 +48,74 @@ internal sealed class ObjectDeletionRecord
             if (room is null)
                 continue;
 
-            int index = -1;
-
-            if (instance.Room is not null)
-            {
-                if (!indexes.TryGetValue(room, out var roomIndexes))
-                {
-                    roomIndexes = new Dictionary<PositionBasedObjectInstance, int>(ReferenceEqualityComparer.Instance);
-
-                    for (int position = 0; position < room.Objects.Count; position++)
-                        roomIndexes[room.Objects[position]] = position;
-
-                    indexes[room] = roomIndexes;
-                }
-
-                index = roomIndexes.GetValueOrDefault(instance, -1);
-            }
-
-            // A Lua name that was unique when the object was deleted must stay unique when it comes back. A name that other
-            // objects shared already is no reason to refuse the undo.
-            string? uniqueName = null;
-
-            if (instance is IHasLuaName { LuaName: { Length: > 0 } luaName } &&
-                nameCounts.GetValueOrDefault(luaName) - (instance.Room is null ? 0 : 1) == 0)
-            {
-                uniqueName = luaName;
-            }
+            int index = instance.Room is null ? -1 : GetIndex(indexes, room, instance);
+            string? uniqueName = instance is IHasLuaName { LuaName: { Length: > 0 } luaName } && uniqueNames.Contains(luaName) ? luaName : null;
 
             removedObjects.Add(new RemovedObject(instance, room, index, uniqueName));
-
-            if (triggersByTarget.TryGetValue(instance, out var targeting))
-            {
-                foreach (var trigger in targeting)
-                    allTriggers.Add(trigger);
-            }
         }
 
-        foreach (var trigger in triggers)
-            allTriggers.Add(trigger);
+        return new ObjectDeletionRecord(removedObjects, CollectTriggers(present, triggers, triggersByTarget));
+    }
+
+    // The index of an object in the object list of its room; the lists of the rooms are indexed once.
+    private static int GetIndex(Dictionary<Room, Dictionary<PositionBasedObjectInstance, int>> indexes, Room room, PositionBasedObjectInstance instance)
+    {
+        if (!indexes.TryGetValue(room, out var roomIndexes))
+        {
+            roomIndexes = new Dictionary<PositionBasedObjectInstance, int>(ReferenceEqualityComparer.Instance);
+
+            for (int position = 0; position < room.Objects.Count; position++)
+                roomIndexes[room.Objects[position]] = position;
+
+            indexes[room] = roomIndexes;
+        }
+
+        return roomIndexes.GetValueOrDefault(instance, -1);
+    }
+
+    // The Lua names that only the given objects carry. A name that must stay unique when the objects come back: the deleted objects that share
+    // a name are no reason to refuse the undo, and neither is a name that other objects of the level shared already.
+    private static HashSet<string> FindUniqueNames(Level level, List<PositionBasedObjectInstance> present)
+    {
+        var deletedCounts = new Dictionary<string, int>();
+
+        foreach (var instance in present)
+        {
+            if (instance is IHasLuaName { LuaName: { Length: > 0 } luaName })
+                deletedCounts[luaName] = deletedCounts.GetValueOrDefault(luaName) + 1;
+        }
+
+        var result = new HashSet<string>();
+
+        if (deletedCounts.Count == 0)
+            return result;
+
+        var levelCounts = CountLuaNames(level);
+
+        foreach (var (name, deleted) in deletedCounts)
+        {
+            if (levelCounts.GetValueOrDefault(name) - deleted == 0)
+                result.Add(name);
+        }
+
+        return result;
+    }
+
+    // The triggers that the deletion removes: the given ones and the ones that point at a deleted object, each with its sector lists.
+    private static List<RemovedTrigger> CollectTriggers(
+        List<PositionBasedObjectInstance> present,
+        IReadOnlyCollection<TriggerInstance> triggers,
+        Dictionary<ObjectInstance, List<TriggerInstance>> triggersByTarget)
+    {
+        var allTriggers = new HashSet<TriggerInstance>(triggers, ReferenceEqualityComparer.Instance);
+
+        foreach (var instance in present)
+        {
+            if (triggersByTarget.TryGetValue(instance, out var targeting))
+                allTriggers.UnionWith(targeting);
+        }
+
+        var removedTriggers = new List<RemovedTrigger>();
 
         foreach (var trigger in allTriggers)
         {
@@ -93,8 +123,14 @@ internal sealed class ObjectDeletionRecord
                 removedTriggers.Add(removed);
         }
 
-        return new ObjectDeletionRecord(removedObjects, removedTriggers);
+        return removedTriggers;
     }
+
+    /// <summary>
+    /// Tells whether the instance is one of the recorded objects.
+    /// </summary>
+    public bool Contains(ObjectInstance instance)
+        => _objects.Any(removed => ReferenceEquals(removed.Instance, instance));
 
     /// <summary>
     /// Tells whether every recorded object and trigger is still part of its room, so that the deletion can run again.
@@ -137,7 +173,7 @@ internal sealed class ObjectDeletionRecord
         {
             var currentNames = CountLuaNames(level);
 
-            if (_objects.Any(removed => removed.UniqueLuaName is { } name && currentNames.ContainsKey(name)))
+            if (_objects.Any(removed => removed.Instance.Room is null && removed.UniqueLuaName is { } name && currentNames.ContainsKey(name)))
                 return false;
         }
 

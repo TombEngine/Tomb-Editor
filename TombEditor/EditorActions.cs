@@ -1388,8 +1388,10 @@ namespace TombEditor
                     if (_editor.SelectedObject == instance)
                         _editor.SelectedObject = null;
                 }
-                else if (instance.Room is not null) // Deleting an object removed the triggers that point at it already.
+                else if (instance.Room is not null) // A trigger has no room when the delete of its target object removed it already.
+                {
                     DeleteObjectWithoutUpdate(instance);
+                }
             }
 
             return;
@@ -4682,7 +4684,7 @@ namespace TombEditor
 
             foreach (var room in level.Rooms)
             {
-                if (room != null)
+                if (room is not null)
                 {
                     var selection = new SectorSelection();
                     selection.Area = new RectangleInt2(VectorInt2.Zero, new VectorInt2(room.NumXSectors - 1, room.NumZSectors - 1));
