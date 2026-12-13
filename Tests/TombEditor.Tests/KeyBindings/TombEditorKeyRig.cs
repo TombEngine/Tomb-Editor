@@ -20,15 +20,23 @@ internal sealed class TombEditorKeyRig : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-key-rig-" + Guid.NewGuid().ToString("N"));
 
-    private TombEditorKeyRig(KeyboardLayout layout)
+    private TombEditorKeyRig(KeyboardLayout layout, string? initialFile)
     {
         Host = new CommandHost();
         Focus = new TombEditorEditingFocus(() => FocusedElement);
 
         WorkbenchKeyBinding[] declarations = [.. new TombEditorKeyContributor(() => layout).CreateKeyBindings(PrimaryModifierProfile.Windows)];
 
+        string file = Path.Combine(_folder, "TombEditorKeyBindings.json");
+
+        if (initialFile is not null)
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(file, initialFile);
+        }
+
         Host.Register("test", [.. declarations.Select(CreateCommand)]);
-        Keys = Task.Run(() => WorkbenchKeyBindings.CreateAsync(Host, declarations, Path.Combine(_folder, "TombEditorKeyBindings.json"), Focus)).GetAwaiter().GetResult();
+        Keys = Task.Run(() => WorkbenchKeyBindings.CreateAsync(Host, declarations, file, Focus)).GetAwaiter().GetResult();
     }
 
     /// <summary>Gets the command host, whose commands count their runs.</summary>
@@ -48,9 +56,10 @@ internal sealed class TombEditorKeyRig : IDisposable
 
     /// <summary>Makes the rig for the defaults of a keyboard layout.</summary>
     /// <param name="layout">The layout whose default keys are declared.</param>
+    /// <param name="initialFile">The text of the file of the keys that the key bindings read, or <see langword="null"/> for no file.</param>
     /// <returns>The rig.</returns>
-    public static TombEditorKeyRig Create(KeyboardLayout layout = KeyboardLayout.Qwerty)
-        => new(layout);
+    public static TombEditorKeyRig Create(KeyboardLayout layout = KeyboardLayout.Qwerty, string? initialFile = null)
+        => new(layout, initialFile);
 
     /// <summary>Counts the runs of a command.</summary>
     /// <param name="commandName">The command.</param>

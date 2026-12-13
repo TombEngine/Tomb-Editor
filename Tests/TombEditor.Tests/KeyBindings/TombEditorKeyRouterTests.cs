@@ -1,5 +1,6 @@
 using AvalonDock;
 using AvalonDock.Layout;
+using DarkUI.WPF.CustomControls;
 using Moq;
 using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.KeyBindings.Wpf;
@@ -179,7 +180,7 @@ public class TombEditorKeyRouterTests
 
             try
             {
-                TombEditorKeys.Attach(router, window, first.Manager, second.Manager);
+                TombEditorKeys.Attach(router, window, [], first.Manager, second.Manager);
 
                 Window? firstFloating = first.Float();
                 Window? secondFloating = second.Float();
@@ -201,6 +202,49 @@ public class TombEditorKeyRouterTests
                 first.Close();
                 second.Close();
                 router.Dispose();
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public void AKeyWithTheFocusInsideAFloatingToolboxReachesTheRouterOnlyThroughItsOwnScope()
+    {
+        // The toolboxes are popups with no parent: a routed key event stops at the root of the popup, so the window never sees a key pressed in one (DECISIONS H.29).
+        StaUiThread.Run(() =>
+        {
+            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
+            var viewport = new Border();
+            var button = new Button();
+            Window window = OffscreenWindow.Create(viewport);
+            var toolbox = new FloatingToolbox(viewport, new StackPanel { Children = { button } });
+            var mode = new Mock<IEditorMode>();
+            WorkbenchKeyRouter router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
+
+            try
+            {
+                router.Attach(window);
+
+                button.RaiseEvent(SyntheticKeyEvents.KeyDown(OffscreenWindow.GetSource(window), Key.D1));
+
+                Assert.AreEqual(0, rig.RunsOf("HighlightSplit1"), "Attached to the window alone, the router does not see a key from inside the popup.");
+
+                TombEditorKeys.Attach(router, window, [(FrameworkElement)toolbox.Child]);
+
+                button.RaiseEvent(SyntheticKeyEvents.KeyDown(OffscreenWindow.GetSource(window), Key.D1));
+
+                Assert.AreEqual(1, rig.RunsOf("HighlightSplit1"), "Attached to the root of the toolbox, it does.");
+                Assert.AreEqual(0, rig.RunsOf("HighlightSplit2"));
+
+                router.Dispose();
+                button.RaiseEvent(SyntheticKeyEvents.KeyDown(OffscreenWindow.GetSource(window), Key.D1));
+
+                Assert.AreEqual(1, rig.RunsOf("HighlightSplit1"), "Disposing the router detaches the toolbox.");
+            }
+            finally
+            {
+                router.Dispose();
+                toolbox.Dispose();
                 window.Close();
             }
         });

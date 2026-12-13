@@ -1634,7 +1634,7 @@ namespace TombEditor
                     return;
                 }
 
-                DialogHost.Show(new TombEditor.Features.Dialogs.KeyboardLayout.KeyboardLayoutWindowViewModel(new TombEditor.Commands.KeyBindingEditSession(keys.Result), messages), args.Window);
+                _ = TombEditor.Commands.KeyboardDialogLauncher.ShowAsync(args.Editor, args.Window, keys.Result, messages);
             });
 
             AddCommand("SwitchTool1", "Switch tool 1", CommandType.General, delegate (CommandArgs args)

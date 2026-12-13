@@ -7,6 +7,9 @@ using System.Windows.Input;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Tests.Characterization;
+using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
 
@@ -36,7 +39,7 @@ public class TombEditorKeysStartTests
 
             try
             {
-                UiPump.Await(TombEditorKeys.StartAsync(provider, window));
+                UiPump.Await(TombEditorKeys.StartAsync(provider, window, []));
 
                 var texts = provider.GetRequiredService<ShortcutTexts>();
 
@@ -59,6 +62,88 @@ public class TombEditorKeysStartTests
 
             Assert.IsFalse(File.Exists(file), "Starting writes no file.");
         });
+    }
+
+    [TestMethod]
+    public void ARefusedKeyFileIsShownToTheUser_AndSoIsAStartThatFails()
+    {
+        StaUiThread.Run(() =>
+        {
+            Editor? previous = Editor.Instance;
+            string file = Path.Combine(Path.GetTempPath(), "te-keys-refused-" + Guid.NewGuid().ToString("N") + ".json");
+
+            File.WriteAllText(file, "this is not json");
+
+            try
+            {
+                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+                var messages = new List<Editor.MessageEvent>();
+
+                editor.EditorEventRaised += raised =>
+                {
+                    if (raised is Editor.MessageEvent message)
+                        messages.Add(message);
+                };
+
+                // A refused file: the defaults apply, and the user is told why and that changes are not saved.
+                var services = new ServiceCollection();
+
+                services.AddSingleton(new Mock<IMessageService>().Object);
+                services.AddTombEditor(() => editor, file);
+
+                using (ServiceProvider provider = services.BuildServiceProvider())
+                {
+                    Window window = OffscreenWindow.Create();
+
+                    try
+                    {
+                        UiPump.Await(TombEditorKeys.StartAsync(provider, window, []));
+                    }
+                    finally
+                    {
+                        window.Close();
+                    }
+                }
+
+                Assert.AreEqual(1, messages.Count);
+                Assert.AreEqual(PopupType.Warning, messages[0].Type);
+                StringAssert.Contains(messages[0].Message, "default shortcuts apply");
+                Assert.AreEqual("this is not json", File.ReadAllText(file), "The file is left as it is.");
+
+                // A start that fails: the reporter cannot be built without the message service.
+                messages.Clear();
+
+                using (ServiceProvider provider = CreateProviderWithoutMessages(editor))
+                {
+                    Window window = OffscreenWindow.Create();
+
+                    try
+                    {
+                        UiPump.Await(TombEditorKeys.StartAsync(provider, window, []));
+                    }
+                    finally
+                    {
+                        window.Close();
+                    }
+                }
+
+                Assert.IsTrue(messages.Any(static message => message.Type == PopupType.Error && message.Message.Contains("could not be started", StringComparison.Ordinal)), "The user is told that the keys do not work.");
+            }
+            finally
+            {
+                Editor.Instance = previous;
+                File.Delete(file);
+            }
+        });
+    }
+
+    private static ServiceProvider CreateProviderWithoutMessages(Editor editor)
+    {
+        var services = new ServiceCollection();
+
+        services.AddTombEditor(() => editor, Path.Combine(Path.GetTempPath(), "te-keys-nomsg-" + Guid.NewGuid().ToString("N") + ".json"));
+
+        return services.BuildServiceProvider();
     }
 
     [TestMethod]

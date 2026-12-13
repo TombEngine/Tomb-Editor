@@ -132,8 +132,11 @@ public partial class MainWindow : Window
         Application.Current.SessionEnding += (_, _) => _sessionEnding = true;
 
         // Route the hotkeys: the key router takes the key presses of this window and of the floating dock windows, also the ones of the hosted Panel3D, which raises them as WPF key events.
+        // The floating toolboxes are popups with no parent, and a key event stops at the root of a popup, so each root is a scope of its own.
+        FrameworkElement[] toolboxScopes = [.. new[] { _toolPalette, _objectBrushToolbox }.Select(static toolbox => toolbox.Child).OfType<FrameworkElement>()];
+
         if (ServiceLocator.Current is { } services)
-            _ = TombEditorKeys.StartAsync(services, this, dockManager, editorDockManager);
+            _ = TombEditorKeys.StartAsync(services, this, toolboxScopes, dockManager, editorDockManager);
 
         // Apply the current configuration to the freshly-created Panel3D so toolbar toggles
         // (DrawAllRooms, DrawPortals, etc.) reflect the persisted state on first paint.

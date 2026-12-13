@@ -78,11 +78,12 @@ public partial class KeySwitchTests
     }
 
     [TestMethod]
-    public void TheMainWindowStartsTheRouterForItselfAndBothDockingManagers()
+    public void TheMainWindowStartsTheRouterForItself_TheToolboxesAndBothDockingManagers()
     {
         string source = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "MainWindow.xaml.cs"));
 
-        Assert.IsTrue(Regex.IsMatch(source, "TombEditorKeys\\.StartAsync\\(\\w+, this, dockManager, editorDockManager\\)"), "The router is attached to the window and to the floating windows of both docking managers.");
+        Assert.IsTrue(source.Contains("_toolPalette, _objectBrushToolbox", StringComparison.Ordinal), "Both floating toolboxes are scopes.");
+        Assert.IsTrue(Regex.IsMatch(source, "TombEditorKeys\\.StartAsync\\(\\w+, this, toolboxScopes, dockManager, editorDockManager\\)"), "The router is attached to the window, to the two floating toolboxes and to the floating windows of both docking managers.");
     }
 
     private static IEnumerable<string> FindSources()

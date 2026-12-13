@@ -27,15 +27,18 @@ namespace TombEditor.Commands;
 public sealed class KeyBindingEditSession
 {
     private readonly WorkbenchKeyBindings _keys;
+    private readonly Func<string?>? _getRejectionReason;
     private readonly Dictionary<string, List<KeyChord>> _working = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KeyBindingEditSession"/> class with the keys in force.
     /// </summary>
     /// <param name="keys">The key bindings whose keys are edited.</param>
-    public KeyBindingEditSession(WorkbenchKeyBindings keys)
+    /// <param name="getRejectionReason">Returns why the file of the keys was refused, or <see langword="null"/> while it is in use; it says why a save failed.</param>
+    public KeyBindingEditSession(WorkbenchKeyBindings keys, Func<string?>? getRejectionReason = null)
     {
         _keys = keys;
+        _getRejectionReason = getRejectionReason;
 
         foreach (KeyBindingDescriptor descriptor in keys.Descriptors)
             _working[descriptor.CommandId] = [.. keys.Service.GetBindings(descriptor.CommandId)];
@@ -148,7 +151,7 @@ public sealed class KeyBindingEditSession
             return new KeyBindingEditResult(KeyBindingOutcome.Succeeded, []);
 
         if (_keys.Descriptors.All(descriptor => HasSameChords(_working[descriptor.CommandId], descriptor.DefaultBindings)))
-            return new KeyBindingEditResult(await _keys.Service.ResetAllAsync(), []);
+            return CreateResult(await _keys.Service.ResetAllAsync(), null);
 
         // The final state has no shared key, but the state in between can have one: a command that gives a key to another one is applied before or after it. Replace takes the key from
         // the other command's override for the moment, and that command is written with its own final keys in this same loop.
@@ -157,7 +160,7 @@ public sealed class KeyBindingEditSession
             KeyBindingOutcome outcome = await _keys.Service.ApplyAsync(descriptor.CommandId, _working[descriptor.CommandId], KeyBindingConflictPolicy.Replace);
 
             if (outcome is not KeyBindingOutcome.Succeeded)
-                return new KeyBindingEditResult(outcome, [], descriptor.CommandId);
+                return CreateResult(outcome, descriptor.CommandId);
         }
 
         // A command that ends with its default keys carries no override.
@@ -166,11 +169,14 @@ public sealed class KeyBindingEditSession
             KeyBindingOutcome outcome = await _keys.Service.ResetAsync(descriptor.CommandId);
 
             if (outcome is not KeyBindingOutcome.Succeeded)
-                return new KeyBindingEditResult(outcome, [], descriptor.CommandId);
+                return CreateResult(outcome, descriptor.CommandId);
         }
 
         return new KeyBindingEditResult(KeyBindingOutcome.Succeeded, []);
     }
+
+    private KeyBindingEditResult CreateResult(KeyBindingOutcome outcome, string? failedCommand)
+        => new(outcome, [], failedCommand, outcome is KeyBindingOutcome.Succeeded ? null : _getRejectionReason?.Invoke());
 
     private string GetChordText(KeyChord chord)
     {
@@ -199,9 +205,14 @@ public readonly record struct KeyBindingConflict(string First, string Second, Ke
 /// </summary>
 /// <param name="Outcome">The outcome of the key binding service, or <see cref="KeyBindingOutcome.Conflict"/> when the working copy holds a key twice.</param>
 /// <param name="Conflicts">The keys that two commands hold, for that outcome.</param>
-/// <param name="FailedCommand">The command whose keys the service refused, or <see langword="null"/>.</param>
-public sealed record KeyBindingEditResult(KeyBindingOutcome Outcome, IReadOnlyList<KeyBindingConflict> Conflicts, string? FailedCommand = null)
+/// <param name="FailedCommand">The command whose keys the service refused, or <see langword="null"/> (also when the failure was no command's, as a reset of all keys).</param>
+/// <param name="Reason">Why the file of the keys was refused, or <see langword="null"/>.</param>
+public sealed record KeyBindingEditResult(KeyBindingOutcome Outcome, IReadOnlyList<KeyBindingConflict> Conflicts, string? FailedCommand = null, string? Reason = null)
 {
     /// <summary>Gets a value that tells whether the keys were written.</summary>
     public bool Succeeded => Outcome is KeyBindingOutcome.Succeeded;
+
+    /// <summary>Gets the failure in words for the user: the reason that the file was refused when there is one, else the outcome, with the command when one was refused.</summary>
+    public string Description
+        => Reason ?? (FailedCommand is null ? Outcome.ToString() : $"{Outcome}, command {FailedCommand}");
 }

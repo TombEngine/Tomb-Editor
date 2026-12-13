@@ -89,4 +89,22 @@ public class ShortcutTextsTests
         CollectionAssert.DoesNotContain(keys, Keys.F13, "A chord of two strokes ends no highlight.");
         Assert.AreEqual(8, keys.Length);
     }
+
+    [TestMethod]
+    public void TheSplitHighlightKeysFollowARebindingAndOnlyTheKeyBindingsThatWereAttachedLast()
+    {
+        using var first = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
+        using var second = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
+        var split = new SplitHighlightKeys();
+
+        split.Attach(first.Keys);
+        split.Attach(second.Keys);
+
+        Assert.AreEqual(9, split.Current.Count);
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, second.Keys.Service.ApplyAsync("HighlightSplit1", [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.None))], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
+        CollectionAssert.Contains(split.Current.ToArray(), Keys.F9, "The keys follow a rebinding.");
+
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, first.Keys.Service.ApplyAsync("HighlightSplit2", [new KeyChord(new KeyStroke(KeyCode.F10, KeyModifiers.None))], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
+        CollectionAssert.DoesNotContain(split.Current.ToArray(), Keys.F10, "The key bindings that were attached first are not followed any more.");
+    }
 }

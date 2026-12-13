@@ -151,6 +151,34 @@ public class KeyBindingEditSessionTests
     }
 
     [TestMethod]
+    public void AFailedSaveNamesTheReasonThatTheFileWasRefused_AndNoCommandWhenNoneFailed()
+    {
+        // A file that is no JSON: the key bindings keep the defaults, and every save is refused until the file is fixed.
+        using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty, "this is not json");
+        var session = new KeyBindingEditSession(rig.Keys, () => rig.Keys.RejectionReason);
+
+        Assert.IsNotNull(rig.Keys.RejectionReason);
+
+        session.Add("AddItem", F9);
+
+        KeyBindingEditResult result = session.ApplyAsync().GetAwaiter().GetResult();
+
+        Assert.IsFalse(result.Succeeded);
+        Assert.AreEqual(rig.Keys.RejectionReason, result.Description, "The user is told why, not the name of an outcome.");
+
+        // Every key back to its defaults fails the same way, with no command to name.
+        var reset = new KeyBindingEditSession(rig.Keys);
+
+        reset.RestoreDefaults();
+        reset.Add("AddItem", F9);
+
+        KeyBindingEditResult withoutReason = reset.ApplyAsync().GetAwaiter().GetResult();
+
+        Assert.IsFalse(withoutReason.Succeeded);
+        StringAssert.Contains(withoutReason.Description, withoutReason.Outcome.ToString());
+    }
+
+    [TestMethod]
     public void ApplyingNothingChangesNothing()
     {
         using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);

@@ -247,7 +247,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
             return;
         }
 
-        _messageService.ShowError(_localizationService.Format("SaveFailed", result.Outcome, result.FailedCommand ?? string.Empty));
+        _messageService.ShowError(_localizationService.Format("SaveFailed", result.Description));
     }
 
     private static string GetFriendlyName(string commandName)

@@ -17,6 +17,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
+using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombLib;
 using TombLib.Graphics;
@@ -25,6 +26,7 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.WPF.Controls.Rendering;
+using TombLib.WPF.Services;
 
 namespace TombEditor.Controls.Panel3D
 {
@@ -286,7 +288,7 @@ namespace TombEditor.Controls.Panel3D
 
         // The keys of the HighlightSplit commands, which end the highlight when one is released; the key bindings give them.
         private static IReadOnlyList<Keys> SplitHighlightHotkeys
-            => TombLib.WPF.Services.ServiceLocator.GetService<TombEditor.Commands.SplitHighlightKeys>()?.Current ?? [];
+            => ServiceLocator.GetService<SplitHighlightKeys>()?.Current ?? [];
 
         private void EditorEventRaised(IEditorEvent obj)
         {
