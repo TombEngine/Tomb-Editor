@@ -296,7 +296,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             if (!_commands.HasDispatcher)
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.NoUiDispatcher);
 
-            CommandRunner runner = _commands.CreateRunner();
+            CommandRunner runner = _commands.CreateRunner(_options.BeginRun);
 
             try
             {

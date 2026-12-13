@@ -234,6 +234,54 @@ public class CommandHostTests
     }
 
     [TestMethod]
+    public async Task CreateRunner_OpensTheGateBeforeTheGroupsAndClosesItAfterThem()
+    {
+        using var host = new CommandHost();
+        var steps = new List<string>();
+
+        host.AddUndoGroupSource(descriptor => new Group(steps, "documents", descriptor));
+        host.Register("edit", [Action("edit.format", () => steps.Add("handler"))]);
+
+        CommandRunner runner = host.CreateRunner(descriptor => new Group(steps, "gate", descriptor));
+
+        await runner.RunAsync(new CommandRunRequest("edit.format"));
+
+        CollectionAssert.AreEqual(
+            new[] { "open gate edit.format", "open documents edit.format", "handler", "close documents edit.format", "close gate edit.format" },
+            steps);
+
+        steps.Clear();
+        await host.RunAsync(new CommandRunRequest("edit.format"));
+
+        CollectionAssert.AreEqual(new[] { "open documents edit.format", "handler", "close documents edit.format" }, steps, "The runner of the host has no gate.");
+    }
+
+    [TestMethod]
+    public async Task CreateRunner_EndsTheRunAsFailedWhenTheGateRefuses_AndClosesTheGateWhenAGroupThrows()
+    {
+        using var host = new CommandHost();
+        var steps = new List<string>();
+        int handlerRuns = 0;
+
+        host.Register("edit", [Action("edit.format", () => handlerRuns++)]);
+
+        CommandRunner refusing = host.CreateRunner(static _ => throw new InvalidOperationException("busy"));
+        CommandRunResult refused = await refusing.RunAsync(new CommandRunRequest("edit.format"));
+
+        Assert.AreEqual(CommandRunOutcome.Failed, refused.Outcome);
+        StringAssert.Contains(refused.Message, "busy");
+        Assert.AreEqual(0, handlerRuns);
+
+        host.AddUndoGroupSource(static _ => throw new InvalidOperationException("no history"));
+
+        CommandRunner gated = host.CreateRunner(descriptor => new Group(steps, "gate", descriptor));
+        CommandRunResult failed = await gated.RunAsync(new CommandRunRequest("edit.format"));
+
+        Assert.AreEqual(CommandRunOutcome.Failed, failed.Outcome);
+        CollectionAssert.AreEqual(new[] { "open gate edit.format", "close gate edit.format" }, steps);
+    }
+
+    [TestMethod]
     public async Task Run_OpensNoGroupForAQuery()
     {
         using var host = new CommandHost();
