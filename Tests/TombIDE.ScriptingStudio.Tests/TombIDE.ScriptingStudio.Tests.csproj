@@ -44,6 +44,7 @@
   <ItemGroup>
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
+    <Compile Include="../Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
   </ItemGroup>
 
   <ItemGroup>

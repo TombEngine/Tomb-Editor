@@ -75,7 +75,6 @@ internal static class Program
             Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.SoundTool)
         };
         var services = WPFInitializer.InitializeWPF(themeOptions, catalog => catalog.Add<OptionsViewModel, OptionsWindow>());
-        Localizer.Instance.LoadFile("SoundTool");
         services.AddSingleton(configuration);
         services.AddSingleton<ISoundToolDialogs, SoundToolDialogs>();
         services.AddSingleton<MainViewModel>();

@@ -51,7 +51,7 @@ internal static class StaUiThread
         {
             try
             {
-                Localizer.Instance.LoadLanguage("en");
+                AppLocalization.Instance.LoadLanguage("en");
 
                 var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
 

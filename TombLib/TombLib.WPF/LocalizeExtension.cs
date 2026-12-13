@@ -1,25 +1,20 @@
-﻿using System;
-using System.Globalization;
-using System.Windows.Data;
+using System;
 using System.Windows.Markup;
 using System.Xaml;
+using ToolkitLocalizeExtension = Nickelony.Toolkit.Localization.Wpf.LocalizeExtension;
 
 namespace TombLib.WPF;
 
 /// <summary>
-/// A markup extension that provides localization support for WPF applications.
-/// <para>Automatically resolves localization keys based on the containing class hierarchy.</para>
+/// The <c>Localize</c> markup extension of the suite: it binds a property to the string of a key through the <c>Localize</c> extension of the Toolkit,
+/// over <see cref="AppLocalization.Instance"/>, and refreshes when the language changes.
 /// </summary>
-[MarkupExtensionReturnType(typeof(BindingExpressionBase))]
-public class LocalizeExtension : MarkupExtension, IMultiValueConverter
+/// <remarks>
+/// A key without <c>~</c> is scoped by the root object of the XAML file, as <c>{first namespace segment}.{class name}.{key}</c>, and the class name
+/// then drops one suffix as <see cref="AppLocalization.ResolveKey"/> does. A key that starts with <c>~</c> is absolute.
+/// </remarks>
+public sealed class LocalizeExtension : MarkupExtension
 {
-	/// <summary>
-	/// Gets or sets the localization key. Can be a simple key or a full path (e.g., "ClassName.Key").
-	/// </summary>
-	public string Key { get; set; }
-
-	// public bool FindHotkeys { get; set; }
-
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LocalizeExtension"/> class.
 	/// </summary>
@@ -28,96 +23,61 @@ public class LocalizeExtension : MarkupExtension, IMultiValueConverter
 		=> Key = key;
 
 	/// <summary>
-	/// Provides the binding value for the localization key.
+	/// Gets or sets the localization key: a key inside the scope of the root object, or an absolute key that starts with <c>~</c>.
+	/// </summary>
+	public string Key { get; set; }
+
+	/// <summary>
+	/// Provides the binding of the property to the string.
 	/// </summary>
 	/// <param name="serviceProvider">The service provider from the markup extension context.</param>
-	/// <returns>A <see cref="MultiBinding" /> that resolves to the localized string.</returns>
+	/// <returns>The value of the binding that the extension of the Toolkit provides.</returns>
 	public override object ProvideValue(IServiceProvider serviceProvider)
 	{
-		string resolvedKey = ResolveKey(serviceProvider);
-		var binding = CreateLocalizationBinding(resolvedKey);
+		string key = AppLocalization.ResolveKey(ScopeKey(serviceProvider, Key));
 
-		/* Disabled for now, as hotkeys in UI strings are not used anywhere at the moment.
-		if (FindHotkeys)
-		{
-			HotkeySets uiKeys = Editor.Instance.Configuration.UI_Hotkeys;
-
-			if (uiKeys.Any(keyPair => keyPair.Key == resolvedKey && keyPair.Value.Count > 0))
-			{
-				binding.Bindings.Add(new Binding($"[{resolvedKey}]")
-				{
-					Mode = BindingMode.OneWay,
-					Source = uiKeys
-				});
-			}
-		}
-		*/
-
-		return binding.ProvideValue(serviceProvider);
+		return new ToolkitLocalizeExtension("~" + key) { Source = AppLocalization.Instance.Localizer }.ProvideValue(serviceProvider);
 	}
 
 	/// <summary>
-	/// Resolves the localization key, automatically prepending namespace and class name if needed.
-	/// <para>If the key starts with '~', it is treated as an absolute key and returned as-is (without the '~').</para>
+	/// Returns the key of a string in a XAML file, before <see cref="AppLocalization.ResolveKey"/> drops a suffix: a key without <c>~</c> is scoped by
+	/// the root object of the file.
 	/// </summary>
 	/// <param name="serviceProvider">The service provider from the markup extension context.</param>
-	/// <returns>The resolved localization key.</returns>
-	private string ResolveKey(IServiceProvider serviceProvider)
+	/// <param name="key">The key inside the scope of the root object, or an absolute key that starts with <c>~</c>.</param>
+	/// <returns>The key.</returns>
+	public static string ScopeKey(IServiceProvider serviceProvider, string key)
 	{
-		bool isAbsoluteKey = Key.StartsWith('~');
+		if (key.StartsWith('~'))
+			return key.TrimStart('~');
 
-		if (isAbsoluteKey)
-			return Key.TrimStart('~');
-
-		// Try to get the root object to determine the target type
-		if (serviceProvider.GetService(typeof(IRootObjectProvider)) is not IRootObjectProvider rootProvider)
-			return Key; // Fallback to the original key if we can't resolve the context
-
-		Type targetType = rootProvider.RootObject.GetType();
-		return BuildFullKey(targetType);
+		return serviceProvider.GetService(typeof(IRootObjectProvider)) is IRootObjectProvider { RootObject: { } root } ? ScopeKey(root.GetType(), key) : key;
 	}
 
 	/// <summary>
-	/// Builds a full localization key from the target type and the provided key.
-	/// <para>The class name is used as-is for the component segment; known component suffixes (View, Window, Page, Dialog) are automatically trimmed by <see cref="Localizer"/> during the actual key lookup.</para>
+	/// Returns the key of a string that a type owns, before <see cref="AppLocalization.ResolveKey"/> drops a suffix.
 	/// </summary>
-	/// <param name="targetType">The type to extract namespace and class name from.</param>
-	/// <returns>The full localization key.</returns>
-	private string BuildFullKey(Type targetType)
-	{
-		string componentName = targetType.Name;
-		string keyWithComponent = $"{componentName}.{Key}";
-
-		// Extract the first part of the namespace (e.g., "TombEditor" from "TombEditor.Views")
-		string? namespaceName = targetType.Namespace?.Split('.')[0];
-
-		return string.IsNullOrEmpty(namespaceName)
-			? keyWithComponent
-			: $"{namespaceName}.{keyWithComponent}";
-	}
+	/// <param name="type">The type that owns the string, such as the root of a XAML file.</param>
+	/// <param name="key">The key inside the scope of the type, or an absolute key that starts with <c>~</c>.</param>
+	/// <returns>The key.</returns>
+	public static string ScopeKey(Type type, string key)
+		=> ScopeKey(type.Namespace, type.Name, key);
 
 	/// <summary>
-	/// Creates a <see cref="MultiBinding" /> for localization with the resolved key.
+	/// Returns the key of a string that a type owns, by the names of the type: <c>{first namespace segment}.{type name}.{key}</c>.
 	/// </summary>
-	/// <param name="resolvedKey">The resolved localization key.</param>
-	/// <returns>A configured <see cref="MultiBinding" /> instance.</returns>
-	private MultiBinding CreateLocalizationBinding(string resolvedKey)
+	/// <param name="namespaceName">The namespace of the type, or <see langword="null"/>.</param>
+	/// <param name="typeName">The name of the type, as written.</param>
+	/// <param name="key">The key inside the scope of the type, or an absolute key that starts with <c>~</c>.</param>
+	/// <returns>The key.</returns>
+	public static string ScopeKey(string? namespaceName, string typeName, string key)
 	{
-		var binding = new MultiBinding { Converter = this };
+		if (key.StartsWith('~'))
+			return key.TrimStart('~');
 
-		binding.Bindings.Add(new Binding($"[{resolvedKey}]")
-		{
-			Mode = BindingMode.OneWay,
-			Source = Localizer.Instance
-		});
+		string keyWithComponent = $"{typeName}.{key}";
+		string? rootNamespace = namespaceName?.Split('.')[0];
 
-		return binding;
+		return string.IsNullOrEmpty(rootNamespace) ? keyWithComponent : $"{rootNamespace}.{keyWithComponent}";
 	}
-
-	public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-		// => values.Length > 1 ? $"{values[0]} ({string.Join(", ", (SortedSet<Hotkey>)values[1])})" : values[0];
-		=> values[0];
-
-	public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
-		=> throw new NotSupportedException("LocalizeExtension only supports one-way binding.");
 }

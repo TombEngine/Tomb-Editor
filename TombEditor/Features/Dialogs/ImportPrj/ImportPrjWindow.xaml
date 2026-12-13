@@ -49,7 +49,7 @@
                         DockPanel.Dock="Right">
                         <StackPanel Orientation="Horizontal">
                             <Image Width="16" Height="16" Margin="0,0,4,0" Source="{tomb:Icon General/folder}" />
-                            <TextBlock Text="{tombLib:Localize ~Generic.Browse}" />
+                            <TextBlock Text="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                         </StackPanel>
                     </Button>
                     <TextBox VerticalAlignment="Center" Text="{Binding SoundsPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />

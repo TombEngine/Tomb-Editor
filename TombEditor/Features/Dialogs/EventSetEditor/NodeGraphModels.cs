@@ -102,7 +102,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public bool IsUnsupported { get; }
 
         /// <summary>Gets the text drawn above the node: its name, or a warning when its function is not supported by the event type.</summary>
-        public string LabelText => IsUnsupported ? Localizer.Instance["TombEditor.NodeEditor.NotSupported"] : Node.Name;
+        public string LabelText => IsUnsupported ? AppLocalization.Instance["TombEditor.NodeEditor.NotSupported"] : Node.Name;
 
         /// <summary>Gets the tooltip of the function combo: the function description with line breaks.</summary>
         public string FunctionDescription => TombLib.Utils.TextExtensions.SingleLineToMultiLine(_function?.Description ?? string.Empty);
@@ -161,7 +161,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
-        public string FunctionName => string.IsNullOrEmpty(_functionDisplay) ? Localizer.Instance["TombEditor.NodeEditor.NoFunction"] : _functionDisplay;
+        public string FunctionName => string.IsNullOrEmpty(_functionDisplay) ? AppLocalization.Instance["TombEditor.NodeEditor.NoFunction"] : _functionDisplay;
         public double Width => Node.Size;
 
         [ObservableProperty] private double _height = 64;
