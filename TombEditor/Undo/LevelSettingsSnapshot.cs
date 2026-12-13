@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using NLog;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -41,6 +42,8 @@ public sealed class LevelSettingsSnapshot
         List<LevelTexture> Textures,
         List<ImportedGeometry> ImportedGeometries);
 
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
     private static readonly string[] s_resourceLists =
     [
         nameof(LevelSettings.Wads),
@@ -66,7 +69,8 @@ public sealed class LevelSettingsSnapshot
 
     private static readonly PropertyInfo[] s_ownedElsewhereProperties =
     [
-        .. s_ownedElsewhere.Select(name => typeof(LevelSettings).GetProperty(name) ?? throw new InvalidOperationException("LevelSettings has no property " + name + "."))
+        .. s_ownedElsewhere.Select(name => typeof(LevelSettings).GetProperty(name)
+                                           ?? throw new InvalidOperationException("LevelSettings has no property " + name + "."))
     ];
 
     private static readonly PropertyInfo[] s_comparedProperties =
@@ -86,6 +90,13 @@ public sealed class LevelSettingsSnapshot
     private readonly List<ClearedModel> _clearedModels;
     private readonly List<StrippedFrame> _strippedFrames;
     private readonly List<DroppedSet> _droppedSets;
+
+    // Records that the next snapshot of the chain restores. The snapshot that carries them never applies them, because they undo
+    // what the step stripped, and only the undo direction of that step may put the frames back.
+    private readonly List<StrippedFrame> _carriedFrames = [];
+    private readonly List<DroppedSet> _carriedSets = [];
+    private List<string> _keptProperties = [];
+    private bool _onlyKeptValues;
     private readonly HashSet<object> _knownResourceIds;
     private LevelSettings? _expected;
     private List<AnimatedTextureSet>? _appliedSets;
@@ -183,16 +194,28 @@ public sealed class LevelSettingsSnapshot
             property.SetValue(Settings, property.GetValue(live));
 
         // The old live settings are dropped by the restore, so the target can use the live value itself.
+        bool restoresChange = false;
+
         foreach (var property in s_valueProperties)
         {
             bool write = _expected is null || ((_restorable is null || _restorable.Contains(property.Name)) &&
                                                ValuesAreEqual(property.GetValue(live), property.GetValue(_expected)));
 
             if (write)
+            {
                 _written.Add(property.Name);
-            else
-                property.SetValue(Settings, property.GetValue(live));
+                restoresChange |= _expected is not null && !ValuesAreEqual(property.GetValue(Settings), property.GetValue(_expected));
+                continue;
+            }
+
+            // A value that the step did not change is no loss, so only a kept change is reported.
+            if (_expected is not null && !ValuesAreEqual(property.GetValue(Settings), property.GetValue(_expected)))
+                _keptProperties.Add(property.Name);
+
+            property.SetValue(Settings, property.GetValue(live));
         }
+
+        _onlyKeptValues = _keptProperties.Count > 0 && !restoresChange && !RestoresResourcesOrDestroyedParts();
 
         _animatedSetsKeptLive = !_written.Contains(nameof(LevelSettings.AnimatedTextureSets));
 
@@ -233,8 +256,12 @@ public sealed class LevelSettingsSnapshot
                 redo.Settings.AnimatedTextureSets = [.. _appliedSets];
 
             redo._appliedSets = [.. Settings.AnimatedTextureSets];
-            redo._strippedFrames.AddRange(_strippedFrames);
-            redo._droppedSets.AddRange(_droppedSets);
+
+            // The records alternate: the undo that restores the frames gets the records of the step, the redo gets the records of the undo.
+            redo._strippedFrames.AddRange(_carriedFrames);
+            redo._droppedSets.AddRange(_carriedSets);
+            redo._carriedFrames.AddRange(_strippedFrames);
+            redo._carriedSets.AddRange(_droppedSets);
         }
 
         redo._expected = undoneValues;
@@ -258,6 +285,34 @@ public sealed class LevelSettingsSnapshot
 
         RestoreFaces(editor);
         RestoreAnimatedFrames(editor);
+        ReportKeptValues(editor);
+    }
+
+    // True if the step changed a resource list or destroyed faces, models or animated texture frames, which a restore brings back
+    // whatever happened to the values.
+    private bool RestoresResourcesOrDestroyedParts()
+    {
+        if (_strippedFaces.Count != 0 || _clearedModels.Count != 0 || _strippedFrames.Count != 0 || _droppedSets.Count != 0)
+            return true;
+
+        return _expected is not null && s_resourceLists.Any(name =>
+        {
+            var property = typeof(LevelSettings).GetProperty(name);
+
+            return !ValuesAreEqual(property?.GetValue(Settings), property?.GetValue(_expected));
+        });
+    }
+
+    private void ReportKeptValues(Editor editor)
+    {
+        if (_keptProperties.Count == 0)
+            return;
+
+        s_logger.Info("The restore of level settings kept values that changed after the step: {0}.", string.Join(", ", _keptProperties));
+
+        // A step that did nothing else would look like it was ignored.
+        if (_onlyKeptValues)
+            editor.SendMessage("The level settings of this step were changed elsewhere in the meantime, so they were left as they are.", PopupType.Info);
     }
 
     private void RestoreFaces(Editor editor)
@@ -518,13 +573,9 @@ public sealed class LevelSettingsSnapshot
         public static ItemComparer Instance { get; } = new();
 
         public new bool Equals(object? first, object? second)
-        {
-            return ItemsAreEqual(first, second);
-        }
+            => ItemsAreEqual(first, second);
 
         public int GetHashCode(object? item)
-        {
-            return 0;
-        }
+            => 0;
     }
 }

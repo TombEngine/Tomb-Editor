@@ -245,9 +245,7 @@ namespace TombLib.LevelData
             result.AnimatedTextureSets = AnimatedTextureSets.ConvertAll(set => set.Clone());
             result.ImportedGeometries = ImportedGeometries.ConvertAll(geometry => geometry.Clone());
             result.AutoStaticMeshMerges = AutoStaticMeshMerges.ConvertAll(entry => entry.Clone());
-#nullable enable
             result.SelectedSounds = new List<int>(SelectedSounds);
-#nullable restore
 			result.CollapsedGlobalEventSetFolders = new HashSet<string>(CollapsedGlobalEventSetFolders);
 			result.CollapsedVolumeEventSetFolders = new HashSet<string>(CollapsedVolumeEventSetFolders);
 			return result;

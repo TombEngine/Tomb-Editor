@@ -463,6 +463,99 @@ public class LevelSettingsUndoTests
     }
 
     [TestMethod]
+    public void RedoAfterAnEditDoesNotBringBackFramesOfTheRemovedTexture()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var removed = AddTexture(editor);
+        var kept = AddTexture(editor);
+
+        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Both", removed, kept));
+        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Only", removed));
+
+        RemoveTexture(editor, removed);
+        editor.UndoManager.Undo();
+
+        // The animated texture window edits a set, which is no undo step. The redo keeps the live sets and strips the texture again.
+        editor.Level.Settings.AnimatedTextureSets[0].Fps = 30.0f;
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual("Both:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+        Assert.AreEqual(30.0f, editor.Level.Settings.AnimatedTextureSets[0].Fps);
+        AssertNoFrameOfAMissingTexture(editor.Level.Settings);
+    }
+
+    [TestMethod]
+    public void NoFrameEverReferencesAMissingTextureThroughUndoAndRedoWithEdits()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var removed = AddTexture(editor);
+        var kept = AddTexture(editor);
+
+        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Both", removed, kept));
+        editor.Level.Settings.AnimatedTextureSets.Add(CreateAnimatedSet("Only", removed));
+
+        RemoveTexture(editor, removed);
+
+        for (int round = 0; round < 3; round++)
+        {
+            editor.UndoManager.Undo();
+            AssertNoFrameOfAMissingTexture(editor.Level.Settings);
+
+            // An edit between the steps makes the next restore keep the live sets.
+            if (round != 1)
+                editor.Level.Settings.AnimatedTextureSets[0].Fps = 30.0f + round;
+
+            editor.UndoManager.Redo();
+            AssertNoFrameOfAMissingTexture(editor.Level.Settings);
+            Assert.AreEqual("Both:K", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+        }
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual("Both:RK|Only:R", DescribeAnimatedSets(editor.Level.Settings, removed, kept));
+        AssertNoFrameOfAMissingTexture(editor.Level.Settings);
+    }
+
+    [TestMethod]
+    public void KeptValuesAreReportedWhenNothingElseWasRestored()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var events = new EditorEventLog();
+        var settings = editor.Level.Settings.Clone();
+
+        settings.TenLuaScriptFile = "Scripts/Step.lua";
+        editor.UpdateLevelSettingsWithUndo(settings);
+
+        // Something else changes the same value afterwards.
+        editor.Level.Settings.TenLuaScriptFile = "Scripts/Elsewhere.lua";
+        editor.EditorEventRaised += events.Add;
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual("Scripts/Elsewhere.lua", editor.Level.Settings.TenLuaScriptFile);
+        Assert.AreEqual(1, events.OfType<Editor.MessageEvent>().Count(message => message.Message.Contains("changed elsewhere")));
+    }
+
+    [TestMethod]
+    public void KeptValuesAreNotReportedWhenOtherValuesWereRestored()
+    {
+        using var editor = UndoTestSupport.CreateEditor();
+        var events = new EditorEventLog();
+        var settings = editor.Level.Settings.Clone();
+
+        settings.TenLuaScriptFile = "Scripts/Step.lua";
+        settings.FastMode = true;
+        editor.UpdateLevelSettingsWithUndo(settings);
+
+        editor.Level.Settings.TenLuaScriptFile = "Scripts/Elsewhere.lua";
+        editor.EditorEventRaised += events.Add;
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual("Scripts/Elsewhere.lua", editor.Level.Settings.TenLuaScriptFile);
+        Assert.IsFalse(editor.Level.Settings.FastMode);
+        Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
+    }
+
+    [TestMethod]
     public void OriginalResourceComesBackWhenItWasRemovedWithoutAStep()
     {
         using var editor = UndoTestSupport.CreateEditor();
@@ -537,6 +630,12 @@ public class LevelSettingsUndoTests
         editor.UndoManager.Redo();
 
         Assert.AreSame(second, instance.Model);
+    }
+
+    private static void AssertNoFrameOfAMissingTexture(LevelSettings settings)
+    {
+        foreach (var frame in settings.AnimatedTextureSets.SelectMany(set => set.Frames))
+            Assert.IsTrue(settings.Textures.Any(texture => ReferenceEquals(texture, frame.Texture)), "A frame references a texture that is not in the settings.");
     }
 
     private static void AssertOutsideEditsSurvive(LevelSettings settings)
