@@ -30,6 +30,9 @@ internal static class StaWorker
 
         var completion = new TaskCompletionSource<T>();
 
+        // The application of the view tests belongs to their thread: the editor code of a case must not find it (see NoApplicationScope).
+        using var headless = new NoApplicationScope();
+
         var thread = new Thread(() =>
         {
             Thread.CurrentThread.CurrentCulture = culture ?? CultureInfo.InvariantCulture;
