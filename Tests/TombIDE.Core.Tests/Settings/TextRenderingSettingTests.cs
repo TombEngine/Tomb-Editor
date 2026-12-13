@@ -9,7 +9,7 @@ namespace TombIDE.Core.Tests.Settings;
 [TestClass]
 public class TextRenderingSettingTests
 {
-	private string _folder = null!;
+	private string _folder = string.Empty;
 
 	[TestInitialize]
 	public void CreateFolder()
