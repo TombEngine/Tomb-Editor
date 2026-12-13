@@ -1,0 +1,23 @@
+command: TextureWalls
+friendly name: Texture walls
+type: Textures
+case: (primary)
+selection: sectors: mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none
+
+outcome: completed
+level: changed, 8 lines differ from the fixture
+messages: none
+view events: none
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
++ room[0] sector[2,2] face Wall_PositiveZ_QA tex=texture#0 uv=(32.000,32.000)(96.000,32.000)(96.000,96.000)(32.000,96.000) parent=(0.000,0.000)-(0.000,0.000) blend=Additive doubleSided=true
++ room[0] sector[2,2] face Wall_NegativeX_QA tex=texture#0 uv=(96.000,32.000)(32.000,96.000)(32.000,32.000)(32.000,32.000) parent=(0.000,0.000)-(0.000,0.000) blend=Additive doubleSided=true
++ room[0] sector[2,4] face Wall_PositiveZ_Middle tex=texture#0 uv=(32.000,32.000)(96.000,32.000)(96.000,96.000)(32.000,96.000) parent=(0.000,0.000)-(0.000,0.000) blend=Additive doubleSided=true
++ room[0] sector[2,4] face Wall_NegativeZ_Middle tex=texture#0 uv=(32.000,32.000)(96.000,32.000)(96.000,96.000)(32.000,96.000) parent=(0.000,0.000)-(0.000,0.000) blend=Additive doubleSided=true
++ room[0] sector[2,4] face Wall_NegativeX_Middle tex=texture#0 uv=(32.000,32.000)(96.000,32.000)(96.000,96.000)(32.000,96.000) parent=(0.000,0.000)-(0.000,0.000) blend=Additive doubleSided=true
++ room[0] sector[2,4] face Wall_PositiveX_Middle tex=texture#0 uv=(32.000,32.000)(96.000,32.000)(96.000,96.000)(32.000,96.000) parent=(0.000,0.000)-(0.000,0.000) blend=Additive doubleSided=true
++ room[0] sector[3,2] face Wall_PositiveZ_QA tex=texture#0 uv=(32.000,32.000)(96.000,96.000)(32.000,96.000)(32.000,96.000) parent=(0.000,0.000)-(0.000,0.000) blend=Additive doubleSided=true
++ room[0] sector[3,2] face Wall_NegativeX_QA tex=texture#0 uv=(96.000,32.000)(32.000,96.000)(64.000,32.000)(64.000,32.000) parent=(0.000,0.000)-(0.000,0.000) blend=Additive doubleSided=true

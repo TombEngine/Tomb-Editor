@@ -1,0 +1,42 @@
+command: Delete
+friendly name: Delete
+type: Edit
+case: (primary)
+selection: object-Door: mode=Geometry rooms=[] sectors=none object=Door
+
+outcome: completed
+level: changed, 27 lines differ from the fixture
+messages: none
+view events: none
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
++ room[0] trigger[(6,3)-(7,3)] TriggerInstance Area=(6,3)-(7,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#2 TargetType=Camera Timer=ushort(0) TriggerType=Pad
+- room[0] trigger[(6,2)-(6,3)] TriggerInstance Area=(6,2)-(6,3) CodeBits=15 Extra=null OneShot=true Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(3) TriggerType=Switch
+- room[0] trigger[(6,3)-(7,3)] TriggerInstance Area=(6,3)-(7,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#3 TargetType=Camera Timer=ushort(0) TriggerType=Pad
++ room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,3)-(7,3)]]
+- room[0] sector[6,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)]]
+- room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)], trigger[(6,3)-(7,3)]]
++ room[0] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
++ room[0] obj[1] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(4608.000,1536.000,4608.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point
++ room[0] obj[2] CameraInstance CameraMode=Locked GlideOut=false LuaName='cam_one' MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=null
++ room[0] obj[3] SinkInstance LuaName=null Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
++ room[0] obj[4] SoundSourceInstance LuaName=null PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
++ room[0] obj[5] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='vol_trap' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=null Size=(2048.000,1024.000,1024.000)
++ room[0] obj[6] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=70.000 LuaName=null Number=0 Position=(1536.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null Sequence=1 Speed=2.000 Timer=32
++ room[0] obj[7] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
++ room[0] obj[8] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
+- room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.500,1.000) Invisible=false LuaName='door_main' LuaProperties={} Ocb=5 Position=(7680.000,0.000,5632.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=0 WadObjectId=moveable#10
+- room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
+- room[0] obj[2] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(4608.000,1536.000,4608.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point
+- room[0] obj[3] CameraInstance CameraMode=Locked GlideOut=false LuaName='cam_one' MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=null
+- room[0] obj[4] SinkInstance LuaName=null Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
+- room[0] obj[5] SoundSourceInstance LuaName=null PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
+- room[0] obj[6] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='vol_trap' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=null Size=(2048.000,1024.000,1024.000)
+- room[0] obj[7] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=70.000 LuaName=null Number=0 Position=(1536.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null Sequence=1 Speed=2.000 Timer=32
+- room[0] obj[8] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
+- room[0] obj[9] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
+- room[1] trigger[(3,3)-(3,3)] TriggerInstance Area=(3,3)-(3,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(0) TriggerType=Heavy
+- room[1] sector[3,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(3,3)-(3,3)]]

@@ -1,0 +1,53 @@
+command: RaiseQA4ClickSmooth
+friendly name: Smoothly raise selected floor (4 clicks)
+type: Geometry
+case: (primary)
+selection: sectors: mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none
+
+outcome: completed
+level: changed, 38 lines differ from the fixture
+messages: none
+view events: none
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
++ room[0] sector[1,1] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=1024 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[1,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=1024 XpZn=1024 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[1,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=1024 XpZn=1024 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[1,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=1024 XpZn=1024 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[1,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=1024 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[2,1] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=1280 XpZp=1280 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+- room[0] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[2,3] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[2,4] type=Wall flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[2,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[3,1] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=1536 XpZp=1024 XpZn=0 XnZn=1024 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+- room[0] sector[2,4] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+- room[0] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[3,3] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[3,4] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[3,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[4,1] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[4,2] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) floorSplit[0]=(XnZp=768 XpZp=768 XpZn=1024 XnZn=1024) ceilingSplit[0]=(XnZp=2560 XpZp=2560 XpZn=2560 XnZn=2560)
++ room[0] sector[4,3] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) ghost=ghost[(4,3)-(4,3)]
++ room[0] sector[4,4] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[4,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+- room[0] sector[4,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) floorSplit[0]=(XnZp=768 XpZp=768 XpZn=1024 XnZn=1024) ceilingSplit[0]=(XnZp=2560 XpZp=2560 XpZn=2560 XnZn=2560)
+- room[0] sector[4,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) ghost=ghost[(4,3)-(4,3)]
++ room[0] sector[5,1] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[5,2] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[5,3] type=Floor flags=Monkey, Box solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+- room[0] sector[5,3] type=Floor flags=Monkey, Box solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[5,4] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=1024 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[5,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=1024 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[6,1] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[6,2] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=0 XpZn=0 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)]]
++ room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=0 XpZn=0 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)], trigger[(6,3)-(7,3)]]
++ room[0] sector[6,4] type=Floor flags=None solid=false floor=(XnZp=1024 XpZp=0 XpZn=0 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[6,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=1024 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
+- room[0] sector[6,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)]]
+- room[0] sector[6,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(6,2)-(6,3)], trigger[(6,3)-(7,3)]]

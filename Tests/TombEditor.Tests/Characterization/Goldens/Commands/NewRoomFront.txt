@@ -1,0 +1,30 @@
+command: NewRoomFront
+friendly name: New room front
+type: Rooms
+case: (primary)
+selection: north-edge: mode=Geometry rooms=[0] sectors=(6,9)-(7,9) object=none
+
+outcome: completed
+level: changed, 15 lines differ from the fixture
+messages: none
+view events: none
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=(6,9)-(7,9) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=5 rooms=[5] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
++ level rooms=6
+- level rooms=5
++ settings LastSelectedRoom=5
+- settings LastSelectedRoom=0
++ room[0] portal[WallPositiveZ@(6,9)-(7,9)] PortalInstance AdjoiningRoom=room#5 Area=(6,9)-(7,9) Direction=WallPositiveZ Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[0] sector[6,9] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallPositiveZ@(6,9)-(7,9)]]
++ room[0] sector[7,9] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallPositiveZ@(6,9)-(7,9)]]
++ room[3] portal[WallPositiveZ@(6,9)-(7,9)] PortalInstance AdjoiningRoom=room#5 Area=(6,9)-(7,9) Direction=WallPositiveZ Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[3] sector[6,9] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallPositiveZ@(6,9)-(7,9)]]
++ room[3] sector[7,9] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallPositiveZ@(6,9)-(7,9)]]
++ room[5] name='Room 5 (dug in front)' position=(5,0,8) size=4x14 alternate=none alternateGroup=-1
++ room[5] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=[] Type=Normal TypeStrength=0
++ room[5] portal[WallNegativeZ@(1,0)-(2,0)] PortalInstance AdjoiningRoom=room#0 Area=(1,0)-(2,0) Direction=WallNegativeZ Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[5] sector[1,0] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallNegativeZ@(1,0)-(2,0)]]
++ room[5] sector[2,0] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallNegativeZ@(1,0)-(2,0)]]

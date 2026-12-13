@@ -1,0 +1,81 @@
+using TombLib;
+using TombLib.LevelData;
+using TombLib.Rendering;
+using TombLib.Wad;
+
+namespace TombEditor.Tests.Characterization;
+
+/// <summary>
+/// What is selected in the editor when a command runs: a mode, a room (or rooms), an optional sector area, an optional object of the fixture and an optional
+/// chosen item of the item browser.
+/// </summary>
+/// <param name="Key">The name of the selection, as it is written in a golden.</param>
+/// <param name="Mode">The editor mode.</param>
+/// <param name="Rooms">The selected rooms by slot; the first is the selected room. Empty means the room of the selected object.</param>
+/// <param name="Sectors">The selected sector area of the selected room, or <see langword="null"/> for none.</param>
+/// <param name="ObjectName">The name of the selected object in <see cref="FixtureHandles"/>, or <see langword="null"/> for none.</param>
+/// <param name="ChosenItem">Whether a moveable is chosen in the item browser.</param>
+public sealed record Selection(string Key, EditorMode Mode, int[] Rooms, RectangleInt2? Sectors, string? ObjectName, bool ChosenItem = false)
+{
+    /// <summary>The hall in geometry mode with a sector area selected (the sectors have slopes, splits, a ghost block and textures).</summary>
+    public static Selection InSectors { get; } = new("sectors", EditorMode.Geometry, [FixtureLevel.HallSlot], new RectangleInt2(2, 2, 5, 4), null);
+
+    /// <summary>The hall in geometry mode with nothing else selected.</summary>
+    public static Selection InRoom { get; } = new("room", EditorMode.Geometry, [FixtureLevel.HallSlot], null, null);
+
+    /// <summary>The hall and the annex in the 2D map.</summary>
+    public static Selection InMap { get; } = new("rooms", EditorMode.Map2D, [FixtureLevel.HallSlot, FixtureLevel.AnnexSlot], null, null);
+
+    /// <summary>All connected rooms of the fixture in the 2D map, so no portal leads out of the selection.</summary>
+    public static Selection InMapAll { get; } = new("all-rooms", EditorMode.Map2D, [FixtureLevel.HallSlot, FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot, FixtureLevel.FlippedSlot], null, null);
+
+    /// <summary>The island, which has no portals, in the 2D map.</summary>
+    public static Selection OnIsland { get; } = new("island", EditorMode.Map2D, [FixtureLevel.IslandSlot], null, null);
+
+    /// <summary>The hall with a moveable chosen in the item browser.</summary>
+    public static Selection WithItem { get; } = new("item", EditorMode.Geometry, [FixtureLevel.HallSlot], null, null, ChosenItem: true);
+
+    /// <summary>Gets the selection of an object of the fixture, in geometry mode.</summary>
+    /// <param name="objectName">The name of the object in <see cref="FixtureHandles"/>.</param>
+    public static Selection Object(string objectName)
+        => new("object-" + objectName, EditorMode.Geometry, [], null, objectName);
+
+    /// <summary>Gets the selection of an object of the fixture and a sector area of its room.</summary>
+    /// <param name="objectName">The name of the object in <see cref="FixtureHandles"/>.</param>
+    /// <param name="area">The sector area.</param>
+    public static Selection ObjectAndSectors(string objectName, RectangleInt2 area)
+        => new("object-" + objectName + "+sectors", EditorMode.Geometry, [], area, objectName);
+
+    /// <summary>Gets the selection of a sector area of the hall, in geometry mode.</summary>
+    /// <param name="key">The name of the selection.</param>
+    /// <param name="area">The sector area.</param>
+    public static Selection Area(string key, RectangleInt2 area)
+        => new(key, EditorMode.Geometry, [FixtureLevel.HallSlot], area, null);
+
+    /// <summary>Applies the selection to an editor over the fixture.</summary>
+    public void Apply(Editor editor, FixtureHandles handles)
+    {
+        editor.Mode = Mode;
+
+        ObjectInstance? selected = ObjectName is null ? null : handles.Get(ObjectName);
+        Room[] rooms = Rooms.Length > 0 ? Rooms.Select(slot => editor.Level.Rooms[slot]).ToArray() : [selected!.Room];
+
+        editor.SelectedRooms = rooms;
+
+        if (Sectors is { } area)
+            editor.SelectedSectors = new SectorSelection { Area = area, Arrow = ArrowType.EntireFace };
+
+        if (selected is not null)
+            editor.SelectedObject = selected;
+
+        if (ChosenItem)
+            editor.ChosenItems = [new WadMoveable(new WadMoveableId(10))];
+
+        editor.SelectedTexture = FixtureLevel.CreateTextureArea(handles.Texture);
+    }
+
+    /// <summary>Describes the selection for a golden.</summary>
+    public string Describe()
+        => $"{Key}: mode={Mode} rooms=[{string.Join(", ", Rooms)}] sectors={(Sectors is { } area ? $"({area.X0},{area.Y0})-({area.X1},{area.Y1})" : "none")}"
+            + $" object={ObjectName ?? "none"}{(ChosenItem ? " chosenItem=moveable#10" : string.Empty)}";
+}

@@ -1,0 +1,24 @@
+command: AddPortal
+friendly name: Add portal
+type: Geometry
+case: free-ceiling
+selection: ceiling-free: mode=Geometry rooms=[0] sectors=(6,4)-(6,5) object=none
+
+outcome: completed
+level: changed, 9 lines differ from the fixture
+messages: none
+view events: none
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=(6,4)-(6,5) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
++ room[0] portal[Ceiling@(6,4)-(6,5)] PortalInstance AdjoiningRoom=room#2 Area=(6,4)-(6,5) Direction=Ceiling Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[0] sector[6,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Ceiling@(6,4)-(6,5)]]
++ room[0] sector[6,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Ceiling@(6,4)-(6,5)]]
++ room[2] portal[Floor@(4,2)-(4,3)] PortalInstance AdjoiningRoom=room#0 Area=(4,2)-(4,3) Direction=Floor Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[2] sector[4,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(4,2)-(4,3)]]
++ room[2] sector[4,3] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Floor@(4,2)-(4,3)]]
++ room[3] portal[Ceiling@(6,4)-(6,5)] PortalInstance AdjoiningRoom=room#2 Area=(6,4)-(6,5) Direction=Ceiling Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
++ room[3] sector[6,4] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Ceiling@(6,4)-(6,5)]]
++ room[3] sector[6,5] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[Ceiling@(6,4)-(6,5)]]

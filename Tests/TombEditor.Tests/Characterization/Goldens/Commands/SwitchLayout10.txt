@@ -1,0 +1,14 @@
+command: SwitchLayout10
+friendly name: Switch to layout 10
+type: Windows
+case: (primary)
+selection: room: mode=Geometry rooms=[0] sectors=none object=none
+
+outcome: completed
+level: unchanged
+messages: none
+view events: 
+  SwitchLayout 9
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0

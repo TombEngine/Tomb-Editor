@@ -1,0 +1,13 @@
+command: ToggleOpacity2
+friendly name: Textured and traversable ('Toggle Opacity 2')
+type: Textures
+case: (primary)
+selection: object-CeilingPortal: mode=Geometry rooms=[] sectors=none object=CeilingPortal
+
+outcome: completed
+level: unchanged
+messages: none
+view events: none
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0

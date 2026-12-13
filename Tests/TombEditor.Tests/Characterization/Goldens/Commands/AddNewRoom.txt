@@ -1,0 +1,22 @@
+command: AddNewRoom
+friendly name: Add new room
+type: Rooms
+case: (primary)
+selection: rooms: mode=Map2D rooms=[0, 1] sectors=none object=none
+
+outcome: completed
+level: changed, 6 lines differ from the fixture
+messages: none
+view events: 
+  ResetCamera
+configuration changes: none
+editor before: mode=Map2D room=0 rooms=[0, 1] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Brush texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Map2D room=5 rooms=[5] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Brush texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
++ level rooms=6
+- level rooms=5
++ settings LastSelectedRoom=5
+- settings LastSelectedRoom=0
++ room[5] name='Room 5' position=(0,0,0) size=20x20 alternate=none alternateGroup=-1
++ room[5] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=[] Type=Normal TypeStrength=0

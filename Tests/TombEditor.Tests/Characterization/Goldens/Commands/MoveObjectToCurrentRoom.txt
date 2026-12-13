@@ -1,0 +1,17 @@
+command: MoveObjectToCurrentRoom
+friendly name: Move object to current room
+type: Objects
+case: (primary)
+selection: object-AnnexMoveable-in-hall: mode=Geometry rooms=[0] sectors=none object=AnnexMoveable
+
+outcome: completed
+level: changed, 2 lines differ from the fixture
+messages: none
+view events: none
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 1, obj 2) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 10) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
++ room[0] obj[10] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='annex_guard' LuaProperties={} Ocb=0 Position=(12800.000,0.000,4608.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#20
+- room[1] obj[2] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='annex_guard' LuaProperties={} Ocb=0 Position=(4608.000,0.000,4608.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#20

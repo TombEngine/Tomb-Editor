@@ -1,0 +1,17 @@
+command: AverageCeiling
+friendly name: Average ceiling
+type: Geometry
+case: ceiling-slope
+selection: ceiling-slope: mode=Geometry rooms=[0] sectors=(6,6)-(7,7) object=none
+
+outcome: completed
+level: changed, 2 lines differ from the fixture
+messages: none
+view events: none
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=(6,6)-(7,7) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(6,6)-(7,7) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
++ room[0] sector[7,7] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=2816 XpZp=2816 XpZn=2816 XnZn=2816 diagonal=None toggled=false)
+- room[0] sector[7,7] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=2816 XpZn=3072 XnZn=2816 diagonal=None toggled=false)
