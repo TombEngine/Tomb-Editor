@@ -1,12 +1,21 @@
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.Toolkit.EditorGroups;
+using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.MessageBox;
+using System.Diagnostics;
 using System.IO;
 using System.Windows.Media;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
+using TombLib.Scripting.IrisScript.Features;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Dialogs;
 
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
@@ -18,6 +27,9 @@ namespace TombIDE.ScriptingStudio.Tests.Languages;
 [TestClass]
 public class IrisScriptCommandColorTests
 {
+	// VS15 gave the old commands MediumAquamarine and the new ones SpringGreen.
+	private const string OldCommandColor = "#66CDAA";
+	private const string NewCommandColor = "#00FF7F";
 	private const string ScriptText = "[Options]\r\nLoadSave= ENABLED\r\nSnow= SNOW_ALL_OUTSIDE\r\n[Level]\r\nName= First Level\r\nLevel= data\\first,1\r\nCustomize= CUST_KEEP_LARA_HP, 5\r\n";
 
 	[TestMethod]
@@ -45,13 +57,132 @@ public class IrisScriptCommandColorTests
 		Assert.AreEqual("#66CDAA", ColorAt(view, "Level="), "a third old command");
 	});
 
+	[TestMethod]
+	public void ABurstOfEdits_ReparsesOnce() => WpfTestHost.RunAsync(async () =>
+	{
+		// The delay is long against the 100 ms or so that the editor takes to publish an edit, so the four edits below, each made after the previous one was published, fall into one hold.
+		await using StudioHarness studio = await StartTrngAsync(options: new IrisScriptSyncOptions(TimeSpan.FromMilliseconds(600)));
+
+		await studio.ShowThemeAsync("tombide.vs15");
+
+		ScriptEditorView view = ActiveView(studio);
+
+		await WpfTestHost.WaitUntilAsync(() => ColorAt(view, "LoadSave") == OldCommandColor, "the first tokens to reach the editor");
+
+		var source = (IrisScriptSemanticTokensSource)view.Features!.SemanticTokens!;
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		int reports = 0;
+		int published = 0;
+
+		void CountReport(object? sender, SemanticTokensChangedEventArgs e)
+			=> Interlocked.Increment(ref reports);
+
+		void CountChange(object? sender, AttachedDocumentChangedEventArgs e)
+		{
+			if (e.Kind == AttachedDocumentChangeKind.ContentChanged)
+				Interlocked.Increment(ref published);
+		}
+
+		source.SemanticTokensChanged += CountReport;
+		documents.Coordinator.AttachedDocumentChanged += CountChange;
+
+		// LoadSave= is typed over letter by letter, the way a keyboard does it: each edit reaches the synchronizer on its own, as the editor publishes it to the store.
+		int offset = view.Editor.Text.IndexOf("LoadSave", StringComparison.Ordinal);
+		string[] steps = ["S", "Sn", "Sno", "Snow"];
+
+		for (int i = 0; i < steps.Length; i++)
+		{
+			view.Editor.Document.Replace(offset, i == 0 ? "LoadSave".Length : steps[i - 1].Length, steps[i]);
+
+			int expected = i + 1;
+
+			await WpfTestHost.WaitUntilAsync(() => Volatile.Read(ref published) >= expected, "the store to publish the edit to the synchronizer");
+		}
+
+		await WpfTestHost.WaitUntilAsync(() => ColorAtOffset(view, offset) == NewCommandColor, "the color of the typed command Snow= to follow the edits");
+
+		source.SemanticTokensChanged -= CountReport;
+		documents.Coordinator.AttachedDocumentChanged -= CountChange;
+
+		Assert.AreEqual(1, Volatile.Read(ref reports), "The four edits were one reparse of the document.");
+	});
+
+	[TestMethod]
+	public void TheColor_FollowsAnEdit_WithinTheHundredsOfMillisecondsThatTheOwnerAsked() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartTrngAsync();
+
+		await studio.ShowThemeAsync("tombide.vs15");
+
+		ScriptEditorView view = ActiveView(studio);
+
+		await WpfTestHost.WaitUntilAsync(() => ColorAt(view, "LoadSave") == OldCommandColor, "the first tokens to reach the editor");
+
+		var source = (IrisScriptSemanticTokensSource)view.Features!.SemanticTokens!;
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var clock = new Stopwatch();
+		long publishedAt = -1;
+		long reportedAt = -1;
+
+		void NotePublished(object? sender, AttachedDocumentChangedEventArgs e)
+		{
+			if (e.Kind == AttachedDocumentChangeKind.ContentChanged)
+				Interlocked.CompareExchange(ref publishedAt, clock.ElapsedMilliseconds, -1);
+		}
+
+		void NoteReport(object? sender, SemanticTokensChangedEventArgs e)
+			=> Interlocked.CompareExchange(ref reportedAt, clock.ElapsedMilliseconds, -1);
+
+		documents.Coordinator.AttachedDocumentChanged += NotePublished;
+		source.SemanticTokensChanged += NoteReport;
+
+		int offset = view.Editor.Text.IndexOf("LoadSave", StringComparison.Ordinal);
+
+		clock.Start();
+		view.Editor.Document.Replace(offset, "LoadSave".Length, "Snow");
+
+		await WpfTestHost.WaitUntilAsync(() => ColorAtOffset(view, offset) == NewCommandColor, "the color of the typed command Snow= to follow the edit");
+
+		documents.Coordinator.AttachedDocumentChanged -= NotePublished;
+		source.SemanticTokensChanged -= NoteReport;
+
+		long held = Volatile.Read(ref reportedAt) - Volatile.Read(ref publishedAt);
+
+		Assert.IsTrue(publishedAt >= 0 && reportedAt >= publishedAt, "The edit was published and then reported.");
+		Assert.IsTrue(held < 300, $"From the publication of the edit to its tokens {held} ms went by; the owner asked for the color to follow within 300 ms.");
+		Assert.IsTrue(IrisScriptModule.DefaultSettleDelay < TimeSpan.FromMilliseconds(300));
+	});
+
+	private static Task<StudioHarness> StartTrngAsync(ScriptedMessageBox? messages = null, IrisScriptSyncOptions? options = null)
+		=> StudioHarness.StartAsync(
+			seed: static harness =>
+			{
+				File.WriteAllText(Path.Combine(harness.ScriptFolder, "Script.txt"), ScriptText);
+				File.WriteAllText(Path.Combine(harness.ScriptFolder, "English.txt"), "[Strings]\r\nA\r\n");
+			},
+			configure: services =>
+			{
+				if (messages is not null)
+					_ = services.AddSingleton<IMessageBoxService>(messages);
+
+				if (options is not null)
+					_ = services.AddSingleton(options);
+			},
+			gameVersion: TRVersion.Game.TRNG);
+
+	private static ScriptEditorView ActiveView(StudioHarness studio)
+		=> DocumentSession.GetView(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)
+			?? throw new AssertFailedException("The script is open in an editor.");
+
 	private static string ColorAt(ScriptEditorView view, string piece)
 	{
 		int offset = view.Editor.Text.IndexOf(piece, StringComparison.Ordinal);
 
-		if (offset < 0)
-			return "missing";
+		return offset < 0 ? "missing" : ColorAtOffset(view, offset);
+	}
 
+	private static string ColorAtOffset(ScriptEditorView view, int offset)
+	{
 		DocumentLine line = view.Editor.Document.GetLineByOffset(offset);
 		int column = offset - line.Offset;
 

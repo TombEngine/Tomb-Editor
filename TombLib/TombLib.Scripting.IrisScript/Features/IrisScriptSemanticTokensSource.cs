@@ -61,6 +61,11 @@ internal sealed class IrisScriptSemanticTokensSource : ISemanticTokensSource, ID
 	/// <inheritdoc/>
 	public event EventHandler<SemanticTokensChangedEventArgs>? SemanticTokensChanged;
 
+	/// <summary>
+	/// Gets the number of documents whose text the source holds in the open buffers of its context.
+	/// </summary>
+	internal int OpenDocumentCount => _context.Buffers.GetDocuments().Count;
+
 	/// <inheritdoc/>
 	public SemanticTokensSnapshot GetSemanticTokens(DocumentUri documentUri)
 	{
