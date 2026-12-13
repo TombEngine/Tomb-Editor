@@ -68,4 +68,78 @@ public class RoomStructureUndoTests
         Assert.IsNull(scenario.Level.Rooms[3]);
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
     }
+
+    [TestMethod]
+    public void AlternateRoomEnableUndoRemovesTheFlipRoomAndItsScriptIds()
+    {
+        using var scenario = new RoomStructureScenario();
+        var room1 = scenario.Room1;
+
+        scenario.AssertRoundTrip(() => EditorActions.AlternateRoomEnable(room1, 2));
+
+        Assert.IsNotNull(room1.AlternateRoom);
+        Assert.AreEqual(2, room1.AlternateGroup);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsNull(room1.AlternateRoom);
+        Assert.AreEqual(-1, room1.AlternateGroup);
+        Assert.AreEqual(3, scenario.Level.ExistingRooms.Count);
+    }
+
+    [TestMethod]
+    public void AlternateRoomDisableUndoBringsBackTheSameFlipRoom()
+    {
+        using var scenario = new RoomStructureScenario();
+        var room1 = scenario.Room1;
+
+        EditorActions.AlternateRoomEnable(room1, 2);
+        scenario.Editor.UndoManager.ClearAll();
+
+        var flipRoom = room1.AlternateRoom!;
+        scenario.Editor.SelectedRoom = flipRoom;
+
+        scenario.AssertRoundTrip(() => EditorActions.AlternateRoomDisable(room1));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(flipRoom, room1.AlternateRoom);
+        Assert.AreSame(room1, flipRoom.AlternateBaseRoom);
+        Assert.AreSame(flipRoom, scenario.Editor.SelectedRoom);
+    }
+
+    [TestMethod]
+    public void AlternateRoomDisableOfARoomWithoutFlipPushesNothing()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        EditorActions.AlternateRoomDisable(scenario.Room1);
+
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void FlipRoomCreateAndDeleteUndoInOrder()
+    {
+        using var scenario = new RoomStructureScenario();
+        var room1 = scenario.Room1;
+        var start = scenario.Fingerprint;
+
+        EditorActions.AlternateRoomEnable(room1, 1);
+        var flipRoom = room1.AlternateRoom!;
+        var flipped = scenario.Fingerprint;
+
+        EditorActions.AlternateRoomDisable(room1);
+
+        scenario.Editor.UndoManager.Undo();
+        Assert.AreEqual(flipped, scenario.Fingerprint);
+        Assert.AreSame(flipRoom, room1.AlternateRoom);
+
+        scenario.Editor.UndoManager.Undo();
+        Assert.AreEqual(start, scenario.Fingerprint);
+
+        scenario.Editor.UndoManager.Redo();
+        Assert.AreEqual(flipped, scenario.Fingerprint);
+        Assert.AreSame(flipRoom, room1.AlternateRoom);
+    }
 }

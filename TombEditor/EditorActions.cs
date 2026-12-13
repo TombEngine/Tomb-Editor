@@ -3320,6 +3320,8 @@ namespace TombEditor
 
         public static void AlternateRoomEnable(Room room, short AlternateGroup)
         {
+            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+
             // Create new room
             var newRoom = room.Clone(_editor.Level, instance => instance.CopyToAlternateRooms);
 
@@ -3341,6 +3343,8 @@ namespace TombEditor
 
             _editor.RoomPropertiesChange(room);
             _editor.RoomPropertiesChange(newRoom);
+
+            _editor.UndoManager.Push(undo);
         }
 
         public static void AlternateRoomDisableWithWarning(Room room, IWindowOwner owner)
@@ -3353,6 +3357,18 @@ namespace TombEditor
             {
                 return;
             }
+
+            AlternateRoomDisable(room);
+        }
+
+        public static void AlternateRoomDisable(Room room)
+        {
+            room = room.AlternateBaseRoom ?? room;
+
+            if (room.AlternateRoom == null)
+                return;
+
+            var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
 
             // Change room selection if necessary
             if (_editor.SelectedRoom == room.AlternateRoom)
@@ -3369,6 +3385,8 @@ namespace TombEditor
 
             _editor.RoomListChange();
             _editor.RoomPropertiesChange(room);
+
+            _editor.UndoManager.Push(undo);
         }
 
         public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
