@@ -71,10 +71,11 @@ public partial class RenderingPanel
                 break;
             case 0x0100:
             case 0x0104:
+                // TranslateMessage has made the character message of the key already, so it is eaten while the key is dispatched too (a command that pumps messages, such as one that opens a
+                // modal dialog, delivers it from inside the dispatch), and afterwards only if the key was handled: or the default procedure of the window beeps for Alt and a letter,
+                // as HwndSource avoids with its own flag.
+                _eatCharMessages = true;
                 DispatchKey((int)wParam, true, ref handled);
-
-                // TranslateMessage has made the character message of the key already, so a key that was handled has one more message coming: eat it, or the default procedure beeps
-                // for Alt and a letter, as HwndSource avoids with its own flag.
                 _eatCharMessages = handled;
                 break;
             case 0x0101:

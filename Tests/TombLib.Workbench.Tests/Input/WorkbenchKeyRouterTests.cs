@@ -515,7 +515,7 @@ public class WorkbenchKeyRouterTests
     }
 
     [TestMethod]
-    public void Gate_DispatchAndPassOnStillConsumesTheKeyOfAChord()
+    public void Gate_DispatchAndPassOnStillConsumesEveryStrokeOfAChord()
     {
         WpfTestHost.Run(() => WithRouter((kit, router, window) =>
         {
@@ -530,7 +530,13 @@ public class WorkbenchKeyRouterTests
             window.RaiseEvent(second);
 
             Assert.AreEqual(1, kit.RunsOf("view.open"));
-            Assert.IsFalse(second.Handled, "The key that completed the chord and ran its command goes on.");
+            Assert.IsTrue(second.Handled, "The stroke that completed the chord and ran its command is the chord's too, so it does not also act in the control.");
+
+            KeyEventArgs single = KeyDown(window, Key.F5);
+
+            window.RaiseEvent(single);
+
+            Assert.IsFalse(single.Handled, "A key with no chord in progress goes on after its command ran.");
         }, gate: new TestGate(static _ => KeyGateDecision.DispatchAndPassOn)));
     }
 

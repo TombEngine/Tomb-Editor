@@ -40,6 +40,16 @@ public class RenderingPanelKeyMessageTests
 
             Assert.IsFalse(panel.Chars.Single().Handled, "A character message after the key came up is not eaten.");
 
+            // A command that pumps messages while it runs (a modal dialog) delivers the character message from inside the dispatch, and the key ends unhandled: it is eaten all the same.
+            panel.SendCharacterWhileDispatching = true;
+            panel.Chars.Clear();
+            PostedKeys.Post(window, PostedKeys.WmKeyDown, VkC);
+            UiPump.WaitUntil(() => panel.KeysDown == 3, "the key-down of the key that pumps");
+
+            Assert.AreEqual(true, panel.DuringDispatchHandled, "The character message that arrives during the dispatch is eaten, although the key ends unhandled.");
+
+            panel.SendCharacterWhileDispatching = false;
+
             // A key that the 3D view left alone keeps its character message.
             AssertCharacters(panel, () => PostedKeys.Post(window, PostedKeys.WmKeyDown, VkC), PostedKeys.WmChar, expectedEaten: false, "a key that was left alone");
         });
@@ -85,6 +95,10 @@ public class RenderingPanelKeyMessageTests
 
         public List<(int Message, bool Handled)> Chars { get; } = [];
 
+        public bool SendCharacterWhileDispatching { get; set; }
+
+        public bool? DuringDispatchHandled { get; private set; }
+
         public int KeysDown { get; private set; }
 
         public int KeysUp { get; private set; }
@@ -98,6 +112,15 @@ public class RenderingPanelKeyMessageTests
         protected override void OnKeyDown(EditorKeyEventArgs e)
         {
             KeysDown++;
+
+            if (SendCharacterWhileDispatching)
+            {
+                int before = Chars.Count;
+
+                PostedKeys.SendChar(Handle, PostedKeys.WmChar, 'c');
+
+                DuringDispatchHandled = Chars[before].Handled;
+            }
 
             if (HandledKeys.Contains(e.KeyCode))
                 e.Handled = true;

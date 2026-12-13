@@ -188,11 +188,13 @@ public sealed class WorkbenchKeyRouter : IDisposable
             return;
         }
 
+        bool hadPendingChord = _bindings.HasPendingChord;
         KeyStrokeDispatchOutcome outcome = _bindings.Dispatcher.HandleKeyDown(e, context: null, _keyDownOptions);
 
-        // A key that only ran its command (a gate that passes it on) goes on to the control; a key that a chord took is the chord's.
+        // A key that only ran its command (a gate that passes it on) goes on to the control. A key that a chord took is the chord's: the stroke that starts or continues it, the stroke that breaks it,
+        // and the stroke that completes it (a stroke that ran "Ctrl+K, Delete" must not also delete in the control).
         bool consumed = decision is KeyGateDecision.DispatchAndPassOn
-            ? outcome is KeyStrokeDispatchOutcome.Pending or KeyStrokeDispatchOutcome.Abandoned
+            ? outcome is KeyStrokeDispatchOutcome.Pending or KeyStrokeDispatchOutcome.Abandoned || (hadPendingChord && outcome is KeyStrokeDispatchOutcome.Dispatched)
             : outcome != KeyStrokeDispatchOutcome.NotHandled;
 
         if (consumed || decision is KeyGateDecision.DispatchAndHandle)
