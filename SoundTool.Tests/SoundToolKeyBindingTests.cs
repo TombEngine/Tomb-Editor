@@ -177,7 +177,7 @@ public class SoundToolKeyBindingTests
     }
 
     // The key bindings as the composition root declares them, over a probe that the test controls.
-    private static WorkbenchKeyBindings CreateKeys(SoundToolTestHost host, IEditorFocusProbe focus, string? path = null)
+    internal static WorkbenchKeyBindings CreateKeys(SoundToolTestHost host, IEditorFocusProbe focus, string? path = null)
     {
         WorkbenchKeyBinding[] declarations = [.. host.Provider.GetServices<IKeyBindingContributor>().SelectMany(contributor => contributor.CreateKeyBindings(PrimaryModifierProfile.Windows))];
 

@@ -1,12 +1,14 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.UserPipes;
 using SoundTool.Composition;
 using SoundTool.Services;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
 using System.IO;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -21,7 +23,7 @@ internal sealed class SoundToolTestHost : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "soundtool-host-test-" + Guid.NewGuid().ToString("N"));
 
-    public SoundToolTestHost(SoundToolSettings? settings = null)
+    public SoundToolTestHost(SoundToolSettings? settings = null, string? agentBridgeName = null)
     {
         Directory.CreateDirectory(_folder);
 
@@ -35,7 +37,9 @@ internal sealed class SoundToolTestHost : IDisposable
         services.AddSingleton<ISoundClipboard>(Clipboard);
         services.AddSingleton<ISoundPlayer>(Player);
         services.AddTransient<ILocalizationService, LocalizationService>();
-        services.AddSoundTool(Settings, KeyBindingsFile);
+        services.AddSingleton<IAgentApprovalPrompt>(Prompt);
+        AgentBridgeName = agentBridgeName ?? "t" + Guid.NewGuid().ToString("N")[..20];
+        services.AddSoundTool(Settings, KeyBindingsFile, AgentBridgeName);
 
         Provider = services.BuildServiceProvider();
     }
@@ -48,9 +52,16 @@ internal sealed class SoundToolTestHost : IDisposable
 
     public FakeSoundPlayer Player { get; } = new();
 
+    public FakeAgentPrompt Prompt { get; } = new();
+
     public MemorySoundToolSettings Settings { get; }
 
     public string KeyBindingsFile { get; }
+
+    public string AgentBridgeName { get; }
+
+    /// <summary>The name of the pipe of the agent bridge, which has a name of its own for every host of a test.</summary>
+    public string PipeName => UserPipeOperations.PipeName("nmcp", AgentBridgeName);
 
     public ServiceProvider Provider { get; }
 

@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Win32;
+using SoundTool.Agent;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
@@ -20,7 +21,7 @@ using TombLib.WPF.Theming;
 namespace SoundTool.Services;
 
 /// <summary>Uses native Windows file dialogs and themed WPF application dialogs.</summary>
-public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationService localization, ISoundToolSettingsStore settings) : ISoundToolDialogs
+public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationService localization, ISoundToolSettingsStore settings, AgentBridgeUserRequest agentRequest) : ISoundToolDialogs
 {
     private Window Owner => Application.Current.MainWindow;
 
@@ -68,8 +69,12 @@ public sealed class SoundToolDialogs(AppThemeService themes, ILocalizationServic
         DialogHost.Show(viewModel, Owner);
     }
 
+    // The choice of the agent bridge is the user's request: the controller shows a failed start only for a write made in this scope.
     private void ApplyOptions(OptionsViewModel viewModel)
-        => settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances });
+    {
+        using (agentRequest.Begin())
+            settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances, AgentBridgeEnabled = viewModel.AgentBridgeEnabled });
+    }
 
     public void ShowAbout()
     {

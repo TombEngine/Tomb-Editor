@@ -3,6 +3,7 @@
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
+using SoundTool.Agent;
 using SoundTool.Composition;
 using SoundTool.Services;
 using SoundTool.Settings;
@@ -30,6 +31,11 @@ internal static class Program
     public static void Main(string[] args)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+        // An agent starts the program with --mcp-relay to reach the bridge of the running one; the relay creates no window.
+        if (SoundToolAgentRelay.TryRun(args))
+            return;
+
         var startupLog = new List<LogEventInfo>();
         var configuration = SoundToolSettingsStore.Open(SoundToolUserData.SettingsFile, () => SoundToolSettingsMigration.ReadInstalled(startupLog), startupLog);
         using var mutex = new Mutex(false, "{CB5908BE-8C0C-435E-886D-3B3B67308FB0}");
@@ -105,7 +111,7 @@ internal static class Program
             {
                 window.ContentRendered -= Initialize;
                 provider.GetRequiredService<AppThemeService>().StartWatching();
-                _ = SoundToolKeys.StartAsync(provider, window);
+                _ = SoundToolStartup.StartAsync(provider, window);
                 viewModel.Initialize(archive, referenceLevel);
             }
         }

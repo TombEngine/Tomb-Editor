@@ -1,6 +1,7 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using Nickelony.Toolkit.Undo;
 using NLog;
 using SoundTool.Services;
 using SoundTool.Settings;
@@ -42,10 +43,10 @@ public partial class MainViewModel : ObservableObject
     private readonly IMessageService _messages;
     private readonly ISoundClipboard _clipboard;
     private readonly ISoundPlayer _player;
+    private readonly UndoHistory _history;
+    private readonly ILocalizationService _text;
     private string? _currentArchive;
     private Level? _referenceLevel;
-    private bool _saved = true;
-    private bool _bulkUpdating;
 
     [ObservableProperty] private SoundInfoViewModel? _selectedSound;
     [ObservableProperty] private SampleViewModel? _selectedSample;
@@ -58,18 +59,22 @@ public partial class MainViewModel : ObservableObject
     public IReadOnlyList<LoopBehaviourOption> LoopBehaviours => LoopBehaviourOption.All;
     public bool HasSelection => SelectedSound is not null;
     public bool HasReferenceLevel => _referenceLevel is not null;
-    public bool CanSave => _currentArchive is null || !_saved;
+    public bool IsDirty => _history.IsDirty;
+    public bool CanSave => _currentArchive is null || IsDirty;
     public bool HasRecentFiles => RecentFiles.Count > 0;
-    public string Title => "SoundTool - " + (_currentArchive ?? "Untitled") + (_saved ? string.Empty : "*");
+    public string Title => "SoundTool - " + (_currentArchive ?? "Untitled") + (IsDirty ? "*" : string.Empty);
     public string Status => "Sound Infos: " + Sounds.Count + (_referenceLevel is null ? string.Empty : " | Reference project: " + _settings.Current.ReferenceProject);
 
-    public MainViewModel(ISoundToolSettingsStore settings, ISoundToolDialogs dialogs, IMessageService messages, ISoundClipboard clipboard, ISoundPlayer player)
+    public MainViewModel(ISoundToolSettingsStore settings, ISoundToolDialogs dialogs, IMessageService messages, ISoundClipboard clipboard, ISoundPlayer player, UndoHistory history, ILocalizationService text)
     {
         _settings = settings;
         _dialogs = dialogs;
         _messages = messages;
         _clipboard = clipboard;
         _player = player;
+        _history = history;
+        _text = text;
+        _history.Changed += (_, _) => RefreshSaveState();
         RefreshRecentFiles();
     }
 
@@ -90,7 +95,7 @@ public partial class MainViewModel : ObservableObject
     public CatalogSummary GetCatalogSummary()
         => new(
             _currentArchive,
-            !_saved,
+            IsDirty,
             [.. Sounds.OrderBy(sound => sound.Id).Select(SoundSummary.From)]);
 
     public void New()
@@ -100,7 +105,7 @@ public partial class MainViewModel : ObservableObject
 
         ClearSounds();
         _currentArchive = null;
-        _saved = true;
+        ResetHistory(isSaved: true);
         RefreshState();
     }
 
@@ -125,10 +130,11 @@ public partial class MainViewModel : ObservableObject
                 Add(new SoundInfoViewModel(sound));
 
             _settings.Update(settings => settings with { LastCatalogPath = filename });
-            _saved = Path.GetExtension(filename).Equals(".xml", StringComparison.OrdinalIgnoreCase);
-            _currentArchive = _saved ? filename : null;
+            bool isXml = Path.GetExtension(filename).Equals(".xml", StringComparison.OrdinalIgnoreCase);
+            _currentArchive = isXml ? filename : null;
             SelectedSound = Sounds.FirstOrDefault();
-            if (_saved)
+            ResetHistory(isXml);
+            if (isXml)
                 AddRecent(filename);
 
             RefreshState();
@@ -148,7 +154,7 @@ public partial class MainViewModel : ObservableObject
         return Run(() => {
             WadSounds.SaveToXml(filename, CreateArchive());
             _currentArchive = filename;
-            _saved = true;
+            _history.MarkSaved();
             AddRecent(filename);
             RefreshState();
         });
@@ -199,12 +205,14 @@ public partial class MainViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(name))
             info.Name = name;
 
-        var sound = new SoundInfoViewModel(info);
-        Add(sound);
-        SelectedSound = sound;
-        MarkChanged();
+        return Edit(() =>
+        {
+            var sound = new SoundInfoViewModel(info);
+            Add(sound);
+            SelectedSound = sound;
 
-        return sound;
+            return sound;
+        });
     }
 
     /// <summary>Selects the sound with an id.</summary>
@@ -219,14 +227,16 @@ public partial class MainViewModel : ObservableObject
         if (selected.Length == 0 || !_messages.ShowConfirmation("Do you really want to delete selected sound infos?", "Delete", defaultValue: true))
             return;
 
-        foreach (var sound in selected)
+        Edit(() =>
         {
-            sound.Changed -= SoundChanged;
-            Sounds.Remove(sound);
-        }
+            foreach (var sound in selected)
+            {
+                Unhook(sound);
+                Sounds.Remove(sound);
+            }
 
-        SelectedSound = Sounds.FirstOrDefault();
-        MarkChanged();
+            SelectedSound = Sounds.FirstOrDefault();
+        });
     }
 
     public void FindNext()
@@ -294,7 +304,10 @@ public partial class MainViewModel : ObservableObject
         var name = _dialogs.Prompt("New sample", "Insert the sample filename without the .wav extension:");
         if (!string.IsNullOrWhiteSpace(name))
         {
-            SelectedSound.Samples.Add(new SampleViewModel(name.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) ? name : name + ".wav"));
+            var sound = SelectedSound;
+            string fileName = name.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) ? name : name + ".wav";
+
+            Edit(() => sound.Samples.Add(new SampleViewModel(fileName)));
             ResolveSamples();
         }
     }
@@ -304,12 +317,18 @@ public partial class MainViewModel : ObservableObject
         if (SelectedSound is null)
             return;
 
-        foreach (var file in _dialogs.OpenSamples(GetFirstReferenceSamplePath()))
+        var sound = SelectedSound;
+        string[] files = _dialogs.OpenSamples(GetFirstReferenceSamplePath());
+
+        Edit(() =>
         {
-            var name = Path.GetFileName(file);
-            if (!SelectedSound.Samples.Any(sample => sample.FileName.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                SelectedSound.Samples.Add(new SampleViewModel(name));
-        }
+            foreach (var file in files)
+            {
+                var name = Path.GetFileName(file);
+                if (!sound.Samples.Any(sample => sample.FileName.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                    sound.Samples.Add(new SampleViewModel(name));
+            }
+        });
 
         ResolveSamples();
         if (HasReferenceLevel && SelectedSound.Samples.Any(sample => sample.ResolvedPath == "[not found]"))
@@ -330,8 +349,13 @@ public partial class MainViewModel : ObservableObject
             return;
 
         SampleViewModel[] selected = SelectedSamples.Count > 0 ? [.. SelectedSamples] : SelectedSample is null ? [] : [SelectedSample];
-        foreach (var sample in selected)
-            SelectedSound.Samples.Remove(sample);
+        var sound = SelectedSound;
+
+        Edit(() =>
+        {
+            foreach (var sample in selected)
+                sound.Samples.Remove(sample);
+        });
     }
 
     /// <summary>Puts the selected sound on the clipboard. It throws when the clipboard cannot be used, and shows nothing.</summary>
@@ -391,13 +415,14 @@ public partial class MainViewModel : ObservableObject
     partial void OnSelectedSoundChanged(SoundInfoViewModel? value)
     {
         SelectedSample = null;
+        EndEditRun();
         OnPropertyChanged(nameof(HasSelection));
         ResolveSamples();
     }
 
     private bool ConfirmDiscard()
     {
-        if (_saved)
+        if (!IsDirty)
             return true;
 
         var result = _messages.ShowConfirmation("Save changes to the current catalog?", "Unsaved changes", 1, 0, -1, 1);
@@ -413,14 +438,14 @@ public partial class MainViewModel : ObservableObject
 
     private void Add(SoundInfoViewModel sound)
     {
-        sound.Changed += SoundChanged;
+        Hook(sound);
         Sounds.Add(sound);
     }
 
     private void ClearSounds()
     {
         foreach (var sound in Sounds)
-            sound.Changed -= SoundChanged;
+            Unhook(sound);
 
         Sounds.Clear();
         SelectedSound = null;
@@ -428,16 +453,10 @@ public partial class MainViewModel : ObservableObject
 
     private void ReplaceSelected(WadSoundInfo sound)
     {
-        if (SelectedSound is null)
+        if (SelectedSound is not { } selected)
             return;
 
-        int index = Sounds.IndexOf(SelectedSound);
-        SelectedSound.Changed -= SoundChanged;
-        var replacement = new SoundInfoViewModel(sound);
-        replacement.Changed += SoundChanged;
-        Sounds[index] = replacement;
-        SelectedSound = replacement;
-        MarkChanged();
+        Edit(() => selected.Apply(new SoundInfoViewModel(sound).ToState()));
     }
 
     private void SetIndexed(bool indexed)
@@ -445,40 +464,27 @@ public partial class MainViewModel : ObservableObject
         if (Sounds.All(sound => sound.Indexed == indexed))
             return;
 
-        _bulkUpdating = true;
-        try
+        Edit(() =>
         {
             foreach (var sound in Sounds)
                 sound.Indexed = indexed;
-        }
-        finally
-        {
-            _bulkUpdating = false;
-        }
-
-        MarkChanged();
+        });
     }
 
     private void SoundChanged(object? sender, EventArgs e)
     {
-        if (_bulkUpdating)
-            return;
-
-        MarkChanged();
         if (ReferenceEquals(sender, SelectedSound))
             ResolveSamples();
     }
 
-    private void MarkChanged()
+    // The title, the status and the availability of Save follow the history, which says whether the catalog is at the state of the file.
+    private void RefreshSaveState()
     {
-        _saved = false;
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Status));
-        RefreshSaveState();
+        OnPropertyChanged(nameof(IsDirty));
+        OnPropertyChanged(nameof(CanSave));
     }
-
-    private void RefreshSaveState()
-        => OnPropertyChanged(nameof(CanSave));
 
     private void RefreshState()
     {

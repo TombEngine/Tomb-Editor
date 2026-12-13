@@ -4,8 +4,11 @@ using SoundTool.Services;
 using SoundTool.Settings;
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Tests;
@@ -17,10 +20,13 @@ internal sealed class MemorySoundToolSettings(SoundToolSettings? initial = null)
 
     public int Updates { get; private set; }
 
+    public event EventHandler? Changed;
+
     public void Update(Func<SoundToolSettings, SoundToolSettings> change)
     {
         Current = change(Current);
         Updates++;
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 }
 
@@ -34,6 +40,7 @@ internal sealed class TestDialogs : ISoundToolDialogs
     public string? SavePath { get; set; }
     public string? OpenPath { get; set; }
     public string? FolderPath { get; set; }
+    public string[] SamplePaths { get; set; } = [];
     public bool Strict { get; set; }
     public int Calls { get; private set; }
     public int OpenRequests { get; private set; }
@@ -50,7 +57,7 @@ internal sealed class TestDialogs : ISoundToolDialogs
     public string[] OpenSamples(string? initialDirectory = null)
     {
         Count();
-        return [];
+        return SamplePaths;
     }
 
     public string? SaveFile(string title, string filter, string? initialPath = null)
@@ -96,6 +103,9 @@ internal sealed class TestMessages : IMessageService
     public List<string> Information { get; } = [];
     public int Confirmations { get; private set; }
 
+    /// <summary>Runs inside every error box, as the messages that arrive while a box is open do.</summary>
+    public Action? OnError { get; set; }
+
     public void ShowInformation(string message, string caption = "Information")
     {
         Count();
@@ -106,6 +116,7 @@ internal sealed class TestMessages : IMessageService
     {
         Count();
         Errors.Add(message);
+        OnError?.Invoke();
     }
 
     public bool ShowConfirmation(string message, string caption = "Are you sure?", bool? defaultValue = null, bool isRisky = false)
@@ -173,5 +184,21 @@ internal sealed class FakeSoundPlayer : ISoundPlayer
             throw StopFailure;
 
         Stops++;
+    }
+}
+
+/// <summary>The question that asks the user before an agent runs a command, answered by a test.</summary>
+internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
+{
+    public AgentApprovalDecision Decision { get; set; } = AgentApprovalDecision.AllowForSession;
+
+    public List<AgentApprovalRequest> Requests { get; } = [];
+
+    public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
+    {
+        lock (Requests)
+            Requests.Add(request);
+
+        return Task.FromResult(Decision);
     }
 }

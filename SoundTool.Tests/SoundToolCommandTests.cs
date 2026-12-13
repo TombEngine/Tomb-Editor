@@ -55,7 +55,9 @@ public class SoundToolCommandTests
         (SoundToolCommandIds.SfxBuildTr3, CommandKind.Interactive, "SfxBuildTr3"),
         (SoundToolCommandIds.SfxUnpack, CommandKind.Interactive, "SfxUnpack"),
         (SoundToolCommandIds.ToolsOptions, CommandKind.Interactive, "ToolsOptions"),
-        (SoundToolCommandIds.HelpAbout, CommandKind.Interactive, "HelpAbout")
+        (SoundToolCommandIds.HelpAbout, CommandKind.Interactive, "HelpAbout"),
+        ("edit.undo", CommandKind.Action, "EditUndo"),
+        ("edit.redo", CommandKind.Action, "EditRedo")
     ];
 
     [TestMethod]
@@ -241,7 +243,7 @@ public class SoundToolCommandTests
             string folder = Path.Combine(XamlLocalizationKeys.FindRepositoryRoot(), "SoundTool");
             string[] files = [.. Directory.EnumerateFiles(folder, "*.xaml", SearchOption.AllDirectories).Where(file => !file.Contains(@"\obj\") && !file.Contains(@"\bin\"))];
             var ids = files
-                .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?:Commands|Shortcuts)\[([^\]\s]+)\]").Select(match => match.Groups[1].Value))
+                .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?:Commands|Shortcuts|Titles)\[([^\]\s]+)\]").Select(match => match.Groups[1].Value))
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
 

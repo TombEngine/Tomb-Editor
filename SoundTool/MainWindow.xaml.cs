@@ -22,11 +22,12 @@ public partial class MainWindow : Window
     private readonly ISoundToolSettingsStore _settings;
     private readonly MainViewModel _viewModel;
 
-    public MainWindow(ISoundToolSettingsStore settings, MainViewModel viewModel, HostCommands commands, ShortcutTexts shortcuts)
+    public MainWindow(ISoundToolSettingsStore settings, MainViewModel viewModel, HostCommands commands, HostCommandTitles titles, ShortcutTexts shortcuts)
     {
         _settings = settings;
         _viewModel = viewModel;
         Commands = commands;
+        Titles = titles;
         Shortcuts = shortcuts;
         InitializeComponent();
         DataContext = viewModel;
@@ -37,6 +38,10 @@ public partial class MainWindow : Window
 
         RestorePlacement();
         Closing += WindowClosing;
+
+        // A move of the keyboard focus ends the run of edits that merge into one undo step.
+        PreviewGotKeyboardFocus += (_, _) => _viewModel.EndEditRun();
+
         SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WindowMessage);
         viewModel.PropertyChanged += (_, e) => {
             if (e.PropertyName == nameof(MainViewModel.SelectedSound) && viewModel.SelectedSound is not null)
@@ -46,6 +51,9 @@ public partial class MainWindow : Window
 
     /// <summary>Gets the commands of the command host, which the menus and the buttons bind to as <c>Commands[file.save]</c>.</summary>
     public HostCommands Commands { get; }
+
+    /// <summary>Gets the titles that the commands have now, which the menus show as <c>Titles[edit.undo]</c>.</summary>
+    public HostCommandTitles Titles { get; }
 
     /// <summary>Gets the shortcuts that the commands have now, which the menus show as <c>Shortcuts[file.save]</c>.</summary>
     public ShortcutTexts Shortcuts { get; }

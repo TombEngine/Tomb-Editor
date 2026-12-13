@@ -3,6 +3,7 @@ using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.Undo;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.Workbench.Keys;
@@ -126,6 +128,32 @@ public class MainWindowStyleTests
             Assert.AreEqual(900.0, window.Width);
             Assert.AreEqual(650.0, window.Height);
             Assert.AreEqual(WindowState.Normal, window.WindowState);
+        });
+    }
+
+    [TestMethod]
+    public void AMoveOfTheKeyboardFocusEndsTheRunOfTypingEdits()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+            var sound = host.ViewModel.CreateSound(1);
+
+            history.Clear();
+
+            sound.Name = "A";
+            sound.Name = "AB";
+
+            Assert.AreEqual(1, history.UndoDescriptions.Count, "The keys of one name are one step.");
+
+            // The event that WPF raises when the focus moves from one control to another, raised on the window without showing it.
+            window.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, new TextBox(), new Button()) { RoutedEvent = Keyboard.PreviewGotKeyboardFocusEvent });
+
+            sound.Name = "ABC";
+
+            Assert.AreEqual(2, history.UndoDescriptions.Count, "After the focus moved the typing is a step of its own.");
         });
     }
 

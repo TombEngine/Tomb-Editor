@@ -25,6 +25,8 @@
     <Resource Include="Resources\misc\misc_SoundToolOverlay.png" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>
