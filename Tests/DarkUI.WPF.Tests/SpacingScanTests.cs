@@ -91,6 +91,10 @@ public class SpacingScanTests
     [DataRow("<Button.Margin><Thickness Top=\"-4\" /></Button.Margin>", 0)]
     [DataRow("<Button.Margin><Thickness Top=\"{Binding Gap}\" /></Button.Margin>", 0)]
     [DataRow("<Button.Margin>0,8,0,0</Button.Margin>", 1)]
+    [DataRow("<Button.Margin><Thickness>0,8,0,0</Thickness></Button.Margin>", 1)]
+    [DataRow("<Button.Margin><Thickness>4,4</Thickness></Button.Margin>", 0)]
+    [DataRow("<Button.Margin><Thickness>{StaticResource Metric_SmallThickness_Right}</Thickness></Button.Margin>", 1)]
+    [DataRow("<Button.Margin><Thickness>0,-4,0,0</Thickness></Button.Margin>", 0)]
     public void AMarginWrittenAsAPropertyElementIsRead(string property, int expected)
         => Assert.AreEqual(expected, Scan($"<Button>{property}</Button><Button />").Count, property);
 

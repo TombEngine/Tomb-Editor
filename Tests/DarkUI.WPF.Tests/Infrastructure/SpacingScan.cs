@@ -176,6 +176,10 @@ internal static class SpacingScan
         {
             if (property.Elements().SingleOrDefault() is { } thickness && thickness.Name.LocalName == "Thickness")
             {
+                // <Thickness>0,8,0,0</Thickness>: the text of a thickness.
+                if (!thickness.HasAttributes && !thickness.HasElements && thickness.Value.Trim() is { Length: > 0 } thicknessText)
+                    return (ResolveThickness(thicknessText, thicknesses), "<" + property.Name.LocalName + "> " + thicknessText);
+
                 string left = ResolveDouble(thickness.Attribute("Left")?.Value, doubles);
                 string top = ResolveDouble(thickness.Attribute("Top")?.Value, doubles);
                 string right = ResolveDouble(thickness.Attribute("Right")?.Value, doubles);
