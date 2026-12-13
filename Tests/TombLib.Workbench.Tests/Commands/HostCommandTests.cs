@@ -82,6 +82,31 @@ public class HostCommandTests
         Assert.AreEqual(@"C:\sounds\one.xml", kit.OpenedPaths.Single());
     }
 
+    [TestMethod]
+    public void ACommandThatNothingListensToIsNotKeptAliveByTheHost()
+    {
+        using var kit = new HostCommandKit();
+        WeakReference weak = CreateListenedCommandAndDropIt(kit);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(weak.IsAlive, "The host holds a command only while something listens to it, so a menu item that was removed lets it go.");
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference CreateListenedCommandAndDropIt(HostCommandKit kit)
+    {
+        var command = new HostCommand(kit.Host, "file.save");
+        EventHandler handler = (_, _) => { };
+
+        command.CanExecuteChanged += handler;
+        command.CanExecuteChanged -= handler;
+
+        return new WeakReference(command);
+    }
+
     private sealed class HostCommandKit : IDisposable
     {
         public HostCommandKit()

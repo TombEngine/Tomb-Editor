@@ -8,6 +8,7 @@ using SoundTool.ViewModels;
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using TestSupport;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
@@ -227,6 +228,28 @@ public class SoundToolCommandTests
             {
                 Directory.Delete(folder, recursive: true);
             }
+        });
+    }
+
+    [TestMethod]
+    public void EveryCommandIdAndShortcutIdThatTheXamlNamesExistsInTheCatalog()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+
+            string folder = Path.Combine(XamlLocalizationKeys.FindRepositoryRoot(), "SoundTool");
+            string[] files = [.. Directory.EnumerateFiles(folder, "*.xaml", SearchOption.AllDirectories).Where(file => !file.Contains(@"\obj\") && !file.Contains(@"\bin\"))];
+            var ids = files
+                .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?:Commands|Shortcuts)\[([^\]\s]+)\]").Select(match => match.Groups[1].Value))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+
+            Assert.IsTrue(ids.Length >= 20, "The XAML of the window names its commands.");
+
+            string[] missing = [.. ids.Where(id => !host.Host.Catalog.TryGetDescriptor(id, out _))];
+
+            Assert.AreEqual(string.Empty, string.Join(", ", missing), "A typo makes an item that is always disabled.");
         });
     }
 
