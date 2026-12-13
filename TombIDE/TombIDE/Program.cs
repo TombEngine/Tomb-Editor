@@ -61,10 +61,10 @@ namespace TombIDE
 			var ideConfiguration = IDEConfiguration.Load();
 			var themeOptions = new AppThemeOptions(
 				ThemeSelectionStore.FromDelegates(() => ideConfiguration.ColorTheme, (id, _) => SaveColorTheme(ideConfiguration, id)),
-				AppThemeOptions.ProgramUserFolder)
+				SuiteUserData.ThemesFolder)
 			{
 				ShellFollowsTheme = false,
-				Suite = SuiteThemeOptions.ForProgram(SuiteThemeOptions.TombIDE),
+				Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombIDE),
 				TextRendering = TextRenderingStore.FromDelegates(
 					() => TextRenderingStore.Parse(ideConfiguration.TextRendering),
 					(choice, _) => SaveTextRendering(ideConfiguration, choice))

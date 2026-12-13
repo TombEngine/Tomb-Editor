@@ -24,6 +24,8 @@ public abstract class ConfigurationBase
     public const string VariableEnd = ")";
     public static readonly char Dir = Path.DirectorySeparatorChar;
 
+    private const string ConfigFileSuffix = "Configuration.xml";
+
     public abstract string ConfigName { get; }
 
     [XmlIgnore]
@@ -80,25 +82,31 @@ public abstract class ConfigurationBase
         return path;
     }
 
+    /// <summary>
+    /// Gets the folder name of the tool in the user data of the suite (<see cref="SuiteUserData.GetToolFolder"/>): the name of the configuration file
+    /// without <c>Configuration.xml</c>, such as <c>TombEditor</c>.
+    /// </summary>
+    public virtual string ToolName
+        => ConfigName.EndsWith(ConfigFileSuffix, StringComparison.OrdinalIgnoreCase) ? ConfigName[..^ConfigFileSuffix.Length] : Path.GetFileNameWithoutExtension(ConfigName);
+
     public string GetDefaultPath()
     {
-        // Since version 1.3, all configs are moved to /Configs subfolder.
-        // This code must remain here so users won't lose their settings on drop-in replacement.
+        // The configuration lives in the user data of the suite, which an update of the install folder never replaces. The first start copies the
+        // file of an old install: <install>\Configs since version 1.3, and <install> itself before (SuiteDataMigration).
+        SuiteDataMigration.EnsureMigrated(ToolName);
 
-        var startDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? AppContext.BaseDirectory;
-        var oldPath  = Path.Combine(startDir, ConfigName);
-        var newPath  = Path.Combine(startDir, "Configs", ConfigName);
+        string folder = SuiteUserData.GetToolFolder(ToolName);
 
-        if (!Directory.Exists(Path.GetDirectoryName(newPath)))
-            Directory.CreateDirectory(Path.Combine(startDir, "Configs"));
-
-        if (File.Exists(oldPath))
+        try
         {
-            if (File.Exists(newPath)) File.Delete(newPath);
-            File.Move(oldPath, newPath);
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.Warn(exception, "The settings folder \"" + folder + "\" could not be created.");
         }
 
-        return newPath;
+        return Path.Combine(folder, ConfigName);
     }
 
     public void Save(Stream stream)

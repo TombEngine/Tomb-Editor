@@ -93,6 +93,11 @@ internal static class Program
 			return 2;
 		}
 
+		// The first start in the folder of the suite copies the settings of the preview (%AppData%\TombIDE\WpfPreview) and the shared theme of an old install. A folder that
+		// was named is a test or a second instance and copies nothing.
+		if (FolderPaths.IsSame(configDirectory, ConfigFolder.DefaultFolder()))
+			SuiteDataMigration.EnsureMigrated(SuiteUserData.TombIDE);
+
 		_ = Directory.CreateDirectory(configDirectory);
 
 		string instanceName = IdeInstance.NameFor(configDirectory);
@@ -178,13 +183,12 @@ internal static class Program
 		}
 	}
 
-	// The suite theme (owner decision 58) is the file of the program folder, which Tomb Editor, Wad Tool, Sound Tool and the WinForms TombIDE beside this executable read
-	// too. A configuration folder that was named (the switch or the environment variable: a test or a second instance) keeps its own file, so it never changes the theme
-	// of the installed tools.
+	// The suite theme (owner decision 58) is the file in the user data of the suite, which Tomb Editor, Wad Tool and Sound Tool read too. A configuration folder that was
+	// named (the switch or the environment variable: a test or a second instance) keeps its own file, so it never changes the theme of the installed tools.
 	internal static SuiteThemeOptions CreateSuiteTheme(AppEnvironment environment)
 	{
 		string file = FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder())
-			? Path.Combine(environment.ProgramDirectory, ConfigFolder.LegacyFolderName, SuiteThemeOptions.FileName)
+			? SuiteUserData.SuiteThemeFile
 			: Path.Combine(environment.ConfigDirectory, SuiteThemeOptions.FileName);
 
 		return new SuiteThemeOptions(file, SuiteThemeOptions.TombIDE);

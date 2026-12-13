@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Media;
 using TombLib.Icons;
 using TombLib.Theming.Wpf;
+using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Theming;
 using TombLib.WPF.Services;
@@ -113,9 +114,9 @@ public static class WPFInitializer
         application.Resources["Text_Caption_Close"] = Localizer.Instance["Common.Close"];
     }
 
-    // No stored choice: the built-in Dark theme, with the user themes folder of the program.
+    // No stored choice: the built-in Dark theme, with the user themes folder of the suite.
     private static AppThemeOptions CreateDefaultThemeOptions()
-        => new(ThemeSelectionStore.InMemory(), AppThemeOptions.ProgramUserFolder);
+        => new(ThemeSelectionStore.InMemory(), SuiteUserData.ThemesFolder);
 
     private static void ApplyMessageBoxIcons()
     {

@@ -11,11 +11,6 @@ namespace TombLib.Theming.Wpf;
 public sealed record AppThemeOptions(IThemeSelectionStore Store, string UserFolder)
 {
     /// <summary>
-    /// Gets the themes folder of the program, <c>Configs\Themes</c> beside the executable, which the tools of one folder share.
-    /// </summary>
-    public static string ProgramUserFolder { get; } = Path.Combine(AppContext.BaseDirectory, "Configs", "Themes");
-
-    /// <summary>
     /// Gets the folder where the application ships its bundled themes, <c>Resources\Themes</c> beside the executable.
     /// </summary>
     public static string DefaultBundledFolder { get; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Themes");

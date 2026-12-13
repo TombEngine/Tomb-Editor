@@ -91,7 +91,8 @@ namespace TombLib.Utils
                 var assemblyProductAttribute = entryAssembly.GetCustomAttribute(typeof(AssemblyProductAttribute)) as AssemblyProductAttribute;
                 string fileName = assemblyProductAttribute?.Product ?? "TombLib";
                 fileName = fileName.Replace(" ", "") + "Log.txt";
-                return Path.Combine(PathC.GetDirectoryNameTry(Assembly.GetExecutingAssembly().Location), fileName);
+                // The log is user data: it lives in the folder of the tool below the user data of the suite, never in the install folder.
+                return Path.Combine(SuiteUserData.GetToolFolder(SuiteUserData.GetToolOfEntryAssembly()), fileName);
             }
         }
 

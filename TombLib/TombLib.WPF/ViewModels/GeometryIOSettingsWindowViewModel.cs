@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using TombLib.GeometryIO;
 using TombLib.Services.Abstract;
+using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -223,7 +224,7 @@ public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
         };
 
         _customPresetConfigFilePath = customPresetConfigFilePath
-            ?? Path.Combine(DefaultPaths.GeometryIOConfigsDirectory, targetConfigFileName);
+            ?? Path.Combine(SuiteUserData.GeometryIOFolder, targetConfigFileName);
 
         _unsavedPresetName = _localizationService["CustomPresetName"];
 
