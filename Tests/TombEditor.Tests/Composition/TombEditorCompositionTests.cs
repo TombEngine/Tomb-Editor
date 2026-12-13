@@ -1,5 +1,3 @@
-#nullable enable
-
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.IO;
@@ -7,7 +5,9 @@ using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Services;
 using TombEditor.Settings;
+using TombEditor.Tests.Characterization;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -45,10 +45,9 @@ public class TombEditorCompositionTests
 
         services.AddTombEditor();
 
-        object?[] instances = [.. services.Where(static descriptor => descriptor.ImplementationInstance is not null).Select(static descriptor => descriptor.ImplementationInstance)];
-        object?[] own = [.. instances.Where(static instance => instance!.GetType().Namespace?.StartsWith("TombEditor", StringComparison.Ordinal) == true)];
+        object[] own = [.. services.Select(static descriptor => descriptor.ImplementationInstance).OfType<object>().Where(static instance => instance.GetType().Namespace?.StartsWith("TombEditor", StringComparison.Ordinal) == true)];
 
-        Assert.AreEqual(1, own.Length, "A registration that creates its service at once costs batch mode and a second instance.");
+        Assert.AreEqual(1, own.Length, "A registration that creates its service at once would run in batch mode and in a second instance.");
         Assert.IsInstanceOfType(own[0], typeof(EditorAccessor));
     }
 
@@ -61,12 +60,38 @@ public class TombEditorCompositionTests
         Assert.IsFalse(accessor.IsAvailable);
         Assert.ThrowsException<InvalidOperationException>(() => accessor.Current);
 
-        using var created = new Editor(new SynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+        // The constructor of the editor sets Editor.Instance; the run goes on with what it was.
+        Editor? previous = Editor.Instance;
 
-        editor = created;
+        try
+        {
+            using var created = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
 
-        Assert.IsTrue(accessor.IsAvailable);
-        Assert.AreSame(created, accessor.Current);
+            editor = created;
+
+            Assert.IsTrue(accessor.IsAvailable);
+            Assert.AreSame(created, accessor.Current);
+        }
+        finally
+        {
+            Editor.Instance = previous;
+        }
+    }
+
+    [TestMethod]
+    public void TheContainerNeverOwnsTheEditor_SoDisposingItNeverDisposesTheEditor()
+    {
+        // Dispose of the editor leaves no trace that a test can read from outside, so the test closes the ways that the container could own it: a service that is the
+        // editor or one of its narrow interfaces (a factory service that is disposable belongs to the container), and an instance of the editor in a registration.
+        var services = new ServiceCollection();
+
+        services.AddTombEditor();
+
+        Type[] views = [typeof(IEditorChanges), typeof(IEditorConfiguration), typeof(IEditorMode), typeof(ILevelContext), typeof(ISelection), typeof(IShellCommands), typeof(IUndoService)];
+
+        Assert.IsFalse(services.Any(descriptor => descriptor.ServiceType == typeof(Editor) || views.Contains(descriptor.ServiceType)), "The editor is read from the accessor, never registered.");
+        Assert.IsFalse(services.Any(static descriptor => descriptor.ImplementationInstance is Editor));
+        Assert.IsFalse(services.Any(static descriptor => descriptor.ImplementationType == typeof(Editor)));
     }
 
     [TestMethod]

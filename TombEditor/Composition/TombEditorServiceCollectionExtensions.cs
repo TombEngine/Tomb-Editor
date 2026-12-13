@@ -6,7 +6,6 @@ using NLog;
 using NLog.Extensions.Logging;
 using System;
 using TombEditor.Commands;
-using TombEditor.Services;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
@@ -22,7 +21,7 @@ public static class TombEditorServiceCollectionExtensions
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Registers the editor accessor and the narrow views of the editor, the focus probe of the key bindings, the command host of the workbench and the legacy commands.
+    /// Registers the editor accessor, the focus probe of the key bindings, the command host of the workbench and the legacy commands.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="getEditor">Returns the editor, or <see langword="null"/> to use <see cref="Editor.Instance"/>; a test gives the editor it owns.</param>
@@ -30,7 +29,13 @@ public static class TombEditorServiceCollectionExtensions
     /// <remarks>
     /// <para>
     /// Every registration is lazy: nothing is created until a service is asked for, so batch mode and a second instance, which build the container and never
-    /// use the host, pay nothing. The container is built before the <see cref="Editor"/> exists, so the editor comes through the <see cref="EditorAccessor"/>.
+    /// use the host, create no service of the root (they still load the assemblies of the workbench when this method runs). The container is built before the
+    /// <see cref="Editor"/> exists, so the editor comes through the <see cref="EditorAccessor"/>.
+    /// </para>
+    /// <para>
+    /// The editor is never registered, and neither are the narrow interfaces that it implements (<c>TombEditor.Services</c>): a service that the container makes from a
+    /// factory belongs to the container, which would dispose the editor with itself, and a contributor that took a view could not be resolved before the editor exists.
+    /// A contributor takes the <see cref="EditorAccessor"/> and reads the editor, as the interface it needs, when a command runs.
     /// </para>
     /// <para>
     /// The probe that tells where the editor tier of the key bindings applies is registered before <c>AddWorkbenchWpf</c>, which keeps what is there
@@ -43,7 +48,6 @@ public static class TombEditorServiceCollectionExtensions
         services.AddLogging(static builder => builder.AddNLog());
 
         services.AddSingleton(getEditor is null ? new EditorAccessor() : new EditorAccessor(getEditor));
-        AddEditorViews(services);
 
         services.AddSingleton<IEditorFocusProbe, TombEditorEditingFocus>();
         services.AddWorkbenchWpf();
@@ -52,24 +56,6 @@ public static class TombEditorServiceCollectionExtensions
 
         return services;
     }
-
-    // The narrow interfaces that the editor implements, for the commands of the suite architecture to take instead of the whole editor. All of them are the one editor,
-    // read from the accessor when first asked for. The container disposes what a factory made when it is disposed itself, and the editor is disposable: the program
-    // never disposes its container and the editor has an owner of its own, so a test that disposes a provider disposes the editor it gave, as a second Dispose.
-    private static void AddEditorViews(IServiceCollection services)
-    {
-        AddEditorView<IEditorChanges>(services);
-        AddEditorView<IEditorConfiguration>(services);
-        AddEditorView<IEditorMode>(services);
-        AddEditorView<ILevelContext>(services);
-        AddEditorView<ISelection>(services);
-        AddEditorView<IShellCommands>(services);
-        AddEditorView<IUndoService>(services);
-    }
-
-    private static void AddEditorView<TView>(IServiceCollection services)
-        where TView : class
-        => services.AddSingleton(static provider => (TView)(object)provider.GetRequiredService<EditorAccessor>().Current);
 
     private static CommandHostOptions CreateHostOptions(IServiceProvider provider)
         => new()

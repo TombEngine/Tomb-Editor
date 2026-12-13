@@ -1,16 +1,17 @@
-#nullable enable
-
 using CharacterizationRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.Globalization;
 using System.IO;
+using System.Reflection;
+using System.Windows.Threading;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
-using TombEditor.Services;
 using TombEditor.Tests.Characterization;
 using TombLib.LevelData;
+using TombLib.Services;
 using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
@@ -23,11 +24,15 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public partial class LegacyCommandContributorTests
 {
-    // Commands that the characterization goldens cover: a state of the editor and the configuration, a change of the level with an undo step, and a mode switch.
+    // Commands that the characterization goldens cover: a state of the editor and the configuration, a change of the level with an undo step, a mode switch, and the two commands that
+    // ask the user for a confirmation when they have an owner window. The runner of the goldens gives no owner and the host here gives none either (see RunThroughHost), so
+    // Delete and DeleteRooms are as silent through the host as they are in the golden.
     [DataTestMethod]
     [DataRow("SwitchTool3")]
     [DataRow("RaiseQA1Click")]
     [DataRow("SwitchGeometryMode")]
+    [DataRow("Delete")]
+    [DataRow("DeleteRooms")]
     public void ARunThroughTheHostHasTheEffectOfARunOfTheLegacyCommand(string command)
     {
         CommandCase commandCase = CommandCases.Find(command);
@@ -108,27 +113,35 @@ public partial class LegacyCommandContributorTests
     }
 
     [TestMethod]
-    public void TheNarrowViewsOfTheEditorAreTheEditor_AndDisposingTheContainerDoesNotBreakTheOwnerOfTheEditor()
+    public void DisposingTheContainerDoesNotDisposeTheEditor()
     {
-        using var editor = new Editor(new SynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+        // Editor.Dispose stops the timer of the autosave, so a timer that is running is the trace of a dispose.
+        FieldInfo timerField = typeof(Editor).GetField("_autoSavingTimer", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("The editor has no autosave timer field; the test has to follow the editor.");
 
         StaUiThread.Run(() =>
         {
-            var provider = CreateProvider(() => editor);
+            Editor? previous = Editor.Instance;
 
-            Assert.AreSame(editor, provider.GetRequiredService<IEditorChanges>());
-            Assert.AreSame(editor, provider.GetRequiredService<IEditorConfiguration>());
-            Assert.AreSame(editor, provider.GetRequiredService<IEditorMode>());
-            Assert.AreSame(editor, provider.GetRequiredService<ILevelContext>());
-            Assert.AreSame(editor, provider.GetRequiredService<ISelection>());
-            Assert.AreSame(editor, provider.GetRequiredService<IShellCommands>());
-            Assert.AreSame(editor, provider.GetRequiredService<IUndoService>());
+            try
+            {
+                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+                var timer = (DispatcherTimer)timerField.GetValue(editor)!;
 
-            provider.Dispose();
+                timer.IsEnabled = true;
+
+                RunThroughHost(editor, "SwitchTool3");
+
+                Assert.IsTrue(timer.IsEnabled, "The container disposed the editor.");
+
+                editor.Dispose();
+
+                Assert.IsFalse(timer.IsEnabled, "The timer is the trace of a dispose, so the test would not notice one.");
+            }
+            finally
+            {
+                Editor.Instance = previous;
+            }
         });
-
-        // The container disposed the editor as a service it made; the owner disposes it again at the end of the test.
-        Assert.IsNotNull(editor.Level);
     }
 
     // Without a source of the editor the accessor would read Editor.Instance, which an earlier test of the run may have set.
@@ -145,6 +158,8 @@ public partial class LegacyCommandContributorTests
     {
         var services = new ServiceCollection();
 
+        // No owner, as the runner of the goldens gives: the commands that ask the user only when they have an owner stay silent.
+        services.AddSingleton<Func<IWindowOwner?>>(static () => null);
         services.AddTombEditor(() => editor);
 
         using var provider = services.BuildServiceProvider();
@@ -176,7 +191,7 @@ public partial class LegacyCommandContributorTests
     {
         string[] lines = CharacterizationPaths.Read(Path.Combine(CharacterizationPaths.Goldens, "CommandCatalog.txt")).Split('\n');
 
-        count = int.Parse(lines[0]["commands: ".Length..], System.Globalization.CultureInfo.InvariantCulture);
+        count = int.Parse(lines[0]["commands: ".Length..], CultureInfo.InvariantCulture);
 
         return [.. lines
             .SkipWhile(static line => !line.StartsWith("# commands (", StringComparison.Ordinal))
