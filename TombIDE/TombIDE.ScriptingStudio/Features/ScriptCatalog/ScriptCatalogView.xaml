@@ -6,6 +6,7 @@
 	xmlns:darkExt="clr-namespace:DarkUI.WPF.Extensions;assembly=DarkUI.WPF"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
@@ -13,14 +14,7 @@
 		The Script Catalog (plan T18): a category drop-down with counts, a search box with the Description and Open as table buttons, one read-only virtualized grid whose
 		low-priority columns hide when the pane is narrow, and a footer with the count and the hints. The empty states are on top of the grid.
 	-->
-	<Grid>
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-
+	<Grid RowDefinitions="Auto,Auto,*,Auto">
 		<ComboBox
 			Grid.Row="0"
 			x:Name="Categories"
@@ -31,13 +25,11 @@
 			IsEditable="False"
 			PreviewKeyDown="HandleComboKeyDown" />
 
-		<Grid Grid.Row="1" Margin="4,2,4,4">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
+		<spaced:SpacedGrid
+			Grid.Row="1"
+			Margin="4,2,4,4"
+			ColumnDefinitions="*,Auto,Auto"
+			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<!-- The Escape key goes to the view model, which clears the search at once instead of after the pause of the typing. -->
 			<darkUI:SearchBox
 				Grid.Column="0"
@@ -61,7 +53,6 @@
 				Grid.Column="1"
 				x:Name="DescriptionToggle"
 				Style="{DynamicResource ToggleButtonFlat}"
-				Margin="4,0,0,0"
 				Padding="3"
 				IsChecked="{Binding IsDescriptionOpen, Mode=TwoWay}"
 				IsEnabled="{Binding CanShowDescription}"
@@ -74,14 +65,13 @@
 				Grid.Column="2"
 				x:Name="TableButton"
 				Style="{DynamicResource ButtonFlat}"
-				Margin="4,0,0,0"
 				Padding="3"
 				Command="{Binding OpenAsTableCommand}"
 				ToolTip="{Binding OpenAsTableTip}"
 				AutomationProperties.Name="{Binding OpenAsTableTip}">
 				<icons:SvgIconImage Icon="General/Multiline-text" />
 			</Button>
-		</Grid>
+		</spaced:SpacedGrid>
 
 		<DataGrid
 			Grid.Row="2"
@@ -155,9 +145,15 @@
 			</darkUI:EmptyState.Style>
 		</darkUI:EmptyState>
 
-		<DockPanel Grid.Row="3" Margin="4,2" LastChildFill="True">
-			<TextBlock DockPanel.Dock="Left" Style="{StaticResource MutedText}" Text="{Binding Footer}" Margin="0,0,12,0" />
-			<TextBlock Style="{StaticResource MutedText}" Text="{Binding HintText}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding HintText}" />
-		</DockPanel>
+		<spaced:SpacedGrid Grid.Row="3" Margin="4,2" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+			<TextBlock Style="{StaticResource MutedText}" Text="{Binding Footer}" />
+			<TextBlock
+				Grid.Column="1"
+				Style="{StaticResource MutedText}"
+				Text="{Binding HintText}"
+				TextAlignment="Right"
+				TextTrimming="CharacterEllipsis"
+				ToolTip="{Binding HintText}" />
+		</spaced:SpacedGrid>
 	</Grid>
 </UserControl>
