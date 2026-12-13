@@ -13,7 +13,6 @@ using System.Linq;
 using System.Windows;
 using TombLib.Graphics;
 using TombLib.Icons;
-using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
@@ -74,7 +73,6 @@ public partial class MainWindow : Window, IWadToolWindow
         _treeDestWad.SelectedWadObjectIdsChanged += treeDestWad_SelectedWadObjectIdsChanged;
         _treeDestWad.MetadataChanged += treeDestWad_MetadataChanged;
         _treeDestWad.DoubleClick += treeDestWad_DoubleClick;
-        _treeDestWad.KeyDown += treeDestWad_KeyDown;
 
         _treeSourceWad = treeSourceWad;
         _treeSourceWad.ReadOnly = false;
@@ -100,8 +98,6 @@ public partial class MainWindow : Window, IWadToolWindow
         // The list of the recent wads follows the settings (a wad is loaded or saved, the list is cleared).
         RefreshRecentWadsList();
         _tool.Settings.Store.Changed += OnRecentFilesChanged;
-
-        PreviewKeyDown += OnPreviewKeyDown;
 
         // Like WinForms, the destination tree starts with the focus (its header shows the active color).
         ContentRendered += (_, _) => Dispatcher.InvokeAsync(() => treeDestWad.FocusTree(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -143,6 +139,9 @@ public partial class MainWindow : Window, IWadToolWindow
 
     /// <inheritdoc />
     Window IWadToolWindow.Window => this;
+
+    /// <inheritdoc />
+    DependencyObject IWadToolWindow.DestinationTree => _treeDestWad;
 
     /// <inheritdoc />
     void IWadToolWindow.SelectDestination(IReadOnlyList<IWadObjectId> ids)
@@ -368,46 +367,6 @@ public partial class MainWindow : Window, IWadToolWindow
 
 
 
-    #region Hotkeys
-
-    /// <summary>
-    /// Handles shortcuts routed from WPF controls and the native Direct3D viewport.
-    /// </summary>
-    private bool HandleHotkey(EditorKey keyData)
-    {
-        if (!IsActive)
-            return false;
-
-        var name = keyData switch
-        {
-            EditorKey.Control | EditorKey.N => "NewWad2Menu_Click",
-            EditorKey.Control | EditorKey.O => "OpenSourceWadMenu_Click",
-            EditorKey.Control | EditorKey.Shift | EditorKey.O => "OpenDestinationWadMenu_Click",
-            EditorKey.Control | EditorKey.Alt | EditorKey.O => "OpenReferenceLevelMenu_Click",
-            EditorKey.Control | EditorKey.S => "SaveMenu_Click",
-            EditorKey.Control | EditorKey.Shift | EditorKey.S => "SaveAsMenu_Click",
-            _ => null
-        };
-        return name is not null && _viewModel.TryExecute(name);
-    }
-
-    private void OnPreviewKeyDown(object? sender, System.Windows.Input.KeyEventArgs e)
-    {
-        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
-        var keyData = (EditorKey)System.Windows.Input.KeyInterop.VirtualKeyFromKey(key);
-        var modifiers = System.Windows.Input.Keyboard.Modifiers;
-        if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
-            keyData |= EditorKey.Control;
-        if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift))
-            keyData |= EditorKey.Shift;
-        if (modifiers.HasFlag(System.Windows.Input.ModifierKeys.Alt))
-            keyData |= EditorKey.Alt;
-
-        if (HandleHotkey(keyData))
-            e.Handled = true;
-    }
-
-    #endregion
 
     /// <summary>
     /// Asks to save unsaved changes before an update closes WadTool.
@@ -445,8 +404,6 @@ public partial class MainWindow : Window, IWadToolWindow
         _tool.EditorEventRaised -= Tool_EditorEventRaised;
         _tool.Settings.Store.Changed -= OnRecentFilesChanged;
         _viewModel.Dispose();
-
-        PreviewKeyDown -= OnPreviewKeyDown;
 
         _popup?.Dispose();
         _panel3D?.Dispose();

@@ -102,6 +102,9 @@ internal static class Program
                 // The themes folder is read and watched once the window is up.
                 themes.StartWatching();
 
+                // The keys load without blocking the window; a failure is logged and the menus and buttons work.
+                _ = WadToolKeys.StartAsync(provider, mainWindow);
+
                 if (startup.ReferenceLevel is not null)
                     WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);
                 if (startup.Wad is not null)

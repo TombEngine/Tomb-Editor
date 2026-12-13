@@ -12,6 +12,9 @@ public interface IWadToolWindow
     /// <summary>Gets the window.</summary>
     Window Window { get; }
 
+    /// <summary>Gets the tree of the destination wad, where the keys of the objects (Delete) work.</summary>
+    DependencyObject DestinationTree { get; }
+
     /// <summary>Selects objects in the tree of the destination wad.</summary>
     /// <param name="ids">The ids to select.</param>
     void SelectDestination(IReadOnlyList<IWadObjectId> ids);

@@ -57,20 +57,6 @@ public partial class MainWindow
             _shell.CopyFromSource(KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt));
     }
 
-    private void treeDestWad_KeyDown(object? sender, System.Windows.Input.KeyEventArgs e)
-    {
-        // Text inputs hosted by the tree control (notes, search, game version) must keep their own Delete behavior.
-        if (e.OriginalSource is System.Windows.Controls.Primitives.TextBoxBase or System.Windows.Controls.ComboBox)
-            return;
-
-        switch (e.Key)
-        {
-            case System.Windows.Input.Key.Delete:
-                _shell.DeleteSelected();
-                break;
-        }
-    }
-
     private void treeDestWad_ClickOnEmpty(object? sender, EventArgs e) => _shell.OpenDestination();
 
     private void treeSourceWad_ClickOnEmpty(object? sender, EventArgs e) => _shell.OpenSource();

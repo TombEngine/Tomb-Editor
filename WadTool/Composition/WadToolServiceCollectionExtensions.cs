@@ -49,6 +49,8 @@ public static class WadToolServiceCollectionExtensions
         services.TryAddSingleton<IWadToolDialogs, WadToolDialogs>();
         services.AddSingleton<WadToolShell>();
 
+        // The probe is registered first: AddWorkbenchWpf only adds the stock probe when there is none.
+        services.AddSingleton<IEditorFocusProbe, WadTreeFocus>();
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddWorkbenchKeyBindings(keyBindingsFile);
@@ -57,6 +59,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<WadToolCommandContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
+        services.AddSingleton<ShortcutTexts>();
 
         services.AddSingleton<MainWindow>();
 

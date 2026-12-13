@@ -108,17 +108,31 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         // File. New and Open ask what to do with unsaved changes, Open and Save As use a file dialog, and Save of an untitled wad asks for a file name, so they are Interactive.
         // Open takes an optional path: an agent or the menu of the recent files may give one, and even then the user may be asked about unsaved changes.
         // Clear recent only edits the list of the settings, so it is an Action.
-        yield return new(Interactive(WadToolCommandIds.FileNew, "FileNew", "CategoryFile", _shell.NewWad), KeyScope.Global);
-        yield return new(CreateOpen(WadToolCommandIds.FileOpenDestination, "FileOpenDestination", _shell.OpenDestination), KeyScope.Global);
-        yield return new(CreateOpen(WadToolCommandIds.FileOpenSource, "FileOpenSource", _shell.OpenSource), KeyScope.Global);
+        // The six keys of the window are the keys that it always had: Open is the source wad, as it was.
+        yield return new(
+            Interactive(WadToolCommandIds.FileNew, "FileNew", "CategoryFile", _shell.NewWad),
+            KeyScope.Global,
+            static primary => [primary.Stroke(KeyCode.N)]);
+
+        yield return new(
+            CreateOpen(WadToolCommandIds.FileOpenDestination, "FileOpenDestination", _shell.OpenDestination),
+            KeyScope.Global,
+            static primary => [primary.Stroke(KeyCode.O, KeyModifiers.Shift)]);
+
+        yield return new(
+            CreateOpen(WadToolCommandIds.FileOpenSource, "FileOpenSource", _shell.OpenSource),
+            KeyScope.Global,
+            static primary => [primary.Stroke(KeyCode.O)]);
 
         yield return new(
             Interactive(WadToolCommandIds.FileSave, "FileSave", "CategoryFile", () => _shell.Save(saveAs: false), () => _shell.CanSave ? null : Text("NothingToSave")),
-            KeyScope.Global);
+            KeyScope.Global,
+            static primary => [primary.Stroke(KeyCode.S)]);
 
         yield return new(
             Interactive(WadToolCommandIds.FileSaveAs, "FileSaveAs", "CategoryFile", () => _shell.Save(saveAs: true), () => _shell.CanSaveAs ? null : Text("NoDestinationWad")),
-            KeyScope.Global);
+            KeyScope.Global,
+            static primary => [primary.Stroke(KeyCode.S, KeyModifiers.Shift)]);
 
         yield return new(
             Command(WadToolCommandIds.FileClearRecent, CommandKind.Action, "FileClearRecent", "CategoryFile", _shell.ClearRecentFiles).WithDescription(Text("FileClearRecentDescription")),
@@ -128,7 +142,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         yield return new(Interactive(WadToolCommandIds.FileExit, "FileExit", "CategoryFile", _shell.Exit), KeyScope.Global);
 
         // The reference level. Loading asks for a file (with a path it asks nothing, but the command stays Interactive for every run); unloading needs no one.
-        yield return new(CreateLoadReference(), KeyScope.Global);
+        yield return new(CreateLoadReference(), KeyScope.Global, static primary => [primary.Stroke(KeyCode.O, KeyModifiers.Alt)]);
 
         yield return new(
             Command(
@@ -166,10 +180,12 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
         yield return new(Interactive(WadToolCommandIds.ObjectChangeSlot, "ObjectChangeSlot", "CategoryObject", _shell.ChangeSlot), KeyScope.Editor);
 
-        // The key Delete and the button are this command: it asks for a confirmation, removes the selected objects and clears the selected object.
+        // The key Delete and the button are this command: it asks for a confirmation, removes the selected objects and clears the selected object. The key works in the
+        // destination tree only (see WadTreeFocus).
         yield return new(
             Interactive(WadToolCommandIds.ObjectDelete, "ObjectDelete", "CategoryObject", _shell.DeleteSelected, NeedsDestinationSelection),
-            KeyScope.Editor);
+            KeyScope.Editor,
+            static _ => [new KeyStroke(KeyCode.Delete, KeyModifiers.None)]);
 
         yield return new(
             Interactive(WadToolCommandIds.ObjectCopyFromSource, "ObjectCopyFromSource", "CategoryObject", () => _shell.CopyFromSource(otherSlot: false), NeedsSourceSelection),
