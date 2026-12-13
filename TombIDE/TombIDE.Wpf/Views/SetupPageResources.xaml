@@ -4,6 +4,7 @@
 	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
 	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf">
 
 	<ResourceDictionary.MergedDictionaries>
@@ -47,9 +48,11 @@
 	<DataTemplate
 		x:Key="SetupSummary"
 		DataType="{x:Type pages:OperationPageViewModelBase}">
-		<StackPanel
+		<spaced:SpacedStackPanel
 			MinHeight="20"
-			Orientation="Horizontal">
+			Orientation="Horizontal"
+			Spacing="8">
+			<!--  spacing-ok: the icon is moved 2 px down onto the first line of the text; it is no gap between siblings  -->
 			<Image
 				Width="14"
 				Height="14"
@@ -62,7 +65,6 @@
 			</Image>
 			<TextBlock
 				MaxWidth="800"
-				Margin="8,0,0,0"
 				VerticalAlignment="Top"
 				AutomationProperties.AutomationId="SetupSummary"
 				LineHeight="18"
@@ -79,7 +81,7 @@
 					</Style>
 				</TextBlock.Style>
 			</TextBlock>
-		</StackPanel>
+		</spaced:SpacedStackPanel>
 	</DataTemplate>
 
 	<!--  The progress bar of the footer (design F11, M02): one full-width bar of 24 px with its text over it, next to Cancel.  -->
@@ -92,6 +94,7 @@
 				Maximum="1"
 				Minimum="0"
 				Value="{Binding Progress, Mode=OneWay}" />
+			<!--  spacing-ok: the text is inset 8 px from the edge of the bar that it is drawn over; it is no gap between siblings  -->
 			<TextBlock
 				Margin="8,0,0,0"
 				HorizontalAlignment="Left"
@@ -102,10 +105,13 @@
 
 	<!--  A problem with a field: the error icon and the text in the error color, 8 px under the field.  -->
 	<DataTemplate x:Key="FieldError">
-		<StackPanel Orientation="Horizontal">
-			<StackPanel.Margin>
+		<spaced:SpacedStackPanel
+			Orientation="Horizontal"
+			Spacing="4">
+			<spaced:SpacedStackPanel.Margin>
 				<Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-			</StackPanel.Margin>
+			</spaced:SpacedStackPanel.Margin>
+			<!--  spacing-ok: the icon is moved 1 px down onto the first line of the text; it is no gap between siblings  -->
 			<Image
 				Width="14"
 				Height="14"
@@ -115,13 +121,12 @@
 				Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}" />
 			<TextBlock
 				MaxWidth="500"
-				Margin="4,0,0,0"
 				Foreground="{DynamicResource Brush_Text_Error}"
 				LineHeight="16"
 				LineStackingStrategy="BlockLineHeight"
 				Text="{Binding}"
 				TextWrapping="Wrap" />
-		</StackPanel>
+		</spaced:SpacedStackPanel>
 	</DataTemplate>
 
 	<!--  A row of the engine list (design V03): the badge, the name and the tagline, and at the end the state of the package. Only the identity of a row that cannot be used is faded.  -->
@@ -147,38 +152,38 @@
 				Opacity="{Binding IsUnavailable, Converter={StaticResource UnavailableOpacity}}"
 				Source="{Binding BadgeKey, Converter={StaticResource BadgeImage}}"
 				Style="{StaticResource ShellBadge}" />
-			<StackPanel
+			<spaced:SpacedStackPanel
 				Grid.Column="1"
 				Margin="12,0,0,0"
 				VerticalAlignment="Center"
-				Opacity="{Binding IsUnavailable, Converter={StaticResource UnavailableOpacity}}">
+				Opacity="{Binding IsUnavailable, Converter={StaticResource UnavailableOpacity}}"
+				Spacing="2">
 				<TextBlock
 					FontSize="{StaticResource Metric_LargeFontSize}"
 					FontWeight="SemiBold"
 					Text="{Binding Name}"
 					TextTrimming="CharacterEllipsis" />
 				<TextBlock
-					Margin="0,2,0,0"
 					FontSize="{StaticResource Metric_DefaultFontSize}"
 					Text="{Binding Tagline}"
 					TextTrimming="CharacterEllipsis"
 					Style="{StaticResource MutedText}" />
-			</StackPanel>
-			<StackPanel
+			</spaced:SpacedStackPanel>
+			<spaced:SpacedStackPanel
 				Grid.Column="2"
 				VerticalAlignment="Center"
-				Orientation="Horizontal">
+				Orientation="Horizontal"
+				Spacing="4">
 				<Image
 					Width="14"
 					Height="14"
-					Margin="0,0,4,0"
 					Source="{Binding Source=General/download, Converter={StaticResource IconImage}}"
 					Visibility="{Binding IsDownload, Converter={StaticResource VisibleIfTrue}}" />
 				<TextBlock
 					FontSize="{StaticResource Metric_DefaultFontSize}"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{Binding StateText}" />
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 		</Grid>
 	</DataTemplate>
 
