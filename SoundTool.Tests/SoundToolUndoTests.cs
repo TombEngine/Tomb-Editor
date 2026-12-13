@@ -188,15 +188,54 @@ public class SoundToolUndoTests
 
             Assert.AreEqual(3, history.UndoDescriptions.Count, "The focus moved: a new step.");
 
-            viewModel.CreateSound(9);
+            // A command that changes nothing (Reset of a sound that has its defaults) records no step and does not move the selection, but it ends the run of edits.
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SoundReset).Outcome);
+            Assert.AreEqual(3, history.UndoDescriptions.Count, "The command recorded nothing.");
+
             one.Name = "ABCDEF";
 
-            Assert.AreEqual(5, history.UndoDescriptions.Count, "A command change ends the run too.");
+            Assert.AreEqual(4, history.UndoDescriptions.Count, "The command ended the run, so the next typing does not merge into the one before it.");
+
+            Run(host, UndoCommandSet.UndoCommandId);
+            one.Name = "AB";
+
+            Assert.AreEqual(4, history.UndoDescriptions.Count, "An undo ends the run as well.");
         });
     }
 
     [TestMethod]
-    public void ACommandThatFailsAfterItChangedTheCatalogKeepsTheChangeAsAStep_AndTheUndoTakesItBack()
+    public void AChangeThatFailsInTheMiddleOfAnEditKeepsWhatItChangedAsAStep_AndTheOriginalFailureReachesTheCaller()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+
+            Baseline(host);
+
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+            var viewModel = host.ViewModel;
+            string before = Dump(viewModel);
+
+            var failure = Assert.ThrowsException<InvalidOperationException>(() => viewModel.Edit(() =>
+            {
+                viewModel.CreateSound(20);
+                viewModel.SelectedSound!.Volume = 33;
+
+                throw new InvalidOperationException("The change failed after it changed the catalog.");
+            }));
+
+            StringAssert.Contains(failure.Message, "after it changed");
+            Assert.IsTrue(viewModel.Sounds.Any(sound => sound.Id == 20), "The state did change.");
+            Assert.AreEqual(1, history.UndoDescriptions.Count, "What was changed before the failure is one step.");
+
+            Run(host, UndoCommandSet.UndoCommandId);
+
+            Assert.AreEqual(before, Dump(viewModel), "The undo takes the partial change back.");
+        });
+    }
+
+    [TestMethod]
+    public void ACommandThatFailsAfterItChangedTheCatalogIsAFailedRunWithAStep()
     {
         StaUiThread.Run(() =>
         {
@@ -216,8 +255,6 @@ public class SoundToolUndoTests
             var result = Run(host, "test.fail");
 
             Assert.AreEqual(CommandRunOutcome.Failed, result.Outcome);
-            StringAssert.Contains(result.Exception?.Message ?? string.Empty, "after it created a sound");
-            Assert.IsTrue(host.ViewModel.Sounds.Any(sound => sound.Id == 20), "The state did change.");
             Assert.AreEqual(1, history.UndoDescriptions.Count, "What was changed is a step.");
 
             Run(host, UndoCommandSet.UndoCommandId);

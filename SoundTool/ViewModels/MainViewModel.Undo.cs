@@ -54,8 +54,9 @@ public partial class MainViewModel
     /// <summary>Makes a change of the catalog that the undo history records as one step; a change inside another one joins it.</summary>
     /// <typeparam name="T">The type that the change answers.</typeparam>
     /// <param name="change">The change. It makes no dialog: the user is asked before the change.</param>
+    /// <remarks>It is internal so the tests can run a change that fails in the middle; the operations of the view model are the callers.</remarks>
     /// <returns>What the change answered.</returns>
-    private T Edit<T>(Func<T> change)
+    internal T Edit<T>(Func<T> change)
     {
         if (_trackingSuspended > 0)
             return change();
@@ -90,7 +91,7 @@ public partial class MainViewModel
         return result;
     }
 
-    private void Edit(Action change)
+    internal void Edit(Action change)
     {
         _ = Edit(() =>
         {
@@ -130,6 +131,9 @@ public partial class MainViewModel
     private void ApplyCatalog(CatalogState state)
     {
         _trackingSuspended++;
+
+        // An undo or a redo ends the run of edits: typing after it is a step of its own.
+        EndEditRun();
 
         try
         {
