@@ -4581,11 +4581,11 @@ namespace TombEditor
             ImportedGeometry geometryToPlace = _editor.Level.Settings.ImportedGeometries.Find(
                 item => _editor.Level.Settings.MakeRelative(item.Info.Path, VariableType.LevelDirectory).Equals(file, StringComparison.InvariantCultureIgnoreCase));
 
-            if (geometryToPlace == null)
+            if (geometryToPlace is null)
             {
                 geometryToPlace = LoadImportedGeometry(owner, file);
 
-                if (geometryToPlace == null)
+                if (geometryToPlace is null)
                     return false;
 
                 AddAndPlaceImportedGeometry(geometryToPlace, position);
@@ -4600,7 +4600,7 @@ namespace TombEditor
         {
             var geometry = LoadImportedGeometry(owner, predefinedPath);
 
-            if (geometry == null)
+            if (geometry is null)
                 return null;
 
             AddImportedGeometryToLevel(geometry).Dispose();
@@ -4661,8 +4661,16 @@ namespace TombEditor
         {
             var undo = _editor.BeginResourceChange(settings => settings.ImportedGeometries.Add(geometry));
 
-            _editor.Level.Settings.ImportedGeometries.Add(geometry);
-            _editor.LoadedImportedGeometriesChange();
+            try
+            {
+                _editor.Level.Settings.ImportedGeometries.Add(geometry);
+                _editor.LoadedImportedGeometriesChange();
+            }
+            catch
+            {
+                undo.Dispose();
+                throw;
+            }
 
             return undo;
         }
@@ -5008,6 +5016,12 @@ namespace TombEditor
             if (string.IsNullOrEmpty(path) || (path == toReplace.GetPath() && toReplace?.LoadException == null))
                 return false;
 
+            return ReloadResource(owner, settings, toReplace, path, sendEvent, searchForOthers, onCompleted);
+        }
+
+        // The replacement of the file of a resource, after the user has picked the new file.
+        public static bool ReloadResource(IWindowOwner owner, LevelSettings settings, IReloadableResource toReplace, string path, bool sendEvent, bool searchForOthers, Action onCompleted)
+        {
             var resourceTypeString = toReplace.ResourceType.ToString().SplitCamelcase().ToLower();
             var message = new Action<string>(s => _editor.SendMessage("Reconnecting " + Path.GetFileName(s) + "...", PopupType.Info));
             var list = new Dictionary<IReloadableResource, string>() { { toReplace, path } };
@@ -5036,9 +5050,29 @@ namespace TombEditor
             }
 
             // Replacing the files of the resources of the level is one undo step, pushed on the UI thread when all are replaced.
-            // The settings of an open level settings window are a copy, which that window applies and undoes as a whole.
-            var undo = ReferenceEquals(settings, _editor.Level.Settings) ? _editor.BeginResourceChange() : null;
+            // Undo is blocked until then, because the files are replaced in the background, and an undo in the meantime would
+            // race with it and be cleared by the late push. The settings of an open level settings window are a copy, which that
+            // window applies and undoes as a whole.
+            var undo = ReferenceEquals(settings, _editor.Level.Settings)
+                ? _editor.BeginResourceChange(null, "Undo is blocked while the files of resources are being replaced.")
+                : null;
 
+            try
+            {
+                ReplaceResourceFiles(settings, toReplace, list, message, sendEvent, onCompleted, undo);
+            }
+            catch
+            {
+                undo?.Dispose();
+                throw;
+            }
+
+            return true;
+        }
+
+        private static void ReplaceResourceFiles(LevelSettings settings, IReloadableResource toReplace, Dictionary<IReloadableResource, string> list,
+            Action<string> message, bool sendEvent, Action onCompleted, ResourceChangeScope undo)
+        {
             if (toReplace.ResourceType == ReloadableResourceType.ImportedGeometry)
             {
                 // HACK: Because imp geo uses extremely hacky DX model workflow, we need
@@ -5082,8 +5116,6 @@ namespace TombEditor
                     onCompleted?.Invoke();
                 }).ContinueWith(task => _editor.SynchronizationContext.Post(tmp => undo?.Dispose(), null));
             }
-
-            return true;
         }
 
         // No undo step, for the same reason as ReloadWads.

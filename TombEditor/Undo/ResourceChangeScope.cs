@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using NLog;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -11,21 +12,25 @@ namespace TombEditor;
 /// One user action that changes the resources of the level (wads, sound catalogs, textures, imported geometry) in place. Begin it with
 /// <see cref="Editor.BeginResourceChange"/> before the change and dispose it after the change: the disposal pushes the single undo
 /// step of the action, together with the companion steps that were added, and pushes nothing if the settings did not change and there
-/// is no companion.
+/// is no companion. A scope that was begun without a level does nothing.
 /// </summary>
 public sealed class ResourceChangeScope : IDisposable
 {
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
     private readonly Editor _editor;
-    private readonly Level _level;
-    private readonly LevelSettingsSnapshot _before;
+    private readonly Level? _level;
+    private readonly LevelSettingsSnapshot? _before;
+    private readonly IDisposable? _undoBlock;
     private readonly List<UndoRedoInstance> _companions = [];
     private bool _disposed;
 
-    internal ResourceChangeScope(Editor editor, LevelSettingsSnapshot before)
+    internal ResourceChangeScope(Editor editor, LevelSettingsSnapshot? before, IDisposable? undoBlock = null)
     {
         _editor = editor;
         _level = editor.Level;
         _before = before;
+        _undoBlock = undoBlock;
     }
 
     /// <summary>
@@ -35,7 +40,9 @@ public sealed class ResourceChangeScope : IDisposable
         => _companions.Add(companion);
 
     /// <summary>
-    /// Pushes the undo step of the action. Disposing again does nothing, and neither does disposing after another level was opened.
+    /// Pushes the undo step of the action and releases the undo block. Disposing again does nothing, and neither does disposing after
+    /// another level was opened. A failure to push is logged and does not leave the method, because the scope is usually disposed
+    /// while another exception unwinds, which must not be replaced.
     /// </summary>
     public void Dispose()
     {
@@ -44,7 +51,18 @@ public sealed class ResourceChangeScope : IDisposable
 
         _disposed = true;
 
-        if (ReferenceEquals(_editor.Level, _level))
-            _editor.UndoManager.PushLevelSettingsChanged(_before, _companions);
+        try
+        {
+            if (_before is not null && ReferenceEquals(_editor.Level, _level))
+                _editor.UndoManager.PushLevelSettingsChanged(_before, _companions);
+        }
+        catch (Exception exception)
+        {
+            s_logger.Error(exception, "The undo step of a change of the level resources could not be recorded.");
+        }
+        finally
+        {
+            _undoBlock?.Dispose();
+        }
     }
 }

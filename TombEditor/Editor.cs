@@ -549,6 +549,15 @@ namespace TombEditor
             RaiseEvent(new AnimatedTexturesChangedEvent());
         }
 
+        // This is invoked when the settings object of the level was replaced by another one, for example by an undo, by the level
+        // settings window or by the removal of resources. A tool that keeps a list of the settings must drop it or close when it
+        // is raised, because the list belongs to the previous settings and edits of it do not reach the level.
+        public class LevelSettingsReplacedEvent : IEditorEvent
+        {
+            public LevelSettings Previous { get; internal set; }
+            public LevelSettings Current { get; internal set; }
+        }
+
         // This is invoked if volume triggers were changed for the level.
         public class EventSetsChangedEvent : IEditorEventCausesUnsavedChanges { }
         public void EventSetsChange()
@@ -1081,7 +1090,12 @@ namespace TombEditor
                                        newSettings.OverrideIndividualLightQualitySettings != _level.Settings.OverrideIndividualLightQualitySettings;
 
             // Update the current settings
+            var previousSettings = _level.Settings;
+
             _level.ApplyNewLevelSettings(newSettings, instance => ObjectChange(instance, ObjectChangeType.Change));
+
+            if (!ReferenceEquals(previousSettings, _level.Settings))
+                RaiseEvent(new LevelSettingsReplacedEvent { Previous = previousSettings, Current = _level.Settings });
 
             // Update state
             if (importedGeometryChanged)
@@ -1144,12 +1158,21 @@ namespace TombEditor
         /// Applies the change to a copy of the settings, so the step knows the resources that the change adds. Leave it out for a
         /// change that only edits the values of resources that already exist.
         /// </param>
-        public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null)
+        /// <param name="blockUndoReason">
+        /// Blocks undo and redo with this message until the scope is disposed, for a change that is applied in the background.
+        /// </param>
+        public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null, string? blockUndoReason = null)
         {
+            if (_level is null)
+                return new ResourceChangeScope(this, null, null);
+
             var replacement = _level.Settings.Clone();
 
             announceChange?.Invoke(replacement);
-            return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(_level, replacement));
+
+            var undoBlock = blockUndoReason is null ? null : UndoManager.BlockUndo(blockUndoReason);
+
+            return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(_level, replacement), undoBlock);
         }
 
 #nullable restore

@@ -1348,7 +1348,8 @@ namespace TombEditor
                 }
 
                 // One undo step for all converted textures, also when the conversion stops half way. The new PNG files stay on disk,
-                // and the undo points the textures at their old files again.
+                // and the undo points the textures at their old files again. Two limits: an old file that was deleted since shows the
+                // image that was in memory, and an existing PNG that the user let it overwrite cannot be restored.
                 using var undo = args.Editor.BeginResourceChange();
 
                 foreach (LevelTexture texture in args.Editor.Level.Settings.Textures)

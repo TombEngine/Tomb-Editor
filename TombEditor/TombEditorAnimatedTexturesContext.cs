@@ -23,7 +23,9 @@ public class TombEditorAnimatedTexturesContext : TombLib.WPF.Features.AnimatedTe
 	{
 		// @FIXME: Proper event handling for these events was removed, because there were
 		// serious issues with DarkDataGridView on level reloading or unloading textures.
-		if (obj is Editor.LevelChangedEvent or Editor.LoadedTexturesChangedEvent)
+		// The window keeps the list of animated texture sets, which belongs to the settings that were replaced. It closes, because
+		// edits of that list would not reach the level.
+		if (obj is Editor.LevelChangedEvent or Editor.LoadedTexturesChangedEvent or Editor.LevelSettingsReplacedEvent)
 			OnContextInvalidated?.Invoke();
 
 		// Update animated texture set combo box
