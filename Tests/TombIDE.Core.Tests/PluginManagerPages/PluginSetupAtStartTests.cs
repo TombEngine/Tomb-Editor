@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using TombIDE.Core;
 using TombIDE.Core.Engines;
+using TombIDE.Core.PluginManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Fixtures;
@@ -140,5 +142,143 @@ public class PluginSetupAtStartTests
 			await CreatePreparation().PrepareAsync(session.Session);
 
 		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.PluginManager.Refresh.NotDeployed");
+	}
+
+	[TestMethod]
+	public void TheStatusBarIsToldOnTheThreadOfTheCaller_NotOnThePoolThread()
+	{
+		ProjectSessionViewModel session = _parts.OpenAsync("Sunken Archive", EngineIds.Trng).GetAwaiter().GetResult();
+		Project project = session.Session.Project;
+		string archive = Path.Combine(project.EngineRoot, "plugins.parc");
+
+		_ = FixtureProjects.WriteText(project.EngineRoot, "plugin_old.dll", "engine copy");
+
+		using (ZipArchive zip = ZipFile.Open(archive, ZipArchiveMode.Create))
+		{
+			using var writer = new StreamWriter(zip.CreateEntry("plugin_old\\plugin_old.dll").Open());
+
+			writer.Write("archive copy");
+		}
+
+		var threads = new ConcurrentBag<int>();
+		int callerThread = 0;
+
+		_parts.StatusBar.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(_parts.StatusBar.Message))
+				threads.Add(Environment.CurrentManagedThreadId);
+		};
+
+		RunOnPumpThread(id =>
+		{
+			callerThread = id;
+
+			return CreatePreparation().PrepareAsync(session.Session);
+		});
+
+		Assert.IsFalse(threads.IsEmpty, "The migration was reported.");
+		Assert.IsTrue(threads.All(id => id == callerThread), "Every report came on the thread that started the project, not on the pool thread that copied the files.");
+	}
+
+	[TestMethod]
+	public async Task AnyFailureOfTheSetUp_IsLoggedAndReported_AndNeverBlocksTheOpen()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+		var setup = new PluginSetup(new ThrowingPlugins(_parts.Plugins, new InvalidOperationException("the engine folder is odd")), _parts.StatusBar, _parts.Text);
+
+		await setup.RunAtStartAsync(session.Session.Project, session.Name);
+
+		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.PluginManager.Error.Other");
+	}
+
+	[TestMethod]
+	public async Task ACanceledStart_StillCancels()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+		using var cancellation = new CancellationTokenSource();
+
+		await cancellation.CancelAsync();
+
+		_ = await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => new PluginSetup(_parts.Plugins, _parts.StatusBar, _parts.Text).RunAtStartAsync(session.Session.Project, session.Name, cancellation.Token));
+	}
+
+	// Runs the body on a thread of its own that has a synchronization context, as the UI thread has: what the body awaits continues on that thread.
+	private static void RunOnPumpThread(Func<int, Task> body)
+	{
+		Exception? failure = null;
+		var thread = new Thread(() =>
+		{
+			var context = new PumpContext();
+
+			SynchronizationContext.SetSynchronizationContext(context);
+
+			try
+			{
+				Task task = body(Environment.CurrentManagedThreadId);
+
+				context.RunUntil(task);
+				task.GetAwaiter().GetResult();
+			}
+			catch (Exception exception)
+			{
+				failure = exception;
+			}
+		});
+
+		thread.Start();
+		thread.Join();
+
+		if (failure is not null)
+			throw new AssertFailedException("The body failed: " + failure.Message, failure);
+	}
+
+	private sealed class PumpContext : SynchronizationContext
+	{
+		private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = [];
+
+		public override void Post(SendOrPostCallback d, object? state)
+			=> _queue.Add((d, state));
+
+		public void RunUntil(Task task)
+		{
+			while (!task.IsCompleted)
+			{
+				if (_queue.TryTake(out (SendOrPostCallback Callback, object? State) item, 20))
+					item.Callback(item.State);
+			}
+		}
+	}
+
+	private sealed class ThrowingPlugins(IPluginService inner, Exception failure) : IPluginService
+	{
+		public Task<IReadOnlyList<PluginInfo>> ListAsync(Project project, CancellationToken cancellationToken = default)
+			=> inner.ListAsync(project, cancellationToken);
+
+		public Task<IReadOnlyList<PluginInfo>> ListAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+			=> inner.ListAsync(currentProject, cancellationToken);
+
+		public Task<PluginMigrationResult> InitializeAsync(Project project, CancellationToken cancellationToken = default)
+			=> Task.FromException<PluginMigrationResult>(failure);
+
+		public Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+			=> Task.FromException<PluginMigrationResult>(failure);
+
+		public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> inner.InstallAsync(project, source, progress, cancellationToken);
+
+		public Task<PluginInstallResult> InstallAsync(Func<Project> currentProject, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> inner.InstallAsync(currentProject, source, progress, cancellationToken);
+
+		public Task<PluginDeployResult> DeployAsync(Project project, CancellationToken cancellationToken = default)
+			=> inner.DeployAsync(project, cancellationToken);
+
+		public Task<PluginDeployResult> DeployAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+			=> inner.DeployAsync(currentProject, cancellationToken);
+
+		public Task<PluginRemoveResult> RemoveAsync(Project project, PluginInfo plugin, CancellationToken cancellationToken = default)
+			=> inner.RemoveAsync(project, plugin, cancellationToken);
+
+		public Task<PluginRemoveResult> RemoveAsync(Func<Project> currentProject, PluginInfo plugin, CancellationToken cancellationToken = default)
+			=> inner.RemoveAsync(currentProject, plugin, cancellationToken);
 	}
 }

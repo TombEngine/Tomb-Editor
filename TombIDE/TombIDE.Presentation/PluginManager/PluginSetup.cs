@@ -32,22 +32,31 @@ public sealed class PluginSetup(IPluginService plugins, IShellStatus status, Loc
 	/// <returns>A task that ends when the plugins were taken.</returns>
 	/// <exception cref="PluginException">The engine has no plugins.</exception>
 	public async Task InitializeAsync(Func<Project> currentProject, string name)
+		=> ReportTaken(await TakeAsync(currentProject, name));
+
+	// Only the files are touched here: nothing is reported, so this can run on a pool thread, and the status bar is told on the thread of the caller.
+	private async Task<TakeOutcome> TakeAsync(Func<Project> currentProject, string name)
 	{
 		try
 		{
 			PluginMigrationResult migrated = await plugins.InitializeAsync(currentProject);
 
-			int count = migrated.FromArchive.Count + migrated.FromIde.Count;
-
-			if (count > 0)
-				status.Report(text.Format(count == 1 ? "TombIDE.Shell.PluginManager.Migration.One" : "TombIDE.Shell.PluginManager.Migration.Many", count));
+			return new TakeOutcome(migrated.FromArchive.Count + migrated.FromIde.Count, null);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
 		{
 			s_logger.Warn(exception, "The plugins of an older install could not be taken for {0}.", name);
 
-			status.ReportFailure(text.Format("TombIDE.Shell.PluginManager.Migration.Failed", exception.Message));
+			return new TakeOutcome(0, exception.Message);
 		}
+	}
+
+	private void ReportTaken(TakeOutcome outcome)
+	{
+		if (outcome.Failure is not null)
+			status.ReportFailure(text.Format("TombIDE.Shell.PluginManager.Migration.Failed", outcome.Failure));
+		else if (outcome.Count > 0)
+			status.Report(text.Format(outcome.Count == 1 ? "TombIDE.Shell.PluginManager.Migration.One" : "TombIDE.Shell.PluginManager.Migration.Many", outcome.Count));
 	}
 
 	/// <summary>
@@ -88,20 +97,23 @@ public sealed class PluginSetup(IPluginService plugins, IShellStatus status, Loc
 
 		try
 		{
-			// The work copies files, so it runs on a pool thread, behind the loading view.
-			await Task.Run(async () =>
-			{
-				await InitializeAsync(() => project, name);
+			// The work copies files, so it runs on a pool thread, behind the loading view. It only touches files: the status bar is told here, after the await, on the thread of the caller (the status
+			// bar is not thread-safe).
+			(TakeOutcome taken, string? warning) = await Task.Run(async () => (await TakeAsync(() => project, name), await DeployAsync(() => project, name)), cancellationToken);
 
-				if (await DeployAsync(() => project, name) is { } warning)
-					status.ReportFailure(text.Format("TombIDE.Shell.PluginManager.Refresh.NotDeployed", warning));
-			}, cancellationToken);
+			ReportTaken(taken);
+
+			if (warning is not null)
+				status.ReportFailure(text.Format("TombIDE.Shell.PluginManager.Refresh.NotDeployed", warning));
 		}
-		catch (Exception exception) when (exception is PluginException or IOException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
+			// Whatever went wrong, the project opens: the plugins are a convenience that the Plugins page can set up again.
 			s_logger.Warn(exception, "The plugins of {0} could not be set up when the project started.", name);
 
 			status.ReportFailure(_errors.Describe(exception));
 		}
 	}
+
+	private readonly record struct TakeOutcome(int Count, string? Failure);
 }
