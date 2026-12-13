@@ -3,6 +3,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
@@ -12,25 +13,25 @@
 	Background="{DynamicResource Brush_Surface}"
 	mc:Ignorable="d">
 
-	<controls:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+	<spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 		<Grid.ColumnDefinitions>
 			<ColumnDefinition Width="Auto" />
 			<ColumnDefinition />
 		</Grid.ColumnDefinitions>
 
-		<controls:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+		<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.RowDefinitions>
 				<RowDefinition Height="Auto" />
 				<RowDefinition />
 			</Grid.RowDefinitions>
 
-			<controls:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+			<spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 				<Grid.RowDefinitions>
 					<RowDefinition Height="Auto" />
 					<RowDefinition Height="Auto" />
 				</Grid.RowDefinitions>
 
-				<controls:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+				<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition />
 						<ColumnDefinition Width="Auto" />
@@ -87,7 +88,7 @@
 						ToolTip="{tombLib:Localize AddLightTooltip}">
 						<Image Source="{tomb:Icon General/plus_math}" />
 					</Button>
-				</controls:SpacedGrid>
+				</spaced:SpacedGrid>
 
 				<ComboBox
 					Grid.Row="1"
@@ -100,9 +101,9 @@
 					<ComboBoxItem Content="{tombLib:Localize MediumQuality}" />
 					<ComboBoxItem Content="{tombLib:Localize HighQuality}" />
 				</ComboBox>
-			</controls:SpacedGrid>
+			</spaced:SpacedGrid>
 
-			<controls:SpacedGrid
+			<spaced:SpacedGrid
 				Grid.Row="1"
 				ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}"
 				RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -156,10 +157,10 @@
 					IsChecked="{Binding UsedForImportedGeometry}"
 					IsEnabled="{Binding CanIlluminateGeometry}"
 					ToolTip="{tombLib:Localize ImportedTooltip}" />
-			</controls:SpacedGrid>
-		</controls:SpacedGrid>
+			</spaced:SpacedGrid>
+		</spaced:SpacedGrid>
 
-		<controls:SpacedGrid Grid.Column="1" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+		<spaced:SpacedGrid Grid.Column="1" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="Auto" />
 				<ColumnDefinition />
@@ -324,6 +325,6 @@
 				Minimum="-90"
 				ToolTip="{tombLib:Localize DirectionXTooltip}"
 				Value="{Binding DirectionX}" />
-		</controls:SpacedGrid>
-	</controls:SpacedGrid>
+		</spaced:SpacedGrid>
+	</spaced:SpacedGrid>
 </UserControl>

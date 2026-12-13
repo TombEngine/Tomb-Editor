@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.StaticEditor"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
@@ -33,14 +34,14 @@
 
 
         <!--  Footer: mesh import/export + OK / Cancel  -->
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             DockPanel.Dock="Bottom"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
             Spacing="{StaticResource Metric_MediumThicknessWidth}">
-            <controls:SpacedStack.Margin>
+            <spaced:SpacedStackPanel.Margin>
                 <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
-            </controls:SpacedStack.Margin>
+            </spaced:SpacedStackPanel.Margin>
             <Button
                 Width="60"
                 Command="{Binding ImportMeshCommand}"
@@ -57,17 +58,17 @@
                 Width="60"
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~WadTool.StaticEditor.Cancel}" />
-        </controls:SpacedStack>
+        </spaced:SpacedStackPanel>
 
         <!--  Right column: editing controls  -->
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             Width="240"
             DockPanel.Dock="Right"
             Orientation="Vertical"
             Spacing="10">
-            <controls:SpacedStack.Margin>
+            <spaced:SpacedStackPanel.Margin>
                 <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
-            </controls:SpacedStack.Margin>
+            </spaced:SpacedStackPanel.Margin>
 
                 <!--  Transform  -->
                 <GroupBox>
@@ -320,15 +321,15 @@
                 <GroupBox>
                     <StackPanel>
                         <TextBlock Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.StaticEditor.Draw}" />
-                        <controls:SpacedStack Margin="0,2,0,0" Orientation="Horizontal" Spacing="8">
+                        <spaced:SpacedStackPanel Margin="0,2,0,0" Orientation="Horizontal" Spacing="8">
                             <CheckBox Content="{tombLib:Localize ~WadTool.StaticEditor.Lights}" IsChecked="{Binding DrawLights, Mode=TwoWay}" />
                             <CheckBox Content="{tombLib:Localize ~WadTool.StaticEditor.Gizmo}" IsChecked="{Binding DrawGizmo, Mode=TwoWay}" />
                             <CheckBox Content="{tombLib:Localize ~WadTool.StaticEditor.Grid}" IsChecked="{Binding DrawGrid, Mode=TwoWay}" />
                             <CheckBox Content="{tombLib:Localize ~WadTool.StaticEditor.Normals}" IsChecked="{Binding DrawNormals, Mode=TwoWay}" />
-                        </controls:SpacedStack>
+                        </spaced:SpacedStackPanel>
                     </StackPanel>
                 </GroupBox>
-        </controls:SpacedStack>
+        </spaced:SpacedStackPanel>
 
         <!--  The 3D view is the legacy previous PanelRenderingStaticEditor, hosted as-is.  -->
         <Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="1">

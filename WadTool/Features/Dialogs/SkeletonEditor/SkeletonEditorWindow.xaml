@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.SkeletonEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -39,7 +40,7 @@
             <DockPanel.Margin>
                 <Thickness Top="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
-            <controls:SpacedStack
+            <spaced:SpacedStackPanel
                 HorizontalAlignment="Right"
                 DockPanel.Dock="Right"
                 Orientation="Horizontal"
@@ -52,14 +53,14 @@
                     Width="80"
                     Command="{Binding CancelCommand}"
                     Content="{tombLib:Localize ~WadTool.SkeletonEditor.Cancel}" />
-            </controls:SpacedStack>
-            <controls:SpacedStack
+            </spaced:SpacedStackPanel>
+            <spaced:SpacedStackPanel
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGrid}" IsChecked="{Binding DrawGrid, Mode=TwoWay}" />
                 <CheckBox Content="{tombLib:Localize ~WadTool.SkeletonEditor.DrawGizmo}" IsChecked="{Binding DrawGizmo, Mode=TwoWay}" />
-            </controls:SpacedStack>
+            </spaced:SpacedStackPanel>
         </DockPanel>
 
         <!--  Right column: mesh tree + bone tools  -->
@@ -68,13 +69,13 @@
                 <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
 
-            <controls:SpacedStack
+            <spaced:SpacedStackPanel
                 DockPanel.Dock="Bottom"
                 Orientation="Vertical"
                 Spacing="{StaticResource Metric_SmallThicknessWidth}">
-                <controls:SpacedStack.Margin>
+                <spaced:SpacedStackPanel.Margin>
                     <Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
-                </controls:SpacedStack.Margin>
+                </spaced:SpacedStackPanel.Margin>
 
                 <!--  Bone actions  -->
                 <UniformGrid Columns="3" Rows="3">
@@ -108,7 +109,7 @@
 
                 <!--  Current mesh  -->
                 <GroupBox Header="{tombLib:Localize ~WadTool.SkeletonEditor.CurrentMesh}">
-                    <controls:SpacedStack Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                    <spaced:SpacedStackPanel Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                         <!--  Pivot: the three axes share the row width, like the right-anchored WinForms fields  -->
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -165,9 +166,9 @@
                                 Command="{Binding SetToAllCommand}"
                                 Content="{tombLib:Localize ~WadTool.SkeletonEditor.SetToAll}" />
                         </Grid>
-                    </controls:SpacedStack>
+                    </spaced:SpacedStackPanel>
                 </GroupBox>
-            </controls:SpacedStack>
+            </spaced:SpacedStackPanel>
 
             <GroupBox Header="{tombLib:Localize ~WadTool.SkeletonEditor.MeshTree}">
                 <controls:AlternatingTreeView

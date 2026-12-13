@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:local="clr-namespace:WadTool.Features.Dialogs.StateChangesEditor"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -39,7 +40,7 @@
 				TextTrimming="CharacterEllipsis"
 				Visibility="{Binding IsStateChangeAnnouncementVisible, Converter={StaticResource BoolToVis}}" />
 
-			<controls:SpacedStack
+			<spaced:SpacedStackPanel
 				Grid.Column="1"
 				Orientation="Horizontal"
 				Spacing="{StaticResource Metric_MediumThicknessWidth}">
@@ -57,7 +58,7 @@
 					Command="{Binding CancelCommand}"
 					Content="{tombLib:Localize ~Common.Cancel}"
 					IsCancel="True" />
-			</controls:SpacedStack>
+			</spaced:SpacedStackPanel>
 		</Grid>
 
 		<GroupBox Header="{tombLib:Localize GroupTitle}">
@@ -69,7 +70,7 @@
 						<Thickness Left="{StaticResource Metric_SmallThicknessWidth}" />
 					</DockPanel.Margin>
 
-					<controls:SpacedStack
+					<spaced:SpacedStackPanel
 						DockPanel.Dock="Top"
 						Orientation="Vertical"
 						Spacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -112,7 +113,7 @@
 							ToolTip="{tombLib:Localize MoveDownTooltip}">
 							<Image Width="16" Height="16" Source="{tomb:Icon General/ArrowDown}" />
 						</Button>
-					</controls:SpacedStack>
+					</spaced:SpacedStackPanel>
 
 					<Button
 						Style="{StaticResource ButtonWithIconOnly}"

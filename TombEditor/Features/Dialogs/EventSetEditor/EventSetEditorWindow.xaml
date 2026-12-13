@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.EventSetEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -23,7 +24,7 @@
 
     <DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             DockPanel.Dock="Bottom"
             Margin="0,8,0,0"
             HorizontalAlignment="Right"
@@ -31,7 +32,7 @@
             Spacing="{StaticResource Metric_MediumThicknessWidth}">
             <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" />
             <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" />
-        </controls:SpacedStack>
+        </spaced:SpacedStackPanel>
 
         <Grid>
             <Grid.ColumnDefinitions>
@@ -43,7 +44,7 @@
             <!--  Event set list  -->
             <DockPanel Grid.Column="0">
                 <!--  Management buttons at the top of the list (icon buttons, mirroring the legacy editor).  -->
-                <controls:SpacedStack DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                <spaced:SpacedStackPanel DockPanel.Dock="Top" Margin="0,0,0,6" Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                     <Button Click="NewSetButton_Click" Command="{Binding NewSetCommand}" Style="{DynamicResource ButtonWithIconOnly}" ToolTip="{tombLib:Localize NewSetTooltip}">
                         <Image Source="{tomb:Icon General/plus_math}" />
                     </Button>
@@ -65,7 +66,7 @@
                         <Image Source="{tomb:Icon General/search}" />
                     </Button>
                     <Button Command="{Binding UnassignSetCommand}" ToolTip="{tombLib:Localize UnassignTooltip}" Content="{tombLib:Localize Unassign}" Visibility="{Binding ShowVolumeOptions, Converter={StaticResource BoolToVis}}" />
-                </controls:SpacedStack>
+                </spaced:SpacedStackPanel>
                 <controls:AlternatingTreeView
                     x:Name="setsTree"
                     AllowDrop="True"
@@ -154,7 +155,7 @@
                 <!--  Volume options  -->
                 <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Visibility="{Binding ShowVolumeOptions, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                        <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <TextBlock VerticalAlignment="Center" Text="{tombLib:Localize Activators}" />
                             <CheckBox Content="{tombLib:Localize Lara}" IsChecked="{Binding ActivatorLara, Mode=TwoWay}" ToolTip="{tombLib:Localize LaraTooltip}" />
                             <CheckBox Content="{tombLib:Localize Npcs}" IsChecked="{Binding ActivatorNpc, Mode=TwoWay}" ToolTip="{tombLib:Localize NpcsTooltip}" />
@@ -163,7 +164,7 @@
                             <CheckBox Content="{tombLib:Localize Flyby}" IsChecked="{Binding ActivatorFlyBy, Mode=TwoWay}" ToolTip="{tombLib:Localize FlybyTooltip}" />
                             <CheckBox Content="{tombLib:Localize EnableVolume}" IsChecked="{Binding EnableVolume, Mode=TwoWay}" ToolTip="{tombLib:Localize EnableVolumeTooltip}" />
                             <CheckBox Content="{tombLib:Localize DetectInAdjacentRooms}" IsChecked="{Binding DetectInAdjacentRooms, Mode=TwoWay}" ToolTip="{tombLib:Localize DetectInAdjacentRoomsTooltip}" />
-                        </controls:SpacedStack>
+                        </spaced:SpacedStackPanel>
                     </StackPanel>
                 </Border>
 
@@ -182,7 +183,7 @@
                             Visibility="{Binding IsNodeEditorShown, Converter={StaticResource BoolToVis}}">
                             <Image Width="16" Height="16" Source="{tomb:Icon General/search}" />
                         </Button>
-                        <controls:SpacedStack Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                        <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <RadioButton
                                 Content="{tombLib:Localize NodeEditorMode}"
                                 GroupName="EventMode"
@@ -191,7 +192,7 @@
                                 Content="{tombLib:Localize LevelScriptMode}"
                                 GroupName="EventMode"
                                 IsChecked="{Binding IsLevelScriptMode, Mode=TwoWay}" />
-                        </controls:SpacedStack>
+                        </spaced:SpacedStackPanel>
                     </DockPanel>
 
                     <!--  Node editor mode  -->

@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
@@ -18,7 +19,7 @@
 	<DockPanel Margin="{StaticResource Metric_MediumThickness}" LastChildFill="True">
 
 		<!--  OK / Cancel  -->
-		<controls:SpacedStack
+		<spaced:SpacedStackPanel
 			DockPanel.Dock="Bottom"
 			Margin="0,8,0,0"
 			HorizontalAlignment="Right"
@@ -33,9 +34,9 @@
 				Command="{Binding CancelCommand}"
 				Content="{tombLib:Localize ~Common.Cancel}"
 				IsCancel="True" />
-		</controls:SpacedStack>
+		</spaced:SpacedStackPanel>
 
-		<controls:SpacedGrid ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+		<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="Auto" />
@@ -60,9 +61,9 @@
 					Margin="0,8,0,0"
 					Header="{tombLib:Localize AlignmentGroup}"
 					IsEnabled="{Binding HasSelection}">
-					<controls:SpacedStack Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+					<spaced:SpacedStackPanel Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 
-						<controls:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+						<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="Auto" />
 								<ColumnDefinition Width="*" />
@@ -129,9 +130,9 @@
 								Maximum="32767"
 								Minimum="-32767"
 								Value="{Binding SelectedSprite.AlignmentBottom, Mode=TwoWay}" />
-						</controls:SpacedGrid>
+						</spaced:SpacedGrid>
 
-						<controls:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" RowSpacing="2">
+						<spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" RowSpacing="2">
 							<Grid.RowDefinitions>
 								<RowDefinition Height="Auto" />
 								<RowDefinition Height="Auto" />
@@ -189,8 +190,8 @@
 								ToolTip="{tombLib:Localize RecalculateTooltip}">
 								<Image Source="{tomb:Icon Actions/refresh}" />
 							</Button>
-						</controls:SpacedGrid>
-					</controls:SpacedStack>
+						</spaced:SpacedGrid>
+					</spaced:SpacedStackPanel>
 				</GroupBox>
 
 				<!--  Sprite list + vertical button strip  -->
@@ -248,7 +249,7 @@
 
 					<!--  Legacy layout: add / delete / export / replace at the top, move up / down at the bottom  -->
 					<Grid Grid.Column="1" Margin="4,0,0,0">
-					<controls:SpacedStack
+					<spaced:SpacedStackPanel
 						VerticalAlignment="Top"
 						Orientation="Vertical"
 						Spacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -278,8 +279,8 @@
 							ToolTip="{tombLib:Localize ReplaceTooltip}">
 							<Image Source="{tomb:Icon Actions/refresh}" />
 						</Button>
-					</controls:SpacedStack>
-					<controls:SpacedStack
+					</spaced:SpacedStackPanel>
+					<spaced:SpacedStackPanel
 						VerticalAlignment="Bottom"
 						Orientation="Vertical"
 						Spacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -297,10 +298,10 @@
 							ToolTip="{tombLib:Localize MoveDownTooltip}">
 							<Image Source="{tomb:Icon General/ArrowDown}" />
 						</Button>
-					</controls:SpacedStack>
+					</spaced:SpacedStackPanel>
 					</Grid>
 				</Grid>
 			</DockPanel>
-		</controls:SpacedGrid>
+		</spaced:SpacedGrid>
 	</DockPanel>
 </dialogs:DialogView>

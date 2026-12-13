@@ -4,44 +4,50 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
         xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+        xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
         xmlns:theming="clr-namespace:TombLib.WPF.Theming;assembly=TombLib.WPF" Background="{DynamicResource Brush_Surface}"
         WindowWidth="524">
-    <Grid Margin="8">
+    <spaced:SpacedGrid Margin="8" ColumnSpacing="8" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="192" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!--  Pages  -->
-        <ListBox Grid.Row="0" Grid.Column="0" Margin="0,0,8,0" SelectedIndex="0">
+        <ListBox Grid.Row="0" Grid.Column="0" SelectedIndex="0">
             <ListBoxItem Content="{tomb:Localize General}" />
         </ListBox>
 
         <!--  General page  -->
-        <StackPanel Grid.Row="0" Grid.Column="1">
+        <spaced:SpacedStackPanel Grid.Row="0" Grid.Column="1" Spacing="12">
             <!--  The theme: choosing one previews it, Apply and OK store it, Cancel shows the stored one again.  -->
-            <TextBlock Text="{tomb:Localize ColorTheme}" Margin="0,0,0,4" />
-            <theming:ThemePickerView DataContext="{Binding ThemePicker}" Margin="0,0,0,12" />
+            <spaced:SpacedStackPanel Spacing="4">
+                <TextBlock Text="{tomb:Localize ColorTheme}" />
+                <theming:ThemePickerView DataContext="{Binding ThemePicker}" />
+            </spaced:SpacedStackPanel>
 
             <CheckBox Content="{tomb:Localize AllowMultipleInstances}" IsChecked="{Binding AllowMultipleInstances}" />
 
             <!--  The agent bridge: off until the user turns it on; Apply and OK start or stop it at once.  -->
-            <CheckBox Content="{tomb:Localize AgentBridgeEnabled}" IsChecked="{Binding AgentBridgeEnabled}" Margin="0,12,0,0" />
-            <TextBlock Text="{tomb:Localize AgentBridgeHint}" TextWrapping="Wrap" Margin="20,2,0,0" Opacity="{DynamicResource Opacity_DisabledContent}" />
-        </StackPanel>
+            <spaced:SpacedStackPanel Spacing="2">
+                <CheckBox Content="{tomb:Localize AgentBridgeEnabled}" IsChecked="{Binding AgentBridgeEnabled}" />
+                <!-- spacing-ok: the hint is indented under the text of the check box -->
+                <TextBlock Text="{tomb:Localize AgentBridgeHint}" TextWrapping="Wrap" Margin="20,0,0,0" Opacity="{DynamicResource Opacity_DisabledContent}" />
+            </spaced:SpacedStackPanel>
+        </spaced:SpacedStackPanel>
 
         <!--  Buttons  -->
-        <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0">
+        <DockPanel Grid.Row="1" Grid.ColumnSpan="2">
             <Button DockPanel.Dock="Left" Content="{tomb:Localize SetPageToDefault}" Command="{Binding ResetPageCommand}" Width="200" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="{tomb:Localize ~Common.Apply}" Command="{Binding ApplyCommand}" Width="80" Margin="0,0,8,0" />
-                <Button Content="{tomb:Localize ~Common.OK}" Command="{Binding AcceptCommand}" IsDefault="True" Width="80" Margin="0,0,8,0" />
+            <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button Content="{tomb:Localize ~Common.Apply}" Command="{Binding ApplyCommand}" Width="80" />
+                <Button Content="{tomb:Localize ~Common.OK}" Command="{Binding AcceptCommand}" IsDefault="True" Width="80" />
                 <Button Content="{tomb:Localize ~Common.Cancel}" IsCancel="True" Width="80" />
-            </StackPanel>
+            </spaced:SpacedStackPanel>
         </DockPanel>
-    </Grid>
+    </spaced:SpacedGrid>
 </dialogs:DialogView>

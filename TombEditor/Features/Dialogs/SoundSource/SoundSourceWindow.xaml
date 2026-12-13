@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.SoundSource"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -17,7 +17,7 @@
     WindowWidth="500"
     WindowHeight="609">
 
-    <controls:SpacedGrid
+    <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
@@ -27,7 +27,7 @@
         </Grid.RowDefinitions>
 
         <GroupBox Header="{tombLib:Localize SoundToPlay}">
-            <controls:SpacedGrid
+            <spaced:SpacedGrid
                 Margin="{StaticResource Metric_SmallThickness}"
                 ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
                 RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -111,10 +111,10 @@
                         </StackPanel>
                     </Button>
                 </Grid>
-            </controls:SpacedGrid>
+            </spaced:SpacedGrid>
         </GroupBox>
 
-        <controls:SpacedStack
+        <spaced:SpacedStackPanel
             Grid.Row="1"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
@@ -128,6 +128,6 @@
                 Command="{Binding CancelCommand}"
                 Content="{tombLib:Localize ~Common.Cancel}"
                 IsCancel="True" />
-        </controls:SpacedStack>
-    </controls:SpacedGrid>
+        </spaced:SpacedStackPanel>
+    </spaced:SpacedGrid>
 </dialogs:DialogView>

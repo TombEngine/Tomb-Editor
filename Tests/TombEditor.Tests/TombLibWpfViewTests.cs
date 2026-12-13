@@ -1,6 +1,7 @@
 using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Theming;
+using Nickelony.Toolkit.SpacedPanels.Wpf;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -253,7 +254,7 @@ public class TombLibWpfViewTests
     }
 
     [TestMethod]
-    public void TheGeometrySettingsWindow_LaysOutItsTwoColumnsWithTheSpacedGridOfDarkUI()
+    public void TheGeometrySettingsWindow_LaysOutItsTwoColumnsWithTheSpacedGridOfTheToolkit()
     {
         StaUiThread.Run(() =>
         {
