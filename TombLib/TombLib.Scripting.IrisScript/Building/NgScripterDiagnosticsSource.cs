@@ -71,6 +71,9 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 	// The open documents of the analysis that is current; it only decides which files the workspace read skips.
 	private volatile HashSet<string> _openPaths = new(StringComparer.OrdinalIgnoreCase);
+
+	// The text of the editors of the open documents in the analysis that is current; the Problems list converts offsets with the text that the workspace read returns.
+	private volatile IReadOnlyDictionary<string, string> _openTexts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 	private volatile IReadOnlyList<ScriptProblem> _projectProblems = [];
 
 	// Counts the changes reported to the source, so a run that a later change superseded publishes no project problems (CodeKit drops its
@@ -249,6 +252,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		int changes = Volatile.Read(ref _changes);
 
 		_openPaths = new HashSet<string>(buffers.Keys, StringComparer.OrdinalIgnoreCase);
+		_openTexts = openTexts ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
 		IrisScriptCompilerOptions options = _createOptions();
 		DiagnosticsResult result = await _provider.GetDiagnosticsAsync(options, buffers, cancellationToken).ConfigureAwait(false);
@@ -318,8 +322,10 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 		try
 		{
-			// The workspace list reads the ranges of the diagnostics against the text as the editor will show it; reading the bytes never throws.
-			return NgScripterText.FromBytes(await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false)).EditorText;
+			// The workspace list reads the ranges of the diagnostics against the text as the editor shows it (or will show it); reading the bytes never throws.
+			byte[] bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+
+			return NgScripterText.FromBytes(bytes, _openTexts.GetValueOrDefault(path)).EditorText;
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

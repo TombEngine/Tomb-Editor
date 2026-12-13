@@ -19,6 +19,12 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// <remarks>
 /// The compiler publishes <c>Script.dat</c> and the main language file itself and replaces the outputs only when the build
 /// succeeds, so a failed build leaves the previous files in place.
+/// <para>
+/// The build runs on a thread-pool thread and reads the saved files, so the ranges of its problems are read against the file as the compiler read
+/// it and the editor decodes it by default (UTF-8 without a byte-order mark shows as UTF-8). The text of an editor that reopened a file in another
+/// encoding belongs to the UI thread, which the builder cannot reach cheaply; the problems of the project diagnostics, which see the open texts,
+/// are exact for such a file.
+/// </para>
 /// </remarks>
 public sealed class NgScripterBuilder : IScriptBuilder
 {

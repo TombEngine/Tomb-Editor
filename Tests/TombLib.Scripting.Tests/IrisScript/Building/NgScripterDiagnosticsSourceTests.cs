@@ -255,6 +255,28 @@ public class NgScripterDiagnosticsSourceTests
 	}
 
 	[TestMethod]
+	public async Task Analysis_OpenFileReopenedAsWindows1252_HasTheProblemsListPositionOfThatText()
+	{
+		using var project = new NgProjectFixture();
+		WriteUtf8Script(project, "\tTriggerGroup= 1, 70000, 406, 1\r\n");
+
+		// The open document equals its file, so it is no buffer and the workspace list reads it; the editor holds the Windows-1252 text.
+		string reopened = ScriptEncodings.Windows1252.GetString(File.ReadAllBytes(project.ScriptPath));
+		using var harness = new Harness(project, getOpenTexts: () => new Dictionary<string, string> { [project.ScriptPath] = reopened });
+
+		await harness.AnalyzeAsync();
+
+		WorkspaceDiagnostic entry = harness.Source.GetWorkspaceDiagnostics().Single(pair => IsPath(pair.Key, project.ScriptPath)).Value.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+		string[] lines = reopened.Split("\r\n");
+		int line = Array.FindIndex(lines, text => text.Contains("70000", StringComparison.Ordinal));
+		int column = lines[line].IndexOf("70000", StringComparison.Ordinal);
+
+		Assert.AreEqual(new TextPosition(line, column), entry.Range.Start);
+		Assert.AreEqual(new TextPosition(line, column + "70000".Length), entry.Range.End);
+	}
+
+	[TestMethod]
 	public async Task Analysis_UnopenedUtf8Include_HasTheWorkspacePositionOfTheEditorText()
 	{
 		using var project = new NgProjectFixture();

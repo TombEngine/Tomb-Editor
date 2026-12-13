@@ -176,6 +176,19 @@ public class NgScripterDiagnosticMapperTests
 	}
 
 	[TestMethod]
+	public void GetRange_EditorTextOfAnotherLength_IsClampedToTheEditorText()
+	{
+		// An editor that holds a text of another length than the file (a multi-byte code page) cannot be mapped; the range stays inside it.
+		byte[] bytes = s_utf8.GetBytes("; \u2192\r\nFog= 1,2 ; a long comment of the compiler text\r\n");
+		NgScripterText text = NgScripterText.FromBytes(bytes, openText: "; x\r\nFog= 1,2");
+
+		TextRange? range = NgScripterDiagnosticMapper.GetRange(Create(2, column: 5, length: 500), text);
+
+		Assert.IsNotNull(range);
+		Assert.IsTrue(range.Value.Offset >= 0 && range.Value.EndOffset <= text.EditorText.Length);
+	}
+
+	[TestMethod]
 	public void ToProblem_Utf8WithoutMark_HasThePositionOfTheTokenInTheEditorText()
 	{
 		byte[] bytes = s_utf8.GetBytes("; \u2192\r\n\tTriggerGroup= 1, 70000, 406, 1\r\n");

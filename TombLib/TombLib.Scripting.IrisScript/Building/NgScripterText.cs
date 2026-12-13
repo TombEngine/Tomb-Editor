@@ -24,11 +24,13 @@ internal sealed class NgScripterText
 {
 	// The offset in the editor text of each byte of the file, and one more for the end; null when the two readings are one text.
 	private readonly int[]? _editorOffsets;
+	private readonly int _editorLength;
 
 	private NgScripterText(string compilerText, string editorText, int[]? editorOffsets)
 	{
 		Compiler = new StringTextSnapshot(compilerText);
 		EditorText = editorText;
+		_editorLength = editorText.Length;
 		Editor = ReferenceEquals(compilerText, editorText) ? Compiler : new StringTextSnapshot(editorText);
 		_editorOffsets = editorOffsets;
 	}
@@ -89,8 +91,13 @@ internal sealed class NgScripterText
 	/// <returns>The range in the editor text.</returns>
 	public TextRange ToEditorRange(TextRange range)
 	{
+		// One reading: the range is the same, kept inside an editor text of another length (an open text of a multi-byte code page).
 		if (_editorOffsets is not { } offsets)
-			return range;
+		{
+			int offset = Math.Clamp(range.Offset, 0, _editorLength);
+
+			return new TextRange(offset, Math.Clamp(range.EndOffset, offset, _editorLength) - offset);
+		}
 
 		int start = offsets[Math.Clamp(range.Offset, 0, offsets.Length - 1)];
 		int end = offsets[Math.Clamp(range.EndOffset, 0, offsets.Length - 1)];
