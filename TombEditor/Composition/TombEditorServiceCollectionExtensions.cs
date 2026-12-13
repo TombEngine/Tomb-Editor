@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
 using NLog.Extensions.Logging;
@@ -62,7 +63,13 @@ public static class TombEditorServiceCollectionExtensions
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddCommandContributor<LegacyCommandContributor>();
-        services.AddWorkbenchKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile);
+
+        // Tomb Editor can run several instances on one configuration: the store takes the turn on the file for a save and merges with what the file holds then, so a rebinding in one
+        // instance is not taken back by another. It is registered by itself because the start of the shortcuts reads why a file was refused from it.
+        string overridesFile = keyBindingsFile ?? TombEditorUserData.KeyBindingsFile;
+
+        services.AddSingleton(provider => new SharedKeyBindingOverrideStore(overridesFile, provider.GetService<ILoggerFactory>()?.CreateLogger("TombEditor.KeyBindings")));
+        services.AddWorkbenchKeyBindings(overridesFile, static provider => provider.GetRequiredService<SharedKeyBindingOverrideStore>());
         services.AddKeyBindingContributor<TombEditorKeyContributor>();
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));

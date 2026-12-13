@@ -76,7 +76,7 @@ public class KeyBindingMigrationsTests
 	private const string CtrlF9Json = "{\"key\":\"F9\",\"modifiers\":\"Control\"}";
 
 	private static KeyBindingOverrides Load(string file)
-		=> WpfTestHost.Await(new SharedKeyBindingOverrideStore(file).LoadAsync());
+		=> WpfTestHost.Await(new ShellKeyBindingOverrideStore(file).LoadAsync());
 
 	private static string[] KeysOf(KeyBindingOverrides overrides, string commandId)
 		=> [.. overrides.Entries.Single(entry => entry.CommandId == commandId).Bindings.Select(static binding => string.Join(" ", binding.Strokes.Select(static stroke => stroke.KeyName + (stroke.Modifiers.Length == 0 ? string.Empty : "+" + stroke.Modifiers))))];
@@ -138,7 +138,7 @@ public class KeyBindingMigrationsTests
 		// The user now gives F1 to the Quick Pick on purpose: the next start must not take it back.
 		var chosen = new KeyBindingOverrides { Entries = [Entry(ShellCommandIds.ShowAllCommands, Stroke("F1"))] };
 
-		Assert.IsTrue(WpfTestHost.Await(new SharedKeyBindingOverrideStore(file).SaveAsync(chosen)));
+		Assert.IsTrue(WpfTestHost.Await(new ShellKeyBindingOverrideStore(file).SaveAsync(chosen)));
 
 		CollectionAssert.AreEqual(new[] { "F1" }, KeysOf(Load(file), ShellCommandIds.ShowAllCommands), "An F1 chosen after the migration is kept.");
 	}
@@ -154,7 +154,7 @@ public class KeyBindingMigrationsTests
 
 		var chosen = new KeyBindingOverrides { Entries = [Entry(Palette, Stroke("F1"))] };
 
-		Assert.IsTrue(WpfTestHost.Await(new SharedKeyBindingOverrideStore(file).SaveAsync(chosen)));
+		Assert.IsTrue(WpfTestHost.Await(new ShellKeyBindingOverrideStore(file).SaveAsync(chosen)));
 		CollectionAssert.AreEqual(new[] { "F1" }, KeysOf(Load(file), Palette));
 	}
 
@@ -166,7 +166,7 @@ public class KeyBindingMigrationsTests
 
 		File.WriteAllText(file, "this is not json");
 
-		var store = new SharedKeyBindingOverrideStore(file);
+		var store = new ShellKeyBindingOverrideStore(file);
 
 		Assert.AreEqual(0, WpfTestHost.Await(store.LoadAsync()).Entries.Count);
 		Assert.IsNotNull(store.RejectionReason);
@@ -312,7 +312,7 @@ public class KeyBindingMigrationsTests
 			_ = host.Register(contributor);
 
 			string shellFile = Path.Combine(configs, "ShellKeyBindings.json");
-			var shellKeys = new WorkbenchKeyBindingsFactory(host, [contributor], new NoEditor(), shellFile, overridesStore: new SharedKeyBindingOverrideStore(shellFile));
+			var shellKeys = new WorkbenchKeyBindingsFactory(host, [contributor], new NoEditor(), shellFile, overridesStore: new ShellKeyBindingOverrideStore(shellFile));
 			var sources = new ShellShortcutSources(() => shellKeys, () => parts.Shell.Commands, () => studios, shell.GetRequiredService<ILocalizationService>());
 
 			return new StudioRun(shell, studios, sources);

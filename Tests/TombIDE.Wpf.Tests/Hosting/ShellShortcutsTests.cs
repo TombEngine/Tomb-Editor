@@ -140,15 +140,15 @@ public class ShellShortcutsTests
 		WpfTestHost.Run(() =>
 		{
 			// Two TombIDE processes on one configuration folder: each starts, reads the file, and keeps its own picture of the shortcuts.
-			Shell first = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
-			Shell second = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
 
 			// The second process has not read the file since: a store that wrote its own picture would take the first rebind back.
 			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
 
-			Shell third = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell third = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.AreEqual("Ctrl+F6", third.Texts.Get(ShellCommandIds.LaunchGame), "The rebind of the first process is still there.");
 			Assert.AreEqual("Ctrl+F7", third.Texts.Get(ShellCommandIds.OpenProjectFolder), "And the one of the second.");
@@ -163,15 +163,15 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			Shell first = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
-			Shell second = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
 			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
 
 			WpfTestHost.Await(first.ResetAsync(ShellCommandIds.LaunchGame).ContinueWith(static _ => true));
 
-			Shell third = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell third = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.AreEqual("F4", third.Texts.Get(ShellCommandIds.LaunchGame), "The reset of the first process holds.");
 			Assert.AreEqual("Ctrl+F7", third.Texts.Get(ShellCommandIds.OpenProjectFolder), "The rebind of the second process is not taken back.");
@@ -188,8 +188,8 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			Shell first = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
-			Shell second = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Task<KeyBindingOutcome>[] changes =
 			[
@@ -199,7 +199,7 @@ public class ShellShortcutsTests
 
 			WpfTestHost.Await(Task.WhenAll(changes));
 
-			Shell third = WpfTestHost.Await(StartAsync(parts, file, new SharedKeyBindingOverrideStore(file)));
+			Shell third = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
 
 			Assert.IsTrue(third.IsCustomized(ShellCommandIds.LaunchGame), "A rebind of the first process is in the file.");
 			Assert.IsTrue(third.IsCustomized(ShellCommandIds.OpenProjectFolder), "A rebind of the second process is in the file.");
@@ -219,7 +219,7 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			var store = new SharedKeyBindingOverrideStore(file);
+			var store = new ShellKeyBindingOverrideStore(file);
 			Shell registry = WpfTestHost.Await(StartAsync(parts, file, store));
 
 			Assert.IsNotNull(store.RejectionReason);
@@ -240,7 +240,7 @@ public class ShellShortcutsTests
 
 		WpfTestHost.Run(() =>
 		{
-			var store = new SharedKeyBindingOverrideStore(file);
+			var store = new ShellKeyBindingOverrideStore(file);
 
 			using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
 			{
