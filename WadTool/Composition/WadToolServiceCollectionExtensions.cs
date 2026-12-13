@@ -80,8 +80,8 @@ public static class WadToolServiceCollectionExtensions
             provider.GetRequiredService<IMessageService>(),
             "WadTool"));
 
-        // The reporters listen from their construction, so the window is built after them: a failed run that a user starts, and the result of a conversion, are shown from the
-        // first moment.
+        // The reporters listen from their construction, so the window is built after them: a failed run that a user starts, the result of a conversion and the refusal of an
+        // undo are shown from the first moment.
         services.AddSingleton(static provider =>
         {
             _ = provider.GetRequiredService<CommandFailureReporter>();
@@ -108,16 +108,18 @@ public static class WadToolServiceCollectionExtensions
 
         services.AddSingleton(static provider => new UndoCommandSet(
             provider.GetRequiredService<UndoTracker>(),
-            new UndoCommandOptions
-            {
-                Dispatcher = provider.GetService<IUiDispatcher>(),
-                UndoAsync = provider.GetRequiredService<WadHistory>().UndoAsync,
-                RedoAsync = provider.GetRequiredService<WadHistory>().RedoAsync
-            }));
+            CreateUndoOptions(provider)));
 
         services.AddSingleton<WadToolUndoContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolUndoContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolUndoContributor>());
+    }
+
+    private static UndoCommandOptions CreateUndoOptions(IServiceProvider provider)
+    {
+        var history = provider.GetRequiredService<WadHistory>();
+
+        return new UndoCommandOptions { Dispatcher = provider.GetService<IUiDispatcher>(), UndoAsync = history.UndoAsync, RedoAsync = history.RedoAsync };
     }
 
     private static CommandHostOptions CreateHostOptions(IServiceProvider provider)

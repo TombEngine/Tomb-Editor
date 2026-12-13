@@ -608,6 +608,9 @@ namespace WadTool
             tool.SendMessage(ConversionMessages.Consolidation(counter), PopupType.Info);
         }
 
+        /// <summary>The wad with the compatible character object that a copy into a wad of the newer engine offers; a test points it at a file of its own.</summary>
+        internal static string ReferenceWadPath { get; set; } = TombEngineConverter.ReferenceWadPath;
+
         public static List<IWadObjectId>? CopyObject(
             WadToolClass tool,
             List<IWadObjectId> objectIdsToMove,
@@ -717,7 +720,7 @@ namespace WadTool
                     }
                     else if (dialogResult == DialogChoice.No)
                     {
-                        IEnumerable<uint> allowedSlots = null;
+                        IEnumerable<uint>? allowedSlots = null;
                         if (newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out filteredSlots))
                             allowedSlots = filteredSlots;
 
@@ -751,7 +754,7 @@ namespace WadTool
             }
 
             // The conversion to the newer engine asks about the incompatible character object once, and needs the reference wad for it: both come before the first change.
-            Wad2 referenceWad = null;
+            Wad2? referenceWad = null;
             var useReferenceLara = new HashSet<int>();
 
             if (destinationWad.GameVersion == TRVersion.Game.TombEngine && sourceWad.GameVersion != TRVersion.Game.TombEngine)
@@ -761,9 +764,7 @@ namespace WadTool
                     if (sourceWad.TryGet(objectIdsToMove[i]) is not WadMoveable legacy)
                         continue;
 
-                    referenceWad ??= File.Exists(TombEngineConverter.ReferenceWadPath)
-                        ? Wad2Loader.LoadFromFile(TombEngineConverter.ReferenceWadPath, true)
-                        : new Wad2();
+                    referenceWad ??= File.Exists(ReferenceWadPath) ? Wad2Loader.LoadFromFile(ReferenceWadPath, true) : new Wad2();
 
                     if (legacy.Id.TypeId != 0)
                         continue;
@@ -782,6 +783,7 @@ namespace WadTool
                 destinationWad.Remove(id);
 
             var copiedIds = new List<IWadObjectId>();
+            bool completed = false;
 
             // The trees and the previews learn of what changed even when the copy fails halfway: the objects that were copied before the failure are in the wad, and the step holds them.
             try
@@ -794,9 +796,9 @@ namespace WadTool
                         continue;
 
                     // TEN moveables sometimes need conversion procedures.
-                    if (destinationWad.GameVersion == TRVersion.Game.TombEngine && sourceWad.GameVersion != TRVersion.Game.TombEngine && obj is WadMoveable)
+                    if (referenceWad is not null && obj is WadMoveable legacyMoveable)
                     {
-                        var mov = (obj as WadMoveable).Clone();
+                        var mov = legacyMoveable.Clone();
 
                         if (mov.Id.TypeId == 0)
                         {
@@ -822,10 +824,20 @@ namespace WadTool
                     var copiedMeshes = WadObjectOperations.GatherObjectMeshes(destinationWad, copiedIds, out _);
                     WadMesh.ConsolidateTextures(copiedMeshes, 0, WadObjectOperations.ConsolidateTexturePageSize);
                 }
+
+                completed = true;
             }
             finally
             {
-                tool.WadChanged(WadArea.Destination);
+                try
+                {
+                    tool.WadChanged(WadArea.Destination);
+                }
+                catch (Exception exception) when (!completed)
+                {
+                    // The copy failed first, and that is the exception that the caller must see.
+                    logger.Warn(exception, "The trees could not be told of a copy that failed halfway.");
+                }
             }
 
             // Indicate that object is copied

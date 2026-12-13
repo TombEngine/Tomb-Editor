@@ -35,8 +35,9 @@ public sealed class UndoRefusalReporter
 
     private void HandleCommandRunCompleted(object? sender, CommandRunCompletedEventArgs e)
     {
-        if (e.Result.Outcome is not CommandRunOutcome.Completed ||
-            e.Request.CommandId != UndoCommandSet.UndoCommandId && e.Request.CommandId != UndoCommandSet.RedoCommandId)
+        bool isUndoOrRedo = e.Request.CommandId == UndoCommandSet.UndoCommandId || e.Request.CommandId == UndoCommandSet.RedoCommandId;
+
+        if (e.Result.Outcome is not CommandRunOutcome.Completed || !isUndoOrRedo)
             return;
 
         if (e.Result.ReadValue<UndoCommandResult>() is { Outcome: UndoOutcome.Refused } result)

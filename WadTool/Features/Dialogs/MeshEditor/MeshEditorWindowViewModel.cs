@@ -1338,6 +1338,10 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                         newPoly.Texture.Texture = newTexture;
                         stat.Mesh.Polys[i] = newPoly;
                     }
+
+            // The replacement reaches every mesh that uses the texture and pushes no undo of the editor, so the editor's own flag is the only record of it (DECISIONS-SUITE G.21).
+            if (used)
+                _unsavedChanges = true;
         }
 
         RepopulateTextureList(true);
@@ -1492,7 +1496,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     /// <summary>
     /// Saves the mesh of an accepted editor, whichever way the window closed, and tells the tool object of a change only when the editor edited something: every edit of the editor pushes its
-    /// own undo that can be undone (which sets the flag of unsaved changes), changes the hidden state or the vertex data directly, or replaces the mesh of its object, so a window that
+    /// own undo that can be undone (which sets the flag of unsaved changes), changes the hidden state, the vertex data or the texture of every mesh directly (each sets the flag too),
+    /// or replaces the mesh of its object, so a window that
     /// closes with no edit leaves the unsaved mark and the undo history of the wad alone. The animated textures that the editor opens set the mark themselves, at once.
     /// </summary>
     public override void OnClosed()

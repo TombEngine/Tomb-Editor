@@ -11,11 +11,15 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
+using WadTool.Features.Dialogs.LuaProperties;
+using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Features.Main;
 using WadTool.History;
 using WadTool.Operations;
@@ -675,7 +679,7 @@ public class WadToolUndoSafetyTests
             {
                 host.Dialogs.OnShowMeshEditor = () =>
                 {
-                    var editor = new WadTool.Features.Dialogs.MeshEditor.MeshEditorWindowViewModel(host.Tool, TombLib.Graphics.DeviceManager.DefaultDeviceManager, wad);
+                    var editor = new MeshEditorWindowViewModel(host.Tool, DeviceManager.DefaultDeviceManager, wad);
 
                     foreach (var undoEvent in events)
                     {
@@ -715,7 +719,7 @@ public class WadToolUndoSafetyTests
 
             host.Tool.DestinationWad = wad;
 
-            var dialog = new WadTool.Features.Dialogs.LuaProperties.LuaPropertiesWindowViewModel(host.Tool, wad, new WadMoveableId(35), host.Provider.GetRequiredService<TombLib.WPF.Services.Abstract.ILocalizationService>());
+            var dialog = new LuaPropertiesWindowViewModel(host.Tool, wad, new WadMoveableId(35), host.Provider.GetRequiredService<ILocalizationService>());
             int before = moveable.LuaProperties.Count;
 
             // The grid writes into the object as the user edits.
@@ -886,40 +890,104 @@ public class WadToolUndoSafetyTests
     }
 
     [TestMethod]
-    public void TheQuestionsOfTheConversionToTheNewerEngineComeBeforeTheStep()
+    public void TheCharacterQuestionIsAskedBeforeTheStepWhenTheReferenceWadIsMissing_AndTheCopyCompletes()
     {
         StaUiThread.Run(() =>
         {
+            using var folder = new TempFolder();
+            using var scope = new ReferenceWadScope(Path.Combine(folder.Path, "missing.wad2"));
             using var host = new WadToolTestHost();
-            var wad = WadFixture.Create();
-            var source = WadFixture.CreateSource();
 
-            // A legacy character object is copied into a wad of the newer engine.
-            source.Add(new WadMoveableId(0), source.Moveables[new WadMoveableId(41)]);
-            wad.GameVersion = TRVersion.Game.TombEngine;
-            host.Tool.DestinationWad = wad;
-            host.Tool.SourceWad = source;
-            host.Tool.ToggleUnsavedChanges(false);
-            host.Tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(0)]);
-
+            var (wad, before) = ArrangeCharacterCopy(host);
             var recordingAtQuestions = new List<bool>();
-            var laraQuestions = 0;
 
-            host.Dialogs.OnAsked = request =>
-            {
-                recordingAtQuestions.Add(host.WadHistory.IsRecording);
-
-                if (request is nameof(IWadToolDialogs.AskReplaceIncompatibleLara) or nameof(IWadToolDialogs.WarnReferenceWadMissing))
-                    laraQuestions++;
-            };
-
-            // The Lara answer is "no" and the slot dialog is answered, so the copy goes through whichever slot the mapping offers.
-            host.Dialogs.SlotAnswers.Enqueue(new WadMoveableId(0));
+            host.Dialogs.OnAsked = request => recordingAtQuestions.Add(host.WadHistory.IsRecording);
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
 
-            Assert.AreEqual(1, laraQuestions, "The question about the character object was asked once.");
+            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadToolDialogs.WarnReferenceWadMissing)));
+            Assert.AreEqual(0, host.Dialogs.Requests.Count(static request => request == nameof(IWadToolDialogs.AskReplaceIncompatibleLara)));
             Assert.IsTrue(recordingAtQuestions.All(static recording => !recording), "It was asked before the step began.");
+            Assert.AreEqual(before + 1, wad.Moveables.Count, "The copy completed.");
+            Assert.AreEqual(1, host.History.UndoDescriptions.Count);
         });
+    }
+
+    [TestMethod]
+    public void TheCharacterObjectOfTheReferenceWadReplacesTheCopiedOneWhenTheUserAgrees()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var folder = new TempFolder();
+
+            // The reference wad has a character object with the animations of the rich fixture moveable; the legacy one has fewer.
+            var reference = WadFixture.Create();
+
+            reference.Add(new WadMoveableId(0), reference.Moveables[new WadMoveableId(WadFixture.RichMoveableId)]);
+            Wad2Writer.SaveToFile(reference, Path.Combine(folder.Path, "reference.wad2"));
+
+            using var scope = new ReferenceWadScope(Path.Combine(folder.Path, "reference.wad2"));
+            using var host = new WadToolTestHost();
+
+            var (wad, before) = ArrangeCharacterCopy(host);
+            var recordingAtQuestions = new List<bool>();
+            var legacyAnimations = host.Tool.SourceWad.Moveables[new WadMoveableId(0)].Animations.Count;
+
+            host.Dialogs.LaraAnswer = true;
+            host.Dialogs.OnAsked = request => recordingAtQuestions.Add(host.WadHistory.IsRecording);
+            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
+
+            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadToolDialogs.AskReplaceIncompatibleLara)));
+            Assert.IsTrue(recordingAtQuestions.All(static recording => !recording), "It was asked before the step began.");
+            Assert.AreEqual(before + 1, wad.Moveables.Count, "The copy completed.");
+
+            var copied = wad.Moveables.Values.Single(moveable => moveable.Id.TypeId == 0);
+
+            Assert.AreEqual(reference.Moveables[new WadMoveableId(0)].Animations.Count, copied.Animations.Count, "The object of the reference wad was copied.");
+            Assert.AreNotEqual(legacyAnimations, copied.Animations.Count);
+            Assert.AreEqual(1, host.History.UndoDescriptions.Count);
+        });
+    }
+
+    // A legacy character object (slot 0 of the source) is copied into a wad of the newer engine; returns the wad and its count of moveables.
+    private static (Wad2 Wad, int Count) ArrangeCharacterCopy(WadToolTestHost host)
+    {
+        var wad = WadFixture.Create();
+        var source = WadFixture.CreateSource();
+
+        source.Add(new WadMoveableId(0), source.Moveables[new WadMoveableId(WadFixture.SourceMoveableId)]);
+        wad.GameVersion = TRVersion.Game.TombEngine;
+        host.Tool.DestinationWad = wad;
+        host.Tool.SourceWad = source;
+        host.Tool.ToggleUnsavedChanges(false);
+        host.Tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(0)]);
+
+        return (wad, wad.Moveables.Count);
+    }
+
+    private sealed class TempFolder : IDisposable
+    {
+        public TempFolder()
+        {
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wadtool-ref-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path);
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+            => Directory.Delete(Path, recursive: true);
+    }
+
+    // Points the copy at a reference wad of the test, so no test depends on the file that the program ships.
+    private sealed class ReferenceWadScope : IDisposable
+    {
+        private readonly string _previous = WadActions.ReferenceWadPath;
+
+        public ReferenceWadScope(string path)
+            => WadActions.ReferenceWadPath = path;
+
+        public void Dispose()
+            => WadActions.ReferenceWadPath = _previous;
     }
 
     [TestMethod]

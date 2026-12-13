@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using TombLib.LevelData;
 
 namespace WadTool.Services;
 
@@ -27,7 +28,7 @@ internal static class AnimatedTextureChanges
 
         editor();
 
-        if (tool.DestinationWad is not { } after || TombLib.LevelData.AnimatedTextureSet.AreSame(before, after.AnimatedTextureSets))
+        if (tool.DestinationWad is not { } after || AnimatedTextureSet.AreSame(before, after.AnimatedTextureSets))
             return false;
 
         tool.ToggleUnsavedChanges();

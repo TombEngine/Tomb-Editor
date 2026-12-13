@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -18,7 +20,7 @@ namespace TombLib.LevelData
 
     public class AnimatedTextureFrame : ICloneable, IEquatable<AnimatedTextureFrame>
     {
-        public Texture Texture { get; set; }
+        public Texture? Texture { get; set; }
         public Vector2 TexCoord0 { get; set; }
         public Vector2 TexCoord1 { get; set; }
         public Vector2 TexCoord2 { get; set; }
@@ -48,22 +50,23 @@ namespace TombLib.LevelData
         public AnimatedTextureFrame Clone() => (AnimatedTextureFrame)MemberwiseClone();
         object ICloneable.Clone() => Clone();
 
-        public bool Equals(AnimatedTextureFrame other)
+        public bool Equals(AnimatedTextureFrame? other)
         {
-            return Texture == other.Texture &&
+            return other is not null &&
+                Texture == other.Texture &&
                 TexCoord0.Equals(other.TexCoord0) &&
                 TexCoord1.Equals(other.TexCoord1) &&
                 TexCoord2.Equals(other.TexCoord2) &&
                 TexCoord3.Equals(other.TexCoord3);
         }
-        public override bool Equals(object other) => other is AnimatedTextureFrame && Equals((AnimatedTextureFrame)other);
+        public override bool Equals(object? other) => other is AnimatedTextureFrame frame && Equals(frame);
         public override int GetHashCode() => base.GetHashCode();
     }
 
     public class AnimatedTextureSet : ICloneable, IEquatable<AnimatedTextureSet>
     {
         public AnimatedTextureAnimationType AnimationType { get; set; } = AnimatedTextureAnimationType.Frames;
-        public string Name { get; set; } = null;
+        public string? Name { get; set; } = null;
         public float Fps { get; set; } = 16.0f;  // float is for FPS (frames per second) values. 0 is not a valid default for this!
         public int UvRotate { get; set; } = 0;
         public float TenUvRotateDirection { get; set; } = 0.0f;
@@ -120,8 +123,8 @@ namespace TombLib.LevelData
             return first.Count == second.Count && first.Zip(second, (left, right) => left.HasSameDataAs(right)).All(same => same);
         }
 
-        public bool Equals(AnimatedTextureSet other) => Frames.SequenceEqual(other.Frames);
-        public override bool Equals(object other) => other is AnimatedTextureSet && Equals((AnimatedTextureSet)other);
+        public bool Equals(AnimatedTextureSet? other) => other is not null && Frames.SequenceEqual(other.Frames);
+        public override bool Equals(object? other) => other is AnimatedTextureSet set && Equals(set);
         public override int GetHashCode() => base.GetHashCode();
 
         public override string ToString()
