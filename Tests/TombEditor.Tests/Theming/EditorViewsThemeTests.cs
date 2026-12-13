@@ -8,7 +8,6 @@ using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.DockableViews.ContentBrowser;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.StatisticsBar;
-using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.WPF.Theming;
 

@@ -16,6 +16,9 @@ namespace TombEditor.Tests;
 /// </para>
 /// <para>
 /// The scope is for tests that run one after another; it does not protect the user interface thread against a callback that reads the application meanwhile.
+/// Use it only in classes that are <c>[DoNotParallelize]</c>, and never around <c>StaUiThread.Run</c>: the view tests need the application. An application that
+/// is created inside the scope still fails, because a process holds one application only ("more than one Application"), and the scope does not hide it
+/// again.
 /// </para>
 /// </remarks>
 internal sealed class NoApplicationScope : IDisposable
@@ -52,11 +55,18 @@ internal sealed class NoApplicationScope : IDisposable
 
             _disposed = true;
 
-            if (--s_depth == 0)
-            {
-                s_instance.SetValue(null, s_hidden);
-                s_hidden = null;
-            }
+            if (--s_depth > 0)
+                return;
+
+            var hidden = s_hidden;
+            s_hidden = null;
+
+            // Writing the hidden application back over another one would drop that one for the rest of the run.
+            if (hidden is not null && s_instance.GetValue(null) is not null)
+                throw new InvalidOperationException("An Application became current while NoApplicationScope was open, so the hidden application was not put back. Do not create or show an Application inside the scope.");
+
+            if (hidden is not null)
+                s_instance.SetValue(null, hidden);
         }
     }
 }

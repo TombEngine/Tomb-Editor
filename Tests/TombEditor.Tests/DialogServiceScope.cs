@@ -4,7 +4,7 @@ using Nickelony.Toolkit.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
-namespace TombEditor.Tests.Undo;
+namespace TombEditor.Tests;
 
 /// <summary>
 /// Gives the view models of the editor dialogs the services they resolve through the service locator, without any window,
