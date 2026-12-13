@@ -41,8 +41,9 @@ public class StudioArchitectureTests
 		string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(static library => library.Name[..library.Name.IndexOf('/')])];
 
 		// The dialog host of TombLib.WPF (Dialogs, Modal, the color picker that its color dialog hosts, the localization that its dialogs and its
-		// LocalizeExtension read, and the packages they draw on) is no scripting assembly, and every application that shows an editor dialog resolves it.
-		string[] dialogHost = ["Nickelony.Toolkit.ColorPicker.Wpf", "Nickelony.Toolkit.Dialogs.Wpf", "Nickelony.Toolkit.Localization.Wpf", "Nickelony.Toolkit.Modal.Wpf", "Nickelony.Toolkit.Theming.Wpf", "Nickelony.Toolkit.Windowing.Wpf"];
+		// LocalizeExtension read, the spaced panels that the dialog footer of DarkUI.WPF lays out with, and the packages they draw on) is no scripting assembly,
+		// and every application that shows an editor dialog resolves it.
+		string[] dialogHost = ["Nickelony.Toolkit.ColorPicker.Wpf", "Nickelony.Toolkit.Dialogs.Wpf", "Nickelony.Toolkit.Localization.Wpf", "Nickelony.Toolkit.Modal.Wpf", "Nickelony.Toolkit.SpacedPanels.Wpf", "Nickelony.Toolkit.Theming.Wpf", "Nickelony.Toolkit.Windowing.Wpf"];
 
 		string[] wpfScripting = [.. libraries.Where(name => name == "AvalonEdit"
 			|| name.StartsWith("TextMateSharp", StringComparison.Ordinal)
