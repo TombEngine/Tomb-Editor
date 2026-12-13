@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.Settings.KeyBindings;
 using NLog;
+using NLog.Extensions.Logging;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Workbench.Keys;
@@ -15,19 +16,22 @@ public sealed class ShellKeyBindingOverrideStore : SharedKeyBindingOverrideStore
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
+	// The shared store logs through the interface of the framework; the log of TombIDE is NLog, so the store gets a logger of it.
+	private static readonly NLogLoggerProvider s_loggerProvider = new();
+
 	/// <summary>
 	/// Creates the store.
 	/// </summary>
 	/// <param name="path">The full path of the override file; it is created on the first save.</param>
 	public ShellKeyBindingOverrideStore(string path)
-		: base(path)
+		: base(path, s_loggerProvider.CreateLogger("TombIDE.Shortcuts"))
 	{
 	}
 
-	// Takes F1 off the Quick Pick entries once per file (KeyBindingMigrations.QuickPickF1). The turn on the file is ours. A file that cannot be saved is used migrated in memory and tried again at the next load.
 	/// <inheritdoc/>
 	protected override async Task OnLoadedAsync(JsonKeyBindingOverrideStore store, KeyBindingOverrides loaded, CancellationToken cancellationToken)
 	{
+		// Takes F1 off the Quick Pick entries once per file (KeyBindingMigrations.QuickPickF1). The turn on the file is ours. A file that cannot be saved is used migrated in memory and tried again at the next load.
 		if (KeyBindingMigrations.IsApplied(FilePath, KeyBindingMigrations.QuickPickF1))
 			return;
 

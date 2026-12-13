@@ -21,12 +21,13 @@ namespace TombLib.Workbench.Keys;
 /// A tool that has a migration of its own for the file overrides <see cref="OnLoadedAsync"/>, which runs under the turn on the file. A file that cannot be read at all (not JSON, or of a version that is not read), or that cannot be opened now (another program holds it), leaves the default shortcuts in force and is left as it
 /// is: every save is refused until a later load reads the file, as the store of the Toolkit does.
 /// </remarks>
-public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
+public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore, IKeyBindingStoreRejection
 {
     private readonly string _path;
     private readonly ILogger? _logger;
 
     private KeyBindingOverrides _baseline = new();
+    private KeyBindingOverrides? _lastGood;
 
     /// <summary>
     /// Creates the store.
@@ -42,8 +43,12 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
     /// <summary>Gets the full path of the override file.</summary>
     protected string FilePath => _path;
 
-    /// <summary>Gets why the file was refused, or <see langword="null"/> while it is in use.</summary>
+    /// <inheritdoc/>
     public string? RejectionReason { get; private set; }
+
+    /// <inheritdoc/>
+    public void Reject(string reason)
+        => RejectionReason = reason;
 
     /// <inheritdoc/>
     public async Task<KeyBindingOverrides> LoadAsync(CancellationToken cancellationToken = default)
@@ -58,9 +63,17 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
             await OnLoadedAsync(store, loaded, cancellationToken).ConfigureAwait(false);
 
             _baseline = loaded.Clone();
+            _lastGood = loaded.Clone();
             RejectionReason = null;
 
             return loaded;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && _lastGood is not null)
+        {
+            // A file that cannot be opened now (a backup tool holds it, another instance keeps the turn) is no refused file: the keys that were in force stay in force, and a later load reads it.
+            _logger?.LogWarning(exception, "The shortcut file {Path} cannot be read now, so the shortcuts in force stay.", _path);
+
+            return _lastGood.Clone();
         }
         catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
         {
@@ -104,6 +117,7 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
                 return false;
 
             _baseline = snapshot.Clone();
+            _lastGood = merged.Clone();
 
             return true;
         }
@@ -121,11 +135,16 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
     /// <param name="baseline">The overrides as this process last read or wrote them.</param>
     /// <param name="snapshot">The overrides that this process saves.</param>
     /// <param name="fresh">The overrides that the file holds now.</param>
-    /// <returns>The overrides to write: the file's, with every command that this process changed taken from the snapshot, and nothing else touched.</returns>
+    /// <returns>
+    /// The overrides to write: the file's, with every command that this process changed taken from the snapshot, and nothing else touched but one thing: a key that this process gave to a command
+    /// is taken from any other command that the file gives it to (the key service refuses a file with one key on two commands, and that would cost the user every shortcut). The process that
+    /// saves wins; the other command loses that key alone, and an entry that is left with no key is removed, so the command follows its defaults.
+    /// </returns>
     public static KeyBindingOverrides Merge(KeyBindingOverrides baseline, KeyBindingOverrides snapshot, KeyBindingOverrides fresh)
     {
         KeyBindingOverrides merged = fresh.Clone();
         IEnumerable<string> commands = baseline.Entries.Select(static entry => entry.CommandId).Concat(snapshot.Entries.Select(static entry => entry.CommandId)).Distinct(StringComparer.Ordinal);
+        HashSet<string> changed = new(StringComparer.Ordinal);
 
         foreach (string command in commands)
         {
@@ -135,13 +154,30 @@ public class SharedKeyBindingOverrideStore : IKeyBindingOverrideStore
             if (string.Equals(Describe(before), Describe(after), StringComparison.Ordinal))
                 continue;
 
+            _ = changed.Add(command);
             _ = merged.Entries.RemoveAll(entry => string.Equals(entry.CommandId, command, StringComparison.Ordinal));
 
             if (after is not null)
                 merged.Entries.Add(after.Clone());
         }
 
+        TakeSharedKeysFromTheOthers(merged, changed);
+
         return merged;
+    }
+
+    private static void TakeSharedKeysFromTheOthers(KeyBindingOverrides merged, HashSet<string> changed)
+    {
+        HashSet<string> given = new(StringComparer.Ordinal);
+
+        foreach (KeyBindingOverrideEntry entry in merged.Entries.Where(entry => changed.Contains(entry.CommandId)))
+            given.UnionWith(entry.Bindings.Select(static chord => JsonSerializer.Serialize(chord)));
+
+        foreach (KeyBindingOverrideEntry entry in merged.Entries.Where(entry => !changed.Contains(entry.CommandId)).ToArray())
+        {
+            if (entry.Bindings.RemoveAll(chord => given.Contains(JsonSerializer.Serialize(chord))) > 0 && entry.Bindings.Count == 0)
+                _ = merged.Entries.Remove(entry);
+        }
     }
 
     private static KeyBindingOverrideEntry? Find(KeyBindingOverrides overrides, string command)

@@ -1,0 +1,184 @@
+using System.IO;
+using System.Text.RegularExpressions;
+using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.KeyBindings.OverrideEntries;
+using Nickelony.Toolkit.Settings.KeyBindings;
+using TombLib.Workbench.Keys;
+using TombLib.Workbench.Tests.Infrastructure;
+
+namespace TombLib.Workbench.Tests.Keys;
+
+/// <summary>
+/// A key file that parses but that the key service refuses (a key on two commands, a schema that it does not read) costs the user the customized keys, never the shortcuts (DECISIONS H.30): the default keys
+/// apply, the reason is exposed, and saves are refused until the file is read again. This holds for every store, and a file that cannot be opened now keeps the keys in force.
+/// </summary>
+[TestClass]
+public partial class KeyFileRefusalTests
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "key-file-refusal-" + Guid.NewGuid().ToString("N"));
+
+    [TestInitialize]
+    public void CreateFolder()
+        => Directory.CreateDirectory(_folder);
+
+    [TestCleanup]
+    public void DeleteFolder()
+        => Directory.Delete(_folder, true);
+
+    [TestMethod]
+    public async Task AKeyOnTwoCommandsInTheFileLeavesTheDefaultsInForce_ForTheSharedStore()
+    {
+        string file = await WriteAsync(("build.run", "F12"), ("edit.comment", "F12"));
+        var store = new SharedKeyBindingOverrideStore(file);
+
+        WorkbenchKeyBindings keys = await CreateKeysAsync(store);
+
+        Assert.AreEqual("F5", keys.GetDisplayText("build.run"), "The default keys apply.");
+        Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(KeyTestKit.F5));
+        Assert.IsNotNull(keys.RejectionReason, "The reason is exposed for the shared store too.");
+        Assert.AreEqual(keys.RejectionReason, store.RejectionReason);
+        Assert.AreNotEqual(KeyBindingOutcome.Succeeded, await keys.Service.ApplyAsync("build.run", [new KeyChord(KeyTestKit.F6)], KeyBindingConflictPolicy.Reject), "Saves are refused while the file is refused.");
+        Assert.IsTrue(File.ReadAllText(file).Contains("edit.comment", StringComparison.Ordinal), "The file stays as the user wrote it.");
+    }
+
+    [TestMethod]
+    public async Task AKeyOnTwoCommandsInTheFileLeavesTheDefaultsInForce_ForAnyOtherStore()
+    {
+        var store = new MemoryOverrideStore();
+
+        await store.SaveAsync(Overrides(("build.run", "F12"), ("edit.comment", "F12")), CancellationToken.None);
+
+        WorkbenchKeyBindings keys = await CreateKeysAsync(store);
+
+        Assert.AreEqual("F5", keys.GetDisplayText("build.run"));
+        Assert.IsNotNull(keys.RejectionReason, "A store with no way to refuse saves still has the reason shown.");
+    }
+
+    [TestMethod]
+    public async Task ASchemaThatThisProgramDoesNotReadLeavesTheDefaultsInForce()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+
+        File.WriteAllText(file, Regex.Replace(File.ReadAllText(file), "\"version\"\\s*:\\s*\\d+", "\"version\": 99", RegexOptions.IgnoreCase));
+
+        WorkbenchKeyBindings keys = await CreateKeysAsync(new SharedKeyBindingOverrideStore(file));
+
+        Assert.AreEqual("F5", keys.GetDisplayText("build.run"));
+        Assert.IsNotNull(keys.RejectionReason);
+    }
+
+    [TestMethod]
+    public async Task AReloadThatTheServiceRefusesMarksTheFileRefused_AndAFixedFileClearsIt()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        var store = new SharedKeyBindingOverrideStore(file);
+        WorkbenchKeyBindings keys = await CreateKeysAsync(store);
+
+        Assert.AreEqual("F12", keys.GetDisplayText("build.run"));
+        Assert.IsNull(keys.RejectionReason);
+
+        // Another instance writes a file with one key on two commands.
+        await WriteAsync(("build.run", "F12"), ("edit.comment", "F12"));
+
+        Assert.AreEqual(KeyBindingOutcome.InvalidOverrides, await keys.ReloadAsync());
+        Assert.IsNotNull(keys.RejectionReason, "A refused reload is not only logged.");
+        Assert.AreEqual("F12", keys.GetDisplayText("build.run"), "The keys in force stay.");
+        Assert.AreNotEqual(KeyBindingOutcome.Succeeded, await keys.Service.ApplyAsync("edit.comment", [new KeyChord(KeyTestKit.F7)], KeyBindingConflictPolicy.Reject), "No save writes over the refused file.");
+
+        await WriteAsync(("build.run", "F12"));
+
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.ReloadAsync());
+        Assert.IsNull(keys.RejectionReason);
+    }
+
+    [TestMethod]
+    public async Task AFileThatCannotBeOpenedNowKeepsTheKeysInForce()
+    {
+        string file = await WriteAsync(("build.run", "F12"));
+        var store = new SharedKeyBindingOverrideStore(file);
+        WorkbenchKeyBindings keys = await CreateKeysAsync(store);
+
+        // A backup tool holds the file without sharing.
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, await keys.ReloadAsync(), "The reload applies the keys that were in force.");
+            Assert.AreEqual("F12", keys.GetDisplayText("build.run"));
+            Assert.IsNull(keys.RejectionReason, "A file that is held for a moment is no refused file.");
+        }
+    }
+
+    [TestMethod]
+    public async Task TwoInstancesThatGiveOneKeyToTwoCommandsDoNotLeaveItOnBoth()
+    {
+        string file = Path.Combine(_folder, "keys.json");
+        var first = new SharedKeyBindingOverrideStore(file);
+        var second = new SharedKeyBindingOverrideStore(file);
+
+        await first.LoadAsync();
+        await second.LoadAsync();
+
+        Assert.IsTrue(await first.SaveAsync(Overrides(("build.run", "F12"))));
+        Assert.IsTrue(await second.SaveAsync(Overrides(("edit.comment", "F12"))), "The process that saves last wins.");
+
+        KeyBindingOverrides saved = await new SharedKeyBindingOverrideStore(file).LoadAsync();
+
+        CollectionAssert.AreEqual(new[] { "edit.comment" }, saved.Entries.Select(static entry => entry.CommandId).ToArray(), "The command that lost its only key follows its defaults again.");
+
+        // The file is one that the key service accepts.
+        WorkbenchKeyBindings keys = await CreateKeysAsync(new SharedKeyBindingOverrideStore(file));
+
+        Assert.IsNull(keys.RejectionReason);
+        Assert.AreEqual("F12", keys.GetDisplayText("edit.comment"));
+        Assert.AreEqual("F5", keys.GetDisplayText("build.run"));
+    }
+
+    [TestMethod]
+    public void AMergeTakesOnlyTheKeyThatTheSavingProcessGave_AndLeavesTheOtherKeysOfTheCommand()
+    {
+        KeyBindingOverrides other = Overrides(("build.run", "F12"));
+
+        other.Entries[0].Bindings.Add(Chord("F11"));
+
+        KeyBindingOverrides merged = SharedKeyBindingOverrideStore.Merge(new KeyBindingOverrides(), Overrides(("edit.comment", "F12")), other);
+
+        Assert.AreEqual(2, merged.Entries.Count);
+        Assert.AreEqual(1, merged.Entries.Single(static entry => entry.CommandId == "build.run").Bindings.Count, "The other command keeps its second key.");
+        Assert.AreEqual("F11", merged.Entries.Single(static entry => entry.CommandId == "build.run").Bindings[0].Strokes[0].KeyName);
+    }
+
+    private async Task<string> WriteAsync(params (string Command, string Key)[] entries)
+    {
+        string file = Path.Combine(_folder, "keys.json");
+
+        await JsonKeyBindingOverrideStore.Create(file).SaveAsync(Overrides(entries), CancellationToken.None);
+
+        return file;
+    }
+
+    private static async Task<WorkbenchKeyBindings> CreateKeysAsync(IKeyBindingOverrideStore store)
+        => await new KeyTestKit().CreateAsync(store);
+
+    private static KeyBindingOverrides Overrides(params (string Command, string Key)[] entries)
+    {
+        var overrides = new KeyBindingOverrides();
+
+        foreach ((string command, string key) in entries)
+        {
+            var entry = new KeyBindingOverrideEntry { CommandId = command };
+
+            entry.Bindings.Add(Chord(key));
+            overrides.Entries.Add(entry);
+        }
+
+        return overrides;
+    }
+
+    private static KeyBindingOverrideChord Chord(string key)
+    {
+        var chord = new KeyBindingOverrideChord();
+
+        chord.Strokes.Add(new KeyBindingOverrideStroke { KeyName = key, Modifiers = string.Empty });
+
+        return chord;
+    }
+}

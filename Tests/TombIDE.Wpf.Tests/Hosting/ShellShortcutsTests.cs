@@ -256,4 +256,32 @@ public class ShellShortcutsTests
 			Assert.IsNull(store.RejectionReason, "A later load that reads the file lifts the refusal.");
 		});
 	}
+
+	[TestMethod]
+	public void AFileThatGivesOneKeyToTwoCommandsKeepsTheDefaultsAndRefusesEverySave()
+	{
+		using ShellParts parts = new();
+		string file = NewFile();
+
+		WpfTestHost.Run(() =>
+		{
+			Shell first = WpfTestHost.Await(StartAsync(parts, file, new ShellKeyBindingOverrideStore(file)));
+
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F6")));
+			Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(first.ChangeAsync(ShellCommandIds.OpenProjectFolder, "Ctrl+F7")));
+
+			// A hand edit makes the second command take the key of the first: the key service refuses the document, which parses.
+			string edited = File.ReadAllText(file).Replace("F7", "F6", StringComparison.Ordinal);
+
+			File.WriteAllText(file, edited);
+
+			var store = new ShellKeyBindingOverrideStore(file);
+			Shell second = WpfTestHost.Await(StartAsync(parts, file, store));
+
+			Assert.IsNotNull(store.RejectionReason, "The refusal of the service is the reason, for the store of TombIDE as well.");
+			Assert.AreEqual("F4", second.Texts.Get(ShellCommandIds.LaunchGame), "The defaults apply, and the shell starts.");
+			Assert.AreNotEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(second.ChangeAsync(ShellCommandIds.LaunchGame, "Ctrl+F8")), "The save is refused.");
+			Assert.AreEqual(edited, File.ReadAllText(file), "The file stays as the user wrote it.");
+		});
+	}
 }
