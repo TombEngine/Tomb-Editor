@@ -1,7 +1,7 @@
-using Nickelony.Toolkit.Localization.Wpf;
 using System;
 using System.Windows.Markup;
 using System.Xaml;
+using ToolkitLocalizeExtension = Nickelony.Toolkit.Localization.Wpf.LocalizeExtension;
 
 namespace TombLib.WPF;
 
@@ -34,10 +34,24 @@ public sealed class LocalizeExtension : MarkupExtension
 	/// <returns>The value of the binding that the extension of the Toolkit provides.</returns>
 	public override object ProvideValue(IServiceProvider serviceProvider)
 	{
-		AppLocalization localization = AppLocalization.Instance;
-		string key = AppLocalization.ResolveKey(ResolveScopedKey(serviceProvider));
+		string key = AppLocalization.ResolveKey(ScopeKey(serviceProvider, Key));
 
-		return new Nickelony.Toolkit.Localization.Wpf.LocalizeExtension("~" + key) { Source = localization.Localizer }.ProvideValue(serviceProvider);
+		return new ToolkitLocalizeExtension("~" + key) { Source = AppLocalization.Instance.Localizer }.ProvideValue(serviceProvider);
+	}
+
+	/// <summary>
+	/// Returns the key of a string in a XAML file, before <see cref="AppLocalization.ResolveKey"/> drops a suffix: a key without <c>~</c> is scoped by
+	/// the root object of the file.
+	/// </summary>
+	/// <param name="serviceProvider">The service provider from the markup extension context.</param>
+	/// <param name="key">The key inside the scope of the root object, or an absolute key that starts with <c>~</c>.</param>
+	/// <returns>The key.</returns>
+	public static string ScopeKey(IServiceProvider serviceProvider, string key)
+	{
+		if (key.StartsWith('~'))
+			return key.TrimStart('~');
+
+		return serviceProvider.GetService(typeof(IRootObjectProvider)) is IRootObjectProvider { RootObject: { } root } ? ScopeKey(root.GetType(), key) : key;
 	}
 
 	/// <summary>
@@ -47,23 +61,23 @@ public sealed class LocalizeExtension : MarkupExtension
 	/// <param name="key">The key inside the scope of the type, or an absolute key that starts with <c>~</c>.</param>
 	/// <returns>The key.</returns>
 	public static string ScopeKey(Type type, string key)
+		=> ScopeKey(type.Namespace, type.Name, key);
+
+	/// <summary>
+	/// Returns the key of a string that a type owns, by the names of the type: <c>{first namespace segment}.{type name}.{key}</c>.
+	/// </summary>
+	/// <param name="namespaceName">The namespace of the type, or <see langword="null"/>.</param>
+	/// <param name="typeName">The name of the type, as written.</param>
+	/// <param name="key">The key inside the scope of the type, or an absolute key that starts with <c>~</c>.</param>
+	/// <returns>The key.</returns>
+	public static string ScopeKey(string? namespaceName, string typeName, string key)
 	{
 		if (key.StartsWith('~'))
 			return key.TrimStart('~');
 
-		string keyWithComponent = $"{type.Name}.{key}";
-		string? namespaceName = type.Namespace?.Split('.')[0];
+		string keyWithComponent = $"{typeName}.{key}";
+		string? rootNamespace = namespaceName?.Split('.')[0];
 
-		return string.IsNullOrEmpty(namespaceName) ? keyWithComponent : $"{namespaceName}.{keyWithComponent}";
-	}
-
-	private string ResolveScopedKey(IServiceProvider serviceProvider)
-	{
-		if (Key.StartsWith('~'))
-			return Key.TrimStart('~');
-
-		return serviceProvider.GetService(typeof(IRootObjectProvider)) is IRootObjectProvider { RootObject: { } root }
-			? ScopeKey(root.GetType(), Key)
-			: Key;
+		return string.IsNullOrEmpty(rootNamespace) ? keyWithComponent : $"{rootNamespace}.{keyWithComponent}";
 	}
 }

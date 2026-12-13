@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -31,7 +32,7 @@ public sealed class AppLocalization : INotifyPropertyChanged
 	/// <summary>
 	/// The files that load with a language, so the first lookup finds them in memory. The others load on their first lookup.
 	/// </summary>
-	public static readonly string[] PreloadedFiles = ["Common", "TombEditor", "TombIDE", "TombLib", "WadTool"];
+	public static IReadOnlyList<string> PreloadedFiles { get; } = ["Common", "TombEditor", "TombIDE", "TombLib", "WadTool"];
 
 	/// <summary>
 	/// Wraps a localizer of the Toolkit.
@@ -52,6 +53,8 @@ public sealed class AppLocalization : INotifyPropertyChanged
 	/// The localizer of the Toolkit that this adapter reads.
 	/// </summary>
 	public Localizer Localizer { get; }
+
+	// The adapter is the API of the suite: LanguageTag and LoadLanguage keep the callers off the Toolkit type, which TombIDE also uses for its own shell texts.
 
 	/// <summary>
 	/// The tag of the loaded language, such as <c>en</c>, or <see langword="null"/> before a language loads.
@@ -125,7 +128,7 @@ public sealed class AppLocalization : INotifyPropertyChanged
 	{
 		var localizer = new Localizer(new FolderLocalizationFileSource(folder), new LocalizerOptions { PreloadedFiles = PreloadedFiles });
 
-		localizer.IssueReported += (_, e) => s_logger.Warn(e.Issue.Message);
+		localizer.IssueReported += (_, e) => Log(e.Issue);
 
 		return localizer;
 	}
@@ -136,6 +139,16 @@ public sealed class AppLocalization : INotifyPropertyChanged
 	/// <returns>The full path of the folder.</returns>
 	public static string FindFolder()
 		=> Path.Combine(Path.GetDirectoryName(typeof(AppLocalization).Assembly.Location) ?? string.Empty, "Resources", "Localization");
+
+	// A missing key is a defect of the strings that the key check of the tests finds, and a view can ask for one on purpose (a command
+	// tool tip without its own text), so it is a debug note; a missing language or an unreadable file is a warning with its exception.
+	private static void Log(LocalizationIssue issue)
+	{
+		if (issue.Kind is LocalizationIssueKind.MissingKey)
+			s_logger.Debug(issue.Message);
+		else
+			s_logger.Warn(issue.Exception, issue.Message);
+	}
 
 	private static string TrimComponentSuffix(string componentName)
 	{
@@ -148,7 +161,12 @@ public sealed class AppLocalization : INotifyPropertyChanged
 		return componentName;
 	}
 
-	// The indexer and the language tag of this adapter change with those of the localizer.
+	// The indexer and the language tag of this adapter change with those of the localizer; the adapter has no other property.
 	private void OnLocalizerPropertyChanged(object? sender, PropertyChangedEventArgs e)
-		=> PropertyChanged?.Invoke(this, e);
+	{
+		if (e.PropertyName is not ("Item" or "Item[]" or nameof(LanguageTag)))
+			return;
+
+		PropertyChanged?.Invoke(this, e);
+	}
 }

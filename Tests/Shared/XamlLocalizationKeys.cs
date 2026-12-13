@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Localization;
 using TombLib.WPF;
@@ -13,12 +14,11 @@ namespace TestSupport;
 /// asks for resolves in the English files, so a missing text fails a test and not a screen.
 /// </summary>
 /// <remarks>
-/// This file is linked into the test projects of the applications. The keys are scoped as <see cref="LocalizeExtension"/> scopes them: the class name of the file as
-/// written, then <see cref="AppLocalization.ResolveKey"/> drops one suffix.
+/// This file is linked into the test projects of the applications. The keys are scoped by the code that scopes them at run time,
+/// <see cref="LocalizeExtension.ScopeKey(string, string, string)"/> over the <c>x:Class</c> of the file, then <see cref="AppLocalization.ResolveKey"/> drops one suffix.
 /// </remarks>
-internal static class XamlLocalizationKeys
+internal static partial class XamlLocalizationKeys
 {
-    private static readonly LocalizerOptions s_unscoped = new() { TypeNameSuffixes = [] };
 
     /// <summary>
     /// Finds the folder of the repository, the one that holds <c>Tomb Editor.sln</c>.
@@ -48,7 +48,7 @@ internal static class XamlLocalizationKeys
         [
             .. folders.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, folder), "*.xaml", SearchOption.AllDirectories))
                 .Where(static file => !IsBuildOutput(file))
-                .SelectMany(static file => LocalizationKeyCheck.FindKeysInXaml(File.ReadAllText(file), s_unscoped))
+                .SelectMany(static file => FindKeysInXaml(File.ReadAllText(file)))
                 .Select(AppLocalization.ResolveKey)
         ];
     }
@@ -69,7 +69,36 @@ internal static class XamlLocalizationKeys
         KeyCheckReport report = LocalizationKeyCheck.Check(localizer, keys);
 
         Assert.AreEqual(string.Empty, string.Join(", ", report.Unresolved), "Keys that the views ask for and the language files do not have.");
+
+        // The check counts a plural object (key.other) as resolved, but the indexer that the views bind to never selects a plural form.
+        string[] plurals = [.. keys.Distinct().Where(key => !localizer.TryGetValue(key, out _))];
+
+        Assert.AreEqual(string.Empty, string.Join(", ", plurals), "Keys that name a plural object, which a view shows as its last segment.");
     }
+
+    // The keys of the Localize extensions of one file, with the prefix (tomb:, tombLib:) of any namespace; a file without x:Class keeps only its absolute keys.
+    private static IEnumerable<string> FindKeysInXaml(string xaml)
+    {
+        Match classMatch = ClassAttribute().Match(xaml);
+        string? fullName = classMatch.Success ? classMatch.Groups["class"].Value : null;
+        int lastDot = fullName?.LastIndexOf('.') ?? -1;
+
+        foreach (Match match in LocalizeExtensionUse().Matches(xaml))
+        {
+            string key = match.Groups["key"].Value;
+
+            if (key.StartsWith('~'))
+                yield return key.TrimStart('~');
+            else if (fullName is not null)
+                yield return LocalizeExtension.ScopeKey(lastDot < 0 ? null : fullName[..lastDot], fullName[(lastDot + 1)..], key);
+        }
+    }
+
+    [GeneratedRegex(""""x:Class\s*=\s*"(?<class>[^"]+)"""", RegexOptions.CultureInvariant)]
+    private static partial Regex ClassAttribute();
+
+    [GeneratedRegex("""\{\s*(?:[\w.-]+:)?Localize(?:Extension)?\s+(?:Key\s*=\s*)?(?<key>[^\s,}]+)""", RegexOptions.CultureInvariant)]
+    private static partial Regex LocalizeExtensionUse();
 
     private static bool IsBuildOutput(string file)
         => file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal)

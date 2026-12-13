@@ -3,25 +3,14 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.IO;
 using System.Linq;
-using TestSupport;
 using System.Text.Json;
+using TestSupport;
 
 namespace WadTool.Tests;
 
 [TestClass]
 public class LocalizationKeyTests
 {
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
-
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "AGENTS.md")))
-            directory = directory.Parent;
-
-        Assert.IsNotNull(directory, "Repository root not found.");
-        return directory.FullName;
-    }
-
     [TestMethod]
     public void EveryKeyThatAViewAsksFor_Resolves()
         => XamlLocalizationKeys.AssertAllResolve(XamlLocalizationKeys.FindKeys("WadTool"), minimumCount: 100);
@@ -29,7 +18,7 @@ public class LocalizationKeyTests
     [TestMethod]
     public void NoSectionNameEndsWithATrimmedSuffix()
     {
-        var root = FindRepositoryRoot();
+        var root = XamlLocalizationKeys.FindRepositoryRoot();
         var json = File.ReadAllText(Path.Combine(root, "TombLib", "TombLib.WPF", "Resources", "Localization", "EN", "WadTool.json"));
         using var document = JsonDocument.Parse(json);
 

@@ -1,6 +1,5 @@
 using Nickelony.Toolkit.Localization;
 using NLog;
-using System.IO;
 
 namespace TombIDE.Wpf.Hosting;
 
@@ -26,7 +25,7 @@ public static class ShellLocalization
 	{
 		string language = TombLib.WPF.AppLocalization.Instance.LanguageTag?.ToLowerInvariant() ?? "en";
 
-		return Create(FindFolder(), language);
+		return Create(TombLib.WPF.AppLocalization.FindFolder(), language);
 	}
 
 	/// <summary>
@@ -52,8 +51,4 @@ public static class ShellLocalization
 	/// <param name="localizer">The localizer of the view models.</param>
 	public static void Install(Localizer localizer)
 		=> Localizer.Current = localizer;
-
-	// The files are next to TombLib.WPF.dll, as the localization adapter of that library looks for them.
-	private static string FindFolder()
-		=> Path.Combine(Path.GetDirectoryName(typeof(TombLib.WPF.AppLocalization).Assembly.Location) ?? string.Empty, "Resources", "Localization");
 }

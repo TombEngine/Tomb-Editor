@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Markup;
-using System.Xaml;
 using TombLib.WPF;
 
 namespace TombEditor;
@@ -41,7 +40,7 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	/// <returns>A <see cref="MultiBinding" /> that resolves to the localized tooltip with hotkeys.</returns>
 	public override object ProvideValue(IServiceProvider serviceProvider)
 	{
-		string resolvedKey = ResolveKey(serviceProvider, Key ?? CommandName);
+		string resolvedKey = LocalizeExtension.ScopeKey(serviceProvider, Key ?? CommandName);
 		var binding = new MultiBinding { Converter = this };
 
 		binding.Bindings.Add(AppLocalization.Instance.CreateBinding(resolvedKey));
@@ -83,14 +82,4 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	/// <returns>This method always throws.</returns>
 	public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
 		=> throw new NotSupportedException("CommandToolTipExtension only supports one-way binding.");
-
-	private static string ResolveKey(IServiceProvider serviceProvider, string key)
-	{
-		if (key.StartsWith('~'))
-			return key.TrimStart('~');
-
-		return serviceProvider.GetService(typeof(IRootObjectProvider)) is IRootObjectProvider { RootObject: { } root }
-			? LocalizeExtension.ScopeKey(root.GetType(), key)
-			: key;
-	}
 }
