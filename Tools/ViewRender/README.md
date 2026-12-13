@@ -69,9 +69,11 @@ reached.
 ## Coverage
 
 Drawn (Dark and Light, 0 failures): every concrete XAML view of TombEditor, WadTool, SoundTool, TombLib.WPF, TombLib.Workbench.Wpf, TombIDE.Wpf and
-TombIDE.ScriptingStudio that has a constructor without parameters: 86 in the Suite host and 39 in the IDE host. `ViewRender list` prints them with the ones below. Most
+TombIDE.ScriptingStudio that has a constructor without parameters: 86 in the Suite host and 39 in the IDE host (50 with the studio scenes below). `ViewRender list` prints them with the ones below. Most
 dialogs of Tomb Editor have their view model, so they show data; the other IDE views and the Wad Tool dialogs are drawn without data (their view models need a running shell
 or a loaded wad).
+
+Plus the studio scenes (`StudioViews/StudioScenes.cs`, started by `StudioHost.cs`): the Scripting Studio composed as `StudioHarness` of the studio tests composes it (a project on a scratch folder, the startup steps run, nothing shown), and from it the views that need a running studio, each in the states that show its parts: `FindInFilesView` and `FindInFilesView@open` (replace row, details row, a search that runs), `OutputView`, `ProblemsView`, `ReferencesView`, `ScriptCatalogView`, `StringTableEditorView` and `@extra-ng` (the section with the Add and Remove buttons), `ThemeOptionsView` and `AgentChangeReviewWindow` and `@no-description`. The scenes are a project of their own, `StudioViews`, whose assembly is named like the studio test assembly because the studio shows its internals to that name only; the tool names the scenes through public members.
 
 Plus nine shell scenarios (`ShellScenarios.cs`): the TombIDE shell over the fakes and the fixture project of the shell tests (`ShellParts` of `Tests/TombIDE.Core.Tests`,
 linked into the tool), as `TombIDE.Wpf.Views.ShellWindow@<scenario>`: `start-page`, `new-project`, and the pages `page-levels`, `page-levels-new`, `page-levels-publish`,
@@ -89,7 +91,7 @@ Not covered, with the reason (`ViewRender list` prints the same):
 | `TombEditor.Features.Dialogs.WadPreview.WadPreviewWindow`, `TombEditor.Features.Dialogs.EventSetEditor.FunctionListWindow` | Need a rendering device or a list of functions and a point. |
 | `TombLib.WPF.Features.About.AboutWindow` | Needs an `ImageSource`. |
 | `TombLib.Workbench.Wpf.Options.OptionsWindow`, `TombIDE.Wpf.Views.ShellWindow` | Need the options view model or the shell view model of a running IDE. |
-| Scripting Studio: `ExplorerView`, `FindInFilesView`, `OutputView`, `ProblemsView`, `ReferencesView`, `ScriptCatalogView`, `StringTableEditorView`, `ThemeOptionsView`, `StatusBarView`, `CommandCenterBox`, `WorkbenchView`, `EditorViewSwitchHost`, `AgentChangeReviewWindow` | Constructed with the view model, the studio services or the editor of a running studio. |
+| Scripting Studio: `ExplorerView`, `StatusBarView`, `CommandCenterBox`, `WorkbenchView`, `EditorViewSwitchHost` | Constructed with the view model, the studio services or the editor of a running studio, and no studio scene makes them yet (`StudioViews/StudioScenes.cs`). |
 | `TombIDE/TombIDE/Forms/EngineHelpWindow` (the WinForms TombIDE) | The old TombIDE is a WinForms program; the tool does not reference it. |
 | `ShellWindow@page-levels-import` | The Import Level page needs the file that is imported. |
 | Resource dictionaries (`ShellTemplates`, `ShellStyles`, the DarkUI styles) | Not views. The templates are drawn through the views that use them; a template that needs items is drawn when its view has a view model. |

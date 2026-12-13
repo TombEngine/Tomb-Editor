@@ -51,6 +51,8 @@ internal static class RenderHost
                 StartApplication(kind);
 
                 work();
+
+                StudioHost.Shutdown();
             }
             catch (Exception exception)
             {
