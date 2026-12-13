@@ -162,6 +162,12 @@ public sealed class WadToolShell : IDisposable
     }
 
     /// <summary>Opens the editor of the selected object: the animation, static or sprite sequence editor.</summary>
+    /// <remarks>
+    /// The history ends when the editor reports a change (DECISIONS-SUITE G.21). The signal of each editor: the mesh editor tells the tool object only when it edited something (its own
+    /// flag of unsaved changes, or a replaced mesh), and the properties dialog only when a value changed. The animation, static, sprite sequence and skeleton editors write their data
+    /// into the object whenever the user accepts the window and have no flag of an edit that is reliable enough to skip that write, so an accepted window without an edit ends the history
+    /// too: a barrier that was not needed costs a few steps, and a barrier that was missed would cost an object.
+    /// </remarks>
     public void EditObject()
         => _history.RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _dialogs.Owner, DeviceManager.DefaultDeviceManager));
 
