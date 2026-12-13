@@ -45,9 +45,9 @@ The output folder then holds:
 An install downloads the delta only when it holds the full package of its own version in its `packages` folder. Setup keeps it there. A
 freshly extracted portable copy does not, so its first update downloads the full package and later updates download deltas.
 
-## Publishing a release (the owner's step)
+## Publishing a release by hand
 
-Nothing in the repository uploads. To publish:
+The release workflow (below) publishes every push to `master`. To publish by hand instead, for example a release from another branch:
 
 1. Bring the earlier releases of the channel into the output folder first, so vpk can make the delta. vpk can download them:
 
@@ -69,19 +69,52 @@ Nothing in the repository uploads. To publish:
    Keep the token out of the command line; vpk reads `VPK_TOKEN`.
 
 The GitHub source of Velopack reads only the newest page of releases (about ten). Keep the latest stable release among them: when more nightly
-pre-releases pile up after it, stable installs no longer see it and report that they are up to date. Delete old nightlies, or publish the
-nightly channel to a repository of its own (then change `SuiteUpdater`).
+pre-releases pile up after it, stable installs no longer see it and report that they are up to date. This is why the release workflow never
+publishes nightlies to TombEditorReleases: publish the nightly channel to a repository of its own (then change `SuiteUpdater`), or delete old
+nightlies. Every push to `master` adds a stable release, which keeps the newest one on the first page.
 
 The feed starts fresh with the first Velopack release: no older version is back-filled, so the feed holds no versions from before Velopack.
 Installs made by the old NSIS installer (releases before 2.1) are not updated in place. Their users install the Velopack package once; the first
 start copies their settings over, and Tomb Editor then offers to remove the old install (see below).
 
-## Builds on GitHub
+## Releases from GitHub
 
-CI packs nothing for pull requests. Pushes to `master` (channel `stable`) and to `develop` (the nightly workflow, channel `nightly`) also run
-`Pack-Suite.ps1` with the version of the build (`<Version>.<run number>`). They upload `Setup.exe`, `Portable.zip`, the full package and the feed
-files as the build artifact `TombEditor-velopack-<channel>-<version>`. Nothing is uploaded to a release: publishing stays the owner's step above.
-These packages have no delta, since the runner holds no earlier release; pack again locally after `vpk download` for a release with a delta.
+`.github/workflows/release.yml` publishes every push to `master` as a stable release of TombEngine/TombEditorReleases:
+
+1. **preflight**: the version is `<Version of Directory.Build.props>.<run number of the workflow>` (2.1.57), so every release is newer than
+   the one before. The tag `v<version>` must be free, and the secret `RELEASES_TOKEN` must exist; otherwise the run stops here, before it builds.
+2. **test**: the build and tests of every CI run (`job_build.yml`). Nothing is released when one fails.
+3. **pack**: `Pack-Release.ps1` downloads the latest stable release (none for the first Velopack release: the NSIS releases have no feed),
+   packs this one with the delta from it, takes the release notes from the newest section of `Installer/Changes.txt` and the commit, and keeps
+   the files to upload as the artifact `velopack-stable-<version>`.
+4. **publish**: in the GitHub environment `release`, `vpk upload github --publish` creates the release `Tomb Editor <version>`, tag
+   `v<version>`. It is the only job that sees the token. vpk uploads to a draft and publishes it last, so a failed upload leaves a draft that
+   nobody downloads; delete it before running the workflow again.
+
+Pushes that change only Markdown, the other workflows or the notes folders do not release. One release runs at a time, and none is stopped
+halfway: a newer push waits, and GitHub keeps only the newest waiting run, which holds the changes of the runs it replaced. A rerun of a
+published run fails at preflight, because its tag exists.
+
+Run the workflow by hand (Actions, Release, Run workflow) for a dry run: it builds, tests and packs, keeps the artifact, and publishes nothing
+unless "dry_run" is cleared. On a developer machine, `Pack-Release.ps1 -Version 2.1.9001 -OutputDir <scratch> -UploadDir <scratch>` does the
+same as the pack job; it reads the public releases and uploads nothing.
+
+### One-time setup (the owner)
+
+1. Create a token that can write releases of TombEngine/TombEditorReleases and nothing else: a fine-grained personal access token with the
+   resource owner TombEngine, only the repository TombEditorReleases, and the permission Contents: Read and write (a GitHub App installed on
+   that repository with the same permission works too). The organization may have to approve a fine-grained token first.
+2. In TombEngine/TombEditor, Settings, Secrets and variables, Actions, add the repository secret `RELEASES_TOKEN` with that token.
+3. Optional: in Settings, Environments, open `release` (the first run creates it) and add required reviewers. Each publish then waits for one
+   of them to approve it. Limit its deployment branches to `master` too.
+
+Renew the token before it expires; a run without it stops at preflight with a message that names the secret.
+
+### Nightly builds
+
+The nightly workflow packs each push to `develop` as a nightly Velopack release, but only as a build artifact
+(`TombEditor-velopack-nightly-<version>`, without a delta): nightlies are never published to TombEditorReleases. Where they go is still open.
+A failed nightly pack does not fail the build job. CI packs nothing for pull requests.
 
 ## Where the tools keep user data
 

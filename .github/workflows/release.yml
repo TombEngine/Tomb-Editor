@@ -1,0 +1,187 @@
+name: Release
+
+# Publishes every push to master as a stable Velopack release of TombEngine/TombEditorReleases
+# (Installer/Velopack/VELOPACK.md, "Releases from GitHub"):
+#
+# 1. preflight: the version (<Version of Directory.Build.props>.<run number>), a free tag, and the
+#    token, so a run that could not upload stops before it builds anything.
+# 2. test: the build and tests of every CI run (job_build.yml). Nothing is released when they fail.
+# 3. pack: Pack-Release.ps1 downloads the latest release for the delta and packs this one.
+# 4. publish: vpk uploads the release. It runs in the "release" environment, where the owner can
+#    require an approval, and it is the only job that sees the token.
+#
+# A manual run packs without publishing unless "dry_run" is cleared. Nightly builds are never
+# published here (nightly.yml).
+on:
+  push:
+    branches:
+      - master
+    # Pushes that change nothing that is built or shipped.
+    paths-ignore:
+      - '**/*.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/workflows/changelogCheck.yml'
+      - '.github/workflows/comment_build.yml'
+      - '.github/workflows/nightly.yml'
+      - '.gitignore'
+      - '*.DotSettings'
+      - 'Extraction/**'
+      - 'Modernization Archive/**'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        type: boolean
+        description: "Pack without publishing"
+        default: true
+
+# One release at a time, and one never stops another halfway: a newer push waits. GitHub keeps
+# only the newest waiting run, which holds every change of the ones it replaces.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RELEASES_REPO: https://github.com/TombEngine/TombEditorReleases
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.mode.outputs.publish }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: Directory.Build.props
+          sparse-checkout-cone-mode: false
+
+      - name: Mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.dry_run }}" = "false" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The same version as job_build.yml computes for this run.
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $props = [xml](Get-Content "Directory.Build.props" -Raw)
+          $base = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+          if ($base -notmatch '^\d+\.\d+$') { throw "Directory.Build.props must hold <Version>major.minor</Version>, not '$base'." }
+          "version=$base.${{ github.run_number }}" >> $env:GITHUB_OUTPUT
+
+      - name: Token
+        if: steps.mode.outputs.publish == 'true'
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if [ -z "$RELEASES_TOKEN" ]; then
+            echo "::error title=No RELEASES_TOKEN::The repository secret RELEASES_TOKEN is missing, so nothing can be published to TombEngine/TombEditorReleases. Add it as Installer/Velopack/VELOPACK.md describes (Releases from GitHub), or run the workflow by hand as a dry run."
+            exit 1
+          fi
+
+      - name: Free tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.version.outputs.version }}"
+          if gh api "repos/TombEngine/TombEditorReleases/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "::error title=Tag exists::$tag exists in TombEngine/TombEditorReleases already; a rerun of a published run cannot publish again."
+            exit 1
+          fi
+
+  test:
+    needs: preflight
+    uses: ./.github/workflows/job_build.yml
+    with:
+      retention_days: 1
+
+  pack:
+    needs: [preflight, test]
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Libs/Nickelony/*.nupkg', 'Libs/NGScripter/*.nupkg') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Pack
+        shell: pwsh
+        env:
+          # Reads the public releases only; a token raises the rate limit of the API.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ("${{ needs.test.outputs.version }}" -ne "${{ needs.preflight.outputs.version }}") { throw "The build has another version than the preflight." }
+          ./Installer/Velopack/Pack-Release.ps1 -Version ${{ needs.preflight.outputs.version }} -Commit ${{ github.sha }} -RepoUrl $env:RELEASES_REPO -OutputDir velopack -UploadDir upload
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: velopack-stable-${{ needs.preflight.outputs.version }}
+          path: upload/
+          retention-days: 14
+          compression-level: 0
+
+  publish:
+    needs: [preflight, pack]
+    if: needs.preflight.outputs.publish == 'true'
+    runs-on: windows-latest
+    environment: release
+
+    steps:
+      - name: Token
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        shell: pwsh
+        run: |
+          if (-not $env:RELEASES_TOKEN) { Write-Output "::error title=No RELEASES_TOKEN::The secret RELEASES_TOKEN is missing; nothing was published."; exit 1 }
+
+      # Only the tool manifest, for vpk.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: dotnet-tools.json
+          sparse-checkout-cone-mode: false
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download the release files
+        uses: actions/download-artifact@v4
+        with:
+          name: velopack-stable-${{ needs.preflight.outputs.version }}
+          path: upload
+
+      - name: Publish
+        shell: pwsh
+        env:
+          VPK_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          $version = "${{ needs.preflight.outputs.version }}"
+          dotnet tool restore
+          if ($LASTEXITCODE -ne 0) { throw 'The vpk tool could not be restored.' }
+          dotnet vpk upload github --repoUrl $env:RELEASES_REPO --channel stable --outputDir upload --publish --releaseName "Tomb Editor $version" --tag "v$version"
+          if ($LASTEXITCODE -ne 0) { throw 'vpk upload failed.' }
