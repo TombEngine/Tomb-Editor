@@ -55,7 +55,9 @@ public class SoundToolCommandTests
         (SoundToolCommandIds.SfxBuildTr3, CommandKind.Interactive, "SfxBuildTr3"),
         (SoundToolCommandIds.SfxUnpack, CommandKind.Interactive, "SfxUnpack"),
         (SoundToolCommandIds.ToolsOptions, CommandKind.Interactive, "ToolsOptions"),
-        (SoundToolCommandIds.HelpAbout, CommandKind.Interactive, "HelpAbout")
+        (SoundToolCommandIds.HelpAbout, CommandKind.Interactive, "HelpAbout"),
+        ("edit.undo", CommandKind.Action, "EditUndo"),
+        ("edit.redo", CommandKind.Action, "EditRedo")
     ];
 
     [TestMethod]

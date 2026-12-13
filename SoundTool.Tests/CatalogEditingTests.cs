@@ -1,9 +1,11 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.Undo;
 using SoundTool.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using TombLib.Wad;
+using TombLib.WPF.Services;
 
 namespace SoundTool.Tests;
 
@@ -287,7 +289,7 @@ public class CatalogEditingTests
         public TestDialogs Dialogs { get; } = new();
         public TestMessages Messages { get; } = new();
 
-        public EditorContext() => ViewModel = new MainViewModel(new MemorySoundToolSettings(), Dialogs, Messages, new FakeSoundClipboard(), new FakeSoundPlayer());
+        public EditorContext() => ViewModel = new MainViewModel(new MemorySoundToolSettings(), Dialogs, Messages, new FakeSoundClipboard(), new FakeSoundPlayer(), new UndoTracker().CreateHistory("catalog"), new LocalizationService());
 
         public SoundInfoViewModel AddSound(int id)
         {

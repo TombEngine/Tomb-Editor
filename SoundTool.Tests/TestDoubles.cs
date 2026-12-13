@@ -34,6 +34,7 @@ internal sealed class TestDialogs : ISoundToolDialogs
     public string? SavePath { get; set; }
     public string? OpenPath { get; set; }
     public string? FolderPath { get; set; }
+    public string[] SamplePaths { get; set; } = [];
     public bool Strict { get; set; }
     public int Calls { get; private set; }
     public int OpenRequests { get; private set; }
@@ -50,7 +51,7 @@ internal sealed class TestDialogs : ISoundToolDialogs
     public string[] OpenSamples(string? initialDirectory = null)
     {
         Count();
-        return [];
+        return SamplePaths;
     }
 
     public string? SaveFile(string title, string filter, string? initialPath = null)
