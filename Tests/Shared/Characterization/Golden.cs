@@ -12,6 +12,8 @@ namespace TestSupport;
 /// </summary>
 public static class Golden
 {
+    private static string? s_repositoryRoot;
+
     /// <summary>The environment variable that makes a run write the goldens instead of comparing with them.</summary>
     public const string UpdateVariable = "TE_UPDATE_GOLDENS";
 
@@ -19,19 +21,48 @@ public static class Golden
     public static bool Updating
         => string.Equals(Environment.GetEnvironmentVariable(UpdateVariable), "1", StringComparison.Ordinal);
 
+    /// <summary>Gets the folder of the repository (the folder of <c>Tomb Editor.sln</c>), found from the folder of the test assembly.</summary>
+    public static string RepositoryRoot => s_repositoryRoot ??= FindRepositoryRoot();
+
+    /// <summary>Writes a golden file with CRLF line endings and no byte order mark, without failing the test.</summary>
+    /// <param name="folder">The folder of the golden.</param>
+    /// <param name="caseName">The case name.</param>
+    /// <param name="text">The text, with any line endings.</param>
+    /// <param name="extension">The extension of the file, with the dot.</param>
+    public static void Write(string folder, string caseName, string text, string extension = ".txt")
+    {
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, caseName + extension), Normalize(text).Replace("\n", "\r\n"), new UTF8Encoding(false));
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Tomb Editor.sln")))
+                return directory.FullName;
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException("The repository root (the folder of Tomb Editor.sln) was not found above " + AppContext.BaseDirectory);
+    }
+
     /// <summary>Compares a text golden, or rewrites it when regenerating.</summary>
     /// <param name="folder">The folder of the committed goldens (in the source tree, so a regenerated file is the one to commit).</param>
-    /// <param name="caseName">The case name; the golden is <c>&lt;folder&gt;\&lt;caseName&gt;.txt</c>.</param>
+    /// <param name="caseName">The case name; the golden is <c>&lt;folder&gt;\&lt;caseName&gt;&lt;extension&gt;</c>.</param>
     /// <param name="actual">The text that the test measured.</param>
-    public static void Verify(string folder, string caseName, string actual)
+    /// <param name="extension">The extension of the golden file, with the dot.</param>
+    public static void Verify(string folder, string caseName, string actual, string extension = ".txt")
     {
-        string path = Path.Combine(folder, caseName + ".txt");
+        string path = Path.Combine(folder, caseName + extension);
         string normalized = Normalize(actual);
 
         if (Updating)
         {
-            Directory.CreateDirectory(folder);
-            File.WriteAllText(path, normalized.Replace("\n", "\r\n"), new UTF8Encoding(false));
+            Write(folder, caseName, normalized, extension);
             Assert.Fail($"{UpdateVariable}=1: wrote {path}. Review and commit the golden, then run the test again without the variable.");
             return;
         }
@@ -55,7 +86,9 @@ public static class Golden
     private static string HowToRegenerate
         => $"If the change is intended, set {UpdateVariable}=1 and run the tests of the project (the run fails on purpose), then review and commit the diff of the golden folder.";
 
-    private static string Normalize(string text)
+    /// <summary>Makes a text independent of the line endings and of the final line feeds: LF only, exactly one final LF.</summary>
+    /// <param name="text">The text.</param>
+    public static string Normalize(string text)
         => text.Replace("\r\n", "\n").TrimEnd('\n') + "\n";
 
     private static string WriteActual(string caseName, string normalized)

@@ -517,6 +517,60 @@ Window > Flyby Timeline [ShowFlybyTimeline]
 Window > Pop Out 2D Map [PopOut2DMap]
 Window > Pop Out 3D View [PopOut3DView]
 
+# toolbar buttons of ToolbarButtonRegistry (token | command | kind | bindings: configuration flag, editor mode, portal opacity or effect)
+2D | Switch2DMode | Toggle | mode Map2D
+3D | SwitchGeometryMode | Toggle | mode Geometry
+FaceEdit | SwitchFaceEditMode | Toggle | mode FaceEdit
+ObjectPlacement | SwitchObjectPlacementMode | Toggle | mode ObjectPlacement
+LightingMode | SwitchLightingMode | Toggle | mode Lighting
+Undo | Undo | Button | -
+Redo | Redo | Button | -
+CenterCamera | ResetCamera | Button | -
+ToggleFlyMode | ToggleFlyMode | Button | -
+DrawPortals | DrawPortals | Toggle | flag Rendering3D_ShowPortals
+DrawAllRooms | DrawAllRooms | Toggle | flag Rendering3D_ShowAllRooms
+DrawHorizon | DrawHorizon | Toggle | flag Rendering3D_ShowHorizon
+DrawRoomNames | DrawRoomNames | Toggle | flag Rendering3D_ShowRoomNames
+DrawCardinalDirections | DrawCardinalDirections | Toggle | flag Rendering3D_ShowCardinalDirections
+DrawExtraBlendingModes | DrawExtraBlendingModes | Toggle | flag Rendering3D_ShowExtraBlendingModes
+HideTransparentFaces | HideTransparentFaces | Toggle | flag Rendering3D_HideTransparentFaces
+BilinearFilter | BilinearFilter | Toggle | flag Rendering3D_BilinearFilter
+DrawWhiteLighting | DrawWhiteTextureLightingOnly | Toggle | flag Rendering3D_ShowLightingWhiteTextureOnly
+DrawStaticTint | ShowRealTintForObjects | Toggle | flag Rendering3D_ShowRealTintForObjects
+DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag Rendering3D_ShowIllegalSlopes
+DrawSlideDirections | DrawSlideDirections | Toggle | flag Rendering3D_ShowSlideDirections
+DisableGeometryPicking | DisableGeometryPicking | Toggle | flag Rendering3D_DisablePickingForImportedGeometry
+DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag Rendering3D_DisablePickingForHiddenRooms
+DrawObjects | - | DrawObjectsMenu | -
+FlipMap | ToggleFlipMap | Toggle | -
+Copy | Copy | Button | -
+Paste | Paste | Button | -
+Stamp | StampObject | Button | -
+OpacityNone | ToggleNoOpacity | Toggle | opacity None
+OpacitySolidFaces | ToggleOpacity | Toggle | opacity SolidFaces
+OpacityTraversableFaces | ToggleOpacity2 | Toggle | opacity TraversableFaces
+Mirror | ToggleClassicPortalMirror | Toggle | effect ClassicMirror
+AddCamera | AddCamera | Button | -
+AddSprite | AddSprite | Button | -
+AddFlybyCamera | AddFlybyCamera | Button | -
+AddSink | AddSink | Button | -
+AddSoundSource | AddSoundSource | Button | -
+AddImportedGeometry | AddImportedGeometry | Button | -
+AddGhostBlock | AddGhostBlock | Button | -
+AddMemo | AddMemo | Button | -
+AddBoxVolume | AddBoxVolume | Button | -
+AddSphereVolume | AddSphereVolume | Button | -
+CompileLevel | BuildLevel | Button | -
+CompileLevelAndPlay | BuildAndPlay | Button | -
+CompileAndPlayPreview | BuildAndPlayPreview | Button | -
+TextureFloor | TextureFloor | Button | -
+TextureCeiling | TextureCeiling | Button | -
+TextureWalls | TextureWalls | Button | -
+EditLevelSettings | EditLevelSettings | Button | -
+Search | Search | Button | -
+SearchAndReplaceObjects | SearchAndReplaceObjects | Button | -
+default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSlideDirections DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
+
 # commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
 Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform
 Features/ContextMenus/SelectedGeometryWpfContextMenu.cs: AddPortal, AddTrigger

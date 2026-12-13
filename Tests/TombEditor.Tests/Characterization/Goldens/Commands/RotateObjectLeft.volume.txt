@@ -2,15 +2,18 @@ command: RotateObjectLeft
 friendly name: Rotate object left
 type: Objects
 case: volume
-selection: object-BoxVolume: mode=Geometry rooms=[] sectors=none object=BoxVolume
+selection: object-BoxVolume: fixture=TombEngine mode=Geometry rooms=[] sectors=none object=BoxVolume texture=Normal
 
 outcome: completed
 level: changed, 2 lines differ from the fixture
 messages: none
-view events: none
+events: 
+  UndoStackChangedEvent undo=True redo=False
+  HasUnsavedChangesChangedEvent True
+  ObjectChangedEvent Change BoxVolumeInstance(room 0, obj 6)
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=none object=BoxVolumeInstance(room 0, obj 6) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=none object=BoxVolumeInstance(room 0, obj 6) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=BoxVolumeInstance(room 0, obj 6) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=BoxVolumeInstance(room 0, obj 6) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 + room[0] obj[6] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='vol_trap' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=44.000 ScriptId=null Size=(2048.000,1024.000,1024.000)

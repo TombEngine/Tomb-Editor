@@ -2,12 +2,19 @@ command: SplitSectorObjectOnSelection
 friendly name: Split sector based object on selection
 type: Objects
 case: ghost
-selection: object-Ghost+sectors: mode=Geometry rooms=[] sectors=(4,3)-(4,3) object=Ghost
+selection: object-Ghost+sectors: fixture=TombEngine mode=Geometry rooms=[] sectors=(4,3)-(4,3) object=Ghost texture=Normal
 
 outcome: completed
 level: unchanged
 messages: none
-view events: none
+events: 
+  HasUnsavedChangesChangedEvent True
+  SelectedObjectChangedEvent GhostBlockInstance(room -1) -> none
+  ObjectChangedEvent Remove GhostBlockInstance(room 0)
+  RoomSectorPropertiesChangedEvent room 0
+  RoomSectorPropertiesChangedEvent room 3
+  ObjectChangedEvent Add GhostBlockInstance(room 0)
+  SelectedObjectChangedEvent none -> GhostBlockInstance(room 0)
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=(4,3)-(4,3) object=GhostBlockInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=(4,3)-(4,3) object=GhostBlockInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=(4,3)-(4,3) object=GhostBlockInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(4,3)-(4,3) object=GhostBlockInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0

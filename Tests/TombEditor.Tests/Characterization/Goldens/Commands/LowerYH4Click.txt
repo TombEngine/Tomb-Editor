@@ -2,17 +2,24 @@ command: LowerYH4Click
 friendly name: Lower selected floor diagonal step (4 clicks)
 type: Geometry
 case: (primary)
-selection: sectors: mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none
+selection: sectors: fixture=TombEngine mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
 
 outcome: completed
-level: changed, 4 lines differ from the fixture
+level: changed, 6 lines differ from the fixture
 messages: none
-view events: none
+events: 
+  UndoStackChangedEvent undo=True redo=False
+  SuspendRenderingEvent
+  HasUnsavedChangesChangedEvent True
+  RoomGeometryChangedEvent room 0
+  ResumeRenderingEvent
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
++ room[0] geometry vertices=1005 triangles=335 positions=(n=1005 fnv=2fc56b4bf8b2fb60) uvs=(n=1005 fnv=ad583ab229a15268) textures=(n=335 fnv=6e7c450d31ee0eea)
+- room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
 + room[0] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=-1024 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[0] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[0] sector[4,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) floorSplit[0]=(XnZp=0 XpZp=0 XpZn=0 XnZn=0) ceilingSplit[0]=(XnZp=2560 XpZp=2560 XpZn=2560 XnZn=2560)

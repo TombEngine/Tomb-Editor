@@ -1,4 +1,5 @@
 using TombLib;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -6,41 +7,26 @@ namespace TombEditor.Tests.Characterization;
 /// <param name="Command">The name of the command.</param>
 /// <param name="Name">The name of the case; empty for the primary case of the command.</param>
 /// <param name="Selection">What is selected when the command runs.</param>
-public sealed record CommandCase(string Command, string Name, Selection Selection)
+/// <param name="Prelude">The commands that run before the measurement starts, in order (to give Undo and Redo something to do).</param>
+public sealed record CommandCase(string Command, string Name, Selection Selection, string[]? Prelude = null)
 {
-    /// <summary>Gets the path of the golden of the case, below the folder of the command goldens.</summary>
-    public string GoldenFileName
-        => Command + (Name.Length == 0 ? string.Empty : "." + Name) + ".txt";
+    /// <summary>Gets the name of the golden file of the case.</summary>
+    public string GoldenName
+        => Command + (Name.Length == 0 ? string.Empty : "." + Name);
 
     /// <inheritdoc/>
     public override string ToString()
-        => Command + (Name.Length == 0 ? string.Empty : "." + Name);
+        => GoldenName;
 }
 
 /// <summary>The cases of the commands: one primary case with the selection that suits the type of the command, and a few more where another selection takes another path.</summary>
 public static class CommandCases
 {
-    private static readonly Selection CeilingSlope = Selection.Area("ceiling-slope", new RectangleInt2(6, 6, 7, 7));
+    private static readonly Selection s_ceilingSlope = Selection.Area("ceiling-slope", new RectangleInt2(6, 6, 7, 7));
 
-    private static readonly Dictionary<string, (string Name, Selection Selection)[]> s_additional = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Delete"] = [("trigger", Selection.Object("SwitchTrigger")), ("rooms", Selection.InMap), ("sectors", Selection.InSectors)],
-        ["SelectAll"] = [("rooms", Selection.InMap)],
-        ["DeleteRooms"] = [("room", Selection.InRoom)],
-        ["CancelAnyAction"] = [("object", Selection.Object("Door")), ("sectors", Selection.InSectors)],
-        ["SelectFloorBelowObject"] = [("nothing", Selection.InRoom)],
-        ["RotateObjectLeft"] = [("light", Selection.Object("Light")), ("volume", Selection.Object("BoxVolume"))],
-        ["MoveObjectUp"] = [("ghost", Selection.Object("Ghost"))],
-        ["RaiseQA1Click"] = [("object", Selection.Object("Door")), ("ghost", Selection.Object("Ghost"))],
-        ["LowerQA1Click"] = [("ghost", Selection.Object("Ghost"))],
-        ["SplitSectorObjectOnSelection"] = [("ghost", Selection.ObjectAndSectors("Ghost", new RectangleInt2(4, 3, 4, 3))), ("camera-trigger", Selection.ObjectAndSectors("CameraTrigger", new RectangleInt2(6, 3, 6, 3)))],
-        ["AddPortal"] = [("free-ceiling", Selection.Area("ceiling-free", new RectangleInt2(6, 4, 6, 5)))],
-        ["AverageCeiling"] = [("ceiling-slope", CeilingSlope)],
-        ["ConvertCeilingToQuads"] = [("ceiling-slope", CeilingSlope)],
-        ["SmoothCeiling"] = [("ceiling-slope", CeilingSlope)],
-        ["RealignCeilingToStepHeight"] = [("ceiling-slope", CeilingSlope)],
-        ["FlipCeilingSplit"] = [("ceiling-slope", CeilingSlope)]
-    };
+    private static readonly Selection s_freeCeiling = Selection.Area("ceiling-free", new RectangleInt2(6, 4, 6, 5));
+
+    private static readonly Dictionary<string, CommandCase[]> s_additional = Additional();
 
     private static readonly Dictionary<string, Selection> s_primary = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -68,16 +54,18 @@ public static class CommandCases
         ["MoveLara"] = Selection.InSectors,
         ["AddItem"] = Selection.WithItem,
         ["LocateItem"] = Selection.WithItem,
+        ["AddPortal"] = s_freeCeiling,
+        ["SwitchGeometryMode"] = Selection.InMap,
+        ["SelectPreviousRoom"] = Selection.InRoom with { Key = "room-after-visiting-annex", VisitedRoom = FixtureLevel.AnnexSlot },
+        ["ToggleOpacity2"] = Selection.Object("WallPortal"),
+        ["SetBlendModeNormal"] = Selection.InSectors.WithBlendMode(BlendMode.Additive),
         ["ToggleNoOpacity"] = Selection.Object("CeilingPortal"),
         ["ToggleOpacity"] = Selection.Object("CeilingPortal"),
-        ["ToggleOpacity2"] = Selection.Object("CeilingPortal"),
         ["ToggleClassicPortalMirror"] = Selection.Object("CeilingPortal"),
         ["AddFlybyCamera"] = Selection.Object("FlybyFirst"),
         ["PreviewCamera"] = Selection.Object("FlybyFirst"),
         ["SelectAllObjectsInArea"] = Selection.InSectors,
-        ["MoveObjectToCurrentRoom"] = new Selection("object-AnnexMoveable-in-hall", EditorMode.Geometry, [FixtureLevel.HallSlot], null, "AnnexMoveable"),
-        ["SelectBookmarkedObject"] = Selection.Object("Door"),
-        ["EditObjectColor"] = Selection.Object("Statue")
+        ["MoveObjectToCurrentRoom"] = new Selection("object-AnnexMoveable-in-hall", EditorMode.Geometry, [FixtureLevel.HallSlot], null, "AnnexMoveable")
     };
 
     /// <summary>Gets the selection that suits the type of a command.</summary>
@@ -91,8 +79,65 @@ public static class CommandCases
             _ => Selection.InRoom
         };
 
-    /// <summary>Gets the cases of all commands that are not skipped, in the order of the command list.</summary>
+    /// <summary>Gets the cases of all commands that are not skipped, in the order of the command names.</summary>
     public static IReadOnlyList<CommandCase> All { get; } = Create();
+
+    /// <summary>Gets the names of the commands that the override tables name; each must be a command that is not skipped.</summary>
+    public static IEnumerable<string> OverrideKeys
+        => s_primary.Keys.Concat(s_additional.Keys);
+
+    /// <summary>Gets a case by the name of its command and its own name.</summary>
+    /// <param name="command">The name of the command.</param>
+    /// <param name="name">The name of the case, or an empty string for the primary case.</param>
+    public static CommandCase Find(string command, string name = "")
+        => All.SingleOrDefault(item => item.Command == command && item.Name == name)
+            ?? throw new InvalidOperationException($"There is no case {command} {name}.");
+
+    private static Dictionary<string, CommandCase[]> Additional()
+    {
+        var table = new Dictionary<string, CommandCase[]>(StringComparer.OrdinalIgnoreCase);
+
+        void Add(string command, string name, Selection selection, string[]? prelude = null)
+        {
+            CommandCase item = new(command, name, selection, prelude);
+
+            table[command] = table.TryGetValue(command, out CommandCase[]? existing) ? [.. existing, item] : [item];
+        }
+
+        Add("Delete", "trigger", Selection.Object("SwitchTrigger"));
+        Add("Delete", "rooms", Selection.InMap);
+        Add("Delete", "sectors", Selection.InSectors);
+        Add("SelectAll", "rooms", Selection.InMap);
+        Add("DeleteRooms", "room", Selection.InRoom);
+        Add("CancelAnyAction", "object", Selection.Object("Door"));
+        Add("CancelAnyAction", "sectors", Selection.InSectors);
+        Add("SelectFloorBelowObject", "nothing", Selection.InRoom);
+        Add("RotateObjectLeft", "light", Selection.Object("Light"));
+        Add("RotateObjectLeft", "volume", Selection.Object("BoxVolume"));
+        Add("MoveObjectUp", "ghost", Selection.Object("Ghost"));
+        Add("RaiseQA1Click", "object", Selection.Object("Door"));
+        Add("RaiseQA1Click", "ghost", Selection.Object("Ghost"));
+        Add("LowerQA1Click", "ghost", Selection.Object("Ghost"));
+        Add("SplitSectorObjectOnSelection", "ghost", Selection.ObjectAndSectors("Ghost", new RectangleInt2(4, 3, 4, 3)));
+        Add("SplitSectorObjectOnSelection", "camera-trigger", Selection.ObjectAndSectors("CameraTrigger", new RectangleInt2(6, 3, 6, 3)));
+        Add("AddPortal", "no-candidates", Selection.InSectors);
+
+        foreach (string command in new[] { "AverageCeiling", "ConvertCeilingToQuads", "SmoothCeiling", "RealignCeilingToStepHeight", "FlipCeilingSplit" })
+            Add(command, "ceiling-slope", s_ceilingSlope);
+
+        // Undo and Redo need something to undo and redo.
+        Add("Undo", "after-edit", Selection.InSectors, ["RaiseQA1Click"]);
+        Add("Redo", "after-undo", Selection.InSectors, ["RaiseQA1Click", "Undo"]);
+
+        // The commands that depend on the game version, in a legacy (TR2) level.
+        foreach (string command in new[] { "AddSprite", "AddBoxVolume", "AddSphereVolume", "SetMonkeyswing", "SetClimbPositiveZ", "SetBeetleCheckpoint", "SetRoomNoLensflare",
+            "SetRoomNoCaustics", "SetRoomCold", "SetRoomDamage", "GenerateObjectNames", "MakeQuickItemGroup" })
+        {
+            Add(command, "tr2", Selection.Legacy);
+        }
+
+        return table;
+    }
 
     private static List<CommandCase> Create()
     {
@@ -107,11 +152,8 @@ public static class CommandCases
 
             cases.Add(new CommandCase(command.Name, string.Empty, primary));
 
-            if (s_additional.TryGetValue(command.Name, out (string Name, Selection Selection)[]? more))
-            {
-                foreach ((string name, Selection selection) in more)
-                    cases.Add(new CommandCase(command.Name, name, selection));
-            }
+            if (s_additional.TryGetValue(command.Name, out CommandCase[]? more))
+                cases.AddRange(more);
         }
 
         return cases;

@@ -1,57 +1,31 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
 using System.Reflection;
-using System.Text;
+using TestSupport;
 using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Tests.Characterization;
 
 /// <summary>
-/// Runs one command on a fresh fixture, on its own STA thread under a <see cref="WindowCreationGuard"/>, and describes what it did: the difference of the
-/// level dump, and what happened to the editor (mode, selection, messages, view events, configuration).
+/// Runs one command on a fresh fixture, on its own STA thread under a <see cref="WindowCreationGuard"/>, and hands the live editor with everything that
+/// was measured to a consumer that runs on the same thread: the golden text of the effects is one consumer, the undo round trip is another.
 /// </summary>
 internal static class CommandRunner
 {
-    private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(60);
-
     // A dialog that cannot find an owner window fails before it creates a window; these frames in the stack of the exception tell it.
-    private static readonly string[] s_dialogFrames = ["WindowHelper.FindViableOwner", "CustomMessageBox", "UserDialogs.Show", "DialogHost.Show", "ServiceLocator.ResolveService"];
+    private static readonly string[] s_dialogFrames =
+        ["WindowHelper.FindViableOwner", "CustomMessageBox", "UserDialogs.Show", "DialogHost.Show", "ServiceLocator.ResolveService"];
 
-    /// <summary>Runs a command of the fixture and describes the effect.</summary>
-    /// <param name="commandName">The name of the command.</param>
-    /// <param name="caseName">The name of the case, or an empty string for the primary case.</param>
-    /// <param name="selection">What is selected when the command runs.</param>
-    public static CommandRunResult Run(string commandName, string caseName, Selection selection)
-    {
-        CommandRunResult? result = null;
-        Exception? failure = null;
+    /// <summary>Runs a command on a fresh fixture and lets a consumer use the result and the live editor.</summary>
+    /// <typeparam name="T">The type that the consumer returns.</typeparam>
+    /// <param name="commandCase">The command and what is selected when it runs.</param>
+    /// <param name="consume">The consumer; it runs on the thread of the editor, before the editor is disposed.</param>
+    public static T Run<T>(CommandCase commandCase, Func<CommandExecution, T> consume)
+        => StaWorker.Run($"The command {commandCase}", () => RunOnThread(commandCase, consume));
 
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                result = RunOnThread(commandName, caseName, selection);
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
-        });
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.IsBackground = true;
-        thread.Start();
-
-        if (!thread.Join(s_timeout))
-            Assert.Fail($"The command {commandName} did not return within {s_timeout.TotalSeconds:0} seconds; it probably waits for a window.");
-
-        if (failure is not null)
-            throw new InvalidOperationException($"The harness failed to run the command {commandName}: {failure.Message}", failure);
-
-        return result!;
-    }
-
-    private static CommandRunResult RunOnThread(string commandName, string caseName, Selection selection)
+    private static T RunOnThread<T>(CommandCase commandCase, Func<CommandExecution, T> consume)
     {
         using var guard = new WindowCreationGuard();
 
@@ -60,7 +34,7 @@ internal static class CommandRunner
 
         try
         {
-            (editor, handles) = FixtureLevel.CreateEditor();
+            (editor, handles) = FixtureLevel.CreateEditor(commandCase.Selection.Fixture);
         }
         catch (Exception exception) when (guard.Refused.Count > 0)
         {
@@ -69,21 +43,25 @@ internal static class CommandRunner
 
         try
         {
-            CommandObj command = CommandHandler.GetCommand(commandName);
+            CommandObj command = CommandHandler.GetCommand(commandCase.Command);
             var messages = new List<string>();
-            var viewEvents = new List<string>();
+            var events = new List<string>();
 
-            selection.Apply(editor, handles);
+            commandCase.Selection.Apply(editor, handles);
+
+            foreach (string preparation in commandCase.Prelude ?? [])
+                CommandHandler.GetCommand(preparation).Execute(new CommandArgs { Editor = editor });
 
             editor.EditorEventRaised += eventObject =>
             {
                 if (eventObject is Editor.MessageEvent message)
                     messages.Add($"[{message.Type}] {message.Message.Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}");
-                else if (DescribeViewEvent(eventObject) is { } description)
-                    viewEvents.Add(description);
+
+                events.Add(DescribeEvent(editor, eventObject));
             };
 
             string before = LevelTextDump.Create(editor.Level);
+            string beforeWithoutUiState = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
             string stateBefore = DescribeEditor(editor);
             Dictionary<string, string> configurationBefore = SnapshotConfiguration(editor.Configuration);
             Exception? exception = null;
@@ -97,39 +75,31 @@ internal static class CommandRunner
                 exception = caught;
             }
 
-            string after = LevelTextDump.Create(editor.Level);
-            List<string> difference = LineDiff.Compare(before, after);
-            var text = new StringBuilder();
-
-            text.AppendLine("command: " + command.Name);
-            text.AppendLine("friendly name: " + command.FriendlyName);
-            text.AppendLine("type: " + command.Type);
-            text.AppendLine("case: " + (caseName.Length == 0 ? "(primary)" : caseName));
-            text.AppendLine("selection: " + selection.Describe());
-            text.AppendLine();
-            text.AppendLine("outcome: " + (exception is null ? "completed" : "threw " + exception.GetType().Name + ": " + FirstLine(exception.Message) + " (at " + TopFrame(exception) + ")"));
-            text.AppendLine("level: " + (difference.Count == 0 ? "unchanged" : "changed, " + difference.Count + " lines differ from the fixture"));
-            AppendSection(text, "messages", messages);
-            AppendSection(text, "view events", viewEvents);
-            AppendSection(text, "configuration changes", DescribeChanges(configurationBefore, SnapshotConfiguration(editor.Configuration)));
-            text.AppendLine("editor before: " + stateBefore);
-            text.AppendLine("editor after: " + DescribeEditor(editor));
-
-            if (difference.Count > 0)
-            {
-                text.AppendLine();
-                text.AppendLine("level difference (- fixture, + after the command):");
-
-                foreach (string line in difference)
-                    text.AppendLine(line);
-            }
-
             string[] refused = guard.Refused.ToArray();
 
             if (refused.Length == 0 && exception?.ToString() is { } trace && s_dialogFrames.Any(frame => trace.Contains(frame, StringComparison.Ordinal)))
                 refused = ["a dialog or message box, which failed before it created a window (" + TopFrame(exception) + ")"];
 
-            return new CommandRunResult(text.ToString(), refused, exception);
+            var execution = new CommandExecution
+            {
+                Case = commandCase,
+                Command = command,
+                Editor = editor,
+                Handles = handles,
+                DumpBefore = before,
+                DumpBeforeWithoutUiState = beforeWithoutUiState,
+                DumpAfter = LevelTextDump.Create(editor.Level),
+                DumpAfterWithoutUiState = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState),
+                EditorBefore = stateBefore,
+                EditorAfter = DescribeEditor(editor),
+                Exception = exception,
+                RefusedWindows = refused,
+                Messages = messages,
+                Events = events,
+                ConfigurationChanges = DescribeChanges(configurationBefore, SnapshotConfiguration(editor.Configuration))
+            };
+
+            return consume(execution);
         }
         finally
         {
@@ -137,44 +107,9 @@ internal static class CommandRunner
         }
     }
 
-    private static void AppendSection(StringBuilder text, string title, IReadOnlyList<string> lines)
-    {
-        text.AppendLine(title + ": " + (lines.Count == 0 ? "none" : string.Empty));
-
-        foreach (string line in lines)
-            text.AppendLine("  " + line);
-    }
-
-    private static string TopFrame(Exception exception)
-    {
-        System.Reflection.MethodBase? method = new System.Diagnostics.StackTrace(exception).GetFrame(0)?.GetMethod();
-
-        return method is null ? "unknown" : method.DeclaringType?.Name + "." + method.Name;
-    }
-
-    private static string FirstLine(string text)
-        => text.Split('\n')[0].TrimEnd('\r');
-
-    private static string? DescribeViewEvent(IEditorEvent eventObject)
-        => eventObject switch
-        {
-            Editor.ToolWindowToggleEvent toggle => "ToolWindowToggle " + toggle.Name,
-            Editor.SwitchLayoutEvent layout => "SwitchLayout " + layout.LayoutIndex,
-            Editor.DefaultControlActivationEvent control => "DefaultControlActivation " + control.ContainerName,
-            Editor.ToggleFlyModeEvent fly => "ToggleFlyMode " + fly.FlyModeState,
-            Editor.ToggleCameraPreviewEvent preview => "ToggleCameraPreview " + preview.PreviewState,
-            Editor.ResetCameraEvent => "ResetCamera",
-            Editor.MoveCameraToSectorEvent => "MoveCameraToSector",
-            Editor.HideSelectionEvent => "HideSelection",
-            Editor.ResetPaletteEvent => "ResetPalette",
-            Editor.EditorQuitEvent => "EditorQuit",
-            Editor.StepHeightChangedEvent step => $"StepHeightChanged {step.Previous} -> {step.Current}",
-            Editor.HighlightedSplitChangedEvent split => $"HighlightedSplitChanged {split.Previous} -> {split.Current}",
-            Editor.SelectTextureAndCenterViewEvent => "SelectTextureAndCenterView",
-            _ => null
-        };
-
-    private static string DescribeEditor(Editor editor)
+    /// <summary>Describes the state of an editor in one line: mode, selection, action, undo and redo, texture and tool.</summary>
+    /// <param name="editor">The editor.</param>
+    public static string DescribeEditor(Editor editor)
     {
         Level level = editor.Level;
         string Slot(Room? room) => room is null ? "none" : Array.IndexOf(level.Rooms, room).ToString(CultureInfo.InvariantCulture);
@@ -192,19 +127,72 @@ internal static class CommandRunner
             + $" chosenItems={editor.ChosenItems.Count}";
     }
 
-    private static string DescribeTexture(TombLib.Utils.TextureArea texture)
-        => texture == TombLib.Utils.TextureArea.None ? "none"
-            : texture.TextureIsInvisible ? "invisible"
-            : $"{texture.BlendMode}/{(texture.DoubleSided ? "double" : "single")}/({texture.TexCoord0.X:0.###},{texture.TexCoord0.Y:0.###})"
-                + $"({texture.TexCoord1.X:0.###},{texture.TexCoord1.Y:0.###})({texture.TexCoord2.X:0.###},{texture.TexCoord2.Y:0.###})({texture.TexCoord3.X:0.###},{texture.TexCoord3.Y:0.###})";
-
-    private static string DescribeObject(Editor editor, ObjectInstance instance)
+    private static string DescribeTexture(TextureArea texture)
     {
-        Room? room = instance.Room;
+        static string Coordinate(float value)
+            => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+        static string Point(Vector2 point)
+            => "(" + Coordinate(point.X) + "," + Coordinate(point.Y) + ")";
+
+        if (texture == TextureArea.None)
+            return "none";
+
+        if (texture.TextureIsInvisible)
+            return "invisible";
+
+        return $"{texture.BlendMode}/{(texture.DoubleSided ? "double" : "single")}/{Point(texture.TexCoord0)}{Point(texture.TexCoord1)}{Point(texture.TexCoord2)}{Point(texture.TexCoord3)}";
+    }
+
+    private static string DescribeObject(Editor editor, ObjectInstance instance, Room? roomOverride = null)
+    {
+        Room? room = instance.Room ?? roomOverride;
         int slot = room is null ? -1 : Array.IndexOf(editor.Level.Rooms, room);
         int index = instance is PositionBasedObjectInstance position && room is not null ? room.Objects.ToList().IndexOf(position) : -1;
 
-        return $"{instance.GetType().Name}(room {slot}{(index >= 0 ? ", obj " + index : string.Empty)})";
+        return $"{instance.GetType().Name}(room {slot.ToString(CultureInfo.InvariantCulture)}{(index >= 0 ? ", obj " + index.ToString(CultureInfo.InvariantCulture) : string.Empty)})";
+    }
+
+    // The name of every event with what identifies its room or object, so a change in what the editor tells its views shows in the goldens.
+    private static string DescribeEvent(Editor editor, IEditorEvent eventObject)
+    {
+        string name = eventObject.GetType().Name;
+        string Slot(Room? room) => room is null ? "none" : Array.IndexOf(editor.Level.Rooms, room).ToString(CultureInfo.InvariantCulture);
+
+        string details = eventObject switch
+        {
+            Editor.ToolWindowToggleEvent toggle => toggle.Name,
+            Editor.SwitchLayoutEvent layout => layout.LayoutIndex.ToString(CultureInfo.InvariantCulture),
+            Editor.DefaultControlActivationEvent control => control.ContainerName,
+            Editor.ToggleFlyModeEvent fly => fly.FlyModeState.ToString(),
+            Editor.ToggleCameraPreviewEvent preview => preview.PreviewState.ToString(),
+            Editor.StepHeightChangedEvent step => $"{step.Previous} -> {step.Current}",
+            Editor.HighlightedSplitChangedEvent split => $"{split.Previous} -> {split.Current}",
+            Editor.ModeChangedEvent mode => $"{mode.Previous} -> {mode.Current}",
+            Editor.ActionChangedEvent action => $"{action.Previous?.GetType().Name ?? "none"} -> {action.Current?.GetType().Name ?? "none"}",
+            Editor.SelectedRoomsChangedEvent rooms => $"[{string.Join(", ", rooms.Current.Select(Slot))}]",
+            Editor.SelectedObjectChangedEvent selected => $"{(selected.Previous is { } previous ? DescribeObject(editor, previous) : "none")} -> {(selected.Current is { } current ? DescribeObject(editor, current) : "none")}",
+            Editor.HasUnsavedChangesChangedEvent unsaved => unsaved.Current.ToString(),
+            Editor.UndoStackChangedEvent stack => $"undo={stack.UndoPossible} redo={stack.RedoPossible}",
+            Editor.ConfigurationChangedEvent configuration => $"keys={configuration.UpdateKeyboardShortcuts} layout={configuration.UpdateLayout} save={configuration.Save}",
+            IEditorObjectChangedEvent changed => $"{changed.ChangeType} {DescribeObject(editor, changed.Object, changed.Room)}",
+            IEditorRoomEvent roomEvent => "room " + Slot(roomEvent.Room),
+            _ => string.Empty
+        };
+
+        return details.Length == 0 ? name : name + " " + details;
+    }
+
+    /// <summary>Describes an exception by its type, its first message line and the method that threw it.</summary>
+    /// <param name="exception">The exception.</param>
+    public static string DescribeException(Exception exception)
+        => $"{exception.GetType().Name}: {exception.Message.Split('\n')[0].TrimEnd('\r')} (at {TopFrame(exception)})";
+
+    private static string TopFrame(Exception exception)
+    {
+        MethodBase? method = new StackTrace(exception).GetFrame(0)?.GetMethod();
+
+        return method is null ? "unknown" : method.DeclaringType?.Name + "." + method.Name;
     }
 
     private static Dictionary<string, string> SnapshotConfiguration(Configuration configuration)
@@ -239,8 +227,56 @@ internal static class CommandRunner
             .ToList();
 }
 
-/// <summary>The result of running one command.</summary>
-/// <param name="Text">The description that is compared with the golden.</param>
-/// <param name="RefusedWindows">The windows that the command tried to open (the guard refused them).</param>
-/// <param name="Exception">The exception that the command threw, or <see langword="null"/>.</param>
-internal sealed record CommandRunResult(string Text, string[] RefusedWindows, Exception? Exception);
+/// <summary>Everything that was measured when one command ran, with the live editor. It is valid on the thread of the editor, while the consumer runs.</summary>
+internal sealed class CommandExecution
+{
+    /// <summary>Gets the command and the selection.</summary>
+    public required CommandCase Case { get; init; }
+
+    /// <summary>Gets the command.</summary>
+    public required CommandObj Command { get; init; }
+
+    /// <summary>Gets the live editor after the command ran.</summary>
+    public required Editor Editor { get; init; }
+
+    /// <summary>Gets the objects of the fixture.</summary>
+    public required FixtureHandles Handles { get; init; }
+
+    /// <summary>Gets the full dump of the fixture before the command.</summary>
+    public required string DumpBefore { get; init; }
+
+    /// <summary>Gets the dump of the fixture before the command, without the state of the user interface.</summary>
+    public required string DumpBeforeWithoutUiState { get; init; }
+
+    /// <summary>Gets the full dump after the command.</summary>
+    public required string DumpAfter { get; init; }
+
+    /// <summary>Gets the dump after the command, without the state of the user interface.</summary>
+    public required string DumpAfterWithoutUiState { get; init; }
+
+    /// <summary>Gets the state of the editor before the command.</summary>
+    public required string EditorBefore { get; init; }
+
+    /// <summary>Gets the state of the editor after the command.</summary>
+    public required string EditorAfter { get; init; }
+
+    /// <summary>Gets the exception that the command threw, or <see langword="null"/>.</summary>
+    public required Exception? Exception { get; init; }
+
+    /// <summary>Gets the windows that the command tried to open (the guard refused them), or a note about a dialog that failed before it made a window.</summary>
+    public required string[] RefusedWindows { get; init; }
+
+    /// <summary>Gets the messages that the command sent to the user.</summary>
+    public required IReadOnlyList<string> Messages { get; init; }
+
+    /// <summary>Gets every editor event that the command raised, in order, with its room or object.</summary>
+    public required IReadOnlyList<string> Events { get; init; }
+
+    /// <summary>Gets the changes that the command made to the configuration.</summary>
+    public required IReadOnlyList<string> ConfigurationChanges { get; init; }
+
+    /// <summary>Creates the dump of the live level, as it is now.</summary>
+    /// <param name="options">What to write.</param>
+    public string Dump(LevelDumpOptions options)
+        => LevelTextDump.Create(Editor.Level, options);
+}

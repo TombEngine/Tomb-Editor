@@ -2,20 +2,23 @@ command: GenerateObjectNames
 friendly name: Generate Lua names for unnamed objects
 type: Objects
 case: (primary)
-selection: object-Door: mode=Geometry rooms=[] sectors=none object=Door
+selection: object-Door: fixture=TombEngine mode=Geometry rooms=[] sectors=none object=Door texture=Normal
 
 outcome: completed
 level: changed, 16 lines differ from the fixture
 messages: 
   [Info] Generated Lua names for 10 unnamed objects in level.
-view events: none
+events: 
+  HasUnsavedChangesChangedEvent True
+  ObjectChangedEvent Change MoveableInstance(room 0, obj 0)
+  MessageEvent
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
-+ room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName='static_mesh_5' LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
-- room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
++ room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName='static_mesh_5' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
+- room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
 + room[0] obj[4] SinkInstance LuaName='sink_6' Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
 + room[0] obj[5] SoundSourceInstance LuaName='sound_source_7' PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
 - room[0] obj[4] SinkInstance LuaName=null Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
@@ -24,8 +27,8 @@ level difference (- fixture, + after the command):
 - room[1] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName=null LuaProperties={} Ocb=0 Position=(3584.000,0.000,3584.000) RotationY=0.000 Scale=1.000 ScriptId=null WadObjectId=static#5
 + room[2] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='moveable #30_9' LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=2 WadObjectId=moveable#30
 - room[2] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=2 WadObjectId=moveable#30
-+ room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='static_mesh_10' LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
-- room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
++ room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='static_mesh_10' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
+- room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
 + room[3] obj[2] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='volume_11' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=4 Size=(2048.000,1024.000,1024.000)
 - room[3] obj[2] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=4 Size=(2048.000,1024.000,1024.000)
 + room[4] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName='static_mesh_12' LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) RotationY=270.000 Scale=1.000 ScriptId=null WadObjectId=static#7

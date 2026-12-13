@@ -2,15 +2,17 @@ command: ToggleClassicPortalMirror
 friendly name: Toggle classic portal mirror effect
 type: Rooms
 case: (primary)
-selection: object-CeilingPortal: mode=Geometry rooms=[] sectors=none object=CeilingPortal
+selection: object-CeilingPortal: fixture=TombEngine mode=Geometry rooms=[] sectors=none object=CeilingPortal texture=Normal
 
 outcome: completed
 level: changed, 2 lines differ from the fixture
 messages: none
-view events: none
+events: 
+  HasUnsavedChangesChangedEvent True
+  ObjectChangedEvent Change PortalInstance(room 0)
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=PortalInstance(room 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 + room[0] portal[Ceiling@(3,6)-(5,7)] PortalInstance AdjoiningRoom=room#2 Area=(3,6)-(5,7) Direction=Ceiling Effect=ClassicMirror Opacity=TraversableFaces Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}

@@ -2,13 +2,13 @@ command: HighlightSplit9
 friendly name: Highlight split 9
 type: General
 case: (primary)
-selection: room: mode=Geometry rooms=[0] sectors=none object=none
+selection: room: fixture=TombEngine mode=Geometry rooms=[0] sectors=none object=none texture=Normal
 
 outcome: completed
 level: unchanged
 messages: none
-view events: 
-  HighlightedSplitChanged 0 -> 9
+events: 
+  HighlightedSplitChangedEvent 0 -> 9
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=9 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=9 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0

@@ -1,5 +1,8 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Text;
@@ -7,11 +10,29 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LevelData.VisualScripting;
 using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Wad;
 
-namespace TombEditor.Tests.Characterization;
+namespace TestSupport;
+
+/// <summary>What <see cref="LevelTextDump"/> writes.</summary>
+public sealed record LevelDumpOptions
+{
+    /// <summary>Gets the options that write everything, including the state of the user interface that is stored with the level.</summary>
+    public static LevelDumpOptions Full { get; } = new();
+
+    /// <summary>
+    /// Gets the options that leave out the state of the user interface that an undo does not restore and that is no level data: the selected corner and
+    /// surface of a ghost block, the last selected room, the collapsed event set folders, the favorites, the last used event of an event set and the
+    /// positions of the nodes on the node editor screen. The undo round trips compare dumps made with these options.
+    /// </summary>
+    public static LevelDumpOptions WithoutUiState { get; } = new() { IncludeUiState = false };
+
+    /// <summary>Gets a value that says whether the state of the user interface is written.</summary>
+    public bool IncludeUiState { get; init; } = true;
+}
 
 /// <summary>
 /// A deterministic, readable text form of a <see cref="Level"/> for characterization tests. Every line is self-contained (it names its room, sector or
@@ -20,12 +41,14 @@ namespace TombEditor.Tests.Characterization;
 /// <remarks>
 /// <para>
 /// The dump holds the level settings, then for each room slot the room, its portals, triggers and ghost blocks, the sectors that differ from a default
-/// sector, and the objects. Objects are written from their writable public properties and fields (found by reflection, sorted by name), so a property that
-/// is added later shows up in the dump without a change here.
+/// sector, the objects, and a checksum of the geometry that the room built. Objects are written from their writable public properties and fields (found
+/// by reflection, sorted by name), so a property that is added later shows up in the dump without a change here.
 /// </para>
 /// <para>
-/// The text has no timestamps, hash codes, identifiers or absolute paths. Floats have three decimals. Lists keep their order where the order is data
-/// (the triggers of a sector, the objects of a room) and are sorted where it is not (hash sets).
+/// The text has no timestamps, hash codes, identifiers or absolute paths. Every number is written with the invariant culture, whatever the culture of the
+/// thread is (some cultures write the minus sign as U+2212); floats have three decimals. Lists keep their order where the order is data (the triggers of
+/// a sector, the objects of a room) and are sorted where it is not (hash sets). The geometry checksum is made from the CPU side lists of the room
+/// geometry (vertex positions, editor UVs, texture areas of the triangles), so it needs no graphics device.
 /// </para>
 /// </remarks>
 public static class LevelTextDump
@@ -34,21 +57,54 @@ public static class LevelTextDump
     [
         "SectorPosition", // Derived from Position or Area.
         "RotationYRadians", // Derived from RotationY.
-        "Palette" // Written as a count.
+        "Palette" // Written as a checksum.
     ];
 
-    private static readonly Dictionary<Type, MemberInfo[]> s_membersByType = [];
+    private static readonly string[] s_uiStateMembers =
+    [
+        "SelectedCorner", // Ghost block.
+        "SelectedFloor", // Ghost block.
+        "LastSelectedRoom", // Level settings.
+        "CollapsedGlobalEventSetFolders",
+        "CollapsedVolumeEventSetFolders",
+        "Favorites",
+        "LastUsedEvent", // Event set (a field, written separately).
+        "NodePosition", // Event (a field).
+        "ScreenPosition" // Trigger node.
+    ];
+
+    private static readonly Dictionary<(Type Type, bool UiState), MemberInfo[]> s_membersByType = [];
+
+    /// <summary>Creates the full dump of a level.</summary>
+    /// <param name="level">The level.</param>
+    public static string Create(Level level)
+        => Create(level, LevelDumpOptions.Full);
 
     /// <summary>Creates the dump of a level.</summary>
     /// <param name="level">The level.</param>
-    public static string Create(Level level)
-        => new Writer(level).Write();
+    /// <param name="options">What to write.</param>
+    public static string Create(Level level, LevelDumpOptions options)
+    {
+        CultureInfo previous = CultureInfo.CurrentCulture;
 
-    private static MemberInfo[] GetMembers(Type type)
+        // Every interpolated number of the writer is invariant too.
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+        try
+        {
+            return new Writer(level, options).Write();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    private static MemberInfo[] GetMembers(Type type, bool uiState)
     {
         lock (s_membersByType)
         {
-            if (s_membersByType.TryGetValue(type, out MemberInfo[]? cached))
+            if (s_membersByType.TryGetValue((type, uiState), out MemberInfo[]? cached))
                 return cached;
 
             var members = new List<MemberInfo>();
@@ -67,10 +123,11 @@ public static class LevelTextDump
 
             MemberInfo[] result = members
                 .Where(member => !s_excludedMembers.Contains(member.Name, StringComparer.Ordinal))
+                .Where(member => uiState || !s_uiStateMembers.Contains(member.Name, StringComparer.Ordinal))
                 .OrderBy(member => member.Name, StringComparer.Ordinal)
                 .ToArray();
 
-            s_membersByType[type] = result;
+            s_membersByType[(type, uiState)] = result;
             return result;
         }
     }
@@ -81,14 +138,16 @@ public static class LevelTextDump
     private sealed class Writer
     {
         private readonly Level _level;
+        private readonly bool _uiState;
         private readonly StringBuilder _text = new();
         private readonly Dictionary<Room, int> _slots = [];
         private readonly Dictionary<ObjectInstance, string> _sectorObjectIds = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<ObjectInstance, int> _objectIndexes = new(ReferenceEqualityComparer.Instance);
 
-        public Writer(Level level)
+        public Writer(Level level, LevelDumpOptions options)
         {
             _level = level;
+            _uiState = options.IncludeUiState;
 
             for (int slot = 0; slot < level.Rooms.Length; slot++)
             {
@@ -121,7 +180,7 @@ public static class LevelTextDump
 
             Line("level rooms=" + _slots.Count);
 
-            foreach (MemberInfo member in GetMembers(typeof(LevelSettings)))
+            foreach (MemberInfo member in GetMembers(typeof(LevelSettings), _uiState))
             {
                 object? value = GetValue(member, settings);
 
@@ -132,14 +191,10 @@ public static class LevelTextDump
                 Line("settings " + member.Name + "=" + Format(value));
             }
 
-            Line("settings Palette count=" + settings.Palette.Count);
+            Line("settings Palette " + TextChecksum.OfLines(settings.Palette.Select(color => $"{color.R},{color.G},{color.B},{color.A}")));
 
             for (int i = 0; i < settings.Textures.Count; i++)
-            {
-                LevelTexture texture = settings.Textures[i];
-                Line($"settings texture[{i}] path={Format(texture.Path)} bump={Format(texture.BumpPath)} convert512={Format(texture.Convert512PixelsToDoubleRows)}"
-                    + $" magenta={Format(texture.ReplaceMagentaWithTransparency)}");
-            }
+                WriteTexture(i, settings.Textures[i]);
 
             for (int i = 0; i < settings.Wads.Count; i++)
                 Line($"settings wad[{i}] path={Format(settings.Wads[i].Path)}");
@@ -148,7 +203,7 @@ public static class LevelTextDump
                 Line($"settings soundCatalog[{i}] path={Format(settings.SoundCatalogs[i].Path)}");
 
             for (int i = 0; i < settings.ImportedGeometries.Count; i++)
-                Line($"settings importedGeometry[{i}] path={Format(settings.ImportedGeometries[i].Info.Path)}");
+                Line($"settings importedGeometry[{i}] {FormatMembers(settings.ImportedGeometries[i].Info, 1)}");
 
             for (int i = 0; i < settings.AutoStaticMeshMerges.Count; i++)
                 Line($"settings staticMerge[{i}] {FormatMembers(settings.AutoStaticMeshMerges[i], 1)}");
@@ -164,6 +219,32 @@ public static class LevelTextDump
 
             for (int i = 0; i < settings.VolumeEventSets.Count; i++)
                 WriteEventSet("volumeEventSet", i, settings.VolumeEventSets[i]);
+        }
+
+        private void WriteTexture(int index, LevelTexture texture)
+        {
+            Line($"settings texture[{index}] path={Format(texture.Path)} bump={Format(texture.BumpPath)} convert512={Format(texture.Convert512PixelsToDoubleRows)}"
+                + $" magenta={Format(texture.ReplaceMagentaWithTransparency)}");
+
+            var footSteps = new List<string>();
+            var bumps = new List<string>();
+
+            for (int y = 0; y < texture.FootStepSoundHeight; y++)
+            {
+                for (int x = 0; x < texture.FootStepSoundWidth; x++)
+                    footSteps.Add($"{x},{y}={texture.GetFootStepSound(x, y)}");
+            }
+
+            for (int y = 0; y < texture.BumpMappingHeight; y++)
+            {
+                for (int x = 0; x < texture.BumpMappingWidth; x++)
+                    bumps.Add($"{x},{y}={texture.GetBumpMapLevel(x, y)}");
+            }
+
+            Line($"settings texture[{index}] footSteps={texture.FootStepSoundWidth}x{texture.FootStepSoundHeight} {TextChecksum.OfLines(footSteps)}"
+                + $" nonDefault=[{string.Join(", ", footSteps.Where(item => !item.EndsWith("=Mud", StringComparison.Ordinal)))}]");
+            Line($"settings texture[{index}] bumpMaps={texture.BumpMappingWidth}x{texture.BumpMappingHeight} {TextChecksum.OfLines(bumps)}"
+                + $" nonDefault=[{string.Join(", ", bumps.Where(item => !item.EndsWith("=None", StringComparison.Ordinal)))}]");
         }
 
         private void WriteAnimatedTextureSet(int index, AnimatedTextureSet set)
@@ -182,13 +263,36 @@ public static class LevelTextDump
         private void WriteEventSet(string kind, int index, EventSet set)
         {
             string activators = set is VolumeEventSet volumeSet ? " activators=" + volumeSet.Activators : string.Empty;
+            string lastUsed = _uiState ? " lastUsed=" + set.LastUsedEvent : string.Empty;
 
-            Line($"settings {kind}[{index}] name={Format(set.Name)} folder={Format(set.Folder)} lastUsed={set.LastUsedEvent}{activators}");
+            Line($"settings {kind}[{index}] name={Format(set.Name)} folder={Format(set.Folder)}{lastUsed}{activators}");
 
             foreach ((EventType type, Event evt) in set.Events.OrderBy(pair => pair.Key))
             {
+                string position = _uiState ? " nodePosition=" + Format(evt.NodePosition) : string.Empty;
+
                 Line($"settings {kind}[{index}] event {type} mode={evt.Mode} function={Format(evt.Function)} argument={Format(evt.Argument)}"
-                    + $" enabled={Format(evt.Enabled)} callCounter={evt.CallCounter} nodes={evt.Nodes.Count}");
+                    + $" enabled={Format(evt.Enabled)} callCounter={evt.CallCounter} nodes={evt.Nodes.Count}{position}");
+
+                WriteNodes($"settings {kind}[{index}] event {type}", evt.Nodes);
+            }
+        }
+
+        private void WriteNodes(string prefix, List<TriggerNode> roots)
+        {
+            List<TriggerNode> nodes = TriggerNode.LinearizeNodes(roots);
+
+            string Reference(TriggerNode? node)
+                => node is null ? "none" : nodes.FindIndex(item => ReferenceEquals(item, node)) is var index and >= 0 ? "#" + index : "<outside>";
+
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                TriggerNode node = nodes[i];
+                string arguments = string.Join(", ", node.Arguments.Select(argument => Format(argument.Name) + "=" + Format(argument.Value)));
+                string members = FormatMembers(node, 1, "Next", "Previous");
+                string elseNode = node is TriggerNodeCondition condition ? " else=" + Reference(condition.Else) : string.Empty;
+
+                Line($"{prefix} node[{i}] {node.GetType().Name} {members} arguments=[{arguments}] previous={Reference(node.Previous)} next={Reference(node.Next)}{elseNode}");
             }
         }
 
@@ -243,12 +347,24 @@ public static class LevelTextDump
             Line($"{prefix} name={Format(room.Name)} position={Format(room.Position)} size={room.NumXSectors}x{room.NumZSectors} alternate={alternate}"
                 + $" alternateGroup={room.AlternateGroup}");
             Line($"{prefix} properties {FormatMembers(room.Properties, 1)}");
+            Line($"{prefix} geometry {DescribeGeometry(room)}");
 
             WriteSectorObjects(room, prefix);
             WriteSectors(room, prefix);
 
             for (int i = 0; i < room.Objects.Count; i++)
                 Line($"{prefix} obj[{i}] {room.Objects[i].GetType().Name} {FormatMembers(room.Objects[i], 1)}");
+        }
+
+        // The geometry that the room built (vertices, UVs and the texture of each triangle) shows a change that was not followed by a rebuild.
+        private string DescribeGeometry(Room room)
+        {
+            RoomGeometry geometry = room.RoomGeometry;
+            string positions = TextChecksum.OfLines(geometry.VertexPositions.Select(position => Format(position)));
+            string uvs = TextChecksum.OfLines(geometry.VertexEditorUVs.Select(uv => Format(uv)));
+            string textures = TextChecksum.OfLines(geometry.TriangleTextureAreas.Select(FormatTextureArea));
+
+            return $"vertices={geometry.VertexPositions.Count} triangles={geometry.TriangleTextureAreas.Count} positions=({positions}) uvs=({uvs}) textures=({textures})";
         }
 
         private void WriteSectorObjects(Room room, string prefix)
@@ -313,12 +429,15 @@ public static class LevelTextDump
 
         // Values
 
-        private string FormatMembers(object instance, int depth)
+        private string FormatMembers(object instance, int depth, params string[] skipped)
         {
             var parts = new List<string>();
 
-            foreach (MemberInfo member in GetMembers(instance.GetType()))
-                parts.Add(member.Name + "=" + Format(GetValue(member, instance), depth));
+            foreach (MemberInfo member in GetMembers(instance.GetType(), _uiState))
+            {
+                if (!skipped.Contains(member.Name, StringComparer.Ordinal))
+                    parts.Add(member.Name + "=" + Format(GetValue(member, instance), depth));
+            }
 
             return string.Join(" ", parts);
         }
@@ -347,7 +466,7 @@ public static class LevelTextDump
                     return item.ToString();
 
                 case byte or sbyte or short or ushort or int or uint or long or ulong:
-                    return Convert.ToString(value, CultureInfo.InvariantCulture)!;
+                    return Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
 
                 case Vector2 vector2:
                     return "(" + FormatFloat(vector2.X) + "," + FormatFloat(vector2.Y) + ")";
@@ -356,13 +475,13 @@ public static class LevelTextDump
                     return "(" + FormatFloat(vector3.X) + "," + FormatFloat(vector3.Y) + "," + FormatFloat(vector3.Z) + ")";
 
                 case VectorInt2 vectorInt2:
-                    return "(" + vectorInt2.X + "," + vectorInt2.Y + ")";
+                    return "(" + Invariant.I(vectorInt2.X) + "," + Invariant.I(vectorInt2.Y) + ")";
 
                 case VectorInt3 vectorInt3:
-                    return "(" + vectorInt3.X + "," + vectorInt3.Y + "," + vectorInt3.Z + ")";
+                    return "(" + Invariant.I(vectorInt3.X) + "," + Invariant.I(vectorInt3.Y) + "," + Invariant.I(vectorInt3.Z) + ")";
 
                 case RectangleInt2 area:
-                    return "(" + area.X0 + "," + area.Y0 + ")-(" + area.X1 + "," + area.Y1 + ")";
+                    return "(" + Invariant.I(area.X0) + "," + Invariant.I(area.Y0) + ")-(" + Invariant.I(area.X1) + "," + Invariant.I(area.Y1) + ")";
 
                 case Rectangle2 rectangle:
                     return Format(rectangle.Start) + "-" + Format(rectangle.End);
@@ -386,7 +505,7 @@ public static class LevelTextDump
                     return FormatObjectReference(instance);
 
                 case TriggerParameterUshort parameter:
-                    return "ushort(" + parameter.Key + ")";
+                    return "ushort(" + Invariant.I(parameter.Key) + ")";
 
                 case TriggerParameterString parameter:
                     return "string(" + Format(parameter.Value) + ")";
@@ -395,10 +514,13 @@ public static class LevelTextDump
                     return "<" + parameter.GetType().Name + ">";
 
                 case WadMoveableId moveableId:
-                    return "moveable#" + moveableId.TypeId;
+                    return "moveable#" + Invariant.I(moveableId.TypeId);
 
                 case WadStaticId staticId:
-                    return "static#" + staticId.TypeId;
+                    return "static#" + Invariant.I(staticId.TypeId);
+
+                case ImportedGeometry geometry:
+                    return FormatImportedGeometryReference(geometry);
 
                 case EventSet eventSet:
                     return FormatEventSetReference(eventSet);
@@ -446,10 +568,11 @@ public static class LevelTextDump
         }
 
         private string FormatSurface(SectorSurface surface)
-            => $"(XnZp={surface.XnZp} XpZp={surface.XpZp} XpZn={surface.XpZn} XnZn={surface.XnZn} diagonal={surface.DiagonalSplit} toggled={Format(surface.SplitDirectionToggled)})";
+            => $"(XnZp={Invariant.I(surface.XnZp)} XpZp={Invariant.I(surface.XpZp)} XpZn={Invariant.I(surface.XpZn)} XnZn={Invariant.I(surface.XnZn)}"
+                + $" diagonal={surface.DiagonalSplit} toggled={Format(surface.SplitDirectionToggled)})";
 
         private static string FormatSplit(SectorSplit split)
-            => $"(XnZp={split.XnZp} XpZp={split.XpZp} XpZn={split.XpZn} XnZn={split.XnZn})";
+            => $"(XnZp={Invariant.I(split.XnZp)} XpZp={Invariant.I(split.XpZp)} XpZn={Invariant.I(split.XpZn)} XnZn={Invariant.I(split.XnZn)})";
 
         private string FormatTexture(Texture? texture)
         {
@@ -461,7 +584,7 @@ public static class LevelTextDump
 
             int index = _level.Settings.Textures.FindIndex(item => ReferenceEquals(item, texture));
 
-            return index >= 0 ? "texture#" + index : "<" + texture.GetType().Name + ">";
+            return index >= 0 ? "texture#" + Invariant.I(index) : "<" + texture.GetType().Name + ">";
         }
 
         private string FormatTextureArea(TextureArea area)
@@ -476,16 +599,23 @@ public static class LevelTextDump
                 + $" parent={Format(area.ParentArea)} blend={area.BlendMode} doubleSided={Format(area.DoubleSided)}";
         }
 
+        private string FormatImportedGeometryReference(ImportedGeometry geometry)
+        {
+            int index = _level.Settings.ImportedGeometries.FindIndex(item => ReferenceEquals(item, geometry));
+
+            return index >= 0 ? "importedGeometry#" + Invariant.I(index) : "<detached ImportedGeometry " + Format(geometry.Info.Name) + ">";
+        }
+
         private string FormatEventSetReference(EventSet eventSet)
         {
             int index = _level.Settings.VolumeEventSets.FindIndex(item => ReferenceEquals(item, eventSet));
 
             if (index >= 0)
-                return "volumeEventSet#" + index;
+                return "volumeEventSet#" + Invariant.I(index);
 
             index = _level.Settings.GlobalEventSets.FindIndex(item => ReferenceEquals(item, eventSet));
 
-            return index >= 0 ? "globalEventSet#" + index : "<detached " + eventSet.GetType().Name + " " + Format(eventSet.Name) + ">";
+            return index >= 0 ? "globalEventSet#" + Invariant.I(index) : "<detached " + eventSet.GetType().Name + " " + Format(eventSet.Name) + ">";
         }
 
         private string FormatObjectReference(ObjectInstance instance)
@@ -505,6 +635,6 @@ public static class LevelTextDump
         }
 
         private string SlotOf(Room room)
-            => _slots.TryGetValue(room, out int slot) ? slot.ToString(CultureInfo.InvariantCulture) : "?";
+            => _slots.TryGetValue(room, out int slot) ? Invariant.I(slot) : "?";
     }
 }

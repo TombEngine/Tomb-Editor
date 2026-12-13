@@ -1,6 +1,9 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
-namespace TombEditor.Tests.Characterization;
+namespace TestSupport;
 
 /// <summary>A line based difference of two texts, without context lines.</summary>
 public static class LineDiff

@@ -2,15 +2,18 @@ command: MoveRoomUp4Clicks
 friendly name: Move room up (4 clicks)
 type: Rooms
 case: (primary)
-selection: island: mode=Map2D rooms=[4] sectors=none object=none
+selection: island: fixture=TombEngine mode=Map2D rooms=[4] sectors=none object=none texture=Normal
 
 outcome: completed
 level: changed, 2 lines differ from the fixture
 messages: none
-view events: none
+events: 
+  UndoStackChangedEvent undo=True redo=False
+  HasUnsavedChangesChangedEvent True
+  RoomPositionChangedEvent room 4
 configuration changes: none
-editor before: mode=Map2D room=4 rooms=[4] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Brush texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Map2D room=4 rooms=[4] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Brush texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Map2D room=4 rooms=[4] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Map2D room=4 rooms=[4] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 + room[4] name='Island' position=(30,1024,30) size=6x6 alternate=none alternateGroup=-1

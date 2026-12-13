@@ -2,23 +2,26 @@ command: SetNotWalkable
 friendly name: Set non-walkable floor
 type: Sectors
 case: (primary)
-selection: sectors: mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none
+selection: sectors: fixture=TombEngine mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
 
 outcome: completed
 level: changed, 18 lines differ from the fixture
 messages: none
-view events: none
+events: 
+  UndoStackChangedEvent undo=True redo=False
+  HasUnsavedChangesChangedEvent True
+  RoomSectorPropertiesChangedEvent room 0
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 + room[0] sector[2,2] type=Floor flags=NotWalkableFloor solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[0] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[0] sector[2,3] type=Floor flags=NotWalkableFloor solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[0] sector[2,4] type=Wall flags=NotWalkableFloor solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
-+ room[0] sector[3,2] type=Floor flags=NotWalkableFloor solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[0] sector[2,4] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
++ room[0] sector[3,2] type=Floor flags=NotWalkableFloor solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[0] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[0] sector[3,3] type=Floor flags=NotWalkableFloor solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[0] sector[3,4] type=Floor flags=NotWalkableFloor solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)

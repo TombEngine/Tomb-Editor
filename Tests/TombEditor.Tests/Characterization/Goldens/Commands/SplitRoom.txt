@@ -2,19 +2,36 @@ command: SplitRoom
 friendly name: Split room
 type: Rooms
 case: (primary)
-selection: sectors: mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none
+selection: sectors: fixture=TombEngine mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
 
 outcome: completed
-level: changed, 84 lines differ from the fixture
+level: changed, 94 lines differ from the fixture
 messages: none
-view events: none
+events: 
+  SelectedSectorsChangedEvent
+  HasUnsavedChangesChangedEvent True
+  RoomPropertiesChangedEvent room 2
+  RoomSectorPropertiesChangedEvent room 2
+  RoomPropertiesChangedEvent room 1
+  RoomSectorPropertiesChangedEvent room 1
+  RoomPropertiesChangedEvent room 0
+  RoomSectorPropertiesChangedEvent room 0
+  RoomPropertiesChangedEvent room 5
+  RoomSectorPropertiesChangedEvent room 5
+  RoomPropertiesChangedEvent room 3
+  RoomSectorPropertiesChangedEvent room 3
+  RoomPropertiesChangedEvent room 6
+  RoomSectorPropertiesChangedEvent room 6
+  RoomListChangedEvent
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 + level rooms=7
 - level rooms=5
++ room[0] geometry vertices=912 triangles=304 positions=(n=912 fnv=5f23e1f2029f210a) uvs=(n=912 fnv=a227ded02f571795) textures=(n=304 fnv=28636f20ca26a788)
+- room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
 + room[0] trigger[(6,3)-(7,3)] TriggerInstance Area=(6,3)-(7,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#1 TargetType=Camera Timer=ushort(0) TriggerType=Pad
 - room[0] trigger[(6,3)-(7,3)] TriggerInstance Area=(6,3)-(7,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#3 TargetType=Camera Timer=ushort(0) TriggerType=Pad
 + room[0] sector[2,2] type=Wall flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
@@ -40,7 +57,8 @@ level difference (- fixture, + after the command):
 + room[0] obj[5] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=70.000 LuaName=null Number=0 Position=(1536.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null Sequence=1 Speed=2.000 Timer=32
 + room[0] obj[6] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
 + room[0] obj[7] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
-- room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
++ room[0] obj[8] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
+- room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
 - room[0] obj[2] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(4608.000,1536.000,4608.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point
 - room[0] obj[3] CameraInstance CameraMode=Locked GlideOut=false LuaName='cam_one' MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=null
 - room[0] obj[4] SinkInstance LuaName=null Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
@@ -49,6 +67,9 @@ level difference (- fixture, + after the command):
 - room[0] obj[7] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=70.000 LuaName=null Number=0 Position=(1536.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null Sequence=1 Speed=2.000 Timer=32
 - room[0] obj[8] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
 - room[0] obj[9] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
+- room[0] obj[10] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
++ room[3] geometry vertices=912 triangles=304 positions=(n=912 fnv=5f23e1f2029f210a) uvs=(n=912 fnv=a227ded02f571795) textures=(n=304 fnv=9519bec1a61494e5)
+- room[3] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=5770e5e84ce9220f)
 + room[3] sector[2,2] type=Wall flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[3] sector[2,3] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 - room[3] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
@@ -67,13 +88,16 @@ level difference (- fixture, + after the command):
 - room[3] sector[5,3] type=Floor flags=Monkey, Box solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[3] obj[0] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=4 Size=(2048.000,1024.000,1024.000)
 + room[3] obj[1] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
-- room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
++ room[3] obj[2] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
+- room[3] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={shatter='true'} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
 - room[3] obj[1] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(4608.000,1536.000,4608.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point
 - room[3] obj[2] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=4 Size=(2048.000,1024.000,1024.000)
 - room[3] obj[3] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
+- room[3] obj[4] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
 + room[5] name='Room 5 (split from Hall)' position=(1,0,1) size=6x5 alternate=base(flip=6) alternateGroup=0
 + room[5] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
-+ room[5] ghost[(3,2)-(3,2)] GhostBlockInstance Area=(3,2)-(3,2) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=null SelectedFloor=true
++ room[5] geometry vertices=228 triangles=76 positions=(n=228 fnv=f5a4c39e564a8ca0) uvs=(n=228 fnv=7cc9b5b80134d3df) textures=(n=76 fnv=fe49ed79037e7c2c)
++ room[5] ghost[(3,2)-(3,2)] GhostBlockInstance Area=(3,2)-(3,2) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=XpZp SelectedFloor=true
 + room[5] sector[1,1] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[5] sector[1,1] face Wall_PositiveX_QA tex=texture#0 uv=(64.000,64.000)(128.000,64.000)(128.000,128.000)(64.000,128.000) parent=(64.000,64.000)-(128.000,128.000) blend=Additive doubleSided=true
 + room[5] sector[1,1] face Floor tex=texture#0 uv=(0.000,0.000)(64.000,0.000)(64.000,64.000)(0.000,64.000) parent=(0.000,0.000)-(64.000,64.000) blend=Normal doubleSided=false
@@ -84,16 +108,17 @@ level difference (- fixture, + after the command):
 + room[5] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) ghost=ghost[(3,2)-(3,2)]
 + room[5] sector[4,2] type=Floor flags=Monkey, Box solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[5] sector[4,2] face Floor tex=invisible
-+ room[5] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={} Ocb=2 Position=(1536.000,0.000,1536.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
++ room[5] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={shatter='true'} Ocb=2 Position=(1536.000,0.000,1536.000) RotationY=30.000 Scale=1.500 ScriptId=1 WadObjectId=static#3
 + room[5] obj[1] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(3584.000,1536.000,3584.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point
 + room[6] name='Room 5 Split from Hall (Flipped))' position=(1,0,1) size=6x5 alternate=flip(base=5) alternateGroup=0
 + room[6] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=['main'] Type=Normal TypeStrength=0
-+ room[6] ghost[(3,2)-(3,2)] GhostBlockInstance Area=(3,2)-(3,2) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=null SelectedFloor=true
++ room[6] geometry vertices=228 triangles=76 positions=(n=228 fnv=f5a4c39e564a8ca0) uvs=(n=228 fnv=7cc9b5b80134d3df) textures=(n=76 fnv=5c5fa912cafdc575)
++ room[6] ghost[(3,2)-(3,2)] GhostBlockInstance Area=(3,2)-(3,2) Ceiling=(XnZp=0 XpZp=0 XpZn=-256 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=256 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=XpZp SelectedFloor=true
 + room[6] sector[1,1] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[6] sector[1,3] type=Wall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[6] sector[2,1] type=Floor flags=None solid=false floor=(XnZp=512 XpZp=0 XpZn=0 XnZn=0 diagonal=XnZp toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
 + room[6] sector[3,1] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) floorSplit[0]=(XnZp=768 XpZp=768 XpZn=1024 XnZn=1024) ceilingSplit[0]=(XnZp=2560 XpZp=2560 XpZn=2560 XnZn=2560)
 + room[6] sector[3,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) ghost=ghost[(3,2)-(3,2)]
 + room[6] sector[4,2] type=Floor flags=Monkey, Box solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false)
-+ room[6] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={} Ocb=2 Position=(1536.000,0.000,1536.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
++ room[6] obj[0] StaticInstance Color=(0.800,0.800,0.800) LuaName='' LuaProperties={shatter='true'} Ocb=2 Position=(1536.000,0.000,1536.000) RotationY=30.000 Scale=1.500 ScriptId=3 WadObjectId=static#3
 + room[6] obj[1] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(3584.000,1536.000,3584.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point

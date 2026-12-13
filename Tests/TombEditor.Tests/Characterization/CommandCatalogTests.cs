@@ -1,7 +1,8 @@
-using System.IO;
+using TestSupport;
+
 namespace TombEditor.Tests.Characterization;
 
-/// <summary>Locks in the names, types, default hotkeys and menu entries of the commands, which the next command system has to keep.</summary>
+/// <summary>Locks in the names, types, default hotkeys, menu entries and toolbar buttons of the commands, which the next command system has to keep.</summary>
 [TestClass]
 [DoNotParallelize]
 public class CommandCatalogTests
@@ -9,34 +10,19 @@ public class CommandCatalogTests
     [TestMethod]
     public void TheCatalogOfTheCommandsIsWhatTheGoldenSays()
     {
-        string catalog = null!;
-        Exception? failure = null;
-
         // The hotkey sets check for conflicts and may show a dialog, so they run on a thread under the window guard.
-        var thread = new Thread(() =>
+        string catalog = StaWorker.Run("The catalog of the commands", () =>
         {
             using var guard = new WindowCreationGuard();
 
-            try
-            {
-                catalog = CommandCatalog.Create();
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
+            string text = CommandCatalog.Create();
 
             if (guard.Refused.Count > 0)
-                failure = new InvalidOperationException("The catalog tried to open a window: " + string.Join("; ", guard.Refused), failure);
+                throw new InvalidOperationException("The catalog tried to open a window: " + string.Join("; ", guard.Refused));
+
+            return text;
         });
 
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        if (failure is not null)
-            throw new InvalidOperationException("The catalog could not be created.", failure);
-
-        GoldenFiles.Verify(Path.Combine(GoldenFiles.Goldens, "CommandCatalog.txt"), catalog, "The catalog of the commands");
+        Golden.Verify(CharacterizationPaths.Goldens, "CommandCatalog", catalog);
     }
 }

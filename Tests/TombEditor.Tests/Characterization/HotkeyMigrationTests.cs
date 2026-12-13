@@ -1,6 +1,9 @@
 using System.IO;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
+using TestSupport;
+using TombLib.Input;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -15,14 +18,15 @@ namespace TombEditor.Tests.Characterization;
 /// and gives a command a second key. <c>azerty.xml</c> was written on a QWERTY machine from the AZERTY set, so it holds the layout dependent bindings as explicit keys.
 /// Their expected files list the explicit entries; every other command has the default of the loading machine.
 /// </para>
-/// <para>Set <c>TE_UPDATE_GOLDENS=1</c> on a machine with a QWERTY layout to write the fixtures again.</para>
+/// <para>
+/// Set <c>TE_UPDATE_GOLDENS=1</c> on a machine with a QWERTY layout to write the fixtures again; on any other layout the run refuses, because the serializer
+/// compares the set with the default of the machine and would write another file.
+/// </para>
 /// </remarks>
 [TestClass]
 [DoNotParallelize]
 public class HotkeyMigrationTests
 {
-    private const string Qwerty = "default";
-
     /// <summary>Gets the names of the customized samples.</summary>
     public static IEnumerable<object[]> CustomizedSamples
         => [["customized"], ["azerty"]];
@@ -30,33 +34,29 @@ public class HotkeyMigrationTests
     [TestMethod]
     public void TheFixturesAreWhatTheSerializerWrites()
     {
-        if (!GoldenFiles.Updating && KeyboardLayoutDetector.KeyboardLayout != KeyboardLayout.Qwerty)
-            Assert.Inconclusive("The fixtures are written on a machine with a QWERTY keyboard layout; this machine has " + KeyboardLayoutDetector.KeyboardLayout + ".");
+        KeyboardLayout layout = KeyboardLayoutDetector.KeyboardLayout;
 
-        Directory.CreateDirectory(GoldenFiles.HotkeyFixtures);
-
-        Dictionary<string, (HotkeySets Set, string Expected)> samples = CreateSamples();
-
-        foreach ((string name, (HotkeySets set, string expected)) in samples)
+        if (layout != KeyboardLayout.Qwerty)
         {
-            string xml = Serialize(set);
+            if (Golden.Updating)
+                Assert.Fail($"{Golden.UpdateVariable}=1 refused: this machine has the {layout} keyboard layout, and the fixtures must be written on a QWERTY machine (the serializer writes UseDefault for what equals the default of the machine). Nothing was written.");
 
-            GoldenFiles.Verify(Path.Combine(GoldenFiles.HotkeyFixtures, name + ".xml"), xml, $"The XML of the sample {name}", failWhenWritten: false);
+            Assert.Inconclusive($"The fixtures are written on a machine with a QWERTY keyboard layout; this machine has {layout}.");
+        }
+
+        foreach ((string name, (HotkeySets set, string expected)) in CreateSamples())
+        {
+            Check(name, ".xml", Serialize(set));
 
             if (expected.Length > 0)
-                GoldenFiles.Verify(Path.Combine(GoldenFiles.HotkeyFixtures, name + ".expected.txt"), expected, $"The expected bindings of the sample {name}", failWhenWritten: false);
+                Check(name + ".expected", ".txt", expected);
         }
 
-        foreach (KeyboardLayout layout in Enum.GetValues<KeyboardLayout>())
-        {
-            string text = DescribeAll(new HotkeySets(layout), $"Expected bindings after loading default.xml on a machine with the {layout} keyboard layout.");
+        foreach (KeyboardLayout item in Enum.GetValues<KeyboardLayout>())
+            Check($"default.{item.ToString().ToLowerInvariant()}.expected", ".txt", DescribeAll(new HotkeySets(item), $"Expected bindings after loading default.xml on a machine with the {item} keyboard layout."));
 
-            GoldenFiles.Verify(Path.Combine(GoldenFiles.HotkeyFixtures, $"default.{layout.ToString().ToLowerInvariant()}.expected.txt"), text,
-                $"The expected bindings of the default set for {layout}", failWhenWritten: false);
-        }
-
-        if (GoldenFiles.Updating)
-            Assert.Fail($"The hotkey fixtures were written because {GoldenFiles.UpdateVariable}=1. Run the tests again without it.");
+        if (Golden.Updating)
+            Assert.Fail($"The hotkey fixtures were written because {Golden.UpdateVariable}=1. Run the tests again without it.");
     }
 
     [TestMethod]
@@ -80,27 +80,40 @@ public class HotkeyMigrationTests
         AssertAllBindings(configuration, explicitBindings, fallback: new HotkeySets(KeyboardLayoutDetector.KeyboardLayout));
     }
 
-    private static Dictionary<string, (HotkeySets Set, string Expected)> CreateSamples()
+    private static void Check(string name, string extension, string text)
     {
-        var samples = new Dictionary<string, (HotkeySets, string)>(StringComparer.Ordinal);
+        if (Golden.Updating)
+            Golden.Write(CharacterizationPaths.HotkeyFixtures, name, text, extension);
+        else
+            Golden.Verify(CharacterizationPaths.HotkeyFixtures, name, text, extension);
+    }
 
-        samples["default"] = (new HotkeySets(KeyboardLayout.Qwerty), string.Empty);
+    private static Dictionary<string, (HotkeySets, string)> CreateSamples()
+    {
+        var samples = new Dictionary<string, (HotkeySets, string)>(StringComparer.Ordinal)
+        {
+            ["default"] = (new HotkeySets(KeyboardLayout.Qwerty), string.Empty)
+        };
 
         // A remapped key (Undo), a removed binding (Redo), a second key (SaveLevel), another key for a command with a default (SwitchLightingMode),
         // and a key for a command that has none (AddItem).
-        HotkeySets customized = new(KeyboardLayout.Qwerty);
+        HotkeySets customized = new(KeyboardLayout.Qwerty)
+        {
+            ["Undo"] = [new Hotkey { Keys = EditorKey.Control | EditorKey.Shift | EditorKey.U }],
+            ["Redo"] = [],
+            ["SaveLevel"] = [new Hotkey { Keys = EditorKey.Control | EditorKey.S }, new Hotkey { Keys = EditorKey.F12 }],
+            ["SwitchLightingMode"] = [new Hotkey { Keys = EditorKey.F9 }],
+            ["AddItem"] = [new Hotkey { Keys = EditorKey.Control | EditorKey.Alt | EditorKey.I }]
+        };
 
-        customized["Undo"] = [new Hotkey { Keys = TombLib.Input.EditorKey.Control | TombLib.Input.EditorKey.Shift | TombLib.Input.EditorKey.U }];
-        customized["Redo"] = [];
-        customized["SaveLevel"] = [new Hotkey { Keys = TombLib.Input.EditorKey.Control | TombLib.Input.EditorKey.S }, new Hotkey { Keys = TombLib.Input.EditorKey.F12 }];
-        customized["SwitchLightingMode"] = [new Hotkey { Keys = TombLib.Input.EditorKey.F9 }];
-        customized["AddItem"] = [new Hotkey { Keys = TombLib.Input.EditorKey.Control | TombLib.Input.EditorKey.Alt | TombLib.Input.EditorKey.I }];
         samples["customized"] = (customized, DescribeExplicit(customized, "Expected bindings after loading customized.xml: the explicit entries of the file."));
 
         // The AZERTY set, written on a QWERTY machine, plus one remapped key.
-        HotkeySets azerty = new(KeyboardLayout.Azerty);
+        HotkeySets azerty = new(KeyboardLayout.Azerty)
+        {
+            ["ResetCamera"] = [new Hotkey { Keys = EditorKey.F10 }]
+        };
 
-        azerty["ResetCamera"] = [new Hotkey { Keys = TombLib.Input.EditorKey.F10 }];
         samples["azerty"] = (azerty, DescribeExplicit(azerty, "Expected bindings after loading azerty.xml: the explicit entries of the file."));
 
         return samples;
@@ -130,8 +143,9 @@ public class HotkeyMigrationTests
         return text.ToString();
     }
 
-    private static string Format(IEnumerable<Hotkey> hotkeys)
-        => CommandCatalog.FormatHotkeys(hotkeys) is { Length: > 0 } text ? text : "-";
+    /// <summary>Writes hotkeys with the names and codes of the keys, or <c>-</c> for none.</summary>
+    internal static string Format(IEnumerable<Hotkey>? hotkeys)
+        => hotkeys is null ? "(null)" : CommandCatalog.FormatHotkeys(hotkeys) is { Length: > 0 } text ? text : "-";
 
     private static string Serialize(HotkeySets set)
     {
@@ -142,12 +156,12 @@ public class HotkeyMigrationTests
         configuration.Save(stream);
         stream.Position = 0;
 
-        XElement hotkeys = XDocument.Load(stream).Root!.Element("UI_Hotkeys")!;
+        XElement hotkeys = XDocument.Load(stream).Root?.Element("UI_Hotkeys") ?? throw new InvalidOperationException("The configuration has no UI_Hotkeys element.");
         var document = new XDocument(new XDeclaration("1.0", "utf-8", null), new XElement("Configuration", hotkeys));
 
         using var output = new MemoryStream();
 
-        using (var writer = System.Xml.XmlWriter.Create(output, new System.Xml.XmlWriterSettings { Indent = true, Encoding = new UTF8Encoding(false) }))
+        using (var writer = XmlWriter.Create(output, new XmlWriterSettings { Indent = true, Encoding = new UTF8Encoding(false) }))
             document.Save(writer);
 
         return Encoding.UTF8.GetString(output.ToArray());
@@ -155,7 +169,7 @@ public class HotkeyMigrationTests
 
     private static Configuration Load(string sample)
     {
-        string path = Path.Combine(GoldenFiles.HotkeyFixtures, sample + ".xml");
+        string path = Path.Combine(CharacterizationPaths.HotkeyFixtures, sample + ".xml");
 
         Assert.IsTrue(File.Exists(path), "The fixture " + path + " does not exist.");
 
@@ -166,7 +180,7 @@ public class HotkeyMigrationTests
 
     private static Dictionary<string, string> ReadExpected(string fileName)
     {
-        string path = Path.Combine(GoldenFiles.HotkeyFixtures, fileName);
+        string path = Path.Combine(CharacterizationPaths.HotkeyFixtures, fileName);
 
         Assert.IsTrue(File.Exists(path), "The fixture " + path + " does not exist.");
 

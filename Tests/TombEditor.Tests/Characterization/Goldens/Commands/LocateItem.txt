@@ -2,12 +2,13 @@ command: LocateItem
 friendly name: Locate item
 type: Objects
 case: (primary)
-selection: item: mode=Geometry rooms=[0] sectors=none object=none chosenItem=moveable#10
+selection: item: fixture=TombEngine mode=Geometry rooms=[0] sectors=none object=none chosenItem=moveable#10 texture=Normal
 
 outcome: completed
 level: unchanged
 messages: none
-view events: none
+events: 
+  SelectedObjectChangedEvent none -> MoveableInstance(room 0, obj 0)
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=1
-editor after: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=1
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=1
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=1

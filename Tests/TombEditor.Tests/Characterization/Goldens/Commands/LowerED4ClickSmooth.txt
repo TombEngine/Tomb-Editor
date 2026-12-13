@@ -2,15 +2,20 @@ command: LowerED4ClickSmooth
 friendly name: Smoothly lower selected floor split (4 clicks)
 type: Geometry
 case: (primary)
-selection: sectors: mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none
+selection: sectors: fixture=TombEngine mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
 
 outcome: completed
 level: changed, 6 lines differ from the fixture
 messages: none
-view events: none
+events: 
+  UndoStackChangedEvent undo=True redo=False
+  SuspendRenderingEvent
+  HasUnsavedChangesChangedEvent True
+  RoomGeometryChangedEvent room 0
+  ResumeRenderingEvent
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 + room[0] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=256 XpZp=256 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) floorSplit[0]=(XnZp=-1024 XpZp=-1024 XpZn=-1024 XnZn=-1024)

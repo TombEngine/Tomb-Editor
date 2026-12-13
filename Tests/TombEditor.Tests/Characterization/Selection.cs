@@ -1,13 +1,14 @@
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombEditor.Tests.Characterization;
 
 /// <summary>
-/// What is selected in the editor when a command runs: a mode, a room (or rooms), an optional sector area, an optional object of the fixture and an optional
-/// chosen item of the item browser.
+/// What is selected in the editor when a command runs: a fixture, a mode, a room (or rooms), an optional sector area, an optional object of the fixture,
+/// an optional chosen item of the item browser, and the selected texture.
 /// </summary>
 /// <param name="Key">The name of the selection, as it is written in a golden.</param>
 /// <param name="Mode">The editor mode.</param>
@@ -15,7 +16,11 @@ namespace TombEditor.Tests.Characterization;
 /// <param name="Sectors">The selected sector area of the selected room, or <see langword="null"/> for none.</param>
 /// <param name="ObjectName">The name of the selected object in <see cref="FixtureHandles"/>, or <see langword="null"/> for none.</param>
 /// <param name="ChosenItem">Whether a moveable is chosen in the item browser.</param>
-public sealed record Selection(string Key, EditorMode Mode, int[] Rooms, RectangleInt2? Sectors, string? ObjectName, bool ChosenItem = false)
+/// <param name="Fixture">The fixture that the command runs on.</param>
+/// <param name="SelectedBlendMode">The blending mode of the selected texture.</param>
+/// <param name="VisitedRoom">The slot of a room that is selected first, so that the previous room of the editor is not the selected one.</param>
+public sealed record Selection(string Key, EditorMode Mode, int[] Rooms, RectangleInt2? Sectors, string? ObjectName, bool ChosenItem = false,
+    FixtureKind Fixture = FixtureKind.TombEngine, BlendMode SelectedBlendMode = BlendMode.Normal, int? VisitedRoom = null)
 {
     /// <summary>The hall in geometry mode with a sector area selected (the sectors have slopes, splits, a ghost block and textures).</summary>
     public static Selection InSectors { get; } = new("sectors", EditorMode.Geometry, [FixtureLevel.HallSlot], new RectangleInt2(2, 2, 5, 4), null);
@@ -35,6 +40,12 @@ public sealed record Selection(string Key, EditorMode Mode, int[] Rooms, Rectang
     /// <summary>The hall with a moveable chosen in the item browser.</summary>
     public static Selection WithItem { get; } = new("item", EditorMode.Geometry, [FixtureLevel.HallSlot], null, null, ChosenItem: true);
 
+    /// <summary>The hall of the legacy (TR2) fixture, with a sector area selected.</summary>
+    public static Selection Legacy { get; } = new("tr2-sectors", EditorMode.Geometry, [FixtureLevel.HallSlot], new RectangleInt2(2, 2, 5, 4), null, Fixture: FixtureKind.Tr2);
+
+    /// <summary>The hall of the legacy (TR2) fixture, with a moveable selected.</summary>
+    public static Selection LegacyObject { get; } = new("tr2-object-Door", EditorMode.Geometry, [], null, "Door", Fixture: FixtureKind.Tr2);
+
     /// <summary>Gets the selection of an object of the fixture, in geometry mode.</summary>
     /// <param name="objectName">The name of the object in <see cref="FixtureHandles"/>.</param>
     public static Selection Object(string objectName)
@@ -52,13 +63,23 @@ public sealed record Selection(string Key, EditorMode Mode, int[] Rooms, Rectang
     public static Selection Area(string key, RectangleInt2 area)
         => new(key, EditorMode.Geometry, [FixtureLevel.HallSlot], area, null);
 
+    /// <summary>Gets this selection with another blending mode of the selected texture.</summary>
+    /// <param name="blend">The blending mode.</param>
+    public Selection WithBlendMode(BlendMode blend)
+        => this with { Key = Key + "+" + blend + "-texture", SelectedBlendMode = blend };
+
     /// <summary>Applies the selection to an editor over the fixture.</summary>
     public void Apply(Editor editor, FixtureHandles handles)
     {
         editor.Mode = Mode;
 
         ObjectInstance? selected = ObjectName is null ? null : handles.Get(ObjectName);
-        Room[] rooms = Rooms.Length > 0 ? Rooms.Select(slot => editor.Level.Rooms[slot]).ToArray() : [selected!.Room];
+        Room[] rooms = Rooms.Length > 0
+            ? Rooms.Select(slot => editor.Level.Rooms[slot]).OfType<Room>().ToArray()
+            : [selected?.Room ?? throw new InvalidOperationException($"The selection {Key} names no room and its object has none.")];
+
+        if (VisitedRoom is { } visited && editor.Level.Rooms[visited] is { } visitedRoom)
+            editor.SelectedRooms = [visitedRoom];
 
         editor.SelectedRooms = rooms;
 
@@ -71,11 +92,11 @@ public sealed record Selection(string Key, EditorMode Mode, int[] Rooms, Rectang
         if (ChosenItem)
             editor.ChosenItems = [new WadMoveable(new WadMoveableId(10))];
 
-        editor.SelectedTexture = FixtureLevel.CreateTextureArea(handles.Texture);
+        editor.SelectedTexture = FixtureLevel.CreateTextureArea(handles.Texture, SelectedBlendMode, doubleSided: SelectedBlendMode != BlendMode.Normal);
     }
 
     /// <summary>Describes the selection for a golden.</summary>
     public string Describe()
-        => $"{Key}: mode={Mode} rooms=[{string.Join(", ", Rooms)}] sectors={(Sectors is { } area ? $"({area.X0},{area.Y0})-({area.X1},{area.Y1})" : "none")}"
-            + $" object={ObjectName ?? "none"}{(ChosenItem ? " chosenItem=moveable#10" : string.Empty)}";
+        => $"{Key}: fixture={Fixture} mode={Mode} rooms=[{string.Join(", ", Rooms)}] sectors={(Sectors is { } area ? $"({area.X0},{area.Y0})-({area.X1},{area.Y1})" : "none")}"
+            + $" object={ObjectName ?? "none"}{(ChosenItem ? " chosenItem=moveable#10" : string.Empty)} texture={SelectedBlendMode}{(VisitedRoom is { } visited ? $" visitedRoom={visited}" : string.Empty)}";
 }

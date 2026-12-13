@@ -2,15 +2,19 @@ command: AddGhostBlocksToSelection
 friendly name: Add ghost blocks to selected area
 type: Objects
 case: (primary)
-selection: sectors: mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none
+selection: sectors: fixture=TombEngine mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
 
 outcome: completed
 level: changed, 24 lines differ from the fixture
 messages: none
-view events: none
+events: 
+  HasUnsavedChangesChangedEvent True
+  ObjectChangedEvent Add GhostBlockInstance(room 0) x10
+  RoomSectorPropertiesChangedEvent room 0
+  UndoStackChangedEvent undo=True redo=False
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=(2,2)-(5,4) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 + room[0] ghost[(2,2)-(2,2)] GhostBlockInstance Area=(2,2)-(2,2) Ceiling=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) Floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) SelectedCorner=null SelectedFloor=true

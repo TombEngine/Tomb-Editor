@@ -2,21 +2,28 @@ command: NewRoomLeft
 friendly name: New room left
 type: Rooms
 case: (primary)
-selection: west-edge: mode=Geometry rooms=[0] sectors=(0,6)-(0,7) object=none
+selection: west-edge: fixture=TombEngine mode=Geometry rooms=[0] sectors=(0,6)-(0,7) object=none texture=Normal
 
 outcome: completed
-level: changed, 15 lines differ from the fixture
+level: changed, 18 lines differ from the fixture
 messages: none
-view events: none
+events: 
+  HasUnsavedChangesChangedEvent True
+  RoomListChangedEvent
+  SelectedRoomChangedEvent [5]
+  SelectedSectorsChangedEvent
+  UndoStackChangedEvent undo=True redo=False
 configuration changes: none
-editor before: mode=Geometry room=0 rooms=[0] sectors=(0,6)-(0,7) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
-editor after: mode=Geometry room=5 rooms=[5] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Additive/double/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor before: mode=Geometry room=0 rooms=[0] sectors=(0,6)-(0,7) object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=5 rooms=[5] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
 
 level difference (- fixture, + after the command):
 + level rooms=6
 - level rooms=5
 + settings LastSelectedRoom=5
 - settings LastSelectedRoom=0
++ room[0] geometry vertices=975 triangles=325 positions=(n=975 fnv=ce81ff2d8939e3e3) uvs=(n=975 fnv=7c0cc1f737e609cc) textures=(n=325 fnv=bbeec87c26ebb44a)
+- room[0] geometry vertices=987 triangles=329 positions=(n=987 fnv=67b1938ecf25b238) uvs=(n=987 fnv=aa63c5f3a28edf94) textures=(n=329 fnv=fc089511a10f617a)
 + room[0] portal[WallNegativeX@(0,6)-(0,7)] PortalInstance AdjoiningRoom=room#5 Area=(0,6)-(0,7) Direction=WallNegativeX Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
 + room[0] sector[0,6] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallNegativeX@(0,6)-(0,7)]]
 + room[0] sector[0,7] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallNegativeX@(0,6)-(0,7)]]
@@ -25,6 +32,7 @@ level difference (- fixture, + after the command):
 + room[3] sector[0,7] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallNegativeX@(0,6)-(0,7)]]
 + room[5] name='Room 5 (dug left)' position=(-12,0,5) size=14x4 alternate=none alternateGroup=-1
 + room[5] properties AmbientLight=(0.250,0.250,0.250) FlagCold=false FlagDamage=false FlagExcludeFromPathFinding=false FlagHorizon=false FlagNoCaustics=false FlagNoLensflare=false FlagOutside=false Hidden=false LightEffect=Default LightEffectStrength=1 LightInterpolationMode=Default Locked=false Reverberation=0 Tags=[] Type=Normal TypeStrength=0
++ room[5] geometry vertices=444 triangles=148 positions=(n=444 fnv=a3f6cd64a389cc9a) uvs=(n=444 fnv=abb22456babed5ad) textures=(n=148 fnv=54eca9566a081655)
 + room[5] portal[WallPositiveX@(13,1)-(13,2)] PortalInstance AdjoiningRoom=room#0 Area=(13,1)-(13,2) Direction=WallPositiveX Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
 + room[5] sector[13,1] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallPositiveX@(13,1)-(13,2)]]
 + room[5] sector[13,2] type=BorderWall flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) portals=[portal[WallPositiveX@(13,1)-(13,2)]]

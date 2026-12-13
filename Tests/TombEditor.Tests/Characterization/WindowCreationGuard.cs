@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -61,7 +62,7 @@ internal sealed class WindowCreationGuard : IDisposable
                     return 1;
                 }
             }
-            catch (Exception exception) when (exception is AccessViolationException or ArgumentException or MarshalDirectiveException)
+            catch (Exception exception) when (exception is ArgumentException or MarshalDirectiveException)
             {
                 // A window that cannot be described is refused all the same.
                 _refused.Add("(unreadable window)");
@@ -81,7 +82,7 @@ internal sealed class WindowCreationGuard : IDisposable
         if (parent == IntPtr.Zero)
             return false;
 
-        var name = new System.Text.StringBuilder(64);
+        var name = new StringBuilder(64);
 
         return GetClassName(parent, name, name.Capacity) > 0 && name.ToString() == "Message";
     }
@@ -100,7 +101,7 @@ internal sealed class WindowCreationGuard : IDisposable
     private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetClassName(IntPtr window, System.Text.StringBuilder className, int maxCount);
+    private static extern int GetClassName(IntPtr window, StringBuilder className, int maxCount);
 
     [DllImport("kernel32.dll")]
     private static extern uint GetCurrentThreadId();
