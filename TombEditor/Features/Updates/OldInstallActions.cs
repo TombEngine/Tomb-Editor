@@ -59,9 +59,18 @@ public static class OldInstallActions
 
         removal.FinishInterrupted();
 
-        // The settings come first: until they are copied, the old install is still where they are.
-        if (removal.Stage is not OldInstallStage.None || !SuiteDataMigration.HasMigrated(SuiteUserData.Root, SuiteUserData.TombEditor))
+        if (removal.Stage is not OldInstallStage.None)
             return;
+
+        // The settings come first: until they are copied for every tool (TombIDE included), the old install is still where they are, and its removal would delete them.
+        IReadOnlyList<string> incomplete = SuiteDataMigration.FindIncompleteMigrations(SuiteUserData.Root);
+
+        if (incomplete.Count > 0)
+        {
+            s_logger.Warn("The removal of the old install is not offered: the settings migration is not done for {0}.", string.Join(", ", incomplete));
+
+            return;
+        }
 
         string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         OldInstallScan? scan = await ScanAsync(installFolder, installRoot, documents);

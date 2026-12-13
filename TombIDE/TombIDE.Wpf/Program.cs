@@ -12,7 +12,9 @@ using System.Threading.Tasks;
 using System.Windows;
 using TombIDE.Core;
 using TombIDE.Core.Hosting;
+using TombIDE.Core.Recents;
 using TombIDE.Core.Settings;
+using TombIDE.Core.Settings.LegacyImport;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Wpf.Hosting;
@@ -156,6 +158,9 @@ internal static class Program
 		// The settings of the IDE are read once before the application exists (no synchronization context yet, one small file): the theme that the user chose is applied by the first apply, and the
 		// same store serves the services of Core afterwards, so there is one reader and writer of the file in this process.
 		var settings = new IdeSettingsStore(environment.ConfigDirectory);
+
+		ImportLegacySettings(environment, settings);
+
 		IdeSettings startupSettings = IdeSettingsThemeStore.ReadStored(settings);
 		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), GetThemesFolder(environment))
 		{
@@ -189,6 +194,28 @@ internal static class Program
 
 			// An update that Check for Updates installs waits for this process to exit.
 			SuiteUpdater.ApplyPendingUpdate();
+		}
+	}
+
+	// The first start in the folder of the suite imports the project list and the settings of the old TombIDE, which the first tool of the suite copied (untouched) into the user data before the
+	// old install could be removed. A folder that was named (a test or a second instance) imports nothing. A failure is logged; the import is tried again on the next start.
+	private static void ImportLegacySettings(AppEnvironment environment, IdeSettingsStore settings)
+	{
+		if (!FolderPaths.IsSame(environment.ConfigDirectory, ConfigFolder.DefaultFolder()))
+			return;
+
+		// A run with its own user data folder (a test, a trial run) never reads the documents of the user.
+		bool isolated = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SuiteUserData.EnvironmentVariable));
+		string? documents = isolated ? null : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+		var importer = new LegacyTombIdeImporter(new RecentProjectsStore(environment.ConfigDirectory), settings, environment.ConfigDirectory);
+
+		try
+		{
+			_ = Task.Run(() => importer.ImportAsync(SuiteDataMigration.GetTombIdeLegacyFolder(SuiteUserData.Root), documents)).GetAwaiter().GetResult();
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The settings of the old TombIDE could not be imported now; the next start tries again.");
 		}
 	}
 
