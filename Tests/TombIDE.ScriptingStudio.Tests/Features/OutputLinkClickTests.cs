@@ -76,7 +76,10 @@ public class OutputLinkClickTests
 	}
 
 	private static string ActiveTitle(DocumentSession documents)
-		=> DocumentSession.GetTitle(documents.Layout.ActiveTab!);
+		=> documents.Layout.ActiveTab is { } tab ? DocumentSession.GetTitle(tab) : string.Empty;
+
+	private static bool IsOpen(DocumentSession documents, string title)
+		=> documents.Layout.Groups.SelectMany(static group => group.Tabs).Any(tab => DocumentSession.GetTitle(tab) == title);
 
 	private static int TabCount(DocumentSession documents)
 		=> documents.Layout.Groups.Sum(static group => group.Tabs.Count);
@@ -249,6 +252,134 @@ public class OutputLinkClickTests
 	});
 
 	[TestMethod]
+	public void APointerThatLeavesTheDragDistanceAndComesBack_IsADrag_AndFollowsNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(OutputView view, Window window) = ShowPane(studio);
+
+		try
+		{
+			var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+			Aim(view, EnglishLine, EnglishLink);
+			SurfaceMouse.Press(view.Editor);
+
+			// Away from the link, past the drag distance of the system, and back to the same place before the release.
+			Aim(view, EnglishLine, "The ExtraNG");
+			SurfaceMouse.Move(view.Editor);
+			Aim(view, EnglishLine, EnglishLink);
+			SurfaceMouse.Move(view.Editor);
+			SurfaceMouse.Release(view.Editor);
+
+			// The navigations run in order: when a plain click on another link has arrived, an earlier one would have shown.
+			Aim(view, ScriptLine, ScriptLink);
+			SurfaceMouse.Click(view.Editor);
+
+			await WaitForTabAsync(documents, "Script.txt", 36);
+
+			Assert.IsFalse(IsOpen(documents, "English.txt"), "A drag that came back to the link is not a click.");
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void APointerThatStaysWithinTheDragDistance_IsStillAClick() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(OutputView view, Window window) = ShowPane(studio);
+
+		try
+		{
+			var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+			Aim(view, EnglishLine, EnglishLink);
+			SurfaceMouse.Press(view.Editor);
+
+			// A tremor of one pixel.
+			Point place = SurfaceMouse.OverText(view.Editor, RowOf(view, EnglishLine), EnglishLine.IndexOf(EnglishLink, StringComparison.Ordinal) + 4);
+
+			view.PointerPosition = _ => new Point(place.X + 1.0, place.Y);
+			SurfaceMouse.Move(view.Editor);
+			SurfaceMouse.Release(view.Editor);
+
+			await WaitForTabAsync(documents, "English.txt", 46);
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void AShiftClick_AndADoubleClick_FollowNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(OutputView view, Window window) = ShowPane(studio);
+
+		try
+		{
+			var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+			// Shift extends a selection, and the second press of a double click selects a word.
+			Aim(view, EnglishLine, EnglishLink);
+			view.Modifiers = () => ModifierKeys.Shift;
+			SurfaceMouse.Click(view.Editor);
+
+			view.Modifiers = () => ModifierKeys.Control;
+			SurfaceMouse.Click(view.Editor);
+
+			view.Modifiers = () => ModifierKeys.None;
+			SurfaceMouse.Click(view.Editor, clickCount: 2);
+
+			Aim(view, ScriptLine, ScriptLink);
+			SurfaceMouse.Click(view.Editor);
+
+			await WaitForTabAsync(documents, "Script.txt", 36);
+
+			Assert.IsFalse(IsOpen(documents, "English.txt"), "Only a plain single click follows a link.");
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void APaneThatWasClosed_IsNotKeptAliveByTheLinesOfTheService() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		WeakReference pane = ShowAndClosePane(studio);
+
+		for (int i = 0; i < 5 && pane.IsAlive; i++)
+		{
+			GC.Collect();
+			GC.WaitForPendingFinalizers();
+			WpfTestHost.Flush();
+		}
+
+		Assert.IsFalse(pane.IsAlive, "The list of lines belongs to a service that stays: a pane that is made again must not keep the old one.");
+	});
+
+	[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+	private static WeakReference ShowAndClosePane(StudioHarness studio)
+	{
+		(OutputView view, Window window) = ShowPane(studio);
+
+		window.Content = null;
+		window.Close();
+		WpfTestHost.Flush();
+
+		return new WeakReference(view);
+	}
+
+	[TestMethod]
 	public void TheHandCursor_ShowsOverALinkOnly() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
@@ -281,8 +412,6 @@ public class OutputLinkClickTests
 		{
 			window.Close();
 		}
-
-		await Task.CompletedTask;
 	});
 
 	[TestMethod]
@@ -321,7 +450,9 @@ public class OutputLinkClickTests
 
 	private static KeyEventArgs PressEnter(OutputView view)
 	{
-		var args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(view)!, Environment.TickCount, Key.Enter)
+		PresentationSource source = PresentationSource.FromVisual(view) ?? throw new InvalidOperationException("The pane is not shown in a window.");
+
+		var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.Enter)
 		{
 			RoutedEvent = Keyboard.PreviewKeyDownEvent,
 			Source = view.Editor.TextArea

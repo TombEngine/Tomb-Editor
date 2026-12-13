@@ -47,7 +47,8 @@ internal sealed class OutputSurface : IDisposable
 		editor.Document.UndoStack.SizeLimit = 0;
 
 		editor.TextArea.TextView.LineTransformers.Add(_colorizer);
-		output.Lines.CollectionChanged += HandleLinesChanged;
+		// A weak subscription, so a surface that nobody disposed does not keep its editor (and the pane around it) alive through the list of a service that outlives it.
+		CollectionChangedEventManager.AddHandler(output.Lines, HandleLinesChanged);
 
 		Rebuild();
 	}
@@ -82,7 +83,7 @@ internal sealed class OutputSurface : IDisposable
 	/// <inheritdoc/>
 	public void Dispose()
 	{
-		_output.Lines.CollectionChanged -= HandleLinesChanged;
+		CollectionChangedEventManager.RemoveHandler(_output.Lines, HandleLinesChanged);
 		_editor.TextArea.TextView.LineTransformers.Remove(_colorizer);
 	}
 
