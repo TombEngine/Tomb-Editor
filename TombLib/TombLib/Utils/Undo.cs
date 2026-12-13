@@ -134,8 +134,8 @@ namespace TombLib.Utils
         public virtual void Undo() => Engage(_undoStack);
         public void UndoClear() => Clear(_undoStack);
         public void RedoClear() => Clear(_redoStack);
-        public bool UndoPossible => StackValid(_undoStack) && !_undoStack.Empty;
-        public bool RedoPossible => StackValid(_redoStack) && !_redoStack.Empty;
+        public virtual bool UndoPossible => StackValid(_undoStack) && !_undoStack.Empty;
+        public virtual bool RedoPossible => StackValid(_redoStack) && !_redoStack.Empty;
         public bool UndoReversible => _undoStack.Reversible;
         public bool RedoReversible => _redoStack.Reversible;
 

@@ -28,7 +28,5 @@ internal sealed class EditorEventLog : IEnumerable<IEditorEvent>
     }
 
     IEnumerator IEnumerable.GetEnumerator()
-    {
-        return GetEnumerator();
-    }
+        => GetEnumerator();
 }

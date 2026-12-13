@@ -459,6 +459,54 @@ public class EventSetUndoTests
     }
 
     [TestMethod]
+    public void TheBlockIsReleasedWhenShowingTheWindowFails()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+
+        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+
+        Assert.ThrowsException<InvalidOperationException>(() =>
+            EventSetEditorWindowViewModel.Show(editor, true, null, _ => throw new InvalidOperationException("The window cannot be shown.")));
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);
+    }
+
+    [TestMethod]
+    public void UndoAndRedoReportNothingPossibleWhileBlockedAndTheStackEventFires()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var stackEvents = new EditorEventLog();
+
+        // One step to undo and one to redo.
+        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+        EditorActions.RenameRoom(editor.SelectedRoom, "Hall");
+        editor.UndoManager.Undo();
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+
+        editor.EditorEventRaised += stackEvents.Add;
+
+        var viewModel = new EventSetEditorWindowViewModel(editor, true);
+
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(editor.UndoManager.RedoPossible);
+        Assert.IsFalse(stackEvents.OfType<Editor.UndoStackChangedEvent>().Last().UndoPossible);
+
+        Close(viewModel, accept: false);
+
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+        Assert.IsTrue(stackEvents.OfType<Editor.UndoStackChangedEvent>().Last().UndoPossible);
+    }
+
+    [TestMethod]
     public void TheBlockIsReleasedWhenTheLevelChanges()
     {
         using var scope = new DialogServiceScope();

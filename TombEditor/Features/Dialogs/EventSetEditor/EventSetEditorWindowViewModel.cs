@@ -800,10 +800,33 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
-        private void ReleaseUndoBlock()
+        /// <summary>
+        /// Lets undo and redo work again. Calling it again does nothing. The window calls it when it closes, and the caller of
+        /// <see cref="Show"/> when the window cannot be shown.
+        /// </summary>
+        public void ReleaseUndoBlock()
         {
             _undoBlock?.Dispose();
             _undoBlock = null;
+        }
+
+        /// <summary>
+        /// Creates the view model, which blocks undo, and hands it to <paramref name="show"/>. If showing fails, the block is released
+        /// and the exception goes on, so a window that was never built cannot leave undo blocked.
+        /// </summary>
+        public static void Show(Editor editor, bool global, VolumeInstance? instance, Action<EventSetEditorWindowViewModel> show)
+        {
+            var viewModel = new EventSetEditorWindowViewModel(editor, global, instance);
+
+            try
+            {
+                show(viewModel);
+            }
+            catch
+            {
+                viewModel.ReleaseUndoBlock();
+                throw;
+            }
         }
 
         private void CloseSession()

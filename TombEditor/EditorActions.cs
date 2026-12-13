@@ -1466,7 +1466,8 @@ namespace TombEditor
                 }
             }
 
-            dialogs.ShowTool(new TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel(_editor, global, targetVolume), owner);
+            TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel.Show(_editor, global, targetVolume,
+                viewModel => dialogs.ShowTool(viewModel, owner, viewModel.ReleaseUndoBlock));
         }
 
         public static void DeleteEventSet(EventSet eventSet, bool recordUndo = true)

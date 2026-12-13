@@ -644,8 +644,18 @@ namespace TombEditor
         public IDisposable BlockUndo(string reason)
         {
             _undoBlocks.Add(reason);
+            Editor.UndoStackChanged();
+
             return new UndoBlock(this, reason);
         }
+
+        /// <inheritdoc/>
+        /// <remarks>False while undo is blocked, so the buttons and menu items of undo are disabled.</remarks>
+        public override bool UndoPossible => _undoBlocks.Count == 0 && base.UndoPossible;
+
+        /// <inheritdoc/>
+        /// <remarks>False while undo is blocked, so the buttons and menu items of redo are disabled.</remarks>
+        public override bool RedoPossible => _undoBlocks.Count == 0 && base.RedoPossible;
 
         /// <inheritdoc/>
         public override void Undo()
@@ -681,6 +691,7 @@ namespace TombEditor
 
                 _disposed = true;
                 manager._undoBlocks.Remove(reason);
+                manager.Editor.UndoStackChanged();
             }
         }
 

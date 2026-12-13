@@ -46,6 +46,7 @@ public sealed class EventSetsSnapshot
     /// Returns whether another snapshot describes the same state: the same instances with equal contents, and the same event set,
     /// enabled state and adjacent room detection per volume. The order of the sets, the collapsed folders, the last used event of a set
     /// and the pan position of an event are view state of the editor. A restore brings them back, but they do not count as a change.
+    /// A drag that only reorders the sets is view state on purpose: it changes no content and no folder.
     /// </summary>
     public bool IsSameAs(EventSetsSnapshot other)
     {
