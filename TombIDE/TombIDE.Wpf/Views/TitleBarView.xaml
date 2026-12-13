@@ -1,6 +1,7 @@
 <UserControl
 	x:Class="TombIDE.Wpf.Views.TitleBarView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:conv="clr-namespace:DarkUI.WPF.Converters;assembly=DarkUI.WPF"
@@ -98,14 +99,7 @@
 			</DataTemplate>
 
 			<DataTemplate DataType="{x:Type switcher:SwitcherCommandEntry}">
-				<Grid Height="{StaticResource Metric_MenuItem_Height}">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="28" />
-						<ColumnDefinition Width="Auto" />
-						<ColumnDefinition Width="*" />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
-
+				<Grid Height="{StaticResource Metric_MenuItem_Height}" ColumnDefinitions="28,Auto,*,Auto">
 					<Image
 						Width="{StaticResource Metric_Image_MaxIconWidth}"
 						Height="{StaticResource Metric_Image_MaxIconHeight}"
@@ -318,44 +312,39 @@
 			Style="{StaticResource TitleBarToggleButton}"
 			ToolTip="{Binding Switcher.Tooltip}"
 			WindowChrome.IsHitTestVisibleInChrome="True">
-			<StackPanel Orientation="Horizontal">
-				<Grid Width="48" Height="40">
-					<!--  The picture of the logo has more transparent margin at its left than at its right (centered, its visible shape sat 1.5 px right of the axis of the sidebar icons), so a margin of 2 px at the right moves it left by 1 px onto that axis.  -->
-					<Image
-						Width="26"
-						Height="26"
-						Margin="0,0,2,0"
-						Source="{Binding Source=ide.logo, Converter={StaticResource IconImage}}"
-						Style="{StaticResource ShellBarIcon}" />
-				</Grid>
+			<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+				<StackPanel Orientation="Horizontal">
+					<Grid Width="48" Height="40">
+						<!--  The picture of the logo has more transparent margin at its left than at its right (centered, its visible shape sat 1.5 px right of the axis of the sidebar icons), so a margin of 2 px at the right moves it left by 1 px onto that axis.  -->
+						<Image
+							Width="26"
+							Height="26"
+							Margin="0,0,2,0"
+							Source="{Binding Source=ide.logo, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+					</Grid>
 
-				<TextBlock
-					VerticalAlignment="Center"
-					FontSize="{StaticResource Metric_LargeFontSize}"
-					FontWeight="SemiBold"
-					Text="{Binding Switcher.Label}"
-					TextTrimming="CharacterEllipsis" />
+					<TextBlock
+						VerticalAlignment="Center"
+						FontSize="{StaticResource Metric_LargeFontSize}"
+						FontWeight="SemiBold"
+						Text="{Binding Switcher.Label}"
+						TextTrimming="CharacterEllipsis" />
+				</StackPanel>
 
 				<Image
 					Style="{StaticResource ShellBadge}"
 					Source="{Binding Switcher.ActiveBadge, Converter={StaticResource BadgeImage}}"
-					ToolTip="{Binding Switcher.ActiveEngineName}">
-					<Image.Margin>
-						<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
-					</Image.Margin>
-				</Image>
+					ToolTip="{Binding Switcher.ActiveEngineName}" />
 
 				<Ellipse
 					Width="7"
 					Height="7"
 					VerticalAlignment="Center"
 					Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}"
-					Visibility="{Binding Switcher.ActiveHasUnsavedWork, Converter={StaticResource VisibleIfTrue}}">
-					<Ellipse.Margin>
-						<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
-					</Ellipse.Margin>
-				</Ellipse>
+					Visibility="{Binding Switcher.ActiveHasUnsavedWork, Converter={StaticResource VisibleIfTrue}}" />
 
+				<!-- spacing-ok: the 12 px at the right end of the button, not a gap between siblings -->
 				<Path
 					Width="8"
 					Height="4"
@@ -363,10 +352,10 @@
 					Data="{DynamicResource DropDownArrow}"
 					Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}">
 					<Path.Margin>
-						<Thickness Left="{StaticResource Metric_MediumThicknessWidth}" Right="12" />
+						<Thickness Right="12" />
 					</Path.Margin>
 				</Path>
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 		</ToggleButton>
 
 		<!--
@@ -380,15 +369,16 @@
 			MinWidth="120"
 			VerticalAlignment="Center">
 			<!--  The panel is enabled whatever its buttons are, and the chrome counts it as client: the area of a disabled Back or Forward is not the caption, so a double-click on it does not maximize the window (F110).  -->
-			<StackPanel
+			<spaced:SpacedStackPanel
 				HorizontalAlignment="Left"
 				VerticalAlignment="Center"
 				Background="Transparent"
 				Orientation="Horizontal"
+				Spacing="{StaticResource Metric_TinyThicknessWidth}"
 				WindowChrome.IsHitTestVisibleInChrome="True">
-				<StackPanel.Margin>
+				<spaced:SpacedStackPanel.Margin>
 					<Thickness Left="-66" />
-				</StackPanel.Margin>
+				</spaced:SpacedStackPanel.Margin>
 
 				<Button
 					Width="28"
@@ -404,7 +394,6 @@
 				<Button
 					Width="28"
 					Height="28"
-					Margin="2,0,0,0"
 					AutomationProperties.AutomationId="Forward"
 					Command="{Binding ForwardCommand}"
 					Style="{StaticResource ShellBarIconButton}"
@@ -413,7 +402,7 @@
 						Source="{Binding Source=Actions/forward, Converter={StaticResource IconImage}}"
 						Style="{StaticResource ShellBarIcon}" />
 				</Button>
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 
 			<!--  The Command Center: a box that looks like a search field and is a button; the quick pick opens over it, so the bar does not move.  -->
 			<Border
@@ -430,13 +419,7 @@
 					Style="{StaticResource ShellCommandCenterButton}"
 					ToolTip="{Binding CommandCenter.Tooltip}"
 					WindowChrome.IsHitTestVisibleInChrome="True">
-					<Grid>
-						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="Auto" />
-							<ColumnDefinition Width="*" />
-							<ColumnDefinition Width="Auto" />
-						</Grid.ColumnDefinitions>
-
+					<spaced:SpacedGrid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
 						<Image
 							Width="14"
 							Height="14"
@@ -447,11 +430,7 @@
 							VerticalAlignment="Center"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{Binding CommandCenter.Placeholder}"
-							TextTrimming="CharacterEllipsis">
-							<TextBlock.Margin>
-								<Thickness Left="6" Right="6" />
-							</TextBlock.Margin>
-						</TextBlock>
+							TextTrimming="CharacterEllipsis" />
 						<TextBlock
 							Grid.Column="2"
 							VerticalAlignment="Center"
@@ -459,60 +438,59 @@
 							FontSize="{StaticResource Metric_DefaultFontSize}"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{Binding CommandCenter.Hint}" />
-					</Grid>
+					</spaced:SpacedGrid>
 				</Button>
 			</Border>
 		</Grid>
 
 		<!--  The project actions and the Help button, with room under them for the caption buttons of the window.  -->
-		<StackPanel
+		<!-- spacing-ok: the room that the caption buttons take at the right edge -->
+		<spaced:SpacedStackPanel
 			Grid.Column="2"
 			VerticalAlignment="Center"
-			Orientation="Horizontal">
-			<StackPanel.Margin>
+			Orientation="Horizontal"
+			Spacing="{StaticResource Metric_SmallThicknessWidth}">
+			<spaced:SpacedStackPanel.Margin>
 				<Thickness Right="{StaticResource Metric_TitleBar_ButtonsWidth}" />
-			</StackPanel.Margin>
+			</spaced:SpacedStackPanel.Margin>
 
 			<!--  Enabled whatever the buttons are, and client for the chrome: a disabled Launch Game or Open Folder does not hand its area to the caption (F110).  -->
-			<StackPanel
+			<spaced:SpacedStackPanel
 				Background="Transparent"
 				Orientation="Horizontal"
+				Spacing="{StaticResource Metric_SmallThicknessWidth}"
 				Visibility="{Binding HasProject, Converter={StaticResource VisibleIfTrue}}"
 				WindowChrome.IsHitTestVisibleInChrome="True">
-				<Button
-					AutomationProperties.AutomationId="LaunchGame"
-					Command="{Binding LaunchGameCommand}"
-					Style="{StaticResource TitleBarButton}"
-					ToolTip="{Binding LaunchGameTooltip}">
-					<StackPanel Orientation="Horizontal">
+				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_TinyThicknessWidth}">
+					<Button
+						AutomationProperties.AutomationId="LaunchGame"
+						Command="{Binding LaunchGameCommand}"
+						Style="{StaticResource TitleBarButton}"
+						ToolTip="{Binding LaunchGameTooltip}">
+						<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_InputControl_LargePaddingWidth}">
+							<Image
+								Source="{Binding Source=Actions/play, Converter={StaticResource IconImage}}"
+								Style="{StaticResource ShellBarIcon}" />
+							<TextBlock
+								VerticalAlignment="Center"
+								Text="{loc:Localize ~TombIDE.Shell.TitleBar.LaunchGame}" />
+						</spaced:SpacedStackPanel>
+					</Button>
+					<Button
+						AutomationProperties.AutomationId="OpenFolder"
+						Command="{Binding OpenProjectFolderCommand}"
+						Style="{StaticResource ShellBarIconButton}"
+						ToolTip="{Binding OpenProjectFolderTooltip}">
 						<Image
-							Source="{Binding Source=Actions/play, Converter={StaticResource IconImage}}"
+							Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}"
 							Style="{StaticResource ShellBarIcon}" />
-						<TextBlock
-							VerticalAlignment="Center"
-							Text="{loc:Localize ~TombIDE.Shell.TitleBar.LaunchGame}">
-							<TextBlock.Margin>
-								<Thickness Left="{StaticResource Metric_InputControl_LargePaddingWidth}" />
-							</TextBlock.Margin>
-						</TextBlock>
-					</StackPanel>
-				</Button>
-				<Button
-					Margin="2,0,0,0"
-					AutomationProperties.AutomationId="OpenFolder"
-					Command="{Binding OpenProjectFolderCommand}"
-					Style="{StaticResource ShellBarIconButton}"
-					ToolTip="{Binding OpenProjectFolderTooltip}">
-					<Image
-						Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}"
-						Style="{StaticResource ShellBarIcon}" />
-				</Button>
+					</Button>
+				</spaced:SpacedStackPanel>
 				<Border
 					Width="{StaticResource Metric_BorderThicknessWidth}"
 					Height="18"
-					Margin="4,0"
 					Background="{DynamicResource Brush_Border}" />
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 
 			<ToggleButton
 				x:Name="HelpButton"
@@ -556,7 +534,7 @@
 					</ContextMenu>
 				</ToggleButton.ContextMenu>
 			</ToggleButton>
-		</StackPanel>
+		</spaced:SpacedStackPanel>
 
 		<!--  The list of the logo button: it opens under the title bar, at the left edge of the window.  -->
 		<Popup
