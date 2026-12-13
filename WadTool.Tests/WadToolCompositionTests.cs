@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TestSupport;
 using TombLib.Wad;
+using TombLib.Workbench.Keys;
+using WadTool.Commands;
 using WadTool.Services;
 
 namespace WadTool.Tests;
@@ -25,6 +27,17 @@ public class WadToolCompositionTests
             Assert.AreSame(tool, host.Provider.GetRequiredService<IWadSelection>());
             Assert.AreSame(host.Session.Configuration, tool.Configuration, "The tool works on the live configuration of the session.");
             Assert.AreSame(host.Session, tool.Settings);
+        });
+    }
+
+    [TestMethod]
+    public void TheKeysOfTheObjectsUseTheProbeOfTheDestinationTree()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+
+            Assert.IsInstanceOfType(host.Provider.GetRequiredService<IEditorFocusProbe>(), typeof(WadTreeFocus), "The stock probe would take its place if it were registered first, and Delete would never fire.");
         });
     }
 

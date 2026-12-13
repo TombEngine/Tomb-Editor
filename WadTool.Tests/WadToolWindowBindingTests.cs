@@ -1,0 +1,83 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using TestSupport;
+using TombLib.Workbench.Wpf.Commands;
+using WadTool.Commands;
+
+namespace WadTool.Tests;
+
+/// <summary>The main window as the container builds it, over a preview panel that needs no rendering device: what its menus and buttons are bound to.</summary>
+[TestClass]
+[DoNotParallelize]
+public class WadToolWindowBindingTests
+{
+    // The tests do not close the window: closing it ends the application, as the program wants, and the application belongs to every test of the run.
+    [TestMethod]
+    public void EveryMenuItemAndButtonThatHasACommandIsACommandOfTheHost_AndTheShortcutsAreThereAfterTheKeysAreAttached()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var keys = WadToolKeyBindingTests.CreateKeys(host, new WadTreeFocus(static () => null, static () => null));
+
+            host.Provider.GetRequiredService<ShortcutTexts>().Attach(keys);
+
+            var items = Descendants(window).OfType<DependencyObject>().ToList();
+            var withCommand = items.Where(static item => item is MenuItem { Command: not null } or Button { Command: not null }).ToList();
+
+            Assert.IsTrue(withCommand.Count >= 30, "The menus and the toolbars were found: " + withCommand.Count);
+
+            foreach (var item in withCommand)
+            {
+                var command = item is MenuItem menuItem ? menuItem.Command : ((Button)item).Command;
+
+                Assert.IsTrue(command is HostCommand or SelectionActionCommand, item.GetType().Name + " is bound to " + command.GetType().Name + ", not to a command of the host.");
+            }
+
+            foreach (var menuItem in items.OfType<MenuItem>().Where(static item => BindingOperations.GetBinding(item, MenuItem.InputGestureTextProperty) is not null))
+                Assert.IsFalse(string.IsNullOrWhiteSpace(menuItem.InputGestureText), "The shortcut of " + menuItem.Header + " is empty.");
+
+            var save = items.OfType<MenuItem>().First(static item => item.Command is HostCommand { CommandId: WadToolCommandIds.FileSave });
+
+            Assert.AreEqual("Ctrl+S", save.InputGestureText);
+        });
+    }
+
+    [TestMethod]
+    public void TheRecentMenuAndTheContextMenusAreBuiltOverCommandsOfTheHost()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            host.Session.AddRecentFile(System.IO.Path.GetTempFileName());
+
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var menus = Descendants(window).OfType<MenuItem>().Where(static item => item.Name == "openRecentMenu").ToList();
+
+            Assert.AreEqual(1, menus.Count);
+
+            foreach (var item in menus[0].Items.OfType<MenuItem>())
+                Assert.IsInstanceOfType(item.Command, typeof(HostCommand));
+        });
+    }
+
+    private static IEnumerable<object> Descendants(DependencyObject root)
+    {
+        yield return root;
+
+        foreach (object child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is DependencyObject element)
+            {
+                foreach (var descendant in Descendants(element))
+                    yield return descendant;
+            }
+        }
+    }
+}

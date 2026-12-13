@@ -26,6 +26,17 @@ public interface IWadToolDialogs
     /// <returns><see langword="true"/> when the user agrees.</returns>
     bool ConfirmDeleteObjects();
 
+    /// <summary>Asks for a wad to open.</summary>
+    /// <param name="previousPath">The file that the wad of that kind has now, or <see langword="null"/>.</param>
+    /// <param name="destination"><see langword="true"/> for the destination wad, <see langword="false"/> for the source wad.</param>
+    /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
+    string? PickWadToOpen(string? previousPath, bool destination);
+
+    /// <summary>Asks for the file to save a wad to.</summary>
+    /// <param name="currentPath">The file that the wad has now, or <see langword="null"/>.</param>
+    /// <returns>The file, or <see langword="null"/> when the user cancels.</returns>
+    string? PickWadToSave(string? currentPath);
+
     /// <summary>Selects objects in the tree of the destination wad.</summary>
     /// <param name="ids">The ids to select.</param>
     void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids);

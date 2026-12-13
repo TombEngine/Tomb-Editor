@@ -9,24 +9,33 @@ internal static class ConversionMessages
     /// <param name="meshes">The number of meshes that were changed.</param>
     /// <returns>The text.</returns>
     public static string Lighting(int meshes)
-        => meshes == 0
-            ? "All selected objects already have specified lighting type.\nNothing was done."
-            : meshes + " mesh" + (meshes > 1 ? "es were" : " was") + " converted to specified light model.";
+    {
+        if (meshes == 0)
+            return "All selected objects already have specified lighting type.\nNothing was done.";
+
+        return meshes + " mesh" + (meshes > 1 ? "es were" : " was") + " converted to specified light model.";
+    }
 
     /// <summary>The message after a change of the texture mapping mode.</summary>
     /// <param name="meshes">The number of meshes that were converted.</param>
     /// <param name="uvMapped"><see langword="true"/> for UV-mapped textures, <see langword="false"/> for tiled textures.</param>
     /// <returns>The text.</returns>
     public static string UvMapping(int meshes, bool uvMapped)
-        => meshes == 0
-            ? "There was no mesh data in selected objects.\nNothing was done."
-            : meshes + " mesh" + (meshes > 1 ? "es were" : " was") + " converted to " + (uvMapped ? "UV-mapped" : "tiled") + " texture mapping mode.";
+    {
+        if (meshes == 0)
+            return "There was no mesh data in selected objects.\nNothing was done.";
+
+        return meshes + " mesh" + (meshes > 1 ? "es were" : " was") + " converted to " + (uvMapped ? "UV-mapped" : "tiled") + " texture mapping mode.";
+    }
 
     /// <summary>The message after the consolidation of textures.</summary>
     /// <param name="objects">The number of objects that were packed.</param>
     /// <returns>The text.</returns>
     public static string Consolidation(int objects)
-        => objects == 0
-            ? "There was no packable mesh data in selected objects.\nNothing was done."
-            : objects + " object" + (objects > 1 ? "s were" : " was") + " consolidated into shared texture pages.";
+    {
+        if (objects == 0)
+            return "There was no packable mesh data in selected objects.\nNothing was done.";
+
+        return objects + " object" + (objects > 1 ? "s were" : " was") + " consolidated into shared texture pages.";
+    }
 }

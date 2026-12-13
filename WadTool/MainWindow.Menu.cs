@@ -3,7 +3,6 @@
 using System.Windows;
 using TombLib.Graphics;
 using TombLib.Wad.Catalog;
-using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using WadTool.Commands;
 

@@ -34,6 +34,7 @@ internal sealed class WadToolTestHost : IDisposable
 
         services.AddSingleton<IMessageService>(Messages);
         services.AddSingleton<IWadToolDialogs>(Dialogs);
+        services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddWadTool(Session, KeyBindingsFile);
 

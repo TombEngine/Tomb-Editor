@@ -20,8 +20,8 @@ using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
-using WadTool.Controls;
 using WadTool.Commands;
+using WadTool.Controls;
 using WadTool.Features.Main;
 using WadTool.Services;
 
@@ -47,7 +47,7 @@ public partial class MainWindow : Window, IWadToolWindow
     private readonly ContextMenu _contextMenuStatics;
 
 
-    public MainWindow(WadToolClass tool, WadToolShell shell, WadToolWindowSlot slot, WadToolCommandBindings commands, ShortcutTexts shortcuts)
+    public MainWindow(WadToolClass tool, WadToolShell shell, WadToolWindowSlot slot, WadToolCommandBindings commands, ShortcutTexts shortcuts, IPreviewPanelFactory previewFactory)
     {
         _tool = tool;
         _shell = shell;
@@ -62,12 +62,7 @@ public partial class MainWindow : Window, IWadToolWindow
         // Only show debug menu when a debugger is attached (mirrors FormMain).
         debugMenu.Visibility = Debugger.IsAttached ? Visibility.Visible : Visibility.Collapsed;
 
-        // Initialize the rendering device before the native WPF viewport draws its first frame.
-        _panel3D = new PanelRenderingMainPreview
-        {
-            Configuration = tool.Configuration,
-        };
-        _panel3D.InitializeRendering(DeviceManager.DefaultDeviceManager.Device, tool.Configuration.RenderingItem_Antialias);
+        _panel3D = previewFactory.Create(tool.Configuration);
         panel3DHost.Child = _panel3D;
 
         _treeDestWad = treeDestWad;
@@ -105,7 +100,6 @@ public partial class MainWindow : Window, IWadToolWindow
         // Like WinForms, the destination tree starts with the focus (its header shows the active color).
         ContentRendered += (_, _) => Dispatcher.InvokeAsync(() => treeDestWad.FocusTree(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
-
 
     /// <inheritdoc />
     Window IWadToolWindow.Window => this;
@@ -322,7 +316,9 @@ public partial class MainWindow : Window, IWadToolWindow
             if (!File.Exists(fileName)) // Skip nonexistent wads
                 continue;
 
-            openRecentMenu.Items.Add(new MenuItem { Header = fileName.Replace("_", "__"), Command = Commands.Create(WadToolCommandIds.FileOpenDestination, new OpenWadArguments(fileName)) });
+            var open = Commands.Create(WadToolCommandIds.FileOpenDestination, new OpenWadArguments(fileName));
+
+            openRecentMenu.Items.Add(new MenuItem { Header = fileName.Replace("_", "__"), Command = open });
         }
 
         // Add "Clear recent files" option
@@ -332,9 +328,6 @@ public partial class MainWindow : Window, IWadToolWindow
         // Disable menu item, if list is empty
         openRecentMenu.IsEnabled = openRecentMenu.Items.Count > 2;
     }
-
-
-
 
     /// <summary>
     /// Asks to save unsaved changes before an update closes WadTool.

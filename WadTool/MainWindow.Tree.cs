@@ -8,7 +8,6 @@ using System;
 using System.Linq;
 using TombLib.Input;
 using TombLib.Wad;
-using TombLib.WPF;
 using TombLib.WPF.Input;
 using WadTool.Commands;
 
@@ -32,7 +31,6 @@ public partial class MainWindow
             _treeDestWad.ContextMenu = _contextMenuStatics;
         else
             _treeDestWad.ContextMenu = null;
-
     }
 
     private void treeSourceWad_SelectedWadObjectIdsChanged(object? sender, EventArgs e)
@@ -53,7 +51,11 @@ public partial class MainWindow
     private void treeSourceWad_DoubleClick(object? sender, EventArgs e)
     {
         if (_treeSourceWad.SelectedWadObjectIds.Count() > 0)
-            Commands.Start(KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt) ? WadToolCommandIds.ObjectCopyFromSourceToSlot : WadToolCommandIds.ObjectCopyFromSource);
+        {
+            bool otherSlot = KeyboardState.ModifierKeys.HasFlag(EditorKey.Alt);
+
+            Commands.Start(otherSlot ? WadToolCommandIds.ObjectCopyFromSourceToSlot : WadToolCommandIds.ObjectCopyFromSource);
+        }
     }
 
     private void treeDestWad_ClickOnEmpty(object? sender, EventArgs e) => Commands.Start(WadToolCommandIds.FileOpenDestination);

@@ -46,7 +46,15 @@ public sealed class WadTreeFocus : IEditorFocusProbe
 
     /// <inheritdoc />
     public bool IsEditorFocused
-        => _getFocusedElement() is DependencyObject focused and not (TextBoxBase or PasswordBox or ComboBox) && _getTree() is { } tree && IsInside(focused, tree);
+    {
+        get
+        {
+            if (_getFocusedElement() is not DependencyObject focused || focused is TextBoxBase or PasswordBox or ComboBox)
+                return false;
+
+            return _getTree() is { } tree && IsInside(focused, tree);
+        }
+    }
 
     // The focus of a text input that is part of a combo box is a text box, which the pattern above already refuses.
     private static bool IsInside(DependencyObject element, DependencyObject tree)

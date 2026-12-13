@@ -73,9 +73,14 @@ public static class RecentFileList
 
         // A clock that stands still or went back (two openings within one tick, another computer) still puts the file on top.
         var newest = current.Count > 0 ? current.Max(static entry => entry.Opened) : DateTime.MinValue;
-        var opened = nowUtc > newest ? nowUtc : newest.Ticks >= DateTime.MaxValue.Ticks ? newest : newest.AddTicks(1);
+        var opened = nowUtc;
 
-        return Normalize(current.Where(entry => !string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)).Prepend(new RecentFileEntry(path, opened)), maxCount);
+        if (nowUtc <= newest)
+            opened = newest.Ticks >= DateTime.MaxValue.Ticks ? newest : newest.AddTicks(1);
+
+        var others = current.Where(entry => !string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase));
+
+        return Normalize(others.Prepend(new RecentFileEntry(path, opened)), maxCount);
     }
 
     /// <summary>

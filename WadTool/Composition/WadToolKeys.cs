@@ -31,6 +31,8 @@ public static class WadToolKeys
 
             provider.GetRequiredService<ShortcutTexts>().Attach(keys);
 
+            // The router keeps its defaults: a held key does not repeat the command, and AltGr is not Ctrl+Alt (DECISIONS-SUITE G.18). Once the router takes its options
+            // (KeyDownHandlingOptions, with the TombEditor pilot), they are passed here, so the choice is visible in the code.
             var router = new WorkbenchKeyRouter(keys);
             IDisposable attachment = router.Attach(window);
 

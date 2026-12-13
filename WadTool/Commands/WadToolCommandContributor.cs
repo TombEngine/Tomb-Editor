@@ -23,8 +23,8 @@ namespace WadTool.Commands;
 /// <para>
 /// The kind of a command says what it needs. <see cref="CommandKind.Interactive"/> is a command that opens a dialog, a prompt or a confirmation, or may (a save of an
 /// untitled wad, New and Open with unsaved changes): the agent bridge refuses it. <see cref="CommandKind.Action"/> changes state and needs no user, and its operation never
-/// shows a dialog or a message: a failure is the failed run. <see cref="CommandKind.Query"/> only reads. An Action that works on objects takes their ids as an argument; a run
-/// without the argument, which is what a menu does, takes the objects that are selected in the destination tree.
+/// shows a dialog or a message: a failure is the failed run. <see cref="CommandKind.Query"/> only reads. An Action that works on objects requires their ids as an argument and never
+/// takes what the user has selected; a menu supplies the selected objects as the argument when it runs the command (see <see cref="WadToolCommandBindings"/>).
 /// </para>
 /// <para>
 /// Each command is declared in one place with everything the surfaces need: the descriptor, the scope of its key and its default keys (<see cref="Entry"/>).
@@ -71,7 +71,14 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
     /// <inheritdoc />
     public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
-        => [.. Entries.Where(static entry => entry.Scope is not null).Select(entry => WorkbenchKeyBinding.Create(entry.Descriptor.Id, entry.Scope.GetValueOrDefault(), entry.Keys?.Invoke(primary) ?? []))];
+    {
+        return
+        [
+            .. Entries
+                .Where(static entry => entry.Scope is not null)
+                .Select(entry => WorkbenchKeyBinding.Create(entry.Descriptor.Id, entry.Scope.GetValueOrDefault(), entry.Keys?.Invoke(primary) ?? []))
+        ];
+    }
 
     // The availability checks are polled, so the surfaces read them again whenever the state they look at changes. The tool object is followed once, however many hosts ask,
     // and the hosts are held weakly, so a host that was disposed and dropped is not kept alive by this singleton. One notice for any change is enough at this size.
@@ -196,7 +203,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
             KeyScope.Editor);
 
         // The Actions with ids, which an agent may run: the core of Delete and of Change slot, and the conversions of the Selection menu. They require their ids, so no key can
-        // run them; the menus run them with the objects that are selected in the destination tree as the argument (see WadToolSelectionCommand).
+        // run them; the menus run them with the objects that are selected in the destination tree as the argument (see SelectionActionCommand).
         yield return new(CreateRemove(), null);
         yield return new(CreateAssignId(), null);
         yield return new(CreateConversion(WadToolCommandIds.LightingToVertexColors, "LightingToVertexColors", ids => _shell.ConvertLighting(ids, WadMeshLightingType.VertexColors)), null);
@@ -282,9 +289,9 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
     private WadObjectSummary AssignId(AssignIdArguments arguments)
     {
-        var newId = ToId(arguments.To);
+        var newId = arguments.To.ToId();
 
-        _shell.AssignId(ToId(arguments.From), newId);
+        _shell.AssignId(arguments.From.ToId(), newId);
 
         return new WadObjectSummary(arguments.To, _document.DestinationWad is { } wad ? newId.ToString(wad.GameVersion) : string.Empty);
     }
@@ -376,9 +383,6 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
         return [.. ids.Select(static id => id.ToId())];
     }
-
-    private static IWadObjectId ToId(WadObjectIdArgument id)
-        => id.ToId();
 
     private static WadArea ParseArea(string? area)
     {

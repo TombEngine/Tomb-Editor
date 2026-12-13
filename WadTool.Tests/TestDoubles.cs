@@ -19,6 +19,10 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
 
     public DialogChoice SaveAnswer { get; set; } = DialogChoice.No;
 
+    public string? OpenPath { get; set; }
+
+    public string? SavePath { get; set; }
+
     public bool DeleteAnswer { get; set; } = true;
 
     public List<string> Requests { get; } = [];
@@ -39,6 +43,20 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
         Count(nameof(ConfirmDeleteObjects));
 
         return DeleteAnswer;
+    }
+
+    public string? PickWadToOpen(string? previousPath, bool destination)
+    {
+        Count(nameof(PickWadToOpen));
+
+        return OpenPath;
+    }
+
+    public string? PickWadToSave(string? currentPath)
+    {
+        Count(nameof(PickWadToSave));
+
+        return SavePath;
     }
 
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)
@@ -75,6 +93,13 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
     {
         public nint Handle => 0;
     }
+}
+
+/// <summary>Makes the preview panel of the main window without the rendering device, so a test can build the window on a machine with no graphics.</summary>
+internal sealed class TestPreviewPanelFactory : IPreviewPanelFactory
+{
+    public WadTool.Controls.PanelRenderingMainPreview Create(Configuration configuration)
+        => new() { Configuration = configuration };
 }
 
 /// <summary>The message boxes of the program with a count of the calls. A strict instance fails on every call.</summary>

@@ -323,6 +323,55 @@ public class WadToolCommandTests
     private static string? Reason(WadToolTestHost host, string id)
         => host.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor) ? descriptor.GetUnavailableReason() : "unknown";
 
+    [TestMethod]
+    public void TheFilePickersGoThroughTheDialogsOfTheProgram()
+    {
+        StaUiThread.Run(() =>
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "wadtool-pick-test-" + Guid.NewGuid().ToString("N"));
+            string source = Path.Combine(folder, "source.wad2");
+            string saved = Path.Combine(folder, "saved.wad2");
+
+            Directory.CreateDirectory(folder);
+
+            try
+            {
+                Wad2Writer.SaveToFile(WadFixture.CreateSource(), source);
+
+                using var host = new WadToolTestHost();
+
+                // Open without a path asks the dialogs for one: a cancel opens nothing, an answer opens the wad.
+                Run(host, WadToolCommandIds.FileOpenSource);
+
+                Assert.IsNull(host.Tool.SourceWad);
+
+                host.Dialogs.OpenPath = source;
+                Run(host, WadToolCommandIds.FileOpenSource);
+
+                Assert.AreEqual(source, host.Tool.SourceWad?.FileName);
+
+                // Save as asks for the file: a cancel writes nothing, an answer writes the wad.
+                host.Tool.DestinationWad = WadFixture.Create();
+                host.Tool.ToggleUnsavedChanges(true);
+                Run(host, WadToolCommandIds.FileSaveAs);
+
+                Assert.IsFalse(File.Exists(saved));
+                Assert.IsTrue(host.Tool.HasUnsavedChanges);
+
+                host.Dialogs.SavePath = saved;
+                Run(host, WadToolCommandIds.FileSaveAs);
+
+                Assert.IsTrue(File.Exists(saved));
+                Assert.IsFalse(host.Tool.HasUnsavedChanges);
+                CollectionAssert.AreEqual(new[] { "PickWadToOpen", "PickWadToOpen", "PickWadToSave", "PickWadToSave" }, host.Dialogs.Requests.ToArray());
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        });
+    }
+
     internal static CommandRunResult Run(WadToolTestHost host, string id)
         => host.Host.RunAsync(new CommandRunRequest(id)).GetAwaiter().GetResult();
 

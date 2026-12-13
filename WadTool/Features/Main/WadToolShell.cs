@@ -31,13 +31,13 @@ public enum WadObjectKind
 /// </summary>
 /// <remarks>
 /// <para>
-/// The methods of the first group open dialogs (through <see cref="IWadToolDialogs"/> and the operations of <see cref="WadActions"/>, which keep their own pickers) and
+/// The methods of the first group open dialogs (through <see cref="IWadToolDialogs"/>, also the pickers of the files, and the operations of <see cref="WadActions"/>, which keep the other dialogs of their own) and
 /// report to the user by messages. The methods of the second group (the operations on object ids, <see cref="ConvertLighting"/> and the ones after it) show nothing: they change
 /// the destination wad, tell the tool object about it, return what they did and throw <see cref="InvalidOperationException"/> when they cannot.
 /// </para>
 /// <para>
-/// <see cref="CanSave"/> and <see cref="CanSaveAs"/> keep the rules that the main window view model has: the second becomes available with the first change (or for a wad
-/// that has no file) and stays available while a destination exists.
+/// <see cref="CanSave"/> and <see cref="CanSaveAs"/> keep the rules that the main window view model had before the shell took them over: the second becomes available with the
+/// first change (or for a wad that has no file) and stays available while a destination exists.
 /// </para>
 /// </remarks>
 public sealed class WadToolShell : IDisposable
@@ -81,7 +81,7 @@ public sealed class WadToolShell : IDisposable
             return false;
 
         if (choice == DialogChoice.Yes)
-            WadActions.SaveWad(_tool, _dialogs.Owner, _tool.DestinationWad, false);
+            WadActions.SaveWad(_tool, _dialogs.Owner, _tool.DestinationWad, false, _dialogs);
 
         return true;
     }
@@ -101,7 +101,7 @@ public sealed class WadToolShell : IDisposable
             return;
 
         if (string.IsNullOrWhiteSpace(path))
-            WadActions.LoadWadOpenFileDialog(_tool, _dialogs.Owner, true);
+            WadActions.LoadWadOpenFileDialog(_tool, _dialogs.Owner, true, _dialogs);
         else
             WadActions.LoadWad(_tool, _dialogs.Owner, true, path);
     }
@@ -111,7 +111,7 @@ public sealed class WadToolShell : IDisposable
     public void OpenSource(string? path = null)
     {
         if (string.IsNullOrWhiteSpace(path))
-            WadActions.LoadWadOpenFileDialog(_tool, _dialogs.Owner, false);
+            WadActions.LoadWadOpenFileDialog(_tool, _dialogs.Owner, false, _dialogs);
         else
             WadActions.LoadWad(_tool, _dialogs.Owner, false, path);
     }
@@ -119,7 +119,7 @@ public sealed class WadToolShell : IDisposable
     /// <summary>Saves the destination wad.</summary>
     /// <param name="saveAs"><see langword="true"/> to ask for the file even when the wad has one.</param>
     public void Save(bool saveAs)
-        => WadActions.SaveWad(_tool, _dialogs.Owner, _tool.DestinationWad, saveAs);
+        => WadActions.SaveWad(_tool, _dialogs.Owner, _tool.DestinationWad, saveAs, _dialogs);
 
     /// <summary>Clears the list of the recent wads.</summary>
     public void ClearRecentFiles()
@@ -237,7 +237,7 @@ public sealed class WadToolShell : IDisposable
         var owner = _dialogs.Owner;
         var converted = WadActions.ConvertWad2ToTombEngine(_tool, owner, _tool.DestinationWad);
 
-        if (WadActions.SaveWad(_tool, owner, converted, true))
+        if (WadActions.SaveWad(_tool, owner, converted, true, _dialogs))
         {
             WadActions.LoadWad(_tool, owner, true, converted.FileName);
             _tool.SendMessage("Destination wad was converted and saved to " + converted.FileName + ".", PopupType.Info);

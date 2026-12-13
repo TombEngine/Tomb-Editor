@@ -178,6 +178,51 @@ public class WadToolShellStateTests
             WaitFor(() => messages.Count > 1);
 
             Assert.AreEqual("Info: All selected objects already have specified lighting type.\nNothing was done.", messages[1]);
+
+            // An agent runs through a runner of its own: the run changes the wad, and no popup shows it.
+            var agent = host.Host.CreateRunner();
+            var result = agent.RunAsync(CommandRunRequest.Create(WadToolCommandIds.LightingToVertexColors, new ObjectIdsArguments([new(WadObjectIdArgument.Static, 6)]))).GetAwaiter().GetResult();
+
+            Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
+            Assert.AreEqual(1, result.ReadValue<ConversionResult>()?.Changed);
+            Assert.AreEqual(2, messages.Count, "The run of an agent shows no message.");
+        });
+    }
+
+    [TestMethod]
+    public void TheConversionsAreUnavailableWhileTheSelectedObjectIsInTheSourceTree_AndTheViewsAreTold()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var tool = host.Tool;
+            var command = host.Provider.GetRequiredService<WadToolCommandBindings>()[WadToolCommandIds.UvToTiled];
+            int notices = 0;
+
+            command.CanExecuteChanged += (_, _) => notices++;
+            tool.DestinationWad = WadFixture.Create();
+            tool.SourceWad = WadFixture.CreateSource();
+
+            Assert.IsFalse(command.CanExecute(null), "Nothing is selected.");
+
+            tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
+            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
+
+            Assert.IsTrue(command.CanExecute(null));
+            Assert.IsTrue(notices > 0, "The selection changed, so the menu reads the availability again.");
+
+            int before = notices;
+
+            // The user clicks an object of the source tree: the destination objects stay selected, but the main selection moves over, and the old menu did nothing then.
+            tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(41)]);
+            tool.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = new WadMoveableId(41) };
+
+            Assert.IsFalse(command.CanExecute(null), "A conversion that the user does not see coming cannot be undone.");
+            Assert.IsTrue(notices > before, "The menu was told that the main selection moved between the trees.");
+
+            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
+
+            Assert.IsTrue(command.CanExecute(null));
         });
     }
 

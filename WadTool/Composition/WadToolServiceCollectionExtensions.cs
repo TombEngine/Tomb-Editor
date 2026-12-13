@@ -48,6 +48,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<IWadSelection>(static provider => provider.GetRequiredService<WadToolClass>());
         services.AddSingleton<WadToolWindowSlot>();
         services.TryAddSingleton<IWadToolDialogs, WadToolDialogs>();
+        services.TryAddSingleton<IPreviewPanelFactory, PreviewPanelFactory>();
         services.AddSingleton<WadToolShell>();
 
         // The probe is registered first: AddWorkbenchWpf only adds the stock probe when there is none.

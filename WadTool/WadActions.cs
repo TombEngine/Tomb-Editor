@@ -34,6 +34,7 @@ using WadTool.Features.Dialogs.SkeletonEditor;
 using WadTool.Features.Dialogs.SpriteSequenceEditor;
 using WadTool.Features.Dialogs.StaticEditor;
 using WadTool.Operations;
+using WadTool.Services;
 
 namespace WadTool
 {
@@ -85,44 +86,21 @@ namespace WadTool
             }
         }
 
-        public static void LoadWadOpenFileDialog(WadToolClass tool, IWindowOwner owner, bool destination)
+        public static void LoadWadOpenFileDialog(WadToolClass tool, IWindowOwner owner, bool destination, IWadToolDialogs dialogs = null)
         {
-            // Open the file dialog
-            var dialog = new OpenFileDialog();
-            string previousFilePath;
-            if (destination)
-            {
-                previousFilePath = tool.DestinationWad?.FileName;
-            }
-            else
-            {
-                previousFilePath = tool.SourceWad?.FileName;
-            }
+            // Ask for the file: through the dialogs of the program when the caller has them, so a test can answer
+            string previousFilePath = destination ? tool.DestinationWad?.FileName : tool.SourceWad?.FileName;
+            string path = dialogs is null
+                ? WadFilePicker.PickWadToOpen(owner, previousFilePath, destination)
+                : dialogs.PickWadToOpen(previousFilePath, destination);
 
-            if (!string.IsNullOrWhiteSpace(previousFilePath))
-            {
-                try
-                {
-                    dialog.InitialDirectory = Path.GetDirectoryName(previousFilePath);
-                    dialog.FileName = Path.GetFileName(previousFilePath);
-                }
-                catch
-                {
-                    // ignored
-                }
-            }
-
-            dialog.Filter = Wad2.FileExtensions.GetFilter();
-            dialog.Title = "Open " + (destination ? "destination" : "source") + " WAD - Wad2 - Level";
-            if (dialog.ShowDialog(owner) != true)
-            {
+            if (path is null)
                 return;
-            }
 
-            LoadWad(tool, owner, destination, dialog.FileName);
+            LoadWad(tool, owner, destination, path);
         }
 
-        public static bool SaveWad(WadToolClass tool, IWindowOwner owner, Wad2 wadToSave, bool ask)
+        public static bool SaveWad(WadToolClass tool, IWindowOwner owner, Wad2 wadToSave, bool ask, IWadToolDialogs dialogs = null)
         {
             if (wadToSave is null)
             {
@@ -148,21 +126,12 @@ namespace WadTool
             // Ask about it
             if (ask || string.IsNullOrWhiteSpace(outPath))
             {
-                var dialog = new SaveFileDialog();
-                if (!string.IsNullOrWhiteSpace(outPath))
-                {
-                    dialog.InitialDirectory = Path.GetDirectoryName(outPath);
-                    dialog.FileName = Path.GetFileName(outPath);
-                }
-                dialog.Filter = Wad2Writer.FileFormats.GetFilter();
-                dialog.Title = "Save Wad2";
-                dialog.AddExtension = true;
-                if (dialog.ShowDialog(owner) != true)
-                {
-                    return false;
-                }
+                string pickedPath = dialogs is null ? WadFilePicker.PickWadToSave(owner, outPath) : dialogs.PickWadToSave(outPath);
 
-                outPath = dialog.FileName;
+                if (pickedPath is null)
+                    return false;
+
+                outPath = pickedPath;
             }
 
             // Save the wad2
