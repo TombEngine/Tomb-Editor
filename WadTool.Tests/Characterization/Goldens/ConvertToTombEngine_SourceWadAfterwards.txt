@@ -163,7 +163,7 @@ static 6
     textureAreas=n=3 fnv=ecce1a0c69388345
     textureUse=T2x3
 
-spriteSequence 463 KEY/ID MISMATCH id=1354 sprites=2
+spriteSequence 463 sprites=2
   sprite[0] texture=T3 alignment=(-40,-80,40,0)
   sprite[1] texture=T4 alignment=(-80,-80,80,0)
 

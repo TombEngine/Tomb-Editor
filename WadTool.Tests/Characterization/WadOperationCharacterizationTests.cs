@@ -137,10 +137,8 @@ public class WadOperationCharacterizationTests
     public void Add_CloneUnderANewId_WithinTheSameWad()
     {
         // The last step of WadActions.CopyObject, with the destination being the source: the object is cloned under the new id.
-        // KNOWN BUG, kept on purpose and marked in the golden (KEY/ID MISMATCH): Wad2.Add sets the new id on the object that it is
-        // given, before it clones it, so the original keeps its key but gets the new Id. WadActions.CopyObject does the same to the
-        // object of the source wad whenever it copies under another id (a chosen slot, or a Tomb Engine slot for a sprite sequence),
-        // and so does ConvertWad2ToTombEngine for sprite sequences. Wad2.AssignNewId relies on it (it removes the old key first).
+        // Wad2.Add stores the clone with the new Id and never changes the object that it is given, so the original keeps its key
+        // and its Id (this was a bug: the original got the new Id and then disagreed with its key).
         using var scope = Begin();
         var wad = scope.Destination;
         wad.Add(Mov(70), wad.Moveables[Mov(35)]);
@@ -163,10 +161,47 @@ public class WadOperationCharacterizationTests
         Assert.AreNotSame(original.Animations[0], clone.Animations[0]);
         Assert.AreNotSame(wad.Statics[Sta(5)].Mesh, wad.Statics[Sta(71)].Mesh);
 
+        // The original keeps its key and its Id, the clone carries the new Id.
+        Assert.AreEqual(Mov(35), original.Id);
+        Assert.AreEqual(Mov(70), clone.Id);
+        Assert.AreEqual(Sta(5), wad.Statics[Sta(5)].Id);
+        Assert.AreEqual(Sta(71), wad.Statics[Sta(71)].Id);
+        Assert.AreEqual(Spr(WadFixture.SpriteSequenceId), wad.SpriteSequences[Spr(WadFixture.SpriteSequenceId)].Id);
+        Assert.AreEqual(Spr(72), wad.SpriteSequences[Spr(72)].Id);
+
         clone.Animations[0].Name = "Changed";
         Assert.AreEqual("Stand", original.Animations[0].Name);
 
         Verify(nameof(Add_CloneUnderANewId_WithinTheSameWad), scope);
+    }
+
+    [TestMethod]
+    public void Add_FromAnotherWad_LeavesTheGivenObjectAlone()
+    {
+        using var scope = Begin(withSource: true);
+        var given = scope.Source.Moveables[Mov(WadFixture.SourceMoveableId)];
+        var givenStatic = scope.Source.Statics[Sta(WadFixture.SourceStaticId)];
+
+        scope.Destination.Add(Mov(80), given);
+        scope.Destination.Add(Sta(81), givenStatic);
+
+        Assert.AreEqual(Mov(WadFixture.SourceMoveableId), given.Id);
+        Assert.AreEqual(Sta(WadFixture.SourceStaticId), givenStatic.Id);
+        Assert.AreEqual(Mov(80), scope.Destination.Moveables[Mov(80)].Id);
+        Assert.AreEqual(Sta(81), scope.Destination.Statics[Sta(81)].Id);
+        Assert.AreSame(given, scope.Source.Moveables[Mov(WadFixture.SourceMoveableId)]);
+    }
+
+    [TestMethod]
+    public void AssignNewId_StoresTheObjectUnderItsNewKeyAndId()
+    {
+        using var scope = Begin();
+
+        scope.Destination.AssignNewId(Mov(35), Mov(50));
+        scope.Destination.AssignNewId(Spr(WadFixture.SpriteSequenceId), Spr(20));
+
+        Assert.AreEqual(Mov(50), scope.Destination.Moveables[Mov(50)].Id);
+        Assert.AreEqual(Spr(20), scope.Destination.SpriteSequences[Spr(20)].Id);
     }
 
     [TestMethod]
@@ -375,11 +410,19 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void ConvertToTombEngine_SourceWadAfterwards()
     {
-        // KNOWN BUG, marked in the golden (KEY/ID MISMATCH) if it shows: ConvertWad2ToTombEngine adds the sprite sequences of the source
-        // wad themselves, not clones, under their Tomb Engine slot, and Wad2.Add sets the new id on the object it is given.
+        // ConvertWad2ToTombEngine adds the sprite sequences of the source wad under their Tomb Engine slot. Wad2.Add stores a clone
+        // with the new Id and leaves the object of the source wad alone, so each source object still agrees with its key.
         using var scope = Begin();
 
-        WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+        var target = WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+
+        foreach (var sequence in scope.Destination.SpriteSequences)
+            Assert.AreEqual(sequence.Key, sequence.Value.Id);
+
+        foreach (var sequence in target.SpriteSequences)
+            Assert.AreEqual(sequence.Key, sequence.Value.Id);
+
+        Assert.IsTrue(target.SpriteSequences.Count > 0);
 
         Verify(nameof(ConvertToTombEngine_SourceWadAfterwards), scope);
     }

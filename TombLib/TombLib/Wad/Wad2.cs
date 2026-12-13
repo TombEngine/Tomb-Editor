@@ -187,33 +187,35 @@ namespace TombLib.Wad
 
         public void Add(IWadObjectId newId, IWadObject wadObject)
         {
-            // Change id if necessary
-            if (newId != wadObject.Id)
-            {
-                var property = wadObject.GetType().GetProperty("Id");
-                property.SetValue(wadObject, newId);
-            }
-
-            // Add object
+            // The given object is never changed: the copy that is stored carries the new id.
             if (newId is WadMoveableId)
             {
                 var mov = ((WadMoveable)wadObject).Clone();
+                ChangeId(mov, newId);
                 mov.Meshes.ForEach(m => MergeSimilarTextures(m)); // Find texture duplicates
                 Moveables[(WadMoveableId)newId] = mov;
             }
             else if (newId is WadStaticId)
             {
                 var st = ((WadStatic)wadObject).Clone();
+                ChangeId(st, newId);
                 MergeSimilarTextures(st.Mesh); // Find texture duplicates
                 Statics[(WadStaticId)newId] = st;
             }
             else if (newId is WadSpriteSequenceId)
             {
                 var sp = ((WadSpriteSequence)wadObject).Clone();
+                ChangeId(sp, newId);
                 SpriteSequences[(WadSpriteSequenceId)newId] = sp;
             }
             else
                 throw new ArgumentException("Argument not of a valid type.");
+        }
+
+        private static void ChangeId(IWadObject wadObject, IWadObjectId newId)
+        {
+            if (newId != wadObject.Id)
+                wadObject.GetType().GetProperty("Id").SetValue(wadObject, newId);
         }
 
         public bool Contains(IWadObjectId wadObjectId)
