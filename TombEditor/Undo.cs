@@ -564,6 +564,12 @@ namespace TombEditor
         public void PushRoomPropertiesChanged(Room room) => Push(new RoomPropertyUndoInstance(this, room));
 
         /// <summary>
+        /// Snapshots the properties of several rooms and pushes them as one undo step. Call it before the properties change.
+        /// </summary>
+        public void PushRoomPropertiesChanged(IEnumerable<Room> rooms)
+            => Push(rooms.Select(room => (UndoRedoInstance)new RoomPropertyUndoInstance(this, room)).ToList());
+
+        /// <summary>
         /// Snapshots the name of a room and pushes it as one undo step. Call it before the name changes.
         /// </summary>
         public void PushRoomNameChanged(Room room) => Push(new RoomNameUndoInstance(this, room));

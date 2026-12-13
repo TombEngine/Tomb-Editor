@@ -1722,6 +1722,9 @@ namespace TombEditor
             if (_editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
                 !room.Properties.FlagHorizon && texture.TextureIsInvisible)
             {
+                // The geometry undo step of the caller does not hold the room properties, so the flag gets its own step.
+                _editor.UndoManager.PushRoomPropertiesChanged(room);
+
                 room.Properties.FlagHorizon = true;
                 _editor.RoomPropertiesChange(room);
             }
@@ -4240,14 +4243,24 @@ namespace TombEditor
                 DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.No)
                 return true;
 
-            // Unlock rooms
-            foreach (Room room in rooms)
-                if (room.Properties.Locked)
-                {
-                    room.Properties.Locked = false;
-                    _editor.RoomPropertiesChange(room);
-                }
+            UnlockRooms(rooms);
             return true;
+        }
+
+        public static void UnlockRooms(IEnumerable<Room> rooms)
+        {
+            var lockedRooms = rooms.Where(room => room.Properties.Locked).ToList();
+
+            if (lockedRooms.Count == 0)
+                return;
+
+            _editor.UndoManager.PushRoomPropertiesChanged(lockedRooms);
+
+            foreach (Room room in lockedRooms)
+            {
+                room.Properties.Locked = false;
+                _editor.RoomPropertiesChange(room);
+            }
         }
 
         // Callers that manage undo themselves leave pushUndo disabled.
