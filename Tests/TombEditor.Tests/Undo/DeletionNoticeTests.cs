@@ -41,6 +41,81 @@ public class DeletionNoticeTests
     }
 
     [TestMethod]
+    public void TheQuestionSpeaksOfThemWhenSeveralThingsAreDeleted()
+    {
+        Assert.AreEqual("This also removes 1 trigger that points at them.", DeletionNotice.DescribeAhead(1, inOtherRooms: false, deleted: 2));
+        Assert.AreEqual("This also removes 2 triggers in other rooms that point at them.", DeletionNotice.DescribeAhead(2, inOtherRooms: true, deleted: 3));
+        Assert.AreEqual("The delete also removed 2 triggers that pointed at them.", DeletionNotice.DescribeDone(2, inOtherRooms: false, deleted: 2));
+    }
+
+    [TestMethod]
+    public void TheQuestionOfADeleteGetsTheCountOnANewLine()
+    {
+        Assert.AreEqual("Delete it?", DeletionNotice.WithNotice("Delete it?", 0, inOtherRooms: false));
+        Assert.AreEqual("Delete it?\nThis also removes 1 trigger that points at it.", DeletionNotice.WithNotice("Delete it?", 1, inOtherRooms: false));
+        Assert.AreEqual("Delete the flip room?\nThis also removes 2 triggers in other rooms that point at it.", DeletionNotice.WithNotice("Delete the flip room?", 2, inOtherRooms: true));
+    }
+
+    [TestMethod]
+    public void TheCountOfAFlipRoomDeleteCountsTheTriggersThatHoldTheFlipRoom()
+    {
+        using var scenario = new RoomStructureScenario();
+        var flip = scenario.AddFlipRoomWithoutTriggers(scenario.Room1);
+
+        AddTrigger(scenario.Room3, RoomTimerTrigger(flip, new RectangleInt2(6, 6, 6, 6)));
+
+        Assert.AreEqual(1, DeletionNotice.CountForRooms(scenario.Level, [flip]));
+    }
+
+    [TestMethod]
+    public void TheCountOfTheSearchWindowDeleteCountsATriggerOnceWhenItHoldsAnObjectAndARoom()
+    {
+        using var scenario = new RoomStructureScenario();
+        var mesh = AddStatic(scenario);
+
+        AddTrigger(scenario.Room3, new TriggerInstance(new RectangleInt2(6, 6, 6, 6))
+        {
+            TargetType = TriggerTargetType.FlipEffect,
+            Target = new TriggerParameterUshort(StaticTimerEffect),
+            Timer = mesh,
+            Extra = scenario.Room2
+        });
+
+        Assert.AreEqual(1, DeletionNotice.Count(scenario.Level, [mesh], [scenario.Room2], null));
+        Assert.AreEqual(3, DeletionNotice.CountItems([mesh, new ObjectGroup([mesh, scenario.Light])]));
+    }
+
+    [TestMethod]
+    public void TheCountOfTheDeleteOfAllObjectsLeavesOutTheTriggersOfTheSelectedRooms()
+    {
+        using var scenario = new RoomStructureScenario();
+        var mesh = AddStatic(scenario);
+
+        AddTrigger(scenario.Room1, StaticTimerTrigger(mesh, new RectangleInt2(2, 2, 2, 2)));
+        AddTrigger(scenario.Room3, StaticExtraTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
+
+        Assert.AreEqual(1, DeletionNotice.Count(scenario.Level, [mesh], [], [scenario.Room1]));
+    }
+
+    [TestMethod]
+    public void ADeleteThatTheCallerAnnouncedItselfShowsNoSecondMessage()
+    {
+        using var scenario = new RoomStructureScenario();
+        var mesh = AddStatic(scenario);
+        var events = new EditorEventLog();
+
+        AddTrigger(scenario.Room0, StaticTimerTrigger(mesh, new RectangleInt2(6, 6, 6, 6)));
+        AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(6, 6, 6, 6)));
+        scenario.Editor.EditorEventRaised += events.Add;
+
+        // What the search window does after its own question named the count.
+        EditorActions.DeleteObjects([mesh], null, false, announceTriggers: false);
+        EditorActions.DeleteRooms([scenario.Room2], null, announceTriggers: false);
+
+        Assert.AreEqual(0, events.OfType<Editor.MessageEvent>().Count());
+    }
+
+    [TestMethod]
     public void TheCountOfAnObjectDeleteLeavesOutTheSelectedTriggers()
     {
         using var scenario = new RoomStructureScenario();

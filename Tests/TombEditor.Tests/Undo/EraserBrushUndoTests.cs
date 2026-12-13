@@ -164,6 +164,60 @@ public class EraserBrushUndoTests
     }
 
     [TestMethod]
+    public void StrokeThatErasesTwoObjectsOfOneTriggerInTwoStepsUndoesAsAWhole()
+    {
+        using var editor = CreateEditor(radius: 256.0f, density: 1.0f);
+        var level = editor.Level;
+        var room = level.Rooms[0];
+        var first = new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(RoomCenter, 0.0f, RoomCenter) };
+        var second = new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(RoomCenter + 3072.0f, 0.0f, RoomCenter) };
+
+        room.AddObject(level, first);
+        room.AddObject(level, second);
+
+        // One trigger holds an object that the first step erases and one that the second step erases (a plugin trigger can hold two objects).
+        var trigger = new TriggerInstance(new RectangleInt2(2, 2, 2, 2)) { TargetType = TriggerTargetType.Object, Target = first, Extra = second };
+
+        room.AddObject(level, trigger);
+        editor.UndoManager.ClearAll();
+
+        var messages = new List<string>();
+        var events = new EditorEventLog();
+
+        editor.EditorEventRaised += events.Add;
+        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+
+        var start = new Vector3(RoomCenter, 0.0f, RoomCenter);
+        var next = new Vector3(RoomCenter + 3072.0f, 0.0f, RoomCenter);
+
+        Actions.BeginBrushStroke(editor, room, start);
+        Actions.ContinueBrushStroke(editor, room, next, start, 150.0f);
+        Actions.EndBrushStroke(editor);
+
+        Assert.IsNull(first.Room, "The first step did not erase the first object.");
+        Assert.IsNull(second.Room, "The second step did not erase the second object.");
+        Assert.IsNull(trigger.Room, "The trigger stayed.");
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual(0, messages.Count, "The undo of the stroke was refused: " + string.Join("; ", messages));
+        Assert.AreSame(room, first.Room);
+        Assert.AreSame(room, second.Room);
+        Assert.AreSame(room, trigger.Room);
+        Assert.IsFalse(editor.UndoManager.UndoPossible, "One stroke is one undo step.");
+
+        editor.UndoManager.Redo();
+
+        Assert.IsNull(first.Room);
+        Assert.IsNull(second.Room);
+        Assert.IsNull(trigger.Room);
+        Assert.AreEqual(0, messages.Count, "The redo of the stroke was refused: " + string.Join("; ", messages));
+
+        // One message for the whole stroke (the undo and redo send none), which speaks of the two erased objects.
+        Assert.AreEqual(DeletionNotice.DescribeDone(1, inOtherRooms: false, deleted: 2), events.OfType<Editor.MessageEvent>().Single().Message);
+    }
+
+    [TestMethod]
     public void StrokeOfSeveralStepsIsOneUndoStepAndRestoresTheObjectListExactly()
     {
         using var editor = CreateEditor(radius: 4.0f * Level.SectorSizeUnit, density: 0.8f);

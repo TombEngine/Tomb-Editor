@@ -888,7 +888,13 @@ namespace TombEditor
 
             AddCommand("DeleteAllObjects", "Delete objects in selected rooms", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (UserDialogs.Show(args.Window, "Do you want to delete all objects in selected rooms? This action can't be undone.",
+                // The triggers of the selected rooms are not news to the user; the ones of other rooms that point at the objects are.
+                var allObjects = args.Editor.SelectedRooms.SelectMany(room => room.Objects.Where(ob => ob is PositionBasedObjectInstance && !(ob is LightInstance))).ToList();
+                int pointingTriggers = DeletionNotice.Count(args.Editor.Level, allObjects, [], args.Editor.SelectedRooms);
+
+                if (UserDialogs.Show(args.Window,
+                                       DeletionNotice.WithNotice("Do you want to delete all objects in selected rooms? This action can't be undone.", pointingTriggers,
+                                           inOtherRooms: true, allObjects.Count),
                                        "Delete all objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
                 {
 

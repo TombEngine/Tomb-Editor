@@ -319,12 +319,20 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
             }
         }
 
-        if ((objectsToDelete.Count > 0 || roomsToDelete.Count > 0) &&
-            _messageService.ShowConfirmation(_localizationService["DeleteConfirmationMessage"], _localizationService["DeleteConfirmationTitle"]))
+        if (objectsToDelete.Count > 0 || roomsToDelete.Count > 0)
         {
-            // Triggers go first to avoid clashes with the objects they reference.
-            EditorActions.DeleteObjects(objectsToDelete.OrderBy(o => o is not TriggerInstance).ToList(), null, false);
-            EditorActions.DeleteRooms(roomsToDelete, null);
+            // The question names how many triggers go with the selection, so the deletes below do not tell the user again.
+            var versions = roomsToDelete.SelectMany(room => room.Versions).Distinct().ToList();
+            int pointingTriggers = DeletionNotice.Count(_editor.Level, objectsToDelete, versions, null);
+            string message = DeletionNotice.WithNotice(_localizationService["DeleteConfirmationMessage"], pointingTriggers, inOtherRooms: false,
+                DeletionNotice.CountItems(objectsToDelete) + versions.Count);
+
+            if (_messageService.ShowConfirmation(message, _localizationService["DeleteConfirmationTitle"]))
+            {
+                // Triggers go first to avoid clashes with the objects they reference.
+                EditorActions.DeleteObjects(objectsToDelete.OrderBy(o => o is not TriggerInstance).ToList(), null, false, announceTriggers: false);
+                EditorActions.DeleteRooms(roomsToDelete, null, announceTriggers: false);
+            }
         }
 
         if (illegalOperation)

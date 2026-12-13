@@ -21,6 +21,20 @@ internal static class DeletionNotice
     /// selection (a group counts its members).
     /// </summary>
     public static int CountForObjects(Level level, IEnumerable<ObjectInstance> selection)
+        => Count(level, selection, [], null);
+
+    /// <summary>
+    /// Counts the triggers in other rooms that deleting the rooms removes: the ones that point at one of the rooms or at an object in them.
+    /// The triggers of the deleted rooms go with the rooms and are not counted.
+    /// </summary>
+    public static int CountForRooms(Level level, IReadOnlyCollection<Room> rooms)
+        => Count(level, [], rooms, null);
+
+    /// <summary>
+    /// Counts the triggers that deleting the selected objects and the rooms removes, leaving out the selected triggers, the triggers inside the
+    /// deleted rooms and the triggers inside the ignored rooms (the rooms that the user named as the scope of the delete).
+    /// </summary>
+    public static int Count(Level level, IEnumerable<ObjectInstance> selection, IReadOnlyCollection<Room> deletedRooms, IReadOnlyCollection<Room>? ignoredRooms)
     {
         var objects = new List<ObjectInstance>();
         var selectedTriggers = new HashSet<TriggerInstance>(ReferenceEqualityComparer.Instance);
@@ -43,49 +57,65 @@ internal static class DeletionNotice
             }
         }
 
-        if (objects.Count == 0)
-            return 0;
+        foreach (var room in deletedRooms)
+            objects.AddRange(room.AnyObjects);
 
-        return level.FindTriggersPointingAt(objects, []).Count(trigger => !selectedTriggers.Contains(trigger));
+        return level.FindTriggersPointingAt(objects, deletedRooms).Count(trigger => trigger.Room is not null &&
+                                                                                   !selectedTriggers.Contains(trigger) &&
+                                                                                   !deletedRooms.Contains(trigger.Room) &&
+                                                                                   ignoredRooms?.Contains(trigger.Room) != true);
     }
 
     /// <summary>
-    /// Counts the triggers in other rooms that deleting the rooms removes: the ones that point at one of the rooms or at an object in them.
-    /// The triggers of the deleted rooms go with the rooms and are not counted.
+    /// Counts the instances of a selection, a group counting its members: the number that tells whether a notice speaks of "it" or "them".
     /// </summary>
-    public static int CountForRooms(Level level, HashSet<Room> rooms)
-        => level.FindTriggersPointingAt(rooms.SelectMany(room => room.AnyObjects), rooms)
-            .Count(trigger => trigger.Room is not null && !rooms.Contains(trigger.Room));
+    public static int CountItems(IEnumerable<ObjectInstance> selection)
+        => selection.Sum(instance => instance is ObjectGroup group ? group.Count() : 1);
 
     /// <summary>
     /// The sentence that a confirmation adds: "This also removes 2 triggers in other rooms that point at it." Empty for no trigger.
     /// </summary>
     /// <param name="count">The number of triggers.</param>
     /// <param name="inOtherRooms">Whether the triggers are known to be in other rooms (a room delete) or can be anywhere (an object delete).</param>
-    public static string DescribeAhead(int count, bool inOtherRooms)
-        => count <= 0 ? string.Empty : $"This also removes {Triggers(count, inOtherRooms)} that {(count == 1 ? "points" : "point")} at it.";
+    /// <param name="deleted">The number of objects or rooms that are deleted; several make "them" of "it".</param>
+    public static string DescribeAhead(int count, bool inOtherRooms, int deleted = 1)
+        => count <= 0 ? string.Empty : $"This also removes {Triggers(count, inOtherRooms)} that {(count == 1 ? "points" : "point")} at {Pronoun(deleted)}.";
 
     /// <summary>
     /// The sentence that a delete without a question shows afterwards. Empty for no trigger.
     /// </summary>
     /// <param name="count">The number of triggers.</param>
     /// <param name="inOtherRooms">Whether the triggers are known to be in other rooms (a room delete) or can be anywhere (an object delete).</param>
-    public static string DescribeDone(int count, bool inOtherRooms)
-        => count <= 0 ? string.Empty : $"The delete also removed {Triggers(count, inOtherRooms)} that pointed at it.";
+    /// <param name="deleted">The number of objects or rooms that are deleted; several make "them" of "it".</param>
+    public static string DescribeDone(int count, bool inOtherRooms, int deleted = 1)
+        => count <= 0 ? string.Empty : $"The delete also removed {Triggers(count, inOtherRooms)} that pointed at {Pronoun(deleted)}.";
+
+    /// <summary>
+    /// The question of a confirmation with the count added on a new line, or the question as it is for no trigger.
+    /// </summary>
+    /// <param name="question">The question that the delete asks.</param>
+    /// <param name="count">The number of triggers.</param>
+    /// <param name="inOtherRooms">Whether the triggers are known to be in other rooms (a room delete) or can be anywhere (an object delete).</param>
+    /// <param name="deleted">The number of objects or rooms that are deleted.</param>
+    public static string WithNotice(string question, int count, bool inOtherRooms, int deleted = 1)
+        => count <= 0 ? question : question + "\n" + DescribeAhead(count, inOtherRooms, deleted);
 
     /// <summary>
     /// Logs the count and shows it through the message area of the editor, for a delete that did not ask. Does nothing for no trigger.
     /// </summary>
-    public static void Report(Editor editor, int count, bool inOtherRooms)
+    public static void Report(Editor editor, int count, bool inOtherRooms, int deleted = 1)
     {
         if (count <= 0)
             return;
 
-        string message = DescribeDone(count, inOtherRooms);
+        string message = DescribeDone(count, inOtherRooms, deleted);
 
         s_logger.Info(message);
         editor.SendMessage(message, PopupType.Info);
     }
+
+    private static string Pronoun(int deleted)
+        => deleted > 1 ? "them" : "it";
 
     private static string Triggers(int count, bool inOtherRooms)
     {

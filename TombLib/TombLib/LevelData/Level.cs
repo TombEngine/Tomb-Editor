@@ -229,15 +229,19 @@ namespace TombLib.LevelData
         /// target, timer or extra, and the triggers that point at one of the rooms the same way. The triggers are found wherever they are, so the
         /// caller leaves out the ones that it deletes anyway.
         /// </summary>
-        public HashSet<TriggerInstance> FindTriggersPointingAt(IEnumerable<ObjectInstance> objects, IReadOnlyCollection<Room> rooms)
+        public HashSet<TriggerInstance> FindTriggersPointingAt(IReadOnlyCollection<ObjectInstance> objects, IReadOnlyCollection<Room> rooms)
         {
             var result = new HashSet<TriggerInstance>(ReferenceEqualityComparer.Instance);
-            var byReference = GetTriggersByReference();
 
-            foreach (var instance in objects)
+            if (objects.Count > 0)
             {
-                if (byReference.TryGetValue(instance, out var triggers))
-                    result.UnionWith(triggers);
+                var byReference = GetTriggersByReference();
+
+                foreach (var instance in objects)
+                {
+                    if (byReference.TryGetValue(instance, out var triggers))
+                        result.UnionWith(triggers);
+                }
             }
 
             if (rooms.Count == 0)
@@ -260,7 +264,8 @@ namespace TombLib.LevelData
 
         /// <summary>
         /// Points the triggers of every room that hold one of the given rooms through their target, timer or extra at the room that replaces
-        /// it, for a room that is merged into another one. Returns the rooms that hold a trigger that changed.
+        /// it: a room that is merged into another one, or a room that a rotation or mirror replaces with a new instance. Returns the rooms that
+        /// hold a trigger that changed.
         /// </summary>
         public List<Room> ReplaceRoomReferences(IReadOnlyDictionary<Room, Room> replacements)
         {

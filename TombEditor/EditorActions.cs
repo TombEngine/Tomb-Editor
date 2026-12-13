@@ -1346,7 +1346,9 @@ namespace TombEditor
             }
         }
 
-        public static void DeleteObjects(IEnumerable<ObjectInstance> objects, IWindowOwner owner = null, bool undo = true)
+        /// <param name="announceTriggers">Whether a delete that does not ask tells the user how many triggers went with the objects.
+        /// A caller that asked the user already (with the count) passes <see langword="false"/>.</param>
+        public static void DeleteObjects(IEnumerable<ObjectInstance> objects, IWindowOwner owner = null, bool undo = true, bool announceTriggers = true)
         {
             if (!objects.Any())
                 return;
@@ -1357,14 +1359,14 @@ namespace TombEditor
 
             // Deleting an object also deletes the triggers that point at it; the user is told how many.
             int pointingTriggers = DeletionNotice.CountForObjects(_editor.Level, objects);
+            int deletedItems = DeletionNotice.CountItems(objects);
 
             if (!silent)
             {
                 string prompt = "Do you really want to delete ";
                 prompt += (objects.Count() > 1 || objects.Any(o => o is ObjectGroup)) ? "specified objects?" : (objects.First() + "?");
 
-                if (pointingTriggers > 0)
-                    prompt += "\n" + DeletionNotice.DescribeAhead(pointingTriggers, inOtherRooms: false);
+                prompt = DeletionNotice.WithNotice(prompt, pointingTriggers, inOtherRooms: false, deletedItems);
 
                 if (UserDialogs.Show(owner, prompt, "Confirm delete", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                     return;
@@ -1392,8 +1394,8 @@ namespace TombEditor
             }
 
             // A delete that asked for a confirmation told the user already.
-            if (silent)
-                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: false);
+            if (silent && announceTriggers)
+                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: false, deletedItems);
         }
 
         public static void DeleteObject(ObjectInstance instance, IWindowOwner owner = null)
@@ -2722,7 +2724,9 @@ namespace TombEditor
             _editor.RoomListChange();
         }
 
-        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null, bool recordUndo = true)
+        /// <param name="announceTriggers">Whether a delete that does not ask tells the user how many triggers went with the rooms.
+        /// A caller that asked the user already (with the count) passes <see langword="false"/>.</param>
+        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null, bool recordUndo = true, bool announceTriggers = true)
         {
             if (!rooms_.Any())
                 return;
@@ -2740,11 +2744,10 @@ namespace TombEditor
 
             // Ask for confirmation. No owner = silent mode!
             int pointingTriggers = DeletionNotice.CountForRooms(_editor.Level, rooms);
-            string pointingNotice = pointingTriggers > 0 ? "\n" + DeletionNotice.DescribeAhead(pointingTriggers, inOtherRooms: true) : string.Empty;
 
             if (owner != null && UserDialogs.Show(owner,
-                    "All objects (including portals) inside rooms will be deleted and \n" +
-                    "triggers pointing to them will be removed." + pointingNotice,
+                    DeletionNotice.WithNotice("All objects (including portals) inside rooms will be deleted and \n" +
+                    "triggers pointing to them will be removed.", pointingTriggers, inOtherRooms: true, rooms.Count),
                     "Delete rooms?", DialogButtons.YesNo, DialogIcon.Warning) != DialogChoice.Yes)
             {
                 return;
@@ -2794,8 +2797,8 @@ namespace TombEditor
 
             undo?.Push();
 
-            if (owner == null)
-                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: true);
+            if (owner == null && announceTriggers)
+                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: true, rooms.Count);
         }
 
         public static void CropRoom(Room room, RectangleInt2 newArea, IWindowOwner owner)
@@ -3421,8 +3424,10 @@ namespace TombEditor
         {
             room = room.AlternateBaseRoom ?? room;
 
-            // Ask for confirmation
-            if (UserDialogs.Show(owner, "Do you really want to delete the flip room?",
+            // Ask for confirmation; the flip room goes with its objects, and with the triggers of other rooms that point at them or at it.
+            int pointingTriggers = room.AlternateRoom is null ? 0 : DeletionNotice.CountForRooms(_editor.Level, [room.AlternateRoom]);
+
+            if (UserDialogs.Show(owner, DeletionNotice.WithNotice("Do you really want to delete the flip room?", pointingTriggers, inOtherRooms: true),
                 "Delete flipped room", DialogButtons.YesNo, DialogIcon.Question, DialogDefaultButton.Button2) != DialogChoice.Yes)
             {
                 return;
@@ -4223,11 +4228,13 @@ namespace TombEditor
                 _editor.RoomPropertiesChange(relevantRoom);
                 _editor.RoomSectorPropertiesChange(relevantRoom);
             }
+
             foreach (Room remappedRoom in remappedRooms)
             {
                 if (remappedRoom.ExistsInLevel && !relevantRooms.Contains(remappedRoom))
                     _editor.RoomSectorPropertiesChange(remappedRoom);
             }
+
             _editor.RoomListChange();
 
             undo.Push();

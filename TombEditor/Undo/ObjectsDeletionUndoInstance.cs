@@ -38,10 +38,22 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
     public int PointingTriggerCount => _record.PointingTriggerCount;
 
     /// <summary>
+    /// Gets the number of recorded objects.
+    /// </summary>
+    public int ObjectCount => _record.ObjectCount;
+
+    /// <summary>
     /// Records the objects (the children of a group instead of the group) and triggers among the given instances, which must still be
     /// part of their rooms. Returns <see langword="null"/> if there is none.
     /// </summary>
     public static ObjectsDeletionUndoInstance? Capture(EditorUndoManager parent, IEnumerable<ObjectInstance> instances)
+        => Capture(parent, instances, null);
+
+    /// <summary>
+    /// Records like <see cref="Capture(EditorUndoManager, IEnumerable{ObjectInstance})"/>, and makes the record a member of a group of records
+    /// that are undone as one step: the undo of a record accepts what the other records of the group bring back.
+    /// </summary>
+    internal static ObjectsDeletionUndoInstance? Capture(EditorUndoManager parent, IEnumerable<ObjectInstance> instances, ObjectDeletionGroup? deletionGroup)
     {
         var objects = new List<PositionBasedObjectInstance>();
         var triggers = new List<TriggerInstance>();
@@ -67,7 +79,12 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         if (objects.Count == 0 && triggers.Count == 0)
             return null;
 
-        return new ObjectsDeletionUndoInstance(parent, ObjectDeletionRecord.Capture(parent.Editor.Level, objects, triggers), removed: true);
+        var record = ObjectDeletionRecord.Capture(parent.Editor.Level, objects, triggers);
+
+        if (deletionGroup is not null)
+            record.JoinGroup(deletionGroup);
+
+        return new ObjectsDeletionUndoInstance(parent, record, removed: true);
     }
 
     // The editor drops a deleted item from a selected group when the remove event arrives, and clears a group that ends up empty. It never drops

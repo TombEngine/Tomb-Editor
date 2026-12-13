@@ -8,7 +8,7 @@ note: the command runs with no window owner, so its confirmation is skipped (sil
 outcome: completed
 level: changed, 100 lines differ from the fixture
 messages: 
-  [Info] The delete also removed 1 trigger in another room that pointed at it.
+  [Info] The delete also removed 1 trigger in another room that pointed at them.
 events: 
   HasUnsavedChangesChangedEvent True
   RoomPropertiesChangedEvent room 1

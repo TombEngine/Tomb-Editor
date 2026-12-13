@@ -370,6 +370,50 @@ public class TriggerReferenceUndoTests
         Assert.AreEqual(1, messages.Count);
     }
 
+    [TestMethod]
+    public void UndoOfAnAdjoiningRoomCreationIsRefusedWhileATriggerOutsideHoldsTheRoom()
+    {
+        using var scenario = new RoomStructureScenario();
+        var room = new Room(scenario.Level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.Zero, "Adjoining") { Position = new VectorInt3(-(Room.DefaultRoomDimensions - 2), 0, 0) };
+
+        scenario.Level.Rooms[5] = room;
+
+        // The room holds one portal to its parent and nothing else. Nothing pushes this entry at the moment (PushAdjoiningRoomCreated has no caller), so the instance is tested directly.
+        room.AddObject(scenario.Level, new PortalInstance(new RectangleInt2(Room.DefaultRoomDimensions - 1, 1, Room.DefaultRoomDimensions - 1, Room.DefaultRoomDimensions - 2), PortalDirection.WallPositiveX, scenario.Room0));
+
+        var trigger = AddTrigger(scenario.Room3, RoomTimerTrigger(room, new RectangleInt2(6, 6, 6, 6)));
+        var messages = new List<string>();
+
+        scenario.Editor.UndoManager.Push(new AddAdjoiningRoomUndoInstance(scenario.Editor.UndoManager, room));
+        scenario.Editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.IsTrue(room.ExistsInLevel, "The undo deleted the room and the trigger that holds it.");
+        Assert.AreSame(scenario.Room3, trigger.Room);
+        Assert.AreEqual(1, messages.Count);
+    }
+
+    [TestMethod]
+    public void MergedUnflippedRoomKeepsItsTriggersWhenTheKeptRoomHasAFlipRoom()
+    {
+        using var scenario = new RoomStructureScenario(TRVersion.Game.TombEngine);
+        var keptFlip = scenario.AddFlipRoomWithoutTriggers(scenario.Room1, 1);
+        var byMerged = AddTrigger(scenario.Room3, RoomTimerTrigger(scenario.Room2, new RectangleInt2(6, 6, 6, 6)));
+        var byKeptFlip = AddTrigger(scenario.Room3, RoomTimerTrigger(keptFlip, new RectangleInt2(7, 7, 7, 7)));
+
+        scenario.Editor.UndoManager.ClearAll();
+        scenario.AssertRoundTrip(() => EditorActions.MergeRoomsHorizontally([scenario.Room1, scenario.Room2], null));
+
+        Assert.AreSame(scenario.Room3, byMerged.Room);
+        Assert.AreSame(scenario.Room1, byMerged.Timer, "A merged room without a flip room goes into the kept base room.");
+        Assert.AreSame(keptFlip, byKeptFlip.Timer);
+        Assert.IsTrue(keptFlip.ExistsInLevel);
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room2, byMerged.Timer);
+    }
+
     // A pin: without a trigger that holds the room the undo of the creation deletes it, with or without the refusal.
     [TestMethod]
     public void UndoOfARoomCreationDeletesTheRoomWhenNoTriggerHoldsIt()

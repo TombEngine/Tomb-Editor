@@ -18,6 +18,7 @@ internal sealed class ObjectDeletionRecord
 {
     private readonly List<RemovedObject> _objects;
     private readonly List<RemovedTrigger> _triggers;
+    private ObjectDeletionGroup? _group;
 
     private ObjectDeletionRecord(List<RemovedObject> objects, List<RemovedTrigger> triggers, int pointingTriggerCount)
     {
@@ -31,6 +32,21 @@ internal sealed class ObjectDeletionRecord
     /// (the triggers that a delete removes besides the selected ones).
     /// </summary>
     public int PointingTriggerCount { get; }
+
+    /// <summary>
+    /// Gets the number of recorded objects.
+    /// </summary>
+    public int ObjectCount => _objects.Count;
+
+    /// <summary>
+    /// Makes this record a member of a group of records that are undone as one step (the ticks of an eraser stroke): the check of an undo accepts
+    /// an object or trigger that another record of the group restores, because the undo checks every record before it restores any.
+    /// </summary>
+    public void JoinGroup(ObjectDeletionGroup group)
+    {
+        _group = group;
+        group.Records.Add(this);
+    }
 
     /// <summary>
     /// Records objects and triggers that are still part of their rooms, together with the triggers that point at the objects. An object that was
@@ -163,14 +179,14 @@ internal sealed class ObjectDeletionRecord
     /// <summary>
     /// Tells whether a trigger that the record does not hold points at one of the recorded objects that are still part of a room, through its
     /// target, timer or extra. Such a trigger appeared after the record was made, through an edit that has no undo step, and deleting the object
-    /// would leave it pointing at nothing. The level is scanned once.
+    /// would leave it pointing at nothing. The triggers of the other records of the group count as known. The level is scanned once.
     /// </summary>
     public bool IsPointedAtByOtherTriggers(Level level)
     {
         if (_objects.All(removed => removed.Instance.Room is null))
             return false;
 
-        var known = new HashSet<TriggerInstance>(_triggers.Select(removed => removed.Trigger), ReferenceEqualityComparer.Instance);
+        var known = new HashSet<TriggerInstance>((_group?.Records ?? [this]).SelectMany(record => record._triggers).Select(removed => removed.Trigger), ReferenceEqualityComparer.Instance);
         var triggersByReference = level.GetTriggersByReference();
 
         return _objects.Any(removed => removed.Instance.Room is not null &&
@@ -221,21 +237,19 @@ internal sealed class ObjectDeletionRecord
     // some rooms, deleting what is missing) can have removed it after the delete that this record belongs to. The objects of this record count as
     // present, because the restore brings them back first.
     private bool AllReferencesExist(TriggerInstance trigger)
-    {
-        foreach (var parameter in new[] { trigger.Target, trigger.Timer, trigger.Extra })
+        => ReferenceExists(trigger.Target) && ReferenceExists(trigger.Timer) && ReferenceExists(trigger.Extra);
+
+    private bool ReferenceExists(ITriggerParameter? parameter)
+        => parameter switch
         {
-            switch (parameter)
-            {
-                case Room room when !room.ExistsInLevel:
-                    return false;
+            Room room => room.ExistsInLevel,
+            ObjectInstance { Room: null } instance => RestoresInstance(instance),
+            _ => true
+        };
 
-                case ObjectInstance { Room: null } instance when !Contains(instance) && !_triggers.Any(removed => ReferenceEquals(removed.Trigger, instance)):
-                    return false;
-            }
-        }
-
-        return true;
-    }
+    // Whether this record, or another record of its group, brings the object or trigger back.
+    private bool RestoresInstance(ObjectInstance instance)
+        => (_group?.Records ?? [this]).Any(record => record.Contains(instance) || record._triggers.Any(removed => ReferenceEquals(removed.Trigger, instance)));
 
     /// <summary>
     /// Puts the objects back into their rooms at their old indexes and brings back the triggers, and returns the objects that it put back.
@@ -406,4 +420,13 @@ internal sealed class ObjectDeletionRecord
                 sector[places[index]] = known[index];
         }
     }
+}
+
+/// <summary>
+/// The records that one undo step holds together, for example the ticks of an eraser stroke.
+/// </summary>
+internal sealed class ObjectDeletionGroup
+{
+    /// <summary>Gets the records of the group.</summary>
+    public List<ObjectDeletionRecord> Records { get; } = [];
 }
