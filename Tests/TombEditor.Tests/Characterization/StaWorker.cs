@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -29,6 +31,12 @@ internal static class StaWorker
             Assert.Fail($"{what} was not started: the work \"{s_poisonedBy}\" did not finish earlier and may still hold the editor, so this run is poisoned.");
 
         var completion = new TaskCompletionSource<T>();
+
+        // The application of the view tests belongs to their thread: the editor code of a case must not find it (see NoApplicationScope). Work that
+        // a view test left queued on that thread runs first, while the application is still there.
+        FlushApplicationDispatcher();
+
+        using var headless = new NoApplicationScope();
 
         var thread = new Thread(() =>
         {
@@ -61,5 +69,11 @@ internal static class StaWorker
             throw new InvalidOperationException($"{what} failed: {failure.InnerException?.Message}", failure.InnerException);
 
         return completion.Task.Result;
+    }
+
+    private static void FlushApplicationDispatcher()
+    {
+        if (Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
+            dispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle, CancellationToken.None, TimeSpan.FromSeconds(10));
     }
 }

@@ -9,6 +9,8 @@ namespace TombEditor.Tests.Undo;
 [DoNotParallelize]
 public class RoomOptionsUndoTests
 {
+    private NoApplicationScope? _headless;
+
     public static IEnumerable<object[]> PropertyWrites =>
     [
         Write("Skybox", static vm => vm.Skybox = true),
@@ -25,6 +27,15 @@ public class RoomOptionsUndoTests
         Write("EffectStrength", static vm => vm.EffectStrength = 3),
         Write("Tags", static vm => vm.Tags = "Alpha beta")
     ];
+
+    // The view model asks WPFUtils for the owner window, which fails on the application that the view tests leave on their own thread.
+    [TestInitialize]
+    public void HideTheApplicationOfTheViewTests()
+        => _headless = new NoApplicationScope();
+
+    [TestCleanup]
+    public void ShowTheApplicationOfTheViewTests()
+        => _headless?.Dispose();
 
     [DataTestMethod]
     [DynamicData(nameof(PropertyWrites))]
