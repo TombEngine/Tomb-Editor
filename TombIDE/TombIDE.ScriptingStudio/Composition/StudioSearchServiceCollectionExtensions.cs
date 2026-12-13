@@ -42,6 +42,8 @@ public static class StudioSearchServiceCollectionExtensions
 		services.AddScoped<ReferencesCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ReferencesCommands>());
 		services.AddKeyBindingContributor<ReferencesKeyBindings>();
+		services.AddScoped<HoverActionShortcuts>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<HoverActionShortcuts>());
 
 		return services;
 	}

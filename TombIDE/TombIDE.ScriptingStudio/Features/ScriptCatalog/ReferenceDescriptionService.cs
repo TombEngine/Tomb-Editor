@@ -251,24 +251,27 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 		return null;
 	}
 
-	// The entry of the catalog is the symbol of the hover (the hover of a value that the language placed in a flag names the flag; a command or a constant names itself): the
-	// text of the hover is never read, so another wording or language of it changes nothing. A header or a directive has no entry. With no hover, a hexadecimal or decimal value
-	// that the language could not place says so, as WinForms did.
+	// The entry of the catalog is the symbol of the hover (a flag for a value the language placed in one, else the item itself; a header carries its brackets, as the catalog lists
+	// it): the text of the hover is never read. The catalog decides whether the symbol has an entry. With no hover, a hexadecimal or decimal value the language could not place says
+	// so, as WinForms did.
 	internal static string? KeywordOf(HoverInformation? information, string word)
 	{
 		if (information is null)
 			return word.StartsWith('$') || (word.Length > 0 && word.All(char.IsDigit)) ? word : null;
 
-		return information.DefinitionDiscriminator is not null || string.IsNullOrEmpty(information.SymbolName) ? null : information.SymbolName;
+		return string.IsNullOrEmpty(information.SymbolName) ? null : information.SymbolName;
 	}
 
-	// A symbol of a language that a catalog serves gets the link; a header or a directive (it has a definition) and a hover with no symbol get none.
+	// The link stands where Go to Definition would not open the entry itself: a symbol of a language that a catalog serves, which the catalog does not list (the link then says so).
 	private ScriptHoverLink? CreateHoverLink(DocumentUri documentUri, HoverInformation information)
 	{
-		if (information.DefinitionDiscriminator is not null || string.IsNullOrEmpty(information.SymbolName) || documentUri.LocalPath is not { } path || !HasCatalogFor(_documents.BindingOfPath(path)))
+		if (KeywordOf(information, string.Empty) is not { } keyword || documentUri.LocalPath is not { } path || !HasCatalogFor(_documents.BindingOfPath(path)))
 			return null;
 
-		return new ScriptHoverLink(_localization["~TombIDE.ScriptCatalog.OpenLink"], new Uri($"{LinkScheme}://lookup/{Uri.EscapeDataString(information.SymbolName)}"));
+		if (!_catalog.IsLoaded || FindEntry(keyword) is not null)
+			return null;
+
+		return new ScriptHoverLink(_localization["~TombIDE.ScriptCatalog.OpenLink"], new Uri($"{LinkScheme}://lookup/{Uri.EscapeDataString(keyword)}"));
 	}
 
 	private async Task<bool> OpenHoverLinkAsync(Uri link, CancellationToken cancellationToken)

@@ -39,6 +39,18 @@ public sealed record ScriptEditorServices
 	public Func<Uri, CancellationToken, Task<bool>>? OpenHoverLinkAsync { get; init; }
 
 	/// <summary>
+	/// Gets what gives the keys of the command that does the same as a link of the hover card for the caret (the text of the shortcut, such as <c>F12</c>), or <see langword="null"/> for a
+	/// link that shows no keys. It is asked each time a hover shows, on the UI thread.
+	/// </summary>
+	public Func<ScriptHoverAction, string?>? GetHoverActionShortcut { get; init; }
+
+	/// <summary>
+	/// Gets what lists the references to the item at an offset of a document, which the link <see cref="ScriptHoverAction.FindReferences"/> of the hover card runs (the studio shows them in its
+	/// references pane), or <see langword="null"/> for none, which leaves the link out of the card.
+	/// </summary>
+	public Func<DocumentUri, int, CancellationToken, Task>? FindReferencesAtAsync { get; init; }
+
+	/// <summary>
 	/// Gets what finds the TextMate grammar file of a language of the application by the name that a fenced code block of a popup gives it (<c>lua</c>), or <see langword="null"/> when no
 	/// language has that name. The editor colors the code of its own language by itself, so the callback answers for the other languages of the workspace; without it, a fence that names
 	/// another language is left to the renderer.

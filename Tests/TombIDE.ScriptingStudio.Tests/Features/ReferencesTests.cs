@@ -5,6 +5,7 @@ using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.MessageBox;
 using System.IO;
@@ -17,8 +18,10 @@ using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.LevelData;
 using TombLib.Scripting.Tests;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Keys;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
@@ -95,6 +98,61 @@ public class ReferencesTests
 		await references.NavigateAsync(references.Tree.Roots[0].Children[0]);
 
 		Assert.AreEqual("Level.lua", Path.GetFileName(documents.ActiveView!.DocumentUri!.LocalPath));
+	});
+
+	[TestMethod]
+	public void TheLinkOfTheHoverCard_ListsTheReferencesOfTheItemUnderThePointer_NotOfTheCaret_AndShowsTheKeysOfTheCommands() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<LanguageProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
+		ScriptEditorView? view = DocumentSession.GetView(await documents.OpenAsync(Path_(studio, "Strings.lua")));
+		var shortcut = documents.HoverActionShortcut;
+		var findAt = documents.FindReferencesAtHandler;
+
+		Assert.IsNotNull(view);
+		Assert.IsNotNull(view.DocumentUri);
+		Assert.IsNotNull(findAt, "The references slice answers the link of the hover card.");
+		Assert.IsNotNull(shortcut, "The keys of the commands stand beside the links.");
+
+		int pointer = view.Editor.Text.LastIndexOf("OnStart()", StringComparison.Ordinal) + 2;
+
+		// The caret rests on the keyword at the start; the pointer is over the call on the second line.
+		view.Editor.CaretOffset = 0;
+
+		Assert.AreEqual("F12", shortcut(ScriptHoverAction.GoToDefinition));
+		Assert.AreEqual("Shift+F12", shortcut(ScriptHoverAction.FindReferences));
+
+		await findAt(view.DocumentUri, pointer, CancellationToken.None);
+
+		Assert.AreEqual("OnStart", references.Symbol, "The word under the pointer, not the word at the caret (the keyword).");
+		Assert.AreEqual(pointer, created[0].ReferenceOffsets.Last(), "The language was asked about the offset of the pointer.");
+		Assert.AreEqual(0, view.Editor.CaretOffset, "The caret stays where it was.");
+		Assert.IsFalse(references.IsEmpty);
+	});
+
+	[TestMethod]
+	public void TheEmptyTextOfTheReferencesPane_NamesTheKeysOfTheCommand_AndFollowsARebind() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync([]);
+
+		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+		System.Collections.Concurrent.ConcurrentQueue<string?> changed = [];
+
+		references.PropertyChanged += (_, e) => changed.Enqueue(e.PropertyName);
+
+		StringAssert.Contains(references.EmptyText, "Shift+F12");
+
+		_ = await keys.Service.ApplyAsync(StudioCommandIds.EditFindReferences, [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.Control))], KeyBindingConflictPolicy.Replace);
+
+		await WpfTestHost.WaitUntilAsync(() => changed.Contains(nameof(ReferencesViewModel.EmptyText)), because: "the pane to be told that its text changed");
+
+		StringAssert.Contains(references.EmptyText, "Ctrl+F9");
+		Assert.IsFalse(references.EmptyText.Contains("Shift+F12", StringComparison.Ordinal));
 	});
 
 	[TestMethod]
@@ -199,8 +257,12 @@ public class ReferencesTests
 
 		public bool RenameOnlyThisDocument { get; set; }
 
+		public List<int> ReferenceOffsets { get; } = [];
+
 		public override Task<IReadOnlyList<ReferenceLocation>> GetReferencesAsync(ReferenceRequest request, CancellationToken cancellationToken = default)
 		{
+			ReferenceOffsets.Add(request.SymbolOffset);
+
 			if (NoReferences)
 				return Task.FromResult<IReadOnlyList<ReferenceLocation>>([]);
 

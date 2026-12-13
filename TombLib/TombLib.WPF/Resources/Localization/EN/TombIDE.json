@@ -443,6 +443,8 @@
 		"DeleteBackupsPrompt": "{0} backup file(s) of the old Scripting Studio cannot be moved to the recycle bin, because their drive has none:\n\n{1}\n\nDelete them permanently? Choose No to leave them where they are.",
 		"ExternalChangeCaption": "File changed on disk",
 		"ExternalChangePrompt": "The file {0} was changed by another program, and it has unsaved changes here.\n\nReload from disk drops your unsaved changes. Keep my version overwrites the file with your text.",
+		"FindReferences": "Find References",
+		"GoToDefinition": "Go to Definition",
 		"KeepMine": "Keep my version",
 		"OverwriteFile": "Overwrite file",
 		"QuickFix": "Quick Fix...",
@@ -1128,7 +1130,8 @@
 		}
 	},
 	"References": {
-		"Empty": "Press Shift+F12 on a name to list its references.",
+		"Empty": "Put the caret on a name and press {0} to list its references.",
+		"EmptyUnbound": "Put the caret on a name and run Find All References to list its references.",
 		"Failed": "The references could not be read: {0}",
 		"ClearResults": "Clear references",
 		"CollapseAll": "Collapse all",

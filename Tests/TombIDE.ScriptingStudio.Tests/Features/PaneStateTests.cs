@@ -94,7 +94,8 @@ public class PaneStateTests
 
 			try
 			{
-				string text = localization[expected[i + 1]];
+				// The references pane names the keys of its command in its text.
+				string text = expected[i] == StudioPaneIds.References ? localization.Format(expected[i + 1], "Shift+F12") : localization[expected[i + 1]];
 
 				// The explorer shows its empty state once the folder was read.
 				Assert.IsTrue(await WaitAsync(() => VisibleTexts(window).Contains(text)), $"The pane {expected[i]} shows '{text}'; it shows: {string.Join(" | ", VisibleTexts(window))}");

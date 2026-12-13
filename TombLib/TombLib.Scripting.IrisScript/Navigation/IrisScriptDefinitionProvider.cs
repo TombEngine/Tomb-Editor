@@ -14,7 +14,8 @@ namespace TombLib.Scripting.IrisScript.Navigation;
 /// <remarks>
 /// A request with a discriminator (an object of the Outline) is looked up by name in its document. A request with an offset (F12 and Ctrl+click on the item
 /// at the caret) is looked up in the files of the project: an <c>#INCLUDE</c>, a <c>#DEFINE</c>, a level, a plugin. An item that the language itself defines
-/// (a command, a constant) has no place in a file, so the request finds nothing and the application shows its Script Catalog entry.
+/// (a command, a constant, a section header, a directive) has no place in a file, so the request finds nothing and the application shows its Script Catalog entry: the hover of
+/// the same offset names the entry (<c>HoverInformation.SymbolName</c>, a header with its brackets), so hover, F12 and Ctrl+click always agree on what an item is.
 /// </remarks>
 public sealed class IrisScriptDefinitionProvider : IDefinitionProvider
 {

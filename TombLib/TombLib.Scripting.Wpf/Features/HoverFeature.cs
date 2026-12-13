@@ -15,6 +15,7 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using TombLib.Scripting.Wpf.Editor;
 
 namespace TombLib.Scripting.Wpf.Features;
@@ -34,6 +35,9 @@ internal sealed class HoverFeature : IDisposable
 	private readonly Func<DocumentUri, HoverInformation, ScriptHoverLink?>? _createLink;
 	private readonly Func<Uri, CancellationToken, Task<bool>>? _openLinkAsync;
 	private readonly Func<int, Diagnostic?> _findDiagnostic;
+	private readonly Func<NavigationFeature> _navigation;
+	private readonly Func<ScriptHoverAction, string?>? _getShortcut;
+	private readonly Func<DocumentUri, int, CancellationToken, Task>? _findReferencesAtAsync;
 	private readonly HoverPresenter _presenter;
 
 	private readonly HoverController _controller;
@@ -41,11 +45,15 @@ internal sealed class HoverFeature : IDisposable
 	private CancellationTokenSource? _caretRequest;
 	private bool? _lastShowHadContent;
 
+	// The offset that the popup on show addresses (the pointer, or the caret for a request of the keyboard), which the links of the card act on.
+	private int? _hoveredOffset;
+
 	public HoverFeature(
 		TextEditor editor,
 		IHoverProvider? provider,
 		DocumentUri documentUri,
 		Func<int, Diagnostic?> findDiagnostic,
+		Func<NavigationFeature> navigation,
 		ScriptEditorPresentation presentation,
 		ScriptEditorSettings settings,
 		ScriptEditorServices services,
@@ -56,10 +64,13 @@ internal sealed class HoverFeature : IDisposable
 		_provider = provider;
 		_logger = services.Logger;
 		_findDiagnostic = findDiagnostic;
+		_navigation = navigation;
 		_presentation = presentation;
 		_navigateAsync = services.NavigateToLocationAsync;
 		_createLink = services.CreateHoverLink;
 		_openLinkAsync = services.OpenHoverLinkAsync;
+		_getShortcut = services.GetHoverActionShortcut;
+		_findReferencesAtAsync = services.FindReferencesAtAsync;
 
 		_presenter = new HoverPresenter(
 			editor.TextArea,
@@ -143,6 +154,7 @@ internal sealed class HoverFeature : IDisposable
 	private void ShowHover(HoverInformation? information, Diagnostic? diagnostic, int? offset)
 	{
 		_lastShowHadContent = information is not null || diagnostic is not null;
+		_hoveredOffset = offset;
 
 		_presenter.Show(information, diagnostic, offset);
 	}
@@ -156,8 +168,27 @@ internal sealed class HoverFeature : IDisposable
 		_presenter.Dispose();
 	}
 
-	// The hover and the diagnostic under the pointer render as one document, the diagnostic last, as editors commonly show them.
+	// The hover and the diagnostic under the pointer render as one document, the diagnostic last, as editors commonly show them; the links that act on the hovered item stand under it.
 	internal UIElement BuildContent(HoverInformation? information, Diagnostic? diagnostic)
+		=> BuildContent(information, diagnostic, _hoveredOffset ?? _editor.CaretOffset);
+
+	internal UIElement BuildContent(HoverInformation? information, Diagnostic? diagnostic, int offset)
+	{
+		FrameworkElement document = RenderDocument(information, diagnostic);
+		IReadOnlyList<HoverActionRow.Entry> actions = information is null ? [] : CreateActions(offset);
+
+		if (actions.Count == 0)
+			return document;
+
+		var panel = new StackPanel();
+
+		_ = panel.Children.Add(document);
+		_ = panel.Children.Add(HoverActionRow.Create(actions, _presentation.MarkdownTheme));
+
+		return panel;
+	}
+
+	private FrameworkElement RenderDocument(HoverInformation? information, Diagnostic? diagnostic)
 	{
 		List<string> parts = [];
 
@@ -174,6 +205,53 @@ internal sealed class HoverFeature : IDisposable
 			parts.Add(DiagnosticHoverOperations.BuildMarkdown(diagnostic));
 
 		return _presentation.RenderMarkdown(string.Join("\n\n", parts), CreateLinkOptions(diagnostic, link));
+	}
+
+	// The links act on the item at the offset that the card was asked for, never on the caret: the keyboard commands keep the caret, the links are for the pointer. A link is offered where the language
+	// answers the request, and (for the references) where the application can show the answer.
+	private List<HoverActionRow.Entry> CreateActions(int offset)
+	{
+		NavigationFeature navigation = _navigation();
+		ScriptEditorLabels labels = _presentation.Labels;
+		List<HoverActionRow.Entry> actions = [];
+
+		if (navigation.CanGoToDefinition)
+		{
+			actions.Add(new HoverActionRow.Entry(
+				labels.GoToDefinition,
+				_getShortcut?.Invoke(ScriptHoverAction.GoToDefinition),
+				() => RunAction(() => navigation.GoToDefinitionAtAsync(offset))));
+		}
+
+		if (navigation.CanFindReferences && _findReferencesAtAsync is { } findReferences)
+		{
+			actions.Add(new HoverActionRow.Entry(
+				labels.FindReferences,
+				_getShortcut?.Invoke(ScriptHoverAction.FindReferences),
+				() => RunAction(() => findReferences(_documentUri, offset, CancellationToken.None))));
+		}
+
+		return actions;
+	}
+
+	// The popup closes first, as it does for a link of the card; the action runs on, and a fault of it is logged rather than lost.
+	private void RunAction(Func<Task> action)
+	{
+		_presenter.Hide();
+
+		_ = RunActionAsync(action);
+	}
+
+	private async Task RunActionAsync(Func<Task> action)
+	{
+		try
+		{
+			await action().ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger?.LogWarning(exception, "A link of the hover card of {Document} failed.", _documentUri);
+		}
 	}
 
 	private HoverController CreateController(TimeSpan? restDelay)
