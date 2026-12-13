@@ -1,49 +1,52 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using TestSupport;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
+using static TestSupport.Invariant;
 
 namespace WadTool.Tests.Characterization;
 
 /// <summary>
 /// Renders a <see cref="Wad2"/> as a deterministic, readable text, so that a characterization test can compare what a wad operation
-/// did with a golden file. The text has no time stamps, no file names, no GUIDs and no hashes that depend on a process: floats use a
-/// fixed precision and the invariant culture, objects are sorted by id, and a texture is named by its index in the list of distinct
-/// textures (a texture is the same texture when its pixels are the same, like in the Wad2 writer). Large arrays (vertices, polygons,
-/// texture areas, key frames) are reduced to a stable checksum of their formatted values next to their counts.
+/// did with a golden file. The text has no time stamps, no file names, no GUIDs and no hashes that depend on a process: every number
+/// uses the invariant culture with a fixed precision, objects are sorted by the key they are stored under (the id of the object itself
+/// is printed when it differs), meshes and textures are named by the order in which the dump first meets them (so a mesh that two
+/// bones share shows as the same Mx), and a texture is the same texture when its pixels are the same, like in the Wad2 writer. Large
+/// arrays (vertices, polygons, texture areas, key frames) are reduced to a stable checksum of their formatted values next to their counts.
 /// </summary>
 internal static class WadTextDump
 {
     private const string Indent = "  ";
 
     /// <summary>Renders the whole wad.</summary>
-    public static string Dump(Wad2 wad)
+    public static string Dump(Wad2 wad, DumpOptions? options = null)
     {
-        var context = new DumpContext();
+        var context = new DumpContext(options ?? new DumpOptions());
         var body = context.Body;
 
         body.AppendLine("wad");
         body.AppendLine(Indent + "gameVersion=" + wad.GameVersion);
-        body.AppendLine(Indent + "soundSystem=Xml");
         body.AppendLine(Indent + "userNotes=" + Quote(wad.UserNotes));
-        body.AppendLine(Indent + "counts: moveables=" + wad.Moveables.Count + " statics=" + wad.Statics.Count
-            + " spriteSequences=" + wad.SpriteSequences.Count + " animatedTextureSets=" + wad.AnimatedTextureSets.Count
-            + " soundInfos=" + (wad.Sounds?.SoundInfos.Count ?? 0));
+        body.AppendLine(Indent + "counts: moveables=" + I(wad.Moveables.Count) + " statics=" + I(wad.Statics.Count)
+            + " spriteSequences=" + I(wad.SpriteSequences.Count) + " animatedTextureSets=" + I(wad.AnimatedTextureSets.Count)
+            + " soundInfos=" + I(wad.Sounds?.SoundInfos.Count ?? 0));
 
-        foreach (var moveable in wad.Moveables.Values.OrderBy(m => m.Id.TypeId))
-            DumpMoveable(context, moveable);
+        foreach (var (key, moveable) in wad.Moveables)
+            DumpMoveable(context, key, moveable);
 
-        foreach (var @static in wad.Statics.Values.OrderBy(s => s.Id.TypeId))
-            DumpStatic(context, @static);
+        foreach (var (key, @static) in wad.Statics)
+            DumpStatic(context, key, @static);
 
-        foreach (var sequence in wad.SpriteSequences.Values.OrderBy(s => s.Id.TypeId))
-            DumpSpriteSequence(context, sequence);
+        foreach (var (key, sequence) in wad.SpriteSequences)
+            DumpSpriteSequence(context, key, sequence);
 
         foreach (var set in wad.AnimatedTextureSets)
             DumpAnimatedTextureSet(context, set);
@@ -58,16 +61,31 @@ internal static class WadTextDump
     public static string DumpAnimation(WadAnimation animation)
     {
         var builder = new StringBuilder();
-        AppendAnimation(builder, Indent, animation, 0);
+        AppendAnimation(builder, Indent, animation, 0, plainDecimals: null);
         return builder.ToString();
+    }
+
+    /// <summary>What to print in full instead of as a checksum.</summary>
+    internal sealed class DumpOptions
+    {
+        /// <summary>Gets the animations (moveable id and index) whose key frames are printed one by one, so that a change shows in the diff.</summary>
+        public HashSet<(uint MoveableId, int Animation)> PlainKeyFrames { get; } = [];
+
+        /// <summary>Gets or sets the number of decimals of a plainly printed key frame.</summary>
+        public int PlainDecimals { get; set; } = 2;
     }
 
     private sealed class DumpContext
     {
-        public StringBuilder Body { get; } = new();
-
         private readonly Dictionary<WadTexture, int> _textureIndex = [];
         private readonly List<WadTexture> _textures = [];
+        private readonly Dictionary<object, int> _meshIndex = new(ReferenceEqualityComparer.Instance);
+
+        public DumpContext(DumpOptions options) => Options = options;
+
+        public StringBuilder Body { get; } = new();
+
+        public DumpOptions Options { get; }
 
         public IReadOnlyList<WadTexture> Textures => _textures;
 
@@ -85,23 +103,40 @@ internal static class WadTextDump
 
             return index;
         }
+
+        /// <summary>Gets the number of a mesh instance, and whether this call met it for the first time.</summary>
+        public int IndexOf(WadMesh mesh, out bool isNew)
+        {
+            isNew = !_meshIndex.TryGetValue(mesh, out int index);
+
+            if (isNew)
+            {
+                index = _meshIndex.Count;
+                _meshIndex.Add(mesh, index);
+            }
+
+            return index;
+        }
     }
 
-    private static void DumpMoveable(DumpContext context, WadMoveable moveable)
+    private static string Key(uint key, uint id)
+        => I(key) + (key == id ? string.Empty : " KEY/ID MISMATCH id=" + I(id));
+
+    private static void DumpMoveable(DumpContext context, WadMoveableId key, WadMoveable moveable)
     {
         var body = context.Body;
 
         body.AppendLine();
-        body.AppendLine("moveable " + moveable.Id.TypeId);
-        body.AppendLine(Indent + "bones=" + moveable.Bones.Count + " animations=" + moveable.Animations.Count
+        body.AppendLine("moveable " + Key(key.TypeId, moveable.Id.TypeId));
+        body.AppendLine(Indent + "bones=" + I(moveable.Bones.Count) + " animations=" + I(moveable.Animations.Count)
             + " skin=" + (moveable.Skin is null ? "none" : "yes"));
         AppendLua(body, Indent, moveable.LuaProperties.GetAll());
 
         for (int i = 0; i < moveable.Bones.Count; i++)
         {
             var bone = moveable.Bones[i];
-            body.AppendLine(Indent + "bone[" + i + "] name=" + Quote(bone.Name) + " opcode=" + bone.OpCode
-                + " translation=" + V(bone.Translation) + " mesh=" + Quote(bone.Mesh?.Name));
+            body.AppendLine(Indent + "bone[" + I(i) + "] name=" + Quote(bone.Name) + " opcode=" + bone.OpCode
+                + " translation=" + V(bone.Translation));
             AppendMesh(context, Indent + Indent, bone.Mesh);
         }
 
@@ -112,23 +147,26 @@ internal static class WadTextDump
         }
 
         for (int i = 0; i < moveable.Animations.Count; i++)
-            AppendAnimation(body, Indent, moveable.Animations[i], i);
+        {
+            int? plainDecimals = context.Options.PlainKeyFrames.Contains((key.TypeId, i)) ? context.Options.PlainDecimals : null;
+            AppendAnimation(body, Indent, moveable.Animations[i], i, plainDecimals);
+        }
     }
 
-    private static void DumpStatic(DumpContext context, WadStatic @static)
+    private static void DumpStatic(DumpContext context, WadStaticId key, WadStatic @static)
     {
         var body = context.Body;
 
         body.AppendLine();
-        body.AppendLine("static " + @static.Id.TypeId);
-        body.AppendLine(Indent + "flags=" + @static.Flags + " ambientLight=" + @static.AmbientLight
-            + " shatter=" + @static.Shatter + " shatterSoundId=" + @static.ShatterSoundID);
+        body.AppendLine("static " + Key(key.TypeId, @static.Id.TypeId));
+        body.AppendLine(Indent + "flags=" + I(@static.Flags) + " ambientLight=" + I(@static.AmbientLight)
+            + " shatter=" + @static.Shatter + " shatterSoundId=" + I(@static.ShatterSoundID));
         body.AppendLine(Indent + "visibilityBox=" + Box(@static.VisibilityBox) + " collisionBox=" + Box(@static.CollisionBox));
 
         for (int i = 0; i < @static.Lights.Count; i++)
         {
             var light = @static.Lights[i];
-            body.AppendLine(Indent + "light[" + i + "] position=" + V(light.Position) + " radius=" + F(light.Radius)
+            body.AppendLine(Indent + "light[" + I(i) + "] position=" + V(light.Position) + " radius=" + F(light.Radius)
                 + " intensity=" + F(light.Intensity));
         }
 
@@ -136,19 +174,19 @@ internal static class WadTextDump
         AppendMesh(context, Indent, @static.Mesh);
     }
 
-    private static void DumpSpriteSequence(DumpContext context, WadSpriteSequence sequence)
+    private static void DumpSpriteSequence(DumpContext context, WadSpriteSequenceId key, WadSpriteSequence sequence)
     {
         var body = context.Body;
 
         body.AppendLine();
-        body.AppendLine("spriteSequence " + sequence.Id.TypeId + " sprites=" + sequence.Sprites.Count);
+        body.AppendLine("spriteSequence " + Key(key.TypeId, sequence.Id.TypeId) + " sprites=" + I(sequence.Sprites.Count));
 
         for (int i = 0; i < sequence.Sprites.Count; i++)
         {
             var sprite = sequence.Sprites[i];
-            body.AppendLine(Indent + "sprite[" + i + "] texture=T" + context.IndexOf(sprite.Texture)
-                + " alignment=(" + sprite.Alignment.Start.X + "," + sprite.Alignment.Start.Y + ","
-                + sprite.Alignment.End.X + "," + sprite.Alignment.End.Y + ")");
+            body.AppendLine(Indent + "sprite[" + I(i) + "] texture=T" + I(context.IndexOf(sprite.Texture))
+                + " alignment=(" + I(sprite.Alignment.Start.X) + "," + I(sprite.Alignment.Start.Y) + ","
+                + I(sprite.Alignment.End.X) + "," + I(sprite.Alignment.End.Y) + ")");
         }
     }
 
@@ -158,15 +196,15 @@ internal static class WadTextDump
 
         body.AppendLine();
         body.AppendLine("animatedTextureSet name=" + Quote(set.Name) + " type=" + set.AnimationType + " fps=" + F(set.Fps)
-            + " uvRotate=" + set.UvRotate + " tenUvRotateDirection=" + F(set.TenUvRotateDirection)
-            + " tenUvRotateSpeed=" + F(set.TenUvRotateSpeed) + " frames=" + set.Frames.Count);
+            + " uvRotate=" + I(set.UvRotate) + " tenUvRotateDirection=" + F(set.TenUvRotateDirection)
+            + " tenUvRotateSpeed=" + F(set.TenUvRotateSpeed) + " frames=" + I(set.Frames.Count));
 
         for (int i = 0; i < set.Frames.Count; i++)
         {
             var frame = set.Frames[i];
-            body.AppendLine(Indent + "frame[" + i + "] texture=T" + context.IndexOf(frame.Texture)
+            body.AppendLine(Indent + "frame[" + I(i) + "] texture=T" + I(context.IndexOf(frame.Texture))
                 + " uv=" + V(frame.TexCoord0) + V(frame.TexCoord1) + V(frame.TexCoord2) + V(frame.TexCoord3)
-                + " repeat=" + frame.Repeat);
+                + " repeat=" + I(frame.Repeat));
         }
     }
 
@@ -175,7 +213,7 @@ internal static class WadTextDump
         var body = context.Body;
 
         body.AppendLine();
-        body.AppendLine("sounds count=" + (sounds?.SoundInfos.Count ?? 0));
+        body.AppendLine("sounds count=" + I(sounds?.SoundInfos.Count ?? 0));
 
         if (sounds is null)
             return;
@@ -183,14 +221,14 @@ internal static class WadTextDump
         // SoundCatalog and AddToLevel are not serialized (XmlIgnore), and a sample is named by its file name without the folder.
         foreach (var info in sounds.SoundInfos.OrderBy(s => s.Id))
         {
-            body.AppendLine(Indent + "sound " + info.Id + " name=" + Quote(info.Name) + " volume=" + info.Volume
-                + " range=" + info.RangeInSectors + " chance=" + info.Chance + " pitch=" + info.PitchFactor
+            body.AppendLine(Indent + "sound " + I(info.Id) + " name=" + Quote(info.Name) + " volume=" + I(info.Volume)
+                + " range=" + I(info.RangeInSectors) + " chance=" + I(info.Chance) + " pitch=" + I(info.PitchFactor)
                 + " noPanning=" + info.DisablePanning + " randomPitch=" + info.RandomizePitch
                 + " randomVolume=" + info.RandomizeVolume + " loop=" + info.LoopBehaviour + " global=" + info.Global
                 + " indexed=" + info.Indexed);
 
             foreach (var sample in info.Samples ?? [])
-                body.AppendLine(Indent + Indent + "sample " + Quote(System.IO.Path.GetFileName(sample.FileName)));
+                body.AppendLine(Indent + Indent + "sample " + Quote(Path.GetFileName(sample.FileName)));
         }
     }
 
@@ -199,12 +237,12 @@ internal static class WadTextDump
         var body = context.Body;
 
         body.AppendLine();
-        body.AppendLine("textures count=" + context.Textures.Count);
+        body.AppendLine("textures count=" + I(context.Textures.Count));
 
         for (int i = 0; i < context.Textures.Count; i++)
         {
             var image = context.Textures[i].Image;
-            body.AppendLine(Indent + "T" + i + " size=" + image.Width + "x" + image.Height + " pixels=" + Checksum.Of(image.ToByteArray()));
+            body.AppendLine(Indent + "T" + I(i) + " size=" + I(image.Width) + "x" + I(image.Height) + " pixels=" + TextChecksum.Of(image.ToByteArray()));
         }
     }
 
@@ -218,38 +256,46 @@ internal static class WadTextDump
             return;
         }
 
+        int meshNumber = context.IndexOf(mesh, out bool isNew);
+
+        if (!isNew)
+        {
+            body.AppendLine(indent + "mesh M" + I(meshNumber) + " (the same instance as listed above)");
+            return;
+        }
+
         int quads = mesh.Polys.Count(p => p.Shape == WadPolygonShape.Quad);
 
-        body.AppendLine(indent + "mesh name=" + Quote(mesh.Name) + " lighting=" + mesh.LightingType + " hidden=" + mesh.Hidden
-            + " vertices=" + mesh.VertexPositions.Count + " polys=" + mesh.Polys.Count + " quads=" + quads
-            + " triangles=" + (mesh.Polys.Count - quads));
+        body.AppendLine(indent + "mesh M" + I(meshNumber) + " name=" + Quote(mesh.Name) + " lighting=" + mesh.LightingType + " hidden=" + mesh.Hidden
+            + " vertices=" + I(mesh.VertexPositions.Count) + " polys=" + I(mesh.Polys.Count) + " quads=" + I(quads)
+            + " triangles=" + I(mesh.Polys.Count - quads));
         body.AppendLine(indent + Indent + "sphere center=" + V(mesh.BoundingSphere.Center) + " radius=" + F(mesh.BoundingSphere.Radius)
             + " box=" + Box(mesh.BoundingBox));
-        body.AppendLine(indent + Indent + "positions=" + Checksum.OfLines(mesh.VertexPositions.Select(v => V(v))));
-        body.AppendLine(indent + Indent + "normals count=" + mesh.VertexNormals.Count + " " + Checksum.OfLines(mesh.VertexNormals.Select(v => V(v))));
-        body.AppendLine(indent + Indent + "colors count=" + mesh.VertexColors.Count + " " + Checksum.OfLines(mesh.VertexColors.Select(v => V(v))));
-        body.AppendLine(indent + Indent + "weights count=" + mesh.VertexWeights.Count + " "
-            + Checksum.OfLines(mesh.VertexWeights.Select(w => string.Join(",", w.Index.Zip(w.Weight, (i, f) => i + ":" + F(f))))));
-        body.AppendLine(indent + Indent + "attributes count=" + mesh.VertexAttributes.Count + " "
-            + Checksum.OfLines(mesh.VertexAttributes.Select(a => a.Glow + "," + a.Move)));
+        body.AppendLine(indent + Indent + "positions=" + TextChecksum.OfLines(mesh.VertexPositions.Select(v => V(v))));
+        body.AppendLine(indent + Indent + "normals count=" + I(mesh.VertexNormals.Count) + " " + TextChecksum.OfLines(mesh.VertexNormals.Select(v => V(v))));
+        body.AppendLine(indent + Indent + "colors count=" + I(mesh.VertexColors.Count) + " " + TextChecksum.OfLines(mesh.VertexColors.Select(v => V(v))));
+        body.AppendLine(indent + Indent + "weights count=" + I(mesh.VertexWeights.Count) + " "
+            + TextChecksum.OfLines(mesh.VertexWeights.Select(w => string.Join(",", w.Index.Zip(w.Weight, (i, f) => I(i) + ":" + F(f))))));
+        body.AppendLine(indent + Indent + "attributes count=" + I(mesh.VertexAttributes.Count) + " "
+            + TextChecksum.OfLines(mesh.VertexAttributes.Select(a => I(a.Glow) + "," + I(a.Move))));
 
-        body.AppendLine(indent + Indent + "polygons=" + Checksum.OfLines(mesh.Polys.Select(PolygonGeometry)));
-        body.AppendLine(indent + Indent + "textureAreas=" + Checksum.OfLines(mesh.Polys.Select(p => TextureArea(context, p))));
+        body.AppendLine(indent + Indent + "polygons=" + TextChecksum.OfLines(mesh.Polys.Select(PolygonGeometry)));
+        body.AppendLine(indent + Indent + "textureAreas=" + TextChecksum.OfLines(mesh.Polys.Select(p => TextureArea(context, p))));
 
         var usage = mesh.Polys
             .GroupBy(p => context.IndexOf(p.Texture.Texture))
             .OrderBy(g => g.Key)
-            .Select(g => "T" + g.Key + "x" + g.Count());
+            .Select(g => "T" + I(g.Key) + "x" + I(g.Count()));
         body.AppendLine(indent + Indent + "textureUse=" + string.Join(",", usage));
     }
 
     private static string PolygonGeometry(WadPolygon polygon)
     {
         string indices = polygon.Shape == WadPolygonShape.Quad
-            ? polygon.Index0 + "," + polygon.Index1 + "," + polygon.Index2 + "," + polygon.Index3
-            : polygon.Index0 + "," + polygon.Index1 + "," + polygon.Index2;
+            ? I(polygon.Index0) + "," + I(polygon.Index1) + "," + I(polygon.Index2) + "," + I(polygon.Index3)
+            : I(polygon.Index0) + "," + I(polygon.Index1) + "," + I(polygon.Index2);
 
-        return polygon.Shape + " " + indices + " shine=" + polygon.ShineStrength;
+        return polygon.Shape + " " + indices + " shine=" + I(polygon.ShineStrength);
     }
 
     private static string TextureArea(DumpContext context, WadPolygon polygon)
@@ -260,48 +306,63 @@ internal static class WadTextDump
         if (polygon.Shape == WadPolygonShape.Quad)
             coordinates += V(area.TexCoord3);
 
-        return "T" + context.IndexOf(area.Texture) + " " + coordinates + " parent=" + V(area.ParentArea.Start) + V(area.ParentArea.End)
+        return "T" + I(context.IndexOf(area.Texture)) + " " + coordinates + " parent=" + V(area.ParentArea.Start) + V(area.ParentArea.End)
             + " blend=" + area.BlendMode + " doubleSided=" + area.DoubleSided;
     }
 
-    private static void AppendAnimation(StringBuilder body, string indent, WadAnimation animation, int index)
+    private static void AppendAnimation(StringBuilder body, string indent, WadAnimation animation, int index, int? plainDecimals)
     {
-        body.AppendLine(indent + "animation[" + index + "] name=" + Quote(animation.Name) + " frameRate=" + animation.FrameRate
-            + " state=" + animation.StateId + " endFrame=" + animation.EndFrame + " next=" + animation.NextAnimation
-            + ":" + animation.NextFrame);
+        body.AppendLine(indent + "animation[" + I(index) + "] name=" + Quote(animation.Name) + " frameRate=" + I(animation.FrameRate)
+            + " state=" + I(animation.StateId) + " endFrame=" + I(animation.EndFrame) + " next=" + I(animation.NextAnimation)
+            + ":" + I(animation.NextFrame));
         body.AppendLine(indent + Indent + "velocity start=" + F(animation.StartVelocity) + " end=" + F(animation.EndVelocity)
             + " lateralStart=" + F(animation.StartLateralVelocity) + " lateralEnd=" + F(animation.EndLateralVelocity));
-        body.AppendLine(indent + Indent + "blend frames=" + animation.BlendFrameCount + " curve=" + Curve(animation.BlendCurve)
+        body.AppendLine(indent + Indent + "blend frames=" + I(animation.BlendFrameCount) + " curve=" + Curve(animation.BlendCurve)
             + " rootMotion=" + animation.RootMotion.Flags);
 
         for (int i = 0; i < animation.StateChanges.Count; i++)
         {
             var change = animation.StateChanges[i];
-            body.AppendLine(indent + Indent + "stateChange[" + i + "] state=" + change.StateId + " dispatches=" + change.Dispatches.Count);
+            body.AppendLine(indent + Indent + "stateChange[" + I(i) + "] state=" + I(change.StateId) + " dispatches=" + I(change.Dispatches.Count));
 
             for (int j = 0; j < change.Dispatches.Count; j++)
             {
                 var dispatch = change.Dispatches[j];
-                body.AppendLine(indent + Indent + Indent + "dispatch[" + j + "] in=" + dispatch.InFrame + " out=" + dispatch.OutFrame
-                    + " next=" + dispatch.NextAnimation + ":" + dispatch.NextLowFrame + "-" + dispatch.NextHighFrame
-                    + " blend=" + dispatch.BlendFrames + " curve=" + Curve(dispatch.BlendCurve));
+                body.AppendLine(indent + Indent + Indent + "dispatch[" + I(j) + "] in=" + I(dispatch.InFrame) + " out=" + I(dispatch.OutFrame)
+                    + " next=" + I(dispatch.NextAnimation) + ":" + I(dispatch.NextLowFrame) + "-" + I(dispatch.NextHighFrame)
+                    + " blend=" + I(dispatch.BlendFrames) + " curve=" + Curve(dispatch.BlendCurve));
             }
         }
 
         for (int i = 0; i < animation.AnimCommands.Count; i++)
         {
             var command = animation.AnimCommands[i];
-            body.AppendLine(indent + Indent + "command[" + i + "] " + command.Type + " " + command.Parameter1 + "," + command.Parameter2
-                + "," + command.Parameter3);
+            body.AppendLine(indent + Indent + "command[" + I(i) + "] " + command.Type + " " + I(command.Parameter1) + "," + I(command.Parameter2)
+                + "," + I(command.Parameter3));
         }
 
         int angleCount = animation.KeyFrames.Count == 0 ? 0 : animation.KeyFrames.Max(k => k.Angles.Count);
-        body.AppendLine(indent + Indent + "keyFrames=" + animation.KeyFrames.Count + " anglesPerFrame=" + angleCount + " "
-            + Checksum.OfLines(animation.KeyFrames.Select(KeyFrame)));
+        // A plainly printed animation has no checksum: its values come from trigonometry, so only the printed ones (at fewer decimals) are stable.
+        string summary = plainDecimals is null ? " " + TextChecksum.OfLines(animation.KeyFrames.Select(frame => KeyFrame(frame, 4))) : string.Empty;
+        body.AppendLine(indent + Indent + "keyFrames=" + I(animation.KeyFrames.Count) + " anglesPerFrame=" + I(angleCount) + summary);
+
+        if (plainDecimals is int decimals)
+        {
+            for (int i = 0; i < animation.KeyFrames.Count; i++)
+                body.AppendLine(indent + Indent + Indent + "frame[" + I(i) + "] " + KeyFrame(animation.KeyFrames[i], decimals));
+        }
     }
 
-    private static string KeyFrame(WadKeyFrame frame)
-        => "offset=" + V(frame.Offset) + " box=" + Box(frame.BoundingBox) + " angles=" + string.Join(";", frame.Angles.Select(a => V(a.Rotations)));
+    private static string KeyFrame(WadKeyFrame frame, int decimals)
+        => "offset=" + V(frame.Offset, decimals) + " box=" + Box(frame.BoundingBox, decimals)
+            + " angles=" + string.Join(";", frame.Angles.Select(a => Angle(a.Rotations, decimals)));
+
+    /// <summary>Formats an angle in degrees; a value that rounds up to 360 is written as 0, because both mean the same angle and a float error decides which one a conversion produces.</summary>
+    private static string Angle(Vector3 degrees, int decimals)
+        => "(" + AngleComponent(degrees.X, decimals) + "," + AngleComponent(degrees.Y, decimals) + "," + AngleComponent(degrees.Z, decimals) + ")";
+
+    private static string AngleComponent(float degrees, int decimals)
+        => F(MathF.Round(degrees, decimals) >= 360.0f ? 0.0f : degrees, decimals);
 
     private static void AppendLua(StringBuilder body, string indent, IEnumerable<KeyValuePair<string, string>> properties)
     {
@@ -309,23 +370,12 @@ internal static class WadTextDump
             body.AppendLine(indent + "lua " + Quote(property.Key) + "=" + Quote(property.Value));
     }
 
-    private static string Curve(TombLib.Types.BezierCurve2 curve)
+    private static string Curve(BezierCurve2 curve)
         => V(curve.Start) + V(curve.StartHandle) + V(curve.EndHandle) + V(curve.End);
 
-    private static string Box(BoundingBox box)
-        => "[" + V(box.Minimum) + ".." + V(box.Maximum) + "]";
+    private static string Box(BoundingBox box, int decimals = 4)
+        => "[" + V(box.Minimum, decimals) + ".." + V(box.Maximum, decimals) + "]";
 
     private static string Quote(string? text)
         => text is null ? "null" : "\"" + text.Replace("\r", "\\r").Replace("\n", "\\n") + "\"";
-
-    /// <summary>Formats a float with four decimals and no negative zero, in the invariant culture.</summary>
-    private static string F(float value)
-    {
-        string text = value.ToString("F4", CultureInfo.InvariantCulture);
-        return text == "-0.0000" ? "0.0000" : text;
-    }
-
-    private static string V(Vector2 value) => "(" + F(value.X) + "," + F(value.Y) + ")";
-
-    private static string V(Vector3 value) => "(" + F(value.X) + "," + F(value.Y) + "," + F(value.Z) + ")";
 }

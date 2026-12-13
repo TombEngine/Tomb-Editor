@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using TombLib.Services;
 using TombLib.Wad;
 
 namespace WadTool.Tests.Characterization;
@@ -21,6 +22,9 @@ internal sealed class ToolScope : IDisposable
     }
 
     public WadToolClass Tool { get; }
+
+    /// <summary>Gets the owner to pass to the operations that take one: a window that does not exist (handle zero). No dialog opens for it.</summary>
+    public IWindowOwner Owner { get; } = new NoWindowOwner();
 
     /// <summary>Gets the messages that the operations sent to the user, as "Type: text".</summary>
     public List<string> Messages { get; } = [];
@@ -59,5 +63,10 @@ internal sealed class ToolScope : IDisposable
                 DestinationChanges++;
                 break;
         }
+    }
+
+    private sealed class NoWindowOwner : IWindowOwner
+    {
+        public nint Handle => 0;
     }
 }

@@ -44,7 +44,7 @@ public class WadSaveReloadCharacterizationTests
     {
         using var scope = Begin(withSource: true);
 
-        WadActions.CopyObject(scope.Tool, null!,
+        WadActions.CopyObject(scope.Tool, scope.Owner,
             [new WadMoveableId(WadFixture.SourceMoveableId), new WadStaticId(WadFixture.SourceStaticId), new WadSpriteSequenceId(WadFixture.SourceSpriteSequenceId)],
             alwaysChooseId: false);
 
@@ -56,7 +56,7 @@ public class WadSaveReloadCharacterizationTests
     {
         using var scope = Begin();
 
-        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, null!,
+        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, scope.Owner,
             [new WadMoveableId(35), new WadMoveableId(37), new WadStaticId(5)]);
 
         AssertRoundTrip(scope.Destination);
@@ -76,7 +76,7 @@ public class WadSaveReloadCharacterizationTests
     public void AfterTombEngineConversion_RoundTripIsLossless()
     {
         using var scope = Begin();
-        var converted = WadActions.ConvertWad2ToTombEngine(scope.Tool, null!, scope.Destination);
+        var converted = WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
 
         AssertRoundTrip(converted);
     }

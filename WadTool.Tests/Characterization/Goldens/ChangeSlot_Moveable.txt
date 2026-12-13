@@ -1,13 +1,12 @@
 wad
   gameVersion=TR4
-  soundSystem=Xml
   userNotes="characterization fixture"
   counts: moveables=3 statics=2 spriteSequences=1 animatedTextureSets=1 soundInfos=1
 
 moveable 37
   bones=2 animations=1 skin=none
-  bone[0] name="Body" opcode=NotUseStack translation=(0.0000,0.0000,0.0000) mesh="M37_Body"
-    mesh name="M37_Body" lighting=Normals hidden=True vertices=6 polys=3 quads=2 triangles=1
+  bone[0] name="Body" opcode=NotUseStack translation=(0.0000,0.0000,0.0000)
+    mesh M0 name="M37_Body" lighting=Normals hidden=True vertices=6 polys=3 quads=2 triangles=1
       sphere center=(85.0000,0.0000,20.0000) radius=118.7266 box=[(5.0000,-64.0000,-40.0000)..(165.0000,64.0000,80.0000)]
       positions=n=6 fnv=0c0a2bb396720357
       normals count=6 n=6 fnv=5beb0bf400e3851f
@@ -17,8 +16,8 @@ moveable 37
       polygons=n=3 fnv=5dd99206f0aed08d
       textureAreas=n=3 fnv=e74ecb63f3397d7a
       textureUse=T0x3
-  bone[1] name="Head" opcode=NotUseStack translation=(0.0000,-192.0000,32.0000) mesh="M37_Head"
-    mesh name="M37_Head" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
+  bone[1] name="Head" opcode=NotUseStack translation=(0.0000,-192.0000,32.0000)
+    mesh M1 name="M37_Head" lighting=Normals hidden=False vertices=5 polys=3 quads=2 triangles=1
       sphere center=(70.0000,0.0000,48.0000) radius=102.4500 box=[(6.0000,-64.0000,0.0000)..(134.0000,64.0000,96.0000)]
       positions=n=5 fnv=ce380f9131d4db6b
       normals count=5 n=5 fnv=be05604d61e0ab3c
@@ -36,8 +35,8 @@ moveable 37
 moveable 39
   bones=1 animations=0 skin=none
   lua "Note"="bare"
-  bone[0] name="Only" opcode=NotUseStack translation=(0.0000,0.0000,0.0000) mesh="M39_Only"
-    mesh name="M39_Only" lighting=VertexColors hidden=False vertices=5 polys=3 quads=2 triangles=1
+  bone[0] name="Only" opcode=NotUseStack translation=(0.0000,0.0000,0.0000)
+    mesh M2 name="M39_Only" lighting=VertexColors hidden=False vertices=5 polys=3 quads=2 triangles=1
       sphere center=(71.0000,0.0000,64.0000) radius=102.4500 box=[(7.0000,-64.0000,16.0000)..(135.0000,64.0000,112.0000)]
       positions=n=5 fnv=8800c0df27fcc00b
       normals count=5 n=5 fnv=1ecae197692ccf38
@@ -52,8 +51,8 @@ moveable 50
   bones=4 animations=3 skin=yes
   lua "Health"="40"
   lua "Name"="rich"
-  bone[0] name="Root" opcode=NotUseStack translation=(0.0000,0.0000,0.0000) mesh="M35_Root"
-    mesh name="M35_Root" lighting=Normals hidden=False vertices=8 polys=3 quads=2 triangles=1
+  bone[0] name="Root" opcode=NotUseStack translation=(0.0000,0.0000,0.0000)
+    mesh M3 name="M35_Root" lighting=Normals hidden=False vertices=8 polys=3 quads=2 triangles=1
       sphere center=(113.0000,0.0000,-68.0000) radius=153.9351 box=[(1.0000,-64.0000,-152.0000)..(225.0000,64.0000,16.0000)]
       positions=n=8 fnv=dff40fec235fd0d0
       normals count=8 n=8 fnv=865336c601b04b4f
@@ -63,19 +62,19 @@ moveable 50
       polygons=n=3 fnv=5dd99206f0aed08d
       textureAreas=n=3 fnv=b460e9db72d8dce4
       textureUse=T2x3
-  bone[1] name="Spine" opcode=Push translation=(0.0000,-256.0000,0.0000) mesh="M35_Spine"
-    mesh name="M35_Spine" lighting=Normals hidden=False vertices=6 polys=3 quads=2 triangles=1
+  bone[1] name="Spine" opcode=Push translation=(0.0000,-256.0000,0.0000)
+    mesh M4 name="M35_Spine" lighting=Normals hidden=False vertices=6 polys=3 quads=2 triangles=1
       sphere center=(82.0000,0.0000,-28.0000) radius=118.7266 box=[(2.0000,-64.0000,-88.0000)..(162.0000,64.0000,32.0000)]
       positions=n=6 fnv=1cae3a624905418e
       normals count=6 n=6 fnv=ebad7fdae8435fac
       colors count=6 n=6 fnv=8d118a9bc3a9f69b
-      weights count=0 n=0 fnv=cbf29ce484222325
-      attributes count=0 n=0 fnv=cbf29ce484222325
+      weights count=6 n=6 fnv=5b8c15f5c952b0f9
+      attributes count=6 n=6 fnv=65960799bd566f9a
       polygons=n=3 fnv=5dd99206f0aed08d
       textureAreas=n=3 fnv=e74ecb63f3397d7a
       textureUse=T0x3
-  bone[2] name="ArmLeft" opcode=Push translation=(-128.0000,-64.0000,0.0000) mesh="M35_ArmLeft"
-    mesh name="M35_ArmLeft" lighting=VertexColors hidden=False vertices=5 polys=3 quads=2 triangles=1
+  bone[2] name="ArmLeft" opcode=Push translation=(-128.0000,-64.0000,0.0000)
+    mesh M5 name="M35_ArmLeft" lighting=VertexColors hidden=False vertices=5 polys=3 quads=2 triangles=1
       sphere center=(67.0000,0.0000,0.0000) radius=102.4500 box=[(3.0000,-64.0000,-48.0000)..(131.0000,64.0000,48.0000)]
       positions=n=5 fnv=4d4284e76fdc8f43
       normals count=5 n=5 fnv=4bfe5f76a6fb9b63
@@ -85,8 +84,8 @@ moveable 50
       polygons=n=3 fnv=5dd99206f0aed08d
       textureAreas=n=3 fnv=b460e9db72d8dce4
       textureUse=T2x3
-  bone[3] name="ArmRight" opcode=Pop translation=(128.0000,-64.0000,0.0000) mesh="M35_ArmRight"
-    mesh name="M35_ArmRight" lighting=VertexColors hidden=False vertices=5 polys=3 quads=2 triangles=1
+  bone[3] name="ArmRight" opcode=Pop translation=(128.0000,-64.0000,0.0000)
+    mesh M6 name="M35_ArmRight" lighting=VertexColors hidden=False vertices=5 polys=3 quads=2 triangles=1
       sphere center=(68.0000,0.0000,16.0000) radius=102.4500 box=[(4.0000,-64.0000,-32.0000)..(132.0000,64.0000,64.0000)]
       positions=n=5 fnv=6ce9b392428544ba
       normals count=5 n=5 fnv=d7ace4b9298c4d74
@@ -97,7 +96,7 @@ moveable 50
       textureAreas=n=3 fnv=e74ecb63f3397d7a
       textureUse=T0x3
   skin
-    mesh name="M35_Skin" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
+    mesh M7 name="M35_Skin" lighting=Normals hidden=False vertices=7 polys=3 quads=2 triangles=1
       sphere center=(105.0000,0.0000,72.0000) radius=136.0000 box=[(9.0000,-64.0000,0.0000)..(201.0000,64.0000,144.0000)]
       positions=n=7 fnv=1554d0335f242c37
       normals count=7 n=7 fnv=1d7276183ab217f0
@@ -136,7 +135,7 @@ static 5
   light[0] position=(0.0000,-512.0000,0.0000) radius=3.0000 intensity=0.7500
   light[1] position=(128.0000,-256.0000,64.0000) radius=1.5000 intensity=0.2500
   lua "Solid"="true"
-  mesh name="S5" lighting=VertexColors hidden=True vertices=6 polys=3 quads=2 triangles=1
+  mesh M8 name="S5" lighting=VertexColors hidden=True vertices=6 polys=3 quads=2 triangles=1
     sphere center=(95.0000,0.0000,180.0000) radius=118.7266 box=[(15.0000,-64.0000,120.0000)..(175.0000,64.0000,240.0000)]
     positions=n=6 fnv=89c01b5dcab6365a
     normals count=6 n=6 fnv=db0a6d9e68c0ce8d
@@ -153,7 +152,7 @@ static 6
   light[0] position=(0.0000,-512.0000,0.0000) radius=3.0000 intensity=0.7500
   light[1] position=(128.0000,-256.0000,64.0000) radius=1.5000 intensity=0.2500
   lua "Solid"="true"
-  mesh name="S6" lighting=Normals hidden=False vertices=6 polys=3 quads=2 triangles=1
+  mesh M9 name="S6" lighting=Normals hidden=False vertices=6 polys=3 quads=2 triangles=1
     sphere center=(96.0000,0.0000,196.0000) radius=118.7266 box=[(16.0000,-64.0000,136.0000)..(176.0000,64.0000,256.0000)]
     positions=n=6 fnv=4b3f0ec667f9f1bb
     normals count=6 n=6 fnv=80d9f1f866309a2f
@@ -164,7 +163,7 @@ static 6
     textureAreas=n=3 fnv=66f66965db4b2c98
     textureUse=T1x3
 
-spriteSequence 14 sprites=2
+spriteSequence 463 sprites=2
   sprite[0] texture=T3 alignment=(-40,-80,40,0)
   sprite[1] texture=T4 alignment=(-80,-80,80,0)
 

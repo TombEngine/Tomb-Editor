@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 
-namespace WadTool.Tests.Characterization;
+namespace TestSupport;
 
 /// <summary>A stable 64-bit FNV-1a checksum, the same in every process and on every run.</summary>
-internal static class Checksum
+public static class TextChecksum
 {
     private const ulong OffsetBasis = 14695981039346656037UL;
     private const ulong Prime = 1099511628211UL;
@@ -35,9 +36,9 @@ internal static class Checksum
             count++;
         }
 
-        return "n=" + count + " fnv=" + Format(hash);
+        return "n=" + count.ToString(CultureInfo.InvariantCulture) + " fnv=" + Format(hash);
     }
 
     private static string Format(ulong hash)
-        => hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+        => hash.ToString("x16", CultureInfo.InvariantCulture);
 }

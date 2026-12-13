@@ -38,8 +38,16 @@ public class WadOperationCharacterizationTests
         return scope;
     }
 
-    private static void Verify(string name, ToolScope scope)
-        => Golden.AssertMatches(name, WadTextDump.Dump(scope.Destination));
+    private static void Verify(string name, ToolScope scope, WadTextDump.DumpOptions? options = null)
+        => WadGoldens.Verify(name, WadTextDump.Dump(scope.Destination, options));
+
+    /// <summary>The options that print the key frames of the second animation of the rich moveable one by one.</summary>
+    private static WadTextDump.DumpOptions PlainWalk()
+    {
+        var options = new WadTextDump.DumpOptions();
+        options.PlainKeyFrames.Add((WadFixture.RichMoveableId, 1));
+        return options;
+    }
 
     [TestMethod]
     public void Fixture()
@@ -129,15 +137,34 @@ public class WadOperationCharacterizationTests
     public void Add_CloneUnderANewId_WithinTheSameWad()
     {
         // The last step of WadActions.CopyObject, with the destination being the source: the object is cloned under the new id.
+        // KNOWN BUG, kept on purpose and marked in the golden (KEY/ID MISMATCH): Wad2.Add sets the new id on the object that it is
+        // given, before it clones it, so the original keeps its key but gets the new Id. WadActions.CopyObject does the same to the
+        // object of the source wad whenever it copies under another id (a chosen slot, or a Tomb Engine slot for a sprite sequence),
+        // and so does ConvertWad2ToTombEngine for sprite sequences. Wad2.AssignNewId relies on it (it removes the old key first).
         using var scope = Begin();
         var wad = scope.Destination;
         wad.Add(Mov(70), wad.Moveables[Mov(35)]);
         wad.Add(Sta(71), wad.Statics[Sta(5)]);
         wad.Add(Spr(72), wad.SpriteSequences[Spr(WadFixture.SpriteSequenceId)]);
 
-        // The clone is independent of the original.
-        wad.Moveables[Mov(70)].Animations[0].Name = "Changed";
-        Assert.AreEqual("Stand", wad.Moveables[Mov(35)].Animations[0].Name);
+        // The clone is independent of the original: no shared moveable, bone, mesh or animation instance.
+        var original = wad.Moveables[Mov(35)];
+        var clone = wad.Moveables[Mov(70)];
+        Assert.AreNotSame(original, clone);
+        Assert.AreEqual(original.Bones.Count, clone.Bones.Count);
+
+        for (int i = 0; i < original.Bones.Count; i++)
+        {
+            Assert.AreNotSame(original.Bones[i], clone.Bones[i]);
+            Assert.AreNotSame(original.Bones[i].Mesh, clone.Bones[i].Mesh);
+        }
+
+        Assert.AreNotSame(original.Skin, clone.Skin);
+        Assert.AreNotSame(original.Animations[0], clone.Animations[0]);
+        Assert.AreNotSame(wad.Statics[Sta(5)].Mesh, wad.Statics[Sta(71)].Mesh);
+
+        clone.Animations[0].Name = "Changed";
+        Assert.AreEqual("Stand", original.Animations[0].Name);
 
         Verify(nameof(Add_CloneUnderANewId_WithinTheSameWad), scope);
     }
@@ -148,7 +175,7 @@ public class WadOperationCharacterizationTests
         using var scope = Begin(withSource: true);
         var ids = Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId), Spr(WadFixture.SourceSpriteSequenceId));
 
-        var result = WadActions.CopyObject(scope.Tool, null!, ids, alwaysChooseId: false);
+        var result = WadActions.CopyObject(scope.Tool, scope.Owner, ids, alwaysChooseId: false);
 
         Assert.IsNotNull(result);
         CollectionAssert.AreEqual(ids, result);
@@ -163,7 +190,7 @@ public class WadOperationCharacterizationTests
         scope.Tool.Configuration.Tool_AutoConsolidateTexturesOnCopy = true;
         var ids = Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId));
 
-        WadActions.CopyObject(scope.Tool, null!, ids, alwaysChooseId: false);
+        WadActions.CopyObject(scope.Tool, scope.Owner, ids, alwaysChooseId: false);
 
         Verify(nameof(CopyObject_BetweenWads_WithAutoConsolidate), scope);
     }
@@ -174,7 +201,7 @@ public class WadOperationCharacterizationTests
         using var scope = Begin(withSource: true);
         string before = WadTextDump.Dump(scope.Source);
 
-        WadActions.CopyObject(scope.Tool, null!, Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId)), alwaysChooseId: false);
+        WadActions.CopyObject(scope.Tool, scope.Owner, Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId)), alwaysChooseId: false);
 
         Assert.AreEqual(before, WadTextDump.Dump(scope.Source));
     }
@@ -183,7 +210,7 @@ public class WadOperationCharacterizationTests
     public void ConvertLighting_ToVertexColors()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectLighting(scope.Tool, null!, Ids(Mov(35), Sta(6)), WadMeshLightingType.VertexColors);
+        WadActions.ConvertSelectedObjectLighting(scope.Tool, scope.Owner, Ids(Mov(35), Sta(6)), WadMeshLightingType.VertexColors);
         Verify(nameof(ConvertLighting_ToVertexColors), scope);
     }
 
@@ -191,7 +218,7 @@ public class WadOperationCharacterizationTests
     public void ConvertLighting_ToNormals()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectLighting(scope.Tool, null!, Ids(Sta(5), Mov(39), Mov(37)), WadMeshLightingType.Normals);
+        WadActions.ConvertSelectedObjectLighting(scope.Tool, scope.Owner, Ids(Sta(5), Mov(39), Mov(37)), WadMeshLightingType.Normals);
         Verify(nameof(ConvertLighting_ToNormals), scope);
     }
 
@@ -199,7 +226,7 @@ public class WadOperationCharacterizationTests
     public void ConvertUvMapping_ToUvMapped()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectUVMapping(scope.Tool, null!, Ids(Mov(35), Sta(5)), uvMapped: true);
+        WadActions.ConvertSelectedObjectUVMapping(scope.Tool, scope.Owner, Ids(Mov(35), Sta(5)), uvMapped: true);
         Verify(nameof(ConvertUvMapping_ToUvMapped), scope);
     }
 
@@ -207,7 +234,7 @@ public class WadOperationCharacterizationTests
     public void ConvertUvMapping_ToTiled()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectUVMapping(scope.Tool, null!, Ids(Mov(35), Mov(39), Sta(5)), uvMapped: false);
+        WadActions.ConvertSelectedObjectUVMapping(scope.Tool, scope.Owner, Ids(Mov(35), Mov(39), Sta(5)), uvMapped: false);
         Verify(nameof(ConvertUvMapping_ToTiled), scope);
     }
 
@@ -215,7 +242,7 @@ public class WadOperationCharacterizationTests
     public void ConsolidateTextures_SelectedObjects()
     {
         using var scope = Begin();
-        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, null!, Ids(Mov(35), Mov(37), Sta(5)));
+        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, scope.Owner, Ids(Mov(35), Mov(37), Sta(5)));
         Verify(nameof(ConsolidateTextures_SelectedObjects), scope);
     }
 
@@ -225,9 +252,12 @@ public class WadOperationCharacterizationTests
         using var scope = Begin();
         string before = WadTextDump.Dump(scope.Destination);
 
-        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, null!, Ids());
+        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, scope.Owner, Ids());
 
         Assert.AreEqual(before, WadTextDump.Dump(scope.Destination));
+        CollectionAssert.AreEqual(
+            new[] { "Info: You must have at least one object selected and it must be in the destination wad.\nNothing was done." },
+            scope.Messages);
     }
 
     [TestMethod]
@@ -255,7 +285,7 @@ public class WadOperationCharacterizationTests
         editor.UpdateTransform(1, new Vector3(0.5f, 0.25f, 0.125f), new Vector3(10, -20, 30));
         editor.SaveChanges(null);
 
-        Verify(nameof(AnimationEditor_TransformOneFrame), scope);
+        Verify(nameof(AnimationEditor_TransformOneFrame), scope, PlainWalk());
     }
 
     [TestMethod]
@@ -271,7 +301,7 @@ public class WadOperationCharacterizationTests
         editor.UpdateTransform(2, new Vector3(-0.4f, 0.2f, 0.3f), new Vector3(5, 6, 7));
         editor.SaveChanges(null);
 
-        Verify(nameof(AnimationEditor_TransformSelectionSmooth), scope);
+        Verify(nameof(AnimationEditor_TransformSelectionSmooth), scope, PlainWalk());
     }
 
     [TestMethod]
@@ -289,7 +319,7 @@ public class WadOperationCharacterizationTests
             var imported = WadActions.ImportAnimationFromXml(scope.Tool, path);
 
             Assert.IsNotNull(imported);
-            Golden.AssertMatches(nameof(AnimationXml_ExportAndImport),
+            WadGoldens.Verify(nameof(AnimationXml_ExportAndImport),
                 "-- exported xml --\n" + xml.Replace("\r\n", "\n") + "\n-- imported animation --\n" + WadTextDump.DumpAnimation(imported)
                 + "\n-- original animation --\n" + WadTextDump.DumpAnimation(moveable.Animations[1]));
         }
@@ -304,9 +334,9 @@ public class WadOperationCharacterizationTests
     {
         using var scope = Begin();
 
-        var converted = WadActions.ConvertWad2ToTombEngine(scope.Tool, null!, scope.Destination);
+        var converted = WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
 
-        Golden.AssertMatches(nameof(ConvertToTombEngine), WadTextDump.Dump(converted));
+        WadGoldens.Verify(nameof(ConvertToTombEngine), WadTextDump.Dump(converted));
     }
 
     [TestMethod]
@@ -340,5 +370,76 @@ public class WadOperationCharacterizationTests
         {
             File.Delete(path);
         }
+    }
+
+    [TestMethod]
+    public void ConvertToTombEngine_SourceWadAfterwards()
+    {
+        // KNOWN BUG, marked in the golden (KEY/ID MISMATCH) if it shows: ConvertWad2ToTombEngine adds the sprite sequences of the source
+        // wad themselves, not clones, under their Tomb Engine slot, and Wad2.Add sets the new id on the object it is given.
+        using var scope = Begin();
+
+        WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+
+        Verify(nameof(ConvertToTombEngine_SourceWadAfterwards), scope);
+    }
+
+    [TestMethod]
+    public void AnimationEditor_TransformSelectionWithAQuaternion()
+    {
+        using var scope = Begin();
+        var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
+        editor.CurrentAnim = editor.Animations[1];
+        editor.CurrentFrameIndex = 1;
+        editor.Selection = new VectorInt2(0, 2);
+        editor.TransformMode = AnimTransformMode.Linear;
+
+        editor.UpdateTransform(0, Quaternion.CreateFromYawPitchRoll(0.3f, -0.2f, 0.1f), new Vector3(-4, 8, -12));
+        editor.SaveChanges(null);
+
+        Verify(nameof(AnimationEditor_TransformSelectionWithAQuaternion), scope, PlainWalk());
+    }
+
+    [TestMethod]
+    public void AnimationEditor_FrameCountsAndIntegrityCheck()
+    {
+        using var scope = Begin();
+        var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
+
+        // Frame rate times (key frames - 1) plus one: Stand has 4 key frames at rate 2, Walk 6 at rate 1, Jump 3 at rate 3.
+        Assert.AreEqual(7, editor.GetRealNumberOfFrames(0));
+        Assert.AreEqual(6, editor.GetRealNumberOfFrames(1));
+        Assert.AreEqual(7, editor.GetRealNumberOfFrames(2));
+        Assert.AreEqual(-1, editor.GetRealNumberOfFrames(3));
+        Assert.AreEqual(0, editor.GetRealNumberOfFrames());
+
+        editor.CurrentAnim = editor.Animations[0];
+        Assert.AreEqual(7, editor.GetRealNumberOfFrames());
+        Assert.AreEqual(6, editor.GetRealFrameNumber(3));
+        Assert.AreEqual(3, editor.GetRealFrameNumber(1, 2));
+
+        Assert.IsTrue(editor.CheckAnimationIntegrity(editor.Animations[1].WadAnimation));
+        Assert.IsTrue(editor.CheckAnimationIntegrity(null!));
+
+        var broken = editor.Animations[1].WadAnimation.Clone();
+        broken.NextAnimation = 9;
+        Assert.IsFalse(editor.CheckAnimationIntegrity(broken));
+        CollectionAssert.AreEqual(new[] { "Warning: Next animation field refers to non-existent animation." }, scope.Messages);
+    }
+
+    [TestMethod]
+    public void AnimationEditor_ReplaceAnimCommandsChangesNothing()
+    {
+        // KNOWN BUG, kept on purpose: ReplaceAnimCommands assigns the clone to the local variable of its lambda, so no command is replaced.
+        using var scope = Begin();
+        var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
+        var commands = editor.Animations[1].WadAnimation.AnimCommands;
+        var oldCommand = commands[1];
+        var newCommand = new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter1 = 9, Parameter2 = 8, Parameter3 = 2 };
+
+        editor.ReplaceAnimCommands(oldCommand, newCommand);
+
+        Assert.AreSame(oldCommand, commands[1]);
+        Assert.AreEqual(3, commands[1].Parameter1);
     }
 }

@@ -19,18 +19,21 @@ internal static class WadFixture
 {
     static WadFixture() => CatalogSetup.Ensure();
 
-    /// <summary>The ids of the objects of <see cref="Create"/>. TR4 ids that have exactly one Tomb Engine slot, so the conversion has no choice to make.</summary>
+    /// <summary>
+    /// The ids of the objects of <see cref="Create"/>. The TR4 moveables have exactly one Tomb Engine slot each, and the sprite sequence is
+    /// DEFAULT_SPRITES, which has a Tomb Engine slot too, so the conversion has no choice to make and drops nothing.
+    /// </summary>
     public static readonly uint[] MoveableIds = [35, 37, 39];
     public static readonly uint[] StaticIds = [5, 6];
-    public const uint SpriteSequenceId = 14;
+    public const uint SpriteSequenceId = 463;
 
     /// <summary>The moveable of the fixture that has bones, a skin, animations, state changes and commands.</summary>
     public const uint RichMoveableId = 35;
 
-    /// <summary>The ids that <see cref="CreateSource"/> adds (no id of <see cref="Create"/>).</summary>
+    /// <summary>The ids that <see cref="CreateSource"/> adds (no id of <see cref="Create"/>); the sequence is MISC_SPRITES.</summary>
     public const uint SourceMoveableId = 41;
     public const uint SourceStaticId = 7;
-    public const uint SourceSpriteSequenceId = 15;
+    public const uint SourceSpriteSequenceId = 464;
 
     /// <summary>The destination wad: three moveables, two statics, one sprite sequence, three textures, an animated texture set and one sound.</summary>
     public static Wad2 Create()
@@ -122,7 +125,7 @@ internal static class WadFixture
         var moveable = new WadMoveable(new WadMoveableId(id));
 
         AddBone(moveable, "Root", WadLinkOpcode.NotUseStack, new Vector3(0, 0, 0), Mesh("M" + id + "_Root", 8, first, 1, WadMeshLightingType.Normals));
-        AddBone(moveable, "Spine", WadLinkOpcode.Push, new Vector3(0, -256, 0), Mesh("M" + id + "_Spine", 6, second, 2, WadMeshLightingType.Normals));
+        AddBone(moveable, "Spine", WadLinkOpcode.Push, new Vector3(0, -256, 0), Mesh("M" + id + "_Spine", 6, second, 2, WadMeshLightingType.Normals, skinned: true));
         AddBone(moveable, "ArmLeft", WadLinkOpcode.Push, new Vector3(-128, -64, 0), Mesh("M" + id + "_ArmLeft", 5, first, 3, WadMeshLightingType.VertexColors));
         AddBone(moveable, "ArmRight", WadLinkOpcode.Pop, new Vector3(128, -64, 0), Mesh("M" + id + "_ArmRight", 5, second, 4, WadMeshLightingType.VertexColors));
 
@@ -204,7 +207,7 @@ internal static class WadFixture
     }
 
     /// <summary>A mesh of <paramref name="vertexCount"/> vertices (at least 4) with one quad, one triangle and one blended quad.</summary>
-    public static WadMesh Mesh(string name, int vertexCount, WadTexture texture, int seed, WadMeshLightingType lighting)
+    public static WadMesh Mesh(string name, int vertexCount, WadTexture texture, int seed, WadMeshLightingType lighting, bool skinned = false)
     {
         var mesh = new WadMesh { Name = name, LightingType = lighting, Hidden = seed % 5 == 0 };
 
@@ -213,6 +216,17 @@ internal static class WadFixture
             mesh.VertexPositions.Add(new Vector3(i * 32 + seed, (i % 3) * 64 - 64, seed * 16 - i * 24));
             mesh.VertexNormals.Add(Vector3.Normalize(new Vector3(1 + i, 2, 3 + seed)));
             mesh.VertexColors.Add(new Vector3(((i * 13 + seed) % 100) / 100.0f, ((i * 7) % 100) / 100.0f, 0.5f));
+
+            if (skinned)
+            {
+                var weight = new VertexWeight();
+                weight.Index[0] = i % 3;
+                weight.Weight[0] = 0.75f;
+                weight.Index[1] = (i + 1) % 3;
+                weight.Weight[1] = 0.25f;
+                mesh.VertexWeights.Add(weight);
+                mesh.VertexAttributes.Add(new VertexAttributes { Glow = i * 3, Move = 20 - i });
+            }
         }
 
         var min = mesh.VertexPositions[0];
@@ -317,8 +331,12 @@ internal static class WadFixture
         var image = ImageC.CreateNew(width, height);
 
         for (int y = 0; y < height; y++)
+        {
             for (int x = 0; x < width; x++)
+            {
                 image.SetPixel(x, y, (byte)((x * 255 / width + seed * 40) % 256), (byte)(y * 255 / height), (byte)(40 + seed * 10), 255);
+            }
+        }
 
         return new WadTexture(image);
     }
@@ -328,11 +346,13 @@ internal static class WadFixture
         var image = ImageC.CreateNew(width, height);
 
         for (int y = 0; y < height; y++)
+        {
             for (int x = 0; x < width; x++)
             {
                 bool light = ((x / 4) + (y / 4)) % 2 == 0;
                 image.SetPixel(x, y, light ? (byte)220 : (byte)30, light ? (byte)200 : (byte)60, light ? (byte)40 : (byte)150, 255);
             }
+        }
 
         return new WadTexture(image);
     }
@@ -342,8 +362,12 @@ internal static class WadFixture
         var image = ImageC.CreateNew(width, height);
 
         for (int y = 0; y < height; y++)
+        {
             for (int x = 0; x < width; x++)
+            {
                 image.SetPixel(x, y, (byte)(x % 16 < 8 ? 10 : 240), (byte)((y * 8) % 256), (byte)((x + y) % 200), 255);
+            }
+        }
 
         return new WadTexture(image);
     }
