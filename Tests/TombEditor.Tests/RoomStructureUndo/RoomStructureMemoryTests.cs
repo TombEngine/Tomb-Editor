@@ -23,7 +23,10 @@ public class RoomStructureMemoryTests
             }
         }
 
-        var sectorCount = scenario.Level.ExistingRooms.Sum(room => room.NumXSectors * room.NumZSectors);
+        // Warm the static field layout cache, so that its one-time cost is not part of the measurement. Relighting is off
+        // (the editor is not in lighting mode), so no relight work runs while the memory is measured.
+        Assert.IsFalse(scenario.Editor.ShouldRelight);
+        GC.KeepAlive(RoomStructureSnapshot.Capture(scenario.Level, [scenario.Room1]));
 
         GC.Collect();
         var before = GC.GetTotalMemory(true);
@@ -31,6 +34,9 @@ public class RoomStructureMemoryTests
         GC.Collect();
         var after = GC.GetTotalMemory(true);
         GC.KeepAlive(snapshot);
+
+        Assert.AreEqual(4, snapshot.Rooms.Count);
+        Assert.AreEqual(1, snapshot.PrimaryRooms.Count);
 
         var bytes = after - before;
 
