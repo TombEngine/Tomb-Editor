@@ -43,15 +43,16 @@ public sealed class EventSetsSnapshot
         => new(level.Settings, level.GetAllObjects().OfType<VolumeInstance>());
 
     /// <summary>
-    /// Returns whether another snapshot describes exactly the same state: the same instances in the same order, equal
-    /// contents, the same collapsed folders and the same event set, enabled state and adjacent room detection per volume.
+    /// Returns whether another snapshot describes the same state: the same instances with equal contents, and the same event set,
+    /// enabled state and adjacent room detection per volume. The order of the sets, the collapsed folders, the last used event of a set
+    /// and the pan position of an event are view state of the editor. A restore brings them back, but they do not count as a change.
     /// </summary>
     public bool IsSameAs(EventSetsSnapshot other)
-        => SetsAreSame(_globalSets, other._globalSets) &&
-           SetsAreSame(_volumeSets, other._volumeSets) &&
-           _collapsedGlobalFolders.SetEquals(other._collapsedGlobalFolders) &&
-           _collapsedVolumeFolders.SetEquals(other._collapsedVolumeFolders) &&
-           VolumesAreSame(other);
+    {
+        return SetsAreSame(_globalSets, other._globalSets) &&
+               SetsAreSame(_volumeSets, other._volumeSets) &&
+               VolumesAreSame(other);
+    }
 
     /// <summary>
     /// Writes the captured state back into a level and returns the volumes whose values changed by that.
@@ -95,8 +96,14 @@ public sealed class EventSetsSnapshot
         => sets.Any(item => ReferenceEquals(item, set));
 
     private static bool SetsAreSame(List<SetState> first, List<SetState> second)
-        => first.Count == second.Count &&
-           first.Zip(second).All(pair => ReferenceEquals(pair.First.Instance, pair.Second.Instance) && pair.First.Description == pair.Second.Description);
+    {
+        if (first.Count != second.Count)
+            return false;
+
+        var secondStates = second.ToDictionary(state => state.Instance, ReferenceEqualityComparer.Instance);
+
+        return first.All(state => secondStates.TryGetValue(state.Instance, out var secondState) && state.Description == secondState.Description);
+    }
 
     private bool VolumesAreSame(EventSetsSnapshot other)
     {
@@ -180,7 +187,7 @@ public sealed class EventSetsSnapshot
     }
 
     // The equality of Event and EventSet compares only some fields and nodes by hash, which is too weak to decide
-    // that nothing changed. This text covers every field instead.
+    // that nothing changed. This text covers every field instead, except the view state (last used event, pan position).
     private static string Describe(EventSet set)
     {
         var text = new StringBuilder();
@@ -188,7 +195,6 @@ public sealed class EventSetsSnapshot
         AppendValue(text, set.GetType().Name);
         AppendValue(text, set.Name);
         AppendValue(text, set.Folder);
-        AppendValue(text, set.LastUsedEvent.ToString());
 
         if (set is VolumeEventSet volumeSet)
             AppendValue(text, ((int)volumeSet.Activators).ToString(CultureInfo.InvariantCulture));
@@ -199,7 +205,6 @@ public sealed class EventSetsSnapshot
             AppendValue(text, evt.Mode.ToString());
             AppendValue(text, evt.Function);
             AppendValue(text, evt.Argument);
-            AppendValue(text, evt.NodePosition.ToString("R", CultureInfo.InvariantCulture));
             AppendValue(text, evt.CallCounter.ToString(CultureInfo.InvariantCulture));
             AppendValue(text, evt.Enabled.ToString());
             AppendValue(text, evt.Nodes.Count.ToString(CultureInfo.InvariantCulture));

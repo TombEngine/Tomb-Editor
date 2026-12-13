@@ -687,6 +687,7 @@
         "TitleVolume": "Edit volume event sets",
         "TitleVolumeSpecific": "Edit volume: {0}",
         "VolumeRealtimeEditInfo": "To edit volumes in realtime, please close this window",
+        "UndoBlocked": "Undo and redo are unavailable while the event set editor is open. Close it first.",
         "LaraTooltip": "Can be activated by Lara",
         "NpcsTooltip": "Can be activated by creatures",
         "OtherMoveablesTooltip": "Can be activated by other moveables, such as rolling balls",

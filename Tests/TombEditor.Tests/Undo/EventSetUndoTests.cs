@@ -87,7 +87,7 @@ public class EventSetUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var set = AddVolumeSet(editor, "Only");
         var volume = AddVolume(editor, set);
-        var events = new List<IEditorEvent>();
+        var events = new EditorEventLog();
 
         EditorActions.DeleteEventSet(set);
 
@@ -344,6 +344,135 @@ public class EventSetUndoTests
         Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
         CollectionAssert.AreEqual(new[] { first, second }, editor.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
         Assert.AreSame(second, volume.EventSet);
+    }
+
+    [TestMethod]
+    public void ViewStateAloneIsNoUndoStepAndKeepsTheRedoStack()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var first = AddVolumeSet(editor, "First");
+        var second = AddVolumeSet(editor, "Second");
+        var third = AddVolumeSet(editor, "Third");
+
+        first.Folder = "Folder";
+        third.Folder = "Folder";
+
+        // An undone step leaves something to redo.
+        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+        editor.UndoManager.Undo();
+
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+
+        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+
+        // Expand the folder, switch the event tab and pan the event. Closing with OK sorts the sets by their folders.
+        var folder = viewModel.TreeRoots.First(node => node.IsFolder);
+
+        folder.IsExpanded = !folder.IsExpanded;
+        viewModel.SelectedSet = first;
+        viewModel.SelectedEventType = EventType.OnVolumeInside;
+        first.Events[EventType.OnVolumeEnter].NodePosition = new Vector2(10.0f, 20.0f);
+        Close(viewModel, accept: true);
+
+        CollectionAssert.AreEqual(new EventSet[] { first, third, second }, editor.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
+        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(editor.UndoManager.RedoPossible);
+    }
+
+    [TestMethod]
+    public void ViewStateComesBackWithTheUndoOfARealChange()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var first = AddVolumeSet(editor, "First");
+        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+
+        viewModel.SelectedSet = first;
+        viewModel.SelectedEventType = EventType.OnVolumeLeave;
+        first.Events[EventType.OnVolumeEnter].NodePosition = new Vector2(10.0f, 20.0f);
+        viewModel.Name = "Renamed";
+        Close(viewModel, accept: true);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual("First", first.Name);
+        Assert.AreEqual(EventType.OnVolumeEnter, first.LastUsedEvent);
+        Assert.AreEqual(new Vector2(float.MaxValue), first.Events[EventType.OnVolumeEnter].NodePosition);
+    }
+
+    [TestMethod]
+    public void UndoAndRedoWaitWhileTheEditorIsOpen()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var messages = new System.Collections.Concurrent.ConcurrentQueue<string>();
+
+        editor.EditorEventRaised += eventObject =>
+        {
+            if (eventObject is Editor.MessageEvent message)
+                messages.Enqueue(message.Message);
+        };
+
+        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+
+        var viewModel = new EventSetEditorWindowViewModel(editor, true);
+
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual("Entrance", editor.SelectedRoom.Name);
+        Assert.AreEqual(1, messages.Count);
+
+        editor.UndoManager.Redo();
+
+        Assert.AreEqual(2, messages.Count);
+
+        Close(viewModel, accept: false);
+        editor.UndoManager.Undo();
+
+        Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);
+        Assert.AreEqual(2, messages.Count);
+    }
+
+    [TestMethod]
+    public void TheBlockIsReleasedOnEveryCloseAndOnlyOnce()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+
+        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+
+        // Two editors are open: undo works again only when both are closed, and a second close of one changes nothing.
+        var first = new EventSetEditorWindowViewModel(editor, true);
+        var second = new EventSetEditorWindowViewModel(editor, false);
+
+        Close(first, accept: true);
+        Close(first, accept: true);
+        editor.UndoManager.Undo();
+
+        Assert.AreEqual("Entrance", editor.SelectedRoom.Name);
+
+        Close(second, accept: false);
+        editor.UndoManager.Undo();
+
+        Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);
+    }
+
+    [TestMethod]
+    public void TheBlockIsReleasedWhenTheLevelChanges()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var viewModel = new EventSetEditorWindowViewModel(editor, true);
+
+        // The editor closes itself on a level change, and the view calls OnWindowClosed only later, if at all.
+        editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+
+        EditorActions.RenameRoom(editor.SelectedRoom, "Entrance");
+        editor.UndoManager.Undo();
+
+        Assert.AreNotEqual("Entrance", editor.SelectedRoom.Name);
+        GC.KeepAlive(viewModel);
     }
 
     private static void Close(EventSetEditorWindowViewModel viewModel, bool accept)
