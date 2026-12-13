@@ -29,7 +29,7 @@ internal sealed record SourceFile(string RelativePath, string Code)
 
 /// <summary>
 /// Reads the XAML and C# sources of the product for the scan tests: the guard tests of resource keys, overlay brushes and animations.
-/// The tests of the repository and the build output are not scanned: they name the bad cases on purpose.
+/// The tests, the tools of the repository (the Tools folder at the root: the codemod names the old keys, ViewRender reads the background to draw on) and the build output are not scanned: they name the bad cases on purpose.
 /// </summary>
 internal static class SourceScanner
 {
@@ -81,7 +81,9 @@ internal static class SourceScanner
         {
             string name = Path.GetFileName(sub);
 
-            if (s_excludedFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || name.EndsWith(".Tests", StringComparison.OrdinalIgnoreCase))
+            bool isRootTools = string.Equals(name, "Tools", StringComparison.OrdinalIgnoreCase) && string.Equals(folder, RepoPaths.Root, StringComparison.OrdinalIgnoreCase);
+
+            if (isRootTools || s_excludedFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || name.EndsWith(".Tests", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             foreach (string file in Walk(sub))
