@@ -97,7 +97,7 @@ public class TombEditorCompositionTests
     {
         var services = new ServiceCollection();
 
-        services.AddTombEditor(getEditor);
+        services.AddTombEditor(getEditor ?? (static () => null));
 
         return services.BuildServiceProvider();
     }

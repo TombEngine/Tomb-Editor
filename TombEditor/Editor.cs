@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Services;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -65,7 +66,7 @@ namespace TombEditor
         ObjectChangeType ChangeType { get; }
     }
 
-    public class Editor : IDisposable
+    public class Editor : IDisposable, IEditorChanges, IEditorConfiguration, IEditorMode, ILevelContext, ISelection, IShellCommands, IUndoService
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
