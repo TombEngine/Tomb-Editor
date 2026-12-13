@@ -18,6 +18,12 @@
 		"view": "View"
 	},
 	"Build": {
+		"NgCenterSetup": {
+			"NonAsciiPath": "NG Center cannot build here: the folder that TombIDE runs from, {0}, has symbols outside ASCII. Move TombIDE to a folder whose path has only ASCII characters.",
+			"NotWritable": "NG Center cannot build here: TombIDE cannot write to {0}, where NG Center keeps its settings (an install under Program Files is read-only). Install TombIDE in a folder that you can write to, for example one in your user profile.",
+			"PathTooLong": "NG Center cannot build here: the folder that TombIDE runs from, {0}, is too long. Shorten its path to at most {1} characters.",
+			"SettingsMissing": "NG Center cannot build: its settings file {0} is missing. Install TombIDE again."
+		},
 		"NoBuilder": "The engine of this project has no script to build.",
 		"State": {
 			"Failed": "Build failed",

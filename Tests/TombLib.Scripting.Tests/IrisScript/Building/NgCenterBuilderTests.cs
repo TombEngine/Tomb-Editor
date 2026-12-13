@@ -73,6 +73,24 @@ public class NgCenterBuilderTests
 	}
 
 	[TestMethod]
+	public async Task NgCenter_AMissingSettingsFile_IsABuildErrorNamingTheFile_InTheLanguageOfTheHost()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		string file = Path.Combine(directories.Paths.InternalNGCDirectory, "center_settings.bin");
+		var runner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
+		var lines = new List<ScriptBuildOutputLine>();
+
+		File.Delete(file);
+
+		var builder = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, runner, describeSetupProblem: exception => "[" + exception.Problem + "] " + exception.Detail);
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress(lines), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.AreEqual("[SettingsMissing] " + file, result.Problems.Single().Message);
+		Assert.AreEqual("ERROR: [SettingsMissing] " + file, lines.Single().Text);
+	}
+
+	[TestMethod]
 	public async Task NgCenter_ErrorLog_FailsWithAnErrorProblem()
 	{
 		using var directories = ExternalCompilerDirectories.Create();

@@ -34,14 +34,16 @@ internal static class NgCenterSetup
 	/// Writes the path of the virtual game engine into the settings of NG Center, when it is not there already.
 	/// </summary>
 	/// <param name="paths">The folders of the NG Center that this install ships.</param>
-	/// <exception cref="NgCenterSetupException">The install is in a folder that NG Center cannot work in (a character outside ASCII, or a path that is too long).</exception>
+	/// <exception cref="NgCenterSetupException">NG Center cannot work in this install: the folder has a character outside ASCII or is too long, the settings file is missing, or the folder cannot be written to.</exception>
 	/// <exception cref="IOException">The settings file cannot be written.</exception>
-	/// <exception cref="UnauthorizedAccessException">The settings file may not be written.</exception>
 	public static void Apply(IrisScriptCompilerPaths paths)
 	{
 		if (paths.ProgramDirectory.Any(static character => character > sbyte.MaxValue))
 		{
 			throw new NgCenterSetupException(
+				NgCenterSetupProblem.NonAsciiPath,
+				paths.ProgramDirectory,
+				0,
 				"The folder that TombIDE runs from contains non-ASCII symbols, which NG Center cannot work with. " +
 				"Remove all non-ASCII symbols from the path before building with NG Center: " + paths.ProgramDirectory);
 		}
@@ -50,25 +52,52 @@ internal static class NgCenterSetup
 
 		if (enginePath.Length > MaxPathLength)
 		{
+			int limit = MaxPathLength - (enginePath.Length - paths.ProgramDirectory.Length);
+
 			throw new NgCenterSetupException(
-				"The folder that TombIDE runs from is too long for NG Center. Shorten the path to at most " + (MaxPathLength - (enginePath.Length - paths.ProgramDirectory.Length)) +
-				" characters before building with NG Center: " + paths.ProgramDirectory);
+				NgCenterSetupProblem.PathTooLong,
+				paths.ProgramDirectory,
+				limit,
+				"The folder that TombIDE runs from is too long for NG Center. Shorten the path to at most " + limit + " characters before building with NG Center: " + paths.ProgramDirectory);
+		}
+
+		string file = Path.Combine(paths.InternalNGCDirectory, SettingsFileName);
+
+		// The file ships with TombIDE. A missing one is an install that lost it, not a file to make up: NG Center would not understand a stub.
+		if (!File.Exists(file))
+		{
+			throw new NgCenterSetupException(
+				NgCenterSetupProblem.SettingsMissing,
+				file,
+				0,
+				"The settings file of NG Center is missing: " + file + ". Install TombIDE again.");
 		}
 
 		byte[] first = Pad(enginePath, FirstPathFieldLength);
 		byte[] second = Pad(enginePath, SecondPathFieldLength);
-		string file = Path.Combine(paths.InternalNGCDirectory, SettingsFileName);
 
 		if (HoldsPath(file, first, second))
 			return;
 
-		using FileStream stream = new(file, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
+		try
+		{
+			using FileStream stream = new(file, FileMode.Open, FileAccess.Write, FileShare.Read);
 
-		stream.Position = FirstPathOffset;
-		stream.Write(first, 0, first.Length);
+			stream.Position = FirstPathOffset;
+			stream.Write(first, 0, first.Length);
 
-		stream.Position = SecondPathOffset;
-		stream.Write(second, 0, second.Length);
+			stream.Position = SecondPathOffset;
+			stream.Write(second, 0, second.Length);
+		}
+		catch (UnauthorizedAccessException exception)
+		{
+			throw new NgCenterSetupException(
+				NgCenterSetupProblem.NotWritable,
+				paths.InternalNGCDirectory,
+				0,
+				"TombIDE cannot write to " + paths.InternalNGCDirectory + ", where NG Center keeps its settings (an install under Program Files is read-only). Install TombIDE in a folder that you can write to.",
+				exception);
+		}
 	}
 
 	private static byte[] Pad(string path, int length)
@@ -111,15 +140,50 @@ internal static class NgCenterSetup
 }
 
 /// <summary>
-/// The install is in a folder that NG Center cannot work in.
+/// What keeps NG Center from working in this install.
 /// </summary>
-internal sealed class NgCenterSetupException : InvalidOperationException
+public enum NgCenterSetupProblem
+{
+	/// <summary>The folder that TombIDE runs from has a character outside ASCII.</summary>
+	NonAsciiPath,
+
+	/// <summary>The folder that TombIDE runs from is too long for the path that NG Center keeps in its settings.</summary>
+	PathTooLong,
+
+	/// <summary>The settings file of NG Center is not in the install.</summary>
+	SettingsMissing,
+
+	/// <summary>The folder of NG Center cannot be written to, which an install under Program Files is.</summary>
+	NotWritable
+}
+
+/// <summary>
+/// The install cannot be used by NG Center. The message is English; a host that has its own texts builds its sentence from <see cref="Problem"/>, <see cref="Detail"/> and <see cref="Limit"/>.
+/// </summary>
+public sealed class NgCenterSetupException : InvalidOperationException
 {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NgCenterSetupException"/> class.
 	/// </summary>
-	/// <param name="message">What is wrong with the folder, and what to do.</param>
-	public NgCenterSetupException(string message)
-		: base(message)
-	{ }
+	/// <param name="problem">What is wrong.</param>
+	/// <param name="detail">The folder or file that it is about.</param>
+	/// <param name="limit">The most characters that the path may have, for <see cref="NgCenterSetupProblem.PathTooLong"/>; otherwise 0.</param>
+	/// <param name="message">The English sentence.</param>
+	/// <param name="innerException">The error that caused it, or <see langword="null"/>.</param>
+	public NgCenterSetupException(NgCenterSetupProblem problem, string detail, int limit, string message, Exception? innerException = null)
+		: base(message, innerException)
+	{
+		Problem = problem;
+		Detail = detail;
+		Limit = limit;
+	}
+
+	/// <summary>Gets what is wrong.</summary>
+	public NgCenterSetupProblem Problem { get; }
+
+	/// <summary>Gets the folder or file that the problem is about.</summary>
+	public string Detail { get; }
+
+	/// <summary>Gets the most characters that the path may have, for <see cref="NgCenterSetupProblem.PathTooLong"/>; otherwise 0.</summary>
+	public int Limit { get; }
 }

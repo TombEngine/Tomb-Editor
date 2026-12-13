@@ -16,9 +16,11 @@ using TombIDE.ScriptingStudio.Languages.GameFlow;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Scripting.IrisScript.Building;
+using TombLib.Scripting.IrisScript.Compilers;
 using TombLib.Scripting.Engines.Building;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -44,9 +46,14 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddScoped(static provider =>
 		{
 			ISettings settings = provider.GetRequiredService<ISettings>();
+			ILocalizationService localization = provider.GetRequiredService<ILocalizationService>();
+
+			// An install that NG Center cannot work in is said in the language of the window.
+			string DescribeSetupProblem(NgCenterSetupException exception)
+				=> localization.Format("~TombIDE.Build.NgCenterSetup." + exception.Problem, exception.Detail, exception.Limit);
 
 			return new ScriptBuilderRegistry(
-				() => new IrisScriptBuildSettings(settings.Get(IrisScriptSettings.UseNgCenter), settings.Get(IrisScriptSettings.UseNewIncludeMethod)),
+				() => new IrisScriptBuildSettings(settings.Get(IrisScriptSettings.UseNgCenter), settings.Get(IrisScriptSettings.UseNewIncludeMethod), DescribeSetupProblem),
 				provider.GetRequiredService<ILoggerFactory>(),
 				() => settings.Get(GameFlowSettings.PauseCompiler));
 		});

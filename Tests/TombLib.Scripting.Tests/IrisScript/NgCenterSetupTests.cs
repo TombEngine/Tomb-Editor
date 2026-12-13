@@ -95,17 +95,51 @@ public class NgCenterSetupTests
 	}
 
 	[TestMethod]
-	public void ASettingsFileThatIsNotThere_IsMade()
+	public void ASettingsFileThatIsNotThere_IsABuildErrorNamingTheFile_NotAStubThatNgCenterCannotRead()
 	{
 		var paths = new IrisScriptCompilerPaths(Path.Combine(_root, "Fresh"));
+		string file = Path.Combine(paths.InternalNGCDirectory, NgCenterSetup.SettingsFileName);
 
 		_ = Directory.CreateDirectory(paths.InternalNGCDirectory);
 
-		NgCenterSetup.Apply(paths);
+		NgCenterSetupException exception = Assert.ThrowsException<NgCenterSetupException>(() => NgCenterSetup.Apply(paths));
 
-		byte[] bytes = File.ReadAllBytes(Path.Combine(paths.InternalNGCDirectory, NgCenterSetup.SettingsFileName));
+		Assert.AreEqual(NgCenterSetupProblem.SettingsMissing, exception.Problem);
+		Assert.AreEqual(file, exception.Detail);
+		StringAssert.Contains(exception.Message, file);
+		Assert.IsFalse(File.Exists(file), "Nothing is made up.");
+	}
 
-		CollectionAssert.AreEqual(Expected(paths.VGEDirectory, NgCenterSetup.SecondPathFieldLength), bytes[NgCenterSetup.SecondPathOffset..(NgCenterSetup.SecondPathOffset + NgCenterSetup.SecondPathFieldLength)]);
+	[TestMethod]
+	public void AFolderThatCannotBeWrittenTo_IsABuildErrorNamingTheFolder()
+	{
+		(IrisScriptCompilerPaths paths, string file) = CreateInstall();
+
+		File.SetAttributes(file, FileAttributes.ReadOnly);
+
+		NgCenterSetupException exception = Assert.ThrowsException<NgCenterSetupException>(() => NgCenterSetup.Apply(paths));
+
+		Assert.AreEqual(NgCenterSetupProblem.NotWritable, exception.Problem);
+		Assert.AreEqual(paths.InternalNGCDirectory, exception.Detail);
+		StringAssert.Contains(exception.Message, paths.InternalNGCDirectory);
+		StringAssert.Contains(exception.Message, "Program Files");
+		Assert.IsInstanceOfType(exception.InnerException, typeof(UnauthorizedAccessException));
+	}
+
+	[TestMethod]
+	public void TheProblemsCarryWhatAHostNeedsToSayThemInItsOwnLanguage()
+	{
+		(IrisScriptCompilerPaths paths, _) = CreateInstall(new string('a', 120) + "\\" + new string('b', 120));
+
+		NgCenterSetupException tooLong = Assert.ThrowsException<NgCenterSetupException>(() => NgCenterSetup.Apply(paths));
+
+		Assert.AreEqual(NgCenterSetupProblem.PathTooLong, tooLong.Problem);
+		Assert.AreEqual(paths.ProgramDirectory, tooLong.Detail);
+		Assert.AreEqual(NgCenterSetup.MaxPathLength - (paths.VGEDirectory.Length - paths.ProgramDirectory.Length), tooLong.Limit);
+
+		(IrisScriptCompilerPaths nonAscii, _) = CreateInstall("Caf\u00e9");
+
+		Assert.AreEqual(NgCenterSetupProblem.NonAsciiPath, Assert.ThrowsException<NgCenterSetupException>(() => NgCenterSetup.Apply(nonAscii)).Problem);
 	}
 
 	[TestMethod]
