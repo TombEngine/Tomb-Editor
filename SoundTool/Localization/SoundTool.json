@@ -1,13 +1,13 @@
 {
   "Main": {
     "File": "_File", "New": "New XML", "Open": "Open XML, TXT or SFX...", "Recent": "Open recent...", "ClearRecent": "Clear recent file list", "Save": "Save XML", "SaveAs": "Save XML as...", "LoadReference": "Load reference project...", "UnloadReference": "Unload reference project", "Exit": "Exit",
-    "Edit": "_Edit", "Copy": "Copy", "Paste": "Paste", "Options": "Options", "Tools": "_Tools", "IndexAll": "Select all sounds for MAIN.SFX", "UnindexAll": "Deselect all sounds for MAIN.SFX", "CompileTr2": "Build MAIN.SFX for TR2", "CompileTr3": "Build MAIN.SFX for TR3", "Unpack": "Unpack MAIN.SFX", "Help": "_Help", "About": "About Sound Tool", "Search": "Find next sound", "AddSound": "Add new sound info", "Delete": "Delete", "Name": "Name", "NameLabel": "Name:", "Id": "ID:", "Sectors": "sectors", "Randomize": "Randomize:", "DeleteSounds": "Delete sound infos", "SoundParameters": "Sound parameters", "Volume": "Volume:", "Pitch": "Pitch:", "Range": "Range:", "Chance": "Chance:", "Loop": "Mode:", "RandomizeVolume": "volume", "RandomizePitch": "pitch", "DisablePanning": "Disable 3D positioning", "Global": "Global", "Indexed": "Include for MAIN.SFX", "Samples": "Samples", "AddSample": "Add new", "Browse": "Browse...", "Filename": "Sample name", "ResolvedPath": "Found in directory", "Preview": "Preview", "Stop": "Stop", "Reset": "Reset parameters"
+    "Edit": "_Edit", "Copy": "Copy", "Paste": "Paste", "Options": "Options", "Tools": "_Tools", "IndexAll": "Select all sounds for MAIN.SFX", "UnindexAll": "Deselect all sounds for MAIN.SFX", "CompileTr2": "Build MAIN.SFX for TR2", "CompileTr3": "Build MAIN.SFX for TR3", "Unpack": "Unpack MAIN.SFX", "Help": "_Help", "About": "About Sound Tool", "Search": "Find next sound", "AddSound": "Add new sound info", "Delete": "Delete", "Name": "Name", "NameLabel": "Name:", "Id": "ID:", "Sectors": "sectors", "Randomize": "Randomize:", "DeleteSounds": "Delete sound infos", "SoundParameters": "Sound parameters", "Volume": "Volume:", "Pitch": "Pitch:", "Range": "Range:", "Chance": "Chance:", "Loop": "Mode:", "RandomizeVolume": "volume", "RandomizePitch": "pitch", "DisablePanning": "Disable 3D positioning", "Global": "Global", "Indexed": "Include for MAIN.SFX", "Samples": "Samples", "AddSample": "Add new", "Browse": "Browse...", "Filename": "Sample name", "ResolvedPath": "Found in directory", "Preview": "Preview", "Stop": "Stop", "Reset": "Reset parameters", "Undo": "Undo", "Redo": "Redo"
   },
   "Options": {
     "Options": "Options", "General": "General", "SetPageToDefault": "Set page to default", "AllowMultipleInstances": "Allow multiple instances", "ColorTheme": "Theme:"
   },
   "Commands": {
-    "CategoryFile": "File", "CategoryReference": "Reference project", "CategoryCatalog": "Catalog", "CategorySound": "Sound", "CategorySample": "Sample", "CategorySfx": "MAIN.SFX", "CategoryTools": "Tools", "CategoryHelp": "Help", "CategoryApplication": "Application",
+    "CategoryFile": "File", "CategoryReference": "Reference project", "CategoryCatalog": "Catalog", "CategorySound": "Sound", "CategorySample": "Sample", "CategorySfx": "MAIN.SFX", "CategoryTools": "Tools", "CategoryHelp": "Help", "CategoryApplication": "Application", "CategoryEdit": "Edit",
     "FileNew": "New sound catalog", "FileOpen": "Open sound catalog", "FileSave": "Save sound catalog", "FileSaveAs": "Save sound catalog as", "FileClearRecent": "Clear recent file list",
     "ReferenceLoad": "Load reference project", "ReferenceUnload": "Unload reference project", "AppExit": "Exit SoundTool",
     "CatalogList": "List the sounds of the catalog", "CatalogListDescription": "Lists the open catalog: its file, whether it has unsaved changes, and each sound with its id, name, number of samples and whether it is included for MAIN.SFX.",
@@ -15,7 +15,11 @@
     "SoundDelete": "Delete sound infos", "SoundCopy": "Copy sound info", "SoundPaste": "Paste sound info", "SoundReset": "Reset sound parameters", "SoundPlay": "Preview sound", "SoundStop": "Stop preview", "SoundFindNext": "Find next sound", "SoundIncludeAll": "Include all sounds for MAIN.SFX", "SoundExcludeAll": "Exclude all sounds from MAIN.SFX",
     "SampleAdd": "Add sample", "SampleBrowse": "Browse for samples", "SampleDelete": "Delete samples",
     "SfxBuildTr2": "Build MAIN.SFX for TR2", "SfxBuildTr3": "Build MAIN.SFX for TR3", "SfxUnpack": "Unpack MAIN.SFX",
-    "ToolsOptions": "Options", "HelpAbout": "About Sound Tool",
+    "ToolsOptions": "Options", "HelpAbout": "About Sound Tool", "EditUndo": "Undo", "EditRedo": "Redo",
     "NothingToSave": "There is nothing to save.", "NoSoundSelected": "No sound is selected.", "NoReferenceProject": "No reference project is loaded."
+  },
+  "Undo": {
+    "EditProperty": "Edit {0}", "CreateSound": "Add sound info", "DeleteSounds": "Delete sound infos", "ReplaceSound": "Replace sound info", "SetIndexed": "Include or exclude sounds for MAIN.SFX", "AddSample": "Add sample", "BrowseSamples": "Add samples", "DeleteSample": "Delete samples",
+    "PropertyName": "name", "PropertyVolume": "volume", "PropertyPitchFactor": "pitch", "PropertyRangeInSectors": "range", "PropertyChance": "chance", "PropertyRandomizeVolume": "volume randomization", "PropertyRandomizePitch": "pitch randomization", "PropertyDisablePanning": "3D positioning", "PropertyGlobal": "global", "PropertyIndexed": "inclusion for MAIN.SFX", "PropertyLoopBehaviour": "mode"
   }
 }

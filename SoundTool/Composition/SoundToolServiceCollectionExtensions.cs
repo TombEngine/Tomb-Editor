@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Undo;
+using Nickelony.Toolkit.Undo.Commands;
 using NLog;
 using NLog.Extensions.Logging;
 using SoundTool.Commands;
@@ -61,6 +63,8 @@ public static class SoundToolServiceCollectionExtensions
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddWorkbenchKeyBindings(keyBindingsFile);
 
+        AddUndo(services);
+
         services.AddSingleton<SoundToolCommandContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<SoundToolCommandContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<SoundToolCommandContributor>());
@@ -78,6 +82,31 @@ public static class SoundToolServiceCollectionExtensions
         });
 
         return services;
+    }
+
+    // One history holds the catalog, and it is the active history of the tracker, which the undo commands follow. The history has no dispatcher: every change of the catalog
+    // is made on the UI thread, which is where the commands and the bindings of the views run.
+    private static void AddUndo(IServiceCollection services)
+    {
+        services.AddSingleton(static _ => new UndoTracker(reportFault: static exception => s_logger.Error(exception, "An undo step failed.")));
+
+        services.AddSingleton(static provider =>
+        {
+            var tracker = provider.GetRequiredService<UndoTracker>();
+            var history = tracker.CreateHistory("catalog");
+
+            tracker.ActiveHistory = history;
+
+            return history;
+        });
+
+        services.AddSingleton(static provider => new UndoCommandSet(
+            provider.GetRequiredService<UndoTracker>(),
+            new UndoCommandOptions { Dispatcher = provider.GetService<IUiDispatcher>() }));
+
+        services.AddSingleton<SoundToolUndoContributor>();
+        services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<SoundToolUndoContributor>());
+        services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<SoundToolUndoContributor>());
     }
 
     private static CommandHostOptions CreateHostOptions(IServiceProvider provider)

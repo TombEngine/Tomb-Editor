@@ -29,6 +29,9 @@
                 <MenuItem Header="{tomb:Localize Exit}" Command="{Binding Commands[app.exit], ElementName=Root}" />
             </MenuItem>
             <MenuItem Header="{tomb:Localize Edit}">
+                <MenuItem Header="{tomb:Localize Undo}" Command="{Binding Commands[edit.undo], ElementName=Root}" InputGestureText="{Binding Shortcuts[edit.undo], ElementName=Root}" />
+                <MenuItem Header="{tomb:Localize Redo}" Command="{Binding Commands[edit.redo], ElementName=Root}" InputGestureText="{Binding Shortcuts[edit.redo], ElementName=Root}" />
+                <Separator />
                 <MenuItem Header="{tomb:Localize Copy}" Command="{Binding Commands[sound.copy], ElementName=Root}" InputGestureText="{Binding Shortcuts[sound.copy], ElementName=Root}" />
                 <MenuItem Header="{tomb:Localize Paste}" Command="{Binding Commands[sound.paste], ElementName=Root}" InputGestureText="{Binding Shortcuts[sound.paste], ElementName=Root}" />
             </MenuItem>
