@@ -99,6 +99,28 @@ public class SharedKeyBindingOverrideStoreTests
         using IDisposable again = await ProcessFileTurn.AcquireAsync(file, TimeSpan.FromMilliseconds(100));
     }
 
+    [TestMethod]
+    public async Task AWaitForTheTurnThatIsCanceledEndsAsACancellation_AndAFolderThatRefusesALockFileIsAnIoError()
+    {
+        string file = Path.Combine(_folder, "keys.json");
+
+        using (await ProcessFileTurn.AcquireAsync(file))
+        {
+            using var source = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+
+            await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => ProcessFileTurn.AcquireAsync(file, TimeSpan.FromSeconds(30), source.Token));
+        }
+
+        // The folder of the file is a file: no lock file can be made, which is not "another instance holds the file".
+        string blocker = Path.Combine(_folder, "blocker");
+
+        File.WriteAllText(blocker, "x");
+
+        IOException failure = await Assert.ThrowsExceptionAsync<IOException>(() => ProcessFileTurn.AcquireAsync(Path.Combine(blocker, "keys.json"), TimeSpan.FromMilliseconds(200)));
+
+        StringAssert.Contains(failure.Message, "cannot be locked");
+    }
+
     private static KeyBindingOverrides Overrides(params (string Command, string Key)[] entries)
     {
         var overrides = new KeyBindingOverrides();
