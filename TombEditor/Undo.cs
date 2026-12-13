@@ -568,6 +568,12 @@ namespace TombEditor
         /// </summary>
         public void PushRoomNameChanged(Room room) => Push(new RoomNameUndoInstance(this, room));
 
+        /// <summary>
+        /// Snapshots the flip group number of a room and its flipped counterpart and pushes them as one undo step.
+        /// Call it before the group number changes.
+        /// </summary>
+        public void PushAlternateGroupChanged(Room room, Room alternateOpposite) => Push(new AlternateGroupUndoInstance(this, room, alternateOpposite));
+
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));
 
