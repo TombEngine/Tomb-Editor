@@ -48,6 +48,10 @@ internal static class SourceScanner
     public static IEnumerable<SourceFile> FilesBelow(params string[] folders)
         => Files.Where(file => folders.Any(folder => file.RelativePath.StartsWith(folder.TrimEnd('/') + "/", StringComparison.Ordinal)));
 
+    /// <summary>The paths of the XAML files of the product, as they are on disk (comments included), in the order of the path.</summary>
+    public static IEnumerable<string> XamlPaths()
+        => Walk(RepoPaths.Root).Where(static path => path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal);
+
     private static IReadOnlyList<SourceFile> ReadAll()
     {
         var files = new List<SourceFile>();
