@@ -6,7 +6,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using TombIDE.ScriptingStudio.Icons;
 
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
@@ -173,24 +172,15 @@ internal sealed class CatalogTableView : UserControl
 		{
 			int captured = index;
 
-			menu.Items.Add(CreateItem(_copyLabel(index), () => _copy(row.Values[captured])));
+			menu.Items.Add(CatalogMenuItems.Create(_copyLabel(index), () => _copy(row.Values[captured])));
 		}
 
 		menu.Items.Add(new Separator());
-		menu.Items.Add(CreateItem(_copyRowLabel, CopyRow));
+		menu.Items.Add(CatalogMenuItems.Create(_copyRowLabel, CopyRow));
 
 		if (_open is not null)
-			menu.Items.Add(CreateItem(_openLabel, OpenSelected, CatalogMenuIcons.Description));
+			menu.Items.Add(CatalogMenuItems.Create(_openLabel, OpenSelected, CatalogMenuIcons.Description));
 
 		return menu;
-	}
-
-	private static MenuItem CreateItem(string header, Action action, string icon = CatalogMenuIcons.Copy)
-	{
-		var item = new MenuItem { Header = header, Icon = new SvgIconImage { Icon = icon } };
-
-		item.Click += (_, _) => action();
-
-		return item;
 	}
 }

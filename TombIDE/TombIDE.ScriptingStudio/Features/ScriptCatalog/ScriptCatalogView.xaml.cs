@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using TombIDE.ScriptingStudio.Icons;
 
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 
@@ -115,12 +114,12 @@ internal sealed partial class ScriptCatalogView : UserControl
 		{
 			int index = i;
 
-			menu.Items.Add(CreateItem(_viewModel.GetCopyLabel(index), () => _viewModel.CopyColumn(index)));
+			menu.Items.Add(CatalogMenuItems.Create(_viewModel.GetCopyLabel(index), () => _viewModel.CopyColumn(index)));
 		}
 
 		menu.Items.Add(new Separator());
-		menu.Items.Add(CreateItem(_viewModel.CopyRowLabel, _viewModel.CopyRow));
-		menu.Items.Add(CreateItem(_viewModel.OpenDescriptionLabel, _viewModel.OpenDescription, CatalogMenuIcons.Description));
+		menu.Items.Add(CatalogMenuItems.Create(_viewModel.CopyRowLabel, _viewModel.CopyRow));
+		menu.Items.Add(CatalogMenuItems.Create(_viewModel.OpenDescriptionLabel, _viewModel.OpenDescription, CatalogMenuIcons.Description));
 
 		return menu;
 	}
@@ -131,15 +130,6 @@ internal sealed partial class ScriptCatalogView : UserControl
 			Grid.ContextMenu = menu;
 		else
 			e.Handled = true;
-	}
-
-	private static MenuItem CreateItem(string header, System.Action action, string icon = CatalogMenuIcons.Copy)
-	{
-		var item = new MenuItem { Header = header, Icon = new SvgIconImage { Icon = icon } };
-
-		item.Click += (_, _) => action();
-
-		return item;
 	}
 
 	private void HandleGridDoubleClick(object sender, MouseButtonEventArgs e)

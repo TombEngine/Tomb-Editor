@@ -109,7 +109,7 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabCloseToTheRight, CommandKind.Interactive, (_, cancellationToken) => CloseAsync(static (closer, tab) => closer.CloseToTheRightAsync(tab)))
-			.WithAvailability(() => ActiveTabOrReason() is { Tab: { } tab } && IsLastOfItsGroup(tab) ? localization["~TombIDE.Tabs.NothingToTheRight"] : ActiveTabOrReason().Reason);
+			.WithAvailability(() => ReasonFor(tab => IsLastOfItsGroup(tab) ? localization["~TombIDE.Tabs.NothingToTheRight"] : null));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabCloseSaved, CommandKind.Interactive, (_, cancellationToken) => CloseAsync(static (closer, _) => closer.CloseSavedAsync()))
@@ -117,15 +117,18 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabKeepOpen, CommandKind.Action, (_, _) => Run(tab => documents.Layout.KeepOpen(tab)))
-			.WithAvailability(() => ActiveTabOrReason() is { Tab: { IsPreview: false } } ? localization["~TombIDE.Tabs.AlreadyKept"] : ActiveTabOrReason().Reason);
+			.WithAvailability(() => ActiveTabOrReason().Reason)
+
+			// A tab that is kept has nothing to keep, so the menus hide the command for it, as VS Code does.
+			.WithSupport(() => documents.Layout.ActiveTab is not { IsPreview: false });
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabPin, CommandKind.Action, (_, _) => Run(tab => documents.Layout.Pin(tab)))
-			.WithAvailability(() => ActiveTabOrReason() is { Tab: { IsPinned: true } } ? localization["~TombIDE.Tabs.AlreadyPinned"] : ActiveTabOrReason().Reason);
+			.WithAvailability(() => ReasonFor(tab => tab.IsPinned ? localization["~TombIDE.Tabs.AlreadyPinned"] : null));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabUnpin, CommandKind.Action, (_, _) => Run(tab => documents.Layout.Unpin(tab)))
-			.WithAvailability(() => ActiveTabOrReason() is { Tab: { IsPinned: false } } ? localization["~TombIDE.Tabs.NotPinned"] : ActiveTabOrReason().Reason);
+			.WithAvailability(() => ReasonFor(tab => !tab.IsPinned ? localization["~TombIDE.Tabs.NotPinned"] : null));
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabRecent, CommandKind.Action, (_, _) => Run(_ => documents.Layout.ActivateRecent(1)))
@@ -137,7 +140,7 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.TabOpenContainingFolder, CommandKind.Action, (_, _) => Run(OpenContainingFolder))
-			.WithAvailability(() => ActiveTabOrReason() is { Tab: { } tab } && tab.DocumentUri.LocalPath is null ? localization["~TombIDE.Tabs.NoFile"] : ActiveTabOrReason().Reason);
+			.WithAvailability(() => ReasonFor(tab => tab.DocumentUri.LocalPath is null ? localization["~TombIDE.Tabs.NoFile"] : null));
 	}
 
 	private async Task CloseAsync(Func<EditorTabCloser, EditorTab, Task<EditorTabCloseResult>> close)
@@ -166,6 +169,14 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 
 	private (EditorTab? Tab, string? Reason) ActiveTabOrReason()
 		=> documents.Layout.ActiveTab is { } tab ? (tab, null) : (null, localization["~TombIDE.Tabs.NoTab"]);
+
+	// Why a command cannot run for the active tab: there is none, or the check of the tab says so. The active tab is read once.
+	private string? ReasonFor(Func<EditorTab, string?> check)
+	{
+		(EditorTab? tab, string? reason) = ActiveTabOrReason();
+
+		return tab is null ? reason : check(tab);
+	}
 
 	private string? NeedsSiblings()
 		=> ActiveTabOrReason() is { Tab: { } tab } && tab.Group is { } group && group.Tabs.Count > 1
