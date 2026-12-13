@@ -104,7 +104,7 @@ namespace TombLib.Utils
             _redoStack = new UndoRedoStack(undoDepth);
         }
 
-        public void Push(List<UndoRedoInstance> instance)
+        public virtual void Push(List<UndoRedoInstance> instance)
         {
             if (!StackValid(_undoStack)) return;
 
@@ -114,7 +114,11 @@ namespace TombLib.Utils
         }
         public void Push(UndoRedoInstance instance) => Push(new List<UndoRedoInstance> { instance });
 
-        public void Resize(int newSize)
+        // A manager that keeps its steps somewhere else (the history of the editor) overrides the members that touch the two stacks
+        // and raises the event through this method.
+        protected void RaiseUndoStackChanged() => UndoStackChanged?.Invoke(this, new EventArgs());
+
+        public virtual void Resize(int newSize)
         {
             if (newSize == _undoStack.Count) return;
             newSize = MathC.Clamp(newSize, 1, MaxUndoDepth);
@@ -123,7 +127,7 @@ namespace TombLib.Utils
             UndoStackChanged?.Invoke(this, new EventArgs());
         }
 
-        public void ClearAll()
+        public virtual void ClearAll()
         {
             Clear(_undoStack, true);
             Clear(_redoStack, true);
@@ -136,8 +140,8 @@ namespace TombLib.Utils
         public void RedoClear() => Clear(_redoStack);
         public virtual bool UndoPossible => StackValid(_undoStack) && !_undoStack.Empty;
         public virtual bool RedoPossible => StackValid(_redoStack) && !_redoStack.Empty;
-        public bool UndoReversible => _undoStack.Reversible;
-        public bool RedoReversible => _redoStack.Reversible;
+        public virtual bool UndoReversible => _undoStack.Reversible;
+        public virtual bool RedoReversible => _redoStack.Reversible;
 
         private bool StackValid(UndoRedoStack stack) => (stack != null && stack.Count > 0);
 
