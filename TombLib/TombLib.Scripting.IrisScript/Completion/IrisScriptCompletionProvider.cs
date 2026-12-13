@@ -133,7 +133,7 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		items.Add(CreateItem("#DEFINE ", "#DEFINE ", CompletionItemKind.Directive));
 		items.Add(CreateItem("#FIRST_ID ", "#FIRST_ID ", CompletionItemKind.Directive));
 
-		return items;
+		return SortAlphabetically(items);
 	}
 
 	private IReadOnlyList<CompletionItem> GetContextualCompletionItems(ITextSnapshot source, int caretOffset)
@@ -173,7 +173,7 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 			items.Add(CreateItem("DISABLED", "DISABLED", CompletionItemKind.Constant));
 		}
 
-		return items;
+		return SortAlphabetically(items);
 	}
 
 	private IReadOnlyList<CompletionItem> GetWordCompletionItems(string documentText, int caretOffset)
@@ -195,8 +195,13 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 				items.Add(CreateItem(mnemonicConstant, mnemonicConstant, CompletionItemKind.Constant));
 		}
 
-		return items;
+		return SortAlphabetically(items);
 	}
+
+	// The list is A-Z, as the WinForms editor showed it, whatever the order of the reference catalogs: the items follow each other by label
+	// when nothing is typed, and the sort text makes the fuzzy ranking of a typed word break its ties the same way.
+	private static List<CompletionItem> SortAlphabetically(List<CompletionItem> items)
+		=> [.. items.OrderBy(static item => item.Label, StringComparer.OrdinalIgnoreCase)];
 
 	private static void AddItems(List<CompletionItem> items, IEnumerable<string> values, string suffix, CompletionItemKind kind)
 	{
@@ -209,7 +214,8 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		{
 			InsertText = insertText,
 			Kind = kind,
-			Detail = GetDetail(kind)
+			Detail = GetDetail(kind),
+			SortText = label.ToUpperInvariant()
 		};
 
 	private static string GetDetail(CompletionItemKind kind) => kind.Identifier switch
