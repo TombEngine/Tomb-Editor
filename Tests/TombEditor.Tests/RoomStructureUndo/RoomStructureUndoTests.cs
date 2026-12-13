@@ -565,6 +565,59 @@ public class RoomStructureUndoTests
         Assert.AreSame(scenario.TriggerInRoom3, scenario.Room3.Sectors[3, 3].Triggers.Single());
     }
 
+    [TestMethod]
+    public void RedoKeepsTheSameRoomsPrimaryAndLightSoNeighborEditsSurviveTheNextUndo()
+    {
+        using var scenario = new RoomStructureScenario();
+        var neighbor = scenario.Room0;
+
+        EditorActions.DeleteRooms([scenario.Room1], null);
+        var first = scenario.PeekUndoInstance().Snapshot;
+        var primaryCount = first.PrimaryRooms.Count;
+        var lightCount = first.Rooms.Count - primaryCount;
+
+        scenario.Editor.UndoManager.Undo();
+        scenario.Editor.UndoManager.Redo();
+
+        for (int cycle = 0; cycle < 2; cycle++)
+        {
+            var snapshot = scenario.PeekUndoInstance().Snapshot;
+            Assert.AreEqual(primaryCount, snapshot.PrimaryRooms.Count, $"Primary rooms after cycle {cycle + 1}");
+            Assert.AreEqual(lightCount, snapshot.Rooms.Count - snapshot.PrimaryRooms.Count, $"Light rooms after cycle {cycle + 1}");
+
+            scenario.Editor.UndoManager.Undo();
+            scenario.Editor.UndoManager.Redo();
+        }
+
+        neighbor.Sectors[7, 7].Floor.XnZn = 512;
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreSame(scenario.Room1, scenario.Level.Rooms[1]);
+        Assert.AreEqual(512, neighbor.Sectors[7, 7].Floor.XnZn);
+    }
+
+    [TestMethod]
+    public void RedoOfASplitIsRefusedWhenARoomWasPastedIntoTheSlotTheUndoFreed()
+    {
+        using var scenario = new RoomStructureScenario();
+        scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
+
+        EditorActions.SplitRoom(null);
+        var splitRoom = scenario.Level.Rooms[4];
+        Assert.IsNotNull(splitRoom);
+
+        scenario.Editor.UndoManager.Undo();
+        var pasted = scenario.AddForeignRoom(4);
+        var before = scenario.Fingerprint;
+
+        scenario.Editor.UndoManager.Redo();
+
+        Assert.AreEqual(before, scenario.Fingerprint);
+        Assert.AreSame(pasted, scenario.Level.Rooms[4]);
+        Assert.IsFalse(scenario.Editor.UndoManager.RedoPossible);
+    }
+
     // A failing operation.
 
     [TestMethod]

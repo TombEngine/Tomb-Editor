@@ -1,7 +1,9 @@
 using System.IO;
 using System.Numerics;
+using System.Reflection;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad.Catalog;
 
 namespace TombEditor.Tests.RoomStructureUndo;
@@ -143,6 +145,22 @@ internal sealed class RoomStructureScenario : IDisposable
         var room = new Room(Level, 5, 5, Vector3.Zero, name) { Position = new VectorInt3(100, 0, 100) };
         Level.Rooms[slot] = room;
         return room;
+    }
+
+    /// <summary>
+    /// The structure undo instance on top of the undo stack. The stack has no public peek, so this reads its private fields.
+    /// </summary>
+    public RoomStructureUndoInstance PeekUndoInstance()
+    {
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var stack = typeof(UndoManager).GetField("_undoStack", flags)?.GetValue(Editor.UndoManager)
+            ?? throw new InvalidOperationException("The undo stack field was not found.");
+        var items = (List<UndoRedoInstance>[]?)stack.GetType().GetField("items", flags)?.GetValue(stack)
+            ?? throw new InvalidOperationException("The undo stack items were not found.");
+        var top = (int?)stack.GetType().GetField("top", flags)?.GetValue(stack)
+            ?? throw new InvalidOperationException("The undo stack top was not found.");
+
+        return items[top].OfType<RoomStructureUndoInstance>().Single();
     }
 
     public void AssertSlots(Room?[] expected)

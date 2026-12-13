@@ -119,11 +119,12 @@ public sealed class RoomStructureSnapshot
     public IReadOnlyList<Room> CreatedRooms => _createdRooms;
 
     /// <summary>
-    /// Records the state of the given rooms and everything that an operation on them can touch.
+    /// Records the state of the given (primary) rooms and everything that an operation on them can touch. The light rooms are
+    /// added to the rooms recorded lightly; they are for the caller that knows rooms the portals of the primary rooms no longer reach.
     /// </summary>
-    public static RoomStructureSnapshot Capture(Level level, IEnumerable<Room> rooms)
+    public static RoomStructureSnapshot Capture(Level level, IEnumerable<Room> rooms, IEnumerable<Room>? lightRooms = null)
     {
-        var closure = GetClosure(level, rooms, out var primaryCount);
+        var closure = GetClosure(level, rooms, lightRooms ?? [], out var primaryCount);
         var states = new List<ObjectState>();
         var sectorLinks = new List<SectorLinks>();
         var captured = new HashSet<object>(ReferenceEqualityComparer.Instance);
@@ -285,7 +286,7 @@ public sealed class RoomStructureSnapshot
             .OrderBy(line => line, StringComparer.Ordinal)
             .ToList();
 
-    private static List<Room> GetClosure(Level level, IEnumerable<Room> rooms, out int primaryCount)
+    private static List<Room> GetClosure(Level level, IEnumerable<Room> rooms, IEnumerable<Room> lightRooms, out int primaryCount)
     {
         var closure = new List<Room>();
         var set = new HashSet<Room>();
@@ -320,6 +321,10 @@ public sealed class RoomStructureSnapshot
                 Add(portal.AdjoiningRoom?.AlternateOpposite);
             }
         }
+
+        // Rooms the caller names as light rooms. A redo records the neighbors of rooms that no longer have portals this way.
+        foreach (var room in lightRooms)
+            Add(room);
 
         // Rooms whose triggers point to a primary room or to an object in a primary room.
         var referenced = new HashSet<object>(ReferenceEqualityComparer.Instance);
@@ -442,10 +447,10 @@ public sealed class RoomStructureSnapshot
     private sealed class SectorLinks
     {
         private readonly Sector _sector;
-        private readonly PortalInstance _floorPortal;
-        private readonly PortalInstance _wallPortal;
-        private readonly PortalInstance _ceilingPortal;
-        private readonly GhostBlockInstance _ghostBlock;
+        private readonly PortalInstance? _floorPortal;
+        private readonly PortalInstance? _wallPortal;
+        private readonly PortalInstance? _ceilingPortal;
+        private readonly GhostBlockInstance? _ghostBlock;
         private readonly TriggerInstance[] _triggers;
 
         public SectorLinks(Sector sector)

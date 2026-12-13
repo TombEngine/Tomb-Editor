@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TombLib.LevelData;
+using TombLib.Utils;
 
 namespace TombEditor;
 
@@ -38,11 +39,15 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
     /// together with the current selection.
     /// </summary>
     public RoomStructureUndoInstance(EditorUndoManager parent, IEnumerable<Room> rooms)
+        : this(parent, rooms, null)
+    { }
+
+    private RoomStructureUndoInstance(EditorUndoManager parent, IEnumerable<Room> rooms, IEnumerable<Room>? lightRooms)
         : base(parent, null)
     {
         var editor = parent.Editor;
 
-        _snapshot = RoomStructureSnapshot.Capture(editor.Level, rooms);
+        _snapshot = RoomStructureSnapshot.Capture(editor.Level, rooms, lightRooms);
         _selectedRooms = editor.SelectedRooms ?? [];
         _selectedSectors = editor.SelectedSectors;
         _selectedObject = editor.SelectedObject;
@@ -50,16 +55,30 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         Valid = () => ReferenceEquals(Parent.Editor.Level, _snapshot.Level) && _snapshot.CanRestore();
         UndoAction = () =>
         {
-            Restore();
-
-            // The redo instance recorded the state before this restore; now it can tell which rooms the restore created.
-            _redo?.Commit();
-            _redo = null;
+            try
+            {
+                Restore();
+            }
+            finally
+            {
+                // The redo instance recorded the state before this restore; now it can tell which rooms the restore created.
+                _redo?.Commit();
+                _redo = null;
+            }
         };
 
         // The redo instance is created before the undo action runs, so it records the state the operation left.
-        RedoInstance = () => _redo = new RoomStructureUndoInstance(Parent, _snapshot.Rooms.Concat(_snapshot.CreatedRooms));
+        // The rooms that were primary stay primary (with the rooms the operation created); the others stay light.
+        RedoInstance = () => _redo = new RoomStructureUndoInstance(
+            Parent,
+            _snapshot.PrimaryRooms.Concat(_snapshot.CreatedRooms),
+            _snapshot.Rooms.Skip(_snapshot.PrimaryRooms.Count));
     }
+
+    /// <summary>
+    /// The recorded state, for the tests.
+    /// </summary>
+    internal RoomStructureSnapshot Snapshot => _snapshot;
 
     /// <summary>
     /// Ends the operation: records the rooms it created and pushes the instance onto the undo stack.
@@ -95,6 +114,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         catch (Exception exception)
         {
             s_logger.Error(exception, "Rolling back a failed room operation did not complete.");
+            Parent.Editor.SendMessage("A room operation failed and could not be rolled back completely. Save under a new name and check the rooms.", PopupType.Error);
         }
     }
 
