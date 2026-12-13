@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TombLib.LevelData;
@@ -47,19 +48,46 @@ internal static class ViewFactories
 
     // The window shows the version of the entry assembly, which the file version of the tool decides (and a build of a later commit may carry the hash of the commit), so the text is
     // set here: the picture then does not depend on the build.
-    private static AboutWindow MakeAboutWindow()
+    private static DockPanel MakeAboutWindow()
     {
         var window = new AboutWindow(MakeArtwork());
 
         if (window.FindName("versionText") is System.Windows.Controls.TextBlock version)
             version.Text = "Version 1.0.0 (.NET 10, 64-bit)";
 
-        return window;
+        return HostContent(window);
+    }
+
+    // A window that is not shown has no visual tree of its own, so it would be drawn as an empty picture: its content is drawn instead, in a panel of the size of the window (the size
+    // that it states, or the size that its content asks for), with the resources and the data context of the window. The frame that the window style draws around the content (the
+    // border, the caption and its buttons) is not part of the picture.
+    private static DockPanel HostContent(Window window)
+    {
+        var content = (FrameworkElement)(window.Content ?? throw new InvalidOperationException("The window has no content."));
+        var host = new DockPanel { Background = window.Background, UseLayoutRounding = true, DataContext = window.DataContext };
+
+        window.Content = null;
+        host.Resources.MergedDictionaries.Add(window.Resources);
+        host.Children.Add(content);
+
+        if (window.SizeToContent == SizeToContent.Manual)
+        {
+            host.Width = window.Width;
+            host.Height = window.Height;
+        }
+        else
+        {
+            host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            host.Width = Math.Ceiling(host.DesiredSize.Width);
+            host.Height = Math.Ceiling(host.DesiredSize.Height);
+        }
+
+        return host;
     }
 
     // The Options window over a registry of a few settings of each kind, and a user file that changes one of them: the page shows the groups, a toggle, a number with a range, a font, a
     // list, the marker of a modified setting and its reset button. The files are in a folder of the temporary folder that belongs to the process.
-    private static OptionsWindow MakeOptionsWindow()
+    private static DockPanel MakeOptionsWindow()
     {
         string folder = Path.Combine(Path.GetTempPath(), "ViewRender-options", Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
         string userFile = Path.Combine(folder, "user", "settings.json");
@@ -100,7 +128,7 @@ internal static class ViewFactories
 
         model.SelectedPage = model.Pages.First(static page => page.Id == "Editor");
 
-        return new OptionsWindow(model, new Size(900.0, 640.0), null);
+        return HostContent(new OptionsWindow(model, new Size(900.0, 640.0), null));
     }
 
     // A banner of the size of the artwork of the editors (630 by 200), with a fixed gradient and a darker band at the bottom.
