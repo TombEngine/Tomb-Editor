@@ -19,7 +19,7 @@ namespace ViewRender;
 /// </summary>
 internal static class ShellScenarios
 {
-    private const string WindowName = "TombIDE.Wpf.Views.ShellWindow";
+    internal const string WindowName = "TombIDE.Wpf.Views.ShellWindow";
 
     // The scenarios whose picture changes from run to run for a reason that cannot be removed; none today (the fixture folder has a fixed name, see FixtureWorkspace.cs).
     private static readonly HashSet<string> s_volatile = [];
@@ -131,6 +131,9 @@ internal static class ShellScenarios
             rows.Add(ManifestRow.Missing(WindowName + "@pages", HostKind.Ide, "failed", reason.GetType().Name + ": " + reason.Message));
         }
 
+        // The pages and parts that the scenarios above draw empty, with data (ShellDataScenarios.cs).
+        rows.AddRange(ShellDataScenarios.Render(options, folder, entry));
+
         DeleteFixtureFolder();
 
         return rows;
@@ -172,9 +175,9 @@ internal static class ShellScenarios
 
     // A window that is not shown has no visual tree of its own, so the window is not drawn: its title bar and its content are, one under the other. The frame that the window style
     // draws around them (the border and the caption buttons) is not part of the picture.
-    private static DockPanel CreateHost(ShellWindow window)
+    internal static DockPanel CreateHost(ShellWindow window, double? height = null)
     {
-        var host = new DockPanel { Width = window.Width, Height = window.Height, Background = window.Background, UseLayoutRounding = true };
+        var host = new DockPanel { Width = window.Width, Height = height ?? window.Height, Background = window.Background, UseLayoutRounding = true };
         var titleBar = (FrameworkElement)(WindowOptions.GetTitleBarContent(window) ?? throw new InvalidOperationException("The window has no title bar."));
         var content = (FrameworkElement)(window.Content ?? throw new InvalidOperationException("The window has no content."));
 
@@ -188,7 +191,7 @@ internal static class ShellScenarios
         return host;
     }
 
-    private static ManifestRow DrawPage(RenderOptions options, string folder, ViewEntry entry, DockPanel window, string scenario, Func<bool> navigate)
+    internal static ManifestRow DrawPage(RenderOptions options, string folder, ViewEntry entry, DockPanel window, string scenario, Func<bool> navigate)
     {
         string name = WindowName + "@" + scenario;
 
@@ -214,7 +217,7 @@ internal static class ShellScenarios
     // latest package (the status bar and the notices of every page show it), the Level Manager and the Plugin Manager list their items, the start page and the switcher read the recent
     // projects. What a picture shows depends on whether that work has finished, which is a matter of time, so every task that the view models expose is awaited, twice because the
     // answer of one can start another.
-    private static void WaitForShell(ShellParts parts, ProjectSessionViewModel? session)
+    internal static void WaitForShell(ShellParts parts, ProjectSessionViewModel? session)
     {
         for (int pass = 0; pass < 2; pass++)
         {
@@ -247,14 +250,14 @@ internal static class ShellScenarios
     }
 
     // The continuations of the shell need the dispatcher of this thread, so a wait runs it.
-    private static T Await<T>(Task<T> task)
+    internal static T Await<T>(Task<T> task)
     {
         Pump(task);
 
         return task.GetAwaiter().GetResult();
     }
 
-    private static void Await(Task task)
+    internal static void Await(Task task)
     {
         Pump(task);
         task.GetAwaiter().GetResult();
