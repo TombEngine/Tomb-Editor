@@ -28,7 +28,8 @@ namespace TombIDE.Shared
 		public string ColorTheme { get; set; } = string.Empty;
 
 		/// <summary>
-		/// The choice "Text rendering" of the Classic theme, by name (<c>Aliased</c>, <c>Smooth</c> or <c>SmoothInScriptEditor</c>). Empty means aliased text, as the theme draws it.
+		/// The choice "Text rendering" of the Classic theme as this shell stored it before the choice had one store for both shells (<c>IdeSettings.json</c> of the new shell, decision 171). It is read
+		/// only once, to move a value that only this shell had, and is empty afterwards; nothing writes it.
 		/// </summary>
 		public string TextRendering { get; set; } = string.Empty;
 
