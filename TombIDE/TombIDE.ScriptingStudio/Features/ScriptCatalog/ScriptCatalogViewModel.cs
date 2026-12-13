@@ -12,6 +12,7 @@ using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
 using TombLib.Scripting.Catalogs;
 using TombLib.Scripting.Engines.Profiles;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.WPF.Services.Abstract;
@@ -139,6 +140,7 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	private readonly ILocalizationService _localization;
 	private readonly ITextClipboard _clipboard;
 	private readonly ILogger _logger;
+	private readonly IrisScriptLabels _irisScriptLabels;
 
 	private CancellationTokenSource? _search;
 	private bool _isDisposed;
@@ -172,13 +174,15 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	/// <param name="bindings">The language bindings, whose reference data a source reads.</param>
 	/// <param name="localization">The localization service.</param>
 	/// <param name="clipboard">The clipboard.</param>
+	/// <param name="irisScriptLabels">The texts of the IrisScript catalogs, which the sources produce themselves (the description of a variable placeholder).</param>
 	/// <param name="logger">The logger.</param>
-	public ScriptCatalogViewModel(ScriptWorkspace workspace, LanguageBindingRegistry bindings, ILocalizationService localization, ITextClipboard clipboard, ILogger<ScriptCatalogViewModel> logger)
+	public ScriptCatalogViewModel(ScriptWorkspace workspace, LanguageBindingRegistry bindings, ILocalizationService localization, ITextClipboard clipboard, IrisScriptLabels irisScriptLabels, ILogger<ScriptCatalogViewModel> logger)
 	{
 		_workspace = workspace;
 		_bindings = bindings;
 		_localization = localization;
 		_clipboard = clipboard;
+		_irisScriptLabels = irisScriptLabels;
 		_logger = logger;
 	}
 
@@ -304,7 +308,7 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 			{
 				LanguageBindingContext? context = source.Language is { } language ? _bindings.GetBindings(language).FirstOrDefault()?.Context : null;
 
-				if (ScriptCatalogSourceRegistry.Create(source, context) is { } created)
+				if (ScriptCatalogSourceRegistry.Create(source, context, _irisScriptLabels) is { } created)
 					sources.Add(created);
 			}
 
@@ -612,8 +616,9 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	private static bool Matches(CatalogRowItem row, string[] terms)
 		=> terms.All(term => row.SearchKey.Contains(term, StringComparison.Ordinal));
 
+	// A description that is made from the labels is left out of the key: its words ("code", "script") are in every row.
 	private static string CreateSearchKey(ScriptCatalogRow row)
-		=> string.Join('\u0001', row.Values.Append(row.Description ?? string.Empty)).ToLowerInvariant();
+		=> string.Join('\u0001', row.Values.Append(row.IsDescriptionDerived ? string.Empty : row.Description ?? string.Empty)).ToLowerInvariant();
 
 	private void UpdateFooter()
 	{

@@ -1,4 +1,5 @@
 using AvalonDock;
+using AvalonDock.Controls;
 using AvalonDock.Layout;
 using DarkUI.WPF;
 using DarkUI.WPF.AvalonDock;
@@ -9,9 +10,14 @@ using Nickelony.Toolkit.EditorGroups;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Forms.Integration;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -37,11 +43,16 @@ internal sealed class StudioDock : IDisposable
 	/// <summary>The width that the flyout of the Script Catalog opens at when the pane has no docked size to take.</summary>
 	public const double CatalogFlyoutWidth = 340.0;
 
+	private static readonly ConditionalWeakTable<DockingManager, StudioDock> s_docks = [];
+
 	private readonly IDisposable _floatingWindows;
 	private readonly IDisposable _themeIcons;
 	private readonly IDisposable _rescue;
 	private readonly IDisposable _flyouts;
 	private readonly AutoHideSides _autoHideSides;
+
+	static StudioDock()
+		=> EventManager.RegisterClassHandler(typeof(LayoutDocumentTabItem), UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(HandleHeaderPress));
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="StudioDock"/> class.
@@ -116,6 +127,9 @@ internal sealed class StudioDock : IDisposable
 
 		// The header shows the unsaved marker of a tab, so a change of the document refreshes the tabs.
 		documents.Coordinator.AttachedDocumentChanged += HandleDocumentChanged;
+
+		// A double click on the header of a tab keeps it open, as in VS Code (see HandleHeaderPress, which serves the docked and the floating tabs of this manager).
+		s_docks.Add(Manager, this);
 
 		// A tab that moved and a panel that was docked or resized are one thing to the session: the arrangement changed.
 		Manager.LayoutChanged += HandleArrangementChanged;
@@ -244,6 +258,7 @@ internal sealed class StudioDock : IDisposable
 	public void Dispose()
 	{
 		Documents.Coordinator.AttachedDocumentChanged -= HandleDocumentChanged;
+		_ = s_docks.Remove(Manager);
 		Manager.LayoutChanged -= HandleArrangementChanged;
 		Documents.Layout.Changed -= HandleArrangementChanged;
 
@@ -257,6 +272,38 @@ internal sealed class StudioDock : IDisposable
 
 	private void HandleDocumentChanged(object? sender, EventArgs e)
 		=> Presenter.Refresh();
+
+	// The double click event of a control is direct, so it never reaches the manager, and a floating window is a window of its own: the second press is read on the header of the tab,
+	// by a class handler that finds the dock of the manager that the tab belongs to (a header of another dock is not served here).
+	private static void HandleHeaderPress(object sender, MouseButtonEventArgs e)
+	{
+		if (e.ClickCount == 2 && sender is LayoutDocumentTabItem { Model.Root.Manager: { } manager } header && s_docks.TryGetValue(manager, out StudioDock? dock))
+			dock.KeepOnDoubleClick(header, e);
+	}
+
+	private void KeepOnDoubleClick(LayoutDocumentTabItem header, MouseButtonEventArgs e)
+	{
+		if ((e.OriginalSource ?? e.Source) is not DependencyObject source || IsOnButton(source, header))
+			return;
+
+		if (Presenter.TabOfHeader(header) is { IsOpen: true } tab)
+			Documents.Layout.KeepOpen(tab);
+	}
+
+	// The close button and the pin of a header are buttons: a double click on one of them closes or unpins, and keeps nothing.
+	private static bool IsOnButton(DependencyObject source, DependencyObject header)
+	{
+		for (DependencyObject? current = source; current is not null && !ReferenceEquals(current, header); current = ParentOf(current))
+		{
+			if (current is ButtonBase)
+				return true;
+		}
+
+		return false;
+	}
+
+	private static DependencyObject? ParentOf(DependencyObject element)
+		=> element is Visual or Visual3D ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
 
 	private void HandleArrangementChanged(object? sender, EventArgs e)
 		=> ArrangementChanged?.Invoke(this, EventArgs.Empty);

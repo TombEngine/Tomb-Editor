@@ -783,6 +783,10 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 	private void HandleAttachedDocumentChanged(object? sender, AttachedDocumentChangedEventArgs e)
 	{
+		// The user who types in a preview tab means to keep it, and the next preview would otherwise close it with the text (VS Code does the same).
+		if (e.Kind == AttachedDocumentChangeKind.Edited)
+			KeepEditedPreviewTabs(e.Snapshot.DocumentUri);
+
 		if (e.Kind != AttachedDocumentChangeKind.Renamed || e.OldDocumentUri is not { } oldUri || IdentityPolicy.Comparer.Equals(oldUri, e.Snapshot.DocumentUri))
 			return;
 
@@ -793,6 +797,12 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		RebindLanguage(e.Snapshot.DocumentUri);
 
 		History.HandleDocumentRenamed(oldUri, e.Snapshot.DocumentUri);
+	}
+
+	private void KeepEditedPreviewTabs(DocumentUri documentUri)
+	{
+		foreach (EditorTab tab in Layout.Groups.SelectMany(static group => group.Tabs).Where(tab => tab.IsPreview && IdentityPolicy.Comparer.Equals(tab.DocumentUri, documentUri)).ToList())
+			Layout.KeepOpen(tab);
 	}
 
 	// A rename can move a file into another binding (a `.txt` renamed to `.lua`): the view then takes the language and the features of the new owner.

@@ -22,11 +22,17 @@ internal sealed partial class OutputView : UserControl
 	private bool _scrollPending;
 	private OutputLine? _pressedLink;
 	private Point _pressedPoint;
+	private bool _hasDragged;
 
 	/// <summary>
 	/// Gets or sets how the place of the pointer is read from a mouse event, in the coordinates of the editor. A test that holds no real pointer replaces it.
 	/// </summary>
 	internal Func<MouseEventArgs, Point> PointerPosition { get; set; }
+
+	/// <summary>
+	/// Gets or sets how the modifier keys are read. A test that holds no real keyboard replaces it.
+	/// </summary>
+	internal Func<ModifierKeys> Modifiers { get; set; } = static () => Keyboard.Modifiers;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OutputView"/> class.
@@ -48,10 +54,14 @@ internal sealed partial class OutputView : UserControl
 		// child of the text area. The text area handles both events, so a click is read on it, after the selection did its part.
 		Surface.TextArea.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(HandleMouseDown), handledEventsToo: true);
 		Surface.TextArea.AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler(HandleMouseUp), handledEventsToo: true);
+
+		// While the button is down the text area holds the capture, so the moves of the drag go to it and not to the text view.
+		Surface.TextArea.AddHandler(MouseMoveEvent, new MouseEventHandler(HandleDragMove), handledEventsToo: true);
 		Surface.TextArea.TextView.MouseMove += HandleMouseMove;
 		Surface.PreviewKeyDown += HandleKeyDown;
 
-		viewModel.Output.Lines.CollectionChanged += HandleLinesChanged;
+		// A weak subscription: the list belongs to a service that outlives the pane, and a pane that is closed and made again must not stay alive through it.
+		CollectionChangedEventManager.AddHandler(viewModel.Output.Lines, HandleLinesChanged);
 
 		_ = ThemeTokens.WhenChanged(this, _surface.Refresh, deferred: true);
 	}
@@ -88,13 +98,21 @@ internal sealed partial class OutputView : UserControl
 	}
 
 	// A click is a press and a release on the same link, with the pointer still: a drag selects text, a double click selects a word, and Shift or Control extends a selection. The
-	// selection itself is not read, because the surface extends it on the release, from the real position of the pointer.
+	// view follows the pointer itself and does not read the selection, because the surface extends it on the release, from the real position of the pointer. A pointer that went
+	// past the drag distance of the system since the press made a drag, even if it came back to the link before the release.
 	private void HandleMouseDown(object sender, MouseButtonEventArgs e)
 	{
-		bool isPlainClick = e.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None;
+		bool isPlainClick = e.ClickCount == 1 && Modifiers() == ModifierKeys.None;
 
 		_pressedLink = isPlainClick ? FindLink(e) : null;
 		_pressedPoint = PointerPosition(e);
+		_hasDragged = false;
+	}
+
+	private void HandleDragMove(object sender, MouseEventArgs e)
+	{
+		if (_pressedLink is not null && IsDrag(PointerPosition(e)))
+			_hasDragged = true;
 	}
 
 	private void HandleMouseUp(object sender, MouseButtonEventArgs e)
@@ -103,7 +121,7 @@ internal sealed partial class OutputView : UserControl
 
 		_pressedLink = null;
 
-		if (pressed is null || IsDrag(PointerPosition(e)) || !ReferenceEquals(FindLink(e), pressed))
+		if (pressed is null || _hasDragged || IsDrag(PointerPosition(e)) || !ReferenceEquals(FindLink(e), pressed))
 			return;
 
 		_viewModel.OpenCommand.Execute(pressed);

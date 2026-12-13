@@ -216,6 +216,7 @@
 	},
 	"Controls": {
 		"IrisScriptFileNotFoundTooltip": "{0} (file not found)",
+		"IrisScriptVariablePlaceholderDescription": "Variable placeholder {0}. Its code is {1}: a script writes the code where it uses the placeholder.",
 		"DocumentFileOperationMessages": {
 			"DeleteFailedFormat": "\"{0}\" was not deleted: {1}.",
 			"DeleteFolderUnpublishedFormat": "\"{0}\" was not deleted: a view below it holds edits that it has not published.",
@@ -990,7 +991,6 @@
 		"DesignerTip": "Show this file in its designer"
 	},
 	"Tabs": {
-		"AlreadyKept": "The tab is kept open already.",
 		"AlreadyPinned": "The tab is pinned already.",
 		"NoFile": "The tab shows no file.",
 		"NoOtherTab": "There is no other tab in this group.",
