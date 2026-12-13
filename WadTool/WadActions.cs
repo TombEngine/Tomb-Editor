@@ -71,7 +71,7 @@ namespace WadTool
             {
                 tool.DestinationWad = newWad;
                 tool.ToggleUnsavedChanges(false);
-                AddWadToRecent(fileName);
+                tool.Settings.AddRecentFile(fileName);
             }
             else
             {
@@ -183,7 +183,7 @@ namespace WadTool
                 // Update recent files
                 if (tool.DestinationWad.FileName != outPath)
                 {
-                    AddWadToRecent(outPath);
+                    tool.Settings.AddRecentFile(outPath);
                 }
             }
             catch (Exception exc)
@@ -1529,24 +1529,6 @@ namespace WadTool
                 return;
 
             tool.WadChanged(WadArea.Destination);
-        }
-
-        private static void AddWadToRecent(string fileName)
-        {
-            if (Properties.Settings.Default.RecentProjects is null)
-            {
-                Properties.Settings.Default.RecentProjects = new List<string>();
-            }
-
-            Properties.Settings.Default.RecentProjects.RemoveAll(s => s == fileName);
-            Properties.Settings.Default.RecentProjects.Insert(0, fileName);
-
-            if (Properties.Settings.Default.RecentProjects.Count > 10)
-            {
-                Properties.Settings.Default.RecentProjects.RemoveRange(10, Properties.Settings.Default.RecentProjects.Count - 10);
-            }
-
-            Properties.Settings.Default.Save();
         }
 
         public static void ExportMesh(WadMesh mesh, WadToolClass tool, IWindowOwner owner)

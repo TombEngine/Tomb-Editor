@@ -370,28 +370,28 @@ public partial class MainWindow : Window
     {
         openRecentMenu.Items.Clear();
 
-        if (Properties.Settings.Default.RecentProjects is not null && Properties.Settings.Default.RecentProjects.Count > 0)
-            foreach (var fileName in Properties.Settings.Default.RecentProjects)
+        // The loop works on a copy: a click loads a wad, which changes the list.
+        foreach (var fileName in _tool.Settings.RecentFiles.ToList())
+        {
+            if (fileName == _tool.DestinationWad?.FileName)   // Skip currently loaded wad
+                continue;
+
+            if (!File.Exists(fileName)) // Skip nonexistent wads
+                continue;
+
+            var item = new MenuItem { Header = fileName.Replace("_", "__") };
+            item.Click += (s, e) =>
             {
-                if (fileName == _tool.DestinationWad?.FileName)   // Skip currently loaded wad
-                    continue;
-
-                if (!File.Exists(fileName)) // Skip nonexistent wads
-                    continue;
-
-                var item = new MenuItem { Header = fileName.Replace("_", "__") };
-                item.Click += (s, e) =>
-                {
-                    WadActions.LoadWad(_tool, this.GetWin32Window(), true, fileName);
-                    RefreshRecentWadsList();
-                };
-                openRecentMenu.Items.Add(item);
-            }
+                WadActions.LoadWad(_tool, this.GetWin32Window(), true, fileName);
+                RefreshRecentWadsList();
+            };
+            openRecentMenu.Items.Add(item);
+        }
 
         // Add "Clear recent files" option
         openRecentMenu.Items.Add(new Separator());
         var item2 = new MenuItem { Header = "Clear recent file list" };
-        item2.Click += (s, e) => { Properties.Settings.Default.RecentProjects.Clear(); RefreshRecentWadsList(); Properties.Settings.Default.Save(); };
+        item2.Click += (s, e) => { _tool.Settings.ClearRecentFiles(); RefreshRecentWadsList(); };
         openRecentMenu.Items.Add(item2);
 
         // Disable menu item, if list is empty
@@ -469,7 +469,7 @@ public partial class MainWindow : Window
         base.OnClosing(e);
 
         if (!e.Cancel)
-            _tool.Configuration.SaveTry();
+            _tool.Settings.Save();
     }
 
     protected override void OnClosed(EventArgs e)

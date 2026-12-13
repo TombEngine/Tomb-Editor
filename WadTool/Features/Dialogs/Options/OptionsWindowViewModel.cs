@@ -14,6 +14,7 @@ using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Theming;
+using WadTool.Settings;
 using WpfColor = System.Windows.Media.Color;
 
 namespace WadTool.Features.Dialogs.Options
@@ -27,6 +28,7 @@ namespace WadTool.Features.Dialogs.Options
     public partial class OptionsWindowViewModel : DialogViewModel
     {
         private readonly Configuration _config;
+        private readonly WadToolSettingsSession _settings;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
@@ -45,6 +47,7 @@ namespace WadTool.Features.Dialogs.Options
             AppThemeService? themes = null)
         {
             _config = tool.Configuration;
+            _settings = tool.Settings;
             _colorPickerService = colorPickerService ?? new ColorPickerService();
 
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -187,7 +190,7 @@ namespace WadTool.Features.Dialogs.Options
             }
 
             // Mirrors the legacy WriteConfigFromControls override.
-            _config?.SaveTry();
+            _settings.Save();
         }
 
         // Search filtering.

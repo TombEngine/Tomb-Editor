@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using TombLib.Services;
@@ -22,6 +21,7 @@ using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using Velopack;
 using WadTool.Features.Dialogs;
+using WadTool.Settings;
 
 namespace WadTool;
 
@@ -37,22 +37,17 @@ internal static class Program
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var initialEvents = new List<LogEventInfo>();
-        var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
-        configuration.MigrateLegacyBrightness();
+
+        // The first start migrates the XML configuration and the recent files of the earlier versions into the JSON file; the live configuration is filled from the store.
+        var settings = WadToolSettingsStore.Open(WadToolUserData.SettingsFile, () => WadToolSettingsMigration.ReadInstalled(initialEvents), initialEvents);
+        var session = new WadToolSettingsSession(settings);
+        var configuration = session.Configuration;
 
         // Like Tomb Editor, this tool keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
 
         // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
-        var themeStore = ThemeSelectionStore.FromDelegates(
-            () => configuration.UI_ColorTheme,
-            (id, _) =>
-            {
-                configuration.UI_ColorTheme = id;
-                configuration.SaveTry();
-
-                return ValueTask.CompletedTask;
-            });
+        var themeStore = ConfigurationThemeStore.Create(session);
 
         var services = WPFInitializer.InitializeWPF(new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.WadTool) }, WadToolDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
@@ -60,21 +55,21 @@ internal static class Program
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
         using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
-        configuration.SaveTry();
+        settings.EndStartupLog();
         if (!DefaultPaths.CheckCatalog(DefaultPaths.EngineCatalogsDirectory, message => provider.GetRequiredService<IMessageService>().ShowError(message, "WadTool")))
             return;
 
         TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
         var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(application.Dispatcher));
-        Run(application, configuration, args, log, provider.GetRequiredService<IMessageService>(), provider.GetRequiredService<AppThemeService>());
+        Run(application, session, args, log, provider.GetRequiredService<IMessageService>(), provider.GetRequiredService<AppThemeService>());
         application.Shutdown();
 
         // The shared rendering device owns a foreground thread after the application shuts down.
         Environment.Exit(0);
     }
 
-    private static void Run(Application application, Configuration configuration, string[] args, Logging log, IMessageService messages, AppThemeService themes)
+    private static void Run(Application application, WadToolSettingsSession session, string[] args, Logging log, IMessageService messages, AppThemeService themes)
     {
         void ReportException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
@@ -84,7 +79,7 @@ internal static class Program
         }
 
         application.DispatcherUnhandledException += ReportException;
-        using var tool = new WadToolClass(configuration);
+        using var tool = new WadToolClass(session);
         try
         {
             var startup = ParseArguments(args);

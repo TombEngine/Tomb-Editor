@@ -8,6 +8,7 @@ using TombLib.LevelData;
 using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.Settings;
 
 namespace WadTool
 {
@@ -56,8 +57,9 @@ namespace WadTool
             SynchronizationContext.Current.Send(eventObj_ => EditorEventRaised?.Invoke((IEditorEvent)eventObj_), eventObj);
         }
 
-        // The configuration
+        // The configuration of the session, and the settings session that keeps it in step with the settings file
         public Configuration Configuration { get; }
+        public WadToolSettingsSession Settings { get; }
 
         // Open wads
         private Wad2 _destinationWad;
@@ -360,10 +362,17 @@ namespace WadTool
         }
 
         // Construction and destruction
-        public WadToolClass(Configuration configuration)
+        public WadToolClass(WadToolSettingsSession settings)
         {
-            Configuration = configuration;
-            UndoManager = new WadToolUndoManager(this, configuration.AnimationEditor_UndoDepth);
+            Settings = settings;
+            Configuration = settings.Configuration;
+            UndoManager = new WadToolUndoManager(this, Configuration.AnimationEditor_UndoDepth);
+        }
+
+        // A tool whose settings are kept in memory only: the configuration is what the caller gives.
+        public WadToolClass(Configuration configuration)
+            : this(WadToolSettingsSession.CreateDetached(configuration))
+        {
         }
 
         public void Dispose()
