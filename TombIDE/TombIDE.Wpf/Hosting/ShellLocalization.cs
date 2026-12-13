@@ -9,8 +9,8 @@ namespace TombIDE.Wpf.Hosting;
 /// view models read by key and the views read through the <c>Localize</c> markup extension of the Toolkit.
 /// </summary>
 /// <remarks>
-/// The other applications of the repository, and the Scripting Studio inside this one, still read the same files through the localization service of TombLib.WPF. The language is
-/// the one that service loaded at the start (<c>WPFInitializer</c>), so that there is one current language until the repository moves to the localizer of the Toolkit.
+/// The other applications of the repository, and the Scripting Studio inside this one, read the same files through <see cref="TombLib.WPF.AppLocalization"/>, the adapter of TombLib.WPF
+/// over another localizer of the Toolkit. The language is the one that adapter loaded at the start (<c>WPFInitializer</c>), so that there is one current language.
 /// </remarks>
 public static class ShellLocalization
 {
@@ -19,12 +19,12 @@ public static class ShellLocalization
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	/// <summary>
-	/// Makes the localizer, with the language that the localization service of TombLib.WPF has loaded.
+	/// Makes the localizer, with the language that <see cref="TombLib.WPF.AppLocalization"/> has loaded.
 	/// </summary>
 	/// <returns>The localizer, with <see cref="Localizer.IssueReported"/> written to the log.</returns>
 	public static Localizer Create()
 	{
-		string language = TombLib.WPF.Localizer.Instance.Language?.ToLowerInvariant() ?? "en";
+		string language = TombLib.WPF.AppLocalization.Instance.LanguageTag?.ToLowerInvariant() ?? "en";
 
 		return Create(FindFolder(), language);
 	}
@@ -53,7 +53,7 @@ public static class ShellLocalization
 	public static void Install(Localizer localizer)
 		=> Localizer.Current = localizer;
 
-	// The files are next to TombLib.WPF.dll, as the localization service of that library looks for them.
+	// The files are next to TombLib.WPF.dll, as the localization adapter of that library looks for them.
 	private static string FindFolder()
-		=> Path.Combine(Path.GetDirectoryName(typeof(TombLib.WPF.Localizer).Assembly.Location) ?? string.Empty, "Resources", "Localization");
+		=> Path.Combine(Path.GetDirectoryName(typeof(TombLib.WPF.AppLocalization).Assembly.Location) ?? string.Empty, "Resources", "Localization");
 }

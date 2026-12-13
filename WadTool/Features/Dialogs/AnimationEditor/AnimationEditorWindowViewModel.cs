@@ -26,7 +26,7 @@ namespace WadTool.Features.Dialogs.AnimEditor;
 /// <summary>Coordinates animation editing, playback and native WPF viewport tools.</summary>
 public partial class AnimationEditorWindowViewModel : DialogViewModel
 {
-    private static string L(string key) => Localizer.Instance["WadTool.AnimationEditor." + key];
+    private static string L(string key) => AppLocalization.Instance["WadTool.AnimationEditor." + key];
 
     private static string L(string key, params object[] args) => string.Format(L(key), args);
 

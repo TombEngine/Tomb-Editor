@@ -20,7 +20,7 @@ public partial class OptionsViewModel : DialogViewModel
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(themePicker);
 
-        Title = Localizer.Instance["SoundTool.Options.Options"];
+        Title = AppLocalization.Instance["SoundTool.Options.Options"];
         ThemePicker = themePicker;
         _allowMultipleInstances = configuration.SoundTool_AllowMultipleInstances;
     }

@@ -17,6 +17,7 @@
   <ItemGroup>
     <Compile Include="../Tests/Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
     <Compile Include="../Tests/Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
+    <Compile Include="../Tests/Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
     <Compile Include="../Tests/Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
   </ItemGroup>
 </Project>

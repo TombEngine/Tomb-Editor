@@ -54,7 +54,7 @@ public partial class RenderingPanel
         var background = ThemeTokens.Brush("Brush_Surface", scope: this);
         var foreground = ThemeTokens.Brush("Brush_Text", scope: this);
         drawingContext.DrawRectangle(background, null, new Rect(RenderSize));
-        var message = new FormattedText(Localizer.Instance["TombLib.Rendering.FatalError"], CultureInfo.CurrentUICulture,
+        var message = new FormattedText(AppLocalization.Instance["TombLib.Rendering.FatalError"], CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight, new Typeface(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
             SystemFonts.MessageFontSize, foreground, VisualTreeHelper.GetDpi(this).PixelsPerDip)
         {

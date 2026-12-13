@@ -3,8 +3,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.IO;
 using System.Linq;
+using TestSupport;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace WadTool.Tests;
 
@@ -23,22 +23,8 @@ public class LocalizationKeyTests
     }
 
     [TestMethod]
-    public void EveryAbsoluteWadToolKeyUsedInXamlExists()
-    {
-        var root = FindRepositoryRoot();
-        var json = File.ReadAllText(Path.Combine(root, "TombLib", "TombLib.WPF", "Resources", "Localization", "EN", "WadTool.json"));
-        using var document = JsonDocument.Parse(json);
-
-        var missing = Directory.GetFiles(Path.Combine(root, "WadTool"), "*.xaml", SearchOption.AllDirectories)
-            .Where(file => !file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
-            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"Localize ~WadTool\.(\w+)\.(\w+)").Select(match => (Section: match.Groups[1].Value, Key: match.Groups[2].Value)))
-            .Distinct()
-            .Where(entry => !document.RootElement.TryGetProperty(entry.Section, out var section) || !section.TryGetProperty(entry.Key, out _))
-            .Select(entry => entry.Section + "." + entry.Key)
-            .ToList();
-
-        Assert.AreEqual(0, missing.Count, "Missing localization keys: " + string.Join(", ", missing));
-    }
+    public void EveryKeyThatAViewAsksFor_Resolves()
+        => XamlLocalizationKeys.AssertAllResolve(XamlLocalizationKeys.FindKeys("WadTool"), minimumCount: 100);
 
     [TestMethod]
     public void NoSectionNameEndsWithATrimmedSuffix()
