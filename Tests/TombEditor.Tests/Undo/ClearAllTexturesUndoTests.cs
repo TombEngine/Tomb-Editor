@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Text.RegularExpressions;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -56,7 +55,7 @@ public class ClearAllTexturesUndoTests
     }
 
     [TestMethod]
-    public void ClearAllTexturesWithTheSkyboxSwitchIsStillOneStep()
+    public void ClearAllTexturesDoesNotSwitchRoomsToASkyboxAndIsOneStep()
     {
         using var editor = UndoTestSupport.CreateEditor();
         var level = editor.Level;
@@ -73,29 +72,25 @@ public class ClearAllTexturesUndoTests
         editor.SelectedRooms = [selected];
         editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
 
-        var before = Fingerprint(level);
+        var before = LevelFingerprint.Of(level);
 
         EditorActions.ClearAllTexturesInLevel(level);
 
-        var after = Fingerprint(level);
+        var after = LevelFingerprint.Of(level);
 
-        Assert.IsTrue(selected.Properties.FlagHorizon && other.Properties.FlagHorizon, "The option did not switch the rooms to a skybox.");
+        Assert.IsFalse(selected.Properties.FlagHorizon || other.Properties.FlagHorizon, "Clearing a texture switched a room to a skybox.");
 
         for (int round = 0; round < 2; round++)
         {
             editor.UndoManager.Undo();
-            Assert.AreEqual(before, Fingerprint(level), $"Undo (round {round + 1}) did not restore the textures and the flags.");
+            Assert.AreEqual(before, LevelFingerprint.Of(level), $"Undo (round {round + 1}) did not restore the textures.");
             Assert.IsFalse(selected.Properties.FlagHorizon || other.Properties.FlagHorizon);
             Assert.IsFalse(editor.UndoManager.UndoPossible, "The command pushed more than one undo step.");
 
             editor.UndoManager.Redo();
-            Assert.AreEqual(after, Fingerprint(level), $"Redo (round {round + 1}) did not repeat the command.");
+            Assert.AreEqual(after, LevelFingerprint.Of(level), $"Redo (round {round + 1}) did not repeat the command.");
         }
     }
-
-    // The undo of a property change swaps in a copy of the room properties, so the identity of the properties object is left out.
-    private static string Fingerprint(Level level)
-        => Regex.Replace(LevelFingerprint.Of(level), "properties @[0-9a-f]+", "properties");
 
     [TestMethod]
     public void ClearAllTexturesOfALevelWithoutTexturesPushesNothing()

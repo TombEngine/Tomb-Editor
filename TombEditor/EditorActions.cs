@@ -1718,7 +1718,7 @@ namespace TombEditor
 
         private static bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
             => _editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
-                !room.Properties.FlagHorizon && texture.TextureIsInvisible;
+                !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
 
         private static void SwitchToSkybox(Room room)
         {
@@ -4671,20 +4671,14 @@ namespace TombEditor
         public static void ClearAllTexturesInLevel(Level level)
         {
             var emptyTexture = new TextureArea() { Texture = null };
-            var rooms = level.ExistingRooms;
 
-            // Clearing switches a room to a skybox, if the option is on and the room is none yet (an empty texture counts as invisible).
-            var switchingRooms = rooms.Where(room => ShouldAutoSwitchToSkybox(room, emptyTexture)).ToList();
+            // One undo step for the geometry of every room that has a textured face, taken before any texture changes.
+            var texturedRooms = level.ExistingRooms
+                .Where(room => room.Sectors.Cast<Sector>().Any(sector => sector.GetFaceTextures().Values.Any(texture => texture.Texture != null)))
+                .ToList();
 
-            // One undo step for the geometry of every room and the properties of the rooms that switch, taken before anything changes.
-            if (switchingRooms.Count > 0 || rooms.Any(room => room.Sectors.Cast<Sector>().Any(sector => sector.GetFaceTextures().Values.Any(texture => texture.Texture != null))))
-            {
-                var undoList = rooms.Select(room => (UndoRedoInstance)new GeometryUndoInstance(_editor.UndoManager, room)).ToList();
-
-                undoList.AddRange(switchingRooms.Select(room => new RoomPropertyUndoInstance(_editor.UndoManager, room)));
-                _editor.UndoManager.Push(undoList);
-                switchingRooms.ForEach(SwitchToSkybox);
-            }
+            if (texturedRooms.Count > 0)
+                _editor.UndoManager.PushGeometryChanged(texturedRooms);
 
             foreach (var room in level.Rooms)
             {
