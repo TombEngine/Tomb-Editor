@@ -133,27 +133,27 @@
 			</Button>
 		</Grid>
 
-		<!-- The two boxes share the column that the box of the rows above has, and the empty column holds the width of the trailing buttons of those rows. -->
 		<Grid Grid.Row="2" Margin="4,2" Visibility="{Binding ShowFilters, Converter={StaticResource VisibleIfTrue}}">
 			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="Auto" SharedSizeGroup="TrailingButton" />
 			</Grid.ColumnDefinitions>
 
-			<spaced:SpacedGrid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-				<TextBox
-					Grid.Column="0"
-					Text="{Binding IncludeText, UpdateSourceTrigger=PropertyChanged}"
-					darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.FindInFiles.IncludePlaceholder}"
-					ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.IncludeTip}"
-					AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.IncludePlaceholder}" />
-				<TextBox
-					Grid.Column="1"
-					Text="{Binding ExcludeText, UpdateSourceTrigger=PropertyChanged}"
-					darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.FindInFiles.ExcludePlaceholder}"
-					ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.ExcludeTip}"
-					AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.ExcludePlaceholder}" />
-			</spaced:SpacedGrid>
+			<TextBox
+				Grid.Column="0"
+				Margin="0,0,2,0"
+				Text="{Binding IncludeText, UpdateSourceTrigger=PropertyChanged}"
+				darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.FindInFiles.IncludePlaceholder}"
+				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.IncludeTip}"
+				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.IncludePlaceholder}" />
+			<TextBox
+				Grid.Column="1"
+				Margin="2,0,0,0"
+				Text="{Binding ExcludeText, UpdateSourceTrigger=PropertyChanged}"
+				darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.FindInFiles.ExcludePlaceholder}"
+				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.ExcludeTip}"
+				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.ExcludePlaceholder}" />
 		</Grid>
 
 		<!-- The summary of the results, and what can be done with them. -->
