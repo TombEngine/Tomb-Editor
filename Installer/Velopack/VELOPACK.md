@@ -7,7 +7,8 @@ Check for Updates in Tomb Editor, and Help, Check for TombIDE Updates in TombIDE
 
 ## Packing a release
 
-You need the .NET 10 SDK and the local NuGet feed of the Toolkit (see `NuGet.config`). The vpk tool comes from the tool manifest of the repository
+You need only the .NET 10 SDK and a clone of this repository. The Toolkit and IrisScript packages are in the repository (`Libs/Nickelony`,
+`Libs/NGScripter`), and everything else comes from nuget.org. The vpk tool comes from the tool manifest of the repository
 (`dotnet-tools.json`), and the script restores it.
 
 ```powershell
