@@ -112,6 +112,13 @@ internal sealed class GamePageHarness : IDisposable
 
 		await Page.Loaded;
 
+		// The shell starts the session without awaiting it (its first step reports a converted project file in the status bar): wait for the end of the start,
+		// as the user does behind the loading view, so a late report cannot replace the report of the action under test.
+		for (int attempt = 0; attempt < 1500 && (Session.IsStarting || !Session.Startup.Loading.Steps.All(static step => step.IsDone)); attempt++)
+			await Task.Delay(20);
+
+		Assert.IsFalse(Session.IsStarting, "The session did not end its start.");
+
 		return Page;
 	}
 
