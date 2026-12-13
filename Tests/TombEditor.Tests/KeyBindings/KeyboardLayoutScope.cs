@@ -1,0 +1,78 @@
+using System.Globalization;
+using System.Runtime.InteropServices;
+
+namespace TombEditor.Tests.KeyBindings;
+
+/// <summary>
+/// Makes a keyboard layout the layout of the calling thread for a while, and gives the previous one back. It changes the layout of that thread and no other: no key is pressed, no window is
+/// activated, and the layout list of the user is as it was afterwards.
+/// </summary>
+/// <remarks>
+/// Run it on a thread of the test that nothing else uses, because a thread keeps its layout until it is changed. The layout is loaded without activating it for the process (no flag),
+/// activated for the thread, and unloaded at the end when this scope loaded it.
+/// </remarks>
+internal sealed class KeyboardLayoutScope : IDisposable
+{
+    private readonly IntPtr _previous;
+    private readonly IntPtr _loaded;
+    private readonly bool _unloadOnDispose;
+
+    /// <summary>Activates a layout for the calling thread.</summary>
+    /// <param name="layoutId">The eight digits of the layout, such as <c>0000040C</c> for the French layout.</param>
+    public KeyboardLayoutScope(string layoutId)
+    {
+        _previous = GetKeyboardLayout(0);
+
+        IntPtr[] before = GetLayouts();
+
+        _loaded = LoadKeyboardLayout(layoutId, 0);
+
+        if (_loaded == IntPtr.Zero)
+            throw new InvalidOperationException($"The keyboard layout {layoutId} cannot be loaded (error {Marshal.GetLastWin32Error()}).");
+
+        _unloadOnDispose = !before.Contains(_loaded);
+
+        if (ActivateKeyboardLayout(_loaded, 0) == IntPtr.Zero)
+            throw new InvalidOperationException($"The keyboard layout {layoutId} cannot be activated for the test thread (error {Marshal.GetLastWin32Error()}).");
+
+        int language = (int)((long)GetKeyboardLayout(0) & 0xFFFF);
+        int expected = int.Parse(layoutId[^4..], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+
+        if (language != expected)
+            throw new InvalidOperationException($"The test thread has the layout of language 0x{language:X4} and not 0x{expected:X4}.");
+    }
+
+    public void Dispose()
+    {
+        ActivateKeyboardLayout(_previous, 0);
+
+        if (_unloadOnDispose)
+            UnloadKeyboardLayout(_loaded);
+    }
+
+    private static IntPtr[] GetLayouts()
+    {
+        int count = GetKeyboardLayoutList(0, null);
+        var layouts = new IntPtr[count];
+
+        GetKeyboardLayoutList(count, layouts);
+
+        return layouts;
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr LoadKeyboardLayout(string layoutId, uint flags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr ActivateKeyboardLayout(IntPtr layout, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetKeyboardLayout(uint threadId);
+
+    [DllImport("user32.dll")]
+    private static extern int GetKeyboardLayoutList(int count, [Out] IntPtr[]? layouts);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnloadKeyboardLayout(IntPtr layout);
+}

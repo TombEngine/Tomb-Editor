@@ -986,7 +986,10 @@
         "CancelPush": "Push keys! Click here to cancel!",
         "PossibleConflicts": "Possible conflict(s) found: {0} and {1}. Check red highlights.",
         "ReservedCameraKey": "This key is reserved for camera movement. Please define another key.",
-        "RestoreDefaultsConfirm": "Do you really want to restore ALL key bindings to their default?"
+        "RestoreDefaultsConfirm": "Do you really want to restore ALL key bindings to their default?",
+        "KeyNotSupported": "This key cannot be used as a hotkey. Please define another key.",
+        "ConflictBlocked": "\"{0}\" and \"{1}\" use the same key. Remove the key from one of them, then press OK again.",
+        "SaveFailed": "The hotkeys could not be saved ({0}, command {1})."
     },
 
     "Main": {

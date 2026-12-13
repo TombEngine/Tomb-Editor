@@ -45,8 +45,10 @@ public static class TombEditorServiceCollectionExtensions
     /// </para>
     /// <para>
     /// The key bindings are declared (<see cref="TombEditorKeyContributor"/>) and loaded on demand, but nothing routes a key to the host yet: the old filter of the main window is still the
-    /// only path of a key, and the commands of the host (<see cref="LegacyCommandContributor"/>) are not bound to a menu or a button either. The keys that the user saved in the XML
-    /// configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
+    /// only path of a key, and the commands of the host (<see cref="LegacyCommandContributor"/>) are not bound to a menu or a button either. The pieces of the switch are registered and
+    /// wait for it: the shortcut texts (<see cref="ShortcutTexts"/>) and the reporter of the commands that fail (<see cref="CommandFailureReporter"/>); <see cref="TombEditorKeys.StartAsync"/> starts
+    /// them with the router. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program does not run
+    /// yet (the same change that makes the file the only store of the keys calls it).
     /// </para>
     /// </remarks>
     public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null, string? keyBindingsFile = null)
@@ -61,6 +63,8 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandContributor<LegacyCommandContributor>();
         services.AddWorkbenchKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile);
         services.AddKeyBindingContributor<TombEditorKeyContributor>();
+        services.AddSingleton<ShortcutTexts>();
+        services.AddSingleton<CommandFailureReporter>();
 
         return services;
     }

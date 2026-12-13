@@ -25,6 +25,7 @@ namespace TombEditor.Commands;
 internal static class EditorKeyMap
 {
     private static readonly FrozenDictionary<Keys, KeyCode> s_codes = Create();
+    private static readonly FrozenDictionary<KeyCode, Keys> s_keys = s_codes.ToFrozenDictionary(static pair => pair.Value, static pair => pair.Key);
 
     /// <summary>Gets every legacy key that has a key in the key bindings.</summary>
     public static IReadOnlyCollection<Keys> MappedKeys => s_codes.Keys;
@@ -37,6 +38,34 @@ internal static class EditorKeyMap
     /// <returns><see langword="true"/> when there is one.</returns>
     public static bool TryGetKeyCode(Keys key, out KeyCode code)
         => s_codes.TryGetValue(key & Keys.KeyCode, out code);
+
+    /// <summary>
+    /// Finds the legacy key that stands for a key of a stroke, with the modifiers of the stroke: the reverse of <see cref="TryCreateStroke"/>, for the code that still reads the keys as the old
+    /// table held them (the 3D view ends the highlight of a split when the key of its command is released).
+    /// </summary>
+    /// <param name="stroke">The stroke. A stroke by position names the key of the US layout at that place, which is the legacy key of the US layout.</param>
+    /// <param name="keys">The legacy key with the flags of the modifiers.</param>
+    /// <returns><see langword="true"/> when the key and the modifiers have a legacy key; a stroke with the Windows key has none.</returns>
+    public static bool TryGetEditorKey(KeyStroke stroke, out Keys keys)
+    {
+        keys = Keys.None;
+
+        if (stroke.Modifiers.HasFlag(KeyModifiers.Meta) || !s_keys.TryGetValue(stroke.Key, out Keys key))
+            return false;
+
+        keys = key;
+
+        if (stroke.Modifiers.HasFlag(KeyModifiers.Control))
+            keys |= Keys.Control;
+
+        if (stroke.Modifiers.HasFlag(KeyModifiers.Shift))
+            keys |= Keys.Shift;
+
+        if (stroke.Modifiers.HasFlag(KeyModifiers.Alt))
+            keys |= Keys.Alt;
+
+        return true;
+    }
 
     /// <summary>
     /// Makes the stroke of the kind <see cref="KeyStrokeKind.Character"/> for a legacy key with its modifiers.
