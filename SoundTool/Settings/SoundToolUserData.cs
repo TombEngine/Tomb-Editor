@@ -45,7 +45,8 @@ internal static class SoundToolUserData
     /// <returns>The folder of the user data of SoundTool.</returns>
     public static string GetToolFolder(string? rootVariable, string appData)
     {
-        string root = string.IsNullOrWhiteSpace(rootVariable) ? Path.Combine(appData, "TombEditor") : rootVariable;
+        // A relative value is relative to the current folder of the process, which can change; the folder of the user data is fixed once.
+        string root = string.IsNullOrWhiteSpace(rootVariable) ? Path.Combine(appData, "TombEditor") : Path.GetFullPath(rootVariable);
 
         return Path.Combine(root, ToolFolderName);
     }

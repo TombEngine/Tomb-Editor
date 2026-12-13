@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Settings;
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -17,11 +18,16 @@ namespace SoundTool.Settings;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A file that is not valid settings JSON is set aside as <c>.corrupt</c> and the defaults apply, so a damaged file never keeps the program from
-/// starting. A file that cannot be read now (in use, access denied) leaves the defaults in force for this run and is never written over.
+/// The store holds the settings of the session itself, and the Toolkit store is only the file: a change is always in <see cref="Current"/>, and a write that fails
+/// (the file is locked, another instance changed it and the merge failed, the disk is full) is logged and tried again with the next change, which writes the whole document.
 /// </para>
 /// <para>
-/// When the file does not exist, <see cref="Open"/> asks for the settings of the earlier versions once and writes them as the first file.
+/// A file that is not valid settings JSON is moved aside under a name of its own (<c>.corrupt-</c> and the time, never over an older backup) and the defaults apply. A file
+/// of a newer version is not touched: the defaults apply for the session, the file is never written, and the changes of the session live in memory only.
+/// A file that cannot be read now (in use, access denied) is left as it is and treated the same way.
+/// </para>
+/// <para>
+/// When the file does not exist, <see cref="Open"/> asks for the settings of the earlier versions once and writes them as the first file; if the write fails the session still uses them.
 /// </para>
 /// </remarks>
 public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
@@ -37,20 +43,30 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
 
     private static readonly HashSet<string> s_logLevels = new(["Trace", "Debug", "Info", "Warn", "Error", "Fatal", "Off"], StringComparer.OrdinalIgnoreCase);
 
+    private readonly object _gate = new();
     private readonly JsonSettingsStore<SoundToolSettings> _store;
+    private ICollection<LogEventInfo>? _startupLog;
+
+    private SoundToolSettings _current = new();
+    private bool _isReadOnly;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SoundToolSettingsStore"/> class over a file that is not read until <see cref="Open"/>.
     /// </summary>
     /// <param name="filePath">The path of the settings file.</param>
-    public SoundToolSettingsStore(string filePath)
+    /// <param name="startupLog">
+    /// Receives the warnings of the start, which happen before the log is configured, or <see langword="null"/> to log them at once. The program gives them to
+    /// <c>Logging</c>, which writes them when it starts.
+    /// </param>
+    public SoundToolSettingsStore(string filePath, ICollection<LogEventInfo>? startupLog = null)
     {
+        _startupLog = startupLog;
         _store = new JsonSettingsStore<SoundToolSettings>(
             filePath,
             (JsonTypeInfo<SoundToolSettings>)s_options.GetTypeInfo(typeof(SoundToolSettings)),
             static () => new SoundToolSettings(),
             Normalize,
-            new JsonSettingsStoreOptions { Upgrades = Upgrades });
+            new JsonSettingsStoreOptions { Upgrades = Upgrades, ConflictPolicy = JsonSettingsConflictPolicy.Merge });
     }
 
     /// <summary>
@@ -61,37 +77,73 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [static _ => { }];
 
     /// <inheritdoc />
-    public SoundToolSettings Current => _store.Current;
+    public SoundToolSettings Current
+    {
+        get
+        {
+            lock (_gate)
+                return _current;
+        }
+    }
 
     /// <summary>Gets the path of the settings file.</summary>
     public string FilePath => _store.FilePath;
+
+    /// <summary>Stops collecting the warnings of the start, once the log is configured and the collection was handed to it; later warnings are logged at once.</summary>
+    public void EndStartupLog()
+        => _startupLog = null;
+
+    /// <summary>Gets a value indicating whether the file is never written in this session, because it is of a newer version or cannot be read.</summary>
+    public bool IsReadOnly
+    {
+        get
+        {
+            lock (_gate)
+                return _isReadOnly;
+        }
+    }
 
     /// <summary>
     /// Opens the settings file, and makes it from the earlier settings when it does not exist yet.
     /// </summary>
     /// <param name="filePath">The path of the settings file.</param>
     /// <param name="readLegacy">Reads the settings of the earlier versions; it runs only when the file is missing.</param>
+    /// <param name="startupLog">Receives the warnings of the start (see the constructor), or <see langword="null"/> to log them at once.</param>
     /// <returns>The store, loaded.</returns>
-    public static SoundToolSettingsStore Open(string filePath, Func<SoundToolSettings> readLegacy)
+    public static SoundToolSettingsStore Open(string filePath, Func<SoundToolSettings> readLegacy, ICollection<LogEventInfo>? startupLog = null)
     {
         ArgumentNullException.ThrowIfNull(readLegacy);
 
-        var store = new SoundToolSettingsStore(filePath);
+        var store = new SoundToolSettingsStore(filePath, startupLog);
+
+        if (store.FileIsOfANewerVersion())
+        {
+            store.Warn(null, "The settings file {0} was written by a newer version of SoundTool. It is left as it is, the defaults apply and nothing is saved in this session.", filePath);
+            store._isReadOnly = true;
+
+            return store;
+        }
+
         var load = store._store.Load();
 
         switch (load.Outcome)
         {
+            case JsonSettingsLoadOutcome.Read:
+                store._current = store._store.Current;
+                break;
+
             case JsonSettingsLoadOutcome.Missing:
                 store.WriteMigrated(readLegacy);
                 break;
 
             case JsonSettingsLoadOutcome.Rejected:
-                s_logger.Warn(load.Exception, "The settings file {0} is not valid ({1}); it is set aside and the defaults apply.", filePath, load.RejectionReason);
+                store.Warn(load.Exception, "The settings file {0} is not valid ({1}); it is set aside and the defaults apply.", filePath, load.RejectionReason);
                 store.SetAsideAndReload();
                 break;
 
-            case JsonSettingsLoadOutcome.Failed:
-                s_logger.Warn(load.Exception, "The settings file {0} cannot be read now; the defaults apply and the file is left as it is.", filePath);
+            default:
+                store.Warn(load.Exception, "The settings file {0} cannot be read now ({1}); the defaults apply, and the file is left as it is and not saved in this session.", filePath, load.Outcome);
+                store._isReadOnly = true;
                 break;
         }
 
@@ -103,41 +155,115 @@ public sealed class SoundToolSettingsStore : ISoundToolSettingsStore
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        var result = _store.Update(change);
+        lock (_gate)
+        {
+            _current = Normalize(change(_current));
 
-        if (result.Outcome is not (JsonSettingsSaveOutcome.Saved or JsonSettingsSaveOutcome.Merged))
-            s_logger.Warn(result.Exception, "The settings file {0} could not be written ({1}).", FilePath, result.Outcome);
+            if (_isReadOnly)
+                return;
+
+            Write(_current);
+        }
     }
 
     private static SoundToolSettings Normalize(SoundToolSettings settings)
         => settings with
         {
+            ReferenceProject = settings.ReferenceProject ?? string.Empty,
+            LastCatalogPath = settings.LastCatalogPath ?? string.Empty,
+            LastMainSfxSamplePath = settings.LastMainSfxSamplePath ?? string.Empty,
+            LastMainSfxPath = settings.LastMainSfxPath ?? string.Empty,
             LogMinLevel = s_logLevels.TryGetValue(settings.LogMinLevel ?? string.Empty, out string? level) ? level : "Debug",
             LogArchiveCount = Math.Max(0, settings.LogArchiveCount),
             RecentFiles = [.. (settings.RecentFiles ?? []).Where(static file => !string.IsNullOrWhiteSpace(file)).Distinct(StringComparer.OrdinalIgnoreCase).Take(SoundToolSettings.MaxRecentFiles)],
             Window = settings.Window ?? new SoundToolWindowPlacement()
         };
 
+    // The file is of a newer version when its "version" is more than the steps of this build. The Toolkit store reads such a file under the merge policy, which this program does not want.
+    private bool FileIsOfANewerVersion()
+    {
+        try
+        {
+            if (!File.Exists(FilePath))
+                return false;
+
+            return JsonNode.Parse(File.ReadAllBytes(FilePath)) is JsonObject root
+                && root["version"] is JsonValue version
+                && version.TryGetValue(out long number)
+                && number > Upgrades.Count;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // The load that follows reports a file that cannot be read.
+            return false;
+        }
+    }
+
+    // A write that does not take effect is logged; the document of the session is not touched. A save that finds the file changed by another instance merges with it, and a
+    // conflict that remains is tried once more, because the store has read the other file by then.
+    private void Write(SoundToolSettings settings)
+    {
+        try
+        {
+            var result = _store.Save(settings);
+
+            if (result.Outcome is JsonSettingsSaveOutcome.Conflict)
+                result = _store.Save(settings);
+
+            if (result.Outcome is not (JsonSettingsSaveOutcome.Saved or JsonSettingsSaveOutcome.Merged))
+                Warn(result.Exception, "The settings file {0} could not be written ({1}); the change stays in effect until the program ends.", FilePath, result.Outcome);
+        }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Warn(exception, "The settings file {0} could not be written; the change stays in effect until the program ends.", FilePath);
+        }
+    }
+
     private void WriteMigrated(Func<SoundToolSettings> readLegacy)
     {
-        var result = _store.Save(readLegacy());
+        _current = Normalize(readLegacy());
 
-        if (result.Outcome is not JsonSettingsSaveOutcome.Saved)
-            s_logger.Warn(result.Exception, "The migrated settings could not be written to {0} ({1}).", FilePath, result.Outcome);
+        Write(_current);
     }
 
     private void SetAsideAndReload()
     {
+        string backup = FindFreeBackupName();
+
         try
         {
-            File.Move(FilePath, FilePath + ".corrupt", overwrite: true);
+            File.Move(FilePath, backup, overwrite: false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            s_logger.Warn(exception, "The unreadable settings file could not be set aside.");
+            Warn(exception, "The unreadable settings file {0} could not be set aside; it is left as it is and not saved in this session.", FilePath);
+            _isReadOnly = true;
+
             return;
         }
 
         _ = _store.Load();
+        _current = _store.Current;
+    }
+
+    // A backup never takes the name of an older one: the time makes the name, and a counter breaks a tie.
+    private string FindFreeBackupName()
+    {
+        string stem = FilePath + ".corrupt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        string name = stem;
+
+        for (int counter = 2; File.Exists(name); counter++)
+            name = stem + "-" + counter.ToString(CultureInfo.InvariantCulture);
+
+        return name;
+    }
+
+    // Before the log is configured the warnings are kept for the program to hand to Logging; afterwards they are logged at once.
+    private void Warn(Exception? exception, string message, params object?[] arguments)
+    {
+        if (_startupLog is null)
+            s_logger.Warn(exception, message, arguments);
+        else
+            _startupLog.Add(new LogEventInfo(LogLevel.Warn, s_logger.Name, null, message, arguments, exception));
     }
 }

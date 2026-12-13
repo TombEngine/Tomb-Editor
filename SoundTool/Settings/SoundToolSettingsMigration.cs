@@ -4,7 +4,9 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
+using System.IO;
 using System.Linq;
+using System.Security;
 using TombLib.Theming.Wpf;
 
 namespace SoundTool.Settings;
@@ -22,15 +24,30 @@ public static class SoundToolSettingsMigration
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>Reads the settings of the earlier versions that are installed for this user and converts them.</summary>
-    /// <returns>The settings; the defaults when the earlier versions left nothing.</returns>
+    /// <param name="startupLog">Receives the warnings, which happen before the log is configured, or <see langword="null"/> to log them at once.</param>
+    /// <param name="loadConfiguration">Loads the XML configuration, or <see langword="null"/> for its own loader; a test gives one that fails.</param>
+    /// <returns>The settings; the defaults when the earlier versions left nothing or cannot be read.</returns>
     /// <remarks>
-    /// The XML configuration is read through its own loader (<c>LoadOrUseDefault</c>), which knows where the file is and migrates its brightness setting.
+    /// The XML configuration is read through its own loader (<c>LoadOrUseDefault</c>), which knows where the file is and migrates its brightness setting. That loader is not a pure read:
+    /// it creates the <c>Configs</c> folder of the program folder and moves an old configuration file into it, so on a read-only install folder it throws. That failure is logged,
+    /// and the defaults apply, so the first start never crashes on it.
     /// </remarks>
-    public static SoundToolSettings ReadInstalled()
+    public static SoundToolSettings ReadInstalled(ICollection<LogEventInfo>? startupLog = null, Func<Configuration>? loadConfiguration = null)
     {
-        var configuration = new Configuration().LoadOrUseDefault<Configuration>();
+        Configuration configuration;
 
-        return FromLegacy(configuration, ReadRecentFiles());
+        try
+        {
+            configuration = loadConfiguration?.Invoke() ?? new Configuration().LoadOrUseDefault<Configuration>(startupLog);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            Warn(startupLog, exception, "The XML configuration of the earlier versions cannot be read; the defaults apply.");
+
+            return new SoundToolSettings();
+        }
+
+        return FromLegacy(configuration, ReadRecentFiles(startupLog));
     }
 
     /// <summary>Converts the old settings.</summary>
@@ -71,7 +88,7 @@ public static class SoundToolSettingsMigration
     }
 
     // A damaged user.config must not stop the first start of the new version: the recent files are a convenience.
-    private static List<string>? ReadRecentFiles()
+    private static List<string>? ReadRecentFiles(ICollection<LogEventInfo>? startupLog)
     {
         try
         {
@@ -79,9 +96,17 @@ public static class SoundToolSettingsMigration
         }
         catch (ConfigurationErrorsException exception)
         {
-            s_logger.Warn(exception, "The list of recent files of the earlier versions cannot be read; it starts empty.");
+            Warn(startupLog, exception, "The list of recent files of the earlier versions cannot be read; it starts empty.");
 
             return null;
         }
+    }
+
+    private static void Warn(ICollection<LogEventInfo>? startupLog, Exception exception, string message)
+    {
+        if (startupLog is null)
+            s_logger.Warn(exception, message);
+        else
+            startupLog.Add(new LogEventInfo(LogLevel.Warn, s_logger.Name, null, message, null, exception));
     }
 }

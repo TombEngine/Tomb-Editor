@@ -2,7 +2,9 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SoundTool.Settings;
+using NLog;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -214,21 +216,158 @@ public class SoundToolSettingsTests
     }
 
     [TestMethod]
-    public void AFileThatIsNotSettingsIsSetAsideAndTheDefaultsApply_WithoutMigrating()
+    public void AFileThatIsNotSettingsIsSetAsideUnderANameOfItsOwn_AndTheDefaultsApplyWithoutMigrating()
     {
         using var folder = new TemporaryFolder();
         string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var startupLog = new List<LogEventInfo>();
 
         File.WriteAllText(file, "{ this is not json");
 
-        var store = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("A damaged file is not a missing one."));
+        var store = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("A damaged file is not a missing one."), startupLog);
 
         Assert.AreEqual(new SoundToolSettings().LastMainSfxPath, store.Current.LastMainSfxPath);
-        Assert.IsTrue(File.Exists(file + ".corrupt"), "The damaged file is kept for the user.");
+        Assert.IsFalse(store.IsReadOnly);
+        Assert.AreEqual(1, Directory.GetFiles(folder.Path, "SoundToolSettings.json.corrupt-*").Length, "The damaged file is kept for the user.");
+        Assert.AreEqual(1, startupLog.Count(logEvent => logEvent.Level == LogLevel.Warn), "The warning waits for the log to start.");
 
         store.Update(settings => settings with { AllowMultipleInstances = true });
 
         Assert.IsTrue(SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.AllowMultipleInstances, "The program writes its settings again.");
+
+        // Another damaged file does not replace the first backup.
+        File.WriteAllText(file, "{ and another");
+        SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        string[] backups = Directory.GetFiles(folder.Path, "SoundToolSettings.json.corrupt-*");
+
+        Assert.AreEqual(2, backups.Length);
+        CollectionAssert.AreEquivalent(new[] { "{ this is not json", "{ and another" }, backups.Select(File.ReadAllText).ToArray());
+    }
+
+    [TestMethod]
+    public void AFileOfANewerVersionIsLeftAlone_AndTheSessionKeepsItsChangesInMemory()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        const string Newer = "{ \"version\": 99, \"referenceProject\": \"from the future\", \"somethingNew\": 1 }";
+        var startupLog = new List<LogEventInfo>();
+
+        File.WriteAllText(file, Newer);
+
+        var store = SoundToolSettingsStore.Open(file, () => throw new AssertFailedException("The file exists."), startupLog);
+
+        Assert.IsTrue(store.IsReadOnly);
+        Assert.AreEqual(string.Empty, store.Current.ReferenceProject, "The defaults apply, not a guess at the newer file.");
+        Assert.AreEqual(1, startupLog.Count(logEvent => logEvent.Level == LogLevel.Warn));
+
+        store.Update(settings => settings with { AllowMultipleInstances = true });
+
+        Assert.IsTrue(store.Current.AllowMultipleInstances, "The change lives in memory.");
+        Assert.AreEqual(Newer, File.ReadAllText(file), "The file is never written.");
+        Assert.AreEqual(0, Directory.GetFiles(folder.Path, "*.corrupt*").Length, "The file is not set aside.");
+    }
+
+    [TestMethod]
+    public void AChangeThatAnotherInstanceMadeToTheFileDoesNotLoseOurChange()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var first = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+        var second = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        second.Update(settings => settings with { ReferenceProject = "from the second" });
+        first.Update(settings => settings with { LastCatalogPath = "from the first" });
+
+        Assert.AreEqual("from the first", first.Current.LastCatalogPath, "Our change is in effect.");
+
+        var third = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        Assert.AreEqual("from the first", third.Current.LastCatalogPath, "Our change reached the file.");
+        Assert.AreEqual("from the second", third.Current.ReferenceProject, "The change of the other instance is merged, not overwritten.");
+    }
+
+    [TestMethod]
+    public void ALockedFileKeepsTheChangeInMemory_AndTheNextChangeWritesBoth()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            store.Update(settings => settings with { ReferenceProject = "locked out" });
+
+            Assert.AreEqual("locked out", store.Current.ReferenceProject, "The change is in effect although the write failed.");
+        }
+
+        Assert.AreEqual(string.Empty, SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.ReferenceProject, "Nothing reached the file while it was locked.");
+
+        store.Update(settings => settings with { LastCatalogPath = "after the lock" });
+
+        var reopened = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current;
+
+        Assert.AreEqual("locked out", reopened.ReferenceProject, "The document is written whole, so the earlier change arrives too.");
+        Assert.AreEqual("after the lock", reopened.LastCatalogPath);
+    }
+
+    [TestMethod]
+    public void AFileThatCannotBeCreatedStillGivesTheMigratedSettingsToTheSession()
+    {
+        using var folder = new TemporaryFolder();
+        string blocker = Path.Combine(folder.Path, "not-a-folder");
+
+        File.WriteAllText(blocker, "a file where the folder should be");
+
+        var store = SoundToolSettingsStore.Open(
+            Path.Combine(blocker, "SoundToolSettings.json"),
+            static () => new SoundToolSettings { ReferenceProject = "migrated" });
+
+        Assert.AreEqual("migrated", store.Current.ReferenceProject, "The write failed, and the session uses the migrated values.");
+
+        store.Update(settings => settings with { AllowMultipleInstances = true });
+
+        Assert.IsTrue(store.Current.AllowMultipleInstances);
+        Assert.AreEqual("migrated", store.Current.ReferenceProject);
+    }
+
+    [TestMethod]
+    public void AnInstallFolderThatCannotBeWrittenGivesTheDefaults_AndALoggedWarning()
+    {
+        var startupLog = new List<LogEventInfo>();
+
+        var settings = SoundToolSettingsMigration.ReadInstalled(startupLog, static () => throw new UnauthorizedAccessException("The install folder is read only."));
+
+        Assert.AreEqual(new SoundToolSettings().LastMainSfxPath, settings.LastMainSfxPath);
+        Assert.AreEqual(1, startupLog.Count(logEvent => logEvent.Level == LogLevel.Warn && logEvent.Exception is UnauthorizedAccessException));
+    }
+
+    [TestMethod]
+    public void NullStringsOfAHandEditedFileBecomeEmptyStrings()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        File.WriteAllText(file, "{ \"version\": 1, \"referenceProject\": null, \"lastCatalogPath\": null, \"lastMainSfxSamplePath\": null, \"lastMainSfxPath\": null, \"logMinLevel\": null, \"recentFiles\": null, \"window\": null }");
+
+        var current = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current;
+
+        Assert.AreEqual(string.Empty, current.ReferenceProject);
+        Assert.AreEqual(string.Empty, current.LastCatalogPath);
+        Assert.AreEqual(string.Empty, current.LastMainSfxSamplePath);
+        Assert.AreEqual(string.Empty, current.LastMainSfxPath);
+        Assert.AreEqual("Debug", current.LogMinLevel);
+        Assert.AreEqual(0, current.RecentFiles.Count);
+        Assert.AreEqual(new SoundToolWindowPlacement(), current.Window);
+    }
+
+    [TestMethod]
+    public void ARelativeRootOfTheEnvironmentIsMadeAbsolute()
+    {
+        string folder = SoundToolUserData.GetToolFolder(@"relative\root", @"C:\AppData");
+
+        Assert.IsTrue(Path.IsPathRooted(folder));
+        Assert.AreEqual(Path.Combine(Path.GetFullPath(@"relative\root"), "SoundTool"), folder);
     }
 
     private sealed class TemporaryFolder : IDisposable

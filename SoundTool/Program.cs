@@ -30,7 +30,8 @@ internal static class Program
     public static void Main(string[] args)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        var configuration = SoundToolSettingsStore.Open(SoundToolUserData.SettingsFile, SoundToolSettingsMigration.ReadInstalled);
+        var startupLog = new List<LogEventInfo>();
+        var configuration = SoundToolSettingsStore.Open(SoundToolUserData.SettingsFile, () => SoundToolSettingsMigration.ReadInstalled(startupLog), startupLog);
         using var mutex = new Mutex(false, "{CB5908BE-8C0C-435E-886D-3B3B67308FB0}");
         var (archive, referenceLevel) = ParseArguments(args);
         bool ownsMutex = false;
@@ -55,7 +56,7 @@ internal static class Program
 
         try
         {
-            Run(configuration, archive, referenceLevel);
+            Run(configuration, startupLog, archive, referenceLevel);
         }
         finally
         {
@@ -64,11 +65,12 @@ internal static class Program
         }
     }
 
-    private static void Run(SoundToolSettingsStore configuration, string? archive, string? referenceLevel)
+    private static void Run(SoundToolSettingsStore configuration, List<LogEventInfo> startupLog, string? archive, string? referenceLevel)
     {
         // Like Tomb Editor, this tool keeps the wheel of the WinForms editor: a combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
-        using var logging = new Logging(LogLevel.FromString(configuration.Current.LogMinLevel), configuration.Current.LogWriteToFile, configuration.Current.LogArchiveCount, []);
+        using var logging = new Logging(LogLevel.FromString(configuration.Current.LogMinLevel), configuration.Current.LogWriteToFile, configuration.Current.LogArchiveCount, startupLog);
+        configuration.EndStartupLog();
 
         // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
         var themeOptions = new AppThemeOptions(ConfigurationThemeStore.Create(configuration), AppThemeOptions.ProgramUserFolder)
