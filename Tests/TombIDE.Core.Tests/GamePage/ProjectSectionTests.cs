@@ -124,7 +124,10 @@ public class ProjectSectionTests
 
 		page.Project.RenameLauncherCommand.Execute(null);
 
-		await WaitAsync(() => page.Project.LauncherFileName == "Cool Game.exe");
+		// The file is renamed on a pool thread before the page refreshes and reports: wait for the report, the end of the rename, not for the file.
+		await WaitAsync(() => _harness.Parts.StatusBar.Message == "TombIDE.Shell.Rename.Launcher.Done(PLAY.exe|Cool Game.exe)");
+
+		Assert.AreEqual("Cool Game.exe", page.Project.LauncherFileName);
 
 		Assert.IsTrue(File.Exists(Path.Combine(_harness.Project.Root, "Cool Game.exe")));
 		Assert.IsFalse(File.Exists(Path.Combine(_harness.Project.Root, "PLAY.exe")));
@@ -208,7 +211,10 @@ public class ProjectSectionTests
 
 		page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Levels).ChangeCommand!.Execute(null);
 
-		await WaitAsync(() => _harness.Project.LevelsDirectory == folder);
+		// The project takes the folder before the studio starts again and the page reports: wait for the report, the end of the change.
+		await WaitAsync(() => _harness.Parts.StatusBar.Message == "TombIDE.Shell.Game.Folder.Done.Levels(" + folder + ")");
+
+		Assert.AreEqual(folder, _harness.Project.LevelsDirectory);
 
 		Assert.AreEqual(1, _harness.Parts.Prompts.Confirmations.Count, "One question, with the summary.");
 		StringAssert.Contains(_harness.Parts.Prompts.Confirmations[0], "TombIDE.Shell.Game.Folder.Summary.Levels");
