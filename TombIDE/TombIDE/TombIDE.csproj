@@ -12,7 +12,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <PropertyGroup>
-    <ApplicationIcon>TIDE.ico</ApplicationIcon>
+    <ApplicationIcon>..\TombIDE.Wpf\TIDE.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The manifest sets Per-Monitor V2 (as Tomb Editor does); the SDK would rather have Application.SetHighDpiMode, which must run before any window exists, and WPFInitializer creates the WPF application first. -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
@@ -31,7 +31,7 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Resources\TEN_LVL.png" />
+    <Content Include="..\TombIDE.Wpf\Resources\Badges\TEN_LVL.png" Link="Resources\TEN_LVL.png" />
     <Content Include="Resources\add-48.png" />
     <Content Include="Resources\forward-arrow-16.png" />
     <Content Include="Resources\general_ArrowDown-16.png" />
@@ -50,12 +50,12 @@
     <Content Include="Resources\import-48.png" />
     <Content Include="Resources\open-48.png" />
     <Content Include="Resources\TIDE_Logo.png" />
-    <Content Include="Resources\TR1_LVL.png" />
-    <Content Include="Resources\TR2_LVL.png" />
-    <Content Include="Resources\TR3_LVL.png" />
-    <Content Include="Resources\TR4_LVL.png" />
-    <Content Include="Resources\TRNG_LVL.png" />
-    <Content Include="TIDE.ico" />
+    <Content Include="..\TombIDE.Wpf\Resources\Badges\TR1_LVL.png" Link="Resources\TR1_LVL.png" />
+    <Content Include="..\TombIDE.Wpf\Resources\Badges\TR2_LVL.png" Link="Resources\TR2_LVL.png" />
+    <Content Include="..\TombIDE.Wpf\Resources\Badges\TR3_LVL.png" Link="Resources\TR3_LVL.png" />
+    <Content Include="..\TombIDE.Wpf\Resources\Badges\TR4_LVL.png" Link="Resources\TR4_LVL.png" />
+    <Content Include="..\TombIDE.Wpf\Resources\Badges\TRNG_LVL.png" Link="Resources\TRNG_LVL.png" />
+    <Content Include="..\TombIDE.Wpf\TIDE.ico" Link="TIDE.ico" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FreeImage.Standard" Version="4.3.8" />

@@ -91,7 +91,7 @@ public class TrxVersionTests
 	public void ARealTrxExecutableOfAPresetArchiveHasAVersionThatIsRead(string engineId)
 	{
 		// The tracked preset archives hold the real executable of the TRX engine; its version text is "TRX 1.12", with no game in it.
-		string archive = Path.Combine(NewProjects.RepositoryRoot, "TombIDE", "TombIDE.Shared", "TIDE", "Templates", "Presets", "TR2X.zip");
+		string archive = Path.Combine(NewProjects.RepositoryRoot, "TombIDE", "TombIDE.Wpf", "TIDE", "Templates", "Presets", "TR2X.zip");
 
 		using var workspace = new FixtureWorkspace();
 		string engineRoot = workspace.PathOf("Engine");

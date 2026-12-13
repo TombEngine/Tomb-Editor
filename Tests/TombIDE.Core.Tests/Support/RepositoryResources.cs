@@ -8,9 +8,9 @@ namespace TombIDE.Core.Tests.Support;
 /// </summary>
 internal static class RepositoryResources
 {
-	public static string TemplatesDirectory { get; } = Path.Combine(NewProjects.RepositoryRoot, "TombIDE", "TombIDE.Shared", "TIDE", "Templates");
+	public static string TemplatesDirectory { get; } = Path.Combine(NewProjects.RepositoryRoot, "TombIDE", "TombIDE.Wpf", "TIDE", "Templates");
 
-	public static string TenApiDirectory { get; } = Path.Combine(NewProjects.RepositoryRoot, "TombIDE", "TombIDE.Shared", "TIDE", "TEN");
+	public static string TenApiDirectory { get; } = Path.Combine(NewProjects.RepositoryRoot, "TombIDE", "TombIDE.Wpf", "TIDE", "TEN");
 
 	public static string AssetsDirectory { get; } = Path.Combine(NewProjects.RepositoryRoot, "TombEditor", "Resources", "assets");
 

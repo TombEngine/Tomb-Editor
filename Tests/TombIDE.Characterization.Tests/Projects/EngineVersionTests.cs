@@ -80,7 +80,7 @@ public class EngineVersionTests
 	[DataRow(EngineIds.Tr3x, "TR3X.zip", "TRX.exe")]
 	public void TheLatestVersionIsReadFromTheExecutableInTheTrackedPresetArchive(string engineId, string archiveName, string executableName)
 	{
-		// Item 15: this reads a real executable out of a tracked preset archive (TombIDE.Shared/TIDE/Templates/Presets).
+		// Item 15: this reads a real executable out of a tracked preset archive (TombIDE.Wpf/TIDE/Templates/Presets).
 		using var workspace = new FixtureWorkspace();
 		FixtureProject fixture = workspace.CreateProject(engineId);
 		string archivePath = Path.Combine(AppContext.BaseDirectory, "TIDE", "Templates", "Presets", archiveName);
