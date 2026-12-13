@@ -5,14 +5,20 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
 using TombIDE.Core.Settings;
 
 namespace TombIDE.Wpf.Hosting;
 
 /// <summary>
-/// Remembers the size, the position and the maximized state of the main window between two runs (<see cref="IdeSettings.MainWindow"/>). The place is used again only when a screen that
-/// exists now shows enough of it (<see cref="WindowPlacementRules"/>); otherwise the window opens at its default size, centered.
+/// Remembers the size, the position and the maximized state of the main window between two runs (<see cref="IdeSettings.MainWindow"/>). The window opens where it was, moved onto the nearest
+/// work area and shrunk to it when the screens changed (<see cref="WindowPlacementRules"/>, which uses the planner of the Toolkit); only a placement that is not usable gives the default size,
+/// centered.
 /// </summary>
+/// <remarks>
+/// The size is saved in device-independent units. A window that is moved to a monitor of another scale gets the size of that monitor's pixels from WPF (it answers the change of scale), so after
+/// the move the size is set again from the saved units, which is what keeps the size from growing or shrinking by the ratio of the scales at each start.
+/// </remarks>
 public sealed class ShellWindowPlacement
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
@@ -25,7 +31,7 @@ public sealed class ShellWindowPlacement
 	public WindowPlacement? Latest => _latest;
 
 	/// <summary>
-	/// Moves and sizes a window that is not shown yet to the place that it had, when that place can be used.
+	/// Moves and sizes a window that is not shown yet to the place that it had.
 	/// </summary>
 	/// <param name="window">The window.</param>
 	/// <param name="saved">The saved placement, or <see langword="null"/>.</param>
@@ -33,11 +39,19 @@ public sealed class ShellWindowPlacement
 	/// <returns><see langword="true"/> when the window was placed; <see langword="false"/> when it keeps its default size and the center of the screen.</returns>
 	public static bool Restore(Window window, WindowPlacement? saved, IReadOnlyList<ScreenDescriptor> screens)
 	{
-		if (saved is null || WindowPlacementRules.Resolve(saved, screens) is not { } bounds)
+		if (saved is null || WindowPlacementRules.Resolve(saved, screens, VisualTreeHelper.GetDpi(window).DpiScaleX, window.MinWidth, window.MinHeight) is not { } plan)
 			return false;
 
 		window.WindowStartupLocation = WindowStartupLocation.Manual;
-		window.FitToScreens(bounds);
+		window.FitToScreens(plan.Bounds);
+
+		// The move may have changed the scale of the window: the size is set again, in units, for the monitor that the window is on now, and the window is fitted a second time at that size.
+		double scale = VisualTreeHelper.GetDpi(window).DpiScaleX;
+		WindowBounds area = screens[Math.Clamp(plan.ScreenIndex, 0, screens.Count - 1)].WorkingArea;
+
+		window.Width = Math.Clamp(saved.Width, window.MinWidth, Math.Max(window.MinWidth, area.Width / scale));
+		window.Height = Math.Clamp(saved.Height, window.MinHeight, Math.Max(window.MinHeight, area.Height / scale));
+		window.FitToScreens(window.GetBounds());
 
 		if (saved.IsMaximized)
 			window.WindowState = WindowState.Maximized;
@@ -78,9 +92,7 @@ public sealed class ShellWindowPlacement
 
 		try
 		{
-			WindowBounds bounds = window.GetBounds();
-
-			_latest = new WindowPlacement(bounds.X, bounds.Y, bounds.Width, bounds.Height, window.WindowState == WindowState.Maximized);
+			_latest = WindowPlacement.Capture(window.GetBounds(), VisualTreeHelper.GetDpi(window).DpiScaleX, window.WindowState == WindowState.Maximized);
 		}
 		catch (InvalidOperationException exception)
 		{

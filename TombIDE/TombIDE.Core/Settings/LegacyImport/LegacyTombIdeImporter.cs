@@ -157,7 +157,7 @@ public sealed class LegacyTombIdeImporter
 			result = result with { GamePreviewShape = ScreenShape.FourByThree };
 
 		// The size of the old window is a choice only when it is not the size that the old IDE opened at; the position is not known, so the window is centered by the fit.
-		bool sizeChosen = old.WindowWidth != LegacyTombIdeConfiguration.DefaultWindowWidth || old.WindowHeight != LegacyTombIdeConfiguration.DefaultWindowHeight;
+		bool sizeChosen = !old.HasDefaultWindowSize;
 
 		if (current.MainWindow is null && (old.OpenMaximized || sizeChosen))
 			result = result with { MainWindow = new WindowPlacement(null, null, old.WindowWidth, old.WindowHeight, old.OpenMaximized) };
