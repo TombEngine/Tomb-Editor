@@ -9,7 +9,8 @@ namespace TombEditor;
 /// <summary>
 /// Undo and redo for deleting objects and triggers in one step. Create it before the deletion with <see cref="Capture"/>: the undo puts the
 /// objects back at their old indexes and brings back the triggers that were deleted (the selected ones and the ones that pointed at the
-/// objects) at their old places in the trigger lists of the sectors; the redo deletes them again. Several objects come back in their old order.
+/// objects through their target, timer or extra) at their old places in the trigger lists of the sectors; the redo deletes them again.
+/// Several objects come back in their old order.
 /// </summary>
 public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
 {
@@ -22,10 +23,11 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         _record = record;
         _removed = removed;
 
-        // A delete (the redo) is refused when a trigger that the step does not know points at one of its objects: it would be left dangling.
+        // A delete (the redo) is refused when a trigger that the step does not know points at one of its objects (as its target, timer or extra):
+        // it would be left dangling.
         Valid = () => _removed
             ? _record.CanRestore(Parent.Editor.Level)
-            : _record.AllPresent() && !_record.IsTargetedByOtherTriggers(Parent.Editor.Level);
+            : _record.AllPresent() && !_record.IsPointedAtByOtherTriggers(Parent.Editor.Level);
         UndoAction = _removed ? Restore : Delete;
         RedoInstance = () => new ObjectsDeletionUndoInstance(Parent, _record, !_removed);
     }

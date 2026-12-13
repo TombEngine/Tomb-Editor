@@ -97,6 +97,49 @@ public class EraserBrushUndoTests
     }
 
     [TestMethod]
+    public void TriggersThatHoldTheErasedObjectInTheTimerOrTheExtraComeBackToo()
+    {
+        using var editor = CreateEditor(radius: 256.0f, density: 1.0f);
+        var level = editor.Level;
+        var room = level.Rooms[0];
+        var other = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.Zero, "Room 1") { Position = new VectorInt3(0, 0, 40) };
+        var target = new StaticInstance { WadObjectId = new WadStaticId(0), Position = new Vector3(RoomCenter, 0.0f, RoomCenter) };
+
+        level.Rooms[1] = other;
+        room.AddObject(level, target);
+
+        // A flip effect keeps the static mesh that it works on in its timer; an action trigger keeps one in its extra.
+        var byTimer = new TriggerInstance(new RectangleInt2(2, 2, 2, 2)) { TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort(160), Timer = target };
+        var byExtra = new TriggerInstance(new RectangleInt2(4, 4, 5, 5)) { TargetType = TriggerTargetType.ActionNg, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(1), Extra = target };
+
+        room.AddObject(level, byTimer);
+        other.AddObject(level, byExtra);
+        editor.UndoManager.ClearAll();
+
+        Erase(editor, room, RoomCenter, RoomCenter);
+
+        Assert.IsNull(target.Room);
+        Assert.IsNull(byTimer.Room, "The trigger whose timer is an erased object is deleted with it, like a delete command does.");
+        Assert.IsNull(byExtra.Room, "The trigger whose extra is an erased object is deleted with it, like a delete command does.");
+
+        editor.UndoManager.Undo();
+
+        Assert.AreSame(room, target.Room);
+        Assert.AreSame(room, byTimer.Room);
+        Assert.AreSame(target, byTimer.Timer);
+        Assert.AreSame(other, byExtra.Room);
+        Assert.AreSame(target, byExtra.Extra);
+        Assert.AreEqual(1, room.Sectors[2, 2].Triggers.Count(candidate => candidate == byTimer));
+        CollectionAssert.Contains(other.Sectors[4, 4].Triggers, byExtra);
+        Assert.IsFalse(editor.UndoManager.UndoPossible, "One stroke is one undo step.");
+
+        editor.UndoManager.Redo();
+
+        Assert.IsNull(byTimer.Room);
+        Assert.IsNull(byExtra.Room);
+    }
+
+    [TestMethod]
     public void StrokeOfSeveralStepsIsOneUndoStepAndRestoresTheObjectListExactly()
     {
         using var editor = CreateEditor(radius: 4.0f * Level.SectorSizeUnit, density: 0.8f);

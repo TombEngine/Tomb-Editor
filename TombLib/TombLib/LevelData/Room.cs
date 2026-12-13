@@ -382,6 +382,9 @@ namespace TombLib.LevelData
                 result = result.Concat(level.DeleteTriggersForObject(instance)).ToList();
             }
 
+            // Triggers of other rooms that point at this room through their target, timer or extra.
+            result = result.Concat(level.DeleteTriggersForRoom(this)).ToList();
+
             // Inform of room removal
             DeletedEvent?.Invoke(this);
 

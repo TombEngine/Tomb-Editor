@@ -11,6 +11,7 @@ messages: none
 events: 
   UndoStackChangedEvent undo=True redo=False
   HasUnsavedChangesChangedEvent True
+  RoomSectorPropertiesChangedEvent room 4
   SelectedObjectChangedEvent StaticInstance(room -1) -> none
   ObjectChangedEvent Remove StaticInstance(room 0)
 configuration changes: none
@@ -40,4 +41,4 @@ level difference (- fixture, + after the command):
 + room[0] obj[8] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
 + room[0] obj[9] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
 - room[4] trigger[(2,2)-(2,2)] TriggerInstance Area=(2,2)-(2,2) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=ushort(160) TargetType=FlipEffect Timer=room#0.obj#1 TriggerType=Trigger
-+ room[4] trigger[(2,2)-(2,2)] TriggerInstance Area=(2,2)-(2,2) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=ushort(160) TargetType=FlipEffect Timer=detached:StaticInstance TriggerType=Trigger
+- room[4] sector[2,2] type=Floor flags=None solid=false floor=(XnZp=0 XpZp=0 XpZn=0 XnZn=0 diagonal=None toggled=false) ceiling=(XnZp=3072 XpZp=3072 XpZn=3072 XnZn=3072 diagonal=None toggled=false) triggers=[trigger[(2,2)-(2,2)]]

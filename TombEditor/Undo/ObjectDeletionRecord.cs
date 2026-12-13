@@ -10,8 +10,9 @@ namespace TombEditor;
 /// <summary>
 /// What deleting some objects and triggers takes with it, recorded before the deletion so that an undo can put all of it back:
 /// the place of each position based object in the object list of its room, and the triggers that the deletion removes (they can be
-/// in any room), each at its place in the trigger list of every sector it covers. One record covers a whole delete step, so the
-/// level is scanned once for the triggers and once for the Lua names, however many objects the step holds.
+/// in any room), each at its place in the trigger list of every sector it covers. A trigger goes with an object when it points at the object
+/// through its target, its timer or its extra. One record covers a whole delete step, so the level is scanned once for the triggers and once
+/// for the Lua names, however many objects the step holds.
 /// </summary>
 internal sealed class ObjectDeletionRecord
 {
@@ -36,7 +37,7 @@ internal sealed class ObjectDeletionRecord
         Room? removedFrom = null)
     {
         var present = objects.Where(instance => instance.Room is not null).ToList();
-        var triggersByTarget = present.Count > 0 ? level.GetTriggersByTarget() : new Dictionary<ObjectInstance, List<TriggerInstance>>();
+        var triggersByReference = present.Count > 0 ? level.GetTriggersByReference() : new Dictionary<ObjectInstance, List<TriggerInstance>>();
         var uniqueNames = FindUniqueNames(level, present);
         var indexes = new Dictionary<Room, Dictionary<PositionBasedObjectInstance, int>>();
         var removedObjects = new List<RemovedObject>();
@@ -54,7 +55,7 @@ internal sealed class ObjectDeletionRecord
             removedObjects.Add(new RemovedObject(instance, room, index, uniqueName));
         }
 
-        return new ObjectDeletionRecord(removedObjects, CollectTriggers(present, triggers, triggersByTarget));
+        return new ObjectDeletionRecord(removedObjects, CollectTriggers(present, triggers, triggersByReference));
     }
 
     // The index of an object in the object list of its room; the lists of the rooms are indexed once.
@@ -105,14 +106,14 @@ internal sealed class ObjectDeletionRecord
     private static List<RemovedTrigger> CollectTriggers(
         List<PositionBasedObjectInstance> present,
         IReadOnlyCollection<TriggerInstance> triggers,
-        Dictionary<ObjectInstance, List<TriggerInstance>> triggersByTarget)
+        Dictionary<ObjectInstance, List<TriggerInstance>> triggersByReference)
     {
         var allTriggers = new HashSet<TriggerInstance>(triggers, ReferenceEqualityComparer.Instance);
 
         foreach (var instance in present)
         {
-            if (triggersByTarget.TryGetValue(instance, out var targeting))
-                allTriggers.UnionWith(targeting);
+            if (triggersByReference.TryGetValue(instance, out var pointing))
+                allTriggers.UnionWith(pointing);
         }
 
         var removedTriggers = new List<RemovedTrigger>();
@@ -142,21 +143,21 @@ internal sealed class ObjectDeletionRecord
     }
 
     /// <summary>
-    /// Tells whether a trigger that the record does not hold points at one of the recorded objects that are still part of a room. Such a trigger
-    /// appeared after the record was made, through an edit that has no undo step, and deleting the object would leave it pointing at nothing.
-    /// The level is scanned once.
+    /// Tells whether a trigger that the record does not hold points at one of the recorded objects that are still part of a room, through its
+    /// target, timer or extra. Such a trigger appeared after the record was made, through an edit that has no undo step, and deleting the object
+    /// would leave it pointing at nothing. The level is scanned once.
     /// </summary>
-    public bool IsTargetedByOtherTriggers(Level level)
+    public bool IsPointedAtByOtherTriggers(Level level)
     {
         if (_objects.All(removed => removed.Instance.Room is null))
             return false;
 
         var known = new HashSet<TriggerInstance>(_triggers.Select(removed => removed.Trigger), ReferenceEqualityComparer.Instance);
-        var triggersByTarget = level.GetTriggersByTarget();
+        var triggersByReference = level.GetTriggersByReference();
 
         return _objects.Any(removed => removed.Instance.Room is not null &&
-                                       triggersByTarget.TryGetValue(removed.Instance, out var targeting) &&
-                                       targeting.Any(trigger => !known.Contains(trigger)));
+                                       triggersByReference.TryGetValue(removed.Instance, out var pointing) &&
+                                       pointing.Any(trigger => !known.Contains(trigger)));
     }
 
     /// <summary>

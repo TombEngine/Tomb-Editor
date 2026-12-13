@@ -186,11 +186,16 @@ namespace TombLib.LevelData
             => instance is MoveableInstance || instance is StaticInstance || instance is CameraInstance ||
                instance is FlybyCameraInstance || instance is SinkInstance || instance is SoundSourceInstance;
 
+        // A trigger can point at an object or a room through its target, its timer or its extra: a flip effect that works on one static
+        // mesh or one room keeps that object in the timer.
+        private static bool PointsAt(TriggerInstance trigger, ITriggerParameter parameter)
+            => ReferenceEquals(trigger.Target, parameter) || ReferenceEquals(trigger.Timer, parameter) || ReferenceEquals(trigger.Extra, parameter);
+
         /// <summary>
-        /// Finds the triggers of every room by their target object, in one pass over the level. These are the triggers that
-        /// <see cref="DeleteTriggersForObject"/> removes with the object.
+        /// Finds the triggers of every room by the objects they point at, in one pass over the level. A trigger is listed once for each object
+        /// that is its target, its timer or its extra. These are the triggers that <see cref="DeleteTriggersForObject"/> removes with the object.
         /// </summary>
-        public Dictionary<ObjectInstance, List<TriggerInstance>> GetTriggersByTarget()
+        public Dictionary<ObjectInstance, List<TriggerInstance>> GetTriggersByReference()
         {
             var result = new Dictionary<ObjectInstance, List<TriggerInstance>>(ReferenceEqualityComparer.Instance);
 
@@ -201,48 +206,73 @@ namespace TombLib.LevelData
 
                 foreach (var trigger in room.Triggers)
                 {
-                    if (trigger.Target is not ObjectInstance target || !IsTriggerTarget(target))
-                        continue;
+                    foreach (var parameter in new[] { trigger.Target, trigger.Timer, trigger.Extra })
+                    {
+                        if (parameter is not ObjectInstance target || !IsTriggerTarget(target))
+                            continue;
 
-                    if (!result.TryGetValue(target, out var triggers))
-                        result[target] = triggers = [];
+                        if (!result.TryGetValue(target, out var triggers))
+                            result[target] = triggers = [];
 
-                    triggers.Add(trigger);
+                        // The same object can be the target and the timer of one trigger.
+                        if (triggers.Count == 0 || !ReferenceEquals(triggers[^1], trigger))
+                            triggers.Add(trigger);
+                    }
                 }
             }
 
             return result;
         }
-#nullable restore
 
+        /// <summary>
+        /// Removes the triggers that point at the object through their target, their timer or their extra (the ones the object cannot be
+        /// triggered without, and the ones that would be left pointing at an object that is no longer part of the level). The triggers keep
+        /// their parameters, so that an undo can put them back as they were. A group removes the triggers of every member.
+        /// Returns the rooms that lost a trigger.
+        /// </summary>
         public List<Room> DeleteTriggersForObject(ObjectInstance instance)
         {
-            if (instance is ObjectGroup)
-                return ((ObjectGroup)instance).SelectMany(DeleteTriggersForObject).Distinct().ToList();
+            if (instance is ObjectGroup group)
+                return group.SelectMany(DeleteTriggersForObject).Distinct().ToList();
 
+            return IsTriggerTarget(instance) ? RemoveTriggersPointingAt(instance) : [];
+        }
+
+        /// <summary>
+        /// Removes the triggers of every room that point at the room through their target, their timer or their extra, like
+        /// <see cref="DeleteTriggersForObject"/> does for an object. Returns the rooms that lost a trigger.
+        /// </summary>
+        public List<Room> DeleteTriggersForRoom(Room room)
+            => RemoveTriggersPointingAt(room);
+
+        private List<Room> RemoveTriggersPointingAt(ITriggerParameter parameter)
+        {
+            var triggersToRemove = new List<TriggerInstance>();
+
+            foreach (var room in Rooms)
+            {
+                if (room is null)
+                    continue;
+
+                foreach (var trigger in room.Triggers)
+                {
+                    if (PointsAt(trigger, parameter))
+                        triggersToRemove.Add(trigger);
+                }
+            }
+
+            // Only the rooms that lost a trigger are affected.
             var affected = new HashSet<Room>();
 
-            if (IsTriggerTarget(instance))
+            foreach (var trigger in triggersToRemove)
             {
-                var triggersToRemove = new List<TriggerInstance>();
-                foreach (var r in Rooms)
-                    if (r != null)
-                        foreach (var trigger in r.Triggers)
-                        {
-                            if (trigger.Target == instance)
-                                triggersToRemove.Add(trigger);
-                        }
-
-                // Only the rooms that lost a trigger are affected.
-                foreach (var t in triggersToRemove)
-                {
-                    affected.Add(t.Room);
-                    t.Room.RemoveObject(this, t);
-                }
+                affected.Add(trigger.Room);
+                trigger.Room.RemoveObject(this, trigger);
             }
 
             return [.. affected];
         }
+#nullable restore
 
         public void MergeFrom(Level otherLevel, bool unifyData, Action<LevelSettings> applyLevelSettings = null)
         {
