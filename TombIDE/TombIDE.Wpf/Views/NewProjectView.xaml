@@ -6,6 +6,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
 	xmlns:workbench="clr-namespace:TombLib.Workbench.Wpf.Controls;assembly=TombLib.Workbench.Wpf"
@@ -43,13 +44,9 @@
 
 		<controls:PageFrame.Footer>
 			<!--  Cancel at the far left in every state, so it never moves; Next, or Back and Create together, 8 px apart, at the right; while the project is created the progress bar fills the rest.  -->
-			<Grid>
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="*" />
-					<ColumnDefinition Width="Auto" />
-				</Grid.ColumnDefinitions>
-
+			<spaced:SpacedGrid
+				ColumnDefinitions="Auto,*,Auto"
+				ColumnSpacing="16">
 				<Button
 					AutomationProperties.AutomationId="NewCancel"
 					Command="{Binding CancelCommand}"
@@ -59,7 +56,6 @@
 				<ContentControl
 					Grid.Column="1"
 					Grid.ColumnSpan="2"
-					Margin="16,0,0,0"
 					Content="{Binding}"
 					ContentTemplate="{StaticResource SetupProgress}"
 					Focusable="False"
@@ -79,91 +75,81 @@
 					<StackPanel
 						Orientation="Horizontal"
 						Visibility="{Binding IsStep2, Converter={StaticResource VisibleIfTrue}}">
-						<StackPanel
+						<spaced:SpacedStackPanel
 							Orientation="Horizontal"
+							Spacing="8"
 							Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}">
 							<Button
 								AutomationProperties.AutomationId="NewBack"
 								Command="{Binding BackCommand}"
 								Content="{loc:Localize ~TombIDE.Shell.NewProject.Back}" />
 							<Button
-								Margin="8,0,0,0"
 								AutomationProperties.AutomationId="NewCreate"
 								Command="{Binding CreateCommand}"
 								Content="{loc:Localize ~TombIDE.Shell.NewProject.Create}"
 								IsDefault="True" />
-						</StackPanel>
+						</spaced:SpacedStackPanel>
 					</StackPanel>
 				</StackPanel>
-			</Grid>
+			</spaced:SpacedGrid>
 		</controls:PageFrame.Footer>
 
 		<Grid>
 			<!--  Step 1.  -->
-			<Grid Visibility="{Binding IsStep1, Converter={StaticResource VisibleIfTrue}}">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="272" />
-					<ColumnDefinition Width="24" />
-					<ColumnDefinition Width="*" />
-				</Grid.ColumnDefinitions>
-
+			<Grid
+				ColumnDefinitions="272,24,*"
+				Visibility="{Binding IsStep1, Converter={StaticResource VisibleIfTrue}}">
 				<!--  The engine list: a header row with the count and the two commands, then the list. It has no search box: six items (design R4).  -->
-				<Grid>
-					<Grid.RowDefinitions>
-						<RowDefinition Height="Auto" />
-						<RowDefinition Height="*" />
-					</Grid.RowDefinitions>
-
+				<spaced:SpacedGrid
+					RowDefinitions="Auto,*"
+					RowSpacing="8">
 					<Grid
 						Height="24"
-						Margin="0,0,0,8">
-						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="*" />
-							<ColumnDefinition Width="Auto" />
-						</Grid.ColumnDefinitions>
-
+						ColumnDefinitions="*,Auto">
 						<TextBlock
 							VerticalAlignment="Center"
 							AutomationProperties.AutomationId="EnginesHeader"
 							FontSize="12"
 							FontWeight="SemiBold"
 							Text="{Binding EnginesHeader}" />
-						<StackPanel
+						<spaced:SpacedStackPanel
 							Grid.Column="1"
-							Orientation="Horizontal">
+							Orientation="Horizontal"
+							Spacing="4">
 							<Button
-								Margin="0,0,4,0"
 								AutomationProperties.AutomationId="EnginesRetry"
 								Command="{Binding RetryCommand}"
 								Style="{StaticResource ShellBarButton}"
 								ToolTip="{loc:Localize ~TombIDE.Shell.NewProject.RetryTooltip}"
 								Visibility="{Binding IsOffline, Converter={StaticResource VisibleIfTrue}}">
-								<StackPanel Orientation="Horizontal">
+								<spaced:SpacedStackPanel
+									Orientation="Horizontal"
+									Spacing="6">
 									<Image
 										Source="{Binding Source=Actions/refresh, Converter={StaticResource IconImage}}"
 										Style="{StaticResource ShellBarIcon}" />
 									<TextBlock
-										Margin="6,0,0,0"
 										VerticalAlignment="Center"
 										Text="{loc:Localize ~TombIDE.Shell.NewProject.Retry}" />
-								</StackPanel>
+								</spaced:SpacedStackPanel>
 							</Button>
 							<Button
 								AutomationProperties.AutomationId="EnginesInstall"
 								Command="{Binding InstallFromFileCommand}"
 								Style="{StaticResource ShellBarButton}"
 								ToolTip="{loc:Localize ~TombIDE.Shell.NewProject.InstallTooltip}">
-								<StackPanel Orientation="Horizontal">
+								<spaced:SpacedStackPanel
+									Orientation="Horizontal"
+									Spacing="6">
 									<Image
 										Source="{Binding Source=General/Import, Converter={StaticResource IconImage}}"
 										Style="{StaticResource ShellBarIcon}" />
 									<TextBlock
-										Margin="6,0,0,0"
 										VerticalAlignment="Center"
 										Text="{loc:Localize ~TombIDE.Shell.NewProject.Install}" />
-								</StackPanel>
+								</spaced:SpacedStackPanel>
 							</Button>
-						</StackPanel>
+						</spaced:SpacedStackPanel>
 					</Grid>
 
 					<ListBox
@@ -186,89 +172,74 @@
 							</Style>
 						</ListBox.ItemContainerStyle>
 					</ListBox>
-				</Grid>
+				</spaced:SpacedGrid>
 
 				<!--  The fields: the name and the location (24 px label rows, 8 px to the field, 12 px between the groups), then the About panel.  -->
-				<Grid Grid.Column="2">
-					<Grid.RowDefinitions>
-						<RowDefinition Height="Auto" />
-						<RowDefinition Height="Auto" />
-						<RowDefinition Height="*" />
-					</Grid.RowDefinitions>
+				<spaced:SpacedGrid
+					Grid.Column="2"
+					RowDefinitions="Auto,*"
+					RowSpacing="16">
+					<spaced:SpacedStackPanel Spacing="12">
+						<spaced:SpacedStackPanel Spacing="8">
+							<TextBlock
+								Height="24"
+								VerticalAlignment="Center"
+								LineHeight="24"
+								Text="{loc:Localize ~TombIDE.Shell.NewProject.NameLabel}" />
+							<StackPanel>
+								<Grid ColumnDefinitions="*,8,75">
+									<TextBox
+										x:Name="NameBox"
+										AutomationProperties.AutomationId="NewName"
+										Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" />
+								</Grid>
+								<ContentControl
+									Content="{Binding NameError}"
+									ContentTemplate="{StaticResource FieldError}"
+									Focusable="False"
+									IsTabStop="False"
+									Visibility="{Binding HasNameError, Converter={StaticResource VisibleIfTrue}}" />
+							</StackPanel>
+						</spaced:SpacedStackPanel>
 
-					<StackPanel>
-						<TextBlock
-							Height="24"
-							VerticalAlignment="Center"
-							LineHeight="24"
-							Text="{loc:Localize ~TombIDE.Shell.NewProject.NameLabel}" />
-						<Grid Margin="0,8,0,0">
-							<Grid.ColumnDefinitions>
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="8" />
-								<ColumnDefinition Width="75" />
-							</Grid.ColumnDefinitions>
-							<TextBox
-								x:Name="NameBox"
-								AutomationProperties.AutomationId="NewName"
-								Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" />
-						</Grid>
-						<ContentControl
-							Content="{Binding NameError}"
-							ContentTemplate="{StaticResource FieldError}"
-							Focusable="False"
-							IsTabStop="False"
-							Visibility="{Binding HasNameError, Converter={StaticResource VisibleIfTrue}}" />
-					</StackPanel>
-
-					<StackPanel
-						Grid.Row="1"
-						Margin="0,12,0,0">
-						<TextBlock
-							Height="24"
-							VerticalAlignment="Center"
-							LineHeight="24"
-							Text="{loc:Localize ~TombIDE.Shell.NewProject.LocationLabel}" />
-						<Grid Margin="0,8,0,0">
-							<Grid.ColumnDefinitions>
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="8" />
-								<ColumnDefinition Width="75" />
-							</Grid.ColumnDefinitions>
-							<TextBox
-								AutomationProperties.AutomationId="NewLocation"
-								Text="{Binding ProjectLocation, UpdateSourceTrigger=PropertyChanged}" />
-							<Button
-								Grid.Column="2"
-								AutomationProperties.AutomationId="NewBrowse"
-								Command="{Binding BrowseLocationCommand}"
-								Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
-						</Grid>
-						<ContentControl
-							Content="{Binding LocationError}"
-							ContentTemplate="{StaticResource FieldError}"
-							Focusable="False"
-							IsTabStop="False"
-							Visibility="{Binding HasLocationError, Converter={StaticResource VisibleIfTrue}}" />
-						<TextBlock
-							Margin="0,8,0,0"
-							Foreground="{DynamicResource Brush_Text_Muted}"
-							Text="{loc:Localize ~TombIDE.Shell.NewProject.LocationHelp}"
-							TextWrapping="Wrap" />
-					</StackPanel>
+						<spaced:SpacedStackPanel Spacing="8">
+							<TextBlock
+								Height="24"
+								VerticalAlignment="Center"
+								LineHeight="24"
+								Text="{loc:Localize ~TombIDE.Shell.NewProject.LocationLabel}" />
+							<StackPanel>
+								<Grid ColumnDefinitions="*,8,75">
+									<TextBox
+										AutomationProperties.AutomationId="NewLocation"
+										Text="{Binding ProjectLocation, UpdateSourceTrigger=PropertyChanged}" />
+									<Button
+										Grid.Column="2"
+										AutomationProperties.AutomationId="NewBrowse"
+										Command="{Binding BrowseLocationCommand}"
+										Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
+								</Grid>
+								<ContentControl
+									Content="{Binding LocationError}"
+									ContentTemplate="{StaticResource FieldError}"
+									Focusable="False"
+									IsTabStop="False"
+									Visibility="{Binding HasLocationError, Converter={StaticResource VisibleIfTrue}}" />
+							</StackPanel>
+							<TextBlock
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{loc:Localize ~TombIDE.Shell.NewProject.LocationHelp}"
+								TextWrapping="Wrap" />
+						</spaced:SpacedStackPanel>
+					</spaced:SpacedStackPanel>
 
 					<!--  About this engine: the Markdown of the engine package (design R6). A header row like the engine list's, then the text in a Low pane with 8 px by 12 px padding.  -->
-					<Grid
-						Grid.Row="2"
-						Margin="0,16,0,0">
-						<Grid.RowDefinitions>
-							<RowDefinition Height="Auto" />
-							<RowDefinition Height="*" />
-						</Grid.RowDefinitions>
-
+					<spaced:SpacedGrid
+						Grid.Row="1"
+						RowDefinitions="Auto,*"
+						RowSpacing="8">
 						<TextBlock
 							Height="24"
-							Margin="0,0,0,8"
 							VerticalAlignment="Center"
 							FontSize="12"
 							FontWeight="SemiBold"
@@ -284,8 +255,8 @@
 								AutomationProperties.AutomationId="EngineAbout"
 								Markdown="{Binding AboutMarkdown}" />
 						</Border>
-					</Grid>
-				</Grid>
+					</spaced:SpacedGrid>
+				</spaced:SpacedGrid>
 			</Grid>
 
 			<!--  Step 2: the settings sheet, which scrolls inside the column; the whole sheet is disabled while the project is created.  -->
@@ -325,20 +296,20 @@
 									Style="{StaticResource SettingsDescription}"
 									Text="{loc:Localize ~TombIDE.Shell.NewProject.Script.FixedDescription}" />
 							</StackPanel>
-							<StackPanel
+							<spaced:SpacedStackPanel
 								Grid.Column="2"
 								VerticalAlignment="Center"
-								Orientation="Horizontal">
+								Orientation="Horizontal"
+								Spacing="8">
 								<Image
 									Width="16"
 									Height="16"
 									Source="{Binding Source=General/severity-info, Converter={StaticResource IconImage}}" />
 								<TextBlock
-									Margin="8,0,0,0"
 									VerticalAlignment="Center"
 									Text="{Binding ScriptFixedText}"
 									TextWrapping="Wrap" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Grid>
 					</Border>
 
@@ -397,7 +368,9 @@
 									Style="{StaticResource SettingsDescription}"
 									Text="{loc:Localize ~TombIDE.Shell.NewProject.Music.Description}" />
 							</StackPanel>
-							<StackPanel Grid.Column="2">
+							<spaced:SpacedStackPanel
+								Grid.Column="2"
+								Spacing="8">
 								<TextBlock HorizontalAlignment="Left">
 									<Hyperlink
 										AutomationProperties.AutomationId="NewMusicLink"
@@ -406,7 +379,7 @@
 										<Run Text="{loc:Localize ~TombIDE.Shell.NewProject.Music.Link}" />
 									</Hyperlink>
 								</TextBlock>
-								<StackPanel Margin="0,8,0,0">
+								<StackPanel>
 									<RadioButton
 										AutomationProperties.AutomationId="NewMusicUse"
 										Content="{loc:Localize ~TombIDE.Shell.NewProject.Music.Use}"
@@ -439,7 +412,7 @@
 										Content="{loc:Localize ~TombIDE.Shell.NewProject.Music.None}"
 										IsChecked="{Binding InstallWithoutMusic, Mode=TwoWay}" />
 								</StackPanel>
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Grid>
 					</Border>
 
@@ -461,7 +434,9 @@
 									Style="{StaticResource SettingsDescription}"
 									Text="{loc:Localize ~TombIDE.Shell.NewProject.Audio.Description}" />
 							</StackPanel>
-							<StackPanel Grid.Column="2">
+							<spaced:SpacedStackPanel
+								Grid.Column="2"
+								Spacing="8">
 								<Grid>
 									<Grid.ColumnDefinitions>
 										<ColumnDefinition Width="*" />
@@ -477,7 +452,6 @@
 										Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
 								</Grid>
 								<TextBlock
-									Margin="0,8,0,0"
 									Text="{Binding AudioStatus}"
 									TextWrapping="Wrap">
 									<TextBlock.Style>
@@ -491,7 +465,7 @@
 										</Style>
 									</TextBlock.Style>
 								</TextBlock>
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Grid>
 					</Border>
 				</StackPanel>
