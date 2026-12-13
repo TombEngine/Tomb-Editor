@@ -59,24 +59,10 @@ public static class OldInstallActions
 
         removal.FinishInterrupted();
 
-        if (removal.Stage is not OldInstallStage.None)
-            return;
-
-        // The settings come first: until they are copied for every tool (TombIDE included), the old install is still where they are, and its removal would delete them.
-        IReadOnlyList<string> incomplete = SuiteDataMigration.FindIncompleteMigrations(SuiteUserData.Root);
-
-        if (incomplete.Count > 0)
-        {
-            s_logger.Warn("The removal of the old install is not offered: the settings migration is not done for {0}.", string.Join(", ", incomplete));
-
-            return;
-        }
-
         string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        OldInstallScan? scan = await ScanAsync(installFolder, installRoot, documents);
+        OldInstallScan? scan = await FindOfferAsync(removal, SuiteUserData.Root, installFolder, installRoot, documents);
 
-        // Another start of Tomb Editor may be offering it right now: only the one that records the offer asks.
-        if (scan is null || !removal.TryRecordOffered(scan.Folder))
+        if (scan is null)
             return;
 
         string backup = OldInstallScanner.GetBackupFolder(documents, path => Directory.Exists(path) || File.Exists(path));
@@ -111,6 +97,37 @@ public static class OldInstallActions
         DialogIcon icon = result.Outcome is OldInstallOutcome.Removed ? DialogIcon.Information : DialogIcon.Warning;
 
         UserDialogs.Show(owner, DescribeResult(result, scan.Folder), Caption, icon);
+    }
+
+    /// <summary>
+    /// Decides whether the removal of an old install is offered now, and finds what it would take. Nothing is offered while the removal is under way or was decided, nor while the settings
+    /// migration is not done for every tool (TombIDE included): the old install is still where those settings are, and its removal would delete what was not copied.
+    /// </summary>
+    /// <param name="removal">The state of the removal.</param>
+    /// <param name="userDataRoot">The root of the user data of the suite.</param>
+    /// <param name="installFolder">The folder of the running install.</param>
+    /// <param name="installRoot">The folder that holds the running install.</param>
+    /// <param name="documents">The documents of the user.</param>
+    /// <returns>The old install and its files, or <see langword="null"/> when there is nothing to offer now.</returns>
+    internal static async Task<OldInstallScan?> FindOfferAsync(OldInstallRemoval removal, string userDataRoot, string installFolder, string installRoot, string documents)
+    {
+        if (removal.Stage is not OldInstallStage.None)
+            return null;
+
+        // The settings come first.
+        IReadOnlyList<string> incomplete = SuiteDataMigration.FindIncompleteMigrations(userDataRoot);
+
+        if (incomplete.Count > 0)
+        {
+            s_logger.Warn("The removal of the old install is not offered: the settings migration is not done for {0}.", string.Join(", ", incomplete));
+
+            return null;
+        }
+
+        OldInstallScan? scan = await ScanAsync(installFolder, installRoot, documents);
+
+        // Another start of Tomb Editor may be offering it right now: only the one that records the offer asks.
+        return scan is not null && removal.TryRecordOffered(scan.Folder) ? scan : null;
     }
 
     // Finds the old install and sorts its files, off the UI thread. A trial run names its own old install (TOMBEDITOR_LEGACY_INSTALL_DIR).
