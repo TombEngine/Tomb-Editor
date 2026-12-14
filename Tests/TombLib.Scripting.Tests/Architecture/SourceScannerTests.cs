@@ -7,48 +7,6 @@ namespace TombLib.Scripting.Tests.Architecture;
 public class SourceScannerTests
 {
 	[TestMethod]
-	[DataRow("using TombIDE.Shared;")]
-	[DataRow("using TombIDE.Shared.Classes;")]
-	[DataRow("global using TombIDE.Shared.SharedClasses;")]
-	[DataRow("using static TombIDE.Shared.NewStructure.PathHelper;")]
-	[DataRow("using Helper = TombIDE.Shared.GameVersionHelper;")]
-	[DataRow("class A { void M() { var p = TombIDE.Shared.NewStructure.PathHelper.Get(); } }")]
-	[DataRow("class A { TombIDE.Shared.SharedClasses.IDE Ide; }")]
-	public void UsesTombIdeShared_RealUse_IsFound(string source)
-		=> Assert.IsTrue(SourceScanner.UsesTombIdeShared(source));
-
-	[TestMethod]
-	[DataRow("// using TombIDE.Shared;")]
-	[DataRow("/* TombIDE.Shared.IDE */ class A { }")]
-	[DataRow("/// <see cref=\"TombIDE.Shared.IDE\"/>\nclass A { }")]
-	[DataRow("class A { string s = \"TombIDE.Shared\"; }")]
-	[DataRow("namespace TombIDE.ScriptingStudio.Next; class A { }")]
-	[DataRow("using Other.TombIDE.Shared;")]
-	[DataRow("class SharedTombIDE { }")]
-	public void UsesTombIdeShared_CommentLiteralOrOtherName_IsNotAFinding(string source)
-		=> Assert.IsFalse(SourceScanner.UsesTombIdeShared(source));
-
-	[TestMethod]
-	[DataRow("class A { void M() { var p = PathHelper.GetScriptFilePath(\"x\"); } }")]
-	[DataRow("class A { GameVersionHelper Helper; }")]
-	[DataRow("using static TombIDE.Shared.SharedClasses.SharedMethods;")]
-	[DataRow("class A { object L = DefaultLayouts.Classic; }")]
-	[DataRow("class A { void M() { var p = IDE.Instance.Project; } }")]
-	[DataRow("class A { void M() { var p = TombIDE.Shared.IDE.Instance; } }")]
-	public void UsesLegacyHelpers_RealUse_IsFound(string source)
-		=> Assert.IsTrue(SourceScanner.UsesLegacyHelpers(source));
-
-	[TestMethod]
-	[DataRow("// PathHelper and IDE.Instance are legacy\nclass A { }")]
-	[DataRow("class A { string s = \"IDE.Instance\"; }")]
-	[DataRow("class A { void M(IScriptingStudioHost host) { } }")]
-	[DataRow("class A { int PathHelperCount; }")]
-	[DataRow("class A { object IDEInstance; }")]
-	[DataRow("class A { void M(IDE ide) { var p = ide.Instance; } }")]
-	public void UsesLegacyHelpers_CommentLiteralOrOtherName_IsNotAFinding(string source)
-		=> Assert.IsFalse(SourceScanner.UsesLegacyHelpers(source));
-
-	[TestMethod]
 	[DataRow("class A { TRVersion.Game game; }")]
 	[DataRow("class A { IGameProject Project { get; } }")]
 	[DataRow("class A { void M(ILevelProject level) { } }")]

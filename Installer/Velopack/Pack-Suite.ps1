@@ -96,7 +96,7 @@ $projects = @(
     'TombIDE\TombIDE.REGSVR\TombIDE.REGSVR.csproj'
 )
 
-# The executables that ship, by name. The WinForms TombIDE.exe and the File Association tool are not among them.
+# The executables that ship, by name. The File Association tool is not among them.
 $executables = @(
     'TombEditor.exe',
     'WadTool.exe',
@@ -183,7 +183,7 @@ $required = [ordered]@{
     'TIDE\GF3\TRGameflow.exe'       = 'GameFlowScript ScriptCompiler: the TR3 compiler (GameFlowCompilerPaths.GameFlow3Directory)'
 }
 
-# Files that must never be in the package.
+# Files that must never be in the package: the File Association tool, and the TombIDE.exe of the removed WinForms TombIDE, which an older build output may still hold.
 $forbidden = @('TombIDE.exe', 'File Association.exe')
 
 function Reset-Folder([string]$path)

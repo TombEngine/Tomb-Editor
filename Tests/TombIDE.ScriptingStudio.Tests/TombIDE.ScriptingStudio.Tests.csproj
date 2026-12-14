@@ -20,22 +20,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
-    <!-- The game version helper that gates the level script generation of the level forms (phase 6 review #3). -->
-    <ProjectReference Include="..\..\TombIDE\TombIDE.Shared\TombIDE.Shared.csproj" />
-    <!-- Builds the application before the tests, without referencing it: the relay test starts the executable from the shared output folder. -->
-    <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <!-- The close and relaunch logic of the TombIDE main form is compiled into the tests, which cannot reference the executable (plan phase 5 review, findings 1 and 2):
-       a real WinForms dialog proves what happens to its result when the first close is cancelled. -->
   <ItemGroup>
-    <Compile Include="..\..\TombIDE\TombIDE\Forms\AsyncCloseGate.cs" Link="Hosting\Linked\AsyncCloseGate.cs" />
-    <Compile Include="..\..\TombIDE\TombIDE\Hosting\ApplicationRelaunch.cs" Link="Hosting\Linked\ApplicationRelaunch.cs" />
-    <Compile Include="..\..\TombIDE\TombIDE\Hosting\DeferredStudioMount.cs" Link="Hosting\Linked\DeferredStudioMount.cs" />
-    <Compile Include="..\..\TombIDE\TombIDE\Hosting\HostKeyMap.cs" Link="Hosting\Linked\HostKeyMap.cs" />
-    <!-- The services of ProjectMaster that the phase 9 tests run against real projects (the TEN API on project open, the release archive). -->
-    <Compile Include="..\..\TombIDE\TombIDE.ProjectMaster\Services\TenApi\TenApiProvisioningService.cs" Link="Projects\Linked\TenApiProvisioningService.cs" />
-    <Compile Include="..\..\TombIDE\TombIDE.ProjectMaster\Services\ArchiveCreation\*.cs" LinkBase="Projects\Linked\ArchiveCreation" />
     <!-- The fake language server provider of the Lua language tests: the module tests start no server process. -->
     <Compile Include="..\TombLib.Scripting.Tests\Lua\FakeLanguageServerFeatureProvider.cs" Link="Languages\Linked\FakeLanguageServerFeatureProvider.cs" />
   </ItemGroup>
@@ -53,7 +40,7 @@
   </ItemGroup>
 
   <!-- The TIDE folder (the stock archives of the engines, the API of the Tomb Engine, NG Center), which the tests read from the output folder. It ships with TombIDE.Wpf (it was copied through
-       TombIDE.Shared before), so it is linked from there, without the Lua language server archive. -->
+       the removed TombIDE.Shared), so it is linked from there, without the Lua language server archive. -->
   <ItemGroup>
     <None Include="..\..\TombIDE\TombIDE.Wpf\TIDE\**\*" Exclude="..\..\TombIDE\TombIDE.Wpf\TIDE\LuaLS.zip;..\..\TombIDE\TombIDE.Wpf\TIDE\LuaLS\**" Link="TIDE\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
