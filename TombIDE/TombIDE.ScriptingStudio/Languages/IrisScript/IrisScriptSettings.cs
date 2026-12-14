@@ -47,12 +47,12 @@ public static class IrisScriptSettings
 		new LocalizedText("~TombIDE.Settings.irisScript.build.useNgCenter.Description", "Builds with the old NG_Center compiler instead of IrisScript. The errors shown while you type still come from IrisScript. Build on save is off while this is selected."));
 
 	/// <summary>
-	/// The "Use New #INCLUDE Method" flag of NG_Center. It applies to NG_Center only.
+	/// The "Use New #INCLUDE Method" flag of NG_Center. It applies to NG_Center only, and is on by default as it was in the WinForms studio (parity recheck P7).
 	/// </summary>
 	public static SettingDescriptor<bool> UseNewIncludeMethod { get; } = new(
 		"irisScript.build.useNewIncludeMethod",
 		"IrisScript",
-		defaultValue: false,
+		defaultValue: true,
 		new LocalizedText("~TombIDE.Settings.irisScript.build.useNewIncludeMethod.Title", "Use the new #INCLUDE method (NG_Center only)"),
 		new LocalizedText("~TombIDE.Settings.irisScript.build.useNewIncludeMethod.Description", "Expands the #INCLUDE lines of Script.txt before NG_Center compiles. It has no effect with IrisScript."));
 

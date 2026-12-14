@@ -11,4 +11,4 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// Makes NG Center merge the <c>#INCLUDE</c> files before it compiles. It means nothing to IrisScript, which resolves
 /// includes itself.
 /// </param>
-public sealed record IrisScriptBuildSettings(bool UseNgCenter = false, bool UseNewIncludeMethod = false);
+public sealed record IrisScriptBuildSettings(bool UseNgCenter = false, bool UseNewIncludeMethod = true);

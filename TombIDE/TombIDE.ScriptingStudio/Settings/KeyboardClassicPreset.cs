@@ -22,6 +22,11 @@ public static class KeyboardClassicPreset
 		{
 			[StudioCommandIds.BuildRun] = [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.None))],
 			[StudioCommandIds.EditToggleBookmark] = [new KeyChord(new KeyStroke(KeyCode.B, KeyModifiers.Control))],
+
+			// The other bookmark keys of the classic TombIDE (parity recheck P18). Ctrl+Comma is Options and Ctrl+Shift+B is Build by default; the preset takes them from those commands (Build has F9 here).
+			[StudioCommandIds.EditPreviousBookmark] = [new KeyChord(new KeyStroke(KeyCode.Comma, KeyModifiers.Control))],
+			[StudioCommandIds.EditNextBookmark] = [new KeyChord(new KeyStroke(KeyCode.Period, KeyModifiers.Control))],
+			[StudioCommandIds.EditClearBookmarks] = [new KeyChord(new KeyStroke(KeyCode.B, KeyModifiers.Control | KeyModifiers.Shift))],
 			[StudioCommandIds.EditLookUpInCatalog] = [new KeyChord(new KeyStroke(KeyCode.F12, KeyModifiers.None))],
 			[StudioCommandIds.EditGoToDefinition] = [],
 			[StudioCommandIds.FileCloseAll] = [new KeyChord(new KeyStroke(KeyCode.W, KeyModifiers.Control | KeyModifiers.Shift))]
