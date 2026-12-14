@@ -1091,24 +1091,33 @@ public class ReloadTests
 			return true;
 		}
 
+		// The contract of the real store (BookmarkWorkspaceStore): the entry of the old document replaces the one of the new document, and a new document with no entry to take from the old one
+		// is left with none (its entry is removed).
 		public bool TryRename(DocumentUri oldDocumentUri, DocumentUri newDocumentUri)
 		{
 			lock (_lines)
 			{
 				if (_lines.Remove(oldDocumentUri, out IReadOnlyList<int>? lines))
 					_lines[newDocumentUri] = lines;
+				else
+					_ = _lines.Remove(newDocumentUri);
 			}
 
 			return true;
 		}
+
+		public bool TryRemove(DocumentUri documentUri)
+			=> TrySave(documentUri, []);
 	}
 
 	// Review 6 S-4: a bookmark that is toggled on the old tab while the follow runs is stored under the old path. A follow that would move the tab stops (the new tab did not read it), and a
 	// follow that stops with an edited new tab kept leaves the toggle in the store: the list from before the follow is not written over it.
 	[TestMethod]
-	[DataRow(false)]
-	[DataRow(true)]
-	public void ABookmarkToggledDuringTheFollow_IsNotLost(bool newTabEdited) => WpfTestHost.RunAsync(async () =>
+	[DataRow(false, false)]
+	[DataRow(false, true)]
+	[DataRow(true, false)]
+	[DataRow(true, true)]
+	public void ABookmarkToggledDuringTheFollow_IsNotLost(bool newTabEdited, bool hadABookmark) => WpfTestHost.RunAsync(async () =>
 	{
 		var store = new RecordingBookmarkStore();
 		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
@@ -1124,6 +1133,10 @@ public class ReloadTests
 		string moved = Path.Combine(studio.Root, "ToggleMoved.txt");
 		var movedUri = DocumentUri.FromLocalPath(moved);
 		ScriptEditorView view = DocumentSession.GetView(tab)!;
+
+		// The file had a bookmark on its second line before the follow, so the follow moves an entry to the new path.
+		if (hadABookmark)
+			Assert.IsTrue(store.TrySave(tab.DocumentUri, [2]));
 
 		documents.FollowCheckpoint = async () =>
 		{

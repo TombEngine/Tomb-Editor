@@ -320,8 +320,15 @@ internal sealed partial class DocumentSession
 		if (opened.Count > 0 && Layout.FindTab(newUri) is null)
 			_ = await CloseAsync(newUri, CancellationToken.None).ConfigureAwait(true);
 
+		// The bookmarks go back to the old path, unless something was stored there while the follow ran (a bookmark toggled on an old tab): that is newer, so the copy under the new path is
+		// dropped instead. A rename back would replace the newer entry, or remove it when the new path has none.
 		if (bookmarksMoved)
-			_ = _bookmarks.TryRename(newUri, oldUri);
+		{
+			if (_bookmarks.TryLoad(oldUri, out IReadOnlyList<int> newer) && newer.Count > 0)
+				_ = _bookmarks.TryRemove(newUri);
+			else
+				_ = _bookmarks.TryRename(newUri, oldUri);
+		}
 	}
 
 	// A publication without a snapshot is a view that holds its text back unless the caller canceled or the document is gone.
