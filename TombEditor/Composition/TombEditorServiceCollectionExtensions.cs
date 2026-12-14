@@ -69,6 +69,9 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandContributor<TombEditorUndoContributor>();
 
         // The command groups that moved to the suite architecture. A group declares the legacy ids of its commands itself and the legacy contributor leaves those ids out. One line for each group.
+        services.AddSingleton<ISectorServices, SectorServices>();
+        services.AddCommandGroup<GeometryCommandContributor>();
+        services.AddCommandGroup<SectorsCommandContributor>();
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
