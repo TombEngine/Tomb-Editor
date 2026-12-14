@@ -273,7 +273,9 @@ internal sealed class ShellParts : IDisposable
 
 	public FakeDialogService Dialogs { get; } = new();
 
-	public FakeStudioFactory Studios { get; } = new();
+	public FakeStudioFactory Studios => _studios ??= new FakeStudioFactory(Messenger);
+
+	private FakeStudioFactory? _studios;
 
 	public FakeApplicationHost Host { get; } = new();
 

@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
@@ -22,7 +23,8 @@ namespace TombIDE.Wpf.Studio;
 /// <param name="status">Where the studios report their silent changes.</param>
 /// <param name="text">The texts.</param>
 /// <param name="commandCenter">The Command Center, whose Quick Pick the palette commands of every studio open.</param>
-public sealed class SessionStudioFactory(StudioContainers containers, IApplicationHost application, IShellStatus status, Localizer text, CommandCenterViewModel commandCenter) : ISessionStudioFactory
+/// <param name="messenger">The messenger of the IDE, through which a studio tells the shell about the content that it changed.</param>
+public sealed class SessionStudioFactory(StudioContainers containers, IApplicationHost application, IShellStatus status, Localizer text, CommandCenterViewModel commandCenter, IMessenger messenger) : ISessionStudioFactory
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -40,7 +42,7 @@ public sealed class SessionStudioFactory(StudioContainers containers, IApplicati
 
 			IScriptingStudioHost host = container.Hosts.Create(new ProjectSessionScriptingSource(session));
 
-			return new ScriptingSessionStudio(session, container, host, application, status, text, dispatcher, commandCenter.Open);
+			return new ScriptingSessionStudio(session, container, host, application, status, text, dispatcher, commandCenter.Open, messenger);
 		}
 		catch (Exception exception)
 		{

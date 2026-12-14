@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.QuickPick;
@@ -309,8 +310,11 @@ internal sealed class FakeDialogService : IDialogService
 }
 
 /// <summary>A studio that the test controls: whether it has unsaved work, what it answers when asked to close, and what it was asked.</summary>
-internal sealed class FakeStudio : ISessionStudio
+internal sealed class FakeStudio(ProjectSession session, IMessenger messenger) : ISessionStudio
 {
+	private readonly ProjectSession _session = session;
+	private readonly IMessenger _messenger = messenger;
+
 	public bool HasUnsavedWork { get; set; }
 
 	public bool AgreesToClose { get; set; } = true;
@@ -346,11 +350,9 @@ internal sealed class FakeStudio : ISessionStudio
 
 	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
 
-	public event EventHandler? ExternalContentChanged;
-
-	/// <summary>Says that the studio changed script files that nobody was working in, as it does when a level script is generated.</summary>
+	/// <summary>Says that the studio changed script files that nobody was working in, as it does when a level script is generated: the studio of a session tells the messenger of the IDE.</summary>
 	public void ChangeExternalContent()
-		=> ExternalContentChanged?.Invoke(this, EventArgs.Empty);
+		=> _ = _messenger.Send(new StudioContentChangedMessage(_session));
 
 	/// <summary>Says where the user is now, as the studio does when the user moves.</summary>
 	public void ReportPlace(NavigationLocation place)
@@ -790,7 +792,7 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 }
 
 /// <summary>Makes the studio of each session from a function, and keeps the studios by project name.</summary>
-internal sealed class FakeStudioFactory : ISessionStudioFactory
+internal sealed class FakeStudioFactory(IMessenger messenger) : ISessionStudioFactory
 {
 	public Dictionary<string, FakeStudio> Studios { get; } = [];
 
@@ -807,7 +809,7 @@ internal sealed class FakeStudioFactory : ISessionStudioFactory
 		if (NoStudio)
 			return null;
 
-		var studio = new FakeStudio();
+		var studio = new FakeStudio(session, messenger);
 
 		Configure?.Invoke(studio);
 		Studios[session.DisplayName] = studio;

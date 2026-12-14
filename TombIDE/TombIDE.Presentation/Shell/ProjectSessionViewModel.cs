@@ -25,7 +25,7 @@ namespace TombIDE.Presentation.Shell;
 /// One open project in the shell (plan step 4.4): the <see cref="ProjectSession"/> of Core with what the interface adds to it, which is the studio of the session, its
 /// navigation history and its pages. The shell holds the pointer to the session in front; a background session is one that is open and not in front.
 /// </summary>
-public sealed class ProjectSessionViewModel : ObservableObject
+public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<StudioContentChangedMessage>
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -82,11 +82,11 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		session.Changed += OnSessionChanged;
 		Navigation.Changed += OnNavigationChanged;
 
+		// The studio tells the session what changed in its files through the messenger; the session ends the registration when it stops.
+		messenger.Register(this);
+
 		if (studio is not null)
-		{
 			studio.PlaceChanged += OnStudioPlaceChanged;
-			studio.ExternalContentChanged += OnStudioExternalContentChanged;
-		}
 
 		if (_pageFactories.Count > 0)
 			Navigation.NavigateTo(new NavigationEntry(_pageFactories[0].Id));
@@ -528,7 +528,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Session.Changed -= OnSessionChanged;
 		Navigation.Changed -= OnNavigationChanged;
 
-		// A strong messenger keeps what is registered with it alive: the pages let go of it with the session.
+		// A strong messenger keeps what is registered with it alive: the session and its pages let go of it when the session ends.
+		_messenger.UnregisterAll(this);
+
 		foreach (ShellPageViewModel page in _pages.Values)
 			page.Dispose();
 
@@ -537,7 +539,6 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		if (_studio is not null)
 		{
 			_studio.PlaceChanged -= OnStudioPlaceChanged;
-			_studio.ExternalContentChanged -= OnStudioExternalContentChanged;
 
 			await _studio.StopAsync().ConfigureAwait(false);
 		}
@@ -649,10 +650,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		// It runs in the finally of a rename: a studio that cannot be made or started must not replace the outcome of the rename (a renamed project, or the error that the user is shown).
 		// The session goes on without a studio, as a session whose engine has none, until the project is opened again.
 		if (_studio is not null)
-		{
 			_studio.PlaceChanged -= OnStudioPlaceChanged;
-			_studio.ExternalContentChanged -= OnStudioExternalContentChanged;
-		}
 
 		try
 		{
@@ -665,10 +663,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		}
 
 		if (_studio is not null)
-		{
 			_studio.PlaceChanged += OnStudioPlaceChanged;
-			_studio.ExternalContentChanged += OnStudioExternalContentChanged;
-		}
 
 		OnPropertyChanged(nameof(Studio));
 		OnPropertyChanged(nameof(ScriptRequests));
@@ -698,10 +693,15 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Navigation.RecordPlace(new NavigationEntry(ShellPageIds.Script, current.Argument, e.Place));
 	}
 
+	/// <inheritdoc/>
 	// The studio changed script files that nobody was working in. The Script mode shows it by itself while it is on screen; otherwise its tile draws attention until the page is opened.
 	// The studio may say so from any thread.
-	private void OnStudioExternalContentChanged(object? sender, EventArgs e)
-		=> _dispatcher.Post(() =>
+	public void Receive(StudioContentChangedMessage message)
+	{
+		if (!ReferenceEquals(message.Session, Session))
+			return;
+
+		_dispatcher.Post(() =>
 		{
 			if (_isClosing || IsScriptPageOnScreen)
 				return;
@@ -712,6 +712,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 			// Raised for each piece of new content, also when the dot is on already: the tile pulses again.
 			OnPropertyChanged(nameof(ScriptPulsePending));
 		});
+	}
 
 	private bool IsScriptPageOnScreen
 		=> _isActive && Navigation.Current is { PageId: ShellPageIds.Script };

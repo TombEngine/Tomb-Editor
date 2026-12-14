@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
 using System;
@@ -30,6 +31,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	private readonly IApplicationHost _application;
 	private readonly IShellStatus _status;
 	private readonly Localizer _text;
+	private readonly IMessenger _messenger;
 
 	private StudioHostTarget? _mountedInto;
 	private bool _isStopped;
@@ -46,6 +48,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	/// <param name="text">The texts.</param>
 	/// <param name="dispatcher">The dispatcher of the thread of the studio (the UI thread), which every request of the session runs on.</param>
 	/// <param name="openQuickPick">Opens the Quick Pick of the shell with the text that the studio gives (the prefix of a mode and its query).</param>
+	/// <param name="messenger">The messenger of the IDE, which the studio tells when it changed script files that nobody was working in.</param>
 	public ScriptingSessionStudio(
 		ProjectSession session,
 		IAsyncDisposable services,
@@ -54,7 +57,8 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 		IShellStatus status,
 		Localizer text,
 		Dispatcher dispatcher,
-		Action<string> openQuickPick)
+		Action<string> openQuickPick,
+		IMessenger messenger)
 	{
 		_session = session;
 		_services = services;
@@ -62,6 +66,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 		_application = application;
 		_status = status;
 		_text = text;
+		_messenger = messenger;
 		_requests = new StudioRequestMapper(host.Requests, dispatcher, file => text.Format("TombIDE.Shell.Game.ChangeReferenceDescription", file));
 
 		// The studio makes no palette popup and no Back and Forward of its own: the Quick Pick and the history of the shell are the ones of the application.
@@ -73,9 +78,6 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 
 	/// <inheritdoc/>
 	public event EventHandler<StudioPlaceEventArgs>? PlaceChanged;
-
-	/// <inheritdoc/>
-	public event EventHandler? ExternalContentChanged;
 
 	/// <inheritdoc/>
 	public bool HasUnsavedWork => _host.HasUnsavedWork;
@@ -213,7 +215,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	{
 		_status.Report(_text.Format("TombIDE.Shell.Studio.ExternalChange", _session.DisplayName));
 
-		ExternalContentChanged?.Invoke(this, EventArgs.Empty);
+		_ = _messenger.Send(new StudioContentChangedMessage(_session));
 	}
 }
 
