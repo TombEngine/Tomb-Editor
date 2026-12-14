@@ -93,6 +93,9 @@ internal static class ViewFactories
         string userFile = Path.Combine(folder, "user", "settings.json");
 
         _ = Directory.CreateDirectory(Path.GetDirectoryName(userFile) ?? folder);
+
+        // The stores are files; the folder goes when the process ends (a folder that a store still holds open is left for the next cleanup of the temporary folder).
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => DeleteFolder(folder);
         File.WriteAllText(userFile, """{ "editor.undoStackSize": 512 }""");
 
         SettingDescriptor<bool> wrap = new("editor.wordWrap", "Editor/View", false, new("~T.wrap.Title", "Word wrap"), new("~T.wrap.Description", "Continues a long line on the next row."), SettingScopes.UserAndProject);
@@ -129,6 +132,24 @@ internal static class ViewFactories
         model.SelectedPage = model.Pages.First(static page => page.Id == "Editor");
 
         return HostContent(new OptionsWindow(model, new Size(900.0, 640.0), null));
+    }
+
+    private static void DeleteFolder(string folder)
+    {
+        try
+        {
+            Directory.Delete(folder, recursive: true);
+
+            // The folder of the tool is empty when no other process of a run still has its own.
+            string parent = Path.GetDirectoryName(folder) ?? folder;
+
+            if (Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any())
+                Directory.Delete(parent);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Left behind; it is below the temporary folder and holds nothing of the user.
+        }
     }
 
     // A banner of the size of the artwork of the editors (630 by 200), with a fixed gradient and a darker band at the bottom.
