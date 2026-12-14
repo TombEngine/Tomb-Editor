@@ -54,12 +54,13 @@ internal static class IdeScenes
             ("RenameDialogView@suffix", typeof(RenameDialogView), static () => new RenameDialogView { DataContext = new SuffixDialog(".exe") }),
             ("RenameDialogView@level", typeof(RenameDialogView), MakeLevelRename),
             ("NewProjectView@names", typeof(NewProjectView), static () => MakeNewProject(EngineIds.Ten, step2: false, name: "Verdant Temple")),
-            ("NewProjectView@errors", typeof(NewProjectView), static () => MakeNewProject(EngineIds.Ten, step2: false, name: string.Empty)),
+            ("NewProjectView@errors", typeof(NewProjectView), static () => MakeNewProject(EngineIds.Ten, step2: false, name: "Engine")),
             ("NewProjectView@settings-ten", typeof(NewProjectView), static () => MakeNewProject(EngineIds.Ten, step2: true, name: "Verdant Temple")),
             ("NewProjectView@settings-trng", typeof(NewProjectView), static () => MakeNewProject(EngineIds.Trng, step2: true, name: "Salt Caverns")),
             ("NewProjectView@settings-tr1x", typeof(NewProjectView), static () => MakeNewProject(EngineIds.Tr1x, step2: true, name: "Salt Caverns")),
             ("NewProjectView@settings-tr2x", typeof(NewProjectView), static () => MakeNewProject(EngineIds.Tr2x, step2: true, name: "Salt Caverns")),
             ("NewProjectView@settings-tr3x", typeof(NewProjectView), static () => MakeNewProject(EngineIds.Tr3x, step2: true, name: "Salt Caverns")),
+            ("NewProjectView@audio", typeof(NewProjectView), static () => MakeNewProject(EngineIds.Tr3x, step2: true, name: "Salt Caverns", audioFolder: "No such audio folder")),
             ("NewProjectView@busy", typeof(NewProjectView), static () => MakeBusy(MakeNewProject(EngineIds.Ten, step2: true, name: "Verdant Temple"))),
             ("ImportProjectView@import", typeof(ImportProjectView), static () => MakeImportProject(ImportKind.Issues)),
             ("ImportProjectView@errors", typeof(ImportProjectView), static () => MakeImportProject(ImportKind.Errors)),
@@ -203,7 +204,7 @@ internal static class IdeScenes
         return new RenameDialogView { DataContext = dialog };
     }
 
-    private static FrameworkElement MakeNewProject(string engineId, bool step2, string name)
+    private static FrameworkElement MakeNewProject(string engineId, bool step2, string name, string? audioFolder = null)
     {
         ShellParts parts = Parts();
 
@@ -219,6 +220,10 @@ internal static class IdeScenes
 
         if (step2)
             page.NextCommand.Execute(null);
+
+        // A folder without the audio files of the game: the row shows the error under its box.
+        if (audioFolder is not null && page.Sheet is { } sheet)
+            sheet.OriginalAudioPath = Path.Combine(Path.GetTempPath(), audioFolder);
 
         RenderHost.Quiesce();
 
@@ -277,7 +282,7 @@ internal static class IdeScenes
 
         if (kind == ImportKind.Errors && page.CanEditProject)
         {
-            page.ProjectName = string.Empty;
+            page.ProjectName = "Engine";
             page.LevelsFolder = Path.Combine(game.Root, "No such folder");
         }
 
@@ -307,7 +312,13 @@ internal static class IdeScenes
     {
         var page = Page<NewLevelPageViewModel>(ShellPageIds.NewLevel);
 
-        page.LevelName = valid ? "Moss Garden" : string.Empty;
+        page.LevelName = valid ? "Moss Garden" : "Bad?Name";
+
+        if (!valid)
+        {
+            page.UseCustomFileName = true;
+            page.FileNameText = "bad/name";
+        }
 
         return new NewLevelView { DataContext = page };
     }
