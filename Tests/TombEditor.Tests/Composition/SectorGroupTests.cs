@@ -149,7 +149,7 @@ public class SectorGroupTests
     }
 
     [TestMethod]
-    public void TheCoreThatAddsAPortalRunsWithStrictDialogs_AndAnAmbiguousDestinationIsRefusedWithoutADialog()
+    public void TheCoreThatAddsAPortalRunsWithStrictDialogs_WhenOneRoomCanBeConnected()
     {
         Selection selection = CommandCases.Find("AddPortal").Selection;
         string json = "{" + Hall + ", \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}";
@@ -160,8 +160,95 @@ public class SectorGroupTests
         run.AssertShowedNothing("geometry.add-portal");
     }
 
+    // The free ceiling of the hall has one room above it. A second room at the same place (a copy of the upper room, in the first free slot) makes two candidates.
+    private const int TwinSlot = 5;
+    private const string PortalArea = "\"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}";
+
+    private sealed record PortalRun(CommandRunResult Result, bool Changed, bool PortalToTwin, bool PortalToUpper, int Steps, int Toasts, int Windows, int ServiceCalls);
+
+    private static PortalRun RunAddPortalWithTwoCandidates(string rest)
+    {
+        using var strict = new DialogServiceScope(strict: true);
+
+        CommandRunResult? result = null;
+        bool portalToTwin = false;
+        bool portalToUpper = false;
+        int steps = 0;
+
+        var commandCase = new CommandCase(
+            "SwitchTool3",
+            string.Empty,
+            CommandCases.Find("AddPortal").Selection,
+            Setup: (editor, _) =>
+            {
+                Room twin = editor.Level.Rooms[FixtureLevel.UpperSlot].Clone(editor.Level);
+
+                Assert.AreEqual(TwinSlot, editor.Level.AssignRoomToFree(twin), "The copy of the upper room takes the first free slot.");
+            },
+            Action: (editor, _) =>
+            {
+                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+                string json = "{" + Hall + ", " + PortalArea + (rest.Length == 0 ? string.Empty : ", " + rest) + "}";
+
+                result = HostRuns.Run(editor, SectorCommandIds.AddPortal, json, asAgent: true);
+                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+                portalToTwin = editor.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == editor.Level.Rooms[TwinSlot]);
+                portalToUpper = editor.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == editor.Level.Rooms[FixtureLevel.UpperSlot] && portal.Area.X0 == 6);
+            });
+
+        return CharacterizationRunner.Run(
+            commandCase,
+            execution => new PortalRun(
+                result ?? throw new InvalidOperationException("The command did not run: " + execution.Exception),
+                execution.DumpBefore != execution.DumpAfter,
+                portalToTwin,
+                portalToUpper,
+                steps,
+                execution.Messages.Count,
+                execution.RefusedWindows.Length,
+                strict.Calls));
+    }
+
     [TestMethod]
-    public void ACoreThatIsGivenWrongArgumentsOrCannotRunFailsWithoutAnyBox()
+    public void TheCoreThatAddsAPortalRefusesTwoCandidatesWithoutADestination_AndNamesBothSlots()
+    {
+        PortalRun run = RunAddPortalWithTwoCandidates(string.Empty);
+
+        Assert.AreEqual(CommandRunOutcome.Unavailable, run.Result.Outcome, run.Result.Message);
+        StringAssert.Contains(run.Result.Message ?? string.Empty, "destination");
+        StringAssert.Contains(run.Result.Message ?? string.Empty, FixtureLevel.UpperSlot.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        StringAssert.Contains(run.Result.Message ?? string.Empty, TwinSlot.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.IsFalse(run.Changed, "Nothing changed.");
+        Assert.AreEqual(0, run.Steps);
+        Assert.AreEqual(0, run.Toasts + run.Windows + run.ServiceCalls, "No dialog and no toast: the destination is an argument, not a question.");
+    }
+
+    [TestMethod]
+    public void TheCoreThatAddsAPortalLeadsToTheDestinationThatIsGiven_InOneUndoStep()
+    {
+        PortalRun run = RunAddPortalWithTwoCandidates("\"destination\": " + TwinSlot);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, run.Result.Message);
+        Assert.IsTrue(run.Changed);
+        Assert.IsTrue(run.PortalToTwin, "The portal leads to the destination.");
+        Assert.IsFalse(run.PortalToUpper, "It does not lead to the other candidate.");
+        Assert.AreEqual(1, run.Steps);
+        Assert.AreEqual(0, run.Toasts + run.Windows + run.ServiceCalls);
+    }
+
+    [TestMethod]
+    public void TheCoreThatAddsAPortalRefusesADestinationThatIsNoCandidate()
+    {
+        PortalRun run = RunAddPortalWithTwoCandidates("\"destination\": " + FixtureLevel.IslandSlot);
+
+        Assert.AreEqual(CommandRunOutcome.Unavailable, run.Result.Outcome, run.Result.Message);
+        StringAssert.Contains(run.Result.Message ?? string.Empty, "no possible room candidates");
+        Assert.IsFalse(run.Changed);
+        Assert.AreEqual(0, run.Toasts + run.Windows + run.ServiceCalls);
+    }
+
+    [TestMethod]
+    public void ACoreThatIsGivenWrongArgumentsOrCannotRunEndsWithoutAnyBox()
     {
         (string Id, string Json, Selection Selection, CommandRunOutcome Outcome, string Message)[] cases =
         [
@@ -170,6 +257,7 @@ public class SectorGroupTests
             (SectorCommandIds.SetKind, "{" + Hall + ", \"area\": {\"x0\": 5, \"z0\": 2, \"x1\": 2, \"z1\": 4}, \"kind\": \"wall\"}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "is empty"),
             (SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"kind\": \"roof\"}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "kind"),
             (SectorCommandIds.SetKind, "{" + Hall + "}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "area"),
+            (SectorCommandIds.Raise, "{" + Hall + ", " + Area + ", \"amount\": 0}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "must not be zero"),
             (SectorCommandIds.Realign, "{" + Hall + ", " + Area + ", \"surface\": \"floor\", \"stepHeight\": 0}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "step height"),
             (SectorCommandIds.AddPortal, "{" + Hall + ", " + Area + ", \"destination\": 99}", Selection.InSectors, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
             (SectorCommandIds.AddPortal, "{" + Hall + ", \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 0, \"z1\": 0}}", Selection.InSectors, CommandRunOutcome.Unavailable, "four room's corners"),
@@ -189,6 +277,8 @@ public class SectorGroupTests
         }
     }
 
+    // The legacy command calls the same core, so this compares the core with the wrapper over the same core: it proves how the selection and the clicks become arguments. That the
+    // legacy body still does what it did before the move is the business of the characterization goldens, which run through both drivers.
     [TestMethod]
     [DynamicData(nameof(Pairs), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]
     public void TheCoreChangesTheLevelAsTheLegacyCommandDoes(string legacy, string core, string rest)
@@ -215,6 +305,7 @@ public class SectorGroupTests
             StrictCoreRun second = StrictCoreRuns.Run(Selection.InSectors, SectorCommandIds.Randomize, json);
 
             Assert.AreEqual(CommandRunOutcome.Completed, first.Result.Outcome, first.Result.Message);
+            Assert.IsTrue(first.ChangedLevel, "The run changed the level, so the comparison says something (sharp: " + sharp + ").");
             first.AssertShowedNothing("geometry.randomize");
             Assert.AreEqual(first.DumpAfter, second.DumpAfter, "The same seed gives the same level (sharp: " + sharp + ").");
         }
@@ -238,7 +329,7 @@ public class SectorGroupTests
                     throw new InvalidOperationException("The view failed.");
             };
 
-            result = HostRuns.Run(editor, SectorCommandIds.SetKind, json);
+            result = HostRuns.Run(editor, SectorCommandIds.SetKind, json, asAgent: true);
             steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
         });
 
@@ -258,7 +349,14 @@ public class SectorGroupTests
     public void ACoreOnARoomThatIsNotSelectedIsOneUndoStepOfThatRoom()
     {
         // The hall is selected; the core edits the annex. The undo step must restore the annex (before, the edits pushed the undo step of the selected room).
-        string json = "{\"room\": " + FixtureLevel.AnnexSlot + ", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"kind\": \"wall\"}";
+        AssertOneUndoStep(SectorCommandIds.SetKind, "{\"room\": " + FixtureLevel.AnnexSlot + ", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"kind\": \"wall\"}");
+
+        // A smooth edit pushes the room and its adjoining rooms, and the sector (1, 3) of the annex touches the hall.
+        AssertOneUndoStep(SectorCommandIds.Raise, "{\"room\": " + FixtureLevel.AnnexSlot + ", \"area\": {\"x0\": 1, \"z0\": 3, \"x1\": 1, \"z1\": 3}, \"amount\": 256, \"smooth\": true}");
+    }
+
+    private static void AssertOneUndoStep(string id, string json)
+    {
         string before = string.Empty;
         string changed = string.Empty;
         string undone = string.Empty;
@@ -270,7 +368,7 @@ public class SectorGroupTests
 
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-            HostRuns.RunToCompletion(editor, SectorCommandIds.SetKind, json);
+            HostRuns.RunToCompletion(editor, id, json);
             changed = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
             steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
 
@@ -281,8 +379,8 @@ public class SectorGroupTests
         Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());
-        Assert.AreNotEqual(before, changed, "The core changed the annex.");
-        Assert.AreEqual(1, steps, "A core is one step of the history.");
-        Assert.AreEqual(before, undone, "The undo restored the annex.");
+        Assert.AreNotEqual(before, changed, id + " changed the annex.");
+        Assert.AreEqual(1, steps, id + " is one step of the history.");
+        Assert.AreEqual(before, undone, "The undo of " + id + " restored the level.");
     }
 }
