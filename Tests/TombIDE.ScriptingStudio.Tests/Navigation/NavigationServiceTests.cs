@@ -2,12 +2,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.EditorGroups;
+using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Workbench.Dialogs;
 
 namespace TombIDE.ScriptingStudio.Tests.Navigation;
 
@@ -92,6 +94,27 @@ public class NavigationServiceTests
 		Assert.IsFalse(went);
 		Assert.IsFalse(documents.History.CanGoBack);
 		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
+	});
+
+	// Parity recheck P17: F5 on an #INCLUDE of a missing file said "Couldn't find the target file." in WinForms; the jump now says it, naming the path.
+	[TestMethod]
+	public void AMissingTargetOfAJumpTheUserAskedFor_IsSaidInAMessageThatNamesThePath_AndARestoreStaysSilent() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var navigation = studio.Services.GetRequiredService<INavigationService>();
+		string gone = Path.Combine(studio.Root, "gone.txt");
+
+		Assert.IsFalse(await navigation.GoToAsync(NavigationTarget.ForFile(gone), new NavigationOptions { Activate = false }));
+		Assert.AreEqual(0, messages.Questions.Count, "A jump that restores a place says nothing.");
+
+		Assert.IsFalse(await navigation.GoToAsync(NavigationTarget.ForFile(gone)));
+
+		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message");
+		StringAssert.Contains(messages.Questions[0].Message, "Couldn't find the target file.");
+		StringAssert.Contains(messages.Questions[0].Message, gone);
 	});
 
 	[TestMethod]
