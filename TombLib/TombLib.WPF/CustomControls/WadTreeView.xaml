@@ -6,76 +6,71 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:icons="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tombLib="clr-namespace:TombLib.WPF"
     d:DesignHeight="647"
     d:DesignWidth="288"
     mc:Ignorable="d">
 
     <Grid>
-        <DockPanel x:Name="contentPanel" LastChildFill="True">
+        <spaced:SpacedDockPanel
+            x:Name="contentPanel"
+            LastChildFill="True"
+            VerticalSpacing="{StaticResource Metric_SmallThicknessWidth}">
 
             <!--  Top row: game version + search toggle  -->
-            <DockPanel
+            <spaced:SpacedDockPanel
                 x:Name="versionPanel"
-                Margin="0,0,0,4"
-                DockPanel.Dock="Top">
+                DockPanel.Dock="Top"
+                HorizontalSpacing="6">
                 <TextBlock
-                    Margin="0,0,6,0"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Foreground="{DynamicResource Brush_Text}"
                     Text="Game version:" />
-                <Button
-                    x:Name="butSearch"
-                    Width="23"
-                    Height="23"
-                    Margin="5,0,0,0"
-                    Padding="0"
-                    Click="butSearch_Click"
-                    DockPanel.Dock="Right"
-                    ToolTip="Search">
-                    <Image Width="16" Height="16" Source="{icons:Icon General/search}" />
-                </Button>
-                <ComboBox
-                    x:Name="comboGameVersion"
-                    VerticalAlignment="Center"
-                    SelectionChanged="comboGameVersion_SelectionChanged" />
-            </DockPanel>
+                <spaced:SpacedDockPanel HorizontalSpacing="5">
+                    <Button
+                        x:Name="butSearch"
+                        Width="23"
+                        Height="23"
+                        Padding="0"
+                        Click="butSearch_Click"
+                        DockPanel.Dock="Right"
+                        ToolTip="Search">
+                        <Image Width="16" Height="16" Source="{icons:Icon General/search}" />
+                    </Button>
+                    <ComboBox
+                        x:Name="comboGameVersion"
+                        VerticalAlignment="Center"
+                        SelectionChanged="comboGameVersion_SelectionChanged" />
+                </spaced:SpacedDockPanel>
+            </spaced:SpacedDockPanel>
 
             <!--  Search row (replaces the legacy PopUpSearch pop-up); toggled by the search button  -->
-            <DockPanel
+            <spaced:SpacedDockPanel
                 x:Name="searchPanel"
-                Margin="0,0,0,4"
                 DockPanel.Dock="Top"
+                HorizontalSpacing="5"
                 LostKeyboardFocus="searchPanel_LostKeyboardFocus"
                 Visibility="Collapsed">
                 <Button
                     Width="50"
-                    Margin="5,0,0,0"
                     Click="butSearchNext_Click"
                     Content="Next"
                     DockPanel.Dock="Right" />
                 <TextBox x:Name="tbSearch" KeyDown="tbSearch_KeyDown" TextChanged="tbSearch_TextChanged" />
-            </DockPanel>
+            </spaced:SpacedDockPanel>
 
             <!--  Bottom: metadata  -->
-            <Grid
+            <spaced:SpacedGrid
                 x:Name="metadataPanel"
-                Margin="0,4,0,0"
-                DockPanel.Dock="Bottom">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
+                ColumnDefinitions="Auto,*"
+                ColumnSpacing="6"
+                DockPanel.Dock="Bottom"
+                RowDefinitions="Auto,Auto">
                 <TextBlock
                     Grid.Row="0"
                     Grid.Column="0"
-                    Margin="0,0,6,0"
                     VerticalAlignment="Center"
                     Foreground="{DynamicResource Brush_Text}"
                     Text="Date:" />
@@ -87,7 +82,6 @@
                 <TextBlock
                     Grid.Row="1"
                     Grid.Column="0"
-                    Margin="0,0,6,0"
                     VerticalAlignment="Center"
                     Foreground="{DynamicResource Brush_Text}"
                     Text="Notes:" />
@@ -97,7 +91,7 @@
                     Grid.Column="1"
                     Margin="0,4,0,0"
                     TextChanged="tbNotes_TextChanged" />
-            </Grid>
+            </spaced:SpacedGrid>
 
             <!--  The tree itself  -->
             <controls:AlternatingTreeView x:Name="tree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" SelectedItemChanged="tree_SelectedItemChanged">
@@ -127,7 +121,7 @@
                     </HierarchicalDataTemplate>
                 </controls:AlternatingTreeView.ItemTemplate>
             </controls:AlternatingTreeView>
-        </DockPanel>
+        </spaced:SpacedDockPanel>
 
         <!--  Empty state: shown when no wad is loaded  -->
         <Border

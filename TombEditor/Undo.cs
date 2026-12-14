@@ -512,10 +512,36 @@ namespace TombEditor
         public EditorUndoManager(Editor editor, int undoDepth) : base(undoDepth)
         {
             Editor = editor;
+            Bridge = new LegacyUndoBridge(this, undoDepth);
 
             UndoStackChanged += (s, e) => Editor.UndoStackChanged();
             MessageSent += (s, e) => Editor.SendMessage(e.Message, TombLib.Utils.PopupType.Warning);
         }
+
+#nullable enable
+
+        /// <summary>
+        /// The history that holds the steps (the stacks of the base class are not used): see <see cref="LegacyUndoBridge"/>.
+        /// </summary>
+        public LegacyUndoBridge Bridge { get; }
+
+        public override void Push(List<UndoRedoInstance> instance) => Bridge.Push(instance);
+        public override void Resize(int newSize) => Bridge.Resize(newSize);
+        public override void ClearAll() => Bridge.ClearAll();
+        public override void UndoClear() => Bridge.ClearUndo();
+        public override void RedoClear() => Bridge.ClearRedo();
+        public override bool UndoReversible => Bridge.UndoReversible;
+        public override bool RedoReversible => Bridge.RedoReversible;
+
+        /// <summary>
+        /// Takes note of the command run that is open now, for a change that ends later and may be posted to the UI thread while another command is open: its push joins this run and no other.
+        /// </summary>
+        public LegacyRunMark CaptureRun() => Bridge.CaptureRun();
+
+        internal void RaiseStackChanged() => RaiseUndoStackChanged();
+        internal void RaiseWarning(string message) => RaiseMessageSent(message);
+
+#nullable restore
 
         internal void BeginLightingBatch()
         {
@@ -625,9 +651,10 @@ namespace TombEditor
         /// <summary>
         /// Pushes one undo step that restores the level settings, and what applying new settings destroyed, to a snapshot taken before
         /// the new settings were applied. The companions are further steps of the same user action, for example the change of an object.
-        /// They are pushed even if the settings did not change. Returns whether a settings step was pushed.
+        /// They are pushed even if the settings did not change. Returns whether a settings step was pushed. A change that ends in the background gives the mark that
+        /// <see cref="CaptureRun"/> took when it began, so the step does not join another command that is open when the change ends.
         /// </summary>
-        public bool PushLevelSettingsChanged(LevelSettingsSnapshot before, IEnumerable<UndoRedoInstance>? companions = null)
+        public bool PushLevelSettingsChanged(LevelSettingsSnapshot before, IEnumerable<UndoRedoInstance>? companions = null, LegacyRunMark? runMark = null)
         {
             var steps = new List<UndoRedoInstance>();
             bool settingsChanged = !before.IsSameAs(Editor.Level.Settings);
@@ -642,7 +669,7 @@ namespace TombEditor
                 steps.AddRange(companions);
 
             if (steps.Count > 0)
-                Push(steps);
+                Bridge.Push(steps, runMark);
 
             return settingsChanged;
         }
@@ -661,34 +688,24 @@ namespace TombEditor
 
         /// <inheritdoc/>
         /// <remarks>False while undo is blocked, so the buttons and menu items of undo are disabled.</remarks>
-        public override bool UndoPossible => _undoBlocks.Count == 0 && base.UndoPossible;
+        public override bool UndoPossible => _undoBlocks.Count == 0 && Bridge.CanUndo;
 
         /// <inheritdoc/>
         /// <remarks>False while undo is blocked, so the buttons and menu items of redo are disabled.</remarks>
-        public override bool RedoPossible => _undoBlocks.Count == 0 && base.RedoPossible;
+        public override bool RedoPossible => _undoBlocks.Count == 0 && Bridge.CanRedo;
 
         /// <inheritdoc/>
-        public override void Undo()
-        {
-            if (!IsBlocked())
-                base.Undo();
-        }
+        /// <remarks>While undo is blocked, the bridge only tells the user why nothing happens.</remarks>
+        public override void Undo() => Bridge.Undo();
 
         /// <inheritdoc/>
-        public override void Redo()
-        {
-            if (!IsBlocked())
-                base.Redo();
-        }
+        /// <remarks>While undo is blocked, the bridge only tells the user why nothing happens.</remarks>
+        public override void Redo() => Bridge.Redo();
 
-        private bool IsBlocked()
-        {
-            if (_undoBlocks.Count == 0)
-                return false;
-
-            Editor.SendMessage(_undoBlocks[^1], PopupType.Warning);
-            return true;
-        }
+        /// <summary>
+        /// The reason of the newest block, or <see langword="null"/> when undo and redo are not blocked.
+        /// </summary>
+        internal string? CurrentBlockReason => _undoBlocks.Count == 0 ? null : _undoBlocks[^1];
 
         private sealed class UndoBlock(EditorUndoManager manager, string reason) : IDisposable
         {

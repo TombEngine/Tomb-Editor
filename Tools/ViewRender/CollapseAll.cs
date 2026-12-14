@@ -184,7 +184,10 @@ internal static class CollapseAll
         return false;
     }
 
-    private static string Family(string typeName)
+    /// <summary>Gets the name of the plain panel that a family of panels is (<c>SpacedGrid</c> is a <c>Grid</c>), or the name that was given for a type that is no panel.</summary>
+    /// <param name="typeName">The name of the type of an element.</param>
+    /// <returns>The name of the family.</returns>
+    internal static string Family(string typeName)
         => s_families.GetValueOrDefault(typeName, typeName);
 
     // Draws a fresh copy of the view with the element of the key collapsed.

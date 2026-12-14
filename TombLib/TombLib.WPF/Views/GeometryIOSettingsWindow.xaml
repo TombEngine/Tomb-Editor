@@ -21,32 +21,18 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
     </UserControl.Resources>
 
-    <spaced:SpacedGrid Margin="{StaticResource Metric_MediumThickness}" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+    <spaced:SpacedGrid
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowDefinitions="*,Auto"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
         <Border BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="{StaticResource Metric_BorderThickness}">
             <spaced:SpacedGrid
                 Margin="{StaticResource Metric_MediumThickness}"
+                ColumnDefinitions="*,*"
                 ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
+                RowDefinitions="*,Auto"
                 RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
+                <spaced:SpacedGrid RowDefinitions="*,Auto" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
                     <GroupBox Header="{tombLib:Localize Axis}">
                         <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <CheckBox Content="{tombLib:Localize SwapXYAxes}" IsChecked="{Binding SwapXYAxes}" />
@@ -63,12 +49,7 @@
                     </GroupBox>
 
                     <GroupBox Grid.Row="1" Header="{tombLib:Localize Size}">
-                        <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
+                        <spaced:SpacedGrid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
                             <Label
                                 VerticalAlignment="Center"
                                 Content="{tombLib:Localize Scale}"
@@ -87,12 +68,10 @@
                     </GroupBox>
                 </spaced:SpacedGrid>
 
-                <spaced:SpacedGrid Grid.Column="1" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
+                <spaced:SpacedGrid
+                    Grid.Column="1"
+                    RowDefinitions="Auto,*"
+                    RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
                     <GroupBox Header="{tombLib:Localize TextureMapping}" IsEnabled="{Binding CanProcessTextures}">
                         <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <CheckBox Content="{tombLib:Localize InvertVCoordinate}" IsChecked="{Binding InvertVCoordinate}" />
@@ -128,14 +107,10 @@
                     </GroupBox>
                 </spaced:SpacedGrid>
 
-                <Grid Grid.Row="1" Grid.ColumnSpan="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
+                <Grid
+                    Grid.Row="1"
+                    Grid.ColumnSpan="2"
+                    ColumnDefinitions="Auto,*,Auto,Auto">
                     <Label
                         VerticalAlignment="Center"
                         Content="{tombLib:Localize Preset}"

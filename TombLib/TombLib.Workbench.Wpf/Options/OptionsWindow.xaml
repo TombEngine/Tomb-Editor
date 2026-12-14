@@ -7,6 +7,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:TombLib.Workbench.Wpf.Options"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     Title="{Binding Labels.Title}"
     Width="780"
@@ -105,13 +106,8 @@
             <Grid
                 Margin="0,4"
                 IsEnabled="{Binding IsEnabled}"
-                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="14" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
+                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}"
+                ColumnDefinitions="14,*,Auto">
                 <Ellipse
                     Width="6"
                     Height="6"
@@ -122,18 +118,11 @@
                     ToolTip="{Binding DataContext.Labels.ModifiedTip, RelativeSource={RelativeSource AncestorType=Window}}"
                     Visibility="{Binding IsModified, Converter={StaticResource BoolToVis}}" />
 
-                <StackPanel Grid.Column="1">
+                <spaced:SpacedStackPanel Grid.Column="1" Spacing="{StaticResource Metric_TinyThicknessWidth}">
                     <ContentControl Content="{Binding}" ContentTemplateSelector="{StaticResource ControlSelector}" Focusable="False" IsTabStop="False" />
+                    <TextBlock Style="{StaticResource DimText}" Text="{Binding Description}" />
+                    <TextBlock Style="{StaticResource DimText}" Text="{Binding DefaultText}" />
                     <TextBlock
-                        Margin="0,2,0,0"
-                        Style="{StaticResource DimText}"
-                        Text="{Binding Description}" />
-                    <TextBlock
-                        Margin="0,2,0,0"
-                        Style="{StaticResource DimText}"
-                        Text="{Binding DefaultText}" />
-                    <TextBlock
-                        Margin="0,2,0,0"
                         Foreground="{DynamicResource Brush_Text_Info}"
                         Text="{Binding Note}"
                         TextWrapping="Wrap">
@@ -149,12 +138,11 @@
                         </TextBlock.Style>
                     </TextBlock>
                     <TextBlock
-                        Margin="0,2,0,0"
                         Foreground="{DynamicResource Brush_Text_Error}"
                         Text="{Binding Error}"
                         TextWrapping="Wrap"
                         Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" />
-                </StackPanel>
+                </spaced:SpacedStackPanel>
 
                 <Button
                     Grid.Column="2"
@@ -212,7 +200,7 @@
         <!--  Buttons  -->
         <controls:DialogFooter DockPanel.Dock="Bottom">
             <controls:DialogFooter.LeadingContent>
-                <DockPanel LastChildFill="True">
+                <spaced:SpacedDockPanel HorizontalSpacing="12" LastChildFill="True">
                     <Button
                         MinWidth="110"
                         Padding="12,0"
@@ -220,13 +208,12 @@
                         Content="{Binding Labels.ResetPage}"
                         DockPanel.Dock="Left" />
                     <TextBlock
-                        Margin="12,0,0,0"
                         VerticalAlignment="Center"
                         Foreground="{DynamicResource Brush_Text_Error}"
                         Text="{Binding Status}"
                         TextTrimming="CharacterEllipsis"
                         ToolTip="{Binding Status}" />
-                </DockPanel>
+                </spaced:SpacedDockPanel>
             </controls:DialogFooter.LeadingContent>
 
             <Button Command="{Binding ApplyCommand}" Content="{Binding Labels.Apply}" />
@@ -240,79 +227,82 @@
                 IsCancel="True" />
         </controls:DialogFooter>
 
-        <!--  The search box and the scope  -->
-        <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
-            <StackPanel
-                Margin="10,0,0,0"
-                DockPanel.Dock="Right"
-                IsEnabled="{Binding CanChooseScope}"
-                Orientation="Horizontal"
-                ToolTip="{Binding Labels.ScopeTip}"
-                Visibility="{Binding HasProjectScope, Converter={StaticResource BoolToVis}}">
-                <RadioButton
-                    Margin="0,0,10,0"
-                    VerticalAlignment="Center"
-                    Content="{Binding Labels.UserScope}"
-                    IsChecked="{Binding IsUserScope, Mode=TwoWay}" />
-                <RadioButton
-                    VerticalAlignment="Center"
-                    Content="{Binding Labels.ProjectScope}"
-                    IsChecked="{Binding IsProjectScope, Mode=TwoWay}" />
-            </StackPanel>
-            <controls:SearchBox
-                x:Name="SearchBox"
-                AutomationProperties.Name="{Binding Labels.SearchHint}"
-                ClearButtonToolTip="{Binding Labels.ClearSearch}"
-                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                ToolTip="{Binding Labels.SearchHint}"
-                Watermark="{Binding Labels.SearchHint}" />
-        </DockPanel>
+        <spaced:SpacedDockPanel VerticalSpacing="6">
+            <!--  The search box and the scope  -->
+            <spaced:SpacedDockPanel DockPanel.Dock="Top" HorizontalSpacing="10">
+                <spaced:SpacedStackPanel
+                    DockPanel.Dock="Right"
+                    IsEnabled="{Binding CanChooseScope}"
+                    Orientation="Horizontal"
+                    Spacing="10"
+                    ToolTip="{Binding Labels.ScopeTip}"
+                    Visibility="{Binding HasProjectScope, Converter={StaticResource BoolToVis}}">
+                    <RadioButton
+                        VerticalAlignment="Center"
+                        Content="{Binding Labels.UserScope}"
+                        IsChecked="{Binding IsUserScope, Mode=TwoWay}" />
+                    <RadioButton
+                        VerticalAlignment="Center"
+                        Content="{Binding Labels.ProjectScope}"
+                        IsChecked="{Binding IsProjectScope, Mode=TwoWay}" />
+                </spaced:SpacedStackPanel>
+                <controls:SearchBox
+                    x:Name="SearchBox"
+                    AutomationProperties.Name="{Binding Labels.SearchHint}"
+                    ClearButtonToolTip="{Binding Labels.ClearSearch}"
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTip="{Binding Labels.SearchHint}"
+                    Watermark="{Binding Labels.SearchHint}" />
+            </spaced:SpacedDockPanel>
 
-        <!--  The pages  -->
-        <Grid>
-            <controls:EmptyState
-                Margin="20"
-                VerticalAlignment="Top"
-                Message="{Binding Labels.NoResults}"
-                Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
+            <!--  The pages  -->
+            <Grid>
+                <controls:EmptyState
+                    Margin="20"
+                    VerticalAlignment="Top"
+                    Message="{Binding Labels.NoResults}"
+                    Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
 
-            <TabControl
-                ItemsSource="{Binding Pages}"
-                SelectedItem="{Binding SelectedPage, Mode=TwoWay}"
-                Style="{DynamicResource SidebarTabControlStyle}">
-                <TabControl.ItemContainerStyle>
-                    <Style BasedOn="{StaticResource SidebarTabItemStyle}" TargetType="TabItem">
-                        <Setter Property="Header" Value="{Binding Title}" />
-                    </Style>
-                </TabControl.ItemContainerStyle>
-                <TabControl.ContentTemplate>
-                    <DataTemplate>
-                        <Grid>
-                            <DockPanel Margin="{StaticResource Metric_SmallThickness}" Visibility="{Binding IsGenerated, Converter={StaticResource BoolToVis}}">
-                                <ContentPresenter
-                                    Margin="0,6,0,0"
-                                    Content="{Binding PreviewContent}"
-                                    DockPanel.Dock="Bottom">
-                                    <ContentPresenter.Style>
-                                        <Style TargetType="ContentPresenter">
-                                            <Setter Property="Height" Value="180" />
-                                            <Style.Triggers>
-                                                <Trigger Property="Content" Value="{x:Null}">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ContentPresenter.Style>
-                                </ContentPresenter>
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl Focusable="False" IsTabStop="False" ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
-                                </ScrollViewer>
-                            </DockPanel>
-                            <ContentPresenter Margin="{StaticResource Metric_SmallThickness}" Content="{Binding CustomContent}" />
-                        </Grid>
-                    </DataTemplate>
-                </TabControl.ContentTemplate>
-            </TabControl>
-        </Grid>
+                <TabControl
+                    ItemsSource="{Binding Pages}"
+                    SelectedItem="{Binding SelectedPage, Mode=TwoWay}"
+                    Style="{DynamicResource SidebarTabControlStyle}">
+                    <TabControl.ItemContainerStyle>
+                        <Style BasedOn="{StaticResource SidebarTabItemStyle}" TargetType="TabItem">
+                            <Setter Property="Header" Value="{Binding Title}" />
+                        </Style>
+                    </TabControl.ItemContainerStyle>
+                    <TabControl.ContentTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <spaced:SpacedDockPanel
+                                    Margin="{StaticResource Metric_SmallThickness}"
+                                    VerticalSpacing="6"
+                                    Visibility="{Binding IsGenerated, Converter={StaticResource BoolToVis}}">
+                                    <ContentPresenter
+                                        Content="{Binding PreviewContent}"
+                                        DockPanel.Dock="Bottom">
+                                        <ContentPresenter.Style>
+                                            <Style TargetType="ContentPresenter">
+                                                <Setter Property="Height" Value="180" />
+                                                <Style.Triggers>
+                                                    <Trigger Property="Content" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ContentPresenter.Style>
+                                    </ContentPresenter>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl Focusable="False" IsTabStop="False" ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
+                                    </ScrollViewer>
+                                </spaced:SpacedDockPanel>
+                                <ContentPresenter Margin="{StaticResource Metric_SmallThickness}" Content="{Binding CustomContent}" />
+                            </Grid>
+                        </DataTemplate>
+                    </TabControl.ContentTemplate>
+                </TabControl>
+            </Grid>
+        </spaced:SpacedDockPanel>
     </DockPanel>
 </Window>

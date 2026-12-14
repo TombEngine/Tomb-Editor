@@ -6,10 +6,10 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using TombEditor.Commands;
 using TombEditor.Features.DockableViews.ResourcePreview;
 using TombLib.LevelData;
 using TombLib.Wad;
-using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 
@@ -73,9 +73,7 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
         Preview = new ResourcePreviewViewModel(editor, importedGeometry: true);
         _editor.EditorEventRaised += OnEditorEventRaised;
 
-        AddCommand = CommandHandler.GetCommand(
-            "AddImportedGeometry",
-            () => new CommandArgs { Editor = _editor, Window = WPFUtils.GetWindowOwner() });
+        AddCommand = HostedCommands.GetCommand("AddImportedGeometry", _editor);
 
         PreviousCommand = new RelayCommand(SelectPrevious, () => Geometries.Count > 0);
         NextCommand = new RelayCommand(SelectNext, () => Geometries.Count > 0);

@@ -618,25 +618,61 @@ public class RoomStructureUndoTests
         Assert.IsFalse(scenario.Editor.UndoManager.RedoPossible);
     }
 
-    // A failing operation.
+    // The rollback of an operation that fails halfway.
 
     [TestMethod]
-    public void AnOperationThatThrowsHalfwayIsRolledBack()
+    public void AnOperationThatThrowsHalfwayIsRolledBackWhenTheInstanceIsDisposed()
     {
         using var scenario = new RoomStructureScenario();
 
-        // Fill every free slot, so that SplitRoom fails when it assigns the slot of the split room, after it changed the room.
+        // A free slot for the room that the operation makes before it fails.
+        var before = scenario.Fingerprint;
+        var slots = (Room?[])scenario.Level.Rooms.Clone();
+
+        Assert.ThrowsException<InvalidOperationException>(() =>
+        {
+            using var undo = new RoomStructureUndoInstance(scenario.Editor.UndoManager, [scenario.Room1]);
+
+            // The operation changes the room, makes a room in a free slot, and then fails.
+            scenario.Room1.RemoveObject(scenario.Level, scenario.Light);
+            scenario.Level.AssignRoomToFree(new Room(scenario.Level, 3, 3, Vector3.Zero, "Made by the operation"));
+
+            throw new InvalidOperationException("The operation failed.");
+        });
+
+        Assert.AreEqual(before, scenario.Fingerprint);
+        scenario.AssertSlots(slots);
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible, "A rolled back operation is no step of the history.");
+    }
+
+    // A refused operation.
+
+    [TestMethod]
+    public void AnOperationThatNeedsAFreeSlotIsRefusedBeforeItChangesAnything()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        // Fill every free slot. Before decision H.45 SplitRoom failed with an exception when it assigned the slot of the split room, after it changed the room, and the undo instance rolled that back;
+        // now the command refuses first, with the toast of the command that adds a room, so there is nothing to roll back.
         for (int slot = 4; slot < scenario.Level.Rooms.Length; slot++)
             scenario.Level.Rooms[slot] = new Room(scenario.Level, 3, 3, Vector3.Zero, $"Filler {slot}");
 
+        var messages = new List<string>();
+
+        scenario.Editor.EditorEventRaised += eventObject =>
+        {
+            if (eventObject is Editor.MessageEvent message)
+                messages.Add(message.Message);
+        };
         scenario.Editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) };
         var before = scenario.Fingerprint;
         var slots = (Room?[])scenario.Level.Rooms.Clone();
 
-        Assert.ThrowsException<Exception>(() => EditorActions.SplitRoom(null));
+        EditorActions.SplitRoom(null);
 
         Assert.AreEqual(before, scenario.Fingerprint);
         scenario.AssertSlots(slots);
         Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+        CollectionAssert.AreEqual(new[] { "Maximum amount of rooms reached. Can't create new room." }, messages);
     }
 }

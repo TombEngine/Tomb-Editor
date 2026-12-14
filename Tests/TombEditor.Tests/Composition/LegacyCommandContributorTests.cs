@@ -24,6 +24,8 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public partial class LegacyCommandContributorTests
 {
+    // The event of the undo stack comes when the step is recorded, which for a run of the host is the end of the run (the command is one step), so its place among the other events
+    // differs from the direct run and only its count is compared.
     // Commands that the characterization goldens cover: a state of the editor and the configuration, a change of the level with an undo step, a mode switch, and the two commands that
     // ask the user for a confirmation when they have an owner window. The runner of the goldens gives no owner and the host here gives none either (see RunThroughHost), so
     // Delete and DeleteRooms are as silent through the host as they are in the golden.
@@ -53,7 +55,22 @@ public partial class LegacyCommandContributorTests
             using var provider = CreateProvider();
 
             var host = provider.GetRequiredService<CommandHost>();
-            string[] ids = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
+            // The two undo commands of the Toolkit (TombEditorUndoContributor) are in the catalog beside the legacy commands, which stay.
+            string[] all = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
+
+            CollectionAssert.IsSubsetOf(new[] { TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId }, all);
+
+            // The cores of the command groups (their area.action ids) are in the catalog beside the legacy ids: what a group declares beyond the legacy ids that it claims. Each group has a
+            // test of its own for its cores.
+            string[] cores =
+            [
+                .. provider.GetServices<ICommandContributor>().OfType<ICommandGroup>().Cast<ICommandContributor>()
+                    .SelectMany(group => group.CreateCommands(host).Select(static descriptor => descriptor.Id).Except(((ICommandGroup)group).ClaimedIds))
+            ];
+
+            CollectionAssert.IsSubsetOf(cores, all);
+
+            string[] ids = [.. all.Where(id => id is not (TombEditorUndoContributor.UndoId or TombEditorUndoContributor.RedoId) && !cores.Contains(id))];
             string[] legacy = [.. CommandHandler.Commands.Select(static command => command.Name)];
             (string Name, string Type, string FriendlyName)[] golden = ReadGoldenCommands(out int goldenCount);
 
@@ -181,7 +198,8 @@ public partial class LegacyCommandContributorTests
             execution.EditorBefore,
             execution.EditorAfter,
             string.Join("\n", execution.Messages),
-            string.Join("\n", execution.Events),
+            string.Join("\n", execution.Events.Where(static line => !line.StartsWith("UndoStackChangedEvent", StringComparison.Ordinal))),
+            "undo stack events: " + execution.Events.Count(static line => line.StartsWith("UndoStackChangedEvent", StringComparison.Ordinal)),
             string.Join("\n", execution.ConfigurationChanges),
             "exception: " + (execution.Exception is { } exception ? CharacterizationRunner.DescribeException(exception) : "none"),
             string.Join("\n", execution.RefusedWindows));

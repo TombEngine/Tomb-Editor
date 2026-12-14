@@ -41,26 +41,8 @@ internal static class ShellScenarios
     /// <returns>One row for each picture, or for each scenario that failed.</returns>
     public static List<ManifestRow> Render(RenderOptions options, string folder)
     {
-        // The fixture folders have fixed names (the shell shows them), so two runs at the same time would delete each other's folders; the second waits for the first.
-        using var turn = new Mutex(initiallyOwned: false, @"Local\ViewRender-fixtures");
-
-        try
-        {
-            _ = turn.WaitOne(TimeSpan.FromMinutes(30));
-        }
-        catch (AbandonedMutexException)
-        {
-            // The run that held it ended without releasing it; the folders it left are emptied by the numbers that are used again.
-        }
-
-        try
-        {
-            return RenderScenarios(options, folder);
-        }
-        finally
-        {
-            turn.ReleaseMutex();
-        }
+        // The fixture folders are numbered by the slot of the process (FixtureWorkspace), so two renders at the same time do not share one.
+        return RenderScenarios(options, folder);
     }
 
     private static List<ManifestRow> RenderScenarios(RenderOptions options, string folder)
@@ -139,12 +121,18 @@ internal static class ShellScenarios
         return rows;
     }
 
-    // What the workspaces left (a folder that a scanner held for a moment): the run removes its fixtures when it is done.
+    // What the workspaces left (a folder that a scanner held for a moment): the run removes its own fixtures when it is done, and not those of a render that runs at the same time.
     private static void DeleteFixtureFolder()
     {
         try
         {
-            Directory.Delete(Path.Combine(Path.GetTempPath(), "ViewRender-fixtures"), recursive: true);
+            string parent = Path.Combine(Path.GetTempPath(), "ViewRender-fixtures");
+
+            foreach (string folder in Directory.Exists(parent) ? Directory.GetDirectories(parent) : [])
+            {
+                if (TombIDE.Fixtures.FixtureWorkspace.IsOwnFolder(Path.GetFileName(folder)))
+                    Directory.Delete(folder, recursive: true);
+            }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
