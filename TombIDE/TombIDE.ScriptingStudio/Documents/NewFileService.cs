@@ -123,6 +123,49 @@ internal sealed class NewFileService(
 		return await documents.OpenAsync(path, cancellationToken: cancellationToken).ConfigureAwait(true);
 	}
 
+	/// <summary>
+	/// Writes the header comment into a file that the explorer just created empty, so a file made there reads as one made by File > New File (parity recheck P11).
+	/// </summary>
+	/// <param name="path">The full path of the new, empty file.</param>
+	/// <returns><see langword="true"/> when the header was written; <see langword="false"/> for a file that is not empty, that no language of the profile owns, or that could not be written (logged).</returns>
+	public bool TryWriteHeader(string path)
+	{
+		try
+		{
+			if (!File.Exists(path) || new FileInfo(path).Length > 0 || new ScriptEngineProfileMatcher(workspace.Profile, workspace.ScriptFolder).FindBinding(path) is null)
+				return false;
+
+			File.WriteAllBytes(path, EncodeHeader(path));
+
+			return true;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			logger.LogWarning(exception, "The header of the new file {Path} could not be written, so it stays empty.", path);
+
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// Tells whether a file holds nothing but the header that <see cref="TryWriteHeader"/> writes, so it is as good as empty: the undo of its creation may remove it.
+	/// </summary>
+	/// <param name="path">The full path of the file.</param>
+	/// <returns><see langword="true"/> when the whole content of the file is its header.</returns>
+	public bool IsHeaderOnly(string path)
+	{
+		try
+		{
+			byte[] header = EncodeHeader(path);
+
+			return File.Exists(path) && new FileInfo(path).Length == header.Length && File.ReadAllBytes(path).AsSpan().SequenceEqual(header);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return false;
+		}
+	}
+
 	private string? Validate(string folder, string text)
 	{
 		string name = text.Trim();

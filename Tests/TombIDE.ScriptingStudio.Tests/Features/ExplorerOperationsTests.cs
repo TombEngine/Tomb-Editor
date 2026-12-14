@@ -241,6 +241,32 @@ public class ExplorerOperationsTests
 		Assert.AreEqual(0, left.Count);
 	});
 
+	// Parity recheck P11: a file made in the explorer starts with the header comment of a file made by File > New File, and its undo still removes it.
+	[TestMethod]
+	public void ANewFileOfTheExplorer_StartsWithTheHeaderComment_AndAFileOfNoLanguageStaysEmpty() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		ExplorerViewModel explorer = await ReadyAsync(studio);
+		string made = Path.Combine(studio.ScriptFolder, "WithHeader.txt");
+		string picture = Path.Combine(studio.ScriptFolder, "Picture.png");
+
+		Assert.AreEqual(FileOperationOutcome.Completed, (await explorer.Operations.Service.CreateAsync(studio.ScriptFolder, "WithHeader.txt", isFolder: false, CancellationToken.None)).Outcome);
+		Assert.AreEqual(FileOperationOutcome.Completed, (await explorer.Operations.Service.CreateAsync(studio.ScriptFolder, "Picture.png", isFolder: false, CancellationToken.None)).Outcome);
+
+		string text = File.ReadAllText(made);
+
+		StringAssert.StartsWith(text, "; FILE: ");
+		StringAssert.EndsWith(text, "WithHeader.txt\r\n");
+		Assert.AreEqual(0, new FileInfo(picture).Length, "A file that no language owns has no comment style, so it stays empty.");
+
+		_ = await explorer.UndoAsync();
+		_ = await explorer.UndoAsync();
+
+		Assert.IsFalse(File.Exists(picture));
+		Assert.IsFalse(File.Exists(made), "The undo of a create removes a file that holds only its header.");
+	});
+
 	[TestMethod]
 	public void TheUndo_RevertsACreateAndARename() => WpfTestHost.RunAsync(async () =>
 	{
