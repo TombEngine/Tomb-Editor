@@ -104,6 +104,9 @@ internal static class RenderRun
         var skipped = new List<SkippedView>();
         List<ViewEntry> views = ViewCatalog.Discover(host, options.Filters, skipped);
 
+        if (host == HostKind.Ide)
+            views.AddRange(IdeScenes.Entries(options.Filters));
+
         _ = Directory.CreateDirectory(folder);
 
         rows.AddRange(skipped.Select(static view => ManifestRow.Missing(view.Name, view.Host, "skipped", view.Reason)));
@@ -115,8 +118,11 @@ internal static class RenderRun
             rows.Add(RenderOne(options, entry, folder, entry.Name, collapse: null));
 
             if (options.CollapseStates && rows[^1].Status == "ok")
-                rows.AddRange(RenderCollapsedStates(options, entry, folder));
+                rows.AddRange(options.CollapseAllPanels ? CollapseAll.Render(options, entry, folder) : RenderCollapsedStates(options, entry, folder));
         }
+
+        // The scenes have their own shell and fixture folders; the shell scenarios below make theirs.
+        IdeScenes.Release();
 
         // The shell of the IDE is drawn with the data of a project, over the fakes of the shell tests.
         if (host == HostKind.Ide && (options.Filters.Length == 0 || options.Filters.Any(static filter => WindowFilterMatches(filter))))

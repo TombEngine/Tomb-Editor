@@ -6,6 +6,7 @@
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:sys="clr-namespace:System;assembly=System.Runtime"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	d:DataContext="{d:DesignInstance Type=loading:LoadingViewModel}"
@@ -24,7 +25,10 @@
 
 			<!--  One line of the list of steps: the tick, the angle or nothing at 14 px, then the name and what the step found. Pending steps are muted, the one that runs is bold.  -->
 			<DataTemplate x:Key="StepTemplate" DataType="{x:Type loading:StartupStepViewModel}">
-				<StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+				<spaced:SpacedStackPanel
+					Margin="0,0,0,4"
+					Orientation="Horizontal"
+					Spacing="8">
 					<Grid Width="14" Height="14" VerticalAlignment="Center">
 						<Image
 							RenderOptions.BitmapScalingMode="HighQuality"
@@ -35,16 +39,18 @@
 							Source="{Binding Source={StaticResource CurrentIcon}, Converter={StaticResource IconImage}}"
 							Visibility="{Binding IsCurrent, Converter={StaticResource VisibleIfTrue}}" />
 					</Grid>
-					<TextBlock
-						x:Name="name"
-						Margin="8,0,0,0"
-						Text="{Binding Text}" />
-					<TextBlock
-						Margin="4,0,0,0"
-						Foreground="{DynamicResource Brush_Text_Muted}"
-						Text="{Binding Detail, StringFormat='({0})'}"
-						Visibility="{Binding HasDetail, Converter={StaticResource VisibleIfTrue}}" />
-				</StackPanel>
+					<spaced:SpacedStackPanel
+						Orientation="Horizontal"
+						Spacing="4">
+						<TextBlock
+							x:Name="name"
+							Text="{Binding Text}" />
+						<TextBlock
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding Detail, StringFormat='({0})'}"
+							Visibility="{Binding HasDetail, Converter={StaticResource VisibleIfTrue}}" />
+					</spaced:SpacedStackPanel>
+				</spaced:SpacedStackPanel>
 				<DataTemplate.Triggers>
 					<DataTrigger Binding="{Binding IsCurrent}" Value="True">
 						<Setter TargetName="name" Property="FontWeight" Value="SemiBold" />
@@ -62,56 +68,54 @@
 		the project buttons of the title bar are disabled by the shell while this is shown.
 	-->
 	<Grid HorizontalAlignment="Center" VerticalAlignment="Center">
-		<StackPanel Width="480">
+		<spaced:SpacedStackPanel
+			Width="480"
+			Spacing="12">
 			<!--  A dock panel, not a horizontal stack panel, so that the text has the width that is left and a long folder ends in an ellipsis; the tooltip has the whole line.  -->
-			<DockPanel>
+			<spaced:SpacedDockPanel HorizontalSpacing="12">
 				<controls:ExecutableIconImage
 					VerticalAlignment="Center"
 					DockPanel.Dock="Left"
 					IconSize="32"
 					LauncherPath="{Binding ExecutablePath}" />
-				<StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+				<spaced:SpacedStackPanel
+					VerticalAlignment="Center"
+					Spacing="2">
 					<TextBlock
 						FontSize="{StaticResource Metric_H2FontSize}"
 						FontWeight="SemiBold"
 						Text="{Binding Title}"
 						TextTrimming="CharacterEllipsis" />
 					<TextBlock
-						Margin="0,2,0,0"
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding Subtitle}"
 						TextTrimming="CharacterEllipsis"
 						ToolTip="{Binding Subtitle}" />
-				</StackPanel>
-			</DockPanel>
+				</spaced:SpacedStackPanel>
+			</spaced:SpacedDockPanel>
 
-			<Grid Margin="0,12,0,0">
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="*" />
-					<ColumnDefinition Width="Auto" />
-				</Grid.ColumnDefinitions>
+			<spaced:SpacedGrid
+				ColumnDefinitions="*,Auto"
+				ColumnSpacing="8">
 				<ProgressBar
 					Maximum="100"
 					Value="{Binding Progress, Mode=OneWay}" />
 				<Button
 					Grid.Column="1"
 					MinWidth="{StaticResource Metric_DialogButton_Width}"
-					Margin="8,0,0,0"
 					Command="{Binding CancelCommand}"
 					Content="{loc:Localize ~TombIDE.Shell.Loading.Cancel}"
 					IsCancel="True" />
-			</Grid>
+			</spaced:SpacedGrid>
 
 			<TextBlock
-				Margin="0,12,0,0"
 				Text="{Binding CurrentText}"
 				TextTrimming="CharacterEllipsis" />
 
 			<ItemsControl
-				Margin="0,12,0,0"
 				Focusable="False"
 				ItemTemplate="{StaticResource StepTemplate}"
 				ItemsSource="{Binding Steps}" />
-		</StackPanel>
+		</spaced:SpacedStackPanel>
 	</Grid>
 </UserControl>

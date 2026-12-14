@@ -15,7 +15,8 @@ namespace ViewRender;
 /// <param name="Host">The host that runs the view.</param>
 /// <param name="Type">The type of the view.</param>
 /// <param name="Scene">The name of the studio scene that makes the view (<see cref="StudioHost"/>), or <see langword="null"/> for a view that the tool makes on its own.</param>
-internal sealed record ViewEntry(string Name, HostKind Host, Type Type, string? Scene = null);
+/// <param name="Factory">What makes the view, or <see langword="null"/> for a view that the catalog makes from its type (a scene of <see cref="IdeScenes"/> makes its own, with data).</param>
+internal sealed record ViewEntry(string Name, HostKind Host, Type Type, string? Scene = null, Func<FrameworkElement>? Factory = null);
 
 /// <summary>A view that the tool does not draw, and why.</summary>
 /// <param name="Name">The full name of the type.</param>
@@ -115,6 +116,15 @@ internal static class ViewCatalog
 
         if (entry.Scene is not null)
             return StudioHost.Create(entry.Scene, out dataContext);
+
+        if (entry.Factory is not null)
+        {
+            FrameworkElement made = entry.Factory();
+
+            dataContext = made.DataContext?.GetType().Name ?? "-";
+
+            return made;
+        }
 
         var element = (FrameworkElement)(Activator.CreateInstance(entry.Type, nonPublic: true)
             ?? throw new InvalidOperationException("The constructor returned nothing."));

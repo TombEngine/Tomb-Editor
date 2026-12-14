@@ -6,6 +6,7 @@
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	d:DataContext="{d:DesignInstance Type=levels:LevelFormViewModelBase}"
 	TextElement.Foreground="{DynamicResource Brush_Text}"
 	mc:Ignorable="d">
@@ -68,19 +69,20 @@
 			Grid.Row="2"
 			Grid.Column="1"
 			Margin="0,0,0,12">
-			<StackPanel Orientation="Horizontal">
+			<spaced:SpacedStackPanel
+				Orientation="Horizontal"
+				Spacing="8">
 				<TextBox
 					Width="200"
 					AutomationProperties.AutomationId="LevelDataName"
 					IsReadOnly="{Binding IsFileNameDerived}"
 					Text="{Binding FileNameText, UpdateSourceTrigger=PropertyChanged}" />
 				<TextBlock
-					Margin="8,0,0,0"
 					VerticalAlignment="Center"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Form.Derived}"
 					Visibility="{Binding IsFileNameDerived, Converter={StaticResource VisibleIfTrue}}" />
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 			<ContentControl
 				Content="{Binding FileNameError}"
 				ContentTemplate="{StaticResource FieldError}"

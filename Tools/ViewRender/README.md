@@ -24,7 +24,7 @@ to DarkUI.WPF or to the panels.
 ## Commands
 
 ```text
-ViewRender render --output <folder> [--themes Dark,Light] [--filter text,text] [--host Suite|Ide] [--states none|collapse] [--size 800x600]
+ViewRender render --output <folder> [--themes Dark,Light] [--filter text,text] [--host Suite|Ide] [--states none|collapse|collapse-all] [--size 800x600]
 ViewRender compare <baseline folder> <changed folder> [--diff <folder>] [--report <file>]
 ViewRender list [--filter text]
 ```
@@ -66,6 +66,14 @@ For every child of a spaced panel (`SpacedGrid`, `SpacedStack`, `SpacedStackPane
 that leaves a gap for a collapsed child is told from one that does not, without a view model that can collapse anything. Panels inside templates that need items are not
 reached.
 
+### `--states collapse-all`
+
+For a change that moves the spacing of siblings from margins to spaced panels, where the baseline has plain panels and `collapse` finds nothing to collapse there (a compare would say
+"only in the changed render" for every picture). Here every visible child of every panel that the XAML of the view declares (`StackPanel`, `Grid`, `DockPanel`, `WrapPanel`,
+`UniformGrid` and the spaced ones; not the panels of a control template or an item template) is collapsed, one picture each, named `<view>~k<Type><n>` after the collapsed element
+(the n-th element of its type in the order of the visual tree, a spaced panel counting as the plain panel it replaces). The names of the elements that are not panels do not move when
+a panel is replaced or a wrapper panel is added. A panel is named after the first automation id below it (`~kStackPanel@id=NewBack`) when it has one, and by the order of its type otherwise, so a wrapper that is added has no picture on the other side ("only in the changed render"). The note of a picture says whether the product can collapse the element (its Visibility is bound or set by a style or trigger: `collapsible`) or never does (`never-collapsed`): a difference in the collapsed state of an element that is never collapsed is the gap that the plain panel left for a child that is not there, which the spaced panels do not.
+
 ## Coverage
 
 Drawn (Dark and Light, 0 failures): every concrete XAML view of TombEditor, WadTool, SoundTool, TombLib.WPF, TombLib.Workbench.Wpf, TombIDE.Wpf and
@@ -84,6 +92,13 @@ renders of one build draw the same text. A picture that cannot be made repeatabl
 without counting it as different or as identical; there is none today.
 
 Plus the data scenarios (`ShellDataScenarios.cs`), the shell with the data that the scenarios above leave out, so that the templates of the lists and the pages are drawn with items: `page-levels-selected`, `-resources`, `-built`, `-building` (a build held open by the fake, with the strip, the bar and Cancel Build), `-problem` (a level whose folder is gone), `-filtered`, `-empty` and `-status` (every item of the status bar, and an engine with an update); `page-plugins-list`, `-selected`, `-installing` and `-empty` (a Tomb Raider Next Generation project with three plugins); `page-game-tall` (the Game page in a 3000 px window, so that all its sections are drawn); and `start-page-recents` (three recent projects). A view model member that has no public way in (the resource groups of a level) is set by reflection.
+
+Plus the IDE scenes (`IdeScenes.cs`): the views of the setup, wizard and single-task pages of TombIDE with the data of a project, one picture for each state a person reaches, named
+`TombIDE.Wpf.Views.<view>@<state>` (the loading surface with its steps, the rename dialogs with sections, suffix and error, New Project step 1, its errors and the settings of five engines,
+Import Project with an issue, with errors, with an ambiguous engine and for a project file of TombIDE 1.x, New Level and Import Level, the Update Engine page as an offer, blocked, working, done and
+failed, the Publish page ready and done, and the footers of the pages while their operation runs). A scene is a view over a view model that the fakes of the shell tests make; it is a view for the
+renderer like any other, so `--states collapse-all` collapses each of its children too. The scenes share one shell and one fixture project with fixed folder names, so the paths that they show are the
+same in two runs. `list` does not print them.
 
 Not covered, with the reason (`ViewRender list` prints the same):
 

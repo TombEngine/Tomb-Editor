@@ -7,6 +7,7 @@
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
 	d:DataContext="{d:DesignInstance Type=levels:ImportLevelPageViewModel}"
 	TextElement.Foreground="{DynamicResource Brush_Text}"
@@ -42,13 +43,9 @@
 
 		<controls:PageFrame.Footer>
 			<!--  Cancel at the far left, the main button at the right; while the work runs the progress bar fills the rest.  -->
-			<Grid>
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="*" />
-					<ColumnDefinition Width="Auto" />
-				</Grid.ColumnDefinitions>
-
+			<spaced:SpacedGrid
+				ColumnDefinitions="Auto,*,Auto"
+				ColumnSpacing="16">
 				<Button
 					AutomationProperties.AutomationId="LevelCancel"
 					Command="{Binding CancelCommand}"
@@ -58,7 +55,6 @@
 				<ContentControl
 					Grid.Column="1"
 					Grid.ColumnSpan="2"
-					Margin="16,0,0,0"
 					Content="{Binding}"
 					ContentTemplate="{StaticResource SetupProgress}"
 					Focusable="False"
@@ -72,7 +68,7 @@
 					Content="{Binding SubmitText}"
 					IsDefault="True"
 					Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
-			</Grid>
+			</spaced:SpacedGrid>
 		</controls:PageFrame.Footer>
 
 		<ScrollViewer
@@ -125,24 +121,25 @@
 							Content="{loc:Localize ~TombIDE.Shell.LevelManager.Import.ModeSelected}"
 							IsChecked="{Binding CopySelectedFiles, Mode=TwoWay}" />
 
-						<StackPanel
+						<spaced:SpacedStackPanel
 							Margin="19,8,0,0"
-							IsEnabled="{Binding IsFileListEnabled}">
-							<StackPanel Orientation="Horizontal">
+							IsEnabled="{Binding IsFileListEnabled}"
+							Spacing="8">
+							<spaced:SpacedStackPanel
+								Orientation="Horizontal"
+								Spacing="8">
 								<Button
 									AutomationProperties.AutomationId="ImportSelectAll"
 									Command="{Binding SelectAllCommand}"
 									Content="{loc:Localize ~TombIDE.Shell.LevelManager.Import.SelectAll}" />
 								<Button
-									Margin="8,0,0,0"
 									AutomationProperties.AutomationId="ImportDeselectAll"
 									Command="{Binding DeselectAllCommand}"
 									Content="{loc:Localize ~TombIDE.Shell.LevelManager.Import.DeselectAll}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 
 							<!--  The list is the Low surface on the page tone, with its own Border edge.  -->
 							<Border
-								Margin="0,8,0,0"
 								Background="{DynamicResource Brush_Surface_Sunken}"
 								BorderBrush="{DynamicResource Brush_Border_Subtle}"
 								BorderThickness="{StaticResource Metric_BorderThickness}">
@@ -156,28 +153,26 @@
 										ItemsSource="{Binding Files}">
 										<ItemsControl.ItemTemplate>
 											<DataTemplate>
-												<Grid Margin="8,4">
-													<Grid.ColumnDefinitions>
-														<ColumnDefinition Width="*" />
-														<ColumnDefinition Width="Auto" />
-													</Grid.ColumnDefinitions>
+												<spaced:SpacedGrid
+													Margin="8,4"
+													ColumnDefinitions="*,Auto"
+													ColumnSpacing="12">
 													<CheckBox
 														Content="{Binding Name}"
 														IsChecked="{Binding IsSelected, Mode=TwoWay}"
 														IsEnabled="{Binding CanSelect}" />
 													<TextBlock
 														Grid.Column="1"
-														Margin="12,0,0,0"
 														VerticalAlignment="Center"
 														Foreground="{DynamicResource Brush_Text_Muted}"
 														Text="{Binding ModifiedText}" />
-												</Grid>
+												</spaced:SpacedGrid>
 											</DataTemplate>
 										</ItemsControl.ItemTemplate>
 									</ItemsControl>
 								</ScrollViewer>
 							</Border>
-						</StackPanel>
+						</spaced:SpacedStackPanel>
 
 						<RadioButton
 							Margin="0,8,0,0"
