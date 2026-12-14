@@ -56,7 +56,7 @@ internal static class Compare
         lines.Add(
             $"{tally.Identical} compared and identical, {tally.Different} compared and different, {tally.Failed.Count} failed on both sides, {tally.Unsettled.Count} unsettled on both sides, "
             + $"{tally.VolatileDifferent} volatile and different (listed, not counted), {tally.VolatileSame} volatile and identical, {tally.Skipped} not covered on both sides, "
-            + $"{tally.Swapped} pairs of states that match crosswise (listed, not counted).");
+            + $"{tally.Swapped} pairs of states that match crosswise (listed, not counted), {tally.OnlyBaseline} only in the baseline and {tally.OnlyChanged} only in the change (listed, not counted).");
 
         if (tally.Failed.Count > 0)
             lines.Add("Failed on both sides (nothing was compared): " + string.Join(", ", tally.Failed));
@@ -85,6 +85,10 @@ internal static class Compare
         public int VolatileSame { get; set; }
 
         public int Swapped { get; set; }
+
+        public int OnlyBaseline { get; set; }
+
+        public int OnlyChanged { get; set; }
 
         public int VolatileDifferent { get; set; }
 
@@ -121,8 +125,14 @@ internal static class Compare
 
             if (before is null || after is null)
             {
-                lines.Add($"[{theme}] {name}: only in the {(before is null ? "changed" : "baseline")} render.");
-                tally.Different++;
+                // A picture that the other render has no counterpart for (the state of a panel that the change adds, or a view that one side does not have) is a state with nothing to compare
+                // with, not a pixel that moved: it is listed and counted on its own.
+                lines.Add($"[{theme}] {name}: only in the {(before is null ? "change" : "baseline")} render.");
+
+                if (before is null)
+                    tally.OnlyChanged++;
+                else
+                    tally.OnlyBaseline++;
 
                 continue;
             }

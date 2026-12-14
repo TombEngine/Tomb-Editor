@@ -41,8 +41,9 @@ their base value before the picture; the re-take is the fallback for timers and 
 `compare` reads the manifests. Two pictures with the same size and the same hash of the pixels are identical (the PNG files are read only when the hashes differ). It
 reports, per picture: the changed pixel count and the bounding box of the change, a change of the size of the picture, and a change of the size that the view asks for
 (`desired`) even when the picture is identical, because a view that is drawn at a fixed size can hide a layout change. A picture that one side could not draw, or drew
-and the other did not, is reported too, and a picture that failed or never settled on both sides is listed by name on its own line (nothing was compared, and the exit code is 1).
-The last line splits the result: compared and identical, compared and different, failed, unsettled, volatile, not covered, and pairs of states that match crosswise. Two toggled states of one view
+and the other did not, is reported too (a picture that the other render has no row for at all, such as the state of a panel that the change adds, is listed on its own line, "only in the baseline"
+or "only in the change", counted next to the rest and not as different, and does not change the exit code), and a picture that failed or never settled on both sides is listed by name on its own line (nothing was compared, and the exit code is 1).
+The last line splits the result: compared and identical, compared and different, failed, unsettled, volatile, not covered, pairs of states that match crosswise, only in the baseline, only in the change. Two toggled states of one view
 whose pictures are each other's in the other render (same size, same pixels, not the same picture) are children of one type that changed places in the document; they are listed as a pair
 and not counted as different. Stale pictures, manifests and side-by-side pictures of an
 earlier run are deleted when a run starts.
