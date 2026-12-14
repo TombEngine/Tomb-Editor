@@ -90,20 +90,22 @@ public class SessionChangedMessageTests
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
 		ProjectSessionViewModel other = await _parts.OpenAsync("Sunken Archive");
 		var page = session.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels);
+		var otherPage = other.PageOf<LevelManagerPageViewModel>(ShellPageIds.Levels);
 
 		await page.Loaded;
+		await otherPage.Loaded;
 
 		int reads = 0;
+		var otherRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
 		page.List.LevelsChanged += (_, _) => reads++;
+		otherPage.List.LevelsChanged += (_, _) => otherRead.TrySetResult();
 
 		_ = await other.Session.UpdateDocumentAsync(static document => document with { Name = "Sunken Archive Two" });
 
-		// The reads are queued one after the other and the newest wins: a read of this list that the change of the other project started would have to be dropped or raise the event before the
-		// read that this call asks for does, so the event of this call is the only one.
-		await page.List.ReloadAsync();
-
-		Assert.AreEqual(1, reads, "The change of another project is none of this list.");
+		// Both lists would read at once if the change were for both; when the list of the other project has finished, the one of this project would have too.
+		Assert.IsTrue(await HappenedAsync(otherRead), "The list of the other project read its project again.");
+		Assert.AreEqual(0, reads, "The change of another project is none of this list.");
 	}
 
 	[TestMethod]
