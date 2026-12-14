@@ -53,6 +53,8 @@ public class SurfaceParityTests
         ("the portal made solid", static rig => ChangePortal(rig, portal => portal.Opacity = PortalOpacity.SolidFaces)),
         ("the portal made traversable", static rig => ChangePortal(rig, portal => portal.Opacity = PortalOpacity.TraversableFaces)),
         ("the portal made a mirror", static rig => ChangePortal(rig, portal => portal.Effect = PortalEffectType.ClassicMirror)),
+        ("the portal made solid by its action", static _ => EditorActions.SetPortalOpacity(PortalOpacity.SolidFaces, UndoTestSupport.Owner)),
+        ("the portal change undone", static rig => rig.Editor.UndoManager.Undo()),
         ("the object selection cleared", static rig => rig.Editor.SelectedObject = null),
         ("the 2D map", static rig => rig.Editor.Mode = EditorMode.Map2D),
         ("the 2D map with an object selected", static rig => rig.Editor.SelectedObject = rig.Handles.Statue),
@@ -62,6 +64,14 @@ public class SurfaceParityTests
         ("the geometry mode", static rig => rig.Editor.Mode = EditorMode.Geometry),
         ("the flip room selected", static rig => rig.Editor.SelectedRooms = [rig.Handles.Flipped]),
         ("the room that has a flip room selected", static rig => rig.Editor.SelectedRooms = [rig.Handles.Hall]),
+        ("a flip room created", static rig =>
+        {
+            rig.Editor.SelectedRooms = [rig.Handles.Annex];
+            EditorActions.AlternateRoomEnable(rig.Handles.Annex, 7);
+        }),
+        ("the flip room creation undone", static rig => rig.Editor.UndoManager.Undo()),
+        ("the flip room creation redone", static rig => rig.Editor.UndoManager.Redo()),
+        ("the flip room removed", static rig => EditorActions.AlternateRoomDisable(rig.Handles.Annex)),
         ("objects on the clipboard", static rig => SetClipboard(rig, objects: true)),
         ("sectors on the clipboard", static rig => SetClipboard(rig, sectors: true)),
         ("rooms on the clipboard", static rig => SetClipboard(rig, rooms: true)),
@@ -76,9 +86,13 @@ public class SurfaceParityTests
             SetClipboard(rig);
         }),
         ("a step that can be undone", static rig => CommandHandler.GetCommand("FlattenFloor").Execute(new CommandArgs { Editor = rig.Editor })),
+        ("a step that can be undone again", static rig => CommandHandler.GetCommand("FlattenCeiling").Execute(new CommandArgs { Editor = rig.Editor })),
+        ("undo blocked by a tool that edits a copy", static rig => rig.UndoBlock = rig.Editor.UndoManager.BlockUndo("A tool is editing.")),
+        ("the block released", static rig => rig.UndoBlock?.Dispose()),
         ("the step undone", static rig => rig.Editor.UndoManager.Undo()),
         ("draw flags switched on", static rig => SetFlags(rig, true)),
         ("draw flags switched off", static rig => SetFlags(rig, false)),
+        ("the toolbar rebuilt", static rig => rig.Toolbar.BuildToolbar()),
         ("unsaved changes", static rig => rig.Editor.HasUnsavedChanges = true),
         ("no unsaved changes", static rig => rig.Editor.HasUnsavedChanges = false),
         ("no textures", static rig =>
@@ -98,6 +112,7 @@ public class SurfaceParityTests
         }),
         ("a bookmarked object", static rig => rig.Editor.BookmarkedObject = rig.Handles.Door),
         ("the bookmark removed", static rig => rig.Editor.BookmarkedObject = null),
+        ("a new level", static rig => rig.Editor.Level = Level.CreateSimpleLevel(TRVersion.Game.TR4)),
         ("a level of the second game", static rig => SetGame(rig, TRVersion.Game.TR2)),
         ("a level of the fourth game", static rig => SetGame(rig, TRVersion.Game.TR4)),
         ("a level of the extended engine of the fourth game", static rig => SetGame(rig, TRVersion.Game.TRNG)),
@@ -173,8 +188,7 @@ public class SurfaceParityTests
 
                 foreach (SurfaceRig.MenuEntry entry in rig.Menu)
                 {
-                    entry.Item.CoerceValue(UIElement.IsEnabledProperty);
-                    _ = seen.Add($"{entry.Command}:{entry.Item.IsEnabled}:{entry.Item.Visibility}:{entry.Item.IsChecked}");
+                    _ = seen.Add($"{entry.Command}:{entry.Item.Command.CanExecute(null)}:{entry.Item.Visibility}:{entry.Item.IsChecked}");
                 }
             }
 
@@ -271,11 +285,10 @@ public class SurfaceParityTests
             MenuItem old = rig.MenuOracle.Item(command);
             CommandObj legacy = CommandHandler.GetCommand(command);
 
-            // An item of a menu that never opened can tell a stale IsEnabled, so the command of the item is asked too, and the property is coerced from it.
-            real.CoerceValue(UIElement.IsEnabledProperty);
-
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "can execute", old.IsEnabled, real.Command.CanExecute(null));
-            Check(mismatches, step, "menu", entry.Path + " > " + command, "enabled", old.IsEnabled, real.IsEnabled);
+            // An item of a menu that was never opened is not loaded, and WPF hooks the command of an item when it loads, so its IsEnabled can be stale until the menu opens (the items of an
+            // open menu load and read the command). What the item shows once its menu opens is what its command says now, so the command is what is compared; SurfaceHostTests checks a loaded item.
+            Check(mismatches, step, "menu", entry.Path + " > " + command, "enabled", old.IsEnabled, real.Command.CanExecute(null));
+            Check(mismatches, step, "menu", entry.Path + " > " + command, "item enabled", old.IsEnabled, real.IsEnabled);
             Check(mismatches, step, "menu", entry.Path + " > " + command, "visibility", old.Visibility, real.Visibility);
             Check(mismatches, step, "menu", entry.Path + " > " + command, "checked", old.IsChecked, real.IsChecked);
             Check(mismatches, step, "menu", entry.Path + " > " + command, "checkable", old.IsCheckable, real.IsCheckable);
@@ -362,7 +375,7 @@ public class SurfaceParityTests
 
             if (spec.Kind == ToolbarButtonKind.DrawObjectsMenu)
             {
-                var dropdown = (ContextMenu)((Button)items[i]).Tag;
+                ContextMenu dropdown = rig.Toolbar.DrawObjectsMenu ?? throw new InvalidOperationException("The toolbar has no dropdown that draws objects.");
 
                 rig.ToolbarOracle.OpenDrawObjectsMenu();
 
@@ -371,10 +384,7 @@ public class SurfaceParityTests
                     string command = EditorMenu.GetCommand(real)!;
                     MenuItem old = rig.ToolbarOracle.DrawObjectsItem(command);
 
-                    real.CoerceValue(UIElement.IsEnabledProperty);
-
-                    Check(mismatches, step, "toolbar", "draw objects > " + command, "can execute", old.IsEnabled, real.Command.CanExecute(null));
-                    Check(mismatches, step, "toolbar", "draw objects > " + command, "enabled", old.IsEnabled, real.IsEnabled);
+                    Check(mismatches, step, "toolbar", "draw objects > " + command, "enabled", old.IsEnabled, real.Command.CanExecute(null));
                     Check(mismatches, step, "toolbar", "draw objects > " + command, "checked", old.IsChecked, real.IsChecked);
                     Check(mismatches, step, "toolbar", "draw objects > " + command, "checkable", old.IsCheckable, real.IsCheckable);
                     Check(mismatches, step, "toolbar", "draw objects > " + command, "command", command, (real.Command as SurfaceCommand)?.CommandId);
@@ -388,8 +398,6 @@ public class SurfaceParityTests
             ButtonBase old2 = rig.ToolbarOracle.Buttons[spec.Token];
             CommandObj legacy = CommandHandler.GetCommand(spec.Command);
             string shortcut = shortcuts[spec.Command];
-
-            button.CoerceValue(UIElement.IsEnabledProperty);
 
             Check(mismatches, step, "toolbar", where, "can execute", old2.IsEnabled, button.Command.CanExecute(null));
             Check(mismatches, step, "toolbar", where, "enabled", old2.IsEnabled, button.IsEnabled);

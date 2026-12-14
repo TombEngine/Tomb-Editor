@@ -93,6 +93,15 @@ public partial class CommandIdSourceTests
 
         foreach (string command in states.PanelCommands)
             Assert.AreEqual(CommandType.Windows, CommandHandler.GetCommand(command).Type, command + " is a panel of the Window menu.");
+
+        // A panel command that the Window menu gains must get its check mark from the rules too: the menu and the list of the rules name the same panels.
+        string[] windowItems =
+        [
+            .. MenuCommand().Matches(File.ReadAllText(Path.Combine(s_folder, "MainWindow.xaml"))).Select(static match => match.Groups["id"].Value)
+                .Where(static id => CommandHandler.GetCommand(id).Type == CommandType.Windows && id.StartsWith("Show", StringComparison.Ordinal))
+        ];
+
+        CollectionAssert.AreEquivalent(windowItems, states.PanelCommands.ToArray());
     }
 
     private static HashSet<string> KnownIds()

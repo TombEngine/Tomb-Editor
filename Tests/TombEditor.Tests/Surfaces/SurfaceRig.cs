@@ -101,6 +101,9 @@ internal sealed class SurfaceRig : IDisposable
     /// <summary>Gets the main window, which is never shown.</summary>
     public MainWindow Window { get; }
 
+    /// <summary>Gets or sets the token of the undo block that a step holds, or <see langword="null"/>.</summary>
+    public IDisposable? UndoBlock { get; set; }
+
     /// <summary>Gets the toolbar view of the window, built.</summary>
     public EditorToolbarView Toolbar { get; }
 

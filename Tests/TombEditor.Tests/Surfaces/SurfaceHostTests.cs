@@ -8,6 +8,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.KeyBindings;
 using TombLib.WPF.Services;
 using TombLib.Workbench.Commands;
 
@@ -36,12 +37,61 @@ public class SurfaceHostTests
 
             Assert.IsFalse(rig.Editor.HasUnsavedChanges, "The level has no unsaved changes.");
             Assert.IsFalse(save.Command.CanExecute(null), "The command of the item says no.");
-            save.CoerceValue(UIElement.IsEnabledProperty);
-
-            Assert.IsFalse(save.IsEnabled, "The item follows its command.");
             Assert.IsTrue(rig.Host.CanRun("SaveLevel"), "A key press asks the host, which does not know the rule of the menu.");
             Assert.IsTrue(rig.Host.CanRun("SmoothFloor"));
             Assert.IsTrue(rig.Host.CanRun("AddSprite"), "A command that the menu hides in this engine still runs from its key.");
+        });
+    }
+
+    [TestMethod]
+    public void ALoadedMenuItemFollowsTheNoticesOfItsCommand()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+
+            // The items of the main menu load when their menu opens, and a test must not open a menu, so the items of this menu sit on the first level of a window that is shown where no screen is.
+            var menu = new Menu();
+            var save = new MenuItem();
+            var undo = new MenuItem();
+            var paste = new MenuItem();
+
+            EditorMenu.SetCommand(save, "SaveLevel");
+            EditorMenu.SetCommand(undo, "Undo");
+            EditorMenu.SetCommand(paste, "Paste");
+            menu.Items.Add(save);
+            menu.Items.Add(undo);
+            menu.Items.Add(paste);
+
+            Window window = OffscreenWindow.Create(menu);
+
+            try
+            {
+                SurfaceRig.Pump();
+
+                Assert.IsTrue(save.IsLoaded);
+                Assert.IsFalse(save.IsEnabled, "Nothing changed yet.");
+                Assert.IsFalse(undo.IsEnabled);
+                Assert.IsFalse(paste.IsEnabled);
+
+                rig.Editor.HasUnsavedChanges = true;
+                rig.Clipboard.Objects = true;
+                rig.Provider.GetRequiredService<CommandStateRelay>().NotifyClipboardChanged();
+                SurfaceRig.Pump();
+
+                Assert.IsTrue(save.IsEnabled, "The notice of the unsaved changes reached the item.");
+                Assert.IsTrue(paste.IsEnabled, "The notice of the clipboard reached the item.");
+                Assert.IsFalse(undo.IsEnabled);
+
+                rig.Editor.HasUnsavedChanges = false;
+                SurfaceRig.Pump();
+
+                Assert.IsFalse(save.IsEnabled);
+            }
+            finally
+            {
+                window.Close();
+            }
         });
     }
 
