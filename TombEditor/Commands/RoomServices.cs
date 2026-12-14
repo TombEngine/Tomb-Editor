@@ -22,9 +22,6 @@ namespace TombEditor.Commands;
 /// </remarks>
 public sealed class RoomServices : IRoomServices
 {
-    /// <summary>The words of the refusal of every command that makes a room when the level has no free slot.</summary>
-    internal const string FullLevelMessage = "Maximum amount of rooms reached. Can't create new room.";
-
     private const int MaxVerticalDepth = 64 * Level.FullClickHeight;
     private const int MaxMoveSectors = 1024;
     private const int MaxMoveUnits = MaxMoveSectors * Level.FullClickHeight;
@@ -65,7 +62,7 @@ public sealed class RoomServices : IRoomServices
         }
 
         if (slot < 0)
-            throw new CommandRefusedException(FullLevelMessage, PopupType.Error);
+            throw new CommandRefusedException(EditorActions.FullLevelMessage, PopupType.Error);
 
         EditorActions.MakeNewRoom(slot);
 
@@ -106,7 +103,9 @@ public sealed class RoomServices : IRoomServices
         if (delta == VectorInt3.Zero)
             throw new CommandInvalidArgumentsException("The move has no distance. Pass x, y or z.");
 
-        if (delta.X is < -MaxMoveSectors or > MaxMoveSectors || delta.Z is < -MaxMoveSectors or > MaxMoveSectors || delta.Y is < -MaxMoveUnits or > MaxMoveUnits)
+        bool tooFar = delta.X is < -MaxMoveSectors or > MaxMoveSectors || delta.Z is < -MaxMoveSectors or > MaxMoveSectors || delta.Y is < -MaxMoveUnits or > MaxMoveUnits;
+
+        if (tooFar)
             throw new CommandInvalidArgumentsException($"The move is too far: x and z are at most {MaxMoveSectors} sectors, y at most {MaxMoveUnits} units.");
 
         List<Room> all = [.. rooms.SelectMany(static room => room.Versions).Distinct()];
@@ -225,16 +224,7 @@ public sealed class RoomServices : IRoomServices
         Room room = GetRoom(arguments.Room);
         bool vertical = arguments.Side is RoomSide.Up or RoomSide.Down;
 
-        PortalDirection direction = arguments.Side switch
-        {
-            RoomSide.Up => PortalDirection.Ceiling,
-            RoomSide.Down => PortalDirection.Floor,
-            RoomSide.Left => PortalDirection.WallNegativeX,
-            RoomSide.Right => PortalDirection.WallPositiveX,
-            RoomSide.Front => PortalDirection.WallPositiveZ,
-            RoomSide.Back => PortalDirection.WallNegativeZ,
-            _ => throw new CommandInvalidArgumentsException($"The side {arguments.Side} is not known.")
-        };
+        PortalDirection direction = ToPortalDirection(arguments.Side);
 
         int depth = arguments.Depth ?? (vertical ? Room.DefaultHeight : 12);
 
@@ -307,6 +297,10 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public RoomResult Rename(RenameRoomArguments arguments)
     {
+        // The arguments come from JSON, where a name can be null although the record says that it cannot.
+        if (arguments.Name is null)
+            throw new CommandInvalidArgumentsException("The name of the room is missing.");
+
         EditorActions.RenameRoom(GetRoom(arguments.Room), arguments.Name);
 
         return new RoomResult(arguments.Room);
@@ -379,6 +373,24 @@ public sealed class RoomServices : IRoomServices
 
         return new RoomResult(GetSlot(counterpart ?? room));
     }
+
+    /// <summary>
+    /// Gets the direction of the portal of a room at a side.
+    /// </summary>
+    /// <param name="side">The side.</param>
+    /// <returns>The direction.</returns>
+    /// <exception cref="CommandInvalidArgumentsException">The side is not known.</exception>
+    internal static PortalDirection ToPortalDirection(RoomSide side)
+        => side switch
+        {
+            RoomSide.Up => PortalDirection.Ceiling,
+            RoomSide.Down => PortalDirection.Floor,
+            RoomSide.Left => PortalDirection.WallNegativeX,
+            RoomSide.Right => PortalDirection.WallPositiveX,
+            RoomSide.Front => PortalDirection.WallPositiveZ,
+            RoomSide.Back => PortalDirection.WallNegativeZ,
+            _ => throw new CommandInvalidArgumentsException($"The side {side} is not known.")
+        };
 
     private Room GetRoom(int slot)
     {

@@ -150,7 +150,19 @@ internal sealed class RoomCommandWrappers
                 if (!selection.Empty && !selection.Valid)
                     throw new CommandRefusedException("Selection is invalid. Can't create new room.", PopupType.Error);
 
-                _services.CreateAdjoining(new CreateAdjoiningRoomArguments(_services.GetSlot(room), side, selection.Empty ? null : ToRect(ClampToRoom(selection.Area, room))));
+                SectorRect? area = null;
+
+                if (!selection.Empty)
+                {
+                    // The old command moved a selection that sticks out of the room into the room (the selection of an older room size) the way the room does for this side,
+                    // and the core takes a rectangle inside the room.
+                    SectorSelection clamped = selection.ClampToRoom(room, PortalInstance.GetDirection(RoomServices.ToPortalDirection(side)))
+                        ?? throw new CommandRefusedException("Can't create adjoining room. \nSelection is inside border walls.", PopupType.Error);
+
+                    area = ToRect(clamped.Area);
+                }
+
+                _services.CreateAdjoining(new CreateAdjoiningRoomArguments(_services.GetSlot(room), side, area));
             });
     }
 
@@ -167,14 +179,6 @@ internal sealed class RoomCommandWrappers
 
         CommandRefusedException.ReportOn(_editor, () => _services.SwitchFlip(new RoomArguments(_services.GetSlot(room))));
     }
-
-    // The old command moved a selection that stuck out of the room into the room (the selection of an older room size), and the core takes a rectangle inside the room.
-    private static RectangleInt2 ClampToRoom(RectangleInt2 area, Room room)
-        => new(
-            Math.Clamp(area.X0, 0, room.NumXSectors - 1),
-            Math.Clamp(area.Y0, 0, room.NumZSectors - 1),
-            Math.Clamp(area.X1, 0, room.NumXSectors - 1),
-            Math.Clamp(area.Y1, 0, room.NumZSectors - 1));
 
     private static SectorRect ToRect(RectangleInt2 area)
         => new(area.X0, area.Y0, area.X1, area.Y1);

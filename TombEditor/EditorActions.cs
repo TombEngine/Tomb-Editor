@@ -3767,10 +3767,19 @@ namespace TombEditor
             if (room.IsAnyPortal(direction, clampedSelection.Value.Area))
                 throw new CommandRefusedException("Can't create adjoining room. \nSelection contains existing portals.", PopupType.Error);
 
-            RequireFreeRoomSlots(1);
-
             // The new room is a structure step: it covers the flattening of the parent area and the portal of the parent room.
             using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room]);
+
+            // A room at a side is refused for its border first, then for a full level; nothing was changed before the check, so there is nothing to roll back.
+            void RefuseWhenFull()
+            {
+                if (HasFreeRoomSlots(1))
+                    return;
+
+                undo.Discard();
+
+                throw new CommandRefusedException(FullLevelMessage, PopupType.Error);
+            }
 
             int roomSizeX, roomSizeY, roomSizeZ;
             VectorInt3 roomPos;
@@ -3794,6 +3803,8 @@ namespace TombEditor
                         // Don't create room aside if selection doesn't touch border wall
                         throw new CommandRefusedException("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
                     }
+
+                    RefuseWhenFull();
 
                     // Inflate small selection to define min/max height later based on neighbor sector heights
                     if (clampedSelection.Value.Area.Size.X == 0)
@@ -3833,6 +3844,8 @@ namespace TombEditor
                         throw new CommandRefusedException("Can't create horizontally adjoining room. \nSelect room border to attach it.", PopupType.Error);
                     }
 
+                    RefuseWhenFull();
+
                     // Inflate small selection to define min/max height later based on neighbor sector heights
                     if (clampedSelection.Value.Area.Size.Y == 0)
                     {
@@ -3864,6 +3877,8 @@ namespace TombEditor
                 case PortalDirection.Floor:
                 case PortalDirection.Ceiling:
                 default:
+                    RefuseWhenFull();
+
                     roomSizeX = clampedSelection.Value.Area.Size.X + 3;
                     roomSizeY = roomDepth;
                     roomSizeZ = clampedSelection.Value.Area.Size.Y + 3;
@@ -4352,9 +4367,20 @@ namespace TombEditor
         /// <exception cref="CommandRefusedException">The level has fewer free slots (the toast is the one of the command that adds a room).</exception>
         public static void RequireFreeRoomSlots(int count)
         {
-            if (_editor.Level.Rooms.Count(room => room is null) < count)
-                throw new CommandRefusedException(RoomServices.FullLevelMessage, PopupType.Error);
+            if (!HasFreeRoomSlots(count))
+                throw new CommandRefusedException(FullLevelMessage, PopupType.Error);
         }
+
+        /// <summary>
+        /// Tells whether the level has free room slots for new rooms.
+        /// </summary>
+        /// <param name="count">The number of rooms.</param>
+        /// <returns><see langword="true"/> when there are at least that many free slots.</returns>
+        public static bool HasFreeRoomSlots(int count)
+            => _editor.Level.Rooms.Count(room => room is null) >= count;
+
+        /// <summary>The words of the refusal of every command that makes a room when the level has no free slot.</summary>
+        internal const string FullLevelMessage = "Maximum amount of rooms reached. Can't create new room.";
 
         public static void DuplicateRoom(IWindowOwner owner)
             => CommandRefusedException.ReportOn(_editor, () => DuplicateRoom(_editor.SelectedRoom));
