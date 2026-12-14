@@ -71,7 +71,7 @@
 			</ItemsControl>
 		</spaced:SpacedGrid>
 
-		<!-- The text of the agent is shown after the facts, as its own claim, on one line. The panel is collapsed when there is no description, and then leaves no gap: it keeps its margin. -->
+		<!-- The text of the agent is shown after the facts, as its own claim, on one line. The panel is collapsed when there is no description; its top margin goes with it, so no gap is left. -->
 		<spaced:SpacedStackPanel
 			x:Name="DescriptionPanel"
 			Grid.Row="1"
