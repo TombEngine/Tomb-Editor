@@ -29,15 +29,29 @@
 
     <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
 
-        <controls:SpacedStack
-            DockPanel.Dock="Bottom"
-            Margin="0,8,0,0"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
-            <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" />
-            <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" />
-        </controls:SpacedStack>
+        <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <controls:SpacedStack
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}"
+                Visibility="{Binding ShowVolumeOptions, Converter={StaticResource BoolToVis}}">
+                <CheckBox Content="{tombLib:Localize EnableVolume}" IsChecked="{Binding EnableVolume, Mode=TwoWay}" ToolTip="{tombLib:Localize EnableVolumeTooltip}" />
+                <CheckBox Content="{tombLib:Localize DetectInAdjacentRooms}" IsChecked="{Binding DetectInAdjacentRooms, Mode=TwoWay}" ToolTip="{tombLib:Localize DetectInAdjacentRoomsTooltip}" />
+            </controls:SpacedStack>
+            <controls:SpacedStack
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" />
+                <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" />
+            </controls:SpacedStack>
+        </Grid>
 
         <Grid>
             <Grid.ColumnDefinitions>
@@ -167,8 +181,6 @@
                             <CheckBox Content="{tombLib:Localize OtherMoveables}" IsChecked="{Binding ActivatorOtherMoveables, Mode=TwoWay}" ToolTip="{tombLib:Localize OtherMoveablesTooltip}" />
                             <CheckBox Content="{tombLib:Localize Statics}" IsChecked="{Binding ActivatorStatics, Mode=TwoWay}" ToolTip="{tombLib:Localize StaticsTooltip}" />
                             <CheckBox Content="{tombLib:Localize Flyby}" IsChecked="{Binding ActivatorFlyBy, Mode=TwoWay}" ToolTip="{tombLib:Localize FlybyTooltip}" />
-                            <CheckBox Content="{tombLib:Localize EnableVolume}" IsChecked="{Binding EnableVolume, Mode=TwoWay}" ToolTip="{tombLib:Localize EnableVolumeTooltip}" />
-                            <CheckBox Content="{tombLib:Localize DetectInAdjacentRooms}" IsChecked="{Binding DetectInAdjacentRooms, Mode=TwoWay}" ToolTip="{tombLib:Localize DetectInAdjacentRoomsTooltip}" />
                         </controls:SpacedStack>
                     </StackPanel>
                 </Border>
