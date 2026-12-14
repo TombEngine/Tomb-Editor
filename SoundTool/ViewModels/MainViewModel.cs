@@ -14,6 +14,7 @@ using System.Threading;
 using System.Xml.Serialization;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.Utils;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Wad;
 
@@ -508,10 +509,10 @@ public partial class MainViewModel : ObservableObject
 
     private void AddRecent(string filename)
     {
-        _settings.Update(settings => settings with
-        {
-            RecentFiles = [.. settings.RecentFiles.Where(path => !path.Equals(filename, StringComparison.OrdinalIgnoreCase)).Prepend(filename).Take(SoundToolSettings.MaxRecentFiles)]
-        });
+        // The change may run again on a file that another instance changed, and then it must stamp the same time.
+        var opened = DateTime.UtcNow;
+
+        _settings.Update(settings => settings with { RecentFiles = RecentFileList.Open(settings.RecentFiles, filename, opened, SoundToolSettings.MaxRecentFiles) });
         RefreshRecentFiles();
     }
 
@@ -520,7 +521,7 @@ public partial class MainViewModel : ObservableObject
         RecentFiles.Clear();
         OnPropertyChanged(nameof(HasRecentFiles));
 
-        foreach (var file in _settings.Current.RecentFiles.Where(file => file != _currentArchive && File.Exists(file)))
+        foreach (var file in RecentFileList.NewestFirst(_settings.Current.RecentFiles).Where(file => file != _currentArchive && File.Exists(file)))
             RecentFiles.Add(file);
 
         OnPropertyChanged(nameof(HasRecentFiles));

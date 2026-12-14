@@ -2,7 +2,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Undo.Commands;
@@ -21,6 +20,7 @@ using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF;
+using TombLib.WPF.Services.Abstract;
 
 namespace SoundTool.Composition;
 
@@ -80,7 +80,10 @@ public static class SoundToolServiceCollectionExtensions
         services.AddSingleton<HostCommands>();
         services.AddSingleton(static provider => new HostCommandTitles(provider.GetRequiredService<CommandHost>(), AppLocalization.Instance));
         services.AddSingleton<ShortcutTexts>();
-        services.AddSingleton<CommandFailureReporter>();
+        services.AddSingleton(static provider => new CommandFailureReporter(
+            provider.GetRequiredService<CommandHost>(),
+            provider.GetRequiredService<IMessageService>(),
+            "SoundTool"));
 
         AddAgent(services, agentBridgeName);
 

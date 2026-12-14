@@ -364,6 +364,9 @@ public partial class WadTreeView : UserControl
 
         _wad.GameVersion = (TRVersion.Game)comboGameVersion.SelectedItem;
         UpdateContent();
+
+        // The game version belongs to the wad as the notes do, and a host that keeps an unsaved mark has to learn of it.
+        MetadataChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void tbNotes_TextChanged(object sender, TextChangedEventArgs e)

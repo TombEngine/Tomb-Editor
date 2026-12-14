@@ -24,6 +24,7 @@ using TombLib.WPF.Input;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.MeshEditor;
 
@@ -50,6 +51,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     private bool _readingValues;
     private bool _unsavedChanges;
+    private bool _replacedMesh;
     private bool _initializing = true;
     private MeshEditorTreeNode? _currentNode;
     private int _searchIndex = -1;
@@ -345,14 +347,21 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (obj is WadMoveable mov)
         {
             if (mov.Meshes.Count == _currentNode.MeshIndex)
+            {
+                _replacedMesh |= !ReferenceEquals(mov.Skin, _panelMesh.Mesh);
                 mov.Skin = _currentNode.WadMesh = _panelMesh.Mesh;
+            }
             else
+            {
+                _replacedMesh |= !ReferenceEquals(mov.Bones[_currentNode.MeshIndex].Mesh, _panelMesh.Mesh);
                 mov.Meshes[_currentNode.MeshIndex] = mov.Bones[_currentNode.MeshIndex].Mesh = _currentNode.WadMesh = _panelMesh.Mesh;
+            }
 
             mov.Version = DataVersion.GetNext();
         }
         else if (obj is WadStatic stat)
         {
+            _replacedMesh |= !ReferenceEquals(stat.Mesh, _panelMesh.Mesh);
             stat.Mesh = _currentNode.WadMesh = _panelMesh.Mesh;
             stat.Version = DataVersion.GetNext();
         }
@@ -360,7 +369,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     // ---- Editor events (live editing) ----
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    // Internal for the tests, which drive the editor without its viewports (they need the graphics device).
+    internal void OnEditorEventRaised(IEditorEvent obj)
     {
         if (obj is WadToolClass.MeshEditorElementChangedEvent elementChanged)
             HandleElementChanged(elementChanged.ElementIndex);
@@ -369,7 +379,11 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         {
             UndoEnabled = stackEvent.UndoPossible;
             RedoEnabled = stackEvent.RedoPossible;
-            _unsavedChanges = true;
+
+            // Only an undo that is possible means an edit: the legacy manager also raises the event when it forgets its stacks (ClearAll, at every change of the selected mesh).
+            if (stackEvent.UndoPossible || stackEvent.RedoPossible)
+                _unsavedChanges = true;
+
             SaveCurrentMesh();
             UpdateUI();
             UpdateMeshTreeName();
@@ -404,6 +418,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 else
                 {
                     _panelMesh.Mesh.VertexAttributes[newIndex] = new VertexAttributes { Glow = (int)Glow, Move = (int)Move };
+                    _unsavedChanges = true;
                     _panelMesh.Invalidate();
                 }
                 break;
@@ -416,6 +431,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 else
                 {
                     SetWeightValues(newIndex);
+                    _unsavedChanges = true;
                     _panelMesh.Invalidate();
                 }
                 break;
@@ -428,6 +444,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 else
                 {
                     _panelMesh.Mesh.VertexColors[newIndex] = _vertexColor.ToFloat3Color();
+                    _unsavedChanges = true;
                     _panelMesh.Invalidate();
                 }
                 break;
@@ -623,8 +640,12 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     private void GenerateMissingVertexData()
     {
-        if (_panelMesh!.Mesh.GenerateMissingVertexData())
-            MessageRaised?.Invoke("Missing vertex data was automatically generated for this mesh.", PopupType.Info);
+        if (!_panelMesh!.Mesh.GenerateMissingVertexData())
+            return;
+
+        // The data is new in the mesh, whatever the caller does next, and an Alt-click on a vertex pushes no undo of its own.
+        _unsavedChanges = true;
+        MessageRaised?.Invoke("Missing vertex data was automatically generated for this mesh.", PopupType.Info);
     }
 
     private void SetVertexColor(Drawing.Color color)
@@ -670,6 +691,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     {
         if (_initializing || _panelMesh?.Mesh is null || _panelMesh.Mesh.Hidden == value) return;
         _panelMesh.Mesh.Hidden = value;
+        _unsavedChanges = true;
         UpdateUI();
     }
 
@@ -1147,6 +1169,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     {
         if (_panelMesh?.Mesh is null) return;
         _panelMesh.Mesh.Hidden = !_panelMesh.Mesh.Hidden;
+        _unsavedChanges = true;
         UpdateUI();
     }
 
@@ -1315,6 +1338,10 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                         newPoly.Texture.Texture = newTexture;
                         stat.Mesh.Polys[i] = newPoly;
                     }
+
+            // The replacement reaches every mesh that uses the texture and pushes no undo of the editor, so the editor's own flag is the only record of it (DECISIONS-SUITE G.21).
+            if (used)
+                _unsavedChanges = true;
         }
 
         RepopulateTextureList(true);
@@ -1395,7 +1422,9 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         var context = new WadToolAnimatedTexturesContext(_tool, _userTextures);
         var textureMap = new WpfAnimatedTextureMapView(_tool);
         var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
-        DialogHost.Show(viewModel, Owner, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures"));
+
+        // The mark is raised at once, whatever the outer editor does with its own window afterwards (DECISIONS-SUITE G.24).
+        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, Owner, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures")));
     }
 
     [RelayCommand]
@@ -1465,15 +1494,24 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         return true;
     }
 
-    /// <summary>Saves the mesh of an accepted editor, whichever way the window closed.</summary>
+    /// <summary>
+    /// Saves the mesh of an accepted editor, whichever way the window closed, and tells the tool object of a change only when the editor edited something: every edit of the editor pushes its
+    /// own undo that can be undone (which sets the flag of unsaved changes), changes the hidden state, the vertex data or the texture of every mesh directly (each sets the flag too),
+    /// or replaces the mesh of its object, so a window that
+    /// closes with no edit leaves the unsaved mark and the undo history of the wad alone. The animated textures that the editor opens set the mark themselves, at once.
+    /// </summary>
     public override void OnClosed()
     {
         if (TreeMode || DialogResult == true)
         {
             SaveCurrentMesh();
             SelectedMesh = _panelMesh?.Mesh;
-            _tool.ToggleUnsavedChanges();
-            _tool.WadChanged(WadArea.Destination);
+
+            if (_unsavedChanges || _replacedMesh)
+            {
+                _tool.ToggleUnsavedChanges();
+                _tool.WadChanged(WadArea.Destination);
+            }
         }
 
         _tool.UndoManager.ClearAll();

@@ -296,7 +296,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
             if (!_commands.HasDispatcher)
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.NoUiDispatcher);
 
-            CommandRunner runner = _commands.CreateRunner();
+            CommandRunner runner = _commands.CreateRunner(_options.BeginRun);
 
             try
             {
@@ -358,7 +358,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 
     // Runs on a bridge thread, once for each listed command and each call, so it reads no UI state.
     private bool IsExposed(CommandDescriptor command)
-        => AllowRule.Allows(command);
+        => AllowRule.Allows(command) && (_options.IsOpenFor?.Invoke(command) ?? true);
 
     private async Task<CommandMcpApprovalDecision> AskAsync(CommandMcpApprovalRequest request, CancellationToken cancellationToken)
     {

@@ -1,6 +1,8 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using TombLib;
 using TombLib.Graphics;
@@ -8,6 +10,8 @@ using TombLib.LevelData;
 using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.Services;
+using WadTool.Settings;
 
 namespace WadTool
 {
@@ -46,7 +50,7 @@ namespace WadTool
         public IWadObjectId Id;
     }
 
-    public class WadToolClass : IDisposable
+    public class WadToolClass : IDisposable, IWadDocument, IWadSelection
     {
         // The editor event
         public event Action<IEditorEvent> EditorEventRaised;
@@ -56,8 +60,9 @@ namespace WadTool
             SynchronizationContext.Current.Send(eventObj_ => EditorEventRaised?.Invoke((IEditorEvent)eventObj_), eventObj);
         }
 
-        // The configuration
+        // The configuration of the session, and the settings session that keeps it in step with the settings file.
         public Configuration Configuration { get; }
+        public WadToolSettingsSession Settings { get; }
 
         // Open wads
         private Wad2 _destinationWad;
@@ -69,6 +74,7 @@ namespace WadTool
                 if (_destinationWad == value)
                     return;
                 _destinationWad = value;
+                RaiseEvent(new DestinationWadReplacedEvent());
                 WadChanged(WadArea.Destination);
 
                 // Update selection
@@ -130,6 +136,9 @@ namespace WadTool
         }
 
         public class DestinationWadChangedEvent : IWadChangedEvent { }
+
+        // Raised when another wad (or none) becomes the destination, before the change event: what belongs to the old wad, such as its undo history, ends here.
+        public class DestinationWadReplacedEvent : IEditorEvent { }
         public class SourceWadChangedEvent : IWadChangedEvent { }
         public void WadChanged(WadArea wadArea)
         {
@@ -163,6 +172,31 @@ namespace WadTool
                 _mainSelection = value;
                 RaiseEvent(new MainSelectionChangedEvent());
             }
+        }
+
+        // The objects that are selected in the two trees, which the trees report and the commands read.
+        public class SelectedObjectsChangedEvent : IEditorEvent
+        {
+            public WadArea WadArea { get; set; }
+        }
+        private IReadOnlyList<IWadObjectId> _selectedDestination = [];
+        private IReadOnlyList<IWadObjectId> _selectedSource = [];
+        public IReadOnlyList<IWadObjectId> GetSelectedObjects(WadArea area)
+            => area == WadArea.Destination ? _selectedDestination : _selectedSource;
+        public void SetSelectedObjects(WadArea area, IEnumerable<IWadObjectId> ids)
+        {
+            var selected = ids.ToList();
+
+            // The trees report on every refresh of their content, and most of those leave the selection as it was.
+            if (GetSelectedObjects(area).SequenceEqual(selected))
+                return;
+
+            if (area == WadArea.Destination)
+                _selectedDestination = selected;
+            else
+                _selectedSource = selected;
+
+            RaiseEvent(new SelectedObjectsChangedEvent { WadArea = area });
         }
 
         public class AnimatedTexturesChangedEvent : IEditorEvent
@@ -325,7 +359,12 @@ namespace WadTool
         {
             public bool UnsavedChanges { get; set; }
         }
-        public void ToggleUnsavedChanges(bool unsaved = true) { RaiseEvent(new UnsavedChangesEvent { UnsavedChanges = unsaved }); }
+        public bool HasUnsavedChanges { get; private set; }
+        public void ToggleUnsavedChanges(bool unsaved = true)
+        {
+            HasUnsavedChanges = unsaved;
+            RaiseEvent(new UnsavedChangesEvent { UnsavedChanges = unsaved });
+        }
 
         // Send message
         public class MessageEvent : IEditorEvent
@@ -360,11 +399,17 @@ namespace WadTool
         }
 
         // Construction and destruction
-        public WadToolClass(Configuration configuration)
+        public WadToolClass(WadToolSettingsSession settings)
         {
-            Configuration = configuration;
-            UndoManager = new WadToolUndoManager(this, configuration.AnimationEditor_UndoDepth);
+            Settings = settings;
+            Configuration = settings.Configuration;
+            UndoManager = new WadToolUndoManager(this, Configuration.AnimationEditor_UndoDepth);
         }
+
+        // A tool whose settings are kept in memory only: the configuration is what the caller gives.
+        public WadToolClass(Configuration configuration)
+            : this(WadToolSettingsSession.CreateDetached(configuration))
+        { }
 
         public void Dispose()
         {

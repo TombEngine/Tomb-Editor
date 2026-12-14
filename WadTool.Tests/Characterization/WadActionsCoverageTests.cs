@@ -75,14 +75,6 @@ public class WadActionsCoverageTests
                 nameof(WadOperationCharacterizationTests.CreateObject_StaticAndSpriteSequence)
             ]
         ),
-        [nameof(WadActions.DeleteObjects)] =
-        (
-            "Asks for a confirmation with UserDialogs.Show (a message box) and has no seam for a test. Case: Wad2.Remove",
-            [
-                nameof(WadOperationCharacterizationTests.Delete_Moveable),
-                nameof(WadOperationCharacterizationTests.Delete_OneOfEveryKind)
-            ]
-        ),
         [nameof(WadActions.ImportModelAsStaticMesh)] =
         (
             "File picker and the import settings dialog. Case: WadMesh.ImportFromExternalModel and the static that the operation builds from the mesh",

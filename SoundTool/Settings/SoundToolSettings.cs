@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombLib.Utils;
 
 namespace SoundTool.Settings;
 
@@ -15,7 +16,7 @@ namespace SoundTool.Settings;
 public sealed record SoundToolSettings
 {
     /// <summary>The most recent files that the list keeps.</summary>
-    public const int MaxRecentFiles = 10;
+    public const int MaxRecentFiles = RecentFileList.DefaultMaxCount;
 
     /// <summary>Gets the path of the Tomb Editor project (<c>.prj2</c>) that gives the sample paths and the preview, or an empty string for none.</summary>
     public string ReferenceProject { get; init; } = string.Empty;
@@ -47,8 +48,11 @@ public sealed record SoundToolSettings
     /// <summary>Gets the number of old log files that are kept; zero keeps none.</summary>
     public int LogArchiveCount { get; init; }
 
-    /// <summary>Gets the catalogs that were saved or opened last, the newest first, at most <see cref="MaxRecentFiles"/>.</summary>
-    public IReadOnlyList<string> RecentFiles { get; init; } = [];
+    /// <summary>
+    /// Gets the catalogs that were saved or opened last, each with the time of that opening, at most <see cref="MaxRecentFiles"/>. The list is a set for the merge of two instances, which
+    /// keeps no order, so the time in each entry carries it (see <see cref="RecentFileList"/>); the program shows the newest first.
+    /// </summary>
+    public IReadOnlyList<RecentFileEntry> RecentFiles { get; init; } = [];
 
     /// <summary>Gets a value indicating whether the agent bridge starts with the program. It is off until the user turns it on.</summary>
     public bool AgentBridgeEnabled { get; init; }

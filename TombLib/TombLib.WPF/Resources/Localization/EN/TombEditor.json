@@ -1002,7 +1002,8 @@
         "SaveFailedCanceled": "the save was canceled",
         "SaveFailedFixedCommand": "the keys of the command cannot be changed",
         "SaveFailedOther": "the keys could not be applied",
-        "RefusedFileNotice": "The hotkey file was not read: {0}\n\nThe keys that are in force stay, and nothing you change here can be saved until the file is fixed."
+        "RefusedFileNotice": "The hotkey file cannot be used: {0}\n\nThe keys that were in force before stay in force, and nothing you change here can be saved until the file is fixed.",
+        "OpenFailed": "The keyboard dialog could not be opened: {0}"
     },
 
     "Main": {

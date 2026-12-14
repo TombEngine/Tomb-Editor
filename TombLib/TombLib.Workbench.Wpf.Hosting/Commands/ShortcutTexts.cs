@@ -1,9 +1,7 @@
-#nullable enable
-
 using System.ComponentModel;
 using TombLib.Workbench.Keys;
 
-namespace SoundTool.Commands;
+namespace TombLib.Workbench.Wpf.Commands;
 
 /// <summary>
 /// Gives the views the shortcut that a command has now, so a menu shows the binding that works, the default or the one the user chose.

@@ -1,0 +1,44 @@
+id: wad.info
+kind: Query
+arguments: {"type":"object","properties":{"area":{"type":["string","null"],"default":null}},"additionalProperties":false}
+answer: {"type":"object","properties":{"area":{"type":"string"},"loaded":{"type":"boolean"},"file":{"type":["string","null"]},"gameVersion":{"type":["string","null"]},"hasUnsavedChanges":{"type":"boolean"},"moveables":{"type":"integer"},"statics":{"type":"integer"},"spriteSequences":{"type":"integer"}},"required":["area","loaded","file","gameVersion","hasUnsavedChanges","moveables","statics","spriteSequences"],"additionalProperties":false}
+
+id: objects.list
+kind: Query
+arguments: {"type":"object","properties":{"area":{"type":["string","null"],"default":null}},"additionalProperties":false}
+answer: {"type":"object","properties":{"area":{"type":"string"},"objects":{"type":"array","items":{"type":"object","properties":{"id":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}}},"required":["area","objects"],"additionalProperties":false}
+
+id: object.remove
+kind: Action
+arguments: {"type":"object","properties":{"ids":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false}}},"required":["ids"],"additionalProperties":false}
+answer: {"type":"object","properties":{"changed":{"type":"integer"}},"required":["changed"],"additionalProperties":false}
+
+id: object.assignId
+kind: Action
+arguments: {"type":"object","properties":{"from":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false},"to":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false}},"required":["from","to"],"additionalProperties":false}
+answer: {"type":"object","properties":{"id":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}
+
+id: lighting.toVertexColors
+kind: Action
+arguments: {"type":"object","properties":{"ids":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false}}},"required":["ids"],"additionalProperties":false}
+answer: {"type":"object","properties":{"changed":{"type":"integer"}},"required":["changed"],"additionalProperties":false}
+
+id: lighting.toNormals
+kind: Action
+arguments: {"type":"object","properties":{"ids":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false}}},"required":["ids"],"additionalProperties":false}
+answer: {"type":"object","properties":{"changed":{"type":"integer"}},"required":["changed"],"additionalProperties":false}
+
+id: uv.toTiled
+kind: Action
+arguments: {"type":"object","properties":{"ids":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false}}},"required":["ids"],"additionalProperties":false}
+answer: {"type":"object","properties":{"changed":{"type":"integer"}},"required":["changed"],"additionalProperties":false}
+
+id: uv.toUvMapped
+kind: Action
+arguments: {"type":"object","properties":{"ids":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false}}},"required":["ids"],"additionalProperties":false}
+answer: {"type":"object","properties":{"changed":{"type":"integer"}},"required":["changed"],"additionalProperties":false}
+
+id: textures.consolidate
+kind: Action
+arguments: {"type":"object","properties":{"ids":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"typeId":{"type":"integer"}},"required":["kind","typeId"],"additionalProperties":false}}},"required":["ids"],"additionalProperties":false}
+answer: {"type":"object","properties":{"changed":{"type":"integer"}},"required":["changed"],"additionalProperties":false}

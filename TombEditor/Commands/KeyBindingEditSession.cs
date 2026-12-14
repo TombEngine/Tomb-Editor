@@ -16,12 +16,16 @@ namespace TombEditor.Commands;
 /// <remarks>
 /// <para>
 /// The old dialog edited a copy of the hotkey table and wrote it back whole. This one edits a copy of the chords of each command and applies only the commands that changed, with
-/// <see cref="KeyBindingService.ApplyAsync(string, IReadOnlyList{KeyChord}, KeyBindingConflictPolicy, System.Threading.CancellationToken)"/>, so the file of the key bindings holds the override of
+/// <see cref="WorkbenchKeyBindings.ApplyAsync"/>, so the file of the key bindings holds the override of
 /// those commands alone. A command whose keys end up equal to its defaults is reset instead, so the file never holds an override that says what the defaults say.
 /// </para>
 /// <para>
 /// The old table let two commands share a key and ran both. The key bindings cannot hold that, so the session reports every key that two commands share (<see cref="FindConflicts"/>), the
 /// dialog marks them in red as it always did, and <see cref="ApplyAsync"/> refuses to write while one is left, naming the first. The user takes the key from one of the two commands and presses OK again.
+/// </para>
+/// <para>
+/// Each command is written in a turn of its own, so a reload of the file by another caller can fall between two commands of one OK. Tomb Editor has one reloader, the opening of the dialog, which its guard keeps
+/// from overlapping an OK.
 /// </para>
 /// </remarks>
 public sealed class KeyBindingEditSession
@@ -151,13 +155,13 @@ public sealed class KeyBindingEditSession
             return new KeyBindingEditResult(KeyBindingOutcome.Succeeded, []);
 
         if (_keys.Descriptors.All(descriptor => HasSameChords(_working[descriptor.CommandId], descriptor.DefaultBindings)))
-            return CreateResult(await _keys.Service.ResetAllAsync(), null);
+            return CreateResult(await _keys.ResetAllAsync(), null);
 
         // The final state has no shared key, but the state in between can have one: a command that gives a key to another one is applied before or after it. Replace takes the key from
         // the other command's override for the moment, and that command is written with its own final keys in this same loop.
         foreach (KeyBindingDescriptor descriptor in changed)
         {
-            KeyBindingOutcome outcome = await _keys.Service.ApplyAsync(descriptor.CommandId, _working[descriptor.CommandId], KeyBindingConflictPolicy.Replace);
+            KeyBindingOutcome outcome = await _keys.ApplyAsync(descriptor.CommandId, _working[descriptor.CommandId], KeyBindingConflictPolicy.Replace);
 
             if (outcome is not KeyBindingOutcome.Succeeded)
                 return CreateResult(outcome, descriptor.CommandId);
@@ -166,7 +170,7 @@ public sealed class KeyBindingEditSession
         // A command that ends with its default keys carries no override.
         foreach (KeyBindingDescriptor descriptor in changed.Where(descriptor => HasSameChords(_working[descriptor.CommandId], descriptor.DefaultBindings)))
         {
-            KeyBindingOutcome outcome = await _keys.Service.ResetAsync(descriptor.CommandId);
+            KeyBindingOutcome outcome = await _keys.ResetAsync(descriptor.CommandId);
 
             if (outcome is not KeyBindingOutcome.Succeeded)
                 return CreateResult(outcome, descriptor.CommandId);

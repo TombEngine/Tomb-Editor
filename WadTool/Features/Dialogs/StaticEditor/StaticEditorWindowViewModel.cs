@@ -91,6 +91,10 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _wad = wad;
         _static = staticMesh.Clone();
 
+        // Clone shares the list of the lights, and its lights, with the object of the wad. The editor changes them in place, so the working copy gets lights of its own: Cancel then leaves
+        // the object as it was, and Save puts the edited ones in (DECISIONS-SUITE G.25).
+        _static.Lights = [.. staticMesh.Lights.Select(static light => new WadLight(light.Position, light.Radius, light.Intensity))];
+
         Title = "Static editor";
 
         SoundIds.Add("Default");
@@ -481,6 +485,15 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             }
         }
 
+        CommitToWad();
+    }
+
+    /// <summary>The working copy of the static, which the editor changes and Save puts into the wad.</summary>
+    internal WadStatic WorkingStatic => _static;
+
+    // The part of Save that needs no viewport: the edited copy replaces the object of the wad.
+    internal void CommitToWad()
+    {
         _wad.Statics.Remove(_static.Id);
         _wad.Statics.Add(_static.Id, _static);
         _static.Version = DataVersion.GetNext();

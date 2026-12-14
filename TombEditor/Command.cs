@@ -1462,6 +1462,7 @@ namespace TombEditor
             {
                 // The dialog needs the message service, which is asked for first as the view model did when it built itself, and the key bindings, which are loaded when the main window opens.
                 var messages = ServiceLocator.ResolveService<IMessageService>();
+                var localization = ServiceLocator.ResolveService<ILocalizationService>();
 
                 if (ServiceLocator.GetService<WorkbenchKeyBindingsFactory>()?.GetAsync() is not { IsCompletedSuccessfully: true } keys)
                 {
@@ -1469,7 +1470,7 @@ namespace TombEditor
                     return;
                 }
 
-                _ = TombEditor.Commands.KeyboardDialogLauncher.ShowAsync(args.Editor, args.Window, keys.Result, messages);
+                _ = TombEditor.Commands.KeyboardDialogLauncher.ShowAsync(args.Editor, args.Window, keys.Result, messages, localization);
             });
 
             AddCommand("SwitchTool1", "Switch tool 1", CommandType.General, delegate (CommandArgs args)

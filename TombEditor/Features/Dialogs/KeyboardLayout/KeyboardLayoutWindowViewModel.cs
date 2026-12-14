@@ -258,7 +258,7 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
 
         string words = _localizationService[result.FailureKey];
 
-        return result.FailedCommand is null ? words : _localizationService.Format("SaveFailedCommand", words, result.FailedCommand);
+        return result.FailedCommand is null ? words : _localizationService.Format("SaveFailedCommand", words, GetFriendlyName(result.FailedCommand));
     }
 
     private static string GetFriendlyName(string commandName)
