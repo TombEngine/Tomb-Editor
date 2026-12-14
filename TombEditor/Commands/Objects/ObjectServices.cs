@@ -1,0 +1,612 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using TombEditor.Composition;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.Utils;
+using TombLib.Wad;
+
+namespace TombEditor.Commands.Objects;
+
+/// <summary>
+/// The cores of the Objects command group (see <see cref="IObjectServices"/>). The service holds no state: it reads the editor when a method runs.
+/// </summary>
+public sealed class ObjectServices : IObjectServices
+{
+    private readonly EditorAccessor _editor;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ObjectServices"/> class.
+    /// </summary>
+    /// <param name="editor">Gives the editor.</param>
+    public ObjectServices(EditorAccessor editor)
+        => _editor = editor;
+
+    private Editor Current
+        => _editor.Current;
+
+    private Level Level
+        => Current.Level;
+
+    /// <summary>
+    /// Creates the service for an editor that the caller has at hand: the legacy command bodies and the static helpers of <see cref="EditorActions"/>, which run without the container.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <returns>The service.</returns>
+    public static ObjectServices For(Editor editor)
+        => new(new EditorAccessor(() => editor));
+
+    /// <inheritdoc />
+    public ObjectListResult List(int room)
+    {
+        Room found = ResolveRoom(room);
+        IReadOnlyList<ObjectInstance> objects = ObjectList.Of(found);
+
+        return new ObjectListResult(room, ObjectList.Fingerprint(objects), [.. objects.Select((instance, index) => Summarize(instance, room, index))]);
+    }
+
+    /// <inheritdoc />
+    public Room ResolveRoom(int slot)
+    {
+        Room?[] rooms = Level.Rooms;
+
+        if (slot < 0 || slot >= rooms.Length || rooms[slot] is not { } room)
+            throw new CommandInvalidArgumentsException($"Room {slot} does not exist.");
+
+        return room;
+    }
+
+    /// <inheritdoc />
+    public ObjectInstance Resolve(ObjectTarget target)
+    {
+        if (target.ScriptId is not null && target.LuaName is not null)
+            throw new CommandInvalidArgumentsException("Give the script id or the Lua name of the object, not both.");
+
+        if (target.ScriptId is { } scriptId)
+        {
+            return FindOne(
+                Level.GetAllObjects().Where(instance => instance is IHasScriptID scripted && scripted.ScriptId == scriptId),
+                $"No object has the script id {scriptId}.",
+                $"the script id {scriptId}");
+        }
+
+        if (target.LuaName is { } luaName)
+        {
+            if (string.IsNullOrEmpty(luaName))
+                throw new CommandInvalidArgumentsException("The Lua name must not be empty.");
+
+            return FindOne(
+                Level.GetAllObjects().Where(instance => instance is IHasLuaName named && named.LuaName == luaName),
+                $"No object has the Lua name '{luaName}'.",
+                $"the Lua name {luaName}");
+        }
+
+        if (target.Room is not { } slot || target.Index is not { } index || target.Fingerprint is not { } fingerprint)
+            throw new CommandInvalidArgumentsException("Name the object by its room, index and fingerprint (from objects.list), or by its script id, or by its Lua name.");
+
+        IReadOnlyList<ObjectInstance> objects = ObjectList.Of(ResolveRoom(slot));
+
+        // The fingerprint is checked first: an index of an older list can name another object, and nothing is changed then.
+        if (!string.Equals(fingerprint, ObjectList.Fingerprint(objects), StringComparison.Ordinal))
+            throw new CommandRefusedException("the room changed; list again", PopupType.Warning);
+
+        if (index < 0 || index >= objects.Count)
+            throw new CommandInvalidArgumentsException($"Room {slot} has no object with the index {index}; it has {objects.Count} objects.");
+
+        return objects[index];
+    }
+
+    /// <inheritdoc />
+    public ObjectResult Describe(ObjectInstance instance)
+    {
+        Room room = instance.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
+        int slot = Array.IndexOf(Level.Rooms, room);
+        IReadOnlyList<ObjectInstance> objects = ObjectList.Of(room);
+        int index = -1;
+
+        for (int position = 0; position < objects.Count && index < 0; position++)
+        {
+            if (ReferenceEquals(objects[position], instance))
+                index = position;
+        }
+
+        return new ObjectResult(Summarize(instance, slot, index), ObjectList.Fingerprint(objects));
+    }
+
+    /// <inheritdoc />
+    public bool CanRotate(ObjectInstance target, ObjectRotationAxis axis)
+        => axis switch
+        {
+            ObjectRotationAxis.Y => target is IRotateableY,
+            ObjectRotationAxis.X => target is IRotateableYX,
+            ObjectRotationAxis.Roll => target is IRotateableYXRoll,
+            _ => false
+        };
+
+    /// <inheritdoc />
+    public void Rotate(ObjectInstance target, ObjectRotationAxis axis, float degrees)
+    {
+        if (!CanRotate(target, axis))
+            throw new CommandRefusedException($"The object cannot be rotated around the {axis} axis.", PopupType.Warning);
+
+        EditorActions.RotateObject(target, ToLegacy(axis), degrees);
+    }
+
+    /// <inheritdoc />
+    public void Move(PositionBasedObjectInstance target, Vector3 delta)
+        => EditorActions.MoveObjectRelative(target, delta, new Vector3(), true);
+
+    /// <inheritdoc />
+    public void MoveToRoom(PositionBasedObjectInstance target, Room? room)
+    {
+        if (target.Room is not { ExistsInLevel: true } sourceRoom || room is not { ExistsInLevel: true })
+            throw new CommandRefusedException("Can't move object from or to non-existent room", PopupType.Error);
+
+        if (sourceRoom == room)
+            throw new CommandRefusedException("Object is already in current room", PopupType.Info);
+
+        Editor editor = Current;
+
+        editor.UndoManager.PushObjectTransformed(target);
+        room.MoveObjectFrom(editor.Level, sourceRoom, target);
+
+        if (target is LightInstance)
+            editor.UpdateRoomsLighting([sourceRoom, room]);
+
+        editor.ObjectChange(target, ObjectChangeType.Change);
+    }
+
+    /// <inheritdoc />
+    public void Rename(ObjectInstance target, string name)
+    {
+        RequireVersion(Level.IsTombEngine || Level.IsTRX, "Object name");
+
+        if (target is not PositionAndScriptBasedObjectInstance named || !named.SupportsLuaName())
+            throw new CommandRefusedException("The object has no Lua name in this game version.", PopupType.Warning);
+
+        if (!named.CanSetLuaName(name))
+            throw new CommandRefusedException($"The Lua name '{name}' is already used by another object.", PopupType.Warning);
+
+        named.LuaName = name;
+        Current.ObjectChange(named, ObjectChangeType.Change);
+    }
+
+    /// <inheritdoc />
+    public void EnsureCanAdd(AddableObjectKind kind)
+    {
+        switch (kind)
+        {
+            case AddableObjectKind.Sprite:
+                RequireVersion(Level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, "Room sprite");
+                break;
+
+            case AddableObjectKind.BoxVolume:
+            case AddableObjectKind.SphereVolume:
+                RequireVersion(Level.IsTombEngine, "Volume");
+                break;
+        }
+    }
+
+    /// <inheritdoc />
+    public void BeginPlacement(AddableObjectKind kind)
+    {
+        if (kind is AddableObjectKind.Moveable or AddableObjectKind.Static)
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "An item is placed with BeginItemPlacement.");
+
+        EnsureCanAdd(kind);
+
+        Editor editor = Current;
+
+        // A flyby camera follows the object that is selected when the user clicks.
+        editor.Action = new EditorActionPlace(false, (_, _) => Create(kind, null, editor.SelectedObject));
+    }
+
+    /// <inheritdoc />
+    public void BeginItemPlacement()
+    {
+        ItemType item = GetChosenItem();
+        Room? room = Current.SelectedRoom;
+
+        if (!item.IsStatic && room is not null && room.Alternated && room.AlternateRoom is null)
+            throw new CommandRefusedException("You can't add moveables to a flipped room.", PopupType.Info);
+
+        Current.Action = new EditorActionPlace(false, (_, _) => ItemInstance.FromItemType(item));
+    }
+
+    /// <inheritdoc />
+    public ItemType GetChosenItem()
+    {
+        foreach (var chosen in Current.ChosenItems)
+        {
+            if (chosen is WadMoveable moveable)
+                return new ItemType(moveable.Id);
+
+            if (chosen is WadStatic staticMesh)
+                return new ItemType(staticMesh.Id);
+        }
+
+        throw new CommandRefusedException("Select an item first.", PopupType.Error);
+    }
+
+    /// <inheritdoc />
+    public ObjectInstance Add(Room room, VectorInt2 sector, AddableObjectKind kind, int? itemId, ObjectInstance? after)
+    {
+        if (sector.X < 0 || sector.Y < 0 || sector.X >= room.NumXSectors || sector.Y >= room.NumZSectors)
+            throw new CommandInvalidArgumentsException($"The sector ({sector.X}, {sector.Y}) is outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+
+        ItemType? item = kind is AddableObjectKind.Moveable or AddableObjectKind.Static ? FindItem(kind, itemId) : null;
+
+        EnsureCanAdd(kind);
+
+        ObjectInstance instance = Create(kind, item, after);
+
+        Place(room, sector, instance);
+
+        if (instance.Room is null)
+            throw new CommandRefusedException("The object could not be placed.", PopupType.Warning);
+
+        return instance;
+    }
+
+    /// <inheritdoc />
+    public void Place(Room room, VectorInt2 sector, ObjectInstance instance)
+    {
+        if (instance is not ISpatial)
+            return;
+
+        if (IsInvalidMoveablePlacement(room, instance))
+            throw new CommandRefusedException("You can't add moveables to a flipped room.", PopupType.Info);
+
+        Editor editor = Current;
+
+        if (instance is ObjectGroup group)
+        {
+            EditorActions.PlaceObjectGroupContents(room, sector, group);
+        }
+        else if (instance is PositionBasedObjectInstance positioned)
+        {
+            EditorActions.PlaceObjectWithoutUpdate(room, sector, positioned);
+            editor.UndoManager.PushObjectCreated(positioned);
+        }
+        else if (instance is GhostBlockInstance ghost)
+        {
+            if (!EditorActions.PlaceGhostBlockWithoutUpdate(room, sector, ghost))
+                throw new CommandRefusedException("You can't place two ghost blocks in one sector.", PopupType.Info);
+
+            editor.UndoManager.PushGhostBlockCreated(ghost);
+        }
+    }
+
+    /// <inheritdoc />
+    public int AddGhostBlocks(Room room, RectangleInt2 area)
+    {
+        Editor editor = Current;
+        var added = new List<GhostBlockInstance>();
+
+        for (int x = area.X0; x <= area.X1; x++)
+        {
+            for (int z = area.Y0; z <= area.Y1; z++)
+            {
+                if (room.Sectors[x, z].HasGhostBlock || room.Sectors[x, z].IsAnyWall)
+                    continue;
+
+                var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(x, z) };
+
+                room.AddObject(editor.Level, ghost);
+                editor.ObjectChange(ghost, ObjectChangeType.Add);
+                added.Add(ghost);
+            }
+        }
+
+        if (added.Count == 0)
+            throw new CommandRefusedException("No ghost blocks were added. You already have it in specified area.", PopupType.Warning);
+
+        editor.RoomSectorPropertiesChange(room);
+        editor.UndoManager.PushGhostBlockCreated(added);
+
+        return added.Count;
+    }
+
+    /// <inheritdoc />
+    public MoveableInstance MoveLara(Room room, VectorInt2 sector)
+    {
+        Editor editor = Current;
+
+        // The first Lara of the level moves.
+        foreach (Room existing in editor.Level.ExistingRooms)
+        {
+            foreach (PositionBasedObjectInstance instance in existing.Objects)
+            {
+                if (instance is not MoveableInstance lara || lara.WadObjectId != WadMoveableId.Lara)
+                    continue;
+
+                editor.UndoManager.PushObjectTransformed(lara);
+
+                existing.RemoveObject(editor.Level, instance);
+                editor.ObjectChange(lara, ObjectChangeType.Remove, existing);
+
+                EditorActions.PlaceObjectWithoutUpdate(room, sector, lara);
+
+                return lara;
+            }
+        }
+
+        // There is none: add one.
+        var added = new MoveableInstance { WadObjectId = WadMoveableId.Lara };
+
+        Place(room, sector, added);
+
+        return added;
+    }
+
+    /// <inheritdoc />
+    public uint AssignScriptId(ObjectInstance? target)
+    {
+        RequireVersion(Level.Settings.GameVersion >= TRVersion.Game.TRNG, "This feature");
+
+        if (target is null)
+            throw new CommandRefusedException("Select an object first.", PopupType.Warning);
+
+        if (target is not IHasScriptID scripted)
+            throw new CommandRefusedException("The selected object does not have a script ID.", PopupType.Warning);
+
+        if (scripted.ScriptId is null)
+            scripted.AllocateNewScriptId();
+
+        Current.ObjectChange(target, ObjectChangeType.Change);
+
+        return scripted.ScriptId ?? throw new CommandRefusedException("The object could not get a script ID.", PopupType.Warning);
+    }
+
+    /// <inheritdoc />
+    public int GenerateLuaNames()
+    {
+        Editor editor = Current;
+
+        RequireVersion(editor.Level.IsTombEngine || editor.Level.IsTRX, "Object naming");
+
+        int count = LuaNamesUndoInstance.GenerateMissing(editor);
+
+        if (editor.SelectedObject is { } selected)
+            editor.ObjectChange(selected, ObjectChangeType.Change);
+
+        return count;
+    }
+
+    /// <inheritdoc />
+    public SectorBasedObjectInstance SplitSectorObject(SectorBasedObjectInstance target, RectangleInt2 area)
+    {
+        Editor editor = Current;
+        Room room = target.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
+
+        if (!target.Area.Intersects(area))
+            throw new CommandRefusedException("Object and sectors don't intersect. No operation performed", PopupType.Info);
+
+        bool wasSelected = editor.SelectedObject == target;
+        using var undo = new RoomStructureUndoInstance(editor.UndoManager, [room]);
+
+        // Figure out where the trigger was placed.
+        int[,]? triggerIndices = null;
+
+        if (target is TriggerInstance trigger)
+        {
+            triggerIndices = new int[target.Area.Width + 1, target.Area.Height + 1];
+
+            for (int x = 0; x <= target.Area.Width; ++x)
+            {
+                for (int z = 0; z <= target.Area.Height; ++z)
+                    triggerIndices[x, z] = room.Sectors[x + target.Area.X0, z + target.Area.Y0].Triggers.IndexOf(trigger);
+            }
+        }
+
+        // Handle both base room and alternated room.
+        var newObjects = new List<ObjectInstance>();
+        SectorBasedObjectInstance? newObject = null;
+
+        void HandleRoomVersion(Room roomVersion, SectorBasedObjectInstance objectVersion)
+        {
+            // Remove the object.
+            roomVersion.RemoveObjectAndSingularPortal(editor.Level, objectVersion);
+            editor.ObjectChange(objectVersion, ObjectChangeType.Remove, roomVersion);
+
+            // Add it again in smaller pieces.
+            foreach (SectorBasedObjectInstance splitInstance in objectVersion.SplitIntoRectangles(pos => !area.Contains(pos), new VectorInt2()))
+                newObjects.Add(roomVersion.AddObjectAndSingularPortal(editor.Level, splitInstance));
+
+            newObject = objectVersion.Clone(objectVersion.Area.Intersect(area));
+            newObjects.Add(roomVersion.AddObjectAndSingularPortal(editor.Level, newObject));
+        }
+
+        if (target is PortalInstance portal && room.Alternated)
+            HandleRoomVersion(room.AlternateOpposite, portal.FindAlternatePortal(room.AlternateOpposite));
+
+        HandleRoomVersion(room, target);
+
+        // Handle special objects.
+        if (target is PortalInstance splitPortal)
+        {
+            var relevantRooms = new HashSet<Room> { room, splitPortal.AdjoiningRoom };
+
+            Room.FixupNeighborPortals(editor.Level, [room], [room], ref relevantRooms);
+
+            Parallel.ForEach(relevantRooms, relevantRoom => relevantRoom.Rebuild(editor.ShouldRelight, editor.Configuration.Rendering3D_HighQualityLightPreview));
+
+            foreach (Room relevantRoom in relevantRooms)
+                editor.RoomPropertiesChange(relevantRoom);
+        }
+        else if (triggerIndices is not null)
+        {
+            // Make sure that the trigger is in the same place in the trigger list. We don't want to change the order.
+            for (int x = 0; x <= target.Area.Width; ++x)
+            {
+                for (int z = 0; z <= target.Area.Height; ++z)
+                {
+                    var triggersOnSector = room.Sectors[x + target.Area.X0, z + target.Area.Y0].Triggers;
+                    TriggerInstance last = triggersOnSector[^1];
+
+                    triggersOnSector.RemoveAt(triggersOnSector.Count - 1);
+                    triggersOnSector.Insert(triggerIndices[x, z], last);
+                }
+            }
+        }
+
+        // Update.
+        editor.RoomSectorPropertiesChange(room);
+
+        if (room.AlternateOpposite is not null)
+            editor.RoomSectorPropertiesChange(room.AlternateOpposite);
+
+        editor.ObjectChange(newObjects, ObjectChangeType.Add);
+
+        if (wasSelected)
+            editor.SelectedObject = newObject;
+
+        undo.Push();
+
+        return newObject ?? throw new InvalidOperationException("The split made no new object.");
+    }
+
+    /// <inheritdoc />
+    public DeleteObjectResult Delete(ObjectInstance target)
+    {
+        Room room = target.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
+        int slot = Array.IndexOf(Level.Rooms, room);
+        int removedTriggers = DeletionNotice.CountForObjects(Level, [target]);
+
+        // No owner: nothing is asked. The count of the triggers is the answer, not a toast.
+        EditorActions.DeleteObjects([target], null, true, false);
+
+        return new DeleteObjectResult(slot, ObjectList.Fingerprint(ObjectList.Of(room)), removedTriggers);
+    }
+
+    /// <inheritdoc />
+    public int ColorStaticMeshes(IReadOnlyList<Room> rooms, Vector3? color)
+        => ColorStaticMeshes(rooms.SelectMany(room => room.Objects.OfType<StaticInstance>().Select(mesh => (mesh, color ?? room.Properties.AmbientLight))));
+
+    private int ColorStaticMeshes(IEnumerable<(StaticInstance Mesh, Vector3 Color)> colors)
+    {
+        var changes = colors.Where(change => change.Mesh.Color != change.Color).ToList();
+
+        if (changes.Count == 0)
+            return 0;
+
+        Editor editor = Current;
+
+        editor.UndoManager.PushObjectPropertiesChanged(changes.Select(change => change.Mesh));
+
+        foreach (var (staticMesh, color) in changes)
+        {
+            staticMesh.Color = color;
+            editor.ObjectChange(staticMesh, ObjectChangeType.Change);
+        }
+
+        return changes.Count;
+    }
+
+    // A script id or a Lua name is unique when the editor sets it, but a loaded level or an import can carry a duplicate: the address then names no single object.
+    private static ObjectInstance FindOne(IEnumerable<ObjectInstance> matches, string none, string what)
+    {
+        List<ObjectInstance> found = [.. matches];
+
+        return found.Count switch
+        {
+            0 => throw new CommandInvalidArgumentsException(none),
+            1 => found[0],
+            _ => throw new CommandRefusedException($"{found.Count} objects have {what}; use room, index and fingerprint", PopupType.Warning)
+        };
+    }
+
+    private bool IsMissing(ObjectInstance instance)
+        => instance switch
+        {
+            ImportedGeometryInstance geometry => geometry.Model is null,
+            MoveableInstance moveable => Level.Settings.WadTryGetMoveable(moveable.WadObjectId) is null,
+            StaticInstance staticMesh => Level.Settings.WadTryGetStatic(staticMesh.WadObjectId) is null,
+            _ => false
+        };
+
+    private static RotationAxis ToLegacy(ObjectRotationAxis axis)
+        => axis switch
+        {
+            ObjectRotationAxis.Y => RotationAxis.Y,
+            ObjectRotationAxis.X => RotationAxis.X,
+            _ => RotationAxis.Roll
+        };
+
+    private static void RequireVersion(bool supported, string what)
+    {
+        if (!supported)
+            throw new CommandRefusedException(what + " is not supported in current game version.", PopupType.Info);
+    }
+
+    private static bool IsInvalidMoveablePlacement(Room room, ObjectInstance instance)
+    {
+        if (!room.IsAlternate)
+            return false;
+
+        return instance is ObjectGroup group ? group.Any(IsMoveable) : IsMoveable(instance);
+    }
+
+    private static bool IsMoveable(ObjectInstance instance)
+        => instance is ItemInstance item && !item.ItemType.IsStatic;
+
+    private static ObjectInstance Create(AddableObjectKind kind, ItemType? item, ObjectInstance? after)
+        => kind switch
+        {
+            AddableObjectKind.Camera => new CameraInstance(),
+            AddableObjectKind.FlybyCamera => new FlybyCameraInstance(after),
+            AddableObjectKind.Sprite => new SpriteInstance(),
+            AddableObjectKind.Sink => new SinkInstance(),
+            AddableObjectKind.Memo => new MemoInstance(),
+            AddableObjectKind.GhostBlock => new GhostBlockInstance(),
+            AddableObjectKind.SoundSource => new SoundSourceInstance(),
+            AddableObjectKind.BoxVolume => new BoxVolumeInstance(),
+            AddableObjectKind.SphereVolume => new SphereVolumeInstance(),
+            _ => ItemInstance.FromItemType(item ?? throw new ArgumentNullException(nameof(item)))
+        };
+
+    private ItemType FindItem(AddableObjectKind kind, int? itemId)
+    {
+        if (itemId is not { } id || id < 0)
+            throw new CommandInvalidArgumentsException($"The kind {kind} needs the id of the item.");
+
+        // An id that the wads of the level lack makes a missing object, as an item of a wad that was removed later does; "Delete missing objects" finds it.
+        return kind == AddableObjectKind.Moveable
+            ? new ItemType(new WadMoveableId((uint)id), Level.Settings)
+            : new ItemType(new WadStaticId((uint)id), Level.Settings);
+    }
+
+    private ObjectSummary Summarize(ObjectInstance instance, int slot, int index)
+    {
+        ObjectPosition? position = null;
+        SectorArea? area = null;
+
+        switch (instance)
+        {
+            case PositionBasedObjectInstance positioned:
+                position = new ObjectPosition(positioned.Position.X, positioned.Position.Y, positioned.Position.Z);
+                break;
+
+            case SectorBasedObjectInstance sectored:
+                area = new SectorArea(sectored.Area.X0, sectored.Area.Y0, sectored.Area.X1, sectored.Area.Y1);
+                break;
+        }
+
+        return new ObjectSummary(
+            slot,
+            index,
+            ObjectList.KindOf(instance),
+            instance.ToString() ?? string.Empty,
+            position,
+            area,
+            (instance as IHasScriptID)?.ScriptId,
+            instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null,
+            IsMissing(instance));
+    }
+}

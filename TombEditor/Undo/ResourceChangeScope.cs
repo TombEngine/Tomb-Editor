@@ -22,6 +22,7 @@ public sealed class ResourceChangeScope : IDisposable
     private readonly Level? _level;
     private readonly LevelSettingsSnapshot? _before;
     private readonly IDisposable? _undoBlock;
+    private readonly LegacyRunMark _runMark;
     private readonly List<UndoRedoInstance> _companions = [];
     private bool _disposed;
     private bool _failed;
@@ -32,6 +33,7 @@ public sealed class ResourceChangeScope : IDisposable
         _level = editor.Level;
         _before = before;
         _undoBlock = undoBlock;
+        _runMark = editor.UndoManager.CaptureRun();
     }
 
     /// <summary>
@@ -66,7 +68,7 @@ public sealed class ResourceChangeScope : IDisposable
         try
         {
             if (_before is not null && ReferenceEquals(_editor.Level, _level))
-                _editor.UndoManager.PushLevelSettingsChanged(_before, _companions);
+                _editor.UndoManager.PushLevelSettingsChanged(_before, _companions, _runMark);
         }
         catch (Exception exception)
         {

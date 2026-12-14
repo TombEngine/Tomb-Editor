@@ -28,7 +28,7 @@
     xmlns:statusBar="clr-namespace:TombEditor.Features.StatusBar"
     xmlns:toolbar="clr-namespace:TombEditor.Features.Toolbar"
     Title="Tomb Editor"
-    Icon="pack://application:,,,/TE.ico"
+    Icon="pack://application:,,,/TombEditor;component/TE.ico"
     Width="1280"
     Height="800"
     MinWidth="800"
@@ -102,7 +102,7 @@
                 <MenuItem editor:EditorMenu.Command="SearchAndReplaceObjects" editor:EditorMenu.Icon="General/Find-and-replace" />
             </MenuItem>
 
-            <MenuItem Header="View" SubmenuOpened="ViewMenu_SubmenuOpened">
+            <MenuItem Header="View">
                 <MenuItem editor:EditorMenu.Command="ResetCamera" editor:EditorMenu.Icon="Actions/center_direction" />
                 <MenuItem editor:EditorMenu.Command="RelocateCamera" />
                 <MenuItem editor:EditorMenu.Command="ToggleFlyMode" editor:EditorMenu.Icon="General/airplane" />
@@ -221,7 +221,7 @@
             <MenuItem Header="Transform">
                 <MenuItem editor:EditorMenu.Command="IncreaseStepHeight" />
                 <MenuItem editor:EditorMenu.Command="DecreaseStepHeight" />
-                <Separator x:Name="stepHeightSeparator" />
+                <Separator editor:EditorMenu.FollowCommand="IncreaseStepHeight" />
                 <MenuItem editor:EditorMenu.Command="SmoothRandomFloorUp" />
                 <MenuItem editor:EditorMenu.Command="SmoothRandomFloorDown" />
                 <MenuItem editor:EditorMenu.Command="SmoothRandomCeilingUp" />

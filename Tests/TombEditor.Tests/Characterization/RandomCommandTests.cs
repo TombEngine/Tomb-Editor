@@ -49,12 +49,25 @@ public partial class RandomCommandTests
     [TestMethod]
     [DynamicData(nameof(Commands), DynamicDataSourceType.Property)]
     public void ARandomCommandKeepsToTheSelectionAndTheStepHeightAndOneUndoRestoresTheFixture(string command)
+        => CheckInvariants(command, throughTheHost: false);
+
+    [TestMethod]
+    [DynamicData(nameof(Commands), DynamicDataSourceType.Property)]
+    public void ARandomCommandRunByTheHostKeepsToTheSelectionAndTheStepHeightAndOneUndoRestoresTheFixture(string command)
+        => CheckInvariants(command, throughTheHost: true);
+
+    private static void CheckInvariants(string command, bool throughTheHost)
     {
         int changedRuns = 0;
 
         for (int run = 0; run < Runs; run++)
         {
-            bool changed = CommandRunner.Run(new CommandCase(command, string.Empty, Selection.InSectors), execution =>
+            var commandCase = new CommandCase(command, string.Empty, Selection.InSectors);
+
+            if (throughTheHost)
+                commandCase = commandCase with { Action = (editor, _) => HostRuns.RunToCompletion(editor, command) };
+
+            bool changed = CommandRunner.Run(commandCase, execution =>
             {
                 Assert.IsNull(execution.Exception, "The command threw " + execution.Exception);
                 Assert.AreEqual(0, execution.RefusedWindows.Length);

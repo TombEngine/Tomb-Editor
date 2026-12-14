@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Reflection;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -140,20 +139,10 @@ internal sealed class RoomStructureScenario : IDisposable
     }
 
     /// <summary>
-    /// The structure undo instance on top of the undo stack. The stack has no public peek, so this reads its private fields.
+    /// The structure undo instance of the newest step of the history, which the bridge of the editor holds in place of the stacks of the legacy manager.
     /// </summary>
     public RoomStructureUndoInstance PeekUndoInstance()
-    {
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var stack = typeof(UndoManager).GetField("_undoStack", flags)?.GetValue(Editor.UndoManager)
-            ?? throw new InvalidOperationException("The undo stack field was not found.");
-        var items = (List<UndoRedoInstance>[]?)stack.GetType().GetField("items", flags)?.GetValue(stack)
-            ?? throw new InvalidOperationException("The undo stack items were not found.");
-        var top = (int?)stack.GetType().GetField("top", flags)?.GetValue(stack)
-            ?? throw new InvalidOperationException("The undo stack top was not found.");
-
-        return items[top].OfType<RoomStructureUndoInstance>().Single();
-    }
+        => (Editor.UndoManager.Bridge.NewestUndoStep ?? throw new InvalidOperationException("There is no step to undo.")).OfType<RoomStructureUndoInstance>().Single();
 
     public void AssertSlots(Room?[] expected)
     {

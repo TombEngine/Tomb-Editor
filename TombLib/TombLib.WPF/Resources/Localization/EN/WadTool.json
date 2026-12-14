@@ -151,6 +151,7 @@
         "Opt_RenderingItem_NavigationSpeedMouseTranslate": "Mouse move speed:",
         "Opt_RenderingItem_NavigationSpeedMouseRotate": "Mouse rotation speed:",
         "Opt_Tool_MakeEmptyWadAtStartup": "Make empty destination wad at start-up",
+        "Opt_Tool_AgentBridgeEnabled": "Allow AI agents to use WadTool (agent bridge)",
         "Opt_Log_WriteToFile": "Enable logging",
         "Opt_Log_ArchiveN": "Number of daily log files in history:",
         "Opt_Gizmo_Size": "Gizmo size:",

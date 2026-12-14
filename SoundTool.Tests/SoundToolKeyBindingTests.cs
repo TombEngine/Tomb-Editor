@@ -14,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using TestSupport;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 
 namespace SoundTool.Tests;
 
@@ -132,7 +133,7 @@ public class SoundToolKeyBindingTests
             var keys = CreateKeys(host, new SoundEditingFocus(static () => null), host.KeyBindingsFile);
 
             Assert.IsFalse(File.Exists(host.KeyBindingsFile), "The file is created when the first override is saved.");
-            Assert.AreEqual(KeyBindingOutcome.Succeeded, keys.Service.ApplyAsync(SoundToolCommandIds.FileSave, [new KeyChord(F9)]).GetAwaiter().GetResult());
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, keys.ApplyAsync(SoundToolCommandIds.FileSave, [new KeyChord(F9)], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
             Assert.IsTrue(File.Exists(host.KeyBindingsFile));
             StringAssert.Contains(File.ReadAllText(host.KeyBindingsFile), SoundToolCommandIds.FileSave, "The file holds only the override, by command id.");
             Assert.AreEqual("SoundToolKeyBindings.json", Path.GetFileName(SoundToolUserData.KeyBindingsFile));
@@ -159,7 +160,7 @@ public class SoundToolKeyBindingTests
             using var host = new SoundToolTestHost();
             var first = CreateKeys(host, new SoundEditingFocus(static () => null), host.KeyBindingsFile);
 
-            Assert.AreEqual(KeyBindingOutcome.Succeeded, first.Service.ApplyAsync(SoundToolCommandIds.SoundIncludeAll, [new KeyChord(F9)]).GetAwaiter().GetResult());
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, first.ApplyAsync(SoundToolCommandIds.SoundIncludeAll, [new KeyChord(F9)], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
 
             var keys = Task.Run(() => host.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync()).GetAwaiter().GetResult();
 

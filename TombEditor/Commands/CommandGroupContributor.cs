@@ -1,0 +1,125 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using TombEditor.Composition;
+using TombLib.Services;
+using TombLib.Workbench.Commands;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Commands;
+
+/// <summary>
+/// The base of the contributor of a command group: it declares the legacy commands that it claims (<see cref="CommandGroupClaim"/>: some types, single commands included, single commands excluded)
+/// under their legacy ids, and the Action cores of the group under their <c>area.action</c> ids, and claims the legacy ids so that <see cref="LegacyCommandContributor"/> leaves them out.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>Two ids for a command.</b> The legacy id (the name in <see cref="CommandHandler"/>) is what the menu, the toolbar, the keys, the view models and the characterization goldens run. Its
+/// descriptor is the one of the legacy contributor (<see cref="LegacyCommandDescriptors"/>): Interactive, with the friendly name as the title and no availability, because the old rules of the
+/// menu and the toolbar gate the surfaces only (<see cref="LegacyCommandStates"/>), and the keys keep working as they did. It runs the body of the command in <c>Command.cs</c>, which is a few lines
+/// that read the selection and call the same wrapper of the group as every other caller. The new id is the core of the command, an Action with explicit typed arguments (see <see cref="Core"/>),
+/// which an agent can run. It shows no dialog and no toast: a bad argument ends the run as invalid arguments, and a refusal of the state (<see cref="CommandRefusedException"/>) as unavailable.
+/// </para>
+/// <para>
+/// A core has required arguments, so it has no key scope: nothing in <see cref="TombEditorKeyContributor"/> binds it, and no key runs it.
+/// </para>
+/// </remarks>
+public abstract class CommandGroupContributor : ICommandContributor, ICommandGroup
+{
+    private const string TextPrefix = "~TombEditor.Commands.";
+
+    private readonly IReadOnlyList<CommandObj> _commands;
+    private readonly string[] _claimedIds;
+    private readonly EditorAccessor _editor;
+    private readonly LegacyCommandStates _states;
+    private readonly ILocalizationService? _text;
+    private readonly Func<IWindowOwner?> _getWindowOwner;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CommandGroupContributor"/> class.
+    /// </summary>
+    /// <param name="claim">The legacy commands that the group declares.</param>
+    /// <param name="editor">Gives the editor that the legacy commands run on.</param>
+    /// <param name="states">Tells which commands are toggles and whether they are on.</param>
+    /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
+    /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment (see <see cref="LegacyCommandContributor"/>).</param>
+    /// <exception cref="InvalidOperationException">The claim names a command that is not in the legacy table.</exception>
+    protected CommandGroupContributor(CommandGroupClaim claim, EditorAccessor editor, LegacyCommandStates states, ILocalizationService? text, Func<IWindowOwner?>? getWindowOwner)
+    {
+        _commands = claim.Resolve();
+        _claimedIds = [.. _commands.Select(static command => command.Name)];
+        _editor = editor;
+        _states = states;
+        _text = text;
+        _getWindowOwner = LegacyCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
+    }
+
+    /// <inheritdoc />
+    public abstract string Contributor { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyCollection<string> ClaimedIds
+        => _claimedIds;
+
+    /// <inheritdoc />
+    public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
+        => [.. _commands.Select(command => LegacyCommandDescriptors.Create(command, _states, Run)), .. CreateCores()];
+
+    /// <summary>
+    /// Creates the descriptors of the cores of the group.
+    /// </summary>
+    /// <returns>The descriptors, each made with <see cref="Core"/>.</returns>
+    protected abstract IEnumerable<CommandDescriptor> CreateCores();
+
+    /// <summary>
+    /// Gets the key of the category of the cores, below <c>TombEditor.Commands</c>, for example <c>Geometry.Category</c>.
+    /// </summary>
+    protected abstract string CategoryKey { get; }
+
+    /// <summary>
+    /// Creates the descriptor of the core of a command: an Action that takes an arguments record and answers with data.
+    /// </summary>
+    /// <typeparam name="TArguments">The arguments record.</typeparam>
+    /// <typeparam name="TResult">The answer.</typeparam>
+    /// <param name="id">The id of the core, <c>area.action</c>.</param>
+    /// <param name="textKey">The key of the title below <c>TombEditor.Commands</c>, with the block of the group, for example <c>Geometry.Raise</c>; the description has the same key followed by <c>Description</c>.</param>
+    /// <param name="run">Runs the core. It must show nothing: it throws <see cref="CommandInvalidArgumentsException"/> for an argument that names something that does not exist, and <see cref="CommandRefusedException"/> for a state that cannot take the change.</param>
+    /// <returns>The descriptor.</returns>
+    protected CommandDescriptor Core<TArguments, TResult>(string id, string textKey, Func<TArguments, TResult> run)
+    {
+        return CommandDescriptor.Create<TArguments, TResult>(
+                id,
+                CommandKind.Action,
+                (arguments, _, _) => Task.FromResult(Invoke(arguments, run)))
+            .WithTitle(Text(textKey))
+            .WithCategory(Text(CategoryKey))
+            .WithDescription(Text(textKey + "Description"));
+    }
+
+    /// <summary>
+    /// Gets the text of a key, or the key itself when the language service has none (a container that has no language service).
+    /// </summary>
+    /// <param name="key">The key below <c>TombEditor.Commands</c>.</param>
+    /// <returns>The text.</returns>
+    protected string Text(string key)
+        => _text is not null && _text.TryGet(TextPrefix + key, out string? text) ? text : key;
+
+    private static TResult Invoke<TArguments, TResult>(TArguments arguments, Func<TArguments, TResult> run)
+    {
+        try
+        {
+            return run(arguments);
+        }
+        catch (CommandRefusedException exception)
+        {
+            throw new CommandUnavailableException(exception.Message, exception);
+        }
+    }
+
+    private void Run(CommandObj command)
+        => LegacyCommandDescriptors.Run(command, _editor, _getWindowOwner);
+}

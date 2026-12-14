@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using TombEditor.Commands;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -159,20 +160,15 @@ public partial class TexturePanelViewModel : ObservableObject
         if (_tileSizes.Contains(_editor.Configuration.TextureMap_TileSelectionSize))
             _selectedTileSize = _editor.Configuration.TextureMap_TileSelectionSize;
 
-        AddTextureCommand = CommandHandler.GetCommand("AddTexture",
-            () => new CommandArgs { Editor = _editor, Window = WPFUtils.GetWindowOwner() });
+        AddTextureCommand = HostedCommands.GetCommand("AddTexture", _editor);
 
-        RotateCommand = CommandHandler.GetCommand("RotateTexture",
-            () => new CommandArgs { Editor = _editor, Window = WPFUtils.GetWindowOwner() });
+        RotateCommand = HostedCommands.GetCommand("RotateTexture", _editor);
 
-        MirrorCommand = CommandHandler.GetCommand("MirrorTexture",
-            () => new CommandArgs { Editor = _editor, Window = WPFUtils.GetWindowOwner() });
+        MirrorCommand = HostedCommands.GetCommand("MirrorTexture", _editor);
 
-        SetDoubleSidedCommand = CommandHandler.GetCommand("SetTextureDoubleSided",
-            () => new CommandArgs { Editor = _editor, Window = WPFUtils.GetWindowOwner() });
+        SetDoubleSidedCommand = HostedCommands.GetCommand("SetTextureDoubleSided", _editor);
 
-        var editAnimationRanges = CommandHandler.GetCommand("EditAnimationRanges",
-            () => new CommandArgs { Editor = _editor, Window = WPFUtils.GetWindowOwner() });
+        var editAnimationRanges = HostedCommands.GetCommand("EditAnimationRanges", _editor);
         EditAnimationRangesCommand = new RelayCommand(() => editAnimationRanges.Execute(null), () => AreMainButtonsEnabled);
 
         DeleteTextureCommand = new RelayCommand(DeleteSelected, () => AreMainButtonsEnabled);

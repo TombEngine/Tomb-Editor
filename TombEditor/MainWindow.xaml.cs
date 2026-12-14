@@ -21,12 +21,12 @@ using TombEditor.Commands;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.DockableViews;
 using TombEditor.Features.MenuSearch;
-using TombEditor.Features.MenuState;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
@@ -43,7 +43,8 @@ public partial class MainWindow : Window
     private readonly Panel3D _panel3D;
     private readonly FloatingToolbox _toolPalette;
     private readonly ToolboxView _toolPaletteView;
-    private readonly MainMenuStateUpdater _menuState;
+    private readonly CommandStateRelay _stateRelay;
+    private readonly LegacyCommandStates _commandStates;
     private readonly FloatingToolbox _objectBrushToolbox;
     private readonly ObjectBrushToolboxView _objectBrushView;
 
@@ -72,11 +73,40 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, Size> _flyoutMinimums = [];
     private readonly DockFlyoutSizingAttachment _flyoutSizing;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MainWindow"/> class, with the rendering device of the editor.
+    /// </summary>
+    /// <param name="editor">The editor that the window shows.</param>
     public MainWindow(Editor editor)
+        : this(editor, static editor => editor.RenderingDevice) { }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MainWindow"/> class.
+    /// </summary>
+    /// <param name="editor">The editor that the window shows.</param>
+    /// <param name="getRenderingDevice">
+    /// Gives the device that the 3D view and the previews of the browsers draw with, or <see langword="null"/> to leave them without one, which a test that builds the window without a graphics
+    /// device passes. The panels exist and keep their state; they draw nothing. The 3D view has no camera until it has a device (<c>InitializeRendering</c> resets it), so a window that is built without one
+    /// needs <c>ResetCamera</c> on the view before the configuration changes, because the handler of the view reads the camera.
+    /// </param>
+    internal MainWindow(Editor editor, Func<Editor, RenderingDevice?> getRenderingDevice)
     {
         _editor = editor;
         _messageService = ServiceLocator.ResolveService<IMessageService>();
         _localizationService = ServiceLocator.ResolveService<ILocalizationService>();
+
+        // The menu and the buttons run commands through the host, so a failure of one reaches the user from the first click, not only once the keys are loaded.
+        _ = ServiceLocator.ResolveService<CommandFailureReporter>();
+
+        _commandStates = ServiceLocator.ResolveService<LegacyCommandStates>();
+        _stateRelay = ServiceLocator.ResolveService<CommandStateRelay>();
+        _stateRelay.Attach(editor);
+        Closed += (_, _) =>
+        {
+            _stateRelay.Detach();
+            _commandStates.PanelShown = null;
+        };
+
         InitializeComponent();
 
         // A floating toolbox saved on a monitor that is gone (or a new layout from another monitor setup) comes back on screen.
@@ -101,7 +131,6 @@ public partial class MainWindow : Window
             redrawTimer.Stop();
             redrawTimer.Start();
         };
-        _menuState = new MainMenuStateUpdater(_editor, mainMenu, stepHeightSeparator);
         InitializeShell();
         triggerListView.TitleChanged += (_, _) => UpdateTriggerListTitle();
         texturePanelView.ActivationRequested += (_, _) => ActivatePanel("texturePanel");
@@ -111,15 +140,23 @@ public partial class MainWindow : Window
 
         // The native WPF viewport owns the Direct3D swap chain and input.
         _panel3D = new Panel3D();
-        _panel3D.InitializeRendering(
-            _editor.RenderingDevice,
-            _editor.Configuration.Rendering3D_Antialias,
-            (ObjectRenderingQuality)_editor.Configuration.Rendering3D_ObjectQuality);
+        var renderingDevice = getRenderingDevice(_editor);
+
+        if (renderingDevice is not null)
+        {
+            _panel3D.InitializeRendering(
+                renderingDevice,
+                _editor.Configuration.Rendering3D_Antialias,
+                (ObjectRenderingQuality)_editor.Configuration.Rendering3D_ObjectQuality);
+        }
 
         panel3DHost.Child = _panel3D;
 
-        importedGeometryBrowserView.InitializeRendering(_editor.RenderingDevice);
-        itemBrowserView.InitializeRendering(_editor.RenderingDevice);
+        if (renderingDevice is not null)
+        {
+            importedGeometryBrowserView.InitializeRendering(renderingDevice);
+            itemBrowserView.InitializeRendering(renderingDevice);
+        }
 
         contentBrowserView.AttachToEditor(_editor, data => _panel3D.DoDragDrop(data, TransferEffects.Copy));
 
@@ -150,6 +187,10 @@ public partial class MainWindow : Window
         // states, browser content, etc.). Without this the WPF shell skips InitEvent
         // entirely and several views never finish wiring up.
         _editor.RaiseEvent(new Editor.InitEvent());
+
+        // The check marks of the Window menu read the panels, which exist now.
+        _commandStates.PanelShown = IsPanelShown;
+        _stateRelay.NotifyPanelsChanged();
 
         // Capture the XAML-declared dock arrangement as the "Default" layout, then
         // restore the user's previously-selected custom layout (if any). Loaded fires
@@ -196,7 +237,6 @@ public partial class MainWindow : Window
     private void OnEditorEventRaised(IEditorEvent obj)
     {
         OnEditorEventForFloatingToolboxes(obj);
-        _menuState.Handle(obj);
 
         if (obj is Editor.DefaultControlActivationEvent { ContainerName: not "FormMain" } activation)
             ActivateSearch(activation.ContainerName);
@@ -695,47 +735,25 @@ public partial class MainWindow : Window
             anchorable.Title = triggerListView.Title;
     }
 
-    private void EditMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _menuState.UpdatePaste();
+    // The paste item depends on what the clipboard holds, which it cannot tell the editor, so the menu asks again when it opens.
+    private void EditMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _stateRelay.NotifyClipboardChanged();
 
-    private void ViewMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+    // A panel can be closed with its own button, which raises no event, so the checks of the Window menu are read again when it opens.
+    private void WindowMenu_SubmenuOpened(object sender, RoutedEventArgs e) => _stateRelay.NotifyPanelsChanged();
+
+    // Whether the panel that a command of the Window menu shows is shown, or null for a command that is no panel.
+    private bool? IsPanelShown(string commandName)
     {
-        var configuration = _editor.Configuration;
-        _menuState.SetChecked("DrawWhiteTextureLightingOnly", configuration.Rendering3D_ShowLightingWhiteTextureOnly);
-        _menuState.SetChecked("ShowRealTintForObjects", configuration.Rendering3D_ShowRealTintForObjects);
-    }
+        if (commandName == "ShowToolPalette")
+            return _toolPalette.IsShown;
 
-    private void WindowMenu_SubmenuOpened(object sender, RoutedEventArgs e)
-    {
-        if (sender is not MenuItem windowMenu)
-            return;
+        if (commandName == "ShowFlybyTimeline")
+            return _editor.Configuration.Window_Layout.ShowFlybyTimeline;
 
-        foreach (var item in windowMenu.Items.OfType<MenuItem>())
-        {
-            string commandName = EditorMenu.GetCommand(item);
-            if (string.IsNullOrEmpty(commandName))
-                continue;
+        if (commandName == "ShowStatistics")
+            return _editor.Configuration.Window_Layout.ShowStats;
 
-            CommandObj cmd;
-            try { cmd = CommandHandler.GetCommand(commandName); }
-            catch { continue; }
-            if (cmd is null || cmd.Type != CommandType.Windows)
-                continue;
-
-            if (commandName == "ShowToolPalette")
-                SetCheckState(item, _toolPalette.IsShown);
-            else if (commandName == "ShowFlybyTimeline")
-                SetCheckState(item, _editor.Configuration.Window_Layout.ShowFlybyTimeline);
-            else if (commandName == "ShowStatistics")
-                SetCheckState(item, _editor.Configuration.Window_Layout.ShowStats);
-            else if (cmd.Execute is { } && FindAnchorable(NormalizedContentIdFor(commandName)) is { } anchorable)
-                SetCheckState(item, !anchorable.IsHidden);
-        }
-    }
-
-    private static void SetCheckState(MenuItem item, bool isChecked)
-    {
-        item.IsCheckable = true;
-        item.IsChecked = isChecked;
+        return FindAnchorable(NormalizedContentIdFor(commandName)) is { } anchorable ? !anchorable.IsHidden : null;
     }
 
     private static string NormalizedContentIdFor(string showCommandName)

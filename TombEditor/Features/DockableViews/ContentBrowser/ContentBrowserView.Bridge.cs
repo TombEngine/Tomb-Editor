@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Threading;
+using TombEditor.Commands;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -159,11 +160,7 @@ public partial class ContentBrowserView
 
         string command = selected.WadObject is ImportedGeometry ? "AddImportedGeometry" : "AddItem";
 
-        CommandHandler.GetCommand(command).Execute?.Invoke(new CommandArgs
-        {
-            Editor = _bridgeEditor,
-            Window = WPFUtils.GetWindowOwner(),
-        });
+        HostedCommands.GetCommand(command, _bridgeEditor).Execute(null);
 
         // Validation may have rejected the action; restore the tile animation so the icon
         // doesn't stay grayed out forever.

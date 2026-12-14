@@ -110,7 +110,7 @@ public class MainWindowStyleTests
 
             Assert.AreEqual("Ctrl+S", save.InputGestureText);
 
-            Assert.AreEqual(KeyBindingOutcome.Succeeded, keys.Service.ApplyAsync("file.save", [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.None))]).GetAwaiter().GetResult());
+            Assert.AreEqual(KeyBindingOutcome.Succeeded, keys.ApplyAsync("file.save", [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.None))], KeyBindingConflictPolicy.Reject).GetAwaiter().GetResult());
             Flush();
 
             Assert.AreEqual("F9", save.InputGestureText, "A rebinding shows in the menu at once.");
