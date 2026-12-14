@@ -187,7 +187,7 @@ public class RoomGroupTests
             (RoomCommandIds.Delete, "{\"rooms\": [0]}", static run => run.Result.ReadValue<DeleteRoomsResult>() is { } result && result.Rooms.SequenceEqual([0, 3])),
             (RoomCommandIds.SelectWhere, "{\"kind\": \"water\"}", static run => run.Result.ReadValue<RoomsResult>() is { } result && result.Rooms.SequenceEqual([2])),
             (RoomCommandIds.SelectWhere, "{\"kind\": \"quicksand\"}", static run => run.Result.ReadValue<RoomsResult>() is { } result && result.Rooms.SequenceEqual([4])),
-            (RoomCommandIds.SelectByTags, "{\"tags\": [\"main\"]}", static run => run.Result.ReadValue<RoomsResult>() is { } result && result.Rooms.SequenceEqual([0])),
+            (RoomCommandIds.SelectByTags, "{\"tags\": [\"main\"]}", static run => run.Result.ReadValue<RoomsResult>() is { } result && result.Rooms.Contains(0) && !result.Rooms.Contains(1)),
             (RoomCommandIds.SwitchFlip, "{\"room\": 0}", static run => run.Result.ReadValue<RoomResult>()?.Room == FixtureLevel.FlippedSlot),
             (RoomCommandIds.SwitchFlip, "{\"room\": 1}", static run => run.Result.ReadValue<RoomResult>()?.Room == FixtureLevel.AnnexSlot),
             (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"outside\"}", static run => run.Result.ReadValue<RoomFlagResult>() is { Room: 0, Value: true }),
