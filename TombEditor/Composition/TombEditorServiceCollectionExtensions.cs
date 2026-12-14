@@ -49,7 +49,8 @@ public static class TombEditorServiceCollectionExtensions
     /// The key bindings are declared (<see cref="TombEditorKeyContributor"/>) and loaded on demand. <see cref="TombEditorKeys.StartAsync"/>, which the main window calls, loads them, attaches the
     /// router (the only path of a key) and starts the shortcut texts (<see cref="ShortcutTexts"/>), the keys of the split highlight (<see cref="SplitHighlightKeys"/>) and the reporter of the commands
     /// that fail (<see cref="CommandFailureReporter"/>). The commands of the host (<see cref="LegacyCommandContributor"/>) are not bound to a menu or a button yet; the menus and the toolbar still run
-    /// the legacy commands. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
+    /// the legacy commands. <see cref="TombEditorUndoContributor"/> gives the host <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor (the legacy <c>Undo</c> and <c>Redo</c> play the same history), and makes
+    /// every command run of the host one undo step. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
     /// </para>
     /// </remarks>
     public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null, string? keyBindingsFile = null)
@@ -62,6 +63,7 @@ public static class TombEditorServiceCollectionExtensions
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddCommandContributor<LegacyCommandContributor>();
+        services.AddCommandContributor<TombEditorUndoContributor>();
 
         // Tomb Editor can run several instances on one configuration: the store takes the turn on the file for a save and merges with what the file holds then, so a rebinding in one
         // instance is not taken back by another. It is registered by itself because the start of the shortcuts reads why a file was refused from it.
