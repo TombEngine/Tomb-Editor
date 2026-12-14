@@ -244,7 +244,8 @@
 					CellStyle="{StaticResource CellStyle}"
 					RowStyle="{StaticResource RowStyle}"
 					IsReadOnly="{Binding DataContext.IsReadOnly, RelativeSource={RelativeSource AncestorType=UserControl}}"
-					PreviewMouseRightButtonDown="HandleGridRightMouseDown">
+					PreviewMouseRightButtonDown="HandleGridRightMouseDown"
+					ContextMenuOpening="HandleGridContextMenuOpening">
 					<!-- Cut, Copy and Paste of the string of the row under the pointer (the context menu of WinForms). The commands go to the view, which owns the clipboard of a whole cell; the grid
 						has a Copy of its own that is off here. -->
 					<DataGrid.ContextMenu>

@@ -16,6 +16,8 @@ internal sealed partial class StringTableEditorView : UserControl
 {
 	private readonly StringTableViewModel _viewModel;
 
+	private bool _isPressOutsideRows;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="StringTableEditorView"/> class.
 	/// </summary>
@@ -165,6 +167,8 @@ internal sealed partial class StringTableEditorView : UserControl
 	// The row under the pointer is the row of the menu.
 	private void HandleGridRightMouseDown(object sender, MouseButtonEventArgs e)
 	{
+		_isPressOutsideRows = true;
+
 		for (DependencyObject? source = e.OriginalSource as DependencyObject; source is not null; source = VisualTreeHelper.GetParent(source))
 		{
 			if (source is DataGridRow row)
@@ -174,10 +178,19 @@ internal sealed partial class StringTableEditorView : UserControl
 					section.SelectedRow = model;
 
 				row.IsSelected = true;
+				_isPressOutsideRows = false;
 
 				return;
 			}
 		}
+	}
+
+	// A press on the header or on the empty area under the rows opens no menu, as in the Script Catalog: Cut and Paste would act on a row that may be out of sight. A menu that the keyboard opens
+	// follows no press, so it acts on the selected row.
+	private void HandleGridContextMenuOpening(object sender, ContextMenuEventArgs e)
+	{
+		e.Handled = _isPressOutsideRows;
+		_isPressOutsideRows = false;
 	}
 
 	private void HandleCanCopy(object sender, CanExecuteRoutedEventArgs e)

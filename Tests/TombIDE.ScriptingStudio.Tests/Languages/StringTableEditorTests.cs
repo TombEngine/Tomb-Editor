@@ -732,6 +732,90 @@ public class StringTableEditorTests
 		Assert.IsTrue(System.Windows.Input.ApplicationCommands.Cut.CanExecute(null, view));
 	});
 
+	// Review S-F: an undo that removes the last string, in a text that ends with a newline, selects the last row that is left.
+	[TestMethod]
+	public void UndoOfAnAddedString_SelectsTheLastRowThatIsLeft_ForATextThatEndsWithANewline() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		StringTableSectionViewModel extra = table.ViewModel.Sections[2];
+
+		Assert.AreEqual("ExtraNG", extra.Name);
+
+		table.ViewModel.SelectedSection = extra;
+		table.ViewModel.AddStringCommand.Execute(null);
+
+		Assert.AreEqual(2, extra.Rows.Count);
+
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[0];
+
+		DocumentUri uri = DocumentUri.FromLocalPath(EnglishPath(studio));
+
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(uri));
+
+		Assert.AreEqual(1, extra.Rows.Count, "The undo took the string away.");
+		Assert.AreEqual("ExtraNG", table.ViewModel.SelectedSection?.Name, "The undo shows the section that it changed.");
+		Assert.AreEqual("Zero", table.ViewModel.SelectedSection?.SelectedRow?.Text, "And the last row that is left.");
+	});
+
+	// Review S-G: a press on the header or on the empty area opens no menu, a press on a row does.
+	[TestMethod]
+	public void APressOutsideTheRows_OpensNoMenu_AndAPressOnARowDoes() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		var view = (System.Windows.FrameworkElement)table.Element;
+		System.Windows.Controls.DataGrid grid = Arrange(view);
+		StringTableSectionViewModel section = table.ViewModel.Sections[0];
+
+		table.ViewModel.SelectedSection = section;
+		section.SelectedRow = section.Rows[0];
+
+		PressRight(grid);
+
+		Assert.IsTrue(OpenMenu(grid).Handled, "The menu does not open for a press outside the rows.");
+		Assert.AreSame(section.Rows[0], section.SelectedRow, "And the selection stays.");
+
+		System.Windows.Controls.DataGridRow row = FindDescendants<System.Windows.Controls.DataGridRow>(grid).Single(static candidate => candidate.Item is StringTableRowViewModel { Text: "Two" });
+
+		PressRight(FindDescendants<System.Windows.Controls.DataGridCell>(row).First());
+
+		Assert.IsFalse(OpenMenu(grid).Handled, "The menu opens for a press on a row.");
+		Assert.AreEqual("Two", section.SelectedRow?.Text);
+	});
+
+	// A press of the right button as WPF raises it: the direct event of the button follows PreviewMouseDown along its route.
+	private static void PressRight(System.Windows.FrameworkElement source)
+	{
+		var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Right)
+		{
+			RoutedEvent = System.Windows.UIElement.PreviewMouseDownEvent,
+			Source = source
+		};
+
+		source.RaiseEvent(press);
+	}
+
+	// The opening of the context menu, which the framework raises from a press of the right button or the menu key.
+	private static System.Windows.Controls.ContextMenuEventArgs OpenMenu(System.Windows.FrameworkElement grid)
+	{
+		// The constructor that the framework uses for the menu key and the press: the source, whether the menu opens, and the place of the pointer (-1 for the keyboard).
+		System.Reflection.ConstructorInfo constructor = typeof(System.Windows.Controls.ContextMenuEventArgs)
+			.GetConstructors(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+			.OrderByDescending(static candidate => candidate.GetParameters().Length)
+			.First();
+		var opening = constructor.Invoke(constructor.GetParameters().Length == 4 ? [grid, true, -1.0, -1.0] : [grid, true]) as System.Windows.Controls.ContextMenuEventArgs;
+
+		Assert.IsNotNull(opening);
+
+		grid.RaiseEvent(opening);
+
+		return opening;
+	}
+
 	[TestMethod]
 	public void F2InTheGrid_StartsTheEditOfTheString_ThroughTheKeyHandlerOfTheView() => WpfTestHost.RunAsync(async () =>
 	{

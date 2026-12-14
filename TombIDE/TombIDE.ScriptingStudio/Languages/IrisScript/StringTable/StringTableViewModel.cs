@@ -341,7 +341,17 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 
 		// An undo or a redo shows the string that it changed, as the editor of WinForms did (parity recheck P16); the focus stays where it is.
 		if (_history.IsUndoRunning && FindFirstChangedLine(e.Before, e.After) is { } line)
-			_ = TryReveal(line, activate: false);
+			RevealNear(line);
+	}
+
+	// The row of the line, or the row before it when the line holds none (the text ends with a newline, a comment or a section header follows): the place that the undo changed.
+	private void RevealNear(int line)
+	{
+		for (int candidate = line; candidate >= 0; candidate--)
+		{
+			if (TryReveal(candidate, activate: false))
+				return;
+		}
 	}
 
 	// The zero-based line of the second text where it starts to differ from the first one, or null when the lines are the same.
