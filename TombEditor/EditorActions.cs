@@ -3255,36 +3255,8 @@ namespace TombEditor
             _editor.RoomSectorPropertiesChange(room);
         }
 
-        public static void AddPortal(Room room, RectangleInt2 area, IWindowOwner owner)
-        {
-            if (room.CornerSelected(area))
-            {
-                _editor.SendMessage(PortalCornerMessage, PopupType.Error);
-                return;
-            }
-
-            List<Tuple<PortalDirection, Room>> candidates = FindPortalCandidates(room, area);
-
-            if (candidates.Count > 1)
-            {
-                Room chosen = ChoosePortalDestination(candidates.Select(candidate => candidate.Item2), owner);
-
-                if (chosen is null)
-                    return;
-
-                candidates.RemoveAll(candidate => candidate.Item2 != chosen);
-            }
-            if (candidates.Count != 1)
-            {
-                _editor.SendMessage(PortalNoCandidatesMessage, PopupType.Error);
-                return;
-            }
-
-            CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2);
-        }
-
         /// <summary>
-        /// Asks the user which of several rooms a portal leads to. The chosen room also becomes the selected room, as it did when the dialog was part of <see cref="AddPortal"/>.
+        /// Asks the user which of several rooms a portal leads to. The chosen room also becomes the selected room, as it did when the dialog was part of the old AddPortal of this class.
         /// </summary>
         /// <returns>The chosen room, or <see langword="null"/> when the user cancelled.</returns>
         public static Room ChoosePortalDestination(IEnumerable<Room> candidates, IWindowOwner owner)

@@ -10,6 +10,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.Services;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
@@ -29,13 +30,18 @@ internal sealed class SectorCommandWrappers
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     private readonly ISectorServices _services;
+    private readonly Func<IEnumerable<Room>, IWindowOwner?, Room?> _choosePortalDestination;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SectorCommandWrappers"/> class.
     /// </summary>
     /// <param name="services">The cores that the wrappers call.</param>
-    public SectorCommandWrappers(ISectorServices services)
-        => _services = services;
+    /// <param name="choosePortalDestination">Asks the user which of several rooms a portal leads to and returns the room, or <see langword="null"/> when the user cancels; the default is the dialog (<see cref="EditorActions.ChoosePortalDestination"/>), and a test gives an answer.</param>
+    public SectorCommandWrappers(ISectorServices services, Func<IEnumerable<Room>, IWindowOwner?, Room?>? choosePortalDestination = null)
+    {
+        _services = services;
+        _choosePortalDestination = choosePortalDestination ?? EditorActions.ChoosePortalDestination;
+    }
 
     /// <summary>
     /// Creates the wrappers over the cores of an editor, for the legacy table, which has no container.
@@ -61,11 +67,15 @@ internal sealed class SectorCommandWrappers
 
         if (editor.LastSelection == LastSelectionType.Sector && editor.Mode == EditorMode.Geometry && editor.SelectedSectors.Valid)
         {
+            // A step height of zero (a hand-edited option) is a change of nothing: the command does nothing, and records no step.
+            if (amount == 0)
+                return;
+
             SectorSelection selection = editor.SelectedSectors;
-
             int slot = _services.GetSlot(editor.SelectedRoom);
+            var arguments = new RaiseArguments(slot, ToRect(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow);
 
-            CommandRefusedException.ReportOn(editor, () => _services.Raise(new RaiseArguments(slot, ToRect(selection.Area), amount, part, smooth, oppositeDiagonal, selection.Arrow)));
+            CommandRefusedException.ReportOn(editor, () => _services.Raise(arguments));
         }
         else if (editor.LastSelection == LastSelectionType.SpatialObject
             && (part == SectorVerticalPart.QA || part == SectorVerticalPart.WS)
@@ -202,7 +212,7 @@ internal sealed class SectorCommandWrappers
 
                 if (candidates.Count > 1)
                 {
-                    if (EditorActions.ChoosePortalDestination(candidates.Select(candidate => candidate.Item2), args.Window) is not { } chosen)
+                    if (_choosePortalDestination(candidates.Select(candidate => candidate.Item2), args.Window) is not { } chosen)
                         return;
 
                     destination = _services.GetSlot(chosen);

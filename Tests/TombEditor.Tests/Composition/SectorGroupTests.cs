@@ -1,13 +1,16 @@
 using CharacterizationRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Composition;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Tests.Composition;
 
@@ -217,8 +220,8 @@ public class SectorGroupTests
 
         Assert.AreEqual(CommandRunOutcome.Unavailable, run.Result.Outcome, run.Result.Message);
         StringAssert.Contains(run.Result.Message ?? string.Empty, "destination");
-        StringAssert.Contains(run.Result.Message ?? string.Empty, FixtureLevel.UpperSlot.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        StringAssert.Contains(run.Result.Message ?? string.Empty, TwinSlot.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        StringAssert.Contains(run.Result.Message ?? string.Empty, FixtureLevel.UpperSlot.ToString(CultureInfo.InvariantCulture));
+        StringAssert.Contains(run.Result.Message ?? string.Empty, TwinSlot.ToString(CultureInfo.InvariantCulture));
         Assert.IsFalse(run.Changed, "Nothing changed.");
         Assert.AreEqual(0, run.Steps);
         Assert.AreEqual(0, run.Toasts + run.Windows + run.ServiceCalls, "No dialog and no toast: the destination is an argument, not a question.");
@@ -235,6 +238,98 @@ public class SectorGroupTests
         Assert.IsFalse(run.PortalToUpper, "It does not lead to the other candidate.");
         Assert.AreEqual(1, run.Steps);
         Assert.AreEqual(0, run.Toasts + run.Windows + run.ServiceCalls);
+    }
+
+    private sealed record ChooserRun(bool Offered, bool Changed, bool PortalToTwin, int Steps, int Toasts);
+
+    // The wrapper that the menu runs, over two candidates, with the answer of the chooser given by the test (the dialog needs a window of the application, which no test has).
+    private static ChooserRun RunTheWrapperWithTwoCandidates(Func<Room, Room?> answer)
+    {
+        bool offered = false;
+        bool portalToTwin = false;
+        int steps = 0;
+
+        var commandCase = new CommandCase(
+            "SwitchTool3",
+            string.Empty,
+            CommandCases.Find("AddPortal").Selection,
+            Setup: (editor, _) => Assert.AreEqual(TwinSlot, editor.Level.AssignRoomToFree(editor.Level.Rooms[FixtureLevel.UpperSlot].Clone(editor.Level))),
+            Action: (editor, _) =>
+            {
+                Room twin = editor.Level.Rooms[TwinSlot];
+                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+                var wrappers = new SectorCommandWrappers(
+                    new SectorServices(new EditorAccessor(() => editor)),
+                    (candidates, window) =>
+                    {
+                        offered = candidates.Contains(twin) && candidates.Contains(editor.Level.Rooms[FixtureLevel.UpperSlot]);
+
+                        return answer(twin);
+                    });
+
+                wrappers.AddPortal(new CommandArgs { Editor = editor, Window = null });
+
+                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+                portalToTwin = editor.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == twin);
+            });
+
+        return CharacterizationRunner.Run(commandCase, execution => new ChooserRun(offered, execution.DumpBefore != execution.DumpAfter, portalToTwin, steps, execution.Messages.Count));
+    }
+
+    [TestMethod]
+    public void TheWrapperOfAddPortalOffersTheCandidates_AndLeadsTheRoomThatTheUserChose()
+    {
+        ChooserRun run = RunTheWrapperWithTwoCandidates(static twin => twin);
+
+        Assert.IsTrue(run.Offered, "Both rooms were offered.");
+        Assert.IsTrue(run.Changed);
+        Assert.IsTrue(run.PortalToTwin, "The portal leads to the room that was chosen.");
+        Assert.AreEqual(1, run.Steps);
+        Assert.AreEqual(0, run.Toasts);
+    }
+
+    [TestMethod]
+    public void TheWrapperOfAddPortalDoesNothingWhenTheUserCancelsTheChoice()
+    {
+        ChooserRun run = RunTheWrapperWithTwoCandidates(static _ => null);
+
+        Assert.IsTrue(run.Offered);
+        Assert.IsFalse(run.Changed, "A cancelled choice changes nothing.");
+        Assert.AreEqual(0, run.Steps);
+        Assert.AreEqual(0, run.Toasts, "And says nothing, as before.");
+    }
+
+    [TestMethod]
+    public void ARaiseCommandWithAStepHeightOfZeroDoesNothing_NoStepAndNoToast()
+    {
+        // A hand-edited option: the legacy command skips a change of nothing instead of failing.
+        int steps = -1;
+        Exception? thrown = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        {
+            editor.Configuration.Editor_StepHeight = 0;
+
+            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+            try
+            {
+                SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+            }
+            catch (Exception exception)
+            {
+                thrown = exception;
+            }
+
+            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+        });
+
+        (bool changed, int toasts) = CharacterizationRunner.Run(commandCase, static execution => (execution.DumpBefore != execution.DumpAfter, execution.Messages.Count));
+
+        Assert.IsNull(thrown, thrown?.ToString());
+        Assert.IsFalse(changed);
+        Assert.AreEqual(0, steps);
+        Assert.AreEqual(0, toasts);
     }
 
     [TestMethod]
