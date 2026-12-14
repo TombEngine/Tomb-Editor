@@ -7,6 +7,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -199,8 +200,9 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
-    public void TheCoresDoWhatTheLegacyCommandsDo_AndOneRunIsOneUndoStep()
+    public void EachCoreIsOneUndoStep_AndTheUndoAndTheRedoRestoreTheLevel()
     {
+        // The parity with the legacy commands is carried by the D4 goldens, which the host driver runs for each claimed id; this test is about the undo of the cores.
         foreach ((string name, Func<ObjectsRig, (string Id, string? Arguments)> build) in UndoCases())
         {
             WithRig(rig =>
@@ -258,6 +260,7 @@ public class ObjectsCommandTests
 
                 Assert.AreEqual(kind, added.Object.Kind);
                 Assert.AreEqual(0, added.Object.Room);
+                Assert.AreEqual(kind is "moveable" or "static", added.Object.Missing, kind + ": the fixture has no wads, so an item is a missing object and the answer says so.");
                 Assert.AreEqual(added.Fingerprint, rig.List(0).Fingerprint, kind + ": the answer carries the fingerprint of the list after the add.");
                 Assert.AreEqual(kind, rig.List(0).Objects[added.Object.Index].Kind, kind);
             }
@@ -346,6 +349,8 @@ public class ObjectsCommandTests
                 (ObjectsCommandIds.AddGhostBlocks, new { room = 0, x0 = 5, z0 = 5, x1 = 1, z1 = 1 }),
                 (ObjectsCommandIds.AddGhostBlocks, new { room = 0, x0 = 1, z0 = 1, x1 = 500, z1 = 1 }),
                 (ObjectsCommandIds.MoveLara, new { room = 0, x = -1, z = 0 }),
+                (ObjectsCommandIds.Move, new { target = new { luaName = "door_main" } }),
+                (ObjectsCommandIds.Rotate, new { target = new { luaName = "door_main" }, axis = "y", degrees = 0 }),
                 (ObjectsCommandIds.ColorStaticMeshes, new { rooms = new[] { 99 } })
             })
             {
@@ -393,14 +398,174 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
-    public void TheDeleteCoreAnswersWithTheTriggersThatWentWithTheObject_AndShowsNothing()
+    public void TheDeleteCoreCountsTheTriggersThatPointedAtTheObject_AndShowsNothing()
     {
-        StrictCoreRun run = RunStrict(ObjectsCommandIds.Delete, (editor, handles) => Json(new { target = Target(editor, handles.Get("Statue")) }), Selection.InSectors);
+        WithRig(rig =>
+        {
+            var toasts = new List<string>();
 
-        Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, run.Result.Message);
-        run.AssertShowedNothing(ObjectsCommandIds.Delete);
-        Assert.IsTrue(run.ChangedLevel);
-        Assert.IsTrue(run.Result.ReadValue<DeleteObjectResult>()!.RemovedTriggers >= 0);
+            rig.Editor.EditorEventRaised += eventObject =>
+            {
+                if (eventObject is Editor.MessageEvent message)
+                    toasts.Add(message.Message);
+            };
+
+            // The switch trigger of the fixture points at the door.
+            int triggersBefore = rig.Editor.Level.ExistingRooms.Sum(room => room.Triggers.Count());
+            int stepsBefore = rig.UndoSteps;
+
+            Assert.IsNotNull(rig.Handles.SwitchTrigger.Room);
+
+            DeleteObjectResult deleted = rig.Run(ObjectsCommandIds.Delete, Json(new { target = new { luaName = "door_main" } })).ReadValue<DeleteObjectResult>()!;
+            int triggersAfter = rig.Editor.Level.ExistingRooms.Sum(room => room.Triggers.Count());
+
+            Assert.IsTrue(deleted.RemovedTriggers >= 1);
+            Assert.AreEqual(triggersBefore - triggersAfter, deleted.RemovedTriggers, "The answer counts exactly the triggers that went.");
+            Assert.IsNull(rig.Handles.SwitchTrigger.Room, "The trigger that pointed at the door is gone.");
+            Assert.AreEqual(stepsBefore + 1, rig.UndoSteps, "The object and its triggers are one step.");
+            Assert.AreEqual(0, toasts.Count, "The count is in the answer, not in a toast.");
+            Assert.AreEqual(deleted.Fingerprint, rig.List(0).Fingerprint);
+
+            rig.RunUi("edit.undo").AssertCompleted();
+
+            Assert.AreEqual(triggersBefore, rig.Editor.Level.ExistingRooms.Sum(room => room.Triggers.Count()), "The undo brings the triggers back.");
+            Assert.IsNotNull(rig.Handles.SwitchTrigger.Room);
+        });
+    }
+
+    [TestMethod]
+    public void TwoObjectsAtOnePositionAreToldApart_SoADeleteAndAddOrAMoveAndUndoOutdatesTheAddress()
+    {
+        const string AddSink = """{"room": 0, "x": 1, "z": 1, "kind": "sink"}""";
+
+        // Delete one of two sinks in a sector and add another: the kinds and positions of the list are the same as before, the objects are not.
+        WithRig(rig =>
+        {
+            rig.Run(ObjectsCommandIds.Add, AddSink).AssertCompleted();
+            rig.Run(ObjectsCommandIds.Add, AddSink).AssertCompleted();
+
+            ObjectListResult stale = rig.List(0);
+            ObjectSummary[] pair = [.. stale.Objects.Where(item => item.Kind == "sink").GroupBy(item => item.Position).First(group => group.Count() == 2)];
+
+            rig.Run(ObjectsCommandIds.Delete, Json(new { target = Address(stale, pair[0].Index, stale.Fingerprint) })).AssertCompleted();
+            rig.Run(ObjectsCommandIds.Add, AddSink).AssertCompleted();
+
+            ObjectListResult current = rig.List(0);
+            string before = rig.Dump();
+
+            CollectionAssert.AreEqual(
+                stale.Objects.Select(item => (item.Kind, item.Position)).ToArray(),
+                current.Objects.Select(item => (item.Kind, item.Position)).ToArray(),
+                "Kinds and positions alone cannot tell the two lists apart.");
+            Assert.AreNotEqual(stale.Fingerprint, current.Fingerprint, "The identity of the objects does.");
+
+            CommandRunResult refused = rig.Run(ObjectsCommandIds.Delete, Json(new { target = Address(stale, pair[1].Index, stale.Fingerprint) }));
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+            Assert.AreEqual("the room changed; list again", refused.Message);
+            Assert.AreEqual(before, rig.Dump());
+        });
+
+        // Move one of two sinks to another room and undo: the undo puts it back at the end of the list, which swaps the two.
+        WithRig(rig =>
+        {
+            rig.Run(ObjectsCommandIds.Add, AddSink).AssertCompleted();
+            rig.Run(ObjectsCommandIds.Add, AddSink).AssertCompleted();
+
+            ObjectListResult stale = rig.List(0);
+            ObjectSummary[] pair = [.. stale.Objects.Where(item => item.Kind == "sink").GroupBy(item => item.Position).First(group => group.Count() == 2)];
+
+            rig.Run(ObjectsCommandIds.MoveToRoom, Json(new { target = Address(stale, pair[0].Index, stale.Fingerprint), room = 1 })).AssertCompleted();
+            rig.RunUi("edit.undo").AssertCompleted();
+
+            ObjectListResult current = rig.List(0);
+
+            CollectionAssert.AreEqual(
+                stale.Objects.Select(item => (item.Kind, item.Position)).ToArray(),
+                current.Objects.Select(item => (item.Kind, item.Position)).ToArray());
+            Assert.AreNotEqual(stale.Fingerprint, current.Fingerprint);
+
+            CommandRunResult refused = rig.Run(ObjectsCommandIds.Rotate, Json(new { target = Address(stale, pair[0].Index, stale.Fingerprint), axis = "y", degrees = 5 }));
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+        });
+    }
+
+    [TestMethod]
+    public void TheSplitCoreAnswersWithThePieceItselfEvenWhenAnotherTriggerHasTheSameArea()
+    {
+        WithRig(rig =>
+        {
+            Room hall = rig.Handles.Hall;
+            var other = new TriggerInstance(new RectangleInt2(6, 2, 6, 2))
+            {
+                TriggerType = TriggerType.Pad,
+                TargetType = TriggerTargetType.FlipEffect,
+                Target = new TriggerParameterUshort(160),
+                Timer = new TriggerParameterUshort(0)
+            };
+
+            hall.AddObject(rig.Editor.Level, other);
+
+            ObjectResult piece = rig.Run(ObjectsCommandIds.SplitSectorObject, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger), x0 = 6, z0 = 2, x1 = 6, z1 = 2 })).ReadValue<ObjectResult>()!;
+            ObjectInstance named = ObjectServices.For(rig.Editor).Resolve(new ObjectTarget(0, piece.Object.Index, piece.Fingerprint));
+
+            Assert.AreNotSame(other, named, "The trigger with the same area is not the piece.");
+            Assert.IsNull(rig.Handles.SwitchTrigger.Room, "The trigger that was split is gone.");
+
+            var trigger = (TriggerInstance)named;
+
+            Assert.AreEqual(TriggerType.Switch, trigger.TriggerType, "The piece is a part of the trigger that was split.");
+            Assert.AreEqual(new RectangleInt2(6, 2, 6, 2), trigger.Area);
+            Assert.AreEqual(new SectorArea(6, 2, 6, 2), piece.Object.Area);
+        });
+    }
+
+    [TestMethod]
+    public void ALuaNameThatMoreThanOneObjectCarriesRefusesWithTheCountAndTheWayOut()
+    {
+        WithRig(rig =>
+        {
+            // A loaded level can carry a duplicate; the editor's own dialogs would not allow it.
+            rig.Handles.Door.LuaName = "twin";
+            rig.Handles.Camera.LuaName = "twin";
+
+            string before = rig.Dump();
+            CommandRunResult refused = rig.Run(ObjectsCommandIds.Rotate, Json(new { target = new { luaName = "twin" }, axis = "y", degrees = 5 }));
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+            Assert.AreEqual("2 objects have the Lua name twin; use room, index and fingerprint", refused.Message);
+            Assert.AreEqual(before, rig.Dump());
+
+            // The address by room, index and fingerprint still names one object.
+            ObjectListResult list = rig.List(0);
+
+            rig.Run(ObjectsCommandIds.Rotate, Json(new { target = Address(list, 0, list.Fingerprint), axis = "y", degrees = 5 })).AssertCompleted();
+        });
+    }
+
+    [TestMethod]
+    public void TheCoresThatPushNoUndoStepAreListedWithTheirReason()
+    {
+        // Legacy parity: the old commands pushed no undo step either. An agent change that cannot be undone is a decision, so each one is named here.
+        (string Name, string Reason, Func<ObjectsRig, (string Id, string? Arguments)> Build)[] noUndo =
+        [
+            ("rename", "RenameObject never recorded the name; the step is not part of the undo history of the editor.", rig => (ObjectsCommandIds.Rename, Json(new { target = new { luaName = "door_main" }, name = "door_side" }))),
+            ("assign script id", "AssignAndClipboardScriptId never recorded the id; the id is not part of the undo history of the editor.", rig => (ObjectsCommandIds.AssignScriptId, Json(new { target = Address(rig.List(0), rig.List(0).Objects.First(item => item.Kind == "sink").Index, rig.List(0).Fingerprint) })))
+        ];
+
+        foreach ((string name, string reason, Func<ObjectsRig, (string Id, string? Arguments)> build) in noUndo)
+        {
+            WithRig(rig =>
+            {
+                (string id, string? arguments) = build(rig);
+                int stepsBefore = rig.UndoSteps;
+
+                rig.Run(id, arguments).AssertCompleted(name);
+
+                Assert.AreEqual(stepsBefore, rig.UndoSteps, name + ": no undo step. " + reason);
+            });
+        }
     }
 
     [TestMethod]
