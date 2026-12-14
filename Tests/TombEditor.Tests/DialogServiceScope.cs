@@ -10,19 +10,38 @@ namespace TombEditor.Tests;
 /// Gives the view models of the editor dialogs the services they resolve through the service locator, without any window,
 /// and puts the previous provider back afterwards, also when there was none.
 /// </summary>
+/// <remarks>
+/// A strict scope gives fakes that count every call and throw on it, so code that must show nothing fails at the first box and <see cref="Calls"/> says whether anything asked.
+/// </remarks>
 internal sealed class DialogServiceScope : IDisposable
 {
     private readonly IServiceProvider? _previous = ServiceLocator.Current;
+    private readonly Mock<IMessageService> _messages;
+    private readonly Mock<IDialogService> _dialogs;
+    private readonly Mock<IColorPickerService> _pickers;
 
-    public DialogServiceScope()
+    public DialogServiceScope(bool strict = false)
     {
+        MockBehavior behavior = strict ? MockBehavior.Strict : MockBehavior.Default;
+
+        _messages = new(behavior);
+        _dialogs = new(behavior);
+        _pickers = new(behavior);
+
         ServiceLocator.Configure(new ServiceCollection()
             .AddSingleton<ILocalizationService>(_ => new LocalizationService())
-            .AddSingleton(new Mock<IMessageService>().Object)
-            .AddSingleton(new Mock<IDialogService>().Object)
-            .AddSingleton(new Mock<IColorPickerService>().Object)
+            .AddSingleton(_messages.Object)
+            .AddSingleton(_dialogs.Object)
+            .AddSingleton(_pickers.Object)
             .BuildServiceProvider());
     }
+
+    /// <summary>Gets the message service of the scope, which a container can register too.</summary>
+    public IMessageService Messages => _messages.Object;
+
+    /// <summary>Gets the number of calls that the three fakes received.</summary>
+    public int Calls
+        => _messages.Invocations.Count + _dialogs.Invocations.Count + _pickers.Invocations.Count;
 
     public void Dispose()
     {

@@ -5,6 +5,7 @@ using System;
 using System.Threading.Tasks;
 using TombEditor.Composition;
 using TombLib.Services;
+using TombLib.WPF;
 
 namespace TombEditor.Commands;
 
@@ -38,6 +39,14 @@ internal static class LegacyCommandDescriptors
         // A toggle shows whether it is on. Nothing else about the state of a command is declared here: see LegacyCommandStates for why the availability stays with the surfaces.
         return states.IsCheckable(command.Name) ? descriptor.WithChecked(() => states.IsChecked(command.Name)) : descriptor;
     }
+
+    /// <summary>
+    /// Gives the source of the window that owns the dialogs of a legacy command.
+    /// </summary>
+    /// <param name="getWindowOwner">The source that a test registers, or <see langword="null"/> for the window of the moment (<see cref="WPFUtils.GetWindowOwner"/>), which is what the main menu passes.</param>
+    /// <returns>The source.</returns>
+    public static Func<IWindowOwner?> GetWindowOwnerSource(Func<IWindowOwner?>? getWindowOwner)
+        => getWindowOwner ?? (static () => WPFUtils.GetWindowOwner());
 
     /// <summary>
     /// Runs a legacy command as the main menu does: with the editor, and the window that owns the dialogs of the moment. The key is not given: a command reads the modifier keys live.

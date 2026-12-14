@@ -82,7 +82,15 @@ internal sealed class GroupHostRig : IDisposable
     /// <param name="argumentsJson">The arguments, or <see langword="null"/> for none.</param>
     /// <returns>The request.</returns>
     public static CommandRunRequest CreateRequest(string id, string? argumentsJson)
-        => new(id, argumentsJson is null ? null : JsonDocument.Parse(argumentsJson).RootElement);
+    {
+        if (argumentsJson is null)
+            return new CommandRunRequest(id);
+
+        // The request keeps a detached copy of the arguments, so the document can go.
+        using var document = JsonDocument.Parse(argumentsJson);
+
+        return new CommandRunRequest(id, document.RootElement);
+    }
 
     /// <inheritdoc/>
     public void Dispose()

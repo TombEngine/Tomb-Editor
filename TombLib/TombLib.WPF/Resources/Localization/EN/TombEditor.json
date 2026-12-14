@@ -1435,5 +1435,15 @@
         "CounterFailed": "The step was removed from the undo history because it cannot be played back: {0}",
         "CheckFailed": "The step was removed from the undo history because it could not be checked against the level: {0}",
         "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
+    },
+    "Commands": {
+        "Geometry": {
+        },
+        "Sectors": {
+        },
+        "Rooms": {
+        },
+        "Objects": {
+        }
     }
 }

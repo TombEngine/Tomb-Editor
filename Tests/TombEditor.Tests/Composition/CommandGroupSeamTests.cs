@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.IO;
+using System.Text.Json;
+using System.Threading.Tasks;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
@@ -8,6 +11,8 @@ using TombEditor.Tests.Undo;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.DependencyInjection;
+using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Composition;
@@ -125,7 +130,7 @@ public class CommandGroupSeamTests
     }
 
     [TestMethod]
-    public void ARefusalShownByTheLegacyWrapperIsTheToastOfTheOldCommand()
+    public void AClaimedRefusalIsReportedWithTheTextAndTheKindOfTheOldToast()
     {
         using var editor = UndoTestSupport.CreateEditor();
         var toasts = new List<(PopupType Type, string Text)>();
@@ -142,6 +147,131 @@ public class CommandGroupSeamTests
         CollectionAssert.AreEqual(
             new[] { (PopupType.Info, "Climbing is not supported in current game version."), (PopupType.Error, "Please select a valid group of sectors.") },
             toasts);
+    }
+
+    [TestMethod]
+    public void AGroupClaimsByTypeAndByName_SoALaneCanTakeACommandOfAnotherType()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var plain = GroupHostRig.Create(editor);
+            using var grouped = GroupHostRig.Create(editor, configure: static services => services.AddCommandGroup<AcrossTypesGroup>());
+
+            string[] lighting = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Lighting).Select(static command => command.Name)];
+            string[] expected = [.. lighting.Where(static name => name != "AddFogBulb"), "Delete", "SelectAll"];
+            var group = grouped.Services.GetServices<ICommandGroup>().Single();
+
+            CollectionAssert.AreEquivalent(expected, group.ClaimedIds.ToArray(), "The type, plus two commands of the type Edit, minus one of the type.");
+
+            // Delete and SelectAll are declared once, by the group, with the descriptor of the legacy contributor; the excluded command stays with the legacy contributor.
+            foreach (string id in new[] { "Delete", "SelectAll", "AddFogBulb" })
+            {
+                Assert.AreEqual(1, grouped.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
+                Assert.IsTrue(plain.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? before), id);
+                Assert.IsTrue(grouped.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? after), id);
+                Assert.AreEqual(before.Title, after.Title, id);
+                Assert.AreEqual(before.Category, after.Category, id);
+                Assert.AreEqual(CommandKind.Interactive, after.Kind, id);
+            }
+
+            var legacy = grouped.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
+            string[] declared = [.. legacy.CreateCommands(grouped.Host).Select(static descriptor => descriptor.Id)];
+
+            CollectionAssert.DoesNotContain(declared, "Delete");
+            CollectionAssert.DoesNotContain(declared, "SelectAll");
+            CollectionAssert.Contains(declared, "AddFogBulb");
+        });
+    }
+
+    [TestMethod]
+    public void AClaimOfACommandThatTheTableLacksThrowsAtConstruction()
+    {
+        var states = new LegacyCommandStates(new EditorAccessor(static () => null), new ClipboardQuery());
+        var editor = new EditorAccessor(static () => null);
+
+        InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.Lighting).Including("NoSuchCommand"), editor, states));
+        InvalidOperationException excluded = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.Lighting).Excluding("addfogbulb"), editor, states));
+
+        StringAssert.Contains(included.Message, "NoSuchCommand");
+        StringAssert.Contains(excluded.Message, "addfogbulb");
+        Assert.IsNotNull(new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.Lighting).Including("Delete").Excluding("AddFogBulb"), editor, states));
+    }
+
+    [TestMethod]
+    public void TwoGroupsThatClaimOneIdFailTheBuildOfTheHost()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+
+            Exception? failure = null;
+
+            try
+            {
+                using var rig = GroupHostRig.Create(editor, configure: static services =>
+                {
+                    services.AddCommandGroup<StandInGroup>();
+                    services.AddCommandGroup<RivalGroup>();
+                });
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+
+            Assert.IsNotNull(failure, "Two groups declared ShowTriggerList, and the catalog took both.");
+            StringAssert.Contains(failure.ToString(), "ShowTriggerList");
+        });
+    }
+
+    [TestMethod]
+    public void TheEnglishFileHasABlockOfTextsForEachGroupOfTheLanes()
+    {
+        string file = Path.Combine(AppLocalization.FindFolder(), "EN", "TombEditor.json");
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file));
+
+        Assert.IsTrue(document.RootElement.TryGetProperty("Commands", out JsonElement commands), "The file has the block of the command texts.");
+
+        foreach (string group in new[] { "Geometry", "Sectors", "Rooms", "Objects" })
+            Assert.IsTrue(commands.TryGetProperty(group, out JsonElement block) && block.ValueKind == JsonValueKind.Object, "The block of the group " + group + " is in the file, so each lane edits its own block.");
+    }
+
+    [TestMethod]
+    public void ALegacyBodyThatCatchesTheRefusalOfACoreShowsTheToastAndCompletes_WhereOneThatDoesNotFailsWithABox()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            using var scope = new DialogServiceScope();
+            var toasts = new List<(PopupType Type, string Text)>();
+
+            editor.EditorEventRaised += eventObject =>
+            {
+                if (eventObject is Editor.MessageEvent message)
+                    toasts.Add((message.Type, message.Message));
+            };
+
+            // The failure reporter of the editor is resolved over the strict message service: it shows an error box for every failed run of the runner of the surfaces.
+            using var rig = GroupHostRig.Create(editor, configure: services =>
+            {
+                services.AddSingleton(scope.Messages);
+                services.AddCommandContributor<RefusingLegacyContributor>();
+            });
+
+            _ = rig.Services.GetRequiredService<CommandFailureReporter>();
+
+            CommandRunResult caught = rig.Run("standin.legacy-caught");
+
+            Assert.AreEqual(CommandRunOutcome.Completed, caught.Outcome, caught.Message);
+            CollectionAssert.AreEqual(new[] { (PopupType.Error, "Please select a valid group of sectors.") }, toasts, "One toast, with the text and the kind of the old command.");
+            Assert.AreEqual(0, scope.Calls, "No box.");
+
+            CommandRunResult escaped = rig.Run("standin.legacy-escaped");
+
+            Assert.AreEqual(CommandRunOutcome.Failed, escaped.Outcome);
+            Assert.AreEqual(1, scope.Calls, "A body that lets the refusal escape ends as a failed run, and the reporter shows an error box: this proves that the count above sees the box.");
+        });
     }
 
     [TestMethod]
@@ -176,21 +306,92 @@ public class CommandGroupSeamTests
 
     /// <summary>A group of the test: it claims the Windows commands and has four cores.</summary>
     public sealed class StandInGroup(EditorAccessor editor, LegacyCommandStates states, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
-        : CommandGroupContributor(CommandType.Windows, editor, states, text, getWindowOwner)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows), editor, states, text, getWindowOwner)
     {
         /// <inheritdoc/>
         public override string Contributor => "standin";
 
         /// <inheritdoc/>
-        protected override string CategoryKey => "StandIn";
+        protected override string CategoryKey => "StandIn.Category";
 
         /// <inheritdoc/>
         protected override IEnumerable<CommandDescriptor> CreateCores()
         {
-            yield return Core<StandInArguments, StandInResult>("standin.echo", "StandInEcho", static arguments => new StandInResult(arguments.Value));
-            yield return Core<StandInArguments, StandInResult>("standin.refuse", "StandInRefuse", static _ => throw new CommandRefusedException("The state refused."));
-            yield return Core<StandInArguments, StandInResult>("standin.invalid", "StandInInvalid", static _ => throw new CommandInvalidArgumentsException("Room 9 does not exist."));
-            yield return Core<StandInArguments, StandInResult>("standin.fail", "StandInFail", static _ => throw new InvalidOperationException("The outside world failed."));
+            yield return Core<StandInArguments, StandInResult>("standin.echo", "StandIn.Echo", static arguments => new StandInResult(arguments.Value));
+            yield return Core<StandInArguments, StandInResult>("standin.refuse", "StandIn.Refuse", static _ => throw new CommandRefusedException("The state refused.", PopupType.Error));
+            yield return Core<StandInArguments, StandInResult>("standin.invalid", "StandIn.Invalid", static _ => throw new CommandInvalidArgumentsException("Room 9 does not exist."));
+            yield return Core<StandInArguments, StandInResult>("standin.fail", "StandIn.Fail", static _ => throw new InvalidOperationException("The outside world failed."));
         }
+    }
+
+    /// <summary>A group of the test that claims by type and by name: the Lighting commands except one, and two commands of the type Edit.</summary>
+    public sealed class AcrossTypesGroup(EditorAccessor editor, LegacyCommandStates states)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Lighting).Including("Delete", "SelectAll").Excluding("AddFogBulb"), editor, states, null, null)
+    {
+        /// <inheritdoc/>
+        public override string Contributor => "across";
+
+        /// <inheritdoc/>
+        protected override string CategoryKey => "Across.Category";
+
+        /// <inheritdoc/>
+        protected override IEnumerable<CommandDescriptor> CreateCores()
+            => [];
+    }
+
+    /// <summary>A group of the test that claims a command that <see cref="StandInGroup"/> claims too.</summary>
+    public sealed class RivalGroup(EditorAccessor editor, LegacyCommandStates states)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes().Including("ShowTriggerList"), editor, states, null, null)
+    {
+        /// <inheritdoc/>
+        public override string Contributor => "rival";
+
+        /// <inheritdoc/>
+        protected override string CategoryKey => "Rival.Category";
+
+        /// <inheritdoc/>
+        protected override IEnumerable<CommandDescriptor> CreateCores()
+            => [];
+    }
+
+    /// <summary>A group of the test whose claim the test chooses.</summary>
+    public sealed class BadClaimGroup(CommandGroupClaim claim, EditorAccessor editor, LegacyCommandStates states)
+        : CommandGroupContributor(claim, editor, states, null, null)
+    {
+        /// <inheritdoc/>
+        public override string Contributor => "bad";
+
+        /// <inheritdoc/>
+        protected override string CategoryKey => "Bad.Category";
+
+        /// <inheritdoc/>
+        protected override IEnumerable<CommandDescriptor> CreateCores()
+            => [];
+    }
+
+    /// <summary>A contributor of the test with two legacy-style ids: one body catches the refusal of a core as the wrappers do, the other lets it escape.</summary>
+    public sealed class RefusingLegacyContributor(EditorAccessor editor) : ICommandContributor
+    {
+        /// <inheritdoc/>
+        public string Contributor => "refusing";
+
+        /// <inheritdoc/>
+        public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
+        {
+            yield return CreateCommand("standin.legacy-caught", () => CommandRefusedException.ReportOn(editor.Current, static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error)));
+            yield return CreateCommand("standin.legacy-escaped", static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error));
+        }
+
+        private static CommandDescriptor CreateCommand(string id, Action body)
+            => CommandDescriptor.CreateWithoutResult(
+                    id,
+                    CommandKind.Interactive,
+                    (_, _) =>
+                    {
+                        body();
+
+                        return Task.CompletedTask;
+                    })
+                .WithTitle(id);
     }
 }

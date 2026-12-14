@@ -54,7 +54,7 @@ public sealed class LegacyCommandContributor : ICommandContributor
         _editor = editor;
         _states = states;
         _groups = groups;
-        _getWindowOwner = getWindowOwner ?? (static () => WPFUtils.GetWindowOwner());
+        _getWindowOwner = LegacyCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
     }
 
     /// <inheritdoc />
