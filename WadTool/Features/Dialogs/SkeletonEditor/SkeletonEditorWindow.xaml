@@ -111,16 +111,7 @@
                 <GroupBox Header="{tombLib:Localize ~WadTool.SkeletonEditor.CurrentMesh}">
                     <spaced:SpacedStackPanel Orientation="Vertical" Spacing="{StaticResource Metric_SmallThicknessWidth}">
                         <!--  Pivot: the three axes share the row width, like the right-anchored WinForms fields  -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="78" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                        <Grid ColumnDefinitions="78,Auto,*,Auto,*,Auto,*">
                             <TextBlock Grid.Column="0" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.SkeletonEditor.Pivot}" />
                             <TextBlock Grid.Column="1" Margin="0,0,3,0" Style="{StaticResource AxisLabel}" Text="X" />
                             <controls:NumericUpDown
@@ -149,12 +140,7 @@
                         </Grid>
 
                         <!--  Light mode: the combo takes the free width up to the button  -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="78" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                        <Grid ColumnDefinitions="78,*,Auto">
                             <TextBlock Grid.Column="0" Style="{StaticResource AxisLabel}" Text="{tombLib:Localize ~WadTool.SkeletonEditor.LightMode}" />
                             <ComboBox Grid.Column="1" Margin="0,0,4,0" SelectedIndex="{Binding LightTypeIndex, Mode=TwoWay}">
                                 <ComboBoxItem Content="{tombLib:Localize ~WadTool.SkeletonEditor.DynamicLighting}" />

@@ -16,17 +16,9 @@
 		MinWidth="280"
 		Margin="{StaticResource Metric_MediumThickness}"
 		ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-		RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="Auto" />
-			<ColumnDefinition Width="*" />
-		</Grid.ColumnDefinitions>
-
+		RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+		RowDefinitions="Auto,Auto"
+		ColumnDefinitions="Auto,*">
 		<Label
 			Grid.Row="0"
 			Grid.Column="0"
