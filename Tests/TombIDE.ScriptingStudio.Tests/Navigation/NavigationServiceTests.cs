@@ -96,21 +96,26 @@ public class NavigationServiceTests
 		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
 	});
 
-	// Parity recheck P17: F5 on an #INCLUDE of a missing file said "Couldn't find the target file." in WinForms; the jump now says it, naming the path.
+	// Parity recheck P17 (review S6): F5 on an #INCLUDE of a missing file said "Couldn't find the target file." in WinForms. The link that the user opens says it, naming the path;
+	// the other jumps (an agent, the outline, the problems) fail without a box.
 	[TestMethod]
-	public void AMissingTargetOfAJumpTheUserAskedFor_IsSaidInAMessageThatNamesThePath_AndARestoreStaysSilent() => WpfTestHost.RunAsync(async () =>
+	public void ALinkThatTheUserOpensToAMissingFile_IsSaidInAMessageThatNamesThePath_AndAnotherJumpIsSilent() => WpfTestHost.RunAsync(async () =>
 	{
 		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var navigation = studio.Services.GetRequiredService<INavigationService>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		string gone = Path.Combine(studio.Root, "gone.txt");
 
-		Assert.IsFalse(await navigation.GoToAsync(NavigationTarget.ForFile(gone), new NavigationOptions { Activate = false }));
-		Assert.AreEqual(0, messages.Questions.Count, "A jump that restores a place says nothing.");
-
 		Assert.IsFalse(await navigation.GoToAsync(NavigationTarget.ForFile(gone)));
+		Assert.IsFalse(await navigation.GoToAsync(NavigationTarget.ForFile(gone), new NavigationOptions { Activate = false }));
+		await Task.Delay(300);
+
+		Assert.AreEqual(0, messages.Questions.Count, "A jump that is not the opening of a link says nothing.");
+
+		Assert.IsFalse(await documents.Navigation!.OpenLinkAsync(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(gone), CancellationToken.None));
 
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message");
 		StringAssert.Contains(messages.Questions[0].Message, "Couldn't find the target file.");

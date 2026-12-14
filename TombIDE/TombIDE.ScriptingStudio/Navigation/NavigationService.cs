@@ -68,10 +68,6 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 		{
 			_logger.LogWarning("The navigation target {Document} does not exist, so no jump was made.", target.Document);
 
-			// A jump that the user asked for says why nothing happened (F5 on an #INCLUDE of a missing file said so in WinForms, parity recheck P17); a jump that restores a place is silent.
-			if (options.Activate)
-				ReportMissingTarget(target.Document.LocalPath ?? target.Document.ToString());
-
 			return false;
 		}
 
@@ -104,10 +100,7 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 		return true;
 	}
 
-	private void ReportMissingTarget(string path)
-		=> _ = ShowMissingTargetAsync(path);
-
-	// The box is not awaited: the jump answers at once, and a box that is still open when the studio closes goes with it.
+	// The box is not awaited by the caller: the jump answers at once, and a box that is still open when the studio closes goes with it.
 	private async Task ShowMissingTargetAsync(string path)
 	{
 		try
@@ -138,8 +131,17 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 	}
 
 	/// <inheritdoc/>
-	public Task<bool> OpenLinkAsync(DocumentUri target, CancellationToken cancellationToken)
-		=> GoToAsync(new NavigationTarget(target), cancellationToken: cancellationToken);
+	public async Task<bool> OpenLinkAsync(DocumentUri target, CancellationToken cancellationToken)
+	{
+		bool went = await GoToAsync(new NavigationTarget(target), cancellationToken: cancellationToken).ConfigureAwait(true);
+
+		// The user opened the link (F5 on an #INCLUDE, a click on it), and a missing file says so, as WinForms did (parity recheck P17). A jump that other parts of the studio make (the
+		// outline, the problems, the agent bridge) fails without a box: the tab of a deleted file stays open on purpose, and its entries must not nag.
+		if (!went && (target.LocalPath is not { } path || !File.Exists(path)))
+			_ = ShowMissingTargetAsync(target.LocalPath ?? target.ToString());
+
+		return went;
+	}
 
 	/// <inheritdoc/>
 	public StudioStage Stage => StudioStage.Services;
