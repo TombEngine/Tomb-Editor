@@ -74,6 +74,8 @@ public static class TombEditorServiceCollectionExtensions
         // Geometry and Sectors (W5a).
 
         // Rooms (W5b).
+        services.AddSingleton<IRoomServices, RoomServices>();
+        services.AddCommandGroup<RoomsCommandContributor>();
 
         // Objects (W5c).
 
