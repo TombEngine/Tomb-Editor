@@ -1346,7 +1346,9 @@ namespace TombEditor
             }
         }
 
-        public static void DeleteObjects(IEnumerable<ObjectInstance> objects, IWindowOwner owner = null, bool undo = true)
+        /// <param name="announceTriggers">Whether a delete that does not ask tells the user how many triggers went with the objects.
+        /// A caller that asked the user already (with the count) passes <see langword="false"/>.</param>
+        public static void DeleteObjects(IEnumerable<ObjectInstance> objects, IWindowOwner owner = null, bool undo = true, bool announceTriggers = true)
         {
             if (!objects.Any())
                 return;
@@ -1355,10 +1357,16 @@ namespace TombEditor
             silent &= (!objects.Any(obj => obj is TriggerInstance) && !objects.Any(obj => obj is PortalInstance));
             silent |= owner == null;
 
+            // Deleting an object also deletes the triggers that point at it; the user is told how many.
+            int pointingTriggers = DeletionNotice.CountForObjects(_editor.Level, objects);
+            int deletedItems = DeletionNotice.CountPointable(objects);
+
             if (!silent)
             {
                 string prompt = "Do you really want to delete ";
                 prompt += (objects.Count() > 1 || objects.Any(o => o is ObjectGroup)) ? "specified objects?" : (objects.First() + "?");
+
+                prompt = DeletionNotice.WithNotice(prompt, pointingTriggers, inOtherRooms: false, deletedItems);
 
                 if (UserDialogs.Show(owner, prompt, "Confirm delete", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
                     return;
@@ -1385,8 +1393,18 @@ namespace TombEditor
                 }
             }
 
-            return;
+            // A delete that asked for a confirmation told the user already.
+            if (silent && announceTriggers)
+                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: false, deletedItems);
         }
+
+        /// <summary>
+        /// Finds the objects of a room that have no entry in the wads of the level (the objects that "Delete missing objects" deletes).
+        /// </summary>
+        public static List<PositionBasedObjectInstance> FindMissingObjects(Level level, Room room)
+            => room.Objects.Where(obj => (obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model == null) ||
+                                         (obj is MoveableInstance && level.Settings.WadTryGetMoveable(((MoveableInstance)obj).WadObjectId) == null) ||
+                                         (obj is StaticInstance && level.Settings.WadTryGetStatic(((StaticInstance)obj).WadObjectId) == null)).ToList();
 
         public static void DeleteObject(ObjectInstance instance, IWindowOwner owner = null)
         {
@@ -2714,11 +2732,14 @@ namespace TombEditor
             _editor.RoomListChange();
         }
 
-        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null, bool recordUndo = true)
+        /// <param name="announceTriggers">Whether a delete that does not ask tells the user how many triggers went with the rooms.
+        /// A caller that asked the user already (with the count) passes <see langword="false"/>.</param>
+        public static void DeleteRooms(IEnumerable<Room> rooms_, IWindowOwner owner = null, bool recordUndo = true, bool announceTriggers = true)
         {
             if (!rooms_.Any())
                 return;
 
+            int selectedRoomCount = rooms_.Distinct().Count();
             rooms_ = rooms_.SelectMany(room => room.Versions).Distinct();
             HashSet<Room> rooms = new HashSet<Room>(rooms_);
 
@@ -2731,9 +2752,11 @@ namespace TombEditor
             }
 
             // Ask for confirmation. No owner = silent mode!
+            int pointingTriggers = DeletionNotice.CountForRooms(_editor.Level, rooms);
+
             if (owner != null && UserDialogs.Show(owner,
-                    "All objects (including portals) inside rooms will be deleted and \n" +
-                    "triggers pointing to them will be removed.",
+                    DeletionNotice.WithNotice("All objects (including portals) inside rooms will be deleted and \n" +
+                    "triggers pointing to them will be removed.", pointingTriggers, inOtherRooms: true, selectedRoomCount),
                     "Delete rooms?", DialogButtons.YesNo, DialogIcon.Warning) != DialogChoice.Yes)
             {
                 return;
@@ -2754,8 +2777,13 @@ namespace TombEditor
 
             // Update sector highlights in rooms where triggers for related objects were removed
             foreach (var r in affectedRooms)
+            {
                 if (_editor.Level.Rooms.Contains(r)) // Room itself may be removed from level by now if multiselection was used
+                {
                     _editor.RoomPropertiesChange(r);
+                    _editor.RoomSectorPropertiesChange(r);
+                }
+            }
 
             // Update selection
             foreach (Room adjoiningRoom in adjoiningRooms)
@@ -2777,6 +2805,9 @@ namespace TombEditor
             _editor.RoomGeometryChange(_editor.SelectedRoom);
 
             undo?.Push();
+
+            if (owner == null && announceTriggers)
+                DeletionNotice.Report(_editor, pointingTriggers, inOtherRooms: true, selectedRoomCount);
         }
 
         public static void CropRoom(Room room, RectangleInt2 newArea, IWindowOwner owner)
@@ -3402,8 +3433,8 @@ namespace TombEditor
         {
             room = room.AlternateBaseRoom ?? room;
 
-            // Ask for confirmation
-            if (UserDialogs.Show(owner, "Do you really want to delete the flip room?",
+            // Ask for confirmation; the flip room goes with its objects, and with the triggers of other rooms that point at them or at it.
+            if (UserDialogs.Show(owner, DeletionNotice.FlipRoomQuestion(_editor.Level, room),
                 "Delete flipped room", DialogButtons.YesNo, DialogIcon.Question, DialogDefaultButton.Button2) != DialogChoice.Yes)
             {
                 return;
@@ -3435,7 +3466,10 @@ namespace TombEditor
 
             // Update sector highlights in rooms where triggers for related objects were removed
             foreach (var r in affectedRooms)
+            {
                 _editor.RoomPropertiesChange(r);
+                _editor.RoomSectorPropertiesChange(r);
+            }
 
             _editor.RoomListChange();
             _editor.RoomPropertiesChange(room);
@@ -4178,6 +4212,19 @@ namespace TombEditor
                 relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             });
 
+            // The content of a merged room lives on in the kept room, so the triggers that point at the merged room (or at its flip room)
+            // point at the kept room (or at its flip room) from now on, instead of being deleted with the merged room.
+            var replacements = new Dictionary<Room, Room>();
+            foreach (Room room in mergeRooms)
+            {
+                replacements[room] = newRoom;
+
+                if (room.AlternateOpposite is { } mergedFlipRoom)
+                    replacements[mergedFlipRoom] = newRoom.AlternateOpposite ?? newRoom;
+            }
+
+            var remappedRooms = _editor.Level.ReplaceRoomReferences(replacements);
+
             // Add room and update the editor
             foreach (Room room in mergeRooms)
                 _editor.Level.DeleteRoomWithAlternate(room);
@@ -4188,6 +4235,13 @@ namespace TombEditor
                 _editor.RoomPropertiesChange(relevantRoom);
                 _editor.RoomSectorPropertiesChange(relevantRoom);
             }
+
+            foreach (Room remappedRoom in remappedRooms)
+            {
+                if (remappedRoom.ExistsInLevel && !relevantRooms.Contains(remappedRoom))
+                    _editor.RoomSectorPropertiesChange(remappedRoom);
+            }
+
             _editor.RoomListChange();
 
             undo.Push();
@@ -5212,6 +5266,10 @@ namespace TombEditor
                 _editor.RoomGeometryChange(room);
                 _editor.RoomSectorPropertiesChange(room);
             }
+
+            // The triggers of the other rooms that hold a transformed room point at the new room now.
+            foreach (Room room in _editor.Level.FindTriggersPointingAt([], newRooms).Select(trigger => trigger.Room).Distinct().Except(newRooms))
+                _editor.RoomSectorPropertiesChange(room);
 
             undo.Push();
             return true;

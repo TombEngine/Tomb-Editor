@@ -1,6 +1,7 @@
 <UserControl
 	x:Class="TombIDE.Wpf.Views.LevelDetailsView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkControls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
@@ -67,15 +68,14 @@
 							</Setter>
 					</Style>
 				</HierarchicalDataTemplate.ItemContainerStyle>
-				<StackPanel Orientation="Horizontal">
+				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
 						FontWeight="SemiBold"
 						Text="{Binding Title}" />
 					<TextBlock
-						Margin="8,0,0,0"
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding Count, StringFormat=({0})}" />
-				</StackPanel>
+				</spaced:SpacedStackPanel>
 			</HierarchicalDataTemplate>
 
 			<DataTemplate DataType="{x:Type levels:LevelResourceViewModel}">
@@ -83,30 +83,31 @@
 					Margin="0,0,0,0"
 					Orientation="Horizontal"
 					ToolTip="{Binding Path}">
-					<Image
-						Width="16"
-						Height="16"
-						VerticalAlignment="Center"
-						RenderOptions.BitmapScalingMode="HighQuality">
-						<Image.Style>
-							<Style TargetType="{x:Type Image}">
-								<Setter Property="Source" Value="{Binding Source=Misc/image_file, Converter={StaticResource IconImage}}" />
-								<Style.Triggers>
-									<DataTrigger Binding="{Binding Kind}" Value="Wad">
-										<Setter Property="Source" Value="{Binding Source=Misc/wad_file, Converter={StaticResource IconImage}}" />
-									</DataTrigger>
-									<DataTrigger Binding="{Binding Kind}" Value="Geometry">
-										<Setter Property="Source" Value="{Binding Source=Objects/custom-geometry, Converter={StaticResource IconImage}}" />
-									</DataTrigger>
-								</Style.Triggers>
-							</Style>
-						</Image.Style>
-					</Image>
-					<TextBlock
-						MinWidth="200"
-						Margin="8,0,0,0"
-						VerticalAlignment="Center"
-						Text="{Binding Name}" />
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+						<Image
+							Width="16"
+							Height="16"
+							VerticalAlignment="Center"
+							RenderOptions.BitmapScalingMode="HighQuality">
+							<Image.Style>
+								<Style TargetType="{x:Type Image}">
+									<Setter Property="Source" Value="{Binding Source=Misc/image_file, Converter={StaticResource IconImage}}" />
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding Kind}" Value="Wad">
+											<Setter Property="Source" Value="{Binding Source=Misc/wad_file, Converter={StaticResource IconImage}}" />
+										</DataTrigger>
+										<DataTrigger Binding="{Binding Kind}" Value="Geometry">
+											<Setter Property="Source" Value="{Binding Source=Objects/custom-geometry, Converter={StaticResource IconImage}}" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</Image.Style>
+						</Image>
+						<TextBlock
+							MinWidth="200"
+							VerticalAlignment="Center"
+							Text="{Binding Name}" />
+					</spaced:SpacedStackPanel>
 					<TextBlock
 						VerticalAlignment="Center"
 						Text="{Binding FolderText}">
@@ -135,12 +136,7 @@
 		Background="{DynamicResource Brush_Surface_Sunken}"
 		BorderBrush="{DynamicResource Brush_Border_Subtle}"
 		BorderThickness="{StaticResource Metric_BorderThickness}">
-		<Grid>
-			<Grid.RowDefinitions>
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="*" />
-			</Grid.RowDefinitions>
-
+		<Grid RowDefinitions="Auto,*">
 			<Border Style="{StaticResource ShellHeaderBand}">
 				<TextBlock
 					VerticalAlignment="Center"
@@ -160,16 +156,7 @@
 				<TabItem
 					AutomationProperties.AutomationId="LevelSettingsTab"
 					Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.SettingsTab}">
-					<Grid Margin="16,12,16,16">
-						<Grid.RowDefinitions>
-							<RowDefinition Height="Auto" />
-							<RowDefinition Height="Auto" />
-							<RowDefinition Height="Auto" />
-							<RowDefinition Height="*" />
-							<RowDefinition Height="Auto" />
-							<RowDefinition Height="Auto" />
-						</Grid.RowDefinitions>
-
+					<Grid Margin="16,12,16,16" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
 						<TextBlock
 							Grid.Row="0"
 							Foreground="{DynamicResource Brush_Text_Muted}"
@@ -296,11 +283,12 @@
 			</TabControl>
 
 			<!--  No level selected: the pane says what it will show, on its own tone.  -->
-			<StackPanel
+			<spaced:SpacedStackPanel
 				Grid.Row="1"
 				MaxWidth="320"
 				HorizontalAlignment="Center"
 				VerticalAlignment="Center"
+				Spacing="{StaticResource Metric_MediumThicknessWidth}"
 				Visibility="{Binding HasNoSelection, Converter={StaticResource VisibleIfTrue}}">
 				<TextBlock
 					HorizontalAlignment="Center"
@@ -309,13 +297,12 @@
 					FontWeight="SemiBold"
 					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Details.EmptyTitle}" />
 				<TextBlock
-					Margin="0,8,0,0"
 					HorizontalAlignment="Center"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Details.EmptyText}"
 					TextAlignment="Center"
 					TextWrapping="Wrap" />
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 		</Grid>
 	</Border>
 </UserControl>

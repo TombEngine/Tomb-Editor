@@ -180,7 +180,7 @@ public sealed class StudioContainer : IAsyncDisposable
 		{
 			WorkbenchKeyBindings keys = await GetKeyBindingsAsync(cancellationToken).ConfigureAwait(true);
 
-			_ = await keys.Service.ReloadAsync(cancellationToken).ConfigureAwait(true);
+			_ = await keys.ReloadAsync(cancellationToken).ConfigureAwait(true);
 		}
 		catch (ObjectDisposedException) when (_isDisposed)
 		{

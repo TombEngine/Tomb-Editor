@@ -12,7 +12,9 @@ namespace DarkUI.WPF.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>SPACING_RATCHET_UPDATE=1</c> lowers the baseline to what the tree has, for the margins and for the exemptions (it never raises a count and never adds a file), and <c>SPACING_RATCHET_UPDATE=reset</c> writes the
+/// <c>SPACING_RATCHET_UPDATE=1</c> lowers the baseline to what the tree has, for the margins and for the exemptions (it never raises a count and never adds a file).
+/// <c>SPACING_RATCHET_UPDATE=exempt</c> does the same and also lets a file trade findings for exemptions: its exemptions may rise only by as much as its findings fall
+/// (see <see cref="MayTradeExemptions"/>), so a lane can mark a real inset without touching any other file. <c>SPACING_RATCHET_UPDATE=reset</c> writes the
 /// counts of the tree as they are, for the first baseline and for a reviewed exception. Every run writes <c>artifacts/spacing-ratchet.txt</c>: the findings of every file with their
 /// lines, which is what a lane works from.
 /// </para>
@@ -60,12 +62,12 @@ public class SpacingRatchetTests
                     + ": " + string.Join("; ", scan.Findings.Select(static finding => $"line {finding.Line} {finding.Element} Margin={finding.Margin} in {finding.Parent}")));
             }
 
-            if (scan.Exemptions.Count > allowedExemptions)
+            if (scan.Exemptions.Count > allowedExemptions && !(update == "exempt" && MayTradeExemptions(allowed, allowedExemptions, scan.Findings.Count, scan.Exemptions.Count)))
             {
                 failures.Add(
                     $"{file} has {scan.Exemptions.Count} margins exempted by a '{SpacingScan.OptOut}: reason' comment and the baseline allows {allowedExemptions}: "
                     + string.Join("; ", scan.Exemptions.Select(static finding => $"line {finding.Line} {finding.Element} Margin={finding.Margin}"))
-                    + ". An exemption is reviewed like a margin: raise it with SPACING_RATCHET_UPDATE=reset in the commit that adds it, with the reason in the comment.");
+                    + ". An exemption is reviewed like a margin: add it with SPACING_RATCHET_UPDATE=exempt in the commit that converts the file (its exemptions may rise only by as much as its findings fall), with the reason in the comment.");
             }
         }
 
@@ -76,6 +78,14 @@ public class SpacingRatchetTests
         var loweredExemptions = baseline.Exemptions
             .Where(pair => (current.TryGetValue(pair.Key, out FileScan? scan) ? scan.Exemptions.Count : 0) < pair.Value)
             .ToList();
+
+        if (update == "exempt" && failures.Count == 0)
+        {
+            WriteBaseline(TradeBaseline(baseline, current));
+            Console.WriteLine($"Spacing ratchet: the baseline was lowered and exemptions were traded for findings; review and commit {RepoPaths.Relative(BaselinePath)}.");
+
+            return;
+        }
 
         if ((lowered.Count > 0 || loweredExemptions.Count > 0) && update == "1" && failures.Count == 0)
         {
@@ -114,6 +124,49 @@ public class SpacingRatchetTests
 
         Assert.AreEqual(baseline.Files.Values.Sum(), document.RootElement.GetProperty("Total").GetInt32(), $"The Total of {RepoPaths.Relative(BaselinePath)} is not the sum of its files.");
         Assert.AreEqual(baseline.Exemptions.Values.Sum(), document.RootElement.GetProperty("ExemptionsTotal").GetInt32(), $"The ExemptionsTotal of {RepoPaths.Relative(BaselinePath)} is not the sum of its files.");
+    }
+
+    [TestMethod]
+    [DataRow(5, 0, 3, 2, true, DisplayName = "Two findings become two exemptions")]
+    [DataRow(5, 0, 3, 1, true, DisplayName = "Fewer exemptions than the findings that went")]
+    [DataRow(5, 0, 4, 2, false, DisplayName = "More exemptions than the findings that went")]
+    [DataRow(5, 1, 6, 0, false, DisplayName = "A finding count never rises")]
+    [DataRow(0, 0, 0, 1, false, DisplayName = "A file with no findings cannot gain an exemption")]
+    [DataRow(4, 2, 2, 4, true, DisplayName = "Existing exemptions count in the trade")]
+    public void AnExemptionMayOnlyReplaceAFinding(int allowed, int allowedExemptions, int findings, int exemptions, bool expected)
+        => Assert.AreEqual(expected, MayTradeExemptions(allowed, allowedExemptions, findings, exemptions));
+
+    /// <summary>
+    /// Gets a value that tells whether a file's new exemption count is paid for by findings it no longer has: its findings never rise, and findings plus exemptions never rise.
+    /// </summary>
+    internal static bool MayTradeExemptions(int allowed, int allowedExemptions, int findings, int exemptions)
+        => findings <= allowed && findings + exemptions <= allowed + allowedExemptions;
+
+    // Every file of the baseline keeps the lower of its counts, except that a file whose exemptions rose within MayTradeExemptions takes its new exemption count.
+    private static Baseline TradeBaseline(Baseline baseline, IReadOnlyDictionary<string, FileScan> current)
+    {
+        var files = new Dictionary<string, int>(StringComparer.Ordinal);
+        var exemptions = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach ((string file, int allowed) in baseline.Files)
+        {
+            current.TryGetValue(file, out FileScan? scan);
+            baseline.Exemptions.TryGetValue(file, out int allowedExemptions);
+
+            int findings = scan?.Findings.Count ?? 0;
+            int exempted = scan?.Exemptions.Count ?? 0;
+
+            files[file] = Math.Min(allowed, findings);
+            exemptions[file] = MayTradeExemptions(allowed, allowedExemptions, findings, exempted) ? exempted : Math.Min(allowedExemptions, exempted);
+        }
+
+        foreach ((string file, int allowedExemptions) in baseline.Exemptions)
+        {
+            if (!baseline.Files.ContainsKey(file))
+                exemptions[file] = Math.Min(allowedExemptions, current.TryGetValue(file, out FileScan? scan) ? scan.Exemptions.Count : 0);
+        }
+
+        return new Baseline(files, exemptions);
     }
 
     private sealed record Baseline(IReadOnlyDictionary<string, int> Files, IReadOnlyDictionary<string, int> Exemptions);

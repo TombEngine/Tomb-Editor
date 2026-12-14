@@ -286,20 +286,20 @@ public class GamePageViewTests
 
 			foreach (int size in new[] { 256, 48, 32, 16 })
 			{
-				FrameworkElement cell = FindAll<StackPanel>(surface).First(panel => AutomationId(panel) == "IconImage." + size);
+				FrameworkElement cell = FindAll<Panel>(surface).First(panel => AutomationId(panel) == "IconImage." + size);
 				ScaledImage image = FindAll<ScaledImage>(cell).First(static image => image.Pixels is not null);
 
 				Assert.IsTrue(cell.ActualWidth >= size, "The image of " + size + " px is at least that wide.");
 				Assert.IsTrue(image.Pixels!.Width >= size - 1, "The element has the pixels of the image.");
 			}
 
-			StackPanel tile = ById<StackPanel>(view, "IconTile");
+			Panel tile = ById<Panel>(view, "IconTile");
 			ScaledImage tileImage = FindAll<ScaledImage>(tile).Single();
 
 			Assert.AreEqual(Visibility.Visible, tile.Visibility);
 			Point At(FrameworkElement element) => element.TransformToAncestor(surface).Transform(new Point(0, 0));
 
-			FrameworkElement Cell(int size) => FindAll<StackPanel>(surface).First(panel => AutomationId(panel) == "IconImage." + size);
+			FrameworkElement Cell(int size) => FindAll<Panel>(surface).First(panel => AutomationId(panel) == "IconImage." + size);
 
 			Assert.IsTrue(At(tile).X > At(Cell(256)).X + 255, "The scaled tile is in the right column, beside the 256 px image.");
 			Assert.IsTrue(At(Cell(48)).Y > At(tile).Y + 96 && Math.Abs(At(Cell(48)).X - At(tile).X) < 1, "The sizes that the icon holds are under the tile, largest first.");
@@ -464,8 +464,8 @@ public class GamePageViewTests
 			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
 			GamePageView view = ShowPage(harness, page, 1280, 1800, "game-page-splash-empty");
 
-			Assert.AreEqual(Visibility.Visible, ById<StackPanel>(view, "SplashEmpty").Visibility);
-			Assert.IsFalse(ById<StackPanel>(view, "SplashBars").IsEnabled, "The bars show around a picture.");
+			Assert.AreEqual(Visibility.Visible, ById<Panel>(view, "SplashEmpty").Visibility);
+			Assert.IsFalse(ById<Panel>(view, "SplashBars").IsEnabled, "The bars show around a picture.");
 			Assert.IsFalse(ById<Button>(view, "SplashLivePreview").IsEnabled, "Live Preview needs a picture.");
 			Assert.AreEqual(5, FindAll<ColorField>(view).Count(), "The start and the end colour of the two bars, and the colour of the text.");
 
@@ -473,8 +473,8 @@ public class GamePageViewTests
 
 			_ = WpfTestHost.Render(view, 1280, 1800, "game-page-splash");
 
-			Assert.AreEqual(Visibility.Collapsed, ById<StackPanel>(view, "SplashEmpty").Visibility);
-			Assert.IsTrue(ById<StackPanel>(view, "SplashBars").IsEnabled);
+			Assert.AreEqual(Visibility.Collapsed, ById<Panel>(view, "SplashEmpty").Visibility);
+			Assert.IsTrue(ById<Panel>(view, "SplashBars").IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "SplashLivePreview").IsEnabled);
 
 			SplashPreview preview = ById<SplashPreview>(view, "SplashPreview");

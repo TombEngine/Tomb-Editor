@@ -1,12 +1,14 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Input;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
+using TombEditor.Commands;
 using TombLib.Icons;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.Services;
 
 namespace TombEditor;
 
@@ -19,7 +21,7 @@ namespace TombEditor;
 /// Usage: <c>&lt;MenuItem editor:EditorMenu.Command="NewLevel" /&gt;</c>. The attached property
 /// sets the <see cref="MenuItem.Header"/> to <c>command.FriendlyName</c> (or - for
 /// <see cref="CommandType.Windows"/> commands - <c>Name.Replace("Show","").SplitCamelcase()</c>),
-/// populates <see cref="MenuItem.InputGestureText"/> from the configured hotkeys, and binds
+/// binds <see cref="MenuItem.InputGestureText"/> to the shortcut that the key bindings give the command (<see cref="ShortcutTexts"/>), and binds
 /// <see cref="MenuItem.Command"/> to a <see cref="RelayCommand"/> that invokes the registered
 /// <c>CommandObj.Execute</c> with the current editor and active owner window.
 /// </remarks>
@@ -57,7 +59,7 @@ public static class EditorMenu
             ? cmd.Name.Replace("Show", string.Empty).SplitCamelcase()
             : cmd.FriendlyName;
 
-        RefreshHotkeyText(menuItem);
+        BindShortcut(menuItem, commandName);
 
         menuItem.Command = new RelayCommand(() =>
         {
@@ -69,18 +71,15 @@ public static class EditorMenu
         });
     }
 
-    /// <summary>Recomputes the shortcut text of the menu item and of all its sub-items from the configured hotkeys.</summary>
-    public static void RefreshHotkeyText(MenuItem menuItem)
+    /// <summary>Shows the shortcut of a command as the gesture text of a menu item, and follows a rebinding of the key.</summary>
+    /// <param name="menuItem">The menu item.</param>
+    /// <param name="commandName">The name of the command.</param>
+    public static void BindShortcut(MenuItem menuItem, string commandName)
     {
-        if (GetCommand(menuItem) is { Length: > 0 } commandName)
-        {
-            var hotkeys = Editor.Instance.Configuration.UI_Hotkeys[commandName];
-            menuItem.InputGestureText = string.Join(", ",
-                hotkeys.Select(h => h.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
-        }
+        if (ServiceLocator.GetService<ShortcutTexts>() is not { } shortcuts)
+            return;
 
-        foreach (var child in menuItem.Items.OfType<MenuItem>())
-            RefreshHotkeyText(child);
+        menuItem.SetBinding(MenuItem.InputGestureTextProperty, new Binding($"[{commandName}]") { Source = shortcuts, Mode = BindingMode.OneWay });
     }
 
     public static readonly DependencyProperty IconProperty = DependencyProperty.RegisterAttached(

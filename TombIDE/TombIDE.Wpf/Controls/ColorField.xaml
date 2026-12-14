@@ -1,6 +1,7 @@
 <UserControl
 	x:Class="TombIDE.Wpf.Controls.ColorField"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:local="clr-namespace:TombIDE.Wpf.Controls"
@@ -23,9 +24,10 @@
 		KeyDown="OnKeyDown"
 		PreviewKeyDown="OnPreviewKeyDown">
 		<darkUI:DropDownButton.Content>
-			<StackPanel
+			<spaced:SpacedStackPanel
 				Margin="2,0"
-				Orientation="Horizontal">
+				Orientation="Horizontal"
+				Spacing="{StaticResource Metric_MediumThicknessWidth}">
 				<Border
 					Width="32"
 					Height="14"
@@ -33,10 +35,9 @@
 					BorderBrush="{DynamicResource Brush_Border}"
 					BorderThickness="1" />
 				<TextBlock
-					Margin="8,0,0,0"
 					VerticalAlignment="Center"
 					Text="{Binding SelectedColor, ElementName=Root, Converter={x:Static local:ColorField.HexConverter}}" />
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 		</darkUI:DropDownButton.Content>
 		<darkUI:DropDownButton.DropDownContent>
 			<!-- The popup draws the picker without a box of its own: the padding is the 8 px margin that the popup content had, around the 256 px that it had. -->

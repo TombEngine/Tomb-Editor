@@ -83,6 +83,8 @@ The shell shows the path of the fixture project, so the tool compiles its own `F
 renders of one build draw the same text. A picture that cannot be made repeatable is marked `volatile:` in its manifest note, and `compare` lists a difference there on its own line
 without counting it as different or as identical; there is none today.
 
+Plus the data scenarios (`ShellDataScenarios.cs`), the shell with the data that the scenarios above leave out, so that the templates of the lists and the pages are drawn with items: `page-levels-selected`, `-resources`, `-built`, `-building` (a build held open by the fake, with the strip, the bar and Cancel Build), `-problem` (a level whose folder is gone), `-filtered`, `-empty` and `-status` (every item of the status bar, and an engine with an update); `page-plugins-list`, `-selected`, `-installing` and `-empty` (a Tomb Raider Next Generation project with three plugins); `page-game-tall` (the Game page in a 3000 px window, so that all its sections are drawn); and `start-page-recents` (three recent projects). A view model member that has no public way in (the resource groups of a level) is set by reflection.
+
 Not covered, with the reason (`ViewRender list` prints the same):
 
 | View | Reason |
@@ -111,5 +113,5 @@ artifacts and notes renders the same pictures as a clean worktree of the same co
 
 1. `Compare-ViewRender.ps1 -Baseline <the commit you started from>` after each step. A change that is meant to leave the layout alone must report `0 different`.
 2. A change that is meant to alter a view shows up as that view's `.cmp.png`: look at it, and say in the commit what moved and why.
-3. `-States collapse` when you touch spacing in a panel that has children that can be collapsed.
+3. `-States collapse` when you touch spacing in a panel that has children that can be collapsed. It needs spaced panels on both sides: against a baseline from before a conversion of margins to spaced panels the collapsed pictures exist only on the changed side, and `compare` lists them as only in the changed render. There, compare without `--states collapse`, and reason about the collapsed states instead: a collapsed child leaves no gap in a spaced panel, as its margin left none, but a panel whose first child can collapse no longer leads with the gap that the next child's margin made.
 4. To give a view data, extend `ViewModels.TryResolve` (a type that the tool can make) in `ViewModels.cs`; to add a host-specific setup, `RenderHost.StartApplication`.

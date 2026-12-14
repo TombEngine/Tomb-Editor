@@ -28,6 +28,7 @@
   <ItemGroup>
     <Compile Include="../Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
     <Compile Include="../Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
+    <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
     <Compile Include="../Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
     <Compile Include="../Shared/Characterization/Golden.cs" Link="Shared/Characterization/Golden.cs" />
@@ -35,6 +36,8 @@
     <Compile Include="../Shared/Characterization/TextChecksum.cs" Link="Shared/Characterization/TextChecksum.cs" />
     <Compile Include="../Shared/Characterization/LevelTextDump.cs" Link="Shared/Characterization/LevelTextDump.cs" />
     <Compile Include="../Shared/Characterization/LineDiff.cs" Link="Shared/Characterization/LineDiff.cs" />
+    <Compile Include="../Shared/ClassicFloorData.cs" Link="Shared/ClassicFloorData.cs" />
+    <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
   </ItemGroup>
 
   <ItemGroup>

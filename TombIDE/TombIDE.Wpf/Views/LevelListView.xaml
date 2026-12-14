@@ -1,6 +1,7 @@
 <UserControl
 	x:Class="TombIDE.Wpf.Views.LevelListView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
@@ -35,7 +36,7 @@
 				selected level, which is the level of the row that shows them.
 			-->
 			<DataTemplate DataType="{x:Type levels:LevelRowViewModel}">
-				<Grid MinHeight="36">
+				<Grid MinHeight="36" ColumnDefinitions="*,Auto">
 					<Grid.Margin>
 						<Thickness
 							Bottom="8"
@@ -43,12 +44,8 @@
 							Right="{StaticResource Metric_LargeThicknessWidth}"
 							Top="8" />
 					</Grid.Margin>
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="*" />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
 
-					<StackPanel VerticalAlignment="Center">
+					<spaced:SpacedStackPanel VerticalAlignment="Center" Spacing="{StaticResource Metric_TinyThicknessWidth}">
 						<TextBlock
 							FontSize="{StaticResource Metric_LargeFontSize}"
 							FontWeight="SemiBold"
@@ -65,12 +62,11 @@
 							</TextBlock.Style>
 						</TextBlock>
 						<TextBlock
-							Margin="0,2,0,0"
 							FontSize="{StaticResource Metric_DefaultFontSize}"
 							Text="{Binding FileText}"
 							TextTrimming="CharacterEllipsis"
 							Style="{StaticResource MutedText}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 
 					<StackPanel
 						Grid.Column="1"
@@ -144,9 +140,9 @@
 						</StackPanel>
 
 						<!--  The inline buttons: 24 by 24, a 16 px icon, no fill at rest and the translucent hover and pressed overlays of the DarkUI menu items. They show on the selected row.  -->
-						<StackPanel Orientation="Horizontal">
-							<StackPanel.Style>
-								<Style TargetType="{x:Type StackPanel}">
+						<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+							<spaced:SpacedStackPanel.Style>
+								<Style TargetType="{x:Type spaced:SpacedStackPanel}">
 									<Setter Property="Visibility" Value="Collapsed" />
 									<Style.Triggers>
 										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
@@ -154,7 +150,7 @@
 										</DataTrigger>
 									</Style.Triggers>
 								</Style>
-							</StackPanel.Style>
+							</spaced:SpacedStackPanel.Style>
 
 							<Button
 								AutomationProperties.AutomationId="RowRenameLevel"
@@ -166,7 +162,6 @@
 									Style="{StaticResource RowButtonIcon}" />
 							</Button>
 							<Button
-								Margin="4,0,0,0"
 								AutomationProperties.AutomationId="RowOpenLevelFolder"
 								Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
 								Style="{StaticResource ShellRowCloseButton}"
@@ -176,7 +171,6 @@
 									Style="{StaticResource RowButtonIcon}" />
 							</Button>
 							<Button
-								Margin="4,0,0,0"
 								AutomationProperties.AutomationId="RowDeleteLevel"
 								Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
 								Style="{StaticResource ShellRowCloseButton}"
@@ -185,7 +179,7 @@
 									Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}"
 									Style="{StaticResource RowButtonIcon}" />
 							</Button>
-						</StackPanel>
+						</spaced:SpacedStackPanel>
 					</StackPanel>
 				</Grid>
 			</DataTemplate>
@@ -210,20 +204,13 @@
 				BorderThickness="0,1,0,0"
 				DockPanel.Dock="Bottom"
 				Visibility="{Binding HasLevels, Converter={StaticResource VisibleIfTrue}}">
-				<Grid Margin="16,0">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="*" />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
-
+				<spaced:SpacedGrid
+					Margin="16,0"
+					ColumnDefinitions="*,Auto"
+					ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}">
 					<Grid
-						Margin="0,0,16,0"
-						VerticalAlignment="Center">
-						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="Auto" />
-							<ColumnDefinition Width="*" />
-						</Grid.ColumnDefinitions>
-
+						VerticalAlignment="Center"
+						ColumnDefinitions="Auto,*">
 						<Image
 							Width="14"
 							Height="14"
@@ -242,40 +229,39 @@
 							ToolTip="{Binding ReorderHint}" />
 					</Grid>
 
-					<StackPanel
+					<!-- spacing-ok: the vertical inset of the buttons in the 49 px action row -->
+					<spaced:SpacedStackPanel
 						Grid.Column="1"
 						Margin="0,12"
-						Orientation="Horizontal">
+						Orientation="Horizontal"
+						Spacing="{StaticResource Metric_MediumThicknessWidth}">
 						<Button
 							AutomationProperties.AutomationId="LevelRebuild"
 							Command="{Binding RebuildCommand}">
-							<StackPanel Orientation="Horizontal">
+							<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 								<Image
 									Source="{Binding Source=Actions/compile, Converter={StaticResource IconImage}}"
 									Style="{StaticResource ShellBarIcon}" />
 								<TextBlock
-									Margin="6,0,0,0"
 									VerticalAlignment="Center"
 									Text="{loc:Localize ~TombIDE.Shell.LevelManager.Action.Rebuild}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Button>
 						<Button
-							Margin="8,0,0,0"
 							AutomationProperties.AutomationId="LevelOpenInEditor"
 							Command="{Binding OpenInEditorCommand}"
 							IsDefault="True">
-							<StackPanel Orientation="Horizontal">
+							<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 								<Image
 									Source="{Binding Source=Misc/TE_icon, Converter={StaticResource IconImage}}"
 									Style="{StaticResource ShellBarIcon}" />
 								<TextBlock
-									Margin="6,0,0,0"
 									VerticalAlignment="Center"
 									Text="{loc:Localize ~TombIDE.Shell.LevelManager.Action.OpenInEditor}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Button>
-					</StackPanel>
-				</Grid>
+					</spaced:SpacedStackPanel>
+				</spaced:SpacedGrid>
 			</Border>
 
 			<!--  The toolbar band: the list-wide commands as icon and text, Refresh List as an icon at the end.  -->
@@ -300,29 +286,27 @@
 							AutomationProperties.AutomationId="LevelCreate"
 							Command="{Binding CreateCommand}"
 							Style="{StaticResource ShellBarButton}">
-							<StackPanel Orientation="Horizontal">
+							<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 								<Image
 									Source="{Binding Source=General/plus_math, Converter={StaticResource IconImage}}"
 									Style="{StaticResource ShellBarIcon}" />
 								<TextBlock
-									Margin="6,0,0,0"
 									VerticalAlignment="Center"
 									Text="{loc:Localize ~TombIDE.Shell.LevelManager.Toolbar.Create}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Button>
 						<Button
 							AutomationProperties.AutomationId="LevelImport"
 							Command="{Binding ImportCommand}"
 							Style="{StaticResource ShellBarButton}">
-							<StackPanel Orientation="Horizontal">
+							<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 								<Image
 									Source="{Binding Source=General/Import, Converter={StaticResource IconImage}}"
 									Style="{StaticResource ShellBarIcon}" />
 								<TextBlock
-									Margin="6,0,0,0"
 									VerticalAlignment="Center"
 									Text="{loc:Localize ~TombIDE.Shell.LevelManager.Toolbar.Import}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Button>
 					</StackPanel>
 				</DockPanel>
@@ -456,24 +440,26 @@
 					Visibility="{Binding HasNoMatches, Converter={StaticResource VisibleIfTrue}}" />
 
 				<!--  The empty state (design V12): a 13 px semibold title, one muted line, then the two tiles stacked.  -->
-				<StackPanel
+				<spaced:SpacedStackPanel
 					MaxWidth="360"
 					HorizontalAlignment="Center"
 					VerticalAlignment="Center"
+					Spacing="{StaticResource Metric_LargeThicknessWidth}"
 					Visibility="{Binding IsEmpty, Converter={StaticResource VisibleIfTrue}}">
-					<TextBlock
-						HorizontalAlignment="Center"
-						AutomationProperties.AutomationId="LevelListEmptyTitle"
-						FontSize="{StaticResource Metric_LargeFontSize}"
-						FontWeight="SemiBold"
-						Text="{loc:Localize ~TombIDE.Shell.LevelManager.Empty.Title}" />
-					<TextBlock
-						Margin="0,8,0,16"
-						HorizontalAlignment="Center"
-						Foreground="{DynamicResource Brush_Text_Muted}"
-						Text="{loc:Localize ~TombIDE.Shell.LevelManager.Empty.Text}"
-						TextAlignment="Center"
-						TextWrapping="Wrap" />
+					<spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
+						<TextBlock
+							HorizontalAlignment="Center"
+							AutomationProperties.AutomationId="LevelListEmptyTitle"
+							FontSize="{StaticResource Metric_LargeFontSize}"
+							FontWeight="SemiBold"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Empty.Title}" />
+						<TextBlock
+							HorizontalAlignment="Center"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Empty.Text}"
+							TextAlignment="Center"
+							TextWrapping="Wrap" />
+					</spaced:SpacedStackPanel>
 					<ItemsControl
 						Focusable="False"
 						ItemsSource="{Binding Tiles}">
@@ -483,7 +469,7 @@
 							</Style>
 						</ItemsControl.ItemContainerStyle>
 					</ItemsControl>
-				</StackPanel>
+				</spaced:SpacedStackPanel>
 			</Grid>
 		</DockPanel>
 	</Border>

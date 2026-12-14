@@ -17,11 +17,14 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Keys;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Input;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 #nullable restore
 
@@ -98,13 +101,6 @@ namespace TombEditor
             var command = GetCommand(name);
             return new CommunityToolkit.Mvvm.Input.RelayCommand(
                 () => command.Execute?.Invoke(argsFactory()));
-        }
-
-        public static void ExecuteHotkey(CommandArgs args)
-        {
-            var hotkeyForCommands = args.Editor.Configuration.UI_Hotkeys.Where(set => set.Value.Contains(args.KeyData));
-            foreach (var hotkeyForCommand in hotkeyForCommands)
-                GetCommand(hotkeyForCommand.Key).Execute?.Invoke(args);
         }
 
         private static CommandArgs ResolveCommandArgs(CommandArgs args)
@@ -865,15 +861,14 @@ namespace TombEditor
 
             AddCommand("DeleteMissingObjects", "Delete missing objects", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (UserDialogs.Show(args.Window, "Do you want to delete all missing objects in all rooms?\nThis action can't be undone and will also remove associated triggers.",
+                var missing = args.Editor.Level.ExistingRooms.SelectMany(room => EditorActions.FindMissingObjects(args.Editor.Level, room));
+
+                if (UserDialogs.Show(args.Window, DeletionNotice.DeleteMissingObjectsQuestion(args.Editor.Level, missing),
                                        "Delete all missing objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
                 {
                     foreach (var room in args.Editor.Level.ExistingRooms)
                     {
-                        var objects = room.Objects.Where(obj => obj is PositionBasedObjectInstance &&
-                                      ((obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model == null) ||
-                                       (obj is MoveableInstance && args.Editor.Level.Settings.WadTryGetMoveable(((MoveableInstance)obj).WadObjectId) == null) ||
-                                       (obj is StaticInstance && args.Editor.Level.Settings.WadTryGetStatic(((StaticInstance)obj).WadObjectId) == null))).ToList();
+                        var objects = EditorActions.FindMissingObjects(args.Editor.Level, room);
 
                         if (objects.Count > 0)
                             for (int i = objects.Count - 1; i >= 0; i--)
@@ -888,7 +883,8 @@ namespace TombEditor
 
             AddCommand("DeleteAllObjects", "Delete objects in selected rooms", CommandType.Edit, delegate (CommandArgs args)
             {
-                if (UserDialogs.Show(args.Window, "Do you want to delete all objects in selected rooms? This action can't be undone.",
+                // The command deletes no room, so the triggers of the selected rooms that point at a deleted object go too, and the question says so.
+                if (UserDialogs.Show(args.Window, DeletionNotice.DeleteAllObjectsQuestion(args.Editor.Level, args.Editor.SelectedRooms),
                                        "Delete all objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
                 {
 
@@ -1629,8 +1625,16 @@ namespace TombEditor
 
             AddCommand("EditKeyboardLayout", "Edit keyboard layout...", CommandType.Settings, delegate (CommandArgs args)
             {
-                var kbVm = new TombEditor.Features.Dialogs.KeyboardLayout.KeyboardLayoutWindowViewModel(args.Editor);
-                DialogHost.Show(kbVm, args.Window);
+                // The dialog needs the message service, which is asked for first as the view model did when it built itself, and the key bindings, which are loaded when the main window opens.
+                var messages = ServiceLocator.ResolveService<IMessageService>();
+
+                if (ServiceLocator.GetService<WorkbenchKeyBindingsFactory>()?.GetAsync() is not { IsCompletedSuccessfully: true } keys)
+                {
+                    args.Editor.SendMessage("The keyboard shortcuts are not available.", PopupType.Error);
+                    return;
+                }
+
+                _ = TombEditor.Commands.KeyboardDialogLauncher.ShowAsync(args.Editor, args.Window, keys.Result, messages);
             });
 
             AddCommand("SwitchTool1", "Switch tool 1", CommandType.General, delegate (CommandArgs args)
