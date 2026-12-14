@@ -157,12 +157,7 @@
 		</Grid>
 
 		<!-- The summary of the results, and what can be done with them. -->
-		<Grid Grid.Row="3" Margin="4,2,4,2">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
+		<Grid Grid.Row="3" Margin="4,2,4,2" ColumnDefinitions="*,Auto">
 			<TextBlock
 				Grid.Column="0"
 				Margin="2,0,6,0"
