@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
@@ -11,6 +12,7 @@ using TombEditor.Settings;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF.Services.Abstract;
 
@@ -48,8 +50,8 @@ public static class TombEditorServiceCollectionExtensions
     /// <para>
     /// The key bindings are declared (<see cref="TombEditorKeyContributor"/>) and loaded on demand. <see cref="TombEditorKeys.StartAsync"/>, which the main window calls, loads them, attaches the
     /// router (the only path of a key) and starts the shortcut texts (<see cref="ShortcutTexts"/>), the keys of the split highlight (<see cref="SplitHighlightKeys"/>) and the reporter of the commands
-    /// that fail (<see cref="CommandFailureReporter"/>). The commands of the host (<see cref="LegacyCommandContributor"/>) are not bound to a menu or a button yet; the menus and the toolbar still run
-    /// the legacy commands. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
+    /// that fail (<see cref="CommandFailureReporter"/>). The commands of the host (<see cref="LegacyCommandContributor"/>) are what the menu, the toolbar, the view models and the context menus run (<see cref="EditorSurfaceBindings"/>,
+    /// <see cref="HostedCommands"/>); the rules of their state are <see cref="LegacyCommandStates"/>, and <see cref="CommandStateRelay"/> tells the surfaces when to ask them again. The keys that the user saved in the XML configuration reach the file of the key bindings through <c>HotkeyMigrationStartup</c>, which the program runs at its start.
     /// </para>
     /// </remarks>
     public static IServiceCollection AddTombEditor(this IServiceCollection services, Func<Editor?>? getEditor = null, string? keyBindingsFile = null)
@@ -62,6 +64,13 @@ public static class TombEditorServiceCollectionExtensions
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddCommandContributor<LegacyCommandContributor>();
+
+        // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
+        services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
+        services.AddSingleton<LegacyCommandStates>();
+        services.AddSingleton(static provider => new HostCommands(provider.GetRequiredService<CommandHost>()));
+        services.AddSingleton(static provider => new CommandStateRelay(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<LegacyCommandStates>(), provider.GetService<IUiDispatcher>()));
+        services.AddSingleton<EditorSurfaceBindings>();
 
         // Tomb Editor can run several instances on one configuration: the store takes the turn on the file for a save and merges with what the file holds then, so a rebinding in one
         // instance is not taken back by another. It is registered by itself because the start of the shortcuts reads why a file was refused from it.

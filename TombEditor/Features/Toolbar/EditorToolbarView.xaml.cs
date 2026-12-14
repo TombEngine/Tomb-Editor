@@ -18,19 +18,6 @@ namespace TombEditor.Features.Toolbar;
 /// </summary>
 public partial class EditorToolbarView : UserControl
 {
-    // "Draw objects" dropdown sub-items: (command, persisted config flag). Mirrors butDrawObjects.
-    private static readonly (string Command, string Flag)[] DrawObjectsItems =
-    {
-        ("DrawMoveables", "Rendering3D_ShowMoveables"),
-        ("DrawStatics", "Rendering3D_ShowStatics"),
-        ("DrawImportedGeometry", "Rendering3D_ShowImportedGeometry"),
-        ("DrawGhostBlocks", "Rendering3D_ShowGhostBlocks"),
-        ("DrawVolumes", "Rendering3D_ShowVolumes"),
-        ("DrawBoundingBoxes", "Rendering3D_ShowBoundingBoxes"),
-        ("DrawOtherObjects", "Rendering3D_ShowOtherObjects"),
-        ("DrawLightRadius", "Rendering3D_ShowLightRadius"),
-    };
-
     public EditorToolbarView()
     {
         InitializeComponent();
@@ -54,7 +41,7 @@ public partial class EditorToolbarView : UserControl
             BuildToolbar();
     }
 
-    private void BuildToolbar()
+    internal void BuildToolbar()
     {
         ToolBarTray.ToolBars.Clear();
 
@@ -118,39 +105,17 @@ public partial class EditorToolbarView : UserControl
             Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
         };
 
-        foreach (var (command, flag) in DrawObjectsItems)
+        foreach (var (command, _) in ToolbarButtonRegistry.DrawObjectsItems)
         {
-            var item = new MenuItem { Tag = flag };
+            var item = new MenuItem();
             EditorMenu.SetCommand(item, command);
             menu.Items.Add(item);
         }
 
-        menu.Opened += DrawObjectsMenu_Opened;
+        // The dropdown that the button opens, for whoever has to find its items.
+        button.Tag = menu;
         button.Click += (_, _) => menu.IsOpen = true;
         return button;
-    }
-
-    private void DrawObjectsMenu_Opened(object sender, RoutedEventArgs e)
-    {
-        if (sender is not ContextMenu dropdown)
-            return;
-
-        foreach (var item in dropdown.Items.OfType<MenuItem>())
-        {
-            if (item.Tag is not string flagName || string.IsNullOrEmpty(flagName))
-                continue;
-
-            var prop = typeof(Configuration).GetProperty(flagName);
-            if (prop is null || prop.PropertyType != typeof(bool))
-                continue;
-
-            item.IsCheckable = true;
-            item.IsChecked = (bool)prop.GetValue(Editor.Instance.Configuration)!;
-
-            // Volumes only exist in TombEngine levels.
-            if (flagName == "Rendering3D_ShowVolumes")
-                item.IsEnabled = Editor.Instance.Level?.IsTombEngine ?? false;
-        }
     }
 
     private void CustomizeToolbar_Click(object sender, RoutedEventArgs e)

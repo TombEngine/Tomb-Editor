@@ -111,8 +111,24 @@ internal static class ToolbarButtonRegistry
         new("SearchAndReplaceObjects", "SearchAndReplaceObjects", "General/Find-and-replace"),
     };
 
+    // "Draw objects" dropdown sub-items: (command, persisted config flag). Mirrors butDrawObjects.
+    internal static readonly (string Command, string Flag)[] DrawObjectsItems =
+    {
+        ("DrawMoveables", "Rendering3D_ShowMoveables"),
+        ("DrawStatics", "Rendering3D_ShowStatics"),
+        ("DrawImportedGeometry", "Rendering3D_ShowImportedGeometry"),
+        ("DrawGhostBlocks", "Rendering3D_ShowGhostBlocks"),
+        ("DrawVolumes", "Rendering3D_ShowVolumes"),
+        ("DrawBoundingBoxes", "Rendering3D_ShowBoundingBoxes"),
+        ("DrawOtherObjects", "Rendering3D_ShowOtherObjects"),
+        ("DrawLightRadius", "Rendering3D_ShowLightRadius"),
+    };
+
     private static readonly Dictionary<string, ToolbarButtonSpec> _byToken =
         _specs.ToDictionary(s => s.Token);
+
+    /// <summary>Every toolbar button, in its canonical order.</summary>
+    internal static IReadOnlyList<ToolbarButtonSpec> Specs => _specs;
 
     /// <summary>All known toolbar tokens, in their canonical order (used as the Customize dialog universe).</summary>
     public static IReadOnlyList<string> AllTokens { get; } = _specs.Select(s => s.Token).ToList();
@@ -129,15 +145,6 @@ internal static class ToolbarButtonRegistry
         button.Content = new Image { Source = IconSources.LoadLive(spec.Icon) };
 
         EditorToolButton.SetCommand(button, spec.Command);
-
-        if (spec.ActiveMode is { } mode)
-            EditorToolButton.SetActiveMode(button, mode);
-        if (spec.ConfigFlag is { } flag)
-            EditorToolButton.SetConfigFlag(button, flag);
-        if (spec.PortalOpacity is { } opacity)
-            EditorToolButton.SetPortalOpacity(button, opacity);
-        if (spec.PortalEffect is { } effect)
-            EditorToolButton.SetPortalEffect(button, effect);
 
         return button;
     }

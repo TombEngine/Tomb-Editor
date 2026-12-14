@@ -32,20 +32,23 @@ namespace TombEditor.Commands;
 public sealed class LegacyCommandContributor : ICommandContributor
 {
     private readonly EditorAccessor _editor;
+    private readonly LegacyCommandStates _states;
     private readonly Func<IWindowOwner?> _getWindowOwner;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LegacyCommandContributor"/> class.
     /// </summary>
     /// <param name="editor">Gives the editor that the legacy commands run on.</param>
+    /// <param name="states">Tells which commands are toggles and whether they are on.</param>
     /// <param name="getWindowOwner">
     /// Returns the window that owns the dialogs of a command, or <see langword="null"/> for none; the default is the window of the moment (<see cref="WPFUtils.GetWindowOwner"/>),
     /// which is what the main menu passes. A command that asks the user only when it has an owner (the delete of objects and of rooms) is silent with <see langword="null"/>,
     /// which is what the characterization tests pass. The container gives this seam when a test registers it.
     /// </param>
-    public LegacyCommandContributor(EditorAccessor editor, Func<IWindowOwner?>? getWindowOwner = null)
+    public LegacyCommandContributor(EditorAccessor editor, LegacyCommandStates states, Func<IWindowOwner?>? getWindowOwner = null)
     {
         _editor = editor;
+        _states = states;
         _getWindowOwner = getWindowOwner ?? (static () => WPFUtils.GetWindowOwner());
     }
 
@@ -58,7 +61,7 @@ public sealed class LegacyCommandContributor : ICommandContributor
 
     private CommandDescriptor CreateCommand(CommandObj command)
     {
-        return CommandDescriptor.CreateWithoutResult(
+        CommandDescriptor descriptor = CommandDescriptor.CreateWithoutResult(
                 command.Name,
                 CommandKind.Interactive,
                 (_, _) =>
@@ -69,6 +72,9 @@ public sealed class LegacyCommandContributor : ICommandContributor
                 })
             .WithTitle(command.FriendlyName)
             .WithCategory(command.Type.ToString());
+
+        // A toggle shows whether it is on. Nothing else about the state of a command is declared here: see LegacyCommandStates for why the availability stays with the surfaces.
+        return _states.IsCheckable(command.Name) ? descriptor.WithChecked(() => _states.IsChecked(command.Name)) : descriptor;
     }
 
     // The arguments of the main menu: the editor, and the window that owns the dialogs of the moment. The key is not given: a command reads the modifier keys live.
