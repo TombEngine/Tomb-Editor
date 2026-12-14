@@ -50,17 +50,21 @@ public sealed class StudioScenes : IDisposable
     private readonly AsyncServiceScope _scope;
     private readonly Action<Task> _wait;
     private readonly string _root;
+    private readonly string _scratch;
+    private readonly Mutex _turn;
 
     private OptionsViewModel? _options;
     private ThemeOptionsPage? _themePage;
     private StringTableEditor? _table;
 
-    private StudioScenes(ServiceProvider provider, AsyncServiceScope scope, Action<Task> wait, string root)
+    private StudioScenes(ServiceProvider provider, AsyncServiceScope scope, Action<Task> wait, string root, string scratch, Mutex turn)
     {
         _provider = provider;
         _scope = scope;
         _wait = wait;
         _root = root;
+        _scratch = scratch;
+        _turn = turn;
     }
 
     /// <summary>Gets the names of the scenes: the full name of the view, and <c>@scenario</c> after it for a view in another state.</summary>
@@ -68,16 +72,32 @@ public sealed class StudioScenes : IDisposable
 
     /// <summary>Composes the studio of one project on a scratch folder and runs its startup steps.</summary>
     /// <param name="host">The services of the host application, which has the theme service.</param>
-    /// <param name="scratch">A folder that the studio may fill: the project and the user data of the studio.</param>
+    /// <param name="scratch">A folder that the studio may fill: the project and the user data of the studio. Its name is the same in every run, because the studio shows paths of the project, and two renders of one build must draw the same text; it is emptied first.</param>
     /// <param name="wait">Waits for a task while the dispatcher of the calling thread runs.</param>
     /// <returns>The studio.</returns>
     public static StudioScenes Start(IServiceProvider host, string scratch, Action<Task> wait)
     {
+        // Two runs at the same time would empty each other's folder, so the second waits for the first.
+        var turn = new Mutex(initiallyOwned: false, @"Local\ViewRender-studio");
+
+        try
+        {
+            _ = turn.WaitOne(TimeSpan.FromMinutes(30));
+        }
+        catch (AbandonedMutexException)
+        {
+            // The run that held it ended without releasing it; its folder is emptied below.
+        }
+
+        if (Directory.Exists(scratch))
+            Directory.Delete(scratch, recursive: true);
+
         string root = Path.Combine(scratch, "project");
         string script = Path.Combine(root, "Script");
         string user = Path.Combine(scratch, "user");
 
         _ = Directory.CreateDirectory(script);
+        _ = Directory.CreateDirectory(Path.Combine(root, "Engine"));
 
         File.WriteAllText(Path.Combine(script, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
         File.WriteAllText(Path.Combine(script, "English.txt"), English);
@@ -105,7 +125,7 @@ public sealed class StudioScenes : IDisposable
         foreach (IStudioStartupStep step in StudioSteps.Order(scope.ServiceProvider.GetServices<IStudioStartupStep>()))
             wait(step.StartAsync(CancellationToken.None));
 
-        return new StudioScenes(provider, scope, wait, root);
+        return new StudioScenes(provider, scope, wait, root, scratch, turn);
     }
 
     /// <summary>Makes a fresh copy of a view in the state of its scene.</summary>
@@ -141,6 +161,18 @@ public sealed class StudioScenes : IDisposable
         _options?.Dispose();
         _wait(_scope.DisposeAsync().AsTask());
         _wait(_provider.DisposeAsync().AsTask());
+
+        try
+        {
+            Directory.Delete(_scratch, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A file that a scanner holds for a moment; the next run empties the folder.
+        }
+
+        _turn.ReleaseMutex();
+        _turn.Dispose();
     }
 
     private FrameworkElement CreatePane(string paneId)
