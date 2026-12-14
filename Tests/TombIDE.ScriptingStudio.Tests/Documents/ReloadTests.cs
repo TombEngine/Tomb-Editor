@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.LanguageFeatures.Synchronization;
 using Nickelony.Toolkit.EditorGroups;
@@ -13,6 +16,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting;
 using TombLib.Scripting.Languages;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Profiles;
 using TombLib.Workbench.Dialogs;
 
@@ -87,17 +91,14 @@ public class ReloadTests
 	});
 
 	// The file watcher of the Toolkit reports a rename as Renamed only for a file that it knows: one whose creation was dispatched already (FileChangeCoalescer: a file that is created and
-	// renamed inside one debounce window is a file created at the new path). A person renames a file long after it was made, so the tests wait for the dispatch of the creation first.
-	private static async Task LetTheWatcherKnowTheFileAsync(StudioHarness studio, int dispatchesBefore)
+	// renamed inside one debounce window is a file created at the new path). A person renames a file long after it was made, so the tests wait for the dispatch that names the file first.
+	private static async Task LetTheWatcherKnowTheFileAsync(StudioHarness studio, string path)
 	{
 		var reload = studio.Services.GetRequiredService<DocumentReloadService>();
 
-		await WpfTestHost.WaitUntilAsync(() => reload.DispatchCount > dispatchesBefore, "the creation of the file to be dispatched", 15000);
+		await WpfTestHost.WaitUntilAsync(() => reload.HasDispatched(path), "the creation of the file to be dispatched", 15000);
 		await reload.LastPass;
 	}
-
-	private static int DispatchesOf(StudioHarness studio)
-		=> studio.Services.GetRequiredService<DocumentReloadService>().DispatchCount;
 
 	// A file outside the script folder, which the watcher does not see, so a test that calls the follow itself is the only one that moves the tab.
 	private static async Task<(EditorTab Tab, string Path)> OpenUnwatchedAsync(StudioHarness studio, string name, string text)
@@ -121,11 +122,10 @@ public class ReloadTests
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		int before = DispatchesOf(studio);
 		(EditorTab tab, string path) = await OpenOtherAsync(studio);
 		string moved = Path.Combine(studio.ScriptFolder, "Moved.txt");
 
-		await LetTheWatcherKnowTheFileAsync(studio, before);
+		await LetTheWatcherKnowTheFileAsync(studio, path);
 
 		File.Move(path, moved);
 
@@ -147,7 +147,6 @@ public class ReloadTests
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		int before = DispatchesOf(studio);
 		(EditorTab tab, string path) = await OpenOtherAsync(studio);
 		string moved = Path.Combine(studio.ScriptFolder, "Moved.txt");
 
@@ -156,7 +155,7 @@ public class ReloadTests
 
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 
-		await LetTheWatcherKnowTheFileAsync(studio, before);
+		await LetTheWatcherKnowTheFileAsync(studio, path);
 
 		File.Move(path, moved);
 
@@ -223,6 +222,220 @@ public class ReloadTests
 
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message about the tab");
 		StringAssert.Contains(messages.Questions[0].Message, "HeldMoved.txt");
+
+		// Review S-C: the new document did not stay in the store, so the file that is free again can be followed at once.
+		hold.Dispose();
+
+		Assert.IsTrue(await documents.FollowRenameAsync(path, moved), "The second follow onto the same path works.");
+		Assert.AreEqual("typed held\r\n", DocumentSession.GetView(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)))?.Editor.Text);
+	});
+
+	// Review S-D: a preview tab is not replaced by a follow that fails.
+	[TestMethod]
+	public void APreviewTabWhoseFollowFails_IsStillThere() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.Root, "Preview.txt");
+		string moved = Path.Combine(studio.Root, "PreviewMoved.txt");
+
+		await File.WriteAllTextAsync(path, "preview\r\n");
+
+		EditorTab? tab = await documents.OpenAsync(path, preview: true);
+
+		Assert.IsNotNull(tab);
+		Assert.IsTrue(tab.IsPreview);
+
+		File.Move(path, moved);
+
+		using var hold = new FileStream(moved, FileMode.Open, FileAccess.Read, FileShare.None);
+
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
+		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "The preview tab is still there.");
+	});
+
+	// A follow that waits at the point where the new tabs are open and the old ones are not closed yet: the place that the races of this change are about.
+	private sealed class FollowPause
+	{
+		private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public Task Reached => _reached.Task;
+
+		public async Task WaitAsync()
+		{
+			_reached.TrySetResult();
+
+			await _release.Task;
+		}
+
+		public void Release()
+			=> _release.TrySetResult();
+	}
+
+	// Review M-A: what the user types into the old tab after the new one opened and before the old one closes goes along.
+	[TestMethod]
+	public void TextTypedIntoTheOldTabWhileTheNewOneIsOpen_GoesAlongToTheNewTab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Typing.txt", "typing\r\n");
+		string moved = Path.Combine(studio.Root, "TypingMoved.txt");
+		ScriptEditorView? oldView = DocumentSession.GetView(tab);
+
+		Assert.IsNotNull(oldView);
+
+		documents.FollowCheckpoint = () =>
+		{
+			oldView.Editor.Document.Insert(0, "typed ");
+
+			return Task.CompletedTask;
+		};
+
+		File.Move(path, moved);
+
+		Assert.IsTrue(await documents.FollowRenameAsync(path, moved));
+
+		EditorTab? followed = documents.Layout.FindTab(DocumentUri.FromLocalPath(moved));
+
+		Assert.IsNotNull(followed);
+		Assert.AreEqual("typed typing\r\n", DocumentSession.GetView(followed)?.Editor.Text, "The text typed while the file opened is in the new tab.");
+		Assert.IsTrue(documents.IsModified(followed.DocumentUri), "And it is unsaved.");
+	});
+
+	// Review S-A: a write of the old path that lands while the new tab is open is caught by the last look, and the follow is undone.
+	[TestMethod]
+	public void AWriteOfTheOldPathWhileTheNewTabIsOpen_UndoesTheFollow_AndKeepsTheTabTheBookmarksAndTheStore() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var bookmarks = studio.Services.GetRequiredService<IBookmarkStore>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Race.txt", "race\r\n");
+		string moved = Path.Combine(studio.Root, "RaceMoved.txt");
+
+		DocumentSession.GetView(tab)?.Editor.Document.Insert(0, "typed ");
+
+		Assert.IsTrue(bookmarks.TrySave(tab.DocumentUri, [1]));
+
+		File.Move(path, moved);
+
+		documents.FollowCheckpoint = () =>
+		{
+			File.WriteAllText(path, "typed race\r\n");
+
+			return Task.CompletedTask;
+		};
+
+		Assert.IsFalse(await documents.FollowRenameAsync(path, moved));
+
+		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "The old tab stays.");
+		Assert.AreEqual("typed race\r\n", DocumentSession.GetView(tab)?.Editor.Text);
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)));
+		Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(moved), out _), "The new document is not left in the store.");
+		Assert.IsTrue(bookmarks.TryLoad(tab.DocumentUri, out IReadOnlyList<int> lines));
+		CollectionAssert.AreEqual(new[] { 1 }, lines.ToArray(), "The bookmarks are back under the old path.");
+		Assert.AreEqual(0, messages.Questions.Count, "A write that won is not an error.");
+	});
+
+	// Review S-A: every writer of the file of an open document waits for a follow that is running (the gate reports a writer that finds it taken, which the test counts).
+	[TestMethod]
+	public void EveryWriterThatStartsDuringTheFollow_WaitsForIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Gates.txt", "gates\r\n");
+		string moved = Path.Combine(studio.Root, "GatesMoved.txt");
+		var pause = new FollowPause();
+		var waited = 0;
+
+		documents.RenameGateBusy += (_, _) => waited++;
+		documents.FollowCheckpoint = pause.WaitAsync;
+
+		File.Move(path, moved);
+
+		Task<bool> follow = documents.FollowRenameAsync(path, moved);
+
+		await pause.Reached;
+
+		Task<DocumentSessionSaveResult> save = documents.SaveAsync(tab.DocumentUri);
+		Task<DocumentSessionSaveResult> format = documents.SaveWithFormatAsync(tab.DocumentUri, DocumentFormats.Utf8WithBom);
+		Task<DocumentSessionSaveResult> keepMine = documents.ResolveConflictAsync(tab.DocumentUri, new FileStamp(true, 1, DateTime.UtcNow, null), DocumentConflictResolutionMode.ResolveWithLogical);
+
+		Assert.AreEqual(3, waited, "The save, the save with another format and the answer keep mine all wait.");
+
+		pause.Release();
+
+		Assert.IsTrue(await follow);
+
+		// They ran after the follow closed the old document, so none of them could write the old path.
+		Assert.AreEqual(DocumentSessionSaveOutcome.NotTracked, (await save).Outcome);
+		Assert.AreEqual(DocumentSessionSaveOutcome.NotTracked, (await format).Outcome);
+		Assert.AreEqual(DocumentSessionSaveOutcome.NotTracked, (await keepMine).Outcome);
+		Assert.IsFalse(File.Exists(path), "Nothing wrote the old path.");
+	});
+
+	[TestMethod]
+	public void AFollowThatStartsInsideASave_WaitsForTheSave() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Inside.txt", "inside\r\n");
+		string moved = Path.Combine(studio.Root, "InsideMoved.txt");
+		Task<bool>? follow = null;
+		var waited = 0;
+
+		documents.RenameGateBusy += (_, _) => waited++;
+		documents.Saving += (_, _) => follow ??= documents.FollowRenameAsync(path, moved);
+
+		File.Move(path, moved);
+
+		_ = await documents.SaveAsync(tab.DocumentUri);
+
+		Assert.AreEqual(1, waited, "The follow found the gate taken by the save.");
+		Assert.IsNotNull(follow);
+		Assert.IsTrue(await follow);
+	});
+
+	// Review S-E: the bookmarks of a document with unsaved text survive the carried text.
+	[TestMethod]
+	public void ADirtyTabsBookmarks_SurviveTheFollow() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(EditorTab tab, string path) = await OpenUnwatchedAsync(studio, "Marks.txt", "a\r\nb\r\nc\r\n");
+		string moved = Path.Combine(studio.Root, "MarksMoved.txt");
+		ScriptEditorView? view = DocumentSession.GetView(tab);
+
+		Assert.IsNotNull(view);
+
+		view.Editor.CaretOffset = view.Editor.Document.GetLineByNumber(3).Offset;
+		view.ToggleBookmark();
+		view.Editor.Document.Insert(0, "typed ");
+
+		CollectionAssert.AreEqual(new[] { 3 }, view.BookmarkedLines.ToArray());
+
+		File.Move(path, moved);
+
+		Assert.IsTrue(await documents.FollowRenameAsync(path, moved));
+
+		ScriptEditorView? followed = DocumentSession.GetView(documents.Layout.FindTab(DocumentUri.FromLocalPath(moved)));
+
+		Assert.IsNotNull(followed);
+
+		await WpfTestHost.WaitUntilAsync(() => followed.BookmarkedLines.Count == 1, "the bookmark to come back");
+		CollectionAssert.AreEqual(new[] { 3 }, followed.BookmarkedLines.ToArray());
+		Assert.AreEqual("typed a\r\nb\r\nc\r\n", followed.Editor.Text);
 	});
 
 	// Review S2: a save that wrote the old path again after the rename holds the newest text, so the tab stays on it.
@@ -257,7 +470,7 @@ public class ReloadTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		var bookmarks = studio.Services.GetRequiredService<Nickelony.CodeKit.Editor.Bookmarks.IBookmarkStore>();
+		var bookmarks = studio.Services.GetRequiredService<IBookmarkStore>();
 		(_, _) = await OpenUnwatchedAsync(studio, "First.txt", "first\r\n");
 		(EditorTab middle, string path) = await OpenUnwatchedAsync(studio, "Middle.txt", "one\r\ntwo\r\nthree\r\n");
 		(_, _) = await OpenUnwatchedAsync(studio, "Last.txt", "last\r\n");
@@ -286,16 +499,13 @@ public class ReloadTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		int before = DispatchesOf(studio);
 		(EditorTab tab, string path) = await OpenOtherAsync(studio);
 		string temporary = Path.Combine(studio.ScriptFolder, "Other.tmp");
 
-		await LetTheWatcherKnowTheFileAsync(studio, before);
-
-		int beforeTemporary = DispatchesOf(studio);
+		await LetTheWatcherKnowTheFileAsync(studio, path);
 
 		await File.WriteAllTextAsync(temporary, "saved through a temporary file\r\n");
-		await LetTheWatcherKnowTheFileAsync(studio, beforeTemporary);
+		await LetTheWatcherKnowTheFileAsync(studio, temporary);
 
 		File.Move(temporary, path, overwrite: true);
 

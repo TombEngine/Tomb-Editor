@@ -7,6 +7,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.FileWatching;
 using Nickelony.Toolkit.LocalPaths;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -58,7 +59,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	// Written by the watcher thread (the dispatch), read by the UI thread (the stop step, the tests).
 	private volatile Task _lastPass = Task.CompletedTask;
 	private bool _isMainWindowFocused = true;
-	private int _dispatchCount;
+	private readonly ConcurrentDictionary<string, byte> _dispatchedPaths = new(StringComparer.OrdinalIgnoreCase);
 	private int _restoredDraftQuestionsOpen;
 	private volatile bool _isStopped;
 	private volatile bool _hasReportedFailure;
@@ -117,10 +118,13 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	public bool IsWatching => _supervisor?.IsWatcherActive == true;
 
 	/// <summary>
-	/// Gets the number of batches of changes that the watcher dispatched, for the tests: a test that renames a file waits until the creation of the file was dispatched, because the watcher
-	/// reports a rename only for a file that it already knows.
+	/// Tells whether a change of a file was dispatched, for the tests: the watcher reports a rename as one change only for a file whose creation it dispatched already, so a test that renames
+	/// a file waits for exactly this.
 	/// </summary>
-	internal int DispatchCount => Volatile.Read(ref _dispatchCount);
+	/// <param name="path">The full path of the file.</param>
+	/// <returns><see langword="true"/> when a batch that the watcher dispatched named the file.</returns>
+	internal bool HasDispatched(string path)
+		=> _dispatchedPaths.ContainsKey(path);
 
 	/// <summary>
 	/// Gets the task of the reload pass that ran last, for the tests and the stop step.
@@ -280,7 +284,8 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 
 		if (relevant.Length > 0)
 		{
-			_ = Interlocked.Increment(ref _dispatchCount);
+			foreach (FileChange dispatched in relevant)
+				_dispatchedPaths[dispatched.FilePath] = 0;
 
 			// A rename that the watcher paired moves the tabs of the old file; a rename that it could not pair arrives as a delete and a create, and the tab keeps its text and its old path.
 			List<(string Old, string New)> renames = [];
