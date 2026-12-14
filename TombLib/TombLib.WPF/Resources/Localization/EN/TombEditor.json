@@ -990,7 +990,19 @@
         "CancelPush": "Push keys! Click here to cancel!",
         "PossibleConflicts": "Possible conflict(s) found: {0} and {1}. Check red highlights.",
         "ReservedCameraKey": "This key is reserved for camera movement. Please define another key.",
-        "RestoreDefaultsConfirm": "Do you really want to restore ALL key bindings to their default?"
+        "RestoreDefaultsConfirm": "Do you really want to restore ALL key bindings to their default?",
+        "KeyNotSupported": "This key cannot be used as a hotkey. Please define another key.",
+        "ConflictBlocked": "\"{0}\" and \"{1}\" use the same key. Remove the key from one of them, then press OK again.",
+        "SaveFailed": "The hotkeys could not be saved: {0}",
+        "SaveFailedCommand": "{0} (command {1})",
+        "SaveFailedFile": "the file could not be written",
+        "SaveFailedKeyInUse": "a key is used by another command",
+        "SaveFailedHidesKey": "a key would hide a longer key of another command",
+        "SaveFailedInvalidFile": "the file holds keys that cannot be applied",
+        "SaveFailedCanceled": "the save was canceled",
+        "SaveFailedFixedCommand": "the keys of the command cannot be changed",
+        "SaveFailedOther": "the keys could not be applied",
+        "RefusedFileNotice": "The hotkey file was not read: {0}\n\nThe keys that are in force stay, and nothing you change here can be saved until the file is fixed."
     },
 
     "Main": {
