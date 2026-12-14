@@ -67,8 +67,7 @@
                 ColumnDefinitions="Auto,*"
                 ColumnSpacing="6"
                 DockPanel.Dock="Bottom"
-                RowDefinitions="Auto,Auto"
-                RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                RowDefinitions="Auto,Auto">
                 <TextBlock
                     Grid.Row="0"
                     Grid.Column="0"
@@ -90,6 +89,7 @@
                     x:Name="tbNotes"
                     Grid.Row="1"
                     Grid.Column="1"
+                    Margin="0,4,0,0"
                     TextChanged="tbNotes_TextChanged" />
             </spaced:SpacedGrid>
 
