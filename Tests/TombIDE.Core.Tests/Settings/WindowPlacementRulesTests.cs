@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.Windowing;
 using TombIDE.Core.Settings;
+using TombIDE.Core.Settings.LegacyImport;
 
 namespace TombIDE.Core.Tests.Settings;
 
@@ -154,9 +155,9 @@ public class WindowPlacementRulesTests
 	[TestMethod]
 	public void TheOldSizeInPixelsThatIsTheDefaultAtAnyCommonScale_IsNotAChoice()
 	{
-		Assert.IsTrue(new TombIDE.Core.Settings.LegacyImport.LegacyTombIdeConfiguration { WindowWidth = 1070, WindowHeight = 640 }.HasDefaultWindowSize);
-		Assert.IsTrue(new TombIDE.Core.Settings.LegacyImport.LegacyTombIdeConfiguration { WindowWidth = 1605, WindowHeight = 960 }.HasDefaultWindowSize, "150 %");
-		Assert.IsTrue(new TombIDE.Core.Settings.LegacyImport.LegacyTombIdeConfiguration { WindowWidth = 2140, WindowHeight = 1280 }.HasDefaultWindowSize, "200 %");
-		Assert.IsFalse(new TombIDE.Core.Settings.LegacyImport.LegacyTombIdeConfiguration { WindowWidth = 1500, WindowHeight = 900 }.HasDefaultWindowSize);
+		Assert.IsTrue(new LegacyTombIdeConfiguration { WindowWidth = 1070, WindowHeight = 640 }.HasDefaultWindowSize);
+		Assert.IsTrue(new LegacyTombIdeConfiguration { WindowWidth = 1605, WindowHeight = 960 }.HasDefaultWindowSize, "150 %");
+		Assert.IsTrue(new LegacyTombIdeConfiguration { WindowWidth = 2140, WindowHeight = 1280 }.HasDefaultWindowSize, "200 %");
+		Assert.IsFalse(new LegacyTombIdeConfiguration { WindowWidth = 1500, WindowHeight = 900 }.HasDefaultWindowSize);
 	}
 }
