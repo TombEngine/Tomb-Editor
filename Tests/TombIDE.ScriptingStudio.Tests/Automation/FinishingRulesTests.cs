@@ -14,7 +14,7 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Tests.Automation;
 
 /// <summary>
-/// The level requests of ProjectMaster on every engine, with the files they change closed, open without unsaved text, and open with unsaved text of the user (plan phase 9, parity
+/// The level requests of the shell on every engine, with the files they change closed, open without unsaved text, and open with unsaved text of the user (plan phase 9, parity
 /// inventory 10, the finishing rules of the silent actions): a file that was not open is saved and closed, a file that was open and clean is saved, a file with unsaved text of
 /// the user keeps the change unsaved, the active tab stays active, every save is an automation save (it never builds on save, T36), the sidebar is told once, and one undo
 /// step takes the whole request back.

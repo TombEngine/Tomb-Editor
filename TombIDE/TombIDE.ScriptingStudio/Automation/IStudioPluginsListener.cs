@@ -8,7 +8,7 @@ namespace TombIDE.ScriptingStudio.Automation;
 /// compiler diagnostics (the IrisScript module).
 /// </summary>
 /// <remarks>
-/// Register it as a scoped service. The request router tells every listener, in registration order, when ProjectMaster reports that the plugins changed.
+/// Register it as a scoped service. The request router tells every listener, in registration order, when the shell reports that the plugins changed.
 /// </remarks>
 public interface IStudioPluginsListener
 {

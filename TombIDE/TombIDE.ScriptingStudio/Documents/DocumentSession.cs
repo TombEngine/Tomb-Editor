@@ -149,7 +149,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		Undo = new DocumentHistoryTracker(_coordinator, reportFault: exception => logger.LogWarning(exception, "A fault of the undo history was contained."), openOptions: _openOptions);
 
 		// An edit that names a missing file is an issue (a save never brings a file into existence). The documents no tab shows are written to their
-		// files by the apply (the silent actions of ProjectMaster have no editor to keep them in); a document a tab shows stays unsaved, because
+		// files by the apply (the silent actions of the shell have no editor to keep them in); a document a tab shows stays unsaved, because
 		// the user who sees it decides.
 		_applier = new WorkspaceEditApplier(
 			_coordinator,
