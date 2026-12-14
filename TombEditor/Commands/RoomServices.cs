@@ -40,16 +40,12 @@ public sealed class RoomServices : IRoomServices
 
     /// <inheritdoc />
     public int GetSlot(Room room)
-    {
-        int slot = Array.IndexOf(_editor.Current.Level.Rooms, room);
-
-        return slot >= 0 ? slot : throw new CommandInvalidArgumentsException($"The room {room.Name} is not a room of the level.");
-    }
+        => RoomLookup.GetSlot(Level, room);
 
     /// <inheritdoc />
     public RoomResult Add(AddRoomArguments arguments)
     {
-        Room?[] rooms = _editor.Current.Level.Rooms;
+        Room?[] rooms = Level.Rooms;
         int slot;
 
         if (arguments.Slot is { } requested)
@@ -75,16 +71,15 @@ public sealed class RoomServices : IRoomServices
     /// <inheritdoc />
     public DeleteRoomsResult Delete(DeleteRoomsArguments arguments)
     {
-        Level level = _editor.Current.Level;
         List<Room> rooms = GetRooms(arguments.Rooms);
         HashSet<Room> versions = [.. rooms.SelectMany(static room => room.Versions)];
 
         // The same check that the delete makes, so that the core refuses instead of showing the toast.
-        if (!level.ExistingRooms.Any(room => !versions.Contains(room) && !versions.Contains(room.AlternateOpposite)))
+        if (!Level.ExistingRooms.Any(room => !versions.Contains(room) && !versions.Contains(room.AlternateOpposite)))
             throw new CommandRefusedException("You must have at least one room in your level.", PopupType.Error);
 
         int[] slots = [.. versions.Select(GetSlot).Order()];
-        int triggers = DeletionNotice.CountForRooms(level, versions);
+        int triggers = DeletionNotice.CountForRooms(Level, versions);
 
         EditorActions.DeleteRooms(rooms, null, announceTriggers: false);
 
@@ -243,7 +238,7 @@ public sealed class RoomServices : IRoomServices
         {
             // The new room is the depth and two border sectors long, and the engine calls a room of its limit too big (as the merge does), so the room stays below the limit; the cap of 256 keeps an
             // engine that has no limit from allocating a room that no level needs.
-            int limit = TrCatalog.GetLimit(_editor.Current.Level.Settings.GameVersion, Limit.RoomDimensions);
+            int limit = TrCatalog.GetLimit(Level.Settings.GameVersion, Limit.RoomDimensions);
             int maxDepth = Math.Min(limit, 256) - 3;
 
             if (depth < 1 || depth > maxDepth)
@@ -394,7 +389,6 @@ public sealed class RoomServices : IRoomServices
             RoomSide.Back => PortalDirection.WallNegativeZ,
             _ => throw new CommandInvalidArgumentsException($"The side {side} is not known.")
         };
-
 
     private List<Room> GetRooms(int[] slots)
     {

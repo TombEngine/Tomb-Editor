@@ -42,11 +42,7 @@ public sealed class SectorServices : ISectorServices
 
     /// <inheritdoc />
     public int GetSlot(Room room)
-    {
-        int slot = Array.IndexOf(_editor.Current.Level.Rooms, room);
-
-        return slot >= 0 ? slot : throw new CommandInvalidArgumentsException($"The room {room.Name} is not a room of the level.");
-    }
+        => RoomLookup.GetSlot(Level, room);
 
     /// <inheritdoc />
     public SectorEditResult Raise(RaiseArguments arguments)
@@ -227,7 +223,7 @@ public sealed class SectorServices : ISectorServices
     public SectorEditResult SetFlag(SetSectorFlagArguments arguments)
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
-        TRVersion.Game version = _editor.Current.Level.Settings.GameVersion;
+        TRVersion.Game version = Level.Settings.GameVersion;
 
         (SectorFlags flag, bool supported, string feature) = arguments.Flag switch
         {
@@ -309,7 +305,7 @@ public sealed class SectorServices : ISectorServices
     }
 
     private static SectorEditResult Result(int room, RectangleInt2 area)
-        => new(room, new SectorRect(area.X0, area.Y0, area.X1, area.Y1));
+        => new(room, SectorRect.From(area));
 
     private int GetStepHeight(SurfaceStepArguments arguments)
     {
@@ -318,7 +314,6 @@ public sealed class SectorServices : ISectorServices
 
         return stepHeight > 0 ? stepHeight : throw new CommandInvalidArgumentsException($"The step height {stepHeight} must be greater than zero.");
     }
-
 
     // Without a rectangle the area is the whole room without its border sectors, which is what the flatten commands take when nothing is selected.
     private (Room Room, RectangleInt2 Area) Resolve(int slot, SectorRect? rectangle)

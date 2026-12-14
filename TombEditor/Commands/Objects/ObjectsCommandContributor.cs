@@ -159,10 +159,7 @@ public sealed class ObjectsCommandContributor(
         if (target is not SectorBasedObjectInstance sectored)
             throw new CommandRefusedException("Only a portal, a trigger or a ghost block can be split.", PopupType.Info);
 
-        Room room = sectored.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
-        RectangleInt2 area = arguments.Area.ToArea(objects.GetSlot(room), room);
-
-        return objects.Describe(objects.SplitSectorObject(sectored, area));
+        return objects.Describe(objects.SplitSectorObject(sectored, arguments.Area));
     }
 
     private ColorStaticMeshesResult ColorStaticMeshes(ColorStaticMeshesArguments arguments)

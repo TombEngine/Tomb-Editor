@@ -86,17 +86,16 @@ public class CommandGroupSeamTests
 
             ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>()];
             string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
-            string[] cores = [.. groups.OfType<ICommandContributor>()
-                .SelectMany(contributor => contributor.CreateCommands(rig.Host))
-                .Select(static descriptor => descriptor.Id)
-                .Except(claimed, StringComparer.Ordinal)];
+            string[] declared = [.. groups.OfType<ICommandContributor>().SelectMany(contributor => contributor.CreateCommands(rig.Host)).Select(static descriptor => descriptor.Id)];
+            string[] legacyNames = [.. CommandHandler.Commands.Select(static command => command.Name)];
+            string[] cores = [.. declared.Where(id => !claimed.Contains(id))];
 
             Assert.IsTrue(groups.Length >= 4, "The editor registers the groups Geometry, Sectors, Rooms and Objects.");
             Assert.IsTrue(cores.Length > 0, "The groups declare cores.");
 
-            CollectionAssert.AreEqual(claimed.Distinct(StringComparer.Ordinal).ToArray(), claimed, "No two groups claim the same legacy id.");
-            CollectionAssert.AreEqual(cores.Distinct(StringComparer.Ordinal).ToArray(), cores, "No core id is declared twice.");
-            Assert.AreEqual(0, cores.Intersect(claimed, StringComparer.Ordinal).Count(), "A core id is no legacy id.");
+            CollectionAssert.AllItemsAreUnique(claimed, "No two groups claim the same legacy id.");
+            CollectionAssert.AllItemsAreUnique(declared, "No id is declared twice: not a claim, not a core, and no core takes a claimed id.");
+            Assert.IsFalse(cores.Any(legacyNames.Contains), "A core id is no legacy command name.");
         });
     }
 

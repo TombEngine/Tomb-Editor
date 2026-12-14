@@ -1,6 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
+using System.ComponentModel;
 using TombLib;
 using TombLib.LevelData;
 
@@ -11,7 +12,11 @@ namespace TombEditor.Commands;
 /// <param name="Z0">The lowest Z of the rectangle.</param>
 /// <param name="X1">The highest X of the rectangle.</param>
 /// <param name="Z1">The highest Z of the rectangle.</param>
-public sealed record SectorRect(int X0, int Z0, int X1, int Z1)
+public sealed record SectorRect(
+    [property: Description("The lowest X of the rectangle, in sectors.")] int X0,
+    [property: Description("The lowest Z of the rectangle, in sectors.")] int Z0,
+    [property: Description("The highest X of the rectangle, in sectors.")] int X1,
+    [property: Description("The highest Z of the rectangle, in sectors.")] int Z1)
 {
     /// <summary>
     /// Makes the rectangle of an area of the editor.

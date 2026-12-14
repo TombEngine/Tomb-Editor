@@ -21,7 +21,7 @@ namespace TombEditor.Commands;
 /// <b>Two ids for a command.</b> The legacy id (the name in <see cref="CommandHandler"/>) is what the menu, the toolbar, the keys, the view models and the characterization goldens run. Its
 /// descriptor is the one of the legacy contributor (<see cref="LegacyCommandDescriptors"/>): Interactive, with the friendly name as the title and no availability, because the old rules of the
 /// menu and the toolbar gate the surfaces only (<see cref="LegacyCommandStates"/>), and the keys keep working as they did. It runs the body of the command in <c>Command.cs</c>, which is a few lines
-/// that read the selection and call the same wrapper of the group as every other caller. The new id is the core of the command, an Action with explicit typed arguments (see <see cref="Core"/>),
+/// that read the selection and call the same wrapper of the group as every other caller. The new id is the core of the command, an Action with explicit typed arguments (see <see cref="Core{TArguments, TResult}"/>),
 /// which an agent can run. It shows no dialog and no toast: a bad argument ends the run as invalid arguments, and a refusal of the state (<see cref="CommandRefusedException"/>) as unavailable.
 /// </para>
 /// <para>
@@ -75,7 +75,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     /// <summary>
     /// Creates the descriptors of the cores of the group.
     /// </summary>
-    /// <returns>The descriptors, each made with <see cref="Core"/>.</returns>
+    /// <returns>The descriptors, each made with <see cref="Core{TArguments, TResult}"/>, <see cref="Core{TResult}"/> or <see cref="Query{TArguments, TResult}"/>.</returns>
     protected abstract IEnumerable<CommandDescriptor> CreateCores();
 
     /// <summary>
@@ -163,16 +163,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     }
 
     private static TResult Invoke<TArguments, TResult>(TArguments arguments, Func<TArguments, TResult> run)
-    {
-        try
-        {
-            return run(arguments);
-        }
-        catch (CommandRefusedException exception)
-        {
-            throw new CommandUnavailableException(exception.Message, exception);
-        }
-    }
+        => Invoke(() => run(arguments));
 
     private void Run(CommandObj command)
         => LegacyCommandDescriptors.Run(command, _editor, _getWindowOwner);

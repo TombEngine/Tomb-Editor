@@ -32,11 +32,6 @@ public interface IObjectServices
     /// <returns>The room.</returns>
     Room ResolveRoom(int slot);
 
-    /// <summary>Gets the slot of a room in the room list of the level.</summary>
-    /// <param name="room">The room.</param>
-    /// <returns>The slot, or <c>-1</c> when the room is not in the level.</returns>
-    int GetSlot(Room room);
-
     /// <summary>Finds the object that an address names, and refuses an address that the room list outdated.</summary>
     /// <param name="target">The address.</param>
     /// <returns>The object.</returns>
@@ -106,7 +101,7 @@ public interface IObjectServices
 
     /// <summary>Adds ghost blocks to the sectors of an area that have none and are no wall.</summary>
     /// <param name="room">The room.</param>
-    /// <param name="area">The area.</param>
+    /// <param name="area">The area, in the sectors of the room.</param>
     /// <returns>The number of ghost blocks that were added.</returns>
     int AddGhostBlocks(Room room, RectangleInt2 area);
 
@@ -127,9 +122,16 @@ public interface IObjectServices
 
     /// <summary>Splits a sector based object at the border of an area: the part inside the area becomes an object of its own.</summary>
     /// <param name="target">The object.</param>
-    /// <param name="area">The area.</param>
+    /// <param name="area">The area, in the sectors of the room of the object.</param>
     /// <returns>The new object: the piece inside the area.</returns>
     SectorBasedObjectInstance SplitSectorObject(SectorBasedObjectInstance target, RectangleInt2 area);
+
+    /// <summary>Splits a sector based object at the border of an area that an agent gave: the area is checked against the room of the object first.</summary>
+    /// <param name="target">The object.</param>
+    /// <param name="area">The area, in the sectors of the room of the object.</param>
+    /// <returns>The new object: the piece inside the area.</returns>
+    /// <exception cref="CommandInvalidArgumentsException">The area is empty or not inside the room.</exception>
+    SectorBasedObjectInstance SplitSectorObject(SectorBasedObjectInstance target, SectorRect area);
 
     /// <summary>Deletes an object without asking, with the triggers that point at it.</summary>
     /// <param name="target">The object.</param>

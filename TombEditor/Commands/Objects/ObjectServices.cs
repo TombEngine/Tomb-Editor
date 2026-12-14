@@ -56,10 +56,6 @@ public sealed class ObjectServices : IObjectServices
         => RoomLookup.Get(Level, slot);
 
     /// <inheritdoc />
-    public int GetSlot(Room room)
-        => Array.IndexOf(Level.Rooms, room);
-
-    /// <inheritdoc />
     public ObjectInstance Resolve(ObjectTarget target)
     {
         if (target.ScriptId is not null && target.LuaName is not null)
@@ -103,7 +99,7 @@ public sealed class ObjectServices : IObjectServices
     public ObjectResult Describe(ObjectInstance instance)
     {
         Room room = instance.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
-        int slot = GetSlot(room);
+        int slot = Array.IndexOf(Level.Rooms, room);
         IReadOnlyList<ObjectInstance> objects = ObjectList.Of(room);
         int index = -1;
 
@@ -377,6 +373,14 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
+    public SectorBasedObjectInstance SplitSectorObject(SectorBasedObjectInstance target, SectorRect area)
+    {
+        Room room = target.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
+
+        return SplitSectorObject(target, area.ToArea(RoomLookup.GetSlot(Level, room), room));
+    }
+
+    /// <inheritdoc />
     public SectorBasedObjectInstance SplitSectorObject(SectorBasedObjectInstance target, RectangleInt2 area)
     {
         Editor editor = Current;
@@ -473,7 +477,7 @@ public sealed class ObjectServices : IObjectServices
     public DeleteObjectResult Delete(ObjectInstance target)
     {
         Room room = target.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
-        int slot = GetSlot(room);
+        int slot = Array.IndexOf(Level.Rooms, room);
         int removedTriggers = DeletionNotice.CountForObjects(Level, [target]);
 
         // No owner: nothing is asked. The count of the triggers is the answer, not a toast.
