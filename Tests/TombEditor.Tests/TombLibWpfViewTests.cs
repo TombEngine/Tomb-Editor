@@ -272,6 +272,35 @@ public class TombLibWpfViewTests
     }
 
     [TestMethod]
+    public void TheGeometrySettingsWindow_KeepsTheTabOrderOfItsDocument_WithThePresetRowAfterTheAxisBoxes()
+    {
+        StaUiThread.Run(() =>
+        {
+            var view = new GeometryIOSettingsWindow();
+
+            view.Measure(new Size(400, double.PositiveInfinity));
+            view.Arrange(new Rect(0, 0, 400, view.DesiredSize.Height));
+            view.UpdateLayout();
+
+            // A TabIndex counts across the whole tab group, which is the window, so one on the preset row would move the row before the check boxes of the dialog.
+            // With none, the tab key follows the document: the Axis boxes, the Size box, the preset row (combo box, save, delete), then the footer.
+            Control[] authored = [.. Descendants<Control>(view).Where(static control => control.TemplatedParent is null)];
+
+            Assert.IsTrue(authored.All(static control => KeyboardNavigation.GetTabIndex(control) == int.MaxValue), "An authored control sets a tab index.");
+
+            Control[] tabStops = [.. Descendants<Control>(view).Where(static control => control.IsTabStop && control.Focusable)];
+            var presetCombo = (ComboBox)view.FindName("presetComboBox");
+            Button[] presetButtons = [.. ((Panel)presetCombo.Parent).Children.OfType<Button>()];
+            CheckBox firstAxisBox = Descendants<CheckBox>(view).First();
+
+            Assert.AreEqual(2, presetButtons.Length);
+            Assert.IsTrue(Array.IndexOf(tabStops, firstAxisBox) < Array.IndexOf(tabStops, presetCombo), "The preset row comes before the Axis boxes.");
+            Assert.IsTrue(Array.IndexOf(tabStops, presetCombo) < Array.IndexOf(tabStops, presetButtons[0]), "Save comes before the combo box.");
+            Assert.IsTrue(Array.IndexOf(tabStops, presetButtons[0]) < Array.IndexOf(tabStops, presetButtons[1]), "Delete comes before Save.");
+        });
+    }
+
+    [TestMethod]
     public void TheAboutWindow_HasADialogFooterAndAHeaderOnTheSunkenSurface()
     {
         StaUiThread.Run(() =>
