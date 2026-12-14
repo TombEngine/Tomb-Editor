@@ -1,6 +1,7 @@
 <UserControl
 	x:Class="TombIDE.Wpf.Views.LevelManagerView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
@@ -58,66 +59,63 @@
 		<DockPanel
 			Height="52"
 			Margin="0,0,0,4">
-			<StackPanel
+			<spaced:SpacedStackPanel
 				VerticalAlignment="Center"
 				DockPanel.Dock="Right"
-				Orientation="Horizontal">
+				Orientation="Horizontal"
+				Spacing="{StaticResource Metric_SmallThicknessWidth}">
 				<Button
 					AutomationProperties.AutomationId="RebuildAllLevels"
 					Command="{Binding RebuildAllLevelsCommand}"
 					Style="{StaticResource ShellBarButton}">
-					<StackPanel Orientation="Horizontal">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 						<Image
 							Source="{Binding Source=Actions/compile, Converter={StaticResource IconImage}}"
 							Style="{StaticResource ShellBarIcon}" />
 						<TextBlock
-							Margin="6,0,0,0"
 							VerticalAlignment="Center"
 							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Heading.RebuildAll}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 				<Border
 					Width="1"
 					Height="16"
-					Margin="4,0"
 					Background="{DynamicResource Brush_Border}" />
 				<Button
 					AutomationProperties.AutomationId="PublishProject"
 					Command="{Binding PublishCommand}"
 					Style="{StaticResource ShellBarButton}">
-					<StackPanel Orientation="Horizontal">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 						<Image
 							Source="{Binding Source=Misc/archive-folder, Converter={StaticResource IconImage}}"
 							Style="{StaticResource ShellBarIcon}" />
 						<TextBlock
-							Margin="6,0,0,0"
 							VerticalAlignment="Center"
 							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Heading.Publish}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 				<Border
 					Width="1"
 					Height="16"
-					Margin="4,0"
 					Background="{DynamicResource Brush_Border}" />
 				<Button
 					AutomationProperties.AutomationId="DeleteLogs"
 					Command="{Binding DeleteLogsCommand}"
 					Style="{StaticResource ShellBarButton}">
-					<StackPanel Orientation="Horizontal">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 						<Image
 							Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}"
 							Style="{StaticResource ShellBarIcon}" />
 						<TextBlock
-							Margin="6,0,0,0"
 							VerticalAlignment="Center"
 							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Heading.DeleteLogs}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 
-			<StackPanel
-				Orientation="Horizontal">
+			<spaced:SpacedStackPanel
+				Orientation="Horizontal"
+				Spacing="12">
 				<Image
 					Width="20"
 					Height="20"
@@ -125,20 +123,18 @@
 					RenderOptions.BitmapScalingMode="HighQuality"
 					Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
 				<TextBlock
-					Margin="12,0,0,0"
 					VerticalAlignment="Center"
 					AutomationProperties.AutomationId="LevelManagerHeading"
 					FontSize="{StaticResource Metric_H1FontSize}"
 					FontWeight="SemiBold"
 					Text="{Binding Title}" />
 				<TextBlock
-					Margin="12,0,0,0"
 					VerticalAlignment="Center"
 					AutomationProperties.AutomationId="LevelManagerContext"
 					FontSize="{StaticResource Metric_LargeFontSize}"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{Binding Context}" />
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 		</DockPanel>
 
 		<!--  The notices under the heading: that the open converted the project file (until it is dismissed), the state of the engine that needs the user, and the legacy project structure.  -->

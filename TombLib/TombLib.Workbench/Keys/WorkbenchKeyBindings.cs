@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -51,6 +52,9 @@ public sealed partial class WorkbenchKeyBindings
     private readonly DesktopKeyDisplayTextFormatter _formatter;
     private readonly DeferredKeyLayoutSource _layout;
     private readonly JsonKeyBindingOverrideStore? _jsonStore;
+    private readonly IKeyBindingOverrideStore _store;
+    private readonly StrongBox<string?> _ownRejection;
+    private readonly ServiceWarningLog _serviceLog;
     private readonly IReadOnlyDictionary<string, KeyScope> _scopes;
 
     private WorkbenchKeyBindings(
@@ -60,8 +64,14 @@ public sealed partial class WorkbenchKeyBindings
         DeferredKeyLayoutSource layout,
         KeyBindingDispatcherChain chain,
         JsonKeyBindingOverrideStore? jsonStore,
+        IKeyBindingOverrideStore store,
+        StrongBox<string?> ownRejection,
+        ServiceWarningLog serviceLog,
         IReadOnlyDictionary<string, KeyScope> scopes)
     {
+        _store = store;
+        _ownRejection = ownRejection;
+        _serviceLog = serviceLog;
         _scopes = scopes;
         _catalog = catalog;
         _service = service;
@@ -107,7 +117,48 @@ public sealed partial class WorkbenchKeyBindings
     /// use. While it is set the default shortcuts apply and the file stays as it is; the studio words the notice for the user.
     /// </summary>
     public string? RejectionReason
-        => _jsonStore?.RejectionReason;
+        => _jsonStore?.RejectionReason ?? (_store as IKeyBindingStoreRejection)?.RejectionReason ?? _ownRejection.Value;
+
+    /// <summary>
+    /// Reads the overrides from the store again and applies them, as <see cref="KeyBindingService.ReloadAsync"/> does, and keeps <see cref="RejectionReason"/> right: a file that the service
+    /// refuses now is marked refused, with the reason that the service gives, so no save writes over it, and a file that the service accepts lifts the mark again.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the reload.</param>
+    /// <returns>What the reload did: <see cref="KeyBindingOutcome.Succeeded"/>, or <see cref="KeyBindingOutcome.InvalidOverrides"/> when the file cannot be applied (the keys in force stay).</returns>
+    /// <remarks>
+    /// The store of the Toolkit over a file (<see cref="CreateAsync(CommandHost, IEnumerable{WorkbenchKeyBinding}, string, IEditorFocusProbe, WorkbenchKeyBindingsOptions?, CancellationToken)"/>) that refused the file keeps refusing it for
+    /// the life of the store and reads it as an empty document from then on, so a reload of it changes nothing and reports <see cref="KeyBindingOutcome.InvalidOverrides"/> until the program starts again.
+    /// A store that implements <see cref="IKeyBindingStoreRejection"/> is marked refused for as long as a reload does not read a file that the service accepts.
+    /// </remarks>
+    public async Task<KeyBindingOutcome> ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        if (_jsonStore?.RejectionReason is not null)
+            return KeyBindingOutcome.InvalidOverrides;
+
+        _serviceLog.Clear();
+
+        KeyBindingOutcome outcome = await _service.ReloadAsync(cancellationToken).ConfigureAwait(false);
+
+        if (outcome is KeyBindingOutcome.InvalidOverrides)
+        {
+            // The service says why in the warning that it logs for the refusal.
+            string reason = _serviceLog.LastWarning ?? "The file holds keys that cannot be applied.";
+
+            if (_jsonStore is not null)
+                _jsonStore.Reject(reason);
+            else if (_store is IKeyBindingStoreRejection rejectable)
+                rejectable.Reject(reason);
+            else
+                _ownRejection.Value = reason;
+        }
+        else if (outcome is KeyBindingOutcome.Succeeded)
+        {
+            (_store as IKeyBindingStoreRejection)?.LiftRejection();
+            _ownRejection.Value = null;
+        }
+
+        return outcome;
+    }
 
     /// <summary>Raised after a rebinding, a reset or a layout change changed what a command shows as its shortcut.</summary>
     public event EventHandler<BindingsChangedEventArgs>? BindingsChanged
@@ -220,6 +271,8 @@ public sealed partial class WorkbenchKeyBindings
         CancellationToken cancellationToken)
     {
         options ??= new WorkbenchKeyBindingsOptions();
+        var ownRejection = new StrongBox<string?>();
+        var serviceLog = new ServiceWarningLog(options.Logger);
 
         WorkbenchKeyBinding[] bindings = [.. declarations];
 
@@ -237,7 +290,7 @@ public sealed partial class WorkbenchKeyBindings
             LayoutSource = layout
         };
 
-        KeyBindingService service = await CreateServiceAsync(catalog, store, jsonStore, serviceOptions, options.Logger, cancellationToken).ConfigureAwait(false);
+        KeyBindingService service = await CreateServiceAsync(catalog, store, jsonStore, serviceOptions, serviceLog, ownRejection, cancellationToken).ConfigureAwait(false);
 
         // A tier consumes a stroke only for the commands that can run, which the dispatcher also asks for the first stroke of a chord.
         var chain = new KeyBindingDispatcherChain(
@@ -246,11 +299,11 @@ public sealed partial class WorkbenchKeyBindings
             new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => globalCommands.Contains(commandId) && host.CanRun(commandId), host.Start))
         ]);
 
-        return new WorkbenchKeyBindings(catalog, service, formatter, layout, chain, jsonStore, bindings.ToDictionary(static binding => binding.CommandId, static binding => binding.Scope, StringComparer.Ordinal));
+        return new WorkbenchKeyBindings(catalog, service, formatter, layout, chain, jsonStore, store, ownRejection, serviceLog, bindings.ToDictionary(static binding => binding.CommandId, static binding => binding.Scope, StringComparer.Ordinal));
     }
 
     // A file the service rejects, such as one of another schema version or with two commands on one chord, or that is not valid JSON, leaves
-    // the catalog defaults in force. The store is rejected then and refuses every save, so the file stays as the user wrote it. A file that
+    // the catalog defaults in force, for every store. A store that can be rejected refuses every save then, so the file stays as the user wrote it. A file that
     // cannot be opened now is no refused document: the defaults apply over an empty document, the store is not rejected, and it refuses
     // the saves only until a load reads the file (the I/O error of a transient lock does not outlive it).
     private static async Task<KeyBindingService> CreateServiceAsync(
@@ -259,6 +312,7 @@ public sealed partial class WorkbenchKeyBindings
         JsonKeyBindingOverrideStore? jsonStore,
         KeyBindingServiceOptions serviceOptions,
         ILogger? logger,
+        StrongBox<string?> ownRejection,
         CancellationToken cancellationToken)
     {
         try
@@ -273,6 +327,20 @@ public sealed partial class WorkbenchKeyBindings
             jsonStore.Reject(exception.Message);
 
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidDataException exception)
+        {
+            // Any other store: the service refuses the document (a key that two commands claim, a version that it does not read), so the defaults apply over an empty one. A store that can
+            // refuse its saves is told, so the file is left as it is; the reason is shown either way.
+            if (logger is not null)
+                LogOverridesRejected(logger, exception);
+
+            if (store is IKeyBindingStoreRejection rejectable)
+                rejectable.Reject(exception.Message);
+            else
+                ownRejection.Value = exception.Message;
+
+            return KeyBindingService.Create(catalog, store, new KeyBindingOverrides(), serviceOptions, logger);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

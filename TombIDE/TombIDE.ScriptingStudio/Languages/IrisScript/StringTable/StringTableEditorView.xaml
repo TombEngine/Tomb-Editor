@@ -137,15 +137,7 @@
 						AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.Sections}">
 						<ListBox.ItemTemplate>
 							<DataTemplate>
-								<Grid MinHeight="28">
-									<Grid.ColumnDefinitions>
-										<ColumnDefinition Width="3" />
-										<ColumnDefinition Width="9" />
-										<ColumnDefinition Width="*" />
-										<ColumnDefinition Width="Auto" />
-										<ColumnDefinition Width="8" />
-									</Grid.ColumnDefinitions>
-
+								<Grid MinHeight="28" ColumnDefinitions="3,9,*,Auto,8">
 									<!-- The mark of the selected section: it keeps its place when the section is not selected, so the names stay where they are. -->
 									<Border
 										x:Name="SelectionBar"
@@ -189,9 +181,9 @@
 			<DockPanel Grid.Column="2">
 				<!-- The toolbar: the filter, and the two actions of an ExtraNG section. -->
 				<DockPanel DockPanel.Dock="Top" Margin="6,4" LastChildFill="True">
-					<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
-						<StackPanel.Style>
-							<Style TargetType="StackPanel">
+					<spaced:SpacedStackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0" Spacing="{StaticResource Metric_TinyThicknessWidth}">
+						<spaced:SpacedStackPanel.Style>
+							<Style TargetType="spaced:SpacedStackPanel">
 								<Setter Property="Visibility" Value="Collapsed" />
 								<Style.Triggers>
 									<DataTrigger Binding="{Binding SelectedSection.IsExtraNg}" Value="True">
@@ -199,20 +191,20 @@
 									</DataTrigger>
 								</Style.Triggers>
 							</Style>
-						</StackPanel.Style>
+						</spaced:SpacedStackPanel.Style>
 						<Button Style="{DynamicResource ButtonFlat}" Padding="8,3" Command="{Binding AddStringCommand}" ToolTip="{tombLib:Localize ~TombIDE.StringTable.AddString}" AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.AddString}">
-							<StackPanel Orientation="Horizontal">
-								<icons:SvgIconImage Icon="General/plus_math" Margin="0,0,6,0" />
+							<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+								<icons:SvgIconImage Icon="General/plus_math" />
 								<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{tombLib:Localize ~TombIDE.StringTable.AddString}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Button>
-						<Button Style="{DynamicResource ButtonFlat}" Margin="2,0,0,0" Padding="8,3" Command="{Binding RemoveLastStringCommand}" ToolTip="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}" AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}">
-							<StackPanel Orientation="Horizontal">
-								<icons:SvgIconImage Icon="Misc/minus_math" Margin="0,0,6,0" />
+						<Button Style="{DynamicResource ButtonFlat}" Padding="8,3" Command="{Binding RemoveLastStringCommand}" ToolTip="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}" AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}">
+							<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+								<icons:SvgIconImage Icon="Misc/minus_math" />
 								<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Button>
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 					<darkUI:SearchBox
 						x:Name="FilterBox"
 						Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"

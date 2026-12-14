@@ -6,6 +6,7 @@
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:results="clr-namespace:TombIDE.ScriptingStudio.Features.Results"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
 
 	<!-- The references of a name (owner feedback 18): the header names the symbol and counts the places, below it the grouped results of Find in Files. -->
@@ -13,22 +14,12 @@
 		<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 	</UserControl.Resources>
 
-	<Grid>
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-		</Grid.RowDefinitions>
-
-		<Grid Grid.Row="0" Margin="6,3,4,3">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-
-			<StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+	<Grid RowDefinitions="Auto,*">
+		<Grid Grid.Row="0" Margin="6,3,4,3" ColumnDefinitions="*,Auto">
+			<spaced:SpacedStackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}" VerticalAlignment="Center">
 				<TextBlock FontWeight="SemiBold" Text="{Binding Symbol}" ToolTip="{Binding Symbol}" />
-				<TextBlock Margin="8,0,0,0" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Text="{Binding Status}" ToolTip="{Binding Status}" />
-			</StackPanel>
+				<TextBlock Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Text="{Binding Status}" ToolTip="{Binding Status}" />
+			</spaced:SpacedStackPanel>
 
 			<StackPanel Grid.Column="1" Orientation="Horizontal">
 				<Button

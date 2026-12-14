@@ -67,7 +67,7 @@ public class ShellViewsTests
 
 			_ = WpfTestHost.Render(view, 900, 300, "mode-page");
 
-			StackPanel heading = Find<StackPanel>(view, static panel => panel.Height == 52) ?? throw new AssertFailedException("The heading is 52 px tall.");
+			Panel heading = Find<Panel>(view, static panel => panel.Height == 52) ?? throw new AssertFailedException("The heading is 52 px tall.");
 
 			Assert.AreEqual(3, heading.Children.Count, "The picture, the title and the context share one line.");
 			Assert.AreEqual(20, ((FrameworkElement)heading.Children[0]).Width, "The picture of the mode is 20 px.");

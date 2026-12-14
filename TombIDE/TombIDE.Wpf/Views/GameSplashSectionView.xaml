@@ -1,6 +1,7 @@
 <UserControl
 	x:Class="TombIDE.Wpf.Views.GameSplashSectionView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -22,12 +23,11 @@
 
 			<!--  A bar of the splash screen: its title, the direction of the gradient, and the start and end color, each with its own opacity from 0 to 255.  -->
 			<DataTemplate DataType="{x:Type game:SplashBarViewModel}">
-				<StackPanel Margin="0,0,0,16">
+				<spaced:SpacedStackPanel Margin="0,0,0,16" Spacing="{StaticResource Metric_MediumThicknessWidth}">
 					<TextBlock
-						Margin="0,0,0,8"
 						FontWeight="SemiBold"
 						Text="{Binding Title}" />
-					<Grid>
+					<spaced:SpacedGrid RowDefinitions="Auto,Auto,Auto" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 						<Grid.ColumnDefinitions>
 							<ColumnDefinition
 								Width="Auto"
@@ -38,11 +38,6 @@
 							<ColumnDefinition Width="8" />
 							<ColumnDefinition Width="Auto" />
 						</Grid.ColumnDefinitions>
-						<Grid.RowDefinitions>
-							<RowDefinition Height="Auto" />
-							<RowDefinition Height="Auto" />
-							<RowDefinition Height="Auto" />
-						</Grid.RowDefinitions>
 
 						<TextBlock
 							VerticalAlignment="Center"
@@ -60,20 +55,17 @@
 
 						<TextBlock
 							Grid.Row="1"
-							Margin="0,8,0,0"
 							VerticalAlignment="Center"
 							Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.Start}" />
 						<controls:ColorField
 							Grid.Row="1"
 							Grid.Column="2"
-							Margin="0,8,0,0"
 							AutomationName="{loc:Localize ~TombIDE.Shell.Game.View.Splash.StartColor}"
 							SelectedColor="{Binding StartColor, Mode=TwoWay, Converter={StaticResource SplashColor}}" />
 						<darkUIControls:NumericUpDown
 							Grid.Row="1"
 							Grid.Column="4"
 							Width="76"
-							Margin="0,8,0,0"
 							AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.View.Splash.StartAlpha}"
 							ChangeValueOnMouseWheel="True"
 							DecimalPlaces="0"
@@ -85,20 +77,17 @@
 
 						<TextBlock
 							Grid.Row="2"
-							Margin="0,8,0,0"
 							VerticalAlignment="Center"
 							Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.End}" />
 						<controls:ColorField
 							Grid.Row="2"
 							Grid.Column="2"
-							Margin="0,8,0,0"
 							AutomationName="{loc:Localize ~TombIDE.Shell.Game.View.Splash.EndColor}"
 							SelectedColor="{Binding EndColor, Mode=TwoWay, Converter={StaticResource SplashColor}}" />
 						<darkUIControls:NumericUpDown
 							Grid.Row="2"
 							Grid.Column="4"
 							Width="76"
-							Margin="0,8,0,0"
 							AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.View.Splash.EndAlpha}"
 							ChangeValueOnMouseWheel="True"
 							DecimalPlaces="0"
@@ -107,8 +96,8 @@
 							Maximum="255"
 							Minimum="0"
 							Value="{Binding EndAlpha, Mode=TwoWay}" />
-					</Grid>
-				</StackPanel>
+					</spaced:SpacedGrid>
+				</spaced:SpacedStackPanel>
 			</DataTemplate>
 		</ResourceDictionary>
 	</UserControl.Resources>
@@ -134,9 +123,10 @@
 		<WrapPanel
 			Grid.IsSharedSizeScope="True"
 			Visibility="{Binding HasLauncher, Converter={StaticResource VisibleIfTrue}}">
-			<StackPanel
+			<spaced:SpacedStackPanel
 				Width="514"
-				Margin="0,0,24,16">
+				Margin="0,0,24,16"
+				Spacing="{StaticResource Metric_MediumThicknessWidth}">
 				<Grid
 					Width="514"
 					AllowDrop="True"
@@ -153,9 +143,10 @@
 								Message="{loc:Localize ~TombIDE.Shell.Game.View.Splash.Message}"
 								Settings="{Binding Settings}"
 								Source="{Binding Picture.PreviewImage, Converter={StaticResource RasterImage}}" />
-							<StackPanel
+							<spaced:SpacedStackPanel
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
+								Spacing="{StaticResource Metric_SmallThicknessWidth}"
 								AutomationProperties.AutomationId="SplashEmpty"
 								Visibility="{Binding HasPicture, Converter={StaticResource InverseVisibility}}">
 								<TextBlock
@@ -163,16 +154,15 @@
 									FontWeight="SemiBold"
 									Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.NoPicture}" />
 								<TextBlock
-									Margin="0,4,0,0"
 									HorizontalAlignment="Center"
 									Foreground="{DynamicResource Brush_Text_Muted}"
 									Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.NoPictureHint}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Grid>
 					</Border>
 				</Grid>
 
-				<DockPanel Margin="-6,8,0,0">
+				<DockPanel Margin="-6,0,0,0">
 					<Button
 						Margin="0,0,0,0"
 						AutomationProperties.AutomationId="RemoveSplashPicture"
@@ -186,61 +176,55 @@
 							RenderOptions.BitmapScalingMode="HighQuality"
 							Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}" />
 					</Button>
-					<StackPanel Orientation="Horizontal">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 						<Button
 							AutomationProperties.AutomationId="ChangeSplashPicture"
 							Command="{Binding Picture.ChangeCommand}"
 							Style="{StaticResource GameActionButton}">
-							<StackPanel Orientation="Horizontal">
+							<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 								<Image
 									Width="16"
 									Height="16"
-									Margin="0,0,6,0"
 									RenderOptions.BitmapScalingMode="HighQuality"
 									Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
 								<TextBlock
 									VerticalAlignment="Center"
 									Text="{Binding Picture.PrimaryText}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Button>
 						<Button
-							Margin="4,0,0,0"
 							AutomationProperties.AutomationId="SplashLivePreview"
 							Command="{Binding LivePreviewCommand}"
 							Style="{StaticResource GameActionButton}"
 							ToolTip="{Binding LivePreviewTooltip}">
-							<StackPanel Orientation="Horizontal">
+							<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 								<Image
 									Width="16"
 									Height="16"
-									Margin="0,0,6,0"
 									RenderOptions.BitmapScalingMode="HighQuality"
 									Source="{Binding Source=Actions/play, Converter={StaticResource IconImage}}" />
 								<TextBlock
 									VerticalAlignment="Center"
 									Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.LivePreview}" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</Button>
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</DockPanel>
 
 				<ContentControl
-					Margin="0,8,0,0"
 					Content="{Binding Picture.Notice}"
 					Focusable="False"
 					IsTabStop="False" />
 				<ContentControl
-					Margin="0,8,0,0"
 					Content="{Binding Notice}"
 					Focusable="False"
 					IsTabStop="False" />
 				<ContentControl
-					Margin="0,8,0,0"
 					Content="{Binding Picture}"
 					ContentTemplate="{StaticResource GameStatusLine}"
 					Focusable="False"
 					IsTabStop="False" />
-			</StackPanel>
+			</spaced:SpacedStackPanel>
 
 			<StackPanel
 				MinWidth="300"
@@ -271,7 +255,10 @@
 					Margin="0,0,0,8"
 					FontWeight="SemiBold"
 					Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.Window}" />
-				<Grid IsEnabled="{Binding CanEditSettings}">
+				<spaced:SpacedGrid
+					RowDefinitions="Auto,Auto,Auto"
+					RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+					IsEnabled="{Binding CanEditSettings}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition
 							Width="Auto"
@@ -280,11 +267,6 @@
 						<ColumnDefinition Width="12" />
 						<ColumnDefinition Width="Auto" />
 					</Grid.ColumnDefinitions>
-					<Grid.RowDefinitions>
-						<RowDefinition Height="Auto" />
-						<RowDefinition Height="Auto" />
-						<RowDefinition Height="Auto" />
-					</Grid.RowDefinitions>
 
 					<TextBlock
 						VerticalAlignment="Center"
@@ -296,14 +278,12 @@
 
 					<TextBlock
 						Grid.Row="1"
-						Margin="0,8,0,0"
 						VerticalAlignment="Center"
 						Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.Accent}" />
 					<ComboBox
 						Grid.Row="1"
 						Grid.Column="2"
 						MinWidth="136"
-						Margin="0,8,0,0"
 						HorizontalAlignment="Left"
 						AutomationProperties.AutomationId="SplashAccent"
 						DisplayMemberPath="Label"
@@ -313,14 +293,13 @@
 
 					<TextBlock
 						Grid.Row="2"
-						Margin="0,8,0,0"
 						VerticalAlignment="Center"
 						Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.Time}" />
-					<StackPanel
+					<spaced:SpacedStackPanel
 						Grid.Row="2"
 						Grid.Column="2"
-						Margin="0,8,0,0"
-						Orientation="Horizontal">
+						Orientation="Horizontal"
+						Spacing="{StaticResource Metric_MediumThicknessWidth}">
 						<darkUIControls:NumericUpDown
 							Width="76"
 							AutomationProperties.AutomationId="SplashTime"
@@ -333,29 +312,27 @@
 							Minimum="1"
 							Value="{Binding DisplayTimeSeconds, Mode=TwoWay}" />
 						<TextBlock
-							Margin="8,0,0,0"
 							VerticalAlignment="Center"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.Seconds}" />
-					</StackPanel>
-				</Grid>
+					</spaced:SpacedStackPanel>
+				</spaced:SpacedGrid>
 
 				<Button
 					Margin="-6,16,0,0"
 					AutomationProperties.AutomationId="RestoreSplashDefaults"
 					Command="{Binding RestoreDefaultsCommand}"
 					Style="{StaticResource GameActionButton}">
-					<StackPanel Orientation="Horizontal">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
 						<Image
 							Width="16"
 							Height="16"
-							Margin="0,0,6,0"
 							RenderOptions.BitmapScalingMode="HighQuality"
 							Source="{Binding Source=General/undo, Converter={StaticResource IconImage}}" />
 						<TextBlock
 							VerticalAlignment="Center"
 							Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.RestoreDefaults}" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Button>
 			</StackPanel>
 		</WrapPanel>

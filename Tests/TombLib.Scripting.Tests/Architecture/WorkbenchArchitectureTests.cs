@@ -17,6 +17,7 @@ public class WorkbenchArchitectureTests
 	private static readonly string[] s_allowedWorkbenchPackages =
 	[
 		"Nickelony.Toolkit.AsyncCoordination",
+		"Nickelony.Toolkit.AtomicFiles",
 		"Nickelony.Toolkit.Commands",
 		"Nickelony.Toolkit.Commands.Surface",
 		"Nickelony.Toolkit.KeyBindings",

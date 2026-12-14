@@ -6,6 +6,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	d:DataContext="{d:DesignInstance Type=setup:ImportProjectViewModel}"
@@ -43,13 +44,9 @@
 
 		<controls:PageFrame.Footer>
 			<!--  Cancel at the far left, the main button at the right; while the work runs the progress bar fills the rest.  -->
-			<Grid>
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto" />
-					<ColumnDefinition Width="*" />
-					<ColumnDefinition Width="Auto" />
-				</Grid.ColumnDefinitions>
-
+			<spaced:SpacedGrid
+				ColumnDefinitions="Auto,*,Auto"
+				ColumnSpacing="16">
 				<Button
 					AutomationProperties.AutomationId="ImportCancel"
 					Command="{Binding CancelCommand}"
@@ -59,7 +56,6 @@
 				<ContentControl
 					Grid.Column="1"
 					Grid.ColumnSpan="2"
-					Margin="16,0,0,0"
 					Content="{Binding}"
 					ContentTemplate="{StaticResource SetupProgress}"
 					Focusable="False"
@@ -73,7 +69,7 @@
 					Content="{Binding ImportButtonText}"
 					IsDefault="True"
 					Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
-			</Grid>
+			</spaced:SpacedGrid>
 		</controls:PageFrame.Footer>
 
 		<ScrollViewer
@@ -91,9 +87,10 @@
 					</ItemsControl.Margin>
 					<ItemsControl.ItemTemplate>
 						<DataTemplate>
-							<StackPanel
+							<spaced:SpacedStackPanel
 								Margin="0,0,0,4"
-								Orientation="Horizontal">
+								Orientation="Horizontal"
+								Spacing="6">
 								<Image
 									Width="14"
 									Height="14"
@@ -101,10 +98,9 @@
 									Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
 								<TextBlock
 									MaxWidth="780"
-									Margin="6,0,0,0"
 									Text="{Binding}"
 									TextWrapping="Wrap" />
-							</StackPanel>
+							</spaced:SpacedStackPanel>
 						</DataTemplate>
 					</ItemsControl.ItemTemplate>
 				</ItemsControl>
@@ -213,86 +209,90 @@
 						Grid.Row="4"
 						Style="{StaticResource FormLabel}"
 						Text="{loc:Localize ~TombIDE.Shell.ImportProject.ScriptLabel}" />
-					<StackPanel
+					<spaced:SpacedStackPanel
 						Grid.Row="4"
 						Grid.Column="1"
-						Margin="0,0,0,12">
+						Margin="0,0,0,12"
+						Spacing="4">
+						<StackPanel>
+							<TextBlock
+								LineHeight="24"
+								Text="{Binding ScriptText}"
+								TextWrapping="Wrap">
+								<TextBlock.Style>
+									<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding CanChooseScript}" Value="True">
+												<Setter Property="Visibility" Value="Collapsed" />
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</TextBlock.Style>
+							</TextBlock>
+							<Grid Visibility="{Binding CanChooseScript, Converter={StaticResource VisibleIfTrue}}">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="*" />
+									<ColumnDefinition Width="8" />
+									<ColumnDefinition Width="75" />
+								</Grid.ColumnDefinitions>
+								<TextBox
+									AutomationProperties.AutomationId="ImportScript"
+										Text="{Binding ScriptFolder, UpdateSourceTrigger=PropertyChanged}" />
+								<Button
+									Grid.Column="2"
+									Command="{Binding BrowseScriptCommand}"
+									Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
+							</Grid>
+							<ContentControl
+								Content="{Binding ScriptError}"
+								ContentTemplate="{StaticResource FieldError}"
+								Focusable="False"
+								IsTabStop="False"
+								Visibility="{Binding HasScriptError, Converter={StaticResource VisibleIfTrue}}" />
+						</StackPanel>
 						<TextBlock
-							LineHeight="24"
-							Text="{Binding ScriptText}"
-							TextWrapping="Wrap">
-							<TextBlock.Style>
-								<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
-									<Style.Triggers>
-										<DataTrigger Binding="{Binding CanChooseScript}" Value="True">
-											<Setter Property="Visibility" Value="Collapsed" />
-										</DataTrigger>
-									</Style.Triggers>
-								</Style>
-							</TextBlock.Style>
-						</TextBlock>
-						<Grid Visibility="{Binding CanChooseScript, Converter={StaticResource VisibleIfTrue}}">
-							<Grid.ColumnDefinitions>
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="8" />
-								<ColumnDefinition Width="75" />
-							</Grid.ColumnDefinitions>
-							<TextBox
-								AutomationProperties.AutomationId="ImportScript"
-									Text="{Binding ScriptFolder, UpdateSourceTrigger=PropertyChanged}" />
-							<Button
-								Grid.Column="2"
-								Command="{Binding BrowseScriptCommand}"
-								Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
-						</Grid>
-						<ContentControl
-							Content="{Binding ScriptError}"
-							ContentTemplate="{StaticResource FieldError}"
-							Focusable="False"
-							IsTabStop="False"
-							Visibility="{Binding HasScriptError, Converter={StaticResource VisibleIfTrue}}" />
-						<TextBlock
-							Margin="0,4,0,0"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{Binding ScriptNote}"
 							TextWrapping="Wrap" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 
 					<TextBlock
 						Grid.Row="5"
 						Style="{StaticResource FormLabel}"
 						Text="{loc:Localize ~TombIDE.Shell.ImportProject.LevelsLabel}" />
-					<StackPanel
+					<spaced:SpacedStackPanel
 						Grid.Row="5"
 						Grid.Column="1"
-						Margin="0,0,0,12">
-						<Grid>
-							<Grid.ColumnDefinitions>
-								<ColumnDefinition Width="*" />
-								<ColumnDefinition Width="8" />
-								<ColumnDefinition Width="75" />
-							</Grid.ColumnDefinitions>
-							<TextBox
-								AutomationProperties.AutomationId="ImportLevels"
-									Text="{Binding LevelsFolder, UpdateSourceTrigger=PropertyChanged}" />
-							<Button
-								Grid.Column="2"
-								AutomationProperties.AutomationId="ImportBrowseLevels"
-								Command="{Binding BrowseLevelsCommand}"
-								Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
-						</Grid>
-						<ContentControl
-							Content="{Binding LevelsError}"
-							ContentTemplate="{StaticResource FieldError}"
-							Focusable="False"
-							IsTabStop="False"
-							Visibility="{Binding HasLevelsError, Converter={StaticResource VisibleIfTrue}}" />
+						Margin="0,0,0,12"
+						Spacing="4">
+						<StackPanel>
+							<Grid>
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="*" />
+									<ColumnDefinition Width="8" />
+									<ColumnDefinition Width="75" />
+								</Grid.ColumnDefinitions>
+								<TextBox
+									AutomationProperties.AutomationId="ImportLevels"
+										Text="{Binding LevelsFolder, UpdateSourceTrigger=PropertyChanged}" />
+								<Button
+									Grid.Column="2"
+									AutomationProperties.AutomationId="ImportBrowseLevels"
+									Command="{Binding BrowseLevelsCommand}"
+									Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
+							</Grid>
+							<ContentControl
+								Content="{Binding LevelsError}"
+								ContentTemplate="{StaticResource FieldError}"
+								Focusable="False"
+								IsTabStop="False"
+								Visibility="{Binding HasLevelsError, Converter={StaticResource VisibleIfTrue}}" />
+						</StackPanel>
 						<TextBlock
-							Margin="0,4,0,0"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{Binding LevelsNote}"
 							TextWrapping="Wrap" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Grid>
 
 				<!--  The Backup section: a section title with a rule over it, like the other sections of the design.  -->

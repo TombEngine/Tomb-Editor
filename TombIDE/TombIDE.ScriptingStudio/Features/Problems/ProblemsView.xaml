@@ -15,12 +15,7 @@
 	</UserControl.Resources>
 
 	<!-- The Problems list (plan T20): the filters of the Error List (scope, Errors / Warnings / Messages with their counts, source, text, group by file), then a sortable, virtualized grid; Enter or a double-click goes to the place of the problem. -->
-	<Grid>
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-		</Grid.RowDefinitions>
-
+	<Grid RowDefinitions="Auto,*">
 		<spaced:SpacedWrapPanel
 			Grid.Row="0"
 			Margin="4,3"
@@ -35,22 +30,22 @@
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" />
 			<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_TinyThicknessWidth}">
 				<ToggleButton Style="{DynamicResource ToggleButtonFlat}" IsChecked="{Binding ShowErrors}" AutomationProperties.Name="{Binding ErrorsText}" ToolTip="{Binding ErrorsText}">
-					<StackPanel Orientation="Horizontal">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="5">
 						<icons:StudioIconImage Icon="Error" />
-						<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding ErrorCount}" />
-					</StackPanel>
+						<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{Binding ErrorCount}" />
+					</spaced:SpacedStackPanel>
 				</ToggleButton>
 				<ToggleButton Style="{DynamicResource ToggleButtonFlat}" IsChecked="{Binding ShowWarnings}" AutomationProperties.Name="{Binding WarningsText}" ToolTip="{Binding WarningsText}">
-					<StackPanel Orientation="Horizontal">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="5">
 						<icons:StudioIconImage Icon="Warning" />
-						<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding WarningCount}" />
-					</StackPanel>
+						<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{Binding WarningCount}" />
+					</spaced:SpacedStackPanel>
 				</ToggleButton>
 				<ToggleButton Style="{DynamicResource ToggleButtonFlat}" IsChecked="{Binding ShowMessages}" AutomationProperties.Name="{Binding MessagesText}" ToolTip="{Binding MessagesText}">
-					<StackPanel Orientation="Horizontal">
+					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="5">
 						<icons:StudioIconImage Icon="Information" />
-						<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding MessageCount}" />
-					</StackPanel>
+						<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{Binding MessageCount}" />
+					</spaced:SpacedStackPanel>
 				</ToggleButton>
 			</spaced:SpacedStackPanel>
 			<ComboBox

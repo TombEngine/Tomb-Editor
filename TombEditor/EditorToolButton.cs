@@ -2,13 +2,15 @@
 
 using CommunityToolkit.Mvvm.Input;
 using System;
-using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
 using TombLib.LevelData;
 using TombLib.WPF;
+using TombLib.WPF.Services;
 
 namespace TombEditor;
 
@@ -52,12 +54,7 @@ public static class EditorToolButton
         if (cmd is null)
             return;
 
-        UpdateToolTip(button, commandName, cmd);
-        SubscribeWeak(button, editorEvent =>
-        {
-            if (editorEvent is Editor.ConfigurationChangedEvent { UpdateKeyboardShortcuts: true })
-                UpdateToolTip(button, commandName, cmd);
-        });
+        BindToolTip(button, commandName, cmd);
 
         button.Command = new RelayCommand(() =>
         {
@@ -71,15 +68,16 @@ public static class EditorToolButton
         ToolbarEnableRules.Attach(button, commandName);
     }
 
-    private static void UpdateToolTip(ButtonBase button, string commandName, CommandObj cmd)
+    // The tool tip is the name of the command and, in parentheses, its shortcut, which follows a rebinding of the key.
+    private static void BindToolTip(ButtonBase button, string commandName, CommandObj cmd)
     {
-        var hotkeys = Editor.Instance.Configuration.UI_Hotkeys[commandName];
-        var hotkeyDisplay = string.Join(", ",
-            hotkeys.Select(h => h.ToString()).Where(s => !string.IsNullOrWhiteSpace(s)));
+        if (ServiceLocator.GetService<ShortcutTexts>() is not { } shortcuts)
+        {
+            button.ToolTip = cmd.FriendlyName;
+            return;
+        }
 
-        button.ToolTip = string.IsNullOrEmpty(hotkeyDisplay)
-            ? cmd.FriendlyName
-            : cmd.FriendlyName + " (" + hotkeyDisplay + ")";
+        button.SetBinding(FrameworkElement.ToolTipProperty, new Binding($"[{commandName}]") { Source = shortcuts, Mode = BindingMode.OneWay, Converter = new ShortcutToolTipConverter(cmd.FriendlyName) });
     }
 
     #endregion

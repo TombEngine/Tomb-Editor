@@ -51,7 +51,7 @@ public static class StudioServiceCollectionExtensions
 			Path.Combine(configs, StudioWorkbenchOptions.KeyBindingsFileName),
 			Path.Combine(configs, StudioWorkbenchOptions.LayoutsFileName))
 		{
-			KeyBindingsStore = static path => new SharedKeyBindingOverrideStore(path)
+			KeyBindingsStore = static path => new ShellKeyBindingOverrideStore(path)
 		};
 		var documents = new StudioDocumentOptions(Path.Combine(configs, "drafts"), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2.0), TimeSpan.FromMilliseconds(250));
 

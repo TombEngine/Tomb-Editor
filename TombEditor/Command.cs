@@ -17,11 +17,14 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Keys;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Input;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 #nullable restore
 
@@ -98,13 +101,6 @@ namespace TombEditor
             var command = GetCommand(name);
             return new CommunityToolkit.Mvvm.Input.RelayCommand(
                 () => command.Execute?.Invoke(argsFactory()));
-        }
-
-        public static void ExecuteHotkey(CommandArgs args)
-        {
-            var hotkeyForCommands = args.Editor.Configuration.UI_Hotkeys.Where(set => set.Value.Contains(args.KeyData));
-            foreach (var hotkeyForCommand in hotkeyForCommands)
-                GetCommand(hotkeyForCommand.Key).Execute?.Invoke(args);
         }
 
         private static CommandArgs ResolveCommandArgs(CommandArgs args)
@@ -1629,8 +1625,16 @@ namespace TombEditor
 
             AddCommand("EditKeyboardLayout", "Edit keyboard layout...", CommandType.Settings, delegate (CommandArgs args)
             {
-                var kbVm = new TombEditor.Features.Dialogs.KeyboardLayout.KeyboardLayoutWindowViewModel(args.Editor);
-                DialogHost.Show(kbVm, args.Window);
+                // The dialog needs the message service, which is asked for first as the view model did when it built itself, and the key bindings, which are loaded when the main window opens.
+                var messages = ServiceLocator.ResolveService<IMessageService>();
+
+                if (ServiceLocator.GetService<WorkbenchKeyBindingsFactory>()?.GetAsync() is not { IsCompletedSuccessfully: true } keys)
+                {
+                    args.Editor.SendMessage("The keyboard shortcuts are not available.", PopupType.Error);
+                    return;
+                }
+
+                _ = TombEditor.Commands.KeyboardDialogLauncher.ShowAsync(args.Editor, args.Window, keys.Result, messages);
             });
 
             AddCommand("SwitchTool1", "Switch tool 1", CommandType.General, delegate (CommandArgs args)

@@ -68,7 +68,7 @@ public class StudioShortcutsTests
 			_ = host.Register(contributor);
 
 			string shellFile = Path.Combine(configs, "ShellKeyBindings.json");
-			var shellKeys = new WorkbenchKeyBindingsFactory(host, [contributor], new NoEditor(), shellFile, overridesStore: new SharedKeyBindingOverrideStore(shellFile));
+			var shellKeys = new WorkbenchKeyBindingsFactory(host, [contributor], new NoEditor(), shellFile, overridesStore: new ShellKeyBindingOverrideStore(shellFile));
 			var sources = new ShellShortcutSources(() => shellKeys, () => parts.Shell.Commands, () => studios, shell.GetRequiredService<ILocalizationService>());
 
 			return new Run(shell, studios, sources);
