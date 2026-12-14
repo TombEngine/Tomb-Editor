@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Undo.Commands;
 using NLog;
@@ -151,7 +152,10 @@ public static class WadToolServiceCollectionExtensions
             {
                 Name = bridgeName,
                 Instructions = WadToolAgentController.Instructions,
-                BeginRun = provider.GetRequiredService<WadToolAgentGate>().Begin
+                BeginRun = provider.GetRequiredService<WadToolAgentGate>().Begin,
+
+                // A query opens no undo group, so the gate never sees it: the file is read at every call of it (DECISIONS-SUITE G.32).
+                IsOpenFor = descriptor => descriptor.Kind is not CommandKind.Query || provider.GetRequiredService<WadToolAgentSwitch>().IsAllowed()
             },
             provider.GetService<ILogger<AgentBridgeHost>>()));
 

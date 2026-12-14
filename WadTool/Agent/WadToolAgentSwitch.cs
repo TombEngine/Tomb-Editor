@@ -6,12 +6,19 @@ using WadTool.Settings;
 namespace WadTool.Agent;
 
 /// <summary>
-/// The switch of the agent bridge as the settings file holds it: the one source of truth for several windows of WadTool (DECISIONS-SUITE G.26).
+/// The switch of the agent bridge. The settings file on the disk is the truth, and the check fails closed: an agent goes ahead only when the file clearly says on and this window's own setting
+/// is on (DECISIONS-SUITE G.32).
 /// </summary>
 /// <remarks>
-/// Each window keeps its own copy of the settings and learns of another window's write only when it writes itself, so a window in which the user turned the bridge off would leave the
-/// window that serves running. The window that serves therefore reads the file before it asks the user to approve a command and before it runs one for an agent. When the file says off,
-/// the window writes off into its own settings, which its bridge controller follows by stopping the pipe, and the call is refused.
+/// <para>
+/// Each window keeps its own copy of the settings and learns of another window's write only when it writes itself, and a merge of the unwritten state of a window with the file failed open in
+/// every round of review. <see cref="IsAllowed"/> therefore reads the file fresh before the user is asked to approve a command and before every run of an agent, without any unwritten change of
+/// this window, and it changes no state. A file that is missing, locked, damaged or of a newer version, and a file that says off, all refuse.
+/// </para>
+/// <para>
+/// <see cref="Follow"/> is for the watcher of the file and the activation of the window: a file that says off turns this window off (which stops the pipe promptly), and a file that cannot be
+/// read changes nothing.
+/// </para>
 /// </remarks>
 public sealed class WadToolAgentSwitch
 {
@@ -30,28 +37,29 @@ public sealed class WadToolAgentSwitch
     /// </summary>
     internal bool WatchesFile { get; set; } = true;
 
-    /// <summary>Reads the file and turns the bridge off here when the file says off.</summary>
-    /// <returns><see langword="false"/> when the bridge is off in the file, and the call of the agent must be refused; <see langword="true"/> when it is on, or when the file cannot be read now.</returns>
-    /// <remarks>
-    /// The check decides on the document that the next write of this window would make (the file with this window's unwritten changes applied), so only this window's own unwritten choice
-    /// of the bridge outranks the file, and a failed write of anything else does not.
-    /// </remarks>
-    public bool Verify()
+    /// <summary>Tells whether an agent may be asked or run now.</summary>
+    /// <returns><see langword="true"/> only when the file on the disk clearly says on and the setting of this window is on. It changes nothing.</returns>
+    /// <remarks>It reads the file, so it is not for a hot path; the bridge calls it once for a question and once for a run.</remarks>
+    public bool IsAllowed()
+        => _session.Store.Current.AgentBridgeEnabled && _session.Store.ReadAgentBridge() is PersistedSwitch.On;
+
+    /// <summary>Follows the file: when it says off, this window turns the bridge off too.</summary>
+    /// <returns>What the file said.</returns>
+    public PersistedSwitch Follow()
     {
-        var persisted = _session.Store.ReadPersisted();
+        var persisted = _session.Store.ReadAgentBridge();
 
-        if (persisted is null || persisted.AgentBridgeEnabled)
-            return true;
+        if (persisted is not PersistedSwitch.Off)
+            return persisted;
 
-        s_logger.Info("The agent bridge was turned off in the settings file, so this window stops serving.");
+        s_logger.Info("The agent bridge was turned off in the settings file, so this window turns it off too.");
 
-        // The write is the user's choice made in another window, and the controller follows the change of the value. The session then takes the file back, so Options shows it; the
-        // take-back runs also when the value here is off already (a retried write may have merged it in without a notice), and it writes nothing when nothing differs.
+        // The controller follows the change of the value and stops the pipe. The session then takes the file back, so Options shows it; the take-back writes nothing when nothing differs.
         if (_session.Store.Current.AgentBridgeEnabled)
             _session.Store.Update(static current => current with { AgentBridgeEnabled = false });
 
         _session.Sync();
 
-        return false;
+        return persisted;
     }
 }

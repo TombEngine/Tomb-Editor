@@ -33,13 +33,13 @@ public sealed class WadToolAgentPrompt : IAgentApprovalPrompt
     /// <inheritdoc />
     public async Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
     {
-        if (!_switch.Verify())
+        if (!_switch.IsAllowed())
             return AgentApprovalDecision.Deny;
 
         await _activity.WhenIdleAsync(cancellationToken).ConfigureAwait(true);
 
         // The user may have turned the bridge off in another window while this one waited.
-        if (!_switch.Verify())
+        if (!_switch.IsAllowed())
             return AgentApprovalDecision.Deny;
 
         return await _inner.AskAsync(request, cancellationToken).ConfigureAwait(true);

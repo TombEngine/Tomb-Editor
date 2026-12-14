@@ -35,6 +35,11 @@ namespace WadTool.Agent;
 /// </remarks>
 public sealed class WadToolAgentController : IDisposable
 {
+    // The watcher is made again after an error, a few times close together: a share that keeps failing would otherwise make and log it in a loop. Errors that are further apart than the
+    // window count as a new start.
+    private const int MaxWatcherRestarts = 5;
+    private const long WatcherRestartWindowMilliseconds = 5 * 60 * 1000;
+
     /// <summary>The text that tells an agent what the tools cannot say: what the program is and how to change the catalog.</summary>
     internal const string Instructions =
         "This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads and objects.list to see the objects of one: "
@@ -54,11 +59,9 @@ public sealed class WadToolAgentController : IDisposable
     private readonly AgentBridgeUserRequest _request;
     private readonly WadToolAgentSwitch _switch;
 
-    // The watcher is made again after an error, a few times in a row: a share that keeps failing would otherwise make and log it in a loop.
-    private const int MaxWatcherRestarts = 5;
-
     private FileSystemWatcher? _watcher;
     private int _watcherRestarts;
+    private long _lastWatcherRestart;
     private int _verifyPosted;
     private Task _pending = Task.CompletedTask;
     private bool _isStarted;
@@ -125,7 +128,7 @@ public sealed class WadToolAgentController : IDisposable
     /// </summary>
     public void NotifyActivated()
     {
-        if (!_isStarted || !_appliedEnabled || _bridge.IsRunning || !_pending.IsCompleted || !_switch.Verify())
+        if (!_isStarted || !_appliedEnabled || _bridge.IsRunning || !_pending.IsCompleted || _switch.Follow() is PersistedSwitch.Off)
             return;
 
         _pending = ApplyAsync(_pending, enabled: true, userAsked: false, quiet: true);
@@ -242,9 +245,16 @@ public sealed class WadToolAgentController : IDisposable
             if (!_isStarted)
                 return;
 
+            long now = Environment.TickCount64;
+
+            if (now - _lastWatcherRestart > WatcherRestartWindowMilliseconds)
+                _watcherRestarts = 0;
+
+            _lastWatcherRestart = now;
+
             if (++_watcherRestarts > MaxWatcherRestarts)
             {
-                s_logger.Warn("The watcher of the settings file failed {0} times in a row and is not started again; the switch is read at the next call of an agent.", MaxWatcherRestarts);
+                s_logger.Warn("The watcher of the settings file failed {0} times close together and is not started again; the switch is read at the next call of an agent.", MaxWatcherRestarts);
                 _watcher?.Dispose();
                 _watcher = null;
 
@@ -255,7 +265,7 @@ public sealed class WadToolAgentController : IDisposable
 
             // The events that were lost while the watcher was down are not coming: the file is read once now.
             if (_bridge.IsRunning)
-                _ = _switch.Verify();
+                _ = _switch.Follow();
         });
     }
 
@@ -271,7 +281,7 @@ public sealed class WadToolAgentController : IDisposable
                 _ = Interlocked.Exchange(ref _verifyPosted, 0);
 
                 if (_isStarted && _bridge.IsRunning)
-                    _ = _switch.Verify();
+                    _ = _switch.Follow();
             });
         }
     }
@@ -298,6 +308,15 @@ public sealed class WadToolAgentController : IDisposable
             // The controller may have been shut down while the stop was closing the pipe; then nothing starts again.
             if (!_isStarted)
                 return;
+
+            // The pipe opens only when the file on the disk says on as well (DECISIONS-SUITE G.32): after a write that failed, or while the file is locked, nothing serves; the activation of the
+            // window tries again.
+            if (!_switch.IsAllowed())
+            {
+                s_logger.Info("The agent bridge is not started: the settings file does not say on, or cannot be read now.");
+
+                return;
+            }
 
             Report(_bridge.Start(), userAsked, quiet);
         }

@@ -33,6 +33,7 @@ namespace WadTool.Features.Dialogs.Options
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
         private readonly AgentBridgeUserRequest? _agentRequest;
+        private readonly IMessageService? _messages;
 
         // What each row showed when the dialog opened, and after each write. Only a row that differs from it is the user's change: the configuration changes under an open dialog (the save of
         // the theme takes back what another window wrote, and so does the watcher of the agent bridge), and a stale row must never write its old value back (DECISIONS-SUITE G.26).
@@ -51,8 +52,10 @@ namespace WadTool.Features.Dialogs.Options
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
-            AgentBridgeUserRequest? agentRequest = null)
+            AgentBridgeUserRequest? agentRequest = null,
+            IMessageService? messages = null)
         {
+            _messages = messages;
             _config = tool.Configuration;
             _settings = tool.Settings;
             _agentRequest = agentRequest;
@@ -217,6 +220,14 @@ namespace WadTool.Features.Dialogs.Options
             // request, which tells the bridge that a start that fails is shown; a value that the save merged in from another window is not (DECISIONS-SUITE G.26).
             using (bridgeChanged ? _agentRequest?.Begin() : null)
                 _settings.Save();
+
+            // The user's choice to turn the bridge on is written first, and counts only when the file says so (DECISIONS-SUITE G.32): a write that failed leaves the bridge off, and the user is told.
+            if (bridgeChanged && _config.Tool_AgentBridgeEnabled && _settings.Store.ReadAgentBridge() is not PersistedSwitch.On)
+            {
+                _config.Tool_AgentBridgeEnabled = false;
+                _settings.Save();
+                _messages?.ShowError(_localizationService["~WadToolCommands.AgentToggleNotSaved"], "WadTool");
+            }
 
             // The save takes back what the store holds, which may differ from the rows that the user left alone (another window changed them); the dialog shows what is in effect.
             ReadConfigIntoItems(_config);

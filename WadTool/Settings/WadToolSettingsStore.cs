@@ -191,36 +191,29 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     }
 
     /// <inheritdoc />
-    public WadToolSettings? ReadPersisted()
+    public PersistedSwitch ReadAgentBridge()
     {
         lock (_gate)
         {
             if (_isReadOnly)
-                return null;
+                return PersistedSwitch.Unreadable;
         }
 
-        // A missing file is "cannot tell" too: another window that saves publishes the file with a replace, which may leave no file for a moment (DECISIONS-SUITE G.26).
+        // Fresh from the disk, with none of the unwritten changes of this window (DECISIONS-SUITE G.32). Anything that is not a clear answer (missing, locked, damaged, a newer version) is
+        // not "on".
         if (ReadFile(out JsonObject? root) is not FileState.Read || root is null)
-            return null;
+            return PersistedSwitch.Unreadable;
 
         try
         {
             if (root.Deserialize((JsonTypeInfo<WadToolSettings>)s_options.GetTypeInfo(typeof(WadToolSettings))) is not { } settings)
-                return null;
+                return PersistedSwitch.Unreadable;
 
-            settings = Normalize(settings);
-
-            // What the next write would make: the file, with the changes of this window that it does not hold yet. Only a change of this window to the same value outranks the file.
-            Func<WadToolSettings, WadToolSettings>[] pending;
-
-            lock (_gate)
-                pending = [.. _unwritten];
-
-            return pending.Aggregate(settings, static (current, change) => Normalize(change(current)));
+            return settings.AgentBridgeEnabled ? PersistedSwitch.On : PersistedSwitch.Off;
         }
-        catch (JsonException)
+        catch (Exception exception) when (!IsCritical(exception))
         {
-            return null;
+            return PersistedSwitch.Unreadable;
         }
     }
 

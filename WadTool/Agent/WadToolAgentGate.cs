@@ -37,7 +37,7 @@ public sealed class WadToolAgentGate
     /// <exception cref="AgentRunRefusedException">The user is running a command, a dialog or an editor of their own.</exception>
     public IDisposable? Begin(CommandDescriptor descriptor)
     {
-        if (!_switch.Verify())
+        if (!_switch.IsAllowed())
             throw new AgentRunRefusedException(_text["~WadToolCommands.AgentSwitchedOff"]);
 
         if (_activity.IsUserRunInProgress)

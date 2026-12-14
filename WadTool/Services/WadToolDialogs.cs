@@ -11,6 +11,7 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
 using TombLib.WPF.Features.AnimatedTextures;
+using TombLib.WPF.Services.Abstract;
 using WadTool.Agent;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
@@ -25,13 +26,16 @@ public sealed class WadToolDialogs : IWadToolDialogs
     private readonly WadToolClass _tool;
     private readonly WadToolWindowSlot _slot;
     private readonly AgentBridgeUserRequest _agentRequest;
+    private readonly IMessageService _messages;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
     /// <param name="tool">The tool object that the dialogs read and write.</param>
     /// <param name="slot">The holder of the main window.</param>
     /// <param name="agentRequest">Marks the write of the settings in which the user changed the agent bridge in Options.</param>
-    public WadToolDialogs(WadToolClass tool, WadToolWindowSlot slot, AgentBridgeUserRequest agentRequest)
+    /// <param name="messages">Tells the user that a setting could not be saved.</param>
+    public WadToolDialogs(WadToolClass tool, WadToolWindowSlot slot, AgentBridgeUserRequest agentRequest, IMessageService messages)
     {
+        _messages = messages;
         _agentRequest = agentRequest;
         _tool = tool;
         _slot = slot;
@@ -100,7 +104,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <inheritdoc />
     public void ShowOptions()
     {
-        DialogHost.Show(new OptionsWindowViewModel(_tool, agentRequest: _agentRequest), _slot.Window?.Window);
+        DialogHost.Show(new OptionsWindowViewModel(_tool, agentRequest: _agentRequest, messages: _messages), _slot.Window?.Window);
         _slot.Window?.ApplyOptions();
     }
 
