@@ -154,8 +154,9 @@ public sealed partial class WorkbenchKeyBindings
         {
             return await reload.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && !reload.IsCompleted)
+        catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested && exception.CancellationToken == cancellationToken)
         {
+            // The token of the exception tells this caller's cancel from a reload that ended canceled itself, also when the reload completes in between.
             return KeyBindingOutcome.Canceled;
         }
     }
