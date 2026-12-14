@@ -12,7 +12,7 @@ public sealed record StudioPlace(string Document, int Line, object? Token = null
 
 /// <summary>
 /// What a host that has a quick pick and a navigation history of its own gives the studio (the new TombIDE shell). A studio that has no such link is standalone: it shows its own palette popup, its
-/// own command center box and its own Back and Forward (the old TombIDE, which mounts the studio into a WinForms tab).
+/// own command center box and its own Back and Forward.
 /// </summary>
 public interface IScriptingStudioShellLink
 {

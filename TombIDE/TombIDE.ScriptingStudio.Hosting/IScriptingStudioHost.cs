@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Forms;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
@@ -23,8 +22,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// again, into the same container or another one, any number of times without losing a document, a cursor or an undo step.
 /// </para>
 /// <para>
-/// There are two mounts: the WinForms one (the old TombIDE, a <see cref="System.Windows.Forms.Control"/> that gets an <c>ElementHost</c>) and the WPF one (the new TombIDE, a
-/// <see cref="Decorator"/> that gets the studio as its child). A host uses one of them for a studio.
+/// The studio is mounted into a <see cref="Decorator"/> of the host window, which gets the studio as its child.
 /// </para>
 /// </remarks>
 public interface IScriptingStudioHost : IAsyncDisposable
@@ -88,14 +86,6 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	void Start();
 
 	/// <summary>
-	/// Mounts the studio into a container of the host form (WinForms), and starts it when it is not running.
-	/// </summary>
-	/// <param name="hostContainer">The container that shows the studio; the studio fills it.</param>
-	/// <param name="ownerForm">The hosting form. Its handle is the owner of every dialog the studio opens; the studio never reads <c>Form.ActiveForm</c>.</param>
-	/// <exception cref="InvalidOperationException">The studio is mounted already; <see cref="Unmount"/> it first.</exception>
-	void Mount(System.Windows.Forms.Control hostContainer, Form ownerForm);
-
-	/// <summary>
 	/// Mounts the studio into a WPF container of the host window, and starts it when it is not running. A studio that is mounted somewhere else moves: it leaves the old container
 	/// first, so a view that the host built again can offer its container before the old view said that it went away.
 	/// </summary>
@@ -110,7 +100,7 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	void Mount(Decorator hostContainer, Window ownerWindow);
 
 	/// <summary>
-	/// Takes the studio out of its container, and releases everything the mount made (the <c>ElementHost</c> of the WinForms mount, the link of the theme). The studio keeps running
+	/// Takes the studio out of its container, and releases everything the mount made (the link of the theme). The studio keeps running
 	/// and keeps its state; <c>Mount</c> shows it again.
 	/// </summary>
 	void Unmount();

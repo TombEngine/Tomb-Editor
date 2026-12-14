@@ -34,6 +34,9 @@ internal sealed class ExternalCompilerDirectories : IDisposable
 		Directory.CreateDirectory(ScriptFolder);
 		Directory.CreateDirectory(Paths.VGEScriptDirectory);
 		Directory.CreateDirectory(Paths.VGEDirectory);
+
+		// The settings file of NG Center ships with the install; the set-up before a build writes the path into it.
+		File.WriteAllBytes(Path.Combine(Paths.InternalNGCDirectory, "center_settings.bin"), new byte[3076]);
 		File.WriteAllText(Path.Combine(ScriptFolder, "Script.txt"), "script content");
 
 		var profile = new ScriptEngineProfile(new("test"), [new LanguageBinding(IrisScriptIds.Language, ".", ["*.txt"], [])], [], [], [], null);

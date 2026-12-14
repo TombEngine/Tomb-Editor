@@ -57,7 +57,7 @@ public class HostScanTests
     {
         string?[] projects = [.. HostProjects.HostFiles().Select(static pair => pair.Project).Distinct().Order(StringComparer.Ordinal)];
 
-        foreach (string name in new[] { "SS", "ST", "TE", "TI", "TIW", "TLW", "WB", "WT" })
+        foreach (string name in new[] { "SS", "ST", "TE", "TIW", "TLW", "WB", "WT" })
             CollectionAssert.Contains(projects, name, name);
 
         Assert.IsFalse(

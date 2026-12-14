@@ -29,7 +29,7 @@ public class WindowsLauncherFilesTests
 	{
 		for (string? directory = AppContext.BaseDirectory; directory is not null; directory = Path.GetDirectoryName(directory))
 		{
-			string candidate = Path.Combine(directory, "TombIDE", "TombIDE.Shared", "TIDE", "Templates");
+			string candidate = Path.Combine(directory, "TombIDE", "TombIDE.Wpf", "TIDE", "Templates");
 
 			if (File.Exists(Path.Combine(candidate, "Shared", "PLAY.exe")))
 				return candidate;

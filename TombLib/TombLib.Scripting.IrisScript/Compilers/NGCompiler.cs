@@ -100,6 +100,9 @@ public static class NGCompiler
 		ArgumentNullException.ThrowIfNull(compilerPaths);
 		ArgumentNullException.ThrowIfNull(processRunner);
 
+		// NG Center reads the folder it compiles in from its settings file, which holds the path of the machine that made it until this writes the path of this install.
+		NgCenterSetup.Apply(compilerPaths);
+
 		CopyFilesToVGEScriptDirectory(projectScriptPath, compilerPaths.VGEScriptDirectory);
 
 		if (newIncludeMethod)

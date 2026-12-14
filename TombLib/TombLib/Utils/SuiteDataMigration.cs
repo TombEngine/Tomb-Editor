@@ -23,6 +23,11 @@ namespace TombLib.Utils;
 /// Each folder is migrated once: a marker file records that it was, so a file that the user deletes later does not come back. A file is
 /// copied, never moved, and never written over: the old install may still be in use, and its folder may be read-only.
 /// </para>
+/// <para>
+/// Whichever tool starts first migrates what every tool needs (the shared folder, the folder of each tool, and the raw settings files of the old
+/// TombIDE, which TombIDE imports into its own stores on its first start): Tomb Editor's offer to remove an old install deletes its <c>Configs</c>
+/// folder, so nothing may wait for a tool that has not run yet (<see cref="FindIncompleteMigrations"/> tells which folders are not done).
+/// </para>
 /// </remarks>
 public sealed class SuiteDataMigration
 {
@@ -35,6 +40,12 @@ public sealed class SuiteDataMigration
     /// </summary>
     public const string LegacyInstallEnvironmentVariable = "TOMBEDITOR_LEGACY_INSTALL_DIR";
 
+    /// <summary>
+    /// The name of the folder below the folder of TombIDE (<see cref="SuiteUserData.TombIDE"/>) that holds the raw settings files of the old
+    /// TombIDE (<see cref="TombIdeLegacyFiles"/>), copied as they were, until TombIDE imports them into its own stores.
+    /// </summary>
+    public const string TombIdeLegacyFolderName = "Legacy";
+
     private const string ConfigsFolderName = "Configs";
     private const string ThemesFolderName = "Themes";
     private const string GeometryIOFolderName = "GeometryIO";
@@ -44,6 +55,7 @@ public sealed class SuiteDataMigration
 
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
     private static readonly object s_gate = new();
+    private static readonly string[] s_tools = [SuiteUserData.TombEditor, SuiteUserData.WadTool, SuiteUserData.SoundTool, SuiteUserData.TombIDE];
     private static readonly HashSet<string> s_migratedTools = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly string _root;
@@ -62,6 +74,9 @@ public sealed class SuiteDataMigration
         _legacyInstallFolders = legacyInstallFolders;
         _legacyTombIdeFolder = legacyTombIdeFolder;
     }
+
+    /// <summary>Gets the settings files of the old TombIDE that <see cref="MigrateTombIdeLegacy"/> copies: the list of projects and the configuration.</summary>
+    public static IReadOnlyList<string> TombIdeLegacyFiles { get; } = ["TombIDEProjects.xml", "TombIDEConfiguration.xml"];
 
     /// <summary>Gets the folder of the preview of the WPF TombIDE, where it kept its settings before they moved below <see cref="SuiteUserData.Root"/>.</summary>
     public static string LegacyTombIdePreviewFolder
@@ -96,12 +111,7 @@ public sealed class SuiteDataMigration
                     owned = true;
                 }
 
-                SuiteDataMigration migration = CreateForCurrentUser();
-
-                RunStep(() => migration.MigrateShared(), "the shared folder");
-
-                if (tool is not null)
-                    RunStep(() => migration.MigrateTool(tool), tool);
+                CreateForCurrentUser().MigrateAll(tool);
             }
             finally
             {
@@ -130,6 +140,25 @@ public sealed class SuiteDataMigration
         IReadOnlyList<string> folders = LegacyInstallLocator.Find(AppContext.BaseDirectory, null, named?.Trim().Trim('"'), Directory.Exists);
 
         return new SuiteDataMigration(SuiteUserData.Root, folders, null);
+    }
+
+    /// <summary>
+    /// Migrates everything that the tools of the suite need, each part unless it was migrated before: the shared folder, the folder of the given tool, then
+    /// the folders of the other tools and the settings files of the old TombIDE. The tool that starts first does the work of the others too, because the
+    /// old install may be removed before they ever start. A part that fails is logged and tried again on the next start; the others still run.
+    /// </summary>
+    /// <param name="tool">The folder name of the tool that starts, or <see langword="null"/> for the shared folder and the other tools only.</param>
+    public void MigrateAll(string? tool)
+    {
+        RunStep(() => MigrateShared(), "the shared folder");
+
+        if (tool is not null)
+            RunStep(() => MigrateTool(tool), tool);
+
+        foreach (string other in s_tools.Where(name => !name.Equals(tool, StringComparison.OrdinalIgnoreCase)))
+            RunStep(() => MigrateTool(other), other);
+
+        RunStep(() => MigrateTombIdeLegacy(), "the settings files of the old TombIDE");
     }
 
     /// <summary>
@@ -171,6 +200,44 @@ public sealed class SuiteDataMigration
 
         return copy.Copied;
     }
+
+    /// <summary>
+    /// Copies the settings files of the old TombIDE (<see cref="TombIdeLegacyFiles"/>) as they are into the <see cref="TombIdeLegacyFolderName"/> folder
+    /// of TombIDE, unless that was done before. TombIDE imports them from there, so they survive the removal of the old install.
+    /// </summary>
+    /// <returns>The files that were copied, as full paths of the copies.</returns>
+    /// <exception cref="IOException">A file could not be copied; the folder is tried again on the next start.</exception>
+    public IReadOnlyList<string> MigrateTombIdeLegacy()
+    {
+        string folder = GetTombIdeLegacyFolder(_root);
+
+        if (IsMigrated(folder))
+            return [];
+
+        Directory.CreateDirectory(folder);
+
+        var copy = new CopyRun();
+
+        foreach (string name in TombIdeLegacyFiles)
+        {
+            string? source = FindFirst(installFolder => [Path.Combine(installFolder, ConfigsFolderName, name), Path.Combine(installFolder, name)], File.Exists);
+
+            if (source is not null)
+                copy.CopyFile(source, Path.Combine(folder, name));
+        }
+
+        copy.Finish(folder);
+
+        return copy.Copied;
+    }
+
+    /// <summary>
+    /// Gets the folder that holds the raw settings files of the old TombIDE.
+    /// </summary>
+    /// <param name="root">The root of the user data (<see cref="SuiteUserData.Root"/>).</param>
+    /// <returns>The folder; it is not created.</returns>
+    public static string GetTombIdeLegacyFolder(string root)
+        => Path.Combine(root, SuiteUserData.TombIDE, TombIdeLegacyFolderName);
 
     /// <summary>
     /// Migrates the shared folder (the suite theme, the user themes and the geometry presets), unless it was migrated before.
@@ -225,6 +292,19 @@ public sealed class SuiteDataMigration
     /// <returns><see langword="true"/> when both folders were migrated.</returns>
     public static bool HasMigrated(string root, string tool)
         => IsMigrated(Path.Combine(root, SuiteUserData.SharedFolderName)) && IsMigrated(Path.Combine(root, tool));
+
+    /// <summary>
+    /// Lists the folders of the user data whose migration is not done: the shared folder, the folder of each tool and the settings files of the old
+    /// TombIDE. Tomb Editor offers to remove an old install only when the list is empty, because the removal deletes what has not been copied.
+    /// </summary>
+    /// <param name="root">The root of the user data (<see cref="SuiteUserData.Root"/>).</param>
+    /// <returns>The folders, relative to <paramref name="root"/>; empty when every migration is done.</returns>
+    public static IReadOnlyList<string> FindIncompleteMigrations(string root)
+    {
+        string[] relative = [SuiteUserData.SharedFolderName, .. s_tools, Path.Combine(SuiteUserData.TombIDE, TombIdeLegacyFolderName)];
+
+        return [.. relative.Where(name => !IsMigrated(Path.Combine(root, name)))];
+    }
 
     private static bool IsMigrated(string folder)
         => File.Exists(Path.Combine(folder, MarkerFileName));

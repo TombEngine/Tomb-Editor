@@ -41,12 +41,12 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		services.AddWorkbenchWpf();
-		// The options can be registered before the slice (the settings do the same), so a test or a host moves the files.
+		// The host registers the options before the slice (the settings slice takes its options the same way), because the key bindings file is read while the slice is composed.
 		StudioWorkbenchOptions options = services
 			.Where(static descriptor => descriptor.ServiceType == typeof(StudioWorkbenchOptions))
 			.Select(static descriptor => descriptor.ImplementationInstance)
 			.OfType<StudioWorkbenchOptions>()
-			.FirstOrDefault() ?? StudioWorkbenchOptions.Default;
+			.FirstOrDefault() ?? throw new InvalidOperationException("Register the StudioWorkbenchOptions before the workbench slice: the host says where the files of the workbench are.");
 
 		services.TryAddSingleton(options);
 		// A host that has a quick pick and a history of its own registers its hosting before the slice; without one the studio stands alone.

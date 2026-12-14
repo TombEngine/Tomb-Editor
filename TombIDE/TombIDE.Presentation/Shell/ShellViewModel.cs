@@ -509,15 +509,30 @@ public sealed class ShellViewModel : ObservableObject
 				return false;
 		}
 
-		// The projects in the background are asked first, so that the one in front stays on screen for the last question.
-		foreach (ProjectSessionViewModel session in open.OrderBy(static session => session.IsActive))
-		{
-			if (!await CloseSessionAsync(session))
-				return false;
-		}
+		IsClosingAll = true;
 
-		return true;
+		try
+		{
+			// The projects in the background are asked first, so that the one in front stays on screen for the last question.
+			foreach (ProjectSessionViewModel session in open.OrderBy(static session => session.IsActive))
+			{
+				if (!await CloseSessionAsync(session))
+					return false;
+			}
+
+			return true;
+		}
+		finally
+		{
+			IsClosingAll = false;
+		}
 	}
+
+	/// <summary>
+	/// Gets a value indicating whether <see cref="CloseAllAsync"/> is closing the projects: the project in front changes then because the IDE ends, not because the user went back to the start
+	/// page, so what remembers the project in front (<c>LastProjectTracker</c>) keeps what it has.
+	/// </summary>
+	public bool IsClosingAll { get; private set; }
 
 	/// <summary>
 	/// Restarts the IDE: every project is closed (the review, and the question of every studio), and when they all close the application ends and a new process starts, with the

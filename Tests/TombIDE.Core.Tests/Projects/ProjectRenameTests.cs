@@ -9,7 +9,7 @@ using EngineIds = TombIDE.Fixtures.EngineIds;
 namespace TombIDE.Core.Tests.Projects;
 
 /// <summary>
-/// Renaming a project (plan step 3.3). The cases of the legacy rename (<c>TombIDE.Characterization.Tests.Projects.ProjectRenameTests</c>) hold: the folder moves with its
+/// Renaming a project (plan step 3.3). The cases of the rename of the removed WinForms TombIDE (pinned by its characterization tests, which are history now) hold: the folder moves with its
 /// paths, an external level keeps its path, a rename without the folder changes the name only. The one flagged difference: the project file is named after the project and is
 /// renamed with it, where the legacy file kept the name of the engine executable.
 /// </summary>

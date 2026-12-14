@@ -293,7 +293,7 @@ public class ProjectMigrationTests
 	[TestMethod]
 	public async Task TheGoldenFileWithUnusualPathsMigratesToTheFoldersThatTheLegacyCodeDecodes()
 	{
-		// unusual-paths.trproj is what the legacy writer wrote (the characterization tests regenerate it, and pin the folders that the legacy decoding gives): a level on
+		// unusual-paths.trproj is what the legacy writer wrote (a fixed input now, with the folders that the legacy decoding gave): a level on
 		// another drive, one on a share, one in a folder that only starts like the project folder, one in "<project folder> Assets", and a data file name.
 		using var workspace = new FixtureWorkspace();
 		string root = workspace.PathOf(FixtureProjects.DefaultName);

@@ -103,14 +103,6 @@ jobs:
           --logger "trx;LogFileName=TombEditor.Tests.trx"
           --results-directory TestResults
 
-      # The characterization tests pin what the legacy TombIDE does today (rewrite plan, phase 0). They run on fixtures generated in code: no GPU, no UI.
-      - name: Test TombIDE legacy behaviour
-        run: >
-          dotnet test "Tests/TombIDE.Characterization.Tests/TombIDE.Characterization.Tests.csproj"
-          -c Release -p:Platform=x64 --no-build
-          --logger "trx;LogFileName=TombIDE.Characterization.Tests.trx"
-          --results-directory TestResults
-
       # Architecture rules of the new TombIDE projects, the shared fixtures, and (from phase 1) the Core tests.
       - name: Test TombIDE Core
         run: >

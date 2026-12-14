@@ -277,7 +277,7 @@ public class ScriptPageViewTests
 		StudioFocus inStudio = StudioFocus.Over(() => editor);
 		StudioFocus elsewhere = StudioFocus.Over(() => null);
 
-		// The studio has Ctrl+P and Ctrl+Shift+P (its palettes), F3 (find next), Ctrl+O (open a file) and Alt+Left and Alt+Right (its history).
+		// The studio has Ctrl+P and Ctrl+Shift+P (its palettes), F3 (find next), Shift+Alt+R (open the project folder), Ctrl+O (open a file) and Alt+Left and Alt+Right (its history).
 		foreach (string commandId in new[] { ShellCommandIds.GoToAnything, ShellCommandIds.ShowAllCommands, ShellCommandIds.OpenProjectFolder, ShellCommandIds.OpenProjectFile, ShellCommandIds.NavigateBack, ShellCommandIds.NavigateForward })
 		{
 			Assert.IsFalse(inStudio.IsKeyAvailable(commandId), commandId);
@@ -289,7 +289,7 @@ public class ScriptPageViewTests
 		Assert.IsFalse(inStudio.IsKeyAvailable(ShellCommandIds.SwitchProject));
 		Assert.IsTrue(inStudio.AfterStudio(() => inStudio.IsKeyAvailable(ShellCommandIds.LaunchGame)));
 		Assert.IsTrue(inStudio.AfterStudio(() => inStudio.IsKeyAvailable(ShellCommandIds.SwitchProject)));
-		Assert.IsFalse(inStudio.AfterStudio(() => inStudio.IsKeyAvailable(ShellCommandIds.OpenProjectFolder)), "F3 is the studio's even when it has no match to find.");
+		Assert.IsFalse(inStudio.AfterStudio(() => inStudio.IsKeyAvailable(ShellCommandIds.OpenProjectFolder)), "Shift+Alt+R is the studio's own command (explorer.openProjectFolder), so the shell does not run it a second time.");
 		Assert.IsFalse(inStudio.IsKeyAvailable(ShellCommandIds.LaunchGame), "The phase after the studio ends with its dispatch.");
 		Assert.IsTrue(elsewhere.IsKeyAvailable(ShellCommandIds.LaunchGame));
 		GC.KeepAlive(surface);

@@ -18,6 +18,12 @@
 		"view": "View"
 	},
 	"Build": {
+		"NgCenterSetup": {
+			"NonAsciiPath": "NG Center cannot build here: the folder that TombIDE runs from, {0}, has symbols outside ASCII. Move TombIDE to a folder whose path has only ASCII characters.",
+			"NotWritable": "NG Center cannot build here: TombIDE cannot write to {0}, where NG Center keeps its settings (an install under Program Files is read-only). Install TombIDE in a folder that you can write to, for example one in your user profile.",
+			"PathTooLong": "NG Center cannot build here: the folder that TombIDE runs from, {0}, is too long. Shorten its path to at most {1} characters.",
+			"SettingsMissing": "NG Center cannot build: its settings file {0} is missing. Install TombIDE again."
+		},
 		"NoBuilder": "The engine of this project has no script to build.",
 		"State": {
 			"Failed": "Build failed",
@@ -951,9 +957,15 @@
 			"GameFlow": "GameFlow",
 			"Keyboard": "Keyboard shortcuts",
 			"Lua": "Lua",
+			"Startup": "Startup",
 			"Theme": "Theme",
 			"TRX": "TRX",
 			"Workbench": "Window"
+		},
+		"Startup": {
+			"Keywords": "start startup open last project remember reopen start page",
+			"OpenLastProject": "Open the last project at startup",
+			"OpenLastProjectDescription": "Opens the project that was in front when TombIDE closed, instead of the start page. Going back to the start page forgets the project. A project file that you start TombIDE with is opened instead."
 		},
 		"Theme": {
 			"Keywords": "colour color theme scheme syntax highlighting dark light window code text rendering aliased smooth anti-aliasing classic",
@@ -1467,6 +1479,12 @@
 			"ForwardTo": "Forward to {0} ({1})",
 			"Shortcuts": "Keyboard Shortcuts..."
 		},
+		"ConfigFolder": {
+			"IsLegacy": "The folder {0} is the configuration folder of the old TombIDE, which writes its own files there. Choose another folder for --config-dir or TOMBIDE_WPF_CONFIG_DIR."
+		},
+		"Startup": {
+			"SaveFailed": "The startup setting could not be saved: {0}"
+		},
 		"StatusBar": {
 			"ProblemOne": "1 problem",
 			"Problems": "{0} problems",
@@ -1650,27 +1668,27 @@
 			"Engines": {
 				"ten": {
 					"Tagline": "Modern, Lua scripting",
-					"About": "#### Tomb Engine\n\nA modern engine for new projects, with Lua scripting and an updated renderer.\n\n- Lua scripting for levels, events and the game flow\n- Modern rendering, sound and controls\n- Bundled with TombIDE: no download\n\n**Pick it** for a new project with custom gameplay. **Skip it** if you depend on TRNG plugins or an existing TRLE workflow."
+					"About": "#### Tomb Engine\n\nby: The Tomb Engine Team\n\nTomb Engine is a powerful and flexible engine with modern enhancements, including 60 FPS rendering, SSAO, dynamic shadows, and more. Built for both experienced developers and newcomers, it offers advanced features while remaining easy to use. With Lua programming support and an intuitive node system, it allows for deep customization and creativity.\n\n**Note:** This engine is actively being developed, and changes to the scripting API may occur."
 				},
 				"trle": {
 					"Tagline": "The classic engine",
-					"About": "#### TRLE\n\nThe classic level editor engine: scripts in `Script.txt` with language files, and a large library of existing levels and tutorials.\n\n- Works as the community has always used it\n- Bundled with TombIDE: no download\n\n**Pick it** to build a level the classic way. **Skip it** if you want plugins (TRNG) or Lua scripting (Tomb Engine)."
+					"About": "#### Tomb Raider 4 (Original TRLE)\n\nby: Core Design\n\nThis is the original, unmodified Tomb Raider 4 engine, exactly as it was released with the original TRLE editor. Perfect for creators seeking to build custom levels within the classic, traditional framework.\n\n**Warning:** This engine has never received any updates since its original release. It may not function correctly on modern systems."
 				},
 				"trng": {
 					"Tagline": "TRLE plus plugins",
-					"About": "#### TRNG\n\nThe classic TRLE engine, extended with new script commands, triggers and a plugin system.\n\n- A large library of plugins and script commands made by the community\n- Levels are scripted in `Script.txt` with language files\n- Needs the TRNG package: it is bundled, or comes from a file you install\n\n**Pick it** to use TRNG plugins, tutorials and existing TRNG levels. **Skip it** for Lua scripting or modern rendering: choose Tomb Engine."
+					"About": "#### Tomb Raider Next-Generation\n\nby: Paolone\n\nThis enhanced Tomb Raider 4 engine, featuring the Next-Generation addon, expands creative possibilities with advanced scripting tools and a plugin system. It gives level builders greater control over gameplay mechanics, allowing for complex interactions, custom events, and deeper game logic customization.\n\n**Note:** Some anti-virus software, including Windows Defender, may flag this engine as a false positive. To prevent this, add the project directory to your anti-virus exceptions list.\n\n**Warning:** This engine is known to not function correctly on modern systems. External software, such as dgVoodoo, might be required for proper operation."
 				},
 				"tr1x": {
 					"Tagline": "First classic, rebuilt",
-					"About": "#### TR1X\n\nA modern rebuild of the first classic game engine, with its game flow in a JSON5 file.\n\n- Runs the first game's levels with modern rendering and controls\n- Needs the game's music: download `music.zip` on the next step\n\n**Pick it** for a level for the first game. **Skip it** for other games."
+					"About": "#### Tomb Raider 1 (TR1X) / Tomb Raider 2 (TR2X) / Tomb Raider 3 (TR3X)\n\nby: Lost Artefacts Team\n\nThese are enhanced engines for Tomb Raider 1, 2 and 3, offering smooth, true 60 FPS gameplay and expanded creative tools. They preserve the original feel while adding flexibility through full game-flow scripting in a simple JSON format, and an injection system that unlocks new features and removes engine limitations."
 				},
 				"tr2x": {
 					"Tagline": "Second classic, rebuilt",
-					"About": "#### TR2X\n\nA modern rebuild of the second classic game engine, with its game flow in a JSON5 file.\n\n- Runs the second game's levels with modern rendering and controls\n- Needs the game's music: download `music.zip` on the next step\n\n**Pick it** for a level for the second game. **Skip it** for other games."
+					"About": "#### Tomb Raider 1 (TR1X) / Tomb Raider 2 (TR2X) / Tomb Raider 3 (TR3X)\n\nby: Lost Artefacts Team\n\nThese are enhanced engines for Tomb Raider 1, 2 and 3, offering smooth, true 60 FPS gameplay and expanded creative tools. They preserve the original feel while adding flexibility through full game-flow scripting in a simple JSON format, and an injection system that unlocks new features and removes engine limitations."
 				},
 				"tr3x": {
 					"Tagline": "Third classic, rebuilt",
-					"About": "#### TR3X\n\nA modern rebuild of the third classic game engine, with its game flow in a JSON5 file.\n\n- Runs the third game's levels with modern rendering and controls\n- Can copy the audio files of your copy of the game on the next step\n\n**Pick it** for a level for the third game. **Skip it** for other games."
+					"About": "#### Tomb Raider 1 (TR1X) / Tomb Raider 2 (TR2X) / Tomb Raider 3 (TR3X)\n\nby: Lost Artefacts Team\n\nThese are enhanced engines for Tomb Raider 1, 2 and 3, offering smooth, true 60 FPS gameplay and expanded creative tools. They preserve the original feel while adding flexibility through full game-flow scripting in a simple JSON format, and an injection system that unlocks new features and removes engine limitations."
 				}
 			},
 			"InstallDialog": {

@@ -23,14 +23,12 @@ public static class StudioSettingsServiceCollectionExtensions
 	/// <param name="services">The service collection.</param>
 	/// <returns>The service collection.</returns>
 	/// <remarks>
-	/// Needs the hosting and project state slices. The user file is <c>&lt;ProgramDir&gt;\Configs\ScriptingStudioSettings.json</c> unless a <see cref="StudioSettingsOptions"/> is
-	/// registered first. Modules register their descriptors with <see cref="ISettingsRegistry"/> while they are bound.
+	/// Needs the hosting and project state slices. The host registers the <see cref="StudioSettingsOptions"/> (the user file and the account file) before this slice. Modules register
+	/// their descriptors with <see cref="ISettingsRegistry"/> while they are bound.
 	/// </remarks>
 	public static IServiceCollection AddStudioSettings(this IServiceCollection services)
 	{
 		ArgumentNullException.ThrowIfNull(services);
-
-		services.TryAddSingleton(StudioSettingsOptions.Default);
 
 		services.AddSingleton<ISettingsRegistry>(static _ =>
 		{

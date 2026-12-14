@@ -364,27 +364,6 @@ public class ThemePickerViewModelTests
     }
 
     [TestMethod]
-    public void TheScopeNote_IsShownWhenTheShellKeepsItsColors()
-    {
-        StaUiThread.Run(() =>
-        {
-            using (var following = new Harness())
-            using (var picker = following.CreatePicker())
-            {
-                Assert.IsNull(picker.ScopeNote);
-                Assert.IsFalse(picker.HasScopeNote);
-            }
-
-            using (var framed = new Harness(shellFollowsTheme: false))
-            using (var picker = framed.CreatePicker())
-            {
-                Assert.IsTrue(picker.HasScopeNote);
-                Assert.IsFalse(string.IsNullOrWhiteSpace(picker.ScopeNote));
-            }
-        });
-    }
-
-    [TestMethod]
     public void OpenFolderCommand_CreatesTheFolder_AndOpensIt()
     {
         StaUiThread.Run(() =>
@@ -546,7 +525,7 @@ public class ThemePickerViewModelTests
         private readonly TempFolder _bundled = new();
         private string? _stored;
 
-        public Harness(string? stored = null, Action<TempFolder>? seed = null, bool shellFollowsTheme = true)
+        public Harness(string? stored = null, Action<TempFolder>? seed = null)
         {
             _stored = stored;
             Folder = new TempFolder();
@@ -560,7 +539,6 @@ public class ThemePickerViewModelTests
             {
                 BundledFolder = _bundled.Path,
                 ExtractionFolder = Folder.ExtractionPath,
-                ShellFollowsTheme = shellFollowsTheme,
                 Debounce = TimeSpan.FromMilliseconds(50)
             };
 

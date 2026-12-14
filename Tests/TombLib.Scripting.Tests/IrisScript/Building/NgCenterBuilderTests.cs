@@ -4,6 +4,7 @@ using System.Text;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.IrisScript.Building;
+using TombLib.Scripting.IrisScript.Compilers;
 using TombLib.Scripting.Profiles;
 using DiagnosticSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 
@@ -43,6 +44,50 @@ public class NgCenterBuilderTests
 		Assert.AreEqual("unexpected number of extensions", problem.Message);
 		Assert.IsNull(problem.Range);
 		Assert.AreEqual("NG Center", problem.Source);
+	}
+
+	[TestMethod]
+	public async Task NgCenter_AnInstallFolderWithNonAsciiSymbols_FailsWithAnErrorLine_AndNeverStartsNgCenter()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		var paths = new IrisScriptCompilerPaths(Path.Combine(directories.Root, "Caf\u00e9"));
+		bool ngCenterStarted = false;
+		var runner = new FakeProcessRunner(request =>
+		{
+			ngCenterStarted |= request.FileName == paths.NGCExecutable;
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+		var lines = new List<ScriptBuildOutputLine>();
+
+		_ = Directory.CreateDirectory(paths.VGEScriptDirectory);
+
+		var builder = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, paths, runner);
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress(lines), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.IsFalse(ngCenterStarted);
+		StringAssert.Contains(result.Problems.Single().Message, "non-ASCII");
+		Assert.AreEqual(DiagnosticSeverity.Error, lines.Single().Severity);
+		StringAssert.StartsWith(lines.Single().Text, "ERROR:");
+	}
+
+	[TestMethod]
+	public async Task NgCenter_AMissingSettingsFile_IsABuildErrorNamingTheFile_InTheLanguageOfTheHost()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		string file = Path.Combine(directories.Paths.InternalNGCDirectory, "center_settings.bin");
+		var runner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
+		var lines = new List<ScriptBuildOutputLine>();
+
+		File.Delete(file);
+
+		var builder = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, runner, describeSetupProblem: exception => "[" + exception.Problem + "] " + exception.Detail);
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress(lines), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.AreEqual("[SettingsMissing] " + file, result.Problems.Single().Message);
+		Assert.AreEqual("ERROR: [SettingsMissing] " + file, lines.Single().Text);
 	}
 
 	[TestMethod]
@@ -256,7 +301,8 @@ public class NgCenterBuilderTests
 		string[] seen = [];
 		var runner = directories.CreateRunner(_ =>
 		{
-			seen = [.. Directory.GetFiles(ngCenter).Select(Path.GetFileName).Order()!];
+			// The settings file of NG Center is written before each build; it is not a plugin script.
+			seen = [.. Directory.GetFiles(ngCenter).Select(Path.GetFileName).Where(static name => name != "center_settings.bin").Order()!];
 			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "Script.dat"), "script data");
 
 			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };

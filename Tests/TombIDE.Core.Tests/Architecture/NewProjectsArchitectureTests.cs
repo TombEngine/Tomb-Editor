@@ -22,9 +22,6 @@ public class NewProjectsArchitectureTests
 		"DarkUI", "DarkUI.WPF", "TombLib.Forms", "TombLib.WPF"
 	];
 
-	// The legacy TombIDE projects, by assembly name.
-	private static readonly string[] s_legacyAssemblies = ["TombIDE", "TombIDE.Shared", "TombIDE.ProjectMaster"];
-
 	public static IEnumerable<object[]> UiFreeProjects
 		=> NewProjects.UiFree.Select(static project => new object[] { project });
 
@@ -106,42 +103,6 @@ public class NewProjectsArchitectureTests
 
 		CollectionAssert.IsSubsetOf(wpfReferences, allowed, "Wpf references the layers below it, the shared WPF libraries and the Scripting Studio with its hosting contract only");
 		CollectionAssert.IsSubsetOf(new[] { NewProjects.Core, NewProjects.Presentation }, wpfReferences, "Wpf builds on both layers");
-	}
-
-	[TestMethod]
-	public void TheNewProjectsNeverReferenceTheLegacyTombIdeProjects()
-	{
-		string[] projectFiles = [.. NewProjects.App.Select(NewProjects.ProjectFileOf), NewProjects.TestProjectFile];
-
-		foreach (string projectFile in projectFiles)
-		{
-			string[] offending = [.. NewProjects.ProjectReferencesOf(projectFile).Where(reference => s_legacyAssemblies.Contains(reference))];
-
-			CollectionAssert.AreEqual(Array.Empty<string>(), offending, Path.GetFileName(projectFile));
-		}
-	}
-
-	[TestMethod]
-	[DynamicData(nameof(AppProjects))]
-	public void TheSourcesOfTheNewProjectsUseNoNamespaceOfTheLegacyTombIdeProjects(string project)
-	{
-		var findings = new List<string>();
-
-		foreach ((string path, string source) in NewProjects.SourcesOf(project))
-			findings.AddRange(SourceScanner.FindLegacyTombIdeUses(source).Select(name => path + ": " + name));
-
-		CollectionAssert.AreEqual(Array.Empty<string>(), findings, project);
-	}
-
-	[TestMethod]
-	[DynamicData(nameof(UiFreeProjects))]
-	public void ACompiledNewAssemblyReferencesNoLegacyTombIdeAssembly(string project)
-	{
-		string path = Path.Combine(AppContext.BaseDirectory, project + ".dll");
-
-		string[] referenced = [.. Assembly.LoadFrom(path).GetReferencedAssemblies().Select(static name => name.Name ?? string.Empty)];
-
-		CollectionAssert.AreEqual(Array.Empty<string>(), referenced.Where(name => s_legacyAssemblies.Contains(name)).ToArray(), project);
 	}
 
 	[TestMethod]

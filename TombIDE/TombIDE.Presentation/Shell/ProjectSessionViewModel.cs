@@ -276,7 +276,11 @@ public sealed class ProjectSessionViewModel : ObservableObject
 			bool started = await StudioMount.StartAsync();
 
 			if (started)
+			{
 				PreparePages();
+
+				await NotifyPluginsAsync();
+			}
 
 			return started;
 		}
@@ -587,6 +591,23 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		_listed = now;
 
 		ListedDetailsChanged?.Invoke(this, EventArgs.Empty);
+	}
+
+	// The plugins were set up behind the loading view (a plugin that changed outside the IDE is deployed); the studio is told, as the Plugin Manager tells it, so that the script files
+	// that came with them are known. A studio that cannot follow only means that the next change of the plugins tells it again.
+	private async Task NotifyPluginsAsync()
+	{
+		if (!Features.SupportsPlugins)
+			return;
+
+		try
+		{
+			await ScriptRequests.PluginsChangedAsync();
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			s_logger.Warn(exception, "The Scripting Studio of {0} could not follow the plugins when the project started.", Name);
+		}
 	}
 
 	// A page whose problems the status bar counts is made when the session has started, so that its files are read before the user goes to it.

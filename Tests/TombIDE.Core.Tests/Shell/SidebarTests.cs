@@ -274,7 +274,7 @@ public class SidebarTests
 	}
 
 	[TestMethod]
-	public async Task OnlyAFlepEngineGetsTheFlepShortcutAtTheTop()
+	public async Task TheFlepShortcutIsAtTheTopWhenTheEngineFolderHasFlepExe()
 	{
 		string tool = Path.Combine(_parts.Workspace.Root, "Tool.exe");
 
@@ -297,12 +297,27 @@ public class SidebarTests
 
 		ProjectSessionViewModel ten = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
 
-		File.WriteAllText(Path.Combine(ten.Session.Project.EngineRoot, "flep.exe"), "x");
-
 		_parts.Shell.ShowStartPage();
 		_parts.Shell.SwitchTo(ten);
 
-		Assert.IsFalse(Sidebar.Shortcuts.Any(static shortcut => shortcut.IsFlep), "FLEP is hidden for the other engines.");
+		Assert.IsFalse(Sidebar.Shortcuts.Any(static shortcut => shortcut.IsFlep), "A project without flep.exe in its engine folder has no FLEP shortcut.");
+	}
+
+	[TestMethod]
+	public async Task AnyEngineWithAFlepExeInItsFolderGetsTheFlepShortcut_TheTr4OfTheOldIdeIncluded()
+	{
+		ProjectSessionViewModel trle = await _parts.OpenAsync("Classic Level", EngineIds.Trle);
+
+		Assert.IsFalse(trle.Session.Project.Engine.Features.Flep, "Only TRNG ships FLEP, so this engine has none of its own.");
+		Assert.IsFalse(Sidebar.Shortcuts.Any(static shortcut => shortcut.IsFlep));
+
+		File.WriteAllText(Path.Combine(trle.Session.Project.EngineRoot, "flep.exe"), "x");
+
+		_parts.Shell.ShowStartPage();
+		_parts.Shell.SwitchTo(trle);
+
+		Assert.IsTrue(Sidebar.Shortcuts[0].IsFlep);
+		Assert.AreEqual(Path.Combine(trle.Session.Project.EngineRoot, "flep.exe"), Sidebar.Shortcuts[0].Path);
 	}
 
 	[TestMethod]

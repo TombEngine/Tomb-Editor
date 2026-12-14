@@ -108,6 +108,70 @@ public class TenApiStubTests
 	}
 
 	[TestMethod]
+	public async Task AFileOfTheAuthorThatTakesTheNameOfANewStub_IsKeptBesideItWithUserAdded()
+	{
+		Project project = OpenTenProject(out _);
+		string api = Path.Combine(project.ScriptDirectory, TenApiStubs.ApiFolderName);
+
+		_ = await CompleteAsync(project);
+
+		// A name that the next generation writes too and that the stamp does not list: the author made it. The main file is missing, so the folder is a partial one of ours.
+		Assert.IsTrue(TenApiStubs.TryReadManifest(api, out HashSet<string>? manifest));
+
+		HashSet<string> files = manifest ?? [];
+		string newName = files.Where(static file => file != TenApiStubs.MainFileName).First();
+		string newPath = Path.Combine(api, newName.Replace('/', Path.DirectorySeparatorChar));
+		string[] listed = [.. files.Where(file => file != newName)];
+
+		File.WriteAllText(Path.Combine(api, TenApiStubs.StampFileName), System.Text.Json.JsonSerializer.Serialize(new { engineVersion = "1.7.2", files = listed }));
+		File.Delete(Path.Combine(api, TenApiStubs.MainFileName));
+		File.WriteAllText(newPath, "-- written by the author");
+
+		_ = await CompleteAsync(project);
+
+		Assert.AreNotEqual("-- written by the author", File.ReadAllText(newPath), "The new stub is in place.");
+		Assert.AreEqual("-- written by the author", File.ReadAllText(newPath + ".user"), "The file of the author is beside the stub, not replaced.");
+	}
+
+	[TestMethod]
+	public async Task ARenamedOldFolderThatHoldsOnlyGeneratedFiles_IsRemovedOnTheNextOpen()
+	{
+		Project project = OpenTenProject(out _);
+		string api = Path.Combine(project.ScriptDirectory, TenApiStubs.ApiFolderName);
+
+		_ = await CompleteAsync(project);
+
+		// The leftover of a swap that could not delete the old folder because an editor held a file: a copy of a generated folder.
+		string leftover = Path.Combine(project.ScriptDirectory, TenApiStubs.ReplacedFolderPrefix + "held");
+		string authors = Path.Combine(project.ScriptDirectory, TenApiStubs.ReplacedFolderPrefix + "authors");
+		string unknown = Path.Combine(project.ScriptDirectory, TenApiStubs.ReplacedFolderPrefix + "unknown");
+
+		CopyFolder(api, leftover);
+		CopyFolder(api, authors);
+		File.WriteAllText(Path.Combine(authors, "Mine.lua"), "-- mine");
+
+		// One with no stamp (an earlier TombIDE) is never touched.
+		_ = FixtureProjects.WriteText(unknown, "Some.lua", "-- unknown");
+
+		_ = await CompleteAsync(project);
+
+		Assert.IsFalse(Directory.Exists(leftover), "A folder of generated files only is removed.");
+		Assert.IsTrue(Directory.Exists(authors), "A folder with a file of the author stays.");
+		Assert.IsTrue(Directory.Exists(unknown), "A folder that has no manifest is not ours to delete.");
+	}
+
+	private static void CopyFolder(string source, string target)
+	{
+		foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+		{
+			string destination = Path.Combine(target, Path.GetRelativePath(source, file));
+
+			_ = Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? target);
+			File.Copy(file, destination);
+		}
+	}
+
+	[TestMethod]
 	public async Task AFolderThatCannotBeSetAside_KeepsTheOldFolderAsItWasAndLeavesNoTemporaryFolder()
 	{
 		Project project = OpenTenProject(out _);
