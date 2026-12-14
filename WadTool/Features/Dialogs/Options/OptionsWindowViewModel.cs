@@ -170,6 +170,30 @@ namespace WadTool.Features.Dialogs.Options
             }
         }
 
+        // The file is read back after a change of the bridge row (DECISIONS-SUITE G.32). A choice to turn the bridge on counts only when the file says on: a write that failed, or a file that cannot
+        // be read, leaves the bridge off and tells the user which of the two it was. A choice to turn it off that the file does not show leaves another window that is on serving, so the user is warned.
+        private void CheckBridgeWrite()
+        {
+            var persisted = _settings.Store.ReadAgentBridge();
+
+            if (_config.Tool_AgentBridgeEnabled)
+            {
+                if (persisted is PersistedSwitch.On)
+                    return;
+
+                _config.Tool_AgentBridgeEnabled = false;
+                _settings.Save();
+                ShowBridgeMessage(persisted is PersistedSwitch.Unreadable ? "AgentToggleNotRead" : "AgentToggleNotSaved");
+            }
+            else if (persisted is PersistedSwitch.On)
+            {
+                ShowBridgeMessage("AgentToggleOffNotSaved");
+            }
+        }
+
+        private void ShowBridgeMessage(string key)
+            => _messages?.ShowError(_localizationService["~WadToolCommands." + key], "WadTool");
+
         private void RememberShownValues()
         {
             _shown.Clear();
@@ -221,13 +245,8 @@ namespace WadTool.Features.Dialogs.Options
             using (bridgeChanged ? _agentRequest?.Begin() : null)
                 _settings.Save();
 
-            // The user's choice to turn the bridge on is written first, and counts only when the file says so (DECISIONS-SUITE G.32): a write that failed leaves the bridge off, and the user is told.
-            if (bridgeChanged && _config.Tool_AgentBridgeEnabled && _settings.Store.ReadAgentBridge() is not PersistedSwitch.On)
-            {
-                _config.Tool_AgentBridgeEnabled = false;
-                _settings.Save();
-                _messages?.ShowError(_localizationService["~WadToolCommands.AgentToggleNotSaved"], "WadTool");
-            }
+            if (bridgeChanged)
+                CheckBridgeWrite();
 
             // The save takes back what the store holds, which may differ from the rows that the user left alone (another window changed them); the dialog shows what is in effect.
             ReadConfigIntoItems(_config);

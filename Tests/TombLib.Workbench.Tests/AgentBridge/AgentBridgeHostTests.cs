@@ -276,6 +276,42 @@ public class AgentBridgeHostTests
     }
 
     [TestMethod]
+    public async Task TheOpenCheckIsNullByDefaultSoEveryListedCommandIsOpen_AndAFalseAnswerMakesACommandNotFound()
+    {
+        Assert.IsNull(new AgentBridgeOptions().IsOpenFor, "No check by default: every host that sets none is unchanged.");
+
+        await using (var defaults = new AgentBridgeTestKit())
+        {
+            defaults.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.AllowForSession);
+            defaults.Host.Start();
+
+            McpClient first = await defaults.ConnectAsync();
+
+            StringAssert.Contains(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(first, "query_command", """{"id":"doc.read"}""")), "the text");
+        }
+
+        bool open = true;
+
+        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { IsOpenFor = _ => open });
+
+        kit.Prompt.Answer = static (_, _) => Task.FromResult(AgentApprovalDecision.AllowForSession);
+        kit.Host.Start();
+
+        McpClient client = await kit.ConnectAsync();
+
+        StringAssert.Contains(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "query_command", """{"id":"doc.read"}""")), "the text");
+
+        open = false;
+
+        StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "query_command", """{"id":"doc.read"}""")), "NotFound");
+        Assert.IsFalse(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "list_commands")).Contains("doc.read", StringComparison.Ordinal), "A closed command is not listed either.");
+
+        open = true;
+
+        StringAssert.Contains(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "query_command", """{"id":"doc.read"}""")), "the text");
+    }
+
+    [TestMethod]
     public async Task TheQuestionShowsTheArgumentsOfTheCall()
     {
         await using var kit = new AgentBridgeTestKit();

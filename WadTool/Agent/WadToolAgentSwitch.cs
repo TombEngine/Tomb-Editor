@@ -39,7 +39,10 @@ public sealed class WadToolAgentSwitch
 
     /// <summary>Tells whether an agent may be asked or run now.</summary>
     /// <returns><see langword="true"/> only when the file on the disk clearly says on and the setting of this window is on. It changes nothing.</returns>
-    /// <remarks>It reads the file, so it is not for a hot path; the bridge calls it once for a question and once for a run.</remarks>
+    /// <remarks>
+    /// It reads the file, so it is not for a hot path. The bridge calls it twice before a question and once after the answer, once before an action runs, and once per listed query at every
+    /// call of a list or a query.
+    /// </remarks>
     public bool IsAllowed()
         => _session.Store.Current.AgentBridgeEnabled && _session.Store.ReadAgentBridge() is PersistedSwitch.On;
 

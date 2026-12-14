@@ -142,22 +142,28 @@ public static class WadToolServiceCollectionExtensions
 
         // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the switch of the
         // settings file and of the work of the user, which the library does not know.
-        services.AddSingleton(provider => new AgentBridgeHost(
-            provider.GetRequiredService<CommandHost>(),
-            WadToolAgentRules.Create(),
-            provider.GetService<IAgentApprovalPrompt>() is { } inner
-                ? new WadToolAgentPrompt(inner, provider.GetRequiredService<WadToolAgentSwitch>(), provider.GetRequiredService<WadToolRunActivity>())
-                : null,
-            new AgentBridgeOptions
-            {
-                Name = bridgeName,
-                Instructions = WadToolAgentController.Instructions,
-                BeginRun = provider.GetRequiredService<WadToolAgentGate>().Begin,
+        services.AddSingleton(provider =>
+        {
+            var agentSwitch = provider.GetRequiredService<WadToolAgentSwitch>();
 
-                // A query opens no undo group, so the gate never sees it: the file is read at every call of it (DECISIONS-SUITE G.32).
-                IsOpenFor = descriptor => descriptor.Kind is not CommandKind.Query || provider.GetRequiredService<WadToolAgentSwitch>().IsAllowed()
-            },
-            provider.GetService<ILogger<AgentBridgeHost>>()));
+            return new AgentBridgeHost(
+                provider.GetRequiredService<CommandHost>(),
+                WadToolAgentRules.Create(),
+                provider.GetService<IAgentApprovalPrompt>() is { } inner
+                    ? new WadToolAgentPrompt(inner, agentSwitch, provider.GetRequiredService<WadToolRunActivity>(), provider.GetRequiredService<ILocalizationService>())
+                    : null,
+                new AgentBridgeOptions
+                {
+                    Name = bridgeName,
+                    Instructions = WadToolAgentController.Instructions,
+                    BeginRun = provider.GetRequiredService<WadToolAgentGate>().Begin,
+
+                    // A query opens no undo group, so the gate never sees it: the file is read at every call of it (DECISIONS-SUITE G.32). Interim, until the Toolkit has a per-call
+                    // refusal hook (G.33): the agent then sees NotFound, and the instructions say what that means.
+                    IsOpenFor = descriptor => descriptor.Kind is not CommandKind.Query || agentSwitch.IsAllowed()
+                },
+                provider.GetService<ILogger<AgentBridgeHost>>());
+        });
 
         services.AddSingleton<AgentBridgeUserRequest>();
         services.AddSingleton(static provider => new WadToolAgentController(

@@ -46,7 +46,8 @@ public sealed class WadToolAgentController : IDisposable
         + "kind, slot (type id) and name. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. "
         + "The commands convert the lighting or the texture mapping of objects, consolidate their textures, remove objects and move an object to a free slot. Every change you make is an undo step "
         + "of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Commands that open a dialog or an editor are not available to you, and while the user runs a "
-        + "command or has a window open your changes are refused: try again later. Only the commands that the user allowed are listed.";
+        + "command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list means that agent access is off at the moment: try again later. "
+        + "Only the commands that the user allowed are listed.";
 
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 

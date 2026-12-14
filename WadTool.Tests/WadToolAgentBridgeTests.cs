@@ -405,7 +405,7 @@ public class WadToolAgentBridgeTests
         Pump(controller.WhenIdle);
     }
 
-    private static bool PipeAcceptsConnections(string pipeName)
+    internal static bool PipeAcceptsConnections(string pipeName)
     {
         try
         {

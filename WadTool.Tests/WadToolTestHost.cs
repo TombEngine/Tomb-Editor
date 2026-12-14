@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.UserPipes;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using TombLib.Workbench.AgentBridge;
@@ -35,6 +37,7 @@ internal sealed class WadToolTestHost : IDisposable
 
         var services = new ServiceCollection();
 
+        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new CapturingLoggerProvider(LogLines)));
         services.AddSingleton<IMessageService>(Messages);
         services.AddSingleton<IWadToolDialogs>(Dialogs);
         services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
@@ -54,6 +57,9 @@ internal sealed class WadToolTestHost : IDisposable
         // The history follows the tool object from its construction, so it exists before the first test step and no test depends on who resolved it first.
         _ = Provider.GetRequiredService<WadHistory>();
     }
+
+    /// <summary>The lines that the bridge and the library logged, as "Level: message".</summary>
+    public List<string> LogLines { get; } = [];
 
     public TestWadToolDialogs Dialogs { get; } = new();
 
@@ -88,5 +94,28 @@ internal sealed class WadToolTestHost : IDisposable
 
         if (Directory.Exists(_folder))
             Directory.Delete(_folder, recursive: true);
+    }
+}
+
+internal sealed class CapturingLoggerProvider(List<string> lines) : ILoggerProvider
+{
+    public ILogger CreateLogger(string categoryName)
+        => new CapturingLogger(lines);
+
+    public void Dispose() { }
+
+    private sealed class CapturingLogger(List<string> lines) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+            => null;
+
+        public bool IsEnabled(LogLevel logLevel)
+            => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            lock (lines)
+                lines.Add($"{logLevel}: {formatter(state, exception)}" + (exception is null ? string.Empty : " | " + exception.Message));
+        }
     }
 }

@@ -72,6 +72,8 @@ public class WadToolAgentSwitchTests
             Assert.IsTrue(host.Session.Configuration.Tool_AgentBridgeEnabled);
 
             string refusal = string.Empty;
+            string again = string.Empty;
+            const string Run = """{"id":"lighting.toNormals","arguments":{"ids":[{"kind":"static","typeId":5}]}}""";
 
             Pump(Task.Run(async () =>
             {
@@ -81,23 +83,27 @@ public class WadToolAgentSwitchTests
                 // The user unchecks the option in the other window.
                 storeB.Update(settings => settings with { AgentBridgeEnabled = false });
 
-                var result = await CallAsync(connection.Client, "run_command", """{"id":"lighting.toNormals","arguments":{"ids":[{"kind":"static","typeId":5}]}}""", timeout.Token);
+                refusal = TextOf(await CallAsync(connection.Client, "run_command", Run, timeout.Token));
 
-                refusal = TextOf(result);
+                // The file says on again (an atomic save of the other window, or the user changed their mind): the next call goes through at once, with no cooldown.
+                storeB.Update(settings => settings with { AgentBridgeEnabled = true });
+
+                again = TextOf(await CallAsync(connection.Client, "run_command", Run, timeout.Token));
             }));
 
-            StringAssert.StartsWith(refusal, "Refused", "The question is not asked: the agent is told that it is refused.");
-            Assert.AreEqual(0, host.Prompt.Requests.Count, "The user was not asked: the switch is off.");
-            Assert.AreEqual(WadMeshLightingType.VertexColors, host.Tool.DestinationWad.Statics[new WadStaticId(5)].Mesh.LightingType, "Nothing changed.");
-            Assert.IsTrue(controller.Bridge.IsRunning, "The check changes no state: the pipe may stay up between runs.");
+            // The library words the answer of a prompt that threw: the agent is told that nothing ran and that a later call asks again, and not that the user refused. The plain text is logged.
+            StringAssert.Contains(refusal, "A later call asks again", refusal);
+            Assert.IsFalse(refusal.Contains("did not allow", StringComparison.OrdinalIgnoreCase), refusal);
+            Assert.IsTrue(
+                host.LogLines.Any(line => line.StartsWith("Error: The approval callback", StringComparison.Ordinal) && line.Contains("Agent access is off or the settings cannot be read", StringComparison.Ordinal)),
+                "The library logs the refusal at Error level, with the plain text: " + string.Join(" || ", host.LogLines));
+            Assert.IsFalse(again.Contains("Agent access is off", StringComparison.Ordinal), again);
+            Assert.IsFalse(again.StartsWith("Refused", StringComparison.Ordinal) || again.StartsWith("CoolingDown", StringComparison.Ordinal), "A refusal without a cooldown: " + again);
+            Assert.AreEqual(1, host.Prompt.Requests.Count, "The user was asked once, at the call that went through.");
+            Assert.AreEqual(WadMeshLightingType.Normals, host.Tool.DestinationWad.Statics[new WadStaticId(5)].Mesh.LightingType, "The second call ran.");
+            Assert.IsTrue(controller.Bridge.IsRunning, "The check changes no state: the pipe stays up between runs.");
 
-            // The watcher and the activation only follow the file: it says off, so this window turns the bridge off too.
-            Assert.AreEqual(PersistedSwitch.Off, host.Provider.GetRequiredService<WadToolAgentSwitch>().Follow());
-
-            Pump(controller.WhenIdle);
-
-            Assert.IsFalse(controller.Bridge.IsRunning, "The window stopped serving.");
-            Assert.IsFalse(host.Session.Configuration.Tool_AgentBridgeEnabled, "Options of this window shows it too.");
+            Pump(controller.StopAsync());
         });
     }
 
@@ -209,6 +215,10 @@ public class WadToolAgentSwitchTests
 
             File.WriteAllText(path, "{\"agentBridgeEnabled\":false}");
             Assert.IsFalse(agentSwitch.IsAllowed(), "off");
+
+            // Back to on, so that "missing" cannot be answered from the value that the last read left behind.
+            File.WriteAllText(path, "{\"agentBridgeEnabled\":true}");
+            Assert.IsTrue(agentSwitch.IsAllowed());
 
             File.Delete(path);
             Assert.IsFalse(agentSwitch.IsAllowed(), "missing");
@@ -428,10 +438,129 @@ public class WadToolAgentSwitchTests
 
             Assert.AreEqual(before + 1, changes, "The retry that wrote the document told the followers of the settings.");
             Assert.IsFalse(storeA.Current.AgentBridgeEnabled, "The merge took the other window's choice.");
+            Assert.AreEqual(1, storeA.Current.RecentFiles.Count, "The pending recent file was not lost in the merge.");
 
             Pump(controller.WhenIdle);
 
             Assert.IsFalse(controller.Bridge.IsRunning, "The controller heard of it and stopped serving.");
+        });
+    }
+
+    [TestMethod]
+    public void TheQuestionIsRefusedWithAThrowAndNoCooldown_AndAnAnswerOfYesCountsOnlyWhileTheFileStillSaysOn()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var folder = new TempFolder();
+            var storeA = Open(folder);
+
+            storeA.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            var storeB = Open(folder);
+            using var host = new WadToolTestHost(new WadToolSettingsSession(storeA));
+            var activity = host.Provider.GetRequiredService<WadToolRunActivity>();
+            var agentSwitch = host.Provider.GetRequiredService<WadToolAgentSwitch>();
+            var text = host.Provider.GetRequiredService<ILocalizationService>();
+            var request = new AgentApprovalRequest("object.remove", "Remove objects", null, "client", null);
+            string plain = text["~WadToolCommands.AgentSwitchedOff"];
+
+            // The file says off: the question is not asked, and the refusal is an exception (no cooldown), with the plain text.
+            storeB.Update(settings => settings with { AgentBridgeEnabled = false });
+
+            var prompt = new WadToolAgentPrompt(host.Prompt, agentSwitch, activity, text);
+            var refused = Assert.ThrowsException<AgentRunRefusedException>(() => prompt.AskAsync(request, CancellationToken.None).GetAwaiter().GetResult());
+
+            Assert.AreEqual(plain, refused.Message);
+            Assert.AreEqual(0, host.Prompt.Requests.Count);
+
+            // The user answers yes, and the file goes off while the box is open: the yes does not count.
+            storeB.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            var turnsOff = new HookPrompt(() => storeB.Update(settings => settings with { AgentBridgeEnabled = false }));
+            var late = Assert.ThrowsException<AgentRunRefusedException>(() => new WadToolAgentPrompt(turnsOff, agentSwitch, activity, text).AskAsync(request, CancellationToken.None).GetAwaiter().GetResult());
+
+            Assert.AreEqual(plain, late.Message);
+            Assert.AreEqual(1, turnsOff.Asked, "The question was asked while the file said on.");
+
+            // A no stays a no: it is the user's answer, with the cooldown of the library.
+            storeB.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            var denies = new HookPrompt(static () => { }) { Decision = AgentApprovalDecision.Deny };
+
+            Assert.AreEqual(AgentApprovalDecision.Deny, new WadToolAgentPrompt(denies, agentSwitch, activity, text).AskAsync(request, CancellationToken.None).GetAwaiter().GetResult());
+        });
+    }
+
+    [TestMethod]
+    public void TheControllerDoesNotOpenThePipeWhileTheFileDoesNotSayOn_AndOpensItWhenTheWindowIsActivatedLater()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var folder = new TempFolder();
+            var store = Open(folder);
+            using var host = new WadToolTestHost(new WadToolSettingsSession(store));
+            var controller = host.Provider.GetRequiredService<WadToolAgentController>();
+
+            // The user's choice is on in this window and the file does not say so yet (the write failed because the file was held).
+            using (new FileStream(store.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                store.Update(settings => settings with { AgentBridgeEnabled = true });
+                controller.Start();
+                Settle(controller);
+
+                Assert.IsFalse(controller.Bridge.IsRunning, "The file does not say on: nothing serves.");
+                Assert.IsFalse(WadToolAgentBridgeTests.PipeAcceptsConnections(host.PipeName));
+            }
+
+            store.Flush();
+            controller.NotifyActivated();
+            Settle(controller);
+
+            Assert.IsTrue(controller.Bridge.IsRunning, "The file says on now and this window is activated: the pipe opens.");
+            Assert.AreEqual(0, host.Messages.Errors.Count);
+
+            Pump(controller.StopAsync());
+        });
+    }
+
+    [TestMethod]
+    public void ATurnOffThatTheFileDoesNotShowWarnsTheUser_AndAReadBackThatFailsSaysSoAndKeepsTheBridgeOff()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var folder = new TempFolder();
+            using var themes = ThemingTestHost.Create();
+            var store = Open(folder);
+
+            store.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            using var host = new WadToolTestHost(new WadToolSettingsSession(store));
+            var text = host.Provider.GetRequiredService<ILocalizationService>();
+            var viewModel = new OptionsWindowViewModel(
+                host.Tool,
+                localizationService: text,
+                themes: themes,
+                agentRequest: host.Provider.GetRequiredService<AgentBridgeUserRequest>(),
+                messages: host.Messages);
+
+            // Off, while the file is held: the write fails and the file still says on.
+            Item(viewModel, nameof(Configuration.Tool_AgentBridgeEnabled)).Value = false;
+
+            using (new FileStream(store.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                viewModel.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+
+            Assert.AreEqual(1, host.Messages.Errors.Count);
+            Assert.AreEqual(text["~WadToolCommands.AgentToggleOffNotSaved"], host.Messages.Errors[0], "The user is warned that another window may still serve.");
+
+            // On, while the file cannot even be read: the bridge stays off, and the message says that the file could not be read.
+            Item(viewModel, nameof(Configuration.Tool_AgentBridgeEnabled)).Value = true;
+
+            using (new FileStream(store.FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+                viewModel.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+
+            Assert.AreEqual(2, host.Messages.Errors.Count);
+            Assert.AreEqual(text["~WadToolCommands.AgentToggleNotRead"], host.Messages.Errors[1]);
+            Assert.IsFalse(host.Session.Configuration.Tool_AgentBridgeEnabled);
         });
     }
 
@@ -624,7 +753,7 @@ public class WadToolAgentSwitchTests
         {
             using var host = new WadToolTestHost(WadToolSettingsSession.CreateDetached(new Configuration { Tool_AgentBridgeEnabled = true }));
             var activity = host.Provider.GetRequiredService<WadToolRunActivity>();
-            var prompt = new WadToolAgentPrompt(host.Prompt, host.Provider.GetRequiredService<WadToolAgentSwitch>(), activity);
+            var prompt = new WadToolAgentPrompt(host.Prompt, host.Provider.GetRequiredService<WadToolAgentSwitch>(), activity, host.Provider.GetRequiredService<ILocalizationService>());
             var request = new AgentApprovalRequest("object.remove", "Remove objects", null, "client", null);
             var user = activity.BeginUserRun();
 
@@ -794,6 +923,22 @@ public class WadToolAgentSwitchTests
 
     private static string TextOf(CallToolResult result)
         => result.Content[0] is TextContentBlock block ? block.Text : string.Empty;
+
+    // An approval question that does something while the user reads it, and then answers.
+    private sealed class HookPrompt(Action whileAsked) : IAgentApprovalPrompt
+    {
+        public AgentApprovalDecision Decision { get; set; } = AgentApprovalDecision.AllowOnce;
+
+        public int Asked { get; private set; }
+
+        public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
+        {
+            Asked++;
+            whileAsked();
+
+            return Task.FromResult(Decision);
+        }
+    }
 
     private sealed class TempFolder : IDisposable
     {

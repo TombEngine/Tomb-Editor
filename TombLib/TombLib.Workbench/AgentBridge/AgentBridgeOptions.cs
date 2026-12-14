@@ -53,9 +53,10 @@ public sealed record AgentBridgeOptions
     public Func<CommandDescriptor, IDisposable?>? BeginRun { get; init; }
 
     /// <summary>
-    /// Gets a check that every call of an agent passes before a command is shown or run, or <see langword="null"/> for none. It runs on a thread of the bridge, once for each listed command of the
-    /// rule and each call, so it reads no UI state and must be cheap. A command for which it answers <see langword="false"/> is not found, as one that the rule does not list. An application uses it
-    /// for a command that opens no undo group (a query), which <see cref="BeginRun"/> never sees.
+    /// Gets a check that every call of an agent passes before a command is shown or run, or <see langword="null"/> for none (every command that the rule lists is open). It runs on a thread of the
+    /// bridge, once for each listed command of the rule and each call, so it reads no UI state; a check that does I/O is paid for on every call. A command for which it answers
+    /// <see langword="false"/> is not found, as one that the rule does not list. An application uses it for a command that opens no undo group (a query), which <see cref="BeginRun"/> never sees.
+    /// This option is interim: it is to be replaced by a per-call refusal hook of the Toolkit that answers with the text of the host and records no cooldown (DECISIONS-SUITE G.33).
     /// </summary>
     public Func<CommandDescriptor, bool>? IsOpenFor { get; init; }
 }

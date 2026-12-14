@@ -91,6 +91,8 @@
   "AgentApprovalClaim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking.",
   "AgentSwitchedOff": "Agent access is off or the settings cannot be read. Nothing was changed: try again.",
   "AgentToggleNotSaved": "The setting could not be saved, so the agent bridge stays off. Close what holds the settings file, then try again.",
+  "AgentToggleNotRead": "The settings file could not be read, so the agent bridge stays off. Try again in a moment.",
+  "AgentToggleOffNotSaved": "The agent bridge is off in this window, but the settings file still says on, so another window of WadTool may still serve. Close what holds the settings file, then turn it off again.",
   "AgentBusy": "WadTool is busy with a command, a dialog or an editor of the user. Nothing was changed: try again when it has ended.",
   "UndoRefusedSlot": "The step cannot be undone: the slot {0} was changed after it by something that the history does not record.",
   "RedoRefusedSlot": "The step cannot be done again: the slot {0} was changed after the undo by something that the history does not record.",
