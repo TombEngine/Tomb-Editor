@@ -7,6 +7,9 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Tests.Characterization;
 using TombLib;
+using TombLib.LevelData;
+using TombLib.Services;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Composition;
 
@@ -45,7 +48,7 @@ public class RoomGroupTests
             [RoomCommandIds.SelectConnected, "{\"rooms\": [0]}", "room", false],
             [RoomCommandIds.SelectWhere, "{\"kind\": \"water\"}", "room", false],
             [RoomCommandIds.SelectByTags, "{\"tags\": [\"main\"]}", "room", false],
-            [RoomCommandIds.SelectPrevious, null!, "previous", false],
+            [RoomCommandIds.SelectPrevious, string.Empty, "previous", false],
             [RoomCommandIds.SwitchFlip, "{\"room\": 0}", "room", false]
         ];
 
@@ -164,10 +167,10 @@ public class RoomGroupTests
 
     [TestMethod]
     [DynamicData(nameof(Cores), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]
-    public void ACoreRunsWithStrictDialogs_AndShowsNothing(string id, string? argumentsJson, string selectionName, bool changesLevel)
+    public void ACoreRunsWithStrictDialogs_AndShowsNothing(string id, string argumentsJson, string selectionName, bool changesLevel)
     {
         Selection selection = selectionName == "previous" ? CommandCases.Find("SelectPreviousRoom").Selection : Selection.InRoom;
-        StrictCoreRun run = StrictCoreRuns.Run(selection, id, argumentsJson);
+        StrictCoreRun run = StrictCoreRuns.Run(selection, id, argumentsJson.Length == 0 ? null : argumentsJson);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, id + ": " + run.Result.Message);
         run.AssertShowedNothing(id);
@@ -208,15 +211,33 @@ public class RoomGroupTests
     [TestMethod]
     public void ASetFlagToTheValueThatTheFlagHasChangesNothingAndMakesNoStep()
     {
-        StrictCoreRun run = StrictCoreRuns.Run(Selection.InRoom, RoomCommandIds.SetFlag, "{\"room\": 1, \"flag\": \"outside\", \"value\": true}");
+        CommandRunResult? result = null;
+        int steps = -1;
+        string before = string.Empty;
+        string after = string.Empty;
 
-        Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, run.Result.Message);
-        Assert.IsFalse(run.ChangedLevel);
-        Assert.AreEqual(true, run.Result.ReadValue<RoomFlagResult>()?.Value);
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        {
+            before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+
+            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+            result = HostRuns.Run(editor, RoomCommandIds.SetFlag, "{\"room\": 1, \"flag\": \"outside\", \"value\": true}", asAgent: true);
+            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            after = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+        });
+
+        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(CommandRunOutcome.Completed, result?.Outcome, result?.Message);
+        Assert.AreEqual(true, result?.ReadValue<RoomFlagResult>()?.Value);
+        Assert.AreEqual(0, steps);
+        Assert.AreEqual(before, after);
     }
 
     [TestMethod]
-    public void ACoreThatIsGivenWrongArgumentsOrCannotRunFailsWithoutAnyBox()
+    public void ACoreThatIsGivenWrongArgumentsOrCannotRunEndsWithoutAnyBox()
     {
         const string Area = "{\"x0\": 0, \"z0\": 0, \"x1\": 4, \"z1\": 5}";
 
@@ -224,6 +245,15 @@ public class RoomGroupTests
         [
             (RoomCommandIds.Rename, "{\"room\": 99, \"name\": \"x\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
             (RoomCommandIds.Rename, "{\"room\": 0}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
+            (RoomCommandIds.Rename, "{\"room\": -1, \"name\": \"x\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room -1 does not exist"),
+            (RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 5000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
+            (RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -2147483648}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
+            (RoomCommandIds.Merge, "{\"rooms\": [0, 3]}", Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 0, \"z0\": 2, \"x1\": 0, \"z1\": 4}, \"depth\": 100000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 254}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 30}", Selection.Legacy, CommandRunOutcome.InvalidArguments, "from 1 to 29"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 100}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"down\", \"depth\": 1000000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
             (RoomCommandIds.Delete, "{\"rooms\": []}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one room"),
             (RoomCommandIds.Delete, "{\"rooms\": [4, 4]}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "named twice"),
             (RoomCommandIds.Delete, "{\"rooms\": [0, 1, 2, 3, 4]}", Selection.InRoom, CommandRunOutcome.Unavailable, "at least one room in your level"),
@@ -398,4 +428,332 @@ public class RoomGroupTests
         Assert.AreEqual(0, windows);
         Assert.AreEqual(0, strict.Calls);
     }
+
+    [TestMethod]
+    public void TheSelectionsAnswerWhatTheyMatched_AndLeaveTheSelectionAloneWhenNothingMatches()
+    {
+        CommandRunResult? byTags = null;
+        CommandRunResult? byKind = null;
+        CommandRunResult? repeated = null;
+        int[] selectedAfter = [];
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        {
+            byTags = HostRuns.Run(editor, RoomCommandIds.SelectByTags, "{\"tags\": [\"absent\"]}", asAgent: true);
+
+            HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{\"room\": 4, \"flag\": \"skybox\", \"value\": false}");
+            byKind = HostRuns.Run(editor, RoomCommandIds.SelectWhere, "{\"kind\": \"sky\"}", asAgent: true);
+            selectedAfter = [.. editor.SelectedRooms.Select(room => Array.IndexOf(editor.Level.Rooms, room))];
+
+            repeated = HostRuns.Run(editor, RoomCommandIds.SelectByTags, "{\"tags\": [\"main\", \"main\"], \"all\": true}", asAgent: true);
+        });
+
+        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(CommandRunOutcome.Completed, byTags?.Outcome, byTags?.Message);
+        Assert.AreEqual(0, byTags?.ReadValue<RoomsResult>()?.Rooms.Count, "No room has the tag, so nothing matched.");
+        Assert.AreEqual(CommandRunOutcome.Completed, byKind?.Outcome, byKind?.Message);
+        Assert.AreEqual(0, byKind?.ReadValue<RoomsResult>()?.Rooms.Count, "No room shows the sky any more, so nothing matched.");
+        CollectionAssert.AreEqual(new[] { FixtureLevel.HallSlot }, selectedAfter, "The selection stays as it was.");
+        Assert.IsTrue(repeated?.ReadValue<RoomsResult>()?.Rooms.Contains(FixtureLevel.HallSlot), "A tag that is named twice is one tag.");
+    }
+
+    [TestMethod]
+    public void ASplitAnswersTheSlotsOfTheNewRoomAndOfTheNewFlipRoom()
+    {
+        StrictCoreRun hall = StrictCoreRuns.Run(Selection.InRoom, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}");
+        StrictCoreRun island = StrictCoreRuns.Run(Selection.InRoom, RoomCommandIds.Split, "{\"room\": 4, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}");
+
+        Assert.AreEqual(CommandRunOutcome.Completed, hall.Result.Outcome, hall.Result.Message);
+        Assert.AreEqual(5, hall.Result.ReadValue<SplitRoomResult>()?.Room);
+        Assert.AreEqual(6, hall.Result.ReadValue<SplitRoomResult>()?.FlipRoom, "The hall has a flip room, which is split too.");
+        Assert.AreEqual(CommandRunOutcome.Completed, island.Result.Outcome, island.Result.Message);
+        Assert.AreEqual(5, island.Result.ReadValue<SplitRoomResult>()?.Room);
+        Assert.IsNull(island.Result.ReadValue<SplitRoomResult>()?.FlipRoom);
+    }
+
+    [TestMethod]
+    public void DeletingARoomThatATriggerPointsAtCountsTheTriggersThatWentWithIt()
+    {
+        int? baseline = RunDeleteOfTheHall(withTrigger: false);
+        int? withTrigger = RunDeleteOfTheHall(withTrigger: true);
+
+        Assert.IsNotNull(baseline);
+        Assert.AreEqual(baseline + 1, withTrigger, "The trigger in the island that points at the hall is one more trigger that goes with it.");
+    }
+
+    [TestMethod]
+    public void ACoreThatMakesARoomIsRefusedWithoutAnyChangeWhenTheLevelIsFull()
+    {
+        (string Id, string Json)[] cases =
+        [
+            (RoomCommandIds.Add, "{}"),
+            (RoomCommandIds.Duplicate, "{\"room\": 1}"),
+            (RoomCommandIds.Split, "{\"room\": 1, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 1, \"side\": \"up\"}")
+        ];
+
+        foreach ((string id, string json) in cases)
+        {
+            CommandRunResult? result = null;
+            string before = string.Empty;
+            string after = string.Empty;
+
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+            {
+                FillRoomSlots(editor, 0);
+                before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+                result = HostRuns.Run(editor, id, json, asAgent: true);
+                after = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+            });
+
+            using var strict = new DialogServiceScope(strict: true);
+
+            (int toasts, Exception? failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.Count, execution.Exception));
+
+            Assert.IsNull(failure, failure?.ToString());
+            Assert.AreEqual(CommandRunOutcome.Unavailable, result?.Outcome, id + ": " + result?.Message);
+            StringAssert.Contains(result?.Message ?? string.Empty, "Maximum amount of rooms", id);
+            Assert.AreEqual(before, after, id + " changed the level.");
+            Assert.AreEqual(0, toasts, id);
+            Assert.AreEqual(0, strict.Calls, id);
+        }
+    }
+
+    [TestMethod]
+    public void ASplitOfARoomWithAFlipRoomNeedsTwoFreeSlots()
+    {
+        CommandRunResult? hall = null;
+        CommandRunResult? annex = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        {
+            FillRoomSlots(editor, 1);
+            hall = HostRuns.Run(editor, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", asAgent: true);
+            annex = HostRuns.Run(editor, RoomCommandIds.Split, "{\"room\": 1, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}", asAgent: true);
+        });
+
+        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(CommandRunOutcome.Unavailable, hall?.Outcome, hall?.Message);
+        Assert.AreEqual(CommandRunOutcome.Completed, annex?.Outcome, annex?.Message);
+    }
+
+    [TestMethod]
+    public void TheEntryPointsOfTheOldCommandsShowTheSameToastWhenTheLevelIsFull()
+    {
+        string[] toasts = [];
+        Exception? failure = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        {
+            FillRoomSlots(editor, 0);
+
+            var wrappers = RoomCommandWrappers.For(editor);
+
+            // The context menu of the sectors and the 3D view reach the same code as the key.
+            EditorActions.SplitRoom(null);
+            wrappers.CreateAdjoining(RoomSide.Up);
+            EditorActions.CreateAdjoiningRoom(editor.SelectedRoom, editor.SelectedSectors, TombLib.LevelData.PortalDirection.Ceiling, true, Room.DefaultHeight);
+            EditorActions.DuplicateRoom((IWindowOwner?)null);
+        });
+
+        (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(4, toasts.Length, string.Join("; ", toasts));
+        Assert.IsTrue(toasts.All(static toast => toast.Contains("Maximum amount of rooms reached", StringComparison.Ordinal)), string.Join("; ", toasts));
+    }
+
+    [TestMethod]
+    public void TheWrappersNeverLetInvalidArgumentsOutToTheUser()
+    {
+        string[] toasts = [];
+        Exception? failure = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        {
+            var wrappers = RoomCommandWrappers.For(editor);
+
+            // A selection that sticks out of the room, as an older room size can leave it.
+            editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
+            wrappers.Split(null);
+            wrappers.CreateAdjoining(RoomSide.Up);
+            wrappers.CreateAdjoining(RoomSide.Left);
+
+            // A step height of zero is a move of no distance.
+            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+            wrappers.MoveSelected(VectorInt3.Zero);
+
+            Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A move of no distance makes no step.");
+        });
+
+        (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.IsTrue(toasts.Any(static toast => toast.Contains("not suitable for splitting", StringComparison.Ordinal)), string.Join("; ", toasts));
+    }
+
+    [TestMethod]
+    public void MovingALockedRoomWithTheOldCommand_FollowsTheSettingAndTheAnswerOfTheQuestion()
+    {
+        // The small message: a toast, no question, nothing moves.
+        (string[] smallToasts, int smallQuestions, bool smallMoved, bool smallLocked) = RunLockedMove(small: true, answer: DialogChoice.Yes);
+
+        Assert.IsTrue(smallToasts.Any(static toast => toast.Contains("Can't move rooms because some rooms are locked", StringComparison.Ordinal)), string.Join("; ", smallToasts));
+        Assert.AreEqual(0, smallQuestions);
+        Assert.IsFalse(smallMoved);
+        Assert.IsTrue(smallLocked);
+
+        // The question answered with No: nothing moves, the room stays locked.
+        (string[] noToasts, int noQuestions, bool noMoved, bool noLocked) = RunLockedMove(small: false, answer: DialogChoice.No);
+
+        Assert.AreEqual(0, noToasts.Length, string.Join("; ", noToasts));
+        Assert.AreEqual(1, noQuestions);
+        Assert.IsFalse(noMoved);
+        Assert.IsTrue(noLocked);
+
+        // The question answered with Yes: the room is unlocked and the command ends, as it always did; the next move goes.
+        (string[] yesToasts, int yesQuestions, bool yesMoved, bool yesLocked) = RunLockedMove(small: false, answer: DialogChoice.Yes);
+
+        Assert.AreEqual(0, yesToasts.Length, string.Join("; ", yesToasts));
+        Assert.AreEqual(1, yesQuestions);
+        Assert.IsFalse(yesMoved, "Unlocking ends the command.");
+        Assert.IsFalse(yesLocked);
+    }
+
+    [TestMethod]
+    public void EveryCoreOfTheCatalogIsInTheTableOfTheUndoStepsOrInTheSetOfTheCoresThatMakeNone_AndTheSetMakesNone()
+    {
+        string[] inTable = [.. UndoCores.Select(static row => (string)row[0])];
+        string[] catalog = [];
+
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null);
+
+            catalog = [.. rig.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Where(static id => id.StartsWith("rooms.", StringComparison.Ordinal))];
+        });
+
+        foreach (string id in catalog)
+        {
+            Assert.IsTrue(inTable.Contains(id) ^ s_noStep.ContainsKey(id), id + " is in the table of the undo steps or in the set of the cores that make none, and not in both. A new core needs a decision.");
+        }
+
+        foreach ((string id, (string arguments, string reason)) in s_noStep)
+        {
+            CommandRunResult? result = null;
+            int steps = -1;
+
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+            {
+                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+                result = HostRuns.Run(editor, id, arguments.Length == 0 ? null : arguments, asAgent: true);
+                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            });
+
+            Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+            Assert.IsNull(failure, failure?.ToString());
+            Assert.AreEqual(CommandRunOutcome.Completed, result?.Outcome, id + ": " + result?.Message);
+            Assert.AreEqual(0, steps, id + " makes no step: " + reason);
+        }
+    }
+
+    private static int? RunDeleteOfTheHall(bool withTrigger)
+    {
+        CommandRunResult? result = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, handles) =>
+        {
+            if (withTrigger)
+            {
+                handles.Island.AddObject(editor.Level, new TriggerInstance(new RectangleInt2(2, 2, 2, 2))
+                {
+                    TriggerType = TriggerType.Trigger,
+                    TargetType = TriggerTargetType.FlipEffect,
+                    Target = new TriggerParameterUshort(176),
+                    Timer = handles.Hall
+                });
+            }
+
+            result = HostRuns.Run(editor, RoomCommandIds.Delete, "{\"rooms\": [0]}", asAgent: true);
+        });
+
+        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(CommandRunOutcome.Completed, result?.Outcome, result?.Message);
+
+        return result?.ReadValue<DeleteRoomsResult>()?.TriggersRemoved;
+    }
+
+    private static void FillRoomSlots(Editor editor, int keepFree)
+    {
+        int free = keepFree;
+
+        for (int slot = 0; slot < editor.Level.Rooms.Length; slot++)
+        {
+            if (editor.Level.Rooms[slot] is not null)
+                continue;
+
+            if (free > 0)
+            {
+                free--;
+
+                continue;
+            }
+
+            editor.Level.Rooms[slot] = new Room(editor.Level, 3, 3, editor.Level.Settings.DefaultAmbientLight, "Filler " + slot);
+        }
+    }
+
+    private static (string[] Toasts, int Questions, bool Moved, bool Locked) RunLockedMove(bool small, DialogChoice answer)
+    {
+        int questions = 0;
+        bool moved = false;
+        bool locked = false;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.OnIsland, Action: (editor, handles) =>
+        {
+            handles.Island.Properties.Locked = true;
+            editor.Configuration.UI_OnlyShowSmallMessageWhenRoomIsLocked = small;
+
+            var wrappers = new RoomCommandWrappers(
+                editor,
+                new RoomServices(new TombEditor.Composition.EditorAccessor(() => editor)),
+                question =>
+                {
+                    questions++;
+                    StringAssert.Contains(question, "Unlock and continue?");
+
+                    return answer;
+                });
+            VectorInt3 before = handles.Island.Position;
+
+            wrappers.MoveSelected(new VectorInt3(1, 0, 0));
+            moved = handles.Island.Position != before;
+            locked = handles.Island.Properties.Locked;
+        });
+
+        (string[] toasts, Exception? failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
+
+        Assert.IsNull(failure, failure?.ToString());
+
+        return (toasts, questions, moved, locked);
+    }
+
+    // The cores that only change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
+    private static readonly Dictionary<string, (string Arguments, string Reason)> s_noStep = new(StringComparer.Ordinal)
+    {
+        [RoomCommandIds.SelectConnected] = ("{\"rooms\": [0]}", "it changes the selection only"),
+        [RoomCommandIds.SelectWhere] = ("{\"kind\": \"water\"}", "it changes the selection only"),
+        [RoomCommandIds.SelectByTags] = ("{\"tags\": [\"main\"]}", "it changes the selection only"),
+        [RoomCommandIds.SwitchFlip] = ("{\"room\": 0}", "it changes the selection only"),
+        [RoomCommandIds.SelectPrevious] = (string.Empty, "it changes the selection only")
+    };
 }
