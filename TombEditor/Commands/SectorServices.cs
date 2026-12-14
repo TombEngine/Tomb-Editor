@@ -103,11 +103,12 @@ public sealed class SectorServices : ISectorServices
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
         var random = arguments.Seed is { } seed ? new Random(seed) : new Random();
         float strength = ToStrength(arguments.Direction);
+        int stepHeight = GetStepHeight(arguments.StepHeight);
 
         if (arguments.Sharp)
-            EditorActions.SharpRandom(room, area, strength, ToPart(arguments.Surface), random);
+            EditorActions.SharpRandom(room, area, strength, ToPart(arguments.Surface), random, stepHeight);
         else
-            EditorActions.SmoothRandom(room, area, strength, ToPart(arguments.Surface), random);
+            EditorActions.SmoothRandom(room, area, strength, ToPart(arguments.Surface), random, stepHeight);
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -117,7 +118,7 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
 
-        EditorActions.RealignToStepHeight(room, area, ToPart(arguments.Surface), GetStepHeight(arguments));
+        EditorActions.RealignToStepHeight(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -127,7 +128,7 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
 
-        EditorActions.ConvertAreaToQuads(room, area, ToPart(arguments.Surface), GetStepHeight(arguments));
+        EditorActions.ConvertAreaToQuads(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -137,7 +138,7 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
 
-        EditorActions.SmoothArea(room, area, ToPart(arguments.Surface), GetStepHeight(arguments));
+        EditorActions.SmoothArea(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -147,7 +148,7 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
 
-        EditorActions.AverageSectors(room, area, ToPart(arguments.Surface), GetStepHeight(arguments));
+        EditorActions.AverageSectors(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -371,9 +372,9 @@ public sealed class SectorServices : ISectorServices
     private static SectorEditResult Result(int room, RectangleInt2 area)
         => new(room, SectorRect.From(area));
 
-    private int GetStepHeight(SurfaceStepArguments arguments)
+    private static int GetStepHeight(int? requested)
     {
-        if (arguments.StepHeight is not { } stepHeight)
+        if (requested is not { } stepHeight)
             return DefaultStepHeight;
 
         return stepHeight > 0 ? stepHeight : throw new CommandInvalidArgumentsException($"The step height {stepHeight} must be greater than zero.");

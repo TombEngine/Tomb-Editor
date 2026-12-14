@@ -122,13 +122,15 @@ public sealed record RaiseArguments(
 /// <param name="Direction">Whether the heights move up or down.</param>
 /// <param name="Sharp">Whether every corner moves on its own (sharp) or the corners move together (smooth).</param>
 /// <param name="Seed">The seed of the random numbers, or <see langword="null"/> for a different result every time.</param>
+/// <param name="StepHeight">The size of one random step in units, or <see langword="null"/> for 256 (one click). The commands of the user pass the step height of the toolbar.</param>
 public sealed record RandomizeArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
     [property: Description("The surface to change: floor or ceiling.")] SectorLayer Surface,
     [property: Description("Whether the heights move up or down.")] VerticalDirection Direction,
     [property: Description("Whether every corner moves on its own (sharp) or the corners move together (smooth).")] bool Sharp = false,
-    [property: Description("The seed of the random numbers; without it the result is different every time and cannot be repeated.")] int? Seed = null);
+    [property: Description("The seed of the random numbers; without it the result is different every time and cannot be repeated.")] int? Seed = null,
+    [property: Description("The size of one random step in units; without it 256 (one click).")] int? StepHeight = null);
 
 /// <summary>The arguments of the commands that change a surface of an area with a step height: <c>geometry.realign</c>, <c>geometry.convert-to-quads</c>, <c>geometry.smooth</c> and <c>geometry.average</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

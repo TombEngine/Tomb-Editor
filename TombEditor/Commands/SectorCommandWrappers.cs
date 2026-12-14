@@ -96,7 +96,7 @@ internal sealed class SectorCommandWrappers
         if (GetSelection(args) is not { } selected)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => _services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp)));
+        CommandRefusedException.ReportOn(args.Editor, () => _services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp, StepHeight: args.Editor.IncrementReference)));
     }
 
     /// <summary>Moves the corners of the selected sectors to the nearest step height.</summary>

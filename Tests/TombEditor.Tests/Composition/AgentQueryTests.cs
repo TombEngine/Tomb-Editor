@@ -182,6 +182,42 @@ public class AgentQueryTests
     }
 
     [TestMethod]
+    public void TheRandomStepHeightIsAnArgument_AndWithoutItTheStepIsOneClick()
+    {
+        const string Rest = ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}, \"surface\": \"floor\", \"direction\": \"up\", \"sharp\": true, \"seed\": 7";
+
+        int[] Run(string step)
+            => WithFixture<int[]>(editor =>
+            {
+                string area = "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}";
+                int[] before = Corners(HostRuns.Run(editor, SectorCommandIds.Get, area, asAgent: true).ReadValue<SectorsResult>()!);
+
+                CommandRunResult run = HostRuns.Run(editor, SectorCommandIds.Randomize, "{" + Hall + Rest + step + "}", asAgent: true);
+
+                Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+
+                int[] after = Corners(HostRuns.Run(editor, SectorCommandIds.Get, area, asAgent: true).ReadValue<SectorsResult>()!);
+
+                return [.. after.Zip(before, static (a, b) => a - b)];
+            });
+
+        int[] byDefault = Run(string.Empty);
+        int[] click = Run(", \"stepHeight\": 256");
+        int[] half = Run(", \"stepHeight\": 128");
+
+        CollectionAssert.AreEqual(click, byDefault, "Without a step height the step is one click, 256 units.");
+        CollectionAssert.AreEqual(click.Select(static delta => delta / 2).ToArray(), half, "The same seed moves the same corners by steps of the given size.");
+        Assert.IsTrue(click.Any(static delta => delta != 0), "The run moved something.");
+
+        CommandRunResult refused = WithFixture(editor => HostRuns.Run(editor, SectorCommandIds.Randomize, "{" + Hall + Rest + ", \"stepHeight\": 0}", asAgent: true));
+
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome);
+
+        static int[] Corners(SectorsResult result)
+            => [.. result.Sectors.SelectMany(static sector => new[] { sector.Floor.XnZn, sector.Floor.XpZn, sector.Floor.XpZp, sector.Floor.XnZp })];
+    }
+
+    [TestMethod]
     public void TheSectorQueryRefusesARoomThatDoesNotExistAnAreaThatIsEmptyOrOutsideAndOneOverTheCap()
     {
         (string Json, string Message)[] cases =

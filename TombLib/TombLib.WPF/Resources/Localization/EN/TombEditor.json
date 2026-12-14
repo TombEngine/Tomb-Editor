@@ -1442,7 +1442,7 @@
             "Raise": "Raise or lower sectors",
             "RaiseDescription": "Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, or changes only an edge or a corner of the area. An amount of zero is refused. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step.",
             "Randomize": "Randomize sector heights",
-            "RandomizeDescription": "Moves the corners of the sectors of an area up or down by random steps of the step height of the editor. Smooth moves the corners together, sharp moves each corner on its own. A seed makes the result repeatable; a run without a seed cannot be repeated.",
+            "RandomizeDescription": "Moves the corners of the sectors of an area up or down by random steps of the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smooth moves the corners together, sharp moves each corner on its own. A seed makes the result repeatable; a run without a seed cannot be repeated.",
             "Realign": "Re-align to step height",
             "RealignDescription": "Moves the corners of a surface of an area to the nearest step height (256 units, one click, when no step height is given; the commands of the menu pass the step height of the toolbar).",
             "ConvertToQuads": "Convert to quads",

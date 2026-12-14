@@ -46,7 +46,7 @@ public class TombEditorAgentRulesTests
         [RoomCommandIds.Merge] = "the selected room is merged into the first room, so it leaves the selection",
         [RoomCommandIds.Split] = "the selection of sectors of the selected room is cleared, because the sectors moved to the new room",
         [RoomCommandIds.Crop] = "the selection of sectors of the cropped room follows the crop",
-        [RoomCommandIds.Transform] = "the transformed rooms are replaced by new rooms, so a selected one is replaced in the selection",
+        [RoomCommandIds.Transform] = "the transformed rooms are replaced by new rooms, so a selected one is replaced in the selection (the camera stays)",
         [ObjectsCommandIds.Delete] = "the selected object is deleted, so it leaves the selection",
         [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection"
     };
@@ -193,6 +193,13 @@ public class TombEditorAgentRulesTests
             if (!s_selectionFixUps.ContainsKey(id))
             {
                 Assert.AreEqual(before, after, id + " changed the selection of the user, which is not on the list of the fix-ups.");
+                Assert.AreEqual(0, cameraResets, id + " reset the camera of the user.");
+            }
+
+            // A fix-up may move the selection, but no run of an agent moves the view of the user. The transform swaps a selected room for its new room and nothing else.
+            if (id == RoomCommandIds.Transform)
+            {
+                Assert.AreNotEqual(before, after, id + " replaced the rooms, so a selected one is swapped for its new room.");
                 Assert.AreEqual(0, cameraResets, id + " reset the camera of the user.");
             }
         }

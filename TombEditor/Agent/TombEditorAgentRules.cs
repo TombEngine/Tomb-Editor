@@ -19,7 +19,7 @@ namespace TombEditor.Agent;
 /// <b>The agent leaves the selection of the user alone.</b> The cores that the commands of the menu and the keys share run with a service that selects what they made or moved
 /// (<c>selectResults</c>); the container hands the agent a service that does not. So <c>rooms.add</c>, <c>rooms.duplicate</c>, <c>rooms.create-adjoining</c>, <c>objects.add</c> and <c>objects.move-lara</c>
 /// select nothing and answer the slot or address of what they made, <c>geometry.add-portal</c> neither resets the selection nor cancels the tool action of the user, and <c>rooms.transform</c> leaves the
-/// selection and the camera as they are. The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
+/// selection and the camera as they are (a selected room that it transformed is swapped for its new room in the selection, and the camera stays). The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
 /// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>,
 /// <c>objects.delete</c> and <c>objects.split-sector-object</c> (a selection on the removed, merged, split or cropped room, object or sectors), and <c>rooms.transform</c> (a selected room that was
 /// transformed is replaced in the selection by its new room). A test runs every listed Action through the agent path and pins both facts.
@@ -34,8 +34,9 @@ namespace TombEditor.Agent;
 /// <item><description><c>rooms.switch-flip</c>. Despite its name it does not turn the flip map on or off and changes no data of the level: it only selects the flip room of a room (or the base room of a flip room) and answers its slot. It is a selection command like the four above, and an agent that wants the flip relation reads it from <c>rooms.list</c>.</description></item>
 /// </list>
 /// <para>
-/// Every other core changes level data. One more fact about hidden state: <c>geometry.randomize</c> scales its random steps by the step height of the editor (a user setting) and a run without a
-/// seed cannot be repeated.
+/// Every other core changes level data. A core whose size of a step can depend on the toolbar (<c>geometry.randomize</c>, <c>geometry.realign</c>, <c>geometry.convert-to-quads</c>, <c>geometry.smooth</c> and
+/// <c>geometry.average</c>) takes an optional step height and uses 256 units, one click, without it; the commands of the user pass the step height of the toolbar. A run of <c>geometry.randomize</c>
+/// without a seed cannot be repeated.
 /// </para>
 /// </remarks>
 public static class TombEditorAgentRules
