@@ -1,3 +1,4 @@
+using CharacterizationRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.IO;
@@ -196,7 +197,7 @@ public class SectorGroupTests
         RectangleInt2 sectors = commandCase.Selection.Sectors ?? throw new InvalidOperationException("The case of " + legacy + " selects no sectors.");
         string json = "{" + Hall + ", \"area\": {\"x0\": " + sectors.X0 + ", \"z0\": " + sectors.Y0 + ", \"x1\": " + sectors.X1 + ", \"z1\": " + sectors.Y1 + "}" + (rest.Length == 0 ? string.Empty : ", " + rest) + "}";
 
-        List<string> expected = CommandRunner.Run(commandCase, static execution => LineDiff.Compare(execution.DumpBefore, execution.DumpAfter));
+        List<string> expected = CharacterizationRunner.Run(commandCase, static execution => LineDiff.Compare(execution.DumpBefore, execution.DumpAfter));
         StrictCoreRun run = StrictCoreRuns.Run(commandCase.Selection, core, json);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, core + ": " + run.Result.Message);
@@ -243,7 +244,7 @@ public class SectorGroupTests
 
         using var strict = new DialogServiceScope(strict: true);
 
-        (int toasts, int windows) = CommandRunner.Run(commandCase, static execution => (execution.Messages.Count, execution.RefusedWindows.Length));
+        (int toasts, int windows) = CharacterizationRunner.Run(commandCase, static execution => (execution.Messages.Count, execution.RefusedWindows.Length));
 
         Assert.AreEqual(CommandRunOutcome.Failed, result?.Outcome);
         StringAssert.Contains(result?.Exception?.Message ?? string.Empty, "The view failed.");
@@ -277,7 +278,7 @@ public class SectorGroupTests
             undone = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
         });
 
-        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
 
         Assert.IsNull(failure, failure?.ToString());
         Assert.AreNotEqual(before, changed, "The core changed the annex.");
