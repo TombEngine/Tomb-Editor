@@ -115,8 +115,9 @@ namespace TombLib.Utils
         public void Push(UndoRedoInstance instance) => Push(new List<UndoRedoInstance> { instance });
 
         // A manager that keeps its steps somewhere else (the history of the editor) overrides the members that touch the two stacks
-        // and raises the event through this method.
+        // and raises the events through these methods.
         protected void RaiseUndoStackChanged() => UndoStackChanged?.Invoke(this, new EventArgs());
+        protected void RaiseMessageSent(string message) => MessageSent?.Invoke(this, new UndoManagerMessageEventArgs() { Message = message });
 
         public virtual void Resize(int newSize)
         {
@@ -136,8 +137,8 @@ namespace TombLib.Utils
 
         public virtual void Redo() => Engage(_redoStack);
         public virtual void Undo() => Engage(_undoStack);
-        public void UndoClear() => Clear(_undoStack);
-        public void RedoClear() => Clear(_redoStack);
+        public virtual void UndoClear() => Clear(_undoStack);
+        public virtual void RedoClear() => Clear(_redoStack);
         public virtual bool UndoPossible => StackValid(_undoStack) && !_undoStack.Empty;
         public virtual bool RedoPossible => StackValid(_redoStack) && !_redoStack.Empty;
         public virtual bool UndoReversible => _undoStack.Reversible;
