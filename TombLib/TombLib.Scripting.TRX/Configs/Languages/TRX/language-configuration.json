@@ -16,5 +16,9 @@
     ["\"", "\""],
     ["'", "'"]
   ],
-  "stringLiterals": ["double", "single"]
+  "stringLiterals": ["double", "single"],
+  "indentationRules": {
+    "increaseIndentPattern": "[\\{\\[]\\s*(?://.*)?$",
+    "decreaseIndentPattern": "^\\s*[\\}\\]]"
+  }
 }
