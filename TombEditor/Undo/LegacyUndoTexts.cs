@@ -1,0 +1,86 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using TombLib.Utils;
+
+namespace TombEditor;
+
+/// <summary>
+/// The words of the undo bridge: the names of the steps that no command run names, and the messages of a step that is refused. The English words are here, so the bridge works
+/// without a language file (the editor of a test has none); the program gives a lookup that answers from the language file of the user (<see cref="Lookup"/>).
+/// </summary>
+public sealed class LegacyUndoTexts
+{
+    private static readonly Dictionary<string, string> s_english = new(StringComparer.Ordinal)
+    {
+        ["StepEdit"] = "Edit",
+        ["StepGeometry"] = "Change geometry",
+        ["StepRoomProperties"] = "Change room properties",
+        ["StepRooms"] = "Change rooms",
+        ["StepObjects"] = "Change objects",
+        ["StepSettings"] = "Change level settings",
+        ["UndoIgnored"] = "Level state changed. Undo action ignored.",
+        ["RedoIgnored"] = "Level state changed. Redo action ignored.",
+        ["Blocked"] = "Undo and redo are unavailable right now.",
+        ["EditUndo"] = "Undo",
+        ["EditRedo"] = "Redo",
+        ["EditUndoNext"] = "Undo {0}",
+        ["EditRedoNext"] = "Redo {0}",
+        ["NothingToUndo"] = "There is nothing to undo.",
+        ["NothingToRedo"] = "There is nothing to redo.",
+        ["NoEditor"] = "No level is open.",
+        ["Cleared"] = "the undo list was cleared"
+    };
+
+    /// <summary>
+    /// Gets the English words by their keys, which the language file of the editor holds under <c>TombEditor.Undo</c> as well.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> English => s_english;
+
+    /// <summary>
+    /// Gets or sets the lookup that answers a key from the language of the user, or <see langword="null"/> for the English words. A lookup that has no words for a key answers
+    /// <see langword="null"/> or an empty text, and the English words stand in.
+    /// </summary>
+    public Func<string, string?>? Lookup { get; set; }
+
+    /// <summary>
+    /// Gets the words of a key.
+    /// </summary>
+    /// <param name="key">The key, one of <see cref="English"/>.</param>
+    /// <returns>The words.</returns>
+    public string Get(string key)
+        => Lookup?.Invoke(key) is { Length: > 0 } text ? text : s_english[key];
+
+    /// <summary>
+    /// Gets the words of a key with the arguments put in.
+    /// </summary>
+    /// <param name="key">The key, one of <see cref="English"/>.</param>
+    /// <param name="arguments">The arguments of the format.</param>
+    /// <returns>The words.</returns>
+    public string Format(string key, params object[] arguments)
+        => string.Format(CultureInfo.CurrentCulture, Get(key), arguments);
+
+    /// <summary>
+    /// Names a step that no command run named, by what its first instance changes (a stroke of the mouse, a dialog, a panel).
+    /// </summary>
+    /// <param name="instances">The instances of the step.</param>
+    /// <returns>The name, such as "Change geometry".</returns>
+    public string Describe(IReadOnlyList<UndoRedoInstance> instances)
+    {
+        if (instances.Count == 0)
+            return Get("StepEdit");
+
+        return Get(instances[0] switch
+        {
+            GeometryUndoInstance => "StepGeometry",
+            RoomPropertyUndoInstance or RoomNameUndoInstance or AlternateGroupUndoInstance or PortalPropertyUndoInstance => "StepRoomProperties",
+            AddRoomUndoInstance or AddAdjoiningRoomUndoInstance or MoveRoomsUndoInstance or RoomStructureUndoInstance => "StepRooms",
+            AddSectorBasedObjectUndoInstance or AddRemoveObjectUndoInstance or TransformObjectUndoInstance or ChangeObjectPropertyUndoInstance
+                or AddRemoveGhostBlockUndoInstance or TransformGhostBlockUndoInstance or ObjectsDeletionUndoInstance or EditorUndoRedoBatch => "StepObjects",
+            LevelSettingsUndoInstance or EventSetsUndoInstance or LuaNamesUndoInstance => "StepSettings",
+            _ => "StepEdit"
+        });
+    }
+}
