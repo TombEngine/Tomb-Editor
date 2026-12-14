@@ -138,7 +138,7 @@ public class GridShorthandEquivalenceTests
 
     private static List<GridShape> ParseXaml(string xaml)
     {
-        var document = XDocument.Parse(xaml.TrimStart('﻿'), LoadOptions.SetLineInfo);
+        var document = XDocument.Parse(xaml.TrimStart('\uFEFF'), LoadOptions.SetLineInfo);
 
         return
         [
