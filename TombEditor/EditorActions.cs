@@ -2471,10 +2471,10 @@ namespace TombEditor
         public static void PlaceObject(Room room, VectorInt2 pos, ObjectInstance instance)
             => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.Place(room, pos, instance));
 
-        public static void PlaceObjectWithoutUpdate(Room room, VectorInt2 pos, PositionBasedObjectInstance instance, bool updateLighting = true) =>
-            PlaceObjectWithoutUpdate(room, new Vector2(pos.X, pos.Y), instance, updateLighting);
+        public static void PlaceObjectWithoutUpdate(Room room, VectorInt2 pos, PositionBasedObjectInstance instance, bool updateLighting = true, bool select = true) =>
+            PlaceObjectWithoutUpdate(room, new Vector2(pos.X, pos.Y), instance, updateLighting, select);
 
-        public static void PlaceObjectWithoutUpdate(Room room, Vector2 pos, PositionBasedObjectInstance instance, bool updateLighting = true)
+        public static void PlaceObjectWithoutUpdate(Room room, Vector2 pos, PositionBasedObjectInstance instance, bool updateLighting = true, bool select = true)
         {
             instance.Position = room.GetFloorMidpointPosition(pos.X, pos.Y);
             room.AddObject(_editor.Level, instance);
@@ -2485,10 +2485,12 @@ namespace TombEditor
             AllocateScriptIds(instance);
 
             _editor.ObjectChange(instance, ObjectChangeType.Add);
-            _editor.SelectedObject = instance;
+
+            if (select)
+                _editor.SelectedObject = instance;
         }
 
-        public static bool PlaceGhostBlockWithoutUpdate(Room room, VectorInt2 pos, GhostBlockInstance instance)
+        public static bool PlaceGhostBlockWithoutUpdate(Room room, VectorInt2 pos, GhostBlockInstance instance, bool select = true)
         {
             Sector sector = room.GetSector(pos);
             if (sector.HasGhostBlock)
@@ -2498,13 +2500,16 @@ namespace TombEditor
 
             room.AddObject(_editor.Level, instance);
             _editor.ObjectChange(instance, ObjectChangeType.Add);
-            _editor.SelectedObject = instance;
+
+            if (select)
+                _editor.SelectedObject = instance;
+
             _editor.RoomSectorPropertiesChange(room);
 
             return true;
         }
 
-        public static void PlaceObjectGroupContents(Room room, VectorInt2 pos, ObjectGroup instance)
+        public static void PlaceObjectGroupContents(Room room, VectorInt2 pos, ObjectGroup instance, bool select = true)
         {
             var undoList = new List<UndoRedoInstance>();
             var addedObjects = new List<ObjectInstance>();
@@ -2527,7 +2532,9 @@ namespace TombEditor
 
             // Update state
             _editor.UndoManager.Push(undoList);
-            _editor.SelectedObject = instance;
+
+            if (select)
+                _editor.SelectedObject = instance;
 
             // Relight room just once
             RebuildLightsForObject(instance);
@@ -2606,7 +2613,7 @@ namespace TombEditor
             }
         }
 
-        public static void MakeNewRoom(int index)
+        public static void MakeNewRoom(int index, bool select = true)
         {
             Room newRoom = new Room(_editor.Level,
                         _editor.Configuration.Editor_DefaultNewRoomSize,
@@ -2617,7 +2624,9 @@ namespace TombEditor
             _editor.Level.Rooms[index] = newRoom;
             _editor.RoomListChange();
             _editor.UndoManager.PushRoomCreated(newRoom);
-            _editor.SelectRoom(newRoom);
+
+            if (select)
+                _editor.SelectRoom(newRoom);
 
             // Make border wall grids, as in dxtre3d
             if (_editor.Configuration.Editor_GridNewRoom)
@@ -3262,9 +3271,9 @@ namespace TombEditor
         }
 
         /// <summary>
-        /// Creates the portal of an area of a room to a destination room, as one structure step of the undo history, and resets the selection.
+        /// Creates the portal of an area of a room to a destination room, as one structure step of the undo history, and resets the selection when asked to.
         /// </summary>
-        public static void CreatePortal(Room room, RectangleInt2 area, PortalDirection destinationDirection, Room destination)
+        public static void CreatePortal(Room room, RectangleInt2 area, PortalDirection destinationDirection, Room destination, bool resetSelection = true)
         {
             // The portal is a structure step (it cuts the splits of a wall portal and adds portals to the flip rooms too).
             using var undo = new RoomStructureUndoInstance(_editor.UndoManager, [room, destination]);
@@ -3298,11 +3307,14 @@ namespace TombEditor
             foreach (PortalInstance portal in portals)
                 _editor.ObjectChange(portal, ObjectChangeType.Add);
 
-            // Reset selection
-            _editor.Action = null;
-            _editor.SelectedSectors = SectorSelection.None;
-            _editor.SelectedObject = null;
-            _editor.SelectedRooms = new[] { _editor.SelectedRoom };
+            // Reset selection (the user's commands do; the agent leaves the selection and the tool action of the user alone)
+            if (resetSelection)
+            {
+                _editor.Action = null;
+                _editor.SelectedSectors = SectorSelection.None;
+                _editor.SelectedObject = null;
+                _editor.SelectedRooms = new[] { _editor.SelectedRoom };
+            }
 
             _editor.RoomSectorPropertiesChange(room);
             _editor.RoomSectorPropertiesChange(destination);
@@ -3391,8 +3403,10 @@ namespace TombEditor
         public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
             => SmoothRandom(room, area, strengthDirection, vertical, new Random());
 
-        public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng)
+        public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
         {
+            int step = stepHeight ?? _editor.IncrementReference;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             float[,] changes = new float[area.Width + 2, area.Height + 2];
@@ -3404,7 +3418,7 @@ namespace TombEditor
                 for (int z = 0; z <= area.Height; z++)
                     for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                         room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
-                            (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * _editor.IncrementReference);
+                            (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * step);
 
             SmartBuildGeometry(room, area);
         }
@@ -3412,15 +3426,17 @@ namespace TombEditor
         public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
             => SharpRandom(room, area, strengthDirection, vertical, new Random());
 
-        public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng)
+        public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
         {
+            int step = stepHeight ?? _editor.IncrementReference;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = 0; x <= area.Width; x++)
                 for (int z = 0; z <= area.Height; z++)
                     for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                         room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
-                            (int)Math.Round((float)rng.NextDouble() * strengthDirection) * _editor.IncrementReference);
+                            (int)Math.Round((float)rng.NextDouble() * strengthDirection) * step);
 
             SmartBuildGeometry(room, area);
         }
@@ -4288,10 +4304,10 @@ namespace TombEditor
         internal const string FullLevelMessage = "Maximum amount of rooms reached. Can't create new room.";
 
         public static void DuplicateRoom(IWindowOwner owner)
-            => CommandRefusedException.ReportOn(_editor, () => DuplicateRoom(_editor.SelectedRoom));
+            => CommandRefusedException.ReportOn(_editor, () => _editor.SelectedRoom = DuplicateRoom(_editor.SelectedRoom));
 
         /// <summary>
-        /// Copies a room into a free slot, as one structure step of the undo history, and selects the copy.
+        /// Copies a room into a free slot, as one structure step of the undo history. The copy is not selected here (see the overload that takes the window of a command).
         /// </summary>
         /// <param name="source">The room to copy.</param>
         /// <returns>The copy.</returns>
@@ -4333,7 +4349,6 @@ namespace TombEditor
             _editor.Level.AssignRoomToFree(newRoom);
             _editor.RoomListChange();
             undo.Push();
-            _editor.SelectedRoom = newRoom;
 
             return newRoom;
         }
@@ -5240,13 +5255,15 @@ namespace TombEditor
         /// </summary>
         /// <returns><see langword="true"/> if the rooms were transformed; <see langword="false"/> if the callback declined.</returns>
         public static bool TransformSelectedRooms(RectTransformation transformation, Func<IReadOnlyList<PortalInstance>, bool> confirmOutsidePortalRemoval)
-            => TransformRooms(_editor.SelectedRooms, transformation, confirmOutsidePortalRemoval);
+            => TransformRooms(_editor.SelectedRooms, transformation, confirmOutsidePortalRemoval) is not null;
 
         /// <summary>
         /// Rotates or mirrors rooms. When portals lead to rooms outside the given rooms, <paramref name="confirmOutsidePortalRemoval"/> decides whether to remove them and go on.
+        /// The rooms are replaced by new instances. With <paramref name="select"/> the new rooms are selected and the camera is reset, as the commands of the user do; without it the selection and the camera stay as they are,
+        /// except that a selected room that was transformed is replaced by its new room in the selection (the camera still stays), because the old instance is gone.
         /// </summary>
-        /// <returns><see langword="true"/> if the rooms were transformed; <see langword="false"/> if the callback declined.</returns>
-        public static bool TransformRooms(IReadOnlyList<Room> rooms, RectTransformation transformation, Func<IReadOnlyList<PortalInstance>, bool> confirmOutsidePortalRemoval)
+        /// <returns>The new rooms, in the order of the rooms with their flip rooms; <see langword="null"/> if the callback declined.</returns>
+        public static IReadOnlyList<Room> TransformRooms(IReadOnlyList<Room> rooms, RectTransformation transformation, Func<IReadOnlyList<PortalInstance>, bool> confirmOutsidePortalRemoval, bool select = true)
         {
             // The snapshot is taken before the confirmation (and the portal removal that follows it) on purpose: removing the
             // portals to rooms outside the selection changes those rooms, and the undo has to bring the portals back.
@@ -5256,16 +5273,21 @@ namespace TombEditor
             if (!Room.RemoveOutsidePortals(_editor.Level, rooms, confirmOutsidePortalRemoval))
             {
                 undo.Discard();
-                return false;
+                return null;
             }
 
+            // The rooms that the level replaces, in the order in which it gives the new ones.
+            Room[] oldRooms = [.. rooms.SelectMany(static room => room.Versions).Distinct()];
             var newRooms = _editor.Level.TransformRooms(rooms, transformation);
             foreach (Room room in newRooms)
             {
                 room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
             }
 
-            _editor.SelectRoomsAndResetCamera(newRooms);
+            if (select)
+                _editor.SelectRoomsAndResetCamera(newRooms);
+            else
+                ReplaceTransformedRoomsInSelection(oldRooms, newRooms);
 
             _editor.RoomListChange();
             foreach (Room room in newRooms)
@@ -5279,7 +5301,19 @@ namespace TombEditor
                 _editor.RoomSectorPropertiesChange(room);
 
             undo.Push();
-            return true;
+            return newRooms;
+        }
+
+        // A selected room that a transform replaced would stay in the selection as an instance that is no longer in the level, so it is swapped for its new room, without a reset of the camera. A selection that holds no replaced room
+        // stays as it is.
+        private static void ReplaceTransformedRoomsInSelection(Room[] oldRooms, IReadOnlyList<Room> newRooms)
+        {
+            IReadOnlyList<Room> selected = _editor.SelectedRooms;
+
+            if (!selected.Any(room => Array.IndexOf(oldRooms, room) >= 0))
+                return;
+
+            _editor.SelectRooms(selected.Select(room => Array.IndexOf(oldRooms, room) is var index and >= 0 ? newRooms[index] : room).ToList());
         }
 
         public static void TryCopyObject(ObjectInstance instance, IWindowOwner owner)

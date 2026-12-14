@@ -8,6 +8,7 @@ using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
@@ -28,21 +29,59 @@ namespace TombEditor.Commands;
 /// </remarks>
 public sealed class SectorServices : ISectorServices
 {
+    /// <summary>The most sectors that <c>sectors.get</c> reads in one call, of any shape (16 by 16, or a strip of 256 by 1), so that an answer stays small.</summary>
+    public const int MaxReadSectors = 256;
+
+    /// <summary>The step height of the cores that take an optional one, when it is left out: one click. The commands of the user pass the step height of the toolbar.</summary>
+    public const int DefaultStepHeight = Level.FullClickHeight;
+
     private readonly EditorAccessor _editor;
+    private readonly bool _selectResults;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SectorServices"/> class.
     /// </summary>
     /// <param name="editor">Gives the editor that the cores change.</param>
-    public SectorServices(EditorAccessor editor)
-        => _editor = editor;
+    /// <param name="selectResults">
+    /// Whether the cores reset the selection and the tool action of the user, as the commands of the menu and the keys do (the portal command does). The agent leaves them alone (the default).
+    /// </param>
+    public SectorServices(EditorAccessor editor, bool selectResults = false)
+    {
+        _editor = editor;
+        _selectResults = selectResults;
+    }
+
+    private Level Level
+        => _editor.Current.Level;
 
     /// <inheritdoc />
     public int GetSlot(Room room)
-    {
-        int slot = Array.IndexOf(_editor.Current.Level.Rooms, room);
+        => RoomLookup.GetSlot(Level, room);
 
-        return slot >= 0 ? slot : throw new CommandInvalidArgumentsException($"The room {room.Name} is not a room of the level.");
+    /// <inheritdoc />
+    public SectorsResult Get(GetSectorsArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
+        int width = area.X1 - area.X0 + 1;
+        int depth = area.Y1 - area.Y0 + 1;
+
+        if (width * depth > MaxReadSectors)
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The area is {width} by {depth} = {width * depth} sectors; at most {MaxReadSectors} sectors of any shape can be read at once. Ask for several smaller areas.");
+        }
+
+        TRVersion.Game version = Level.Settings.GameVersion;
+        var sectors = new List<SectorInfo>(width * depth);
+
+        for (int x = area.X0; x <= area.X1; x++)
+        {
+            for (int z = area.Y0; z <= area.Y1; z++)
+                sectors.Add(Describe(room.Sectors[x, z], x, z, version));
+        }
+
+        return new SectorsResult(arguments.Room, arguments.Area, sectors);
     }
 
     /// <inheritdoc />
@@ -64,11 +103,12 @@ public sealed class SectorServices : ISectorServices
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
         var random = arguments.Seed is { } seed ? new Random(seed) : new Random();
         float strength = ToStrength(arguments.Direction);
+        int stepHeight = GetStepHeight(arguments.StepHeight);
 
         if (arguments.Sharp)
-            EditorActions.SharpRandom(room, area, strength, ToPart(arguments.Surface), random);
+            EditorActions.SharpRandom(room, area, strength, ToPart(arguments.Surface), random, stepHeight);
         else
-            EditorActions.SmoothRandom(room, area, strength, ToPart(arguments.Surface), random);
+            EditorActions.SmoothRandom(room, area, strength, ToPart(arguments.Surface), random, stepHeight);
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -78,7 +118,7 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
 
-        EditorActions.RealignToStepHeight(room, area, ToPart(arguments.Surface), GetStepHeight(arguments));
+        EditorActions.RealignToStepHeight(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -88,7 +128,7 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
 
-        EditorActions.ConvertAreaToQuads(room, area, ToPart(arguments.Surface), GetStepHeight(arguments));
+        EditorActions.ConvertAreaToQuads(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -98,7 +138,7 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
 
-        EditorActions.SmoothArea(room, area, ToPart(arguments.Surface), GetStepHeight(arguments));
+        EditorActions.SmoothArea(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -108,7 +148,7 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
 
-        EditorActions.AverageSectors(room, area, ToPart(arguments.Surface), GetStepHeight(arguments));
+        EditorActions.AverageSectors(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -172,7 +212,7 @@ public sealed class SectorServices : ISectorServices
 
         if (arguments.Destination is { } destinationSlot)
         {
-            Room destination = GetRoom(destinationSlot);
+            Room destination = RoomLookup.Get(Level, destinationSlot);
 
             candidates.RemoveAll(candidate => candidate.Item2 != destination);
         }
@@ -189,7 +229,7 @@ public sealed class SectorServices : ISectorServices
         if (candidates.Count != 1)
             throw new CommandRefusedException(EditorActions.PortalNoCandidatesMessage, PopupType.Error);
 
-        EditorActions.CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2);
+        EditorActions.CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
 
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
@@ -224,22 +264,12 @@ public sealed class SectorServices : ISectorServices
     public SectorEditResult SetFlag(SetSectorFlagArguments arguments)
     {
         (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
-        TRVersion.Game version = _editor.Current.Level.Settings.GameVersion;
+        TRVersion.Game version = Level.Settings.GameVersion;
 
-        (SectorFlags flag, bool supported, string feature) = arguments.Flag switch
-        {
-            SectorFlag.Box => (SectorFlags.Box, true, string.Empty),
-            SectorFlag.Death => (SectorFlags.DeathFire, true, string.Empty),
-            SectorFlag.Monkeyswing => (SectorFlags.Monkey, version.SupportsMonkeySwing(), "Monkeyswing"),
-            SectorFlag.ClimbNorth => (SectorFlags.ClimbPositiveZ, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.ClimbEast => (SectorFlags.ClimbPositiveX, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.ClimbSouth => (SectorFlags.ClimbNegativeZ, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.ClimbWest => (SectorFlags.ClimbNegativeX, version.SupportsClimbing(), "Climbing"),
-            SectorFlag.NotWalkable => (SectorFlags.NotWalkableFloor, true, string.Empty),
-            SectorFlag.Beetle => (SectorFlags.Beetle, version >= TRVersion.Game.TR3, "This flag"),
-            SectorFlag.TriggerTriggerer => (SectorFlags.TriggerTriggerer, version >= TRVersion.Game.TR3, "This flag"),
-            _ => throw new CommandInvalidArgumentsException($"The flag {arguments.Flag} is not known.")
-        };
+        if (arguments.Flag is SectorFlag.DeathLava or SectorFlag.DeathElectricity)
+            throw new CommandInvalidArgumentsException($"The flag {arguments.Flag} can be read with sectors.get, but the editor has no command that sets it.");
+
+        (SectorFlags flag, bool supported, string feature) = MapFlag(arguments.Flag, version);
 
         if (!supported)
             throw new CommandRefusedException(feature + " is not supported in current game version.", PopupType.Info);
@@ -285,6 +315,40 @@ public sealed class SectorServices : ISectorServices
         return new SectorEditResult(arguments.Room, arguments.Area);
     }
 
+    // The flag of the sector that a SectorFlag stands for, and whether the game version has it.
+    private static (SectorFlags Flag, bool Supported, string Feature) MapFlag(SectorFlag flag, TRVersion.Game version)
+        => flag switch
+        {
+            SectorFlag.Box => (SectorFlags.Box, true, string.Empty),
+            SectorFlag.Death => (SectorFlags.DeathFire, true, string.Empty),
+            SectorFlag.DeathLava => (SectorFlags.DeathLava, true, string.Empty),
+            SectorFlag.DeathElectricity => (SectorFlags.DeathElectricity, true, string.Empty),
+            SectorFlag.Monkeyswing => (SectorFlags.Monkey, version.SupportsMonkeySwing(), "Monkeyswing"),
+            SectorFlag.ClimbNorth => (SectorFlags.ClimbPositiveZ, version.SupportsClimbing(), "Climbing"),
+            SectorFlag.ClimbEast => (SectorFlags.ClimbPositiveX, version.SupportsClimbing(), "Climbing"),
+            SectorFlag.ClimbSouth => (SectorFlags.ClimbNegativeZ, version.SupportsClimbing(), "Climbing"),
+            SectorFlag.ClimbWest => (SectorFlags.ClimbNegativeX, version.SupportsClimbing(), "Climbing"),
+            SectorFlag.NotWalkable => (SectorFlags.NotWalkableFloor, true, string.Empty),
+            SectorFlag.Beetle => (SectorFlags.Beetle, version >= TRVersion.Game.TR3, "This flag"),
+            SectorFlag.TriggerTriggerer => (SectorFlags.TriggerTriggerer, version >= TRVersion.Game.TR3, "This flag"),
+            _ => throw new CommandInvalidArgumentsException($"The flag {flag} is not known.")
+        };
+
+    private static SectorInfo Describe(Sector sector, int x, int z, TRVersion.Game version)
+        => new(
+            x,
+            z,
+            sector.Type,
+            Heights(sector.Floor),
+            Heights(sector.Ceiling),
+            sector.ExtraFloorSplits.Count,
+            sector.ExtraCeilingSplits.Count,
+            [.. Enum.GetValues<SectorFlag>().Where(flag => sector.HasFlag(MapFlag(flag, version).Flag))],
+            sector.ForceFloorSolid);
+
+    private static SurfaceHeights Heights(SectorSurface surface)
+        => new(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp, surface.DiagonalSplit);
+
     private static SectorVerticalPart ToPart(SectorLayer surface)
     {
         return surface switch
@@ -306,47 +370,21 @@ public sealed class SectorServices : ISectorServices
     }
 
     private static SectorEditResult Result(int room, RectangleInt2 area)
-        => new(room, new SectorRect(area.X0, area.Y0, area.X1, area.Y1));
+        => new(room, SectorRect.From(area));
 
-    private int GetStepHeight(SurfaceStepArguments arguments)
+    private static int GetStepHeight(int? requested)
     {
-        if (arguments.StepHeight is not { } stepHeight)
-            return _editor.Current.IncrementReference;
+        if (requested is not { } stepHeight)
+            return DefaultStepHeight;
 
         return stepHeight > 0 ? stepHeight : throw new CommandInvalidArgumentsException($"The step height {stepHeight} must be greater than zero.");
-    }
-
-    private Room GetRoom(int slot)
-    {
-        Room?[] rooms = _editor.Current.Level.Rooms;
-
-        if (slot < 0 || slot >= rooms.Length || rooms[slot] is not { } room)
-            throw new CommandInvalidArgumentsException($"Room {slot} does not exist. Pass the slot of a room of the level, from 0 to {rooms.Length - 1}.");
-
-        return room;
     }
 
     // Without a rectangle the area is the whole room without its border sectors, which is what the flatten commands take when nothing is selected.
     private (Room Room, RectangleInt2 Area) Resolve(int slot, SectorRect? rectangle)
     {
-        Room room = GetRoom(slot);
+        Room room = RoomLookup.Get(Level, slot);
 
-        return (room, rectangle is null ? room.LocalArea.Inflate(-1) : GetArea(slot, room, rectangle));
-    }
-
-    private static RectangleInt2 GetArea(int slot, Room room, SectorRect rectangle)
-    {
-        string described = $"({rectangle.X0}, {rectangle.Z0})-({rectangle.X1}, {rectangle.Z1})";
-
-        if (rectangle.X0 > rectangle.X1 || rectangle.Z0 > rectangle.Z1)
-            throw new CommandInvalidArgumentsException($"The area {described} is empty: the lowest corner must not be above the highest.");
-
-        if (rectangle.X0 < 0 || rectangle.Z0 < 0 || rectangle.X1 >= room.NumXSectors || rectangle.Z1 >= room.NumZSectors)
-        {
-            throw new CommandInvalidArgumentsException(
-                $"The area {described} is not inside room {slot}, which has the sectors (0, 0)-({room.NumXSectors - 1}, {room.NumZSectors - 1}).");
-        }
-
-        return new RectangleInt2(rectangle.X0, rectangle.Z0, rectangle.X1, rectangle.Z1);
+        return (room, rectangle is null ? room.LocalArea.Inflate(-1) : rectangle.ToArea(slot, room));
     }
 }

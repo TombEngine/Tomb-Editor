@@ -18,9 +18,9 @@ namespace TombEditor.Commands;
 /// <b>What a core does beyond the rooms that it is given.</b> The cores do what the commands of the menu do, so some of them reach further than their arguments:
 /// </para>
 /// <list type="bullet">
-/// <item><description><see cref="Add"/> and <see cref="Duplicate"/> select the new room, and so does <see cref="CreateAdjoining"/> when the room that it is given is the selected room (or its flip room).</description></item>
+/// <item><description>When the service selects results (the one that the commands of the user run on), <see cref="Add"/> and <see cref="Duplicate"/> select the new room, and so does <see cref="CreateAdjoining"/> when the room that it is given is the selected room (or its flip room). The service of the agent leaves the selection alone and answers the slot.</description></item>
 /// <item><description><see cref="Delete"/> removes the triggers in other rooms that point at the rooms, moves the selection to the previous room or to the first room that is left, and rebuilds the rooms that the deleted rooms were connected to.</description></item>
-/// <item><description><see cref="Transform"/> selects the rooms that it made (the rotated rooms are new rooms in the same slots) and resets the camera.</description></item>
+/// <item><description><see cref="Transform"/> makes new rooms in the same slots. The service that selects results selects them and resets the camera; the service of the agent leaves the selection and the camera alone, except that a selected room that was transformed is swapped for its new room in the selection (a fix-up, because the old room is gone).</description></item>
 /// <item><description><see cref="Merge"/> empties the slots of the rooms that were merged into the first one, with the slots of their flip rooms.</description></item>
 /// <item><description><see cref="Split"/> also splits the flip room, which takes a second slot (its slot is in the answer), and clears the selection of sectors when the room is the selected one.</description></item>
 /// <item><description><see cref="Crop"/> moves or clears the selection of sectors of the room, and <see cref="Move"/> rebuilds the rooms that are connected to the rooms that move vertically.</description></item>
@@ -41,7 +41,11 @@ public interface IRoomServices
     /// <returns>The slot.</returns>
     int GetSlot(Room room);
 
-    /// <summary>Adds a new room in a free slot, and selects it.</summary>
+    /// <summary>Lists every room of the level with its slot, name, position, size, flags, flip relation and tags. A read-back that changes nothing.</summary>
+    /// <returns>The rooms, in the order of the slots.</returns>
+    RoomListResult List();
+
+    /// <summary>Adds a new room in a free slot, and selects it when the service selects results.</summary>
     /// <param name="arguments">The arguments.</param>
     RoomResult Add(AddRoomArguments arguments);
 
@@ -49,7 +53,7 @@ public interface IRoomServices
     /// <param name="arguments">The arguments.</param>
     DeleteRoomsResult Delete(DeleteRoomsArguments arguments);
 
-    /// <summary>Copies a room into a free slot, and selects the copy.</summary>
+    /// <summary>Copies a room into a free slot, and selects the copy when the service selects results.</summary>
     /// <param name="arguments">The arguments.</param>
     RoomResult Duplicate(RoomArguments arguments);
 
@@ -57,7 +61,7 @@ public interface IRoomServices
     /// <param name="arguments">The arguments.</param>
     RoomsResult Move(MoveRoomsArguments arguments);
 
-    /// <summary>Rotates or mirrors rooms together, and selects them.</summary>
+    /// <summary>Rotates or mirrors rooms together, and selects them when the service selects results (see the remarks for what the service of the agent does).</summary>
     /// <param name="arguments">The arguments.</param>
     RoomsResult Transform(TransformRoomsArguments arguments);
 

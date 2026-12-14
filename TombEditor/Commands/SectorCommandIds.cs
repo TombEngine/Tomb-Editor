@@ -41,6 +41,9 @@ public static class SectorCommandIds
     /// <summary>Adds a portal over an area of a room (<see cref="AddPortalArguments"/>).</summary>
     public const string AddPortal = "geometry.add-portal";
 
+    /// <summary>Reads the sectors of an area: heights, kind, flags and diagonal splits (a Query, <see cref="GetSectorsArguments"/>, answering <see cref="SectorsResult"/>).</summary>
+    public const string Get = "sectors.get";
+
     /// <summary>Sets the sectors of an area to a floor, a ceiling or a wall (<see cref="SetSectorKindArguments"/>).</summary>
     public const string SetKind = "sectors.set-kind";
 

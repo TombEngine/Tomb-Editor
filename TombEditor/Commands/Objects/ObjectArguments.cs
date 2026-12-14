@@ -127,16 +127,10 @@ public sealed record AddObjectArguments(
 
 /// <summary>The arguments of <c>objects.add-ghost-blocks</c>.</summary>
 /// <param name="Room">The slot of the room.</param>
-/// <param name="X0">The first sector column.</param>
-/// <param name="Z0">The first sector row.</param>
-/// <param name="X1">The last sector column.</param>
-/// <param name="Z1">The last sector row.</param>
+/// <param name="Area">The sectors that get a ghost block, in the coordinates of the room.</param>
 public sealed record AddGhostBlocksArguments(
     [property: Description("The slot of the room.")] int Room,
-    [property: Description("The first sector column of the area.")] int X0,
-    [property: Description("The first sector row of the area.")] int Z0,
-    [property: Description("The last sector column of the area.")] int X1,
-    [property: Description("The last sector row of the area.")] int Z1);
+    [property: Description("The sectors that get a ghost block, in the coordinates of the room.")] SectorRect Area);
 
 /// <summary>The arguments of <c>objects.move-lara</c>.</summary>
 /// <param name="Room">The slot of the room.</param>
@@ -153,16 +147,10 @@ public sealed record AssignScriptIdArguments(ObjectTarget Target);
 
 /// <summary>The arguments of <c>objects.split-sector-object</c>.</summary>
 /// <param name="Target">The sector based object.</param>
-/// <param name="X0">The first sector column of the area.</param>
-/// <param name="Z0">The first sector row of the area.</param>
-/// <param name="X1">The last sector column of the area.</param>
-/// <param name="Z1">The last sector row of the area.</param>
+/// <param name="Area">The sectors that the part gets, in the coordinates of the room of the object.</param>
 public sealed record SplitSectorObjectArguments(
     ObjectTarget Target,
-    [property: Description("The first sector column of the area.")] int X0,
-    [property: Description("The first sector row of the area.")] int Z0,
-    [property: Description("The last sector column of the area.")] int X1,
-    [property: Description("The last sector row of the area.")] int Z1);
+    [property: Description("The sectors that the part gets, in the coordinates of the room of the object.")] SectorRect Area);
 
 /// <summary>The arguments of <c>objects.delete</c>.</summary>
 /// <param name="Target">The object.</param>

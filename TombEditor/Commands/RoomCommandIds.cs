@@ -8,6 +8,9 @@ namespace TombEditor.Commands;
 /// </summary>
 public static class RoomCommandIds
 {
+    /// <summary>Lists the rooms of the level with their slots (a Query without arguments, answering <see cref="RoomListResult"/>).</summary>
+    public const string List = "rooms.list";
+
     /// <summary>Adds a new room in a free slot (<see cref="AddRoomArguments"/>).</summary>
     public const string Add = "rooms.add";
 

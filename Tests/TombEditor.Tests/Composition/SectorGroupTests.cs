@@ -334,6 +334,51 @@ public class SectorGroupTests
     }
 
     [TestMethod]
+    public void TheCommandsThatTakeTheStepHeightOfTheEditorDoNothingForAStepHeightOfZero_NoStepNoToastAndNoException()
+    {
+        // A hand-edited option: these commands pass the step height of the editor to their cores, which refuse zero, so the wrappers skip the change as the raise does.
+        (string Name, Action<SectorCommandWrappers, CommandArgs> Run)[] commands =
+        [
+            ("randomize", static (wrappers, args) => wrappers.Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false)),
+            ("realign", static (wrappers, args) => wrappers.Realign(args, SectorLayer.Floor)),
+            ("convert to quads", static (wrappers, args) => wrappers.ConvertToQuads(args, SectorLayer.Floor)),
+            ("smooth", static (wrappers, args) => wrappers.Smooth(args, SectorLayer.Floor)),
+            ("average", static (wrappers, args) => wrappers.Average(args, SectorLayer.Floor))
+        ];
+
+        foreach ((string name, Action<SectorCommandWrappers, CommandArgs> run) in commands)
+        {
+            int steps = -1;
+            Exception? thrown = null;
+
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+            {
+                editor.Configuration.Editor_StepHeight = 0;
+
+                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+                try
+                {
+                    run(SectorCommandWrappers.For(editor), new CommandArgs { Editor = editor, Window = null });
+                }
+                catch (Exception exception)
+                {
+                    thrown = exception;
+                }
+
+                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            });
+
+            (bool changed, int toasts) = CharacterizationRunner.Run(commandCase, static execution => (execution.DumpBefore != execution.DumpAfter, execution.Messages.Count));
+
+            Assert.IsNull(thrown, name + ": " + thrown);
+            Assert.IsFalse(changed, name);
+            Assert.AreEqual(0, steps, name);
+            Assert.AreEqual(0, toasts, name);
+        }
+    }
+
+    [TestMethod]
     public void TheCoreThatAddsAPortalRefusesADestinationThatIsNoCandidate()
     {
         PortalRun run = RunAddPortalWithTwoCandidates("\"destination\": " + FixtureLevel.IslandSlot);
