@@ -7,6 +7,8 @@ using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
+using TombIDE.ScriptingStudio.Features.References;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 using TombIDE.ScriptingStudio.Settings;
@@ -142,8 +144,8 @@ public sealed class StudioScenes : IDisposable
             "Features.FindInFiles.FindInFilesView@open" => CreateFind(open: true),
             "Features.Output.OutputView" => CreatePane(StudioPaneIds.Output),
             "Features.Problems.ProblemsView" => CreatePane(StudioPaneIds.Problems),
-            "Features.References.ReferencesView" => CreatePane(StudioPaneIds.References),
-            "Features.ScriptCatalog.ScriptCatalogView" => CreatePane(StudioPaneIds.ScriptCatalog),
+            "Features.References.ReferencesView" => CreateReferences(),
+            "Features.ScriptCatalog.ScriptCatalogView" => CreateCatalog(),
             "Languages.IrisScript.StringTable.StringTableEditorView" => CreateStringTable(extraNg: false),
             "Languages.IrisScript.StringTable.StringTableEditorView@extra-ng" => CreateStringTable(extraNg: true),
             "Settings.ThemeOptionsView" => CreateThemePage(),
@@ -177,6 +179,28 @@ public sealed class StudioScenes : IDisposable
 
     private FrameworkElement CreatePane(string paneId)
         => (FrameworkElement)_scope.ServiceProvider.GetServices<IStudioPaneContributor>().First(contributor => contributor.PaneId == paneId).CreateContent();
+
+    // The header names the symbol and counts its places.
+    private FrameworkElement CreateReferences()
+    {
+        var model = _scope.ServiceProvider.GetRequiredService<ReferencesViewModel>();
+
+        model.Symbol = "Ammo";
+        model.Status = "3 references in 2 files";
+
+        return CreatePane(StudioPaneIds.References);
+    }
+
+    // The catalog of the engine, loaded: the footer counts the rows and the hint names the column that Ctrl+C copies.
+    private FrameworkElement CreateCatalog()
+    {
+        var model = _scope.ServiceProvider.GetRequiredService<ScriptCatalogViewModel>();
+
+        if (model.Categories.Count == 0)
+            _wait(model.LoadAsync());
+
+        return CreatePane(StudioPaneIds.ScriptCatalog);
+    }
 
     // The find box with the replace row, the details row and a search that runs, which show every part of the pane; the closed pane is the other state.
     private FrameworkElement CreateFind(bool open)
