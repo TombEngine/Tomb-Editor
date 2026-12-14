@@ -29,9 +29,9 @@ internal sealed record StrictCoreRun(CommandRunResult Result, IReadOnlyList<stri
 }
 
 /// <summary>
-/// Runs a core by its id on a fresh fixture, as an agent does, with the dialogs strict: a window that opens is refused and counted, a toast is counted, and a call to the dialog, message or
-/// picker service counts and throws. The strict message service is in the container too and the failure reporter of the editor is resolved over it, so a run that ended as failed
-/// would show its error box through it if the runner were watched; an agent's runner is not, and the count proves it. This is the strict-dialog check of the recipe for the Actions and Queries of a command group.
+/// Runs a core by its id on a fresh fixture, as an agent does (through <c>CommandHost.CreateRunner</c>), with the dialogs strict: a window that opens is refused and counted, a toast is counted,
+/// and a call to the dialog, message or picker service counts and throws. The run of an agent shows no error box by design: the failure reporter of the editor watches the runner of the
+/// surfaces only, so a core that fails ends as failed and shows nothing. A negative control in <c>CommandGroupSeamTests</c> shows that the runner of the surfaces does show the box.
 /// </summary>
 internal static class StrictCoreRuns
 {
@@ -51,7 +51,7 @@ internal static class StrictCoreRuns
         using var strict = new DialogServiceScope(strict: true);
 
         CommandRunResult? result = null;
-        var commandCase = new CommandCase(CarrierCommand, string.Empty, selection, Action: (editor, _) => result = HostRuns.Run(editor, id, argumentsJson, configure, strict.Messages, asAgent: true));
+        var commandCase = new CommandCase(CarrierCommand, string.Empty, selection, Action: (editor, _) => result = HostRuns.Run(editor, id, argumentsJson, configure, asAgent: true));
 
         return CommandRunner.Run(
             commandCase,

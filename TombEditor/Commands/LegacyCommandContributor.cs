@@ -7,7 +7,6 @@ using System.Linq;
 using TombEditor.Composition;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
-using TombLib.WPF;
 
 namespace TombEditor.Commands;
 
@@ -45,7 +44,7 @@ public sealed class LegacyCommandContributor : ICommandContributor
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
     /// <param name="groups">The command groups; the commands that they claim are not declared here.</param>
     /// <param name="getWindowOwner">
-    /// Returns the window that owns the dialogs of a command, or <see langword="null"/> for none; the default is the window of the moment (<see cref="WPFUtils.GetWindowOwner"/>),
+    /// Returns the window that owns the dialogs of a command, or <see langword="null"/> for none; the default is the window of the moment (<see cref="TombLib.WPF.WPFUtils.GetWindowOwner"/>),
     /// which is what the main menu passes. A command that asks the user only when it has an owner (the delete of objects and of rooms) is silent with <see langword="null"/>,
     /// which is what the characterization tests pass. The container gives this seam when a test registers it.
     /// </param>

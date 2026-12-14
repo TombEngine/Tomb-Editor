@@ -70,6 +70,30 @@ internal static class UndoNoticeNormalizer
         return result.ToString();
     }
 
+    /// <summary>
+    /// Counts the notices of the undo stack in the events of a text, expanding the counts of equal events.
+    /// </summary>
+    /// <param name="text">The text of a golden or of a report.</param>
+    /// <returns>The number of notices.</returns>
+    public static int CountNotices(string text)
+    {
+        int count = 0;
+
+        foreach (string raw in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        {
+            string line = raw.Trim();
+
+            if (!raw.StartsWith("  ", StringComparison.Ordinal) || !line.StartsWith(Notice, StringComparison.Ordinal))
+                continue;
+
+            int space = line.LastIndexOf(" x", StringComparison.Ordinal);
+
+            count += space > 0 && int.TryParse(line.AsSpan(space + 2), out int parsed) ? parsed : 1;
+        }
+
+        return count;
+    }
+
     private static void Flush(StringBuilder result, List<string> events, string? lastNotice)
     {
         for (int i = 0; i < events.Count;)

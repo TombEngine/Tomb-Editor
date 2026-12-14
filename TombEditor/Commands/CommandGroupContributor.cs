@@ -32,8 +32,8 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
 {
     private const string TextPrefix = "~TombEditor.Commands.";
 
-    private readonly IReadOnlyList<string> _claimedIds;
-    private readonly HashSet<string> _claimedSet;
+    private readonly IReadOnlyList<CommandObj> _commands;
+    private readonly string[] _claimedIds;
     private readonly EditorAccessor _editor;
     private readonly LegacyCommandStates _states;
     private readonly ILocalizationService? _text;
@@ -50,8 +50,8 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     /// <exception cref="InvalidOperationException">The claim names a command that is not in the legacy table.</exception>
     protected CommandGroupContributor(CommandGroupClaim claim, EditorAccessor editor, LegacyCommandStates states, ILocalizationService? text, Func<IWindowOwner?>? getWindowOwner)
     {
-        _claimedIds = claim.Resolve();
-        _claimedSet = [.. _claimedIds];
+        _commands = claim.Resolve();
+        _claimedIds = [.. _commands.Select(static command => command.Name)];
         _editor = editor;
         _states = states;
         _text = text;
@@ -67,7 +67,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
 
     /// <inheritdoc />
     public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
-        => [.. GetLegacyCommands().Select(command => LegacyCommandDescriptors.Create(command, _states, Run)), .. CreateCores()];
+        => [.. _commands.Select(command => LegacyCommandDescriptors.Create(command, _states, Run)), .. CreateCores()];
 
     /// <summary>
     /// Creates the descriptors of the cores of the group.
@@ -119,9 +119,6 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
             throw new CommandUnavailableException(exception.Message, exception);
         }
     }
-
-    private IEnumerable<CommandObj> GetLegacyCommands()
-        => CommandHandler.Commands.Where(command => _claimedSet.Contains(command.Name));
 
     private void Run(CommandObj command)
         => LegacyCommandDescriptors.Run(command, _editor, _getWindowOwner);
