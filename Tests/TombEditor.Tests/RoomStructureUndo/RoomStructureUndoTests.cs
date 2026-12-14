@@ -618,6 +618,33 @@ public class RoomStructureUndoTests
         Assert.IsFalse(scenario.Editor.UndoManager.RedoPossible);
     }
 
+    // The rollback of an operation that fails halfway.
+
+    [TestMethod]
+    public void AnOperationThatThrowsHalfwayIsRolledBackWhenTheInstanceIsDisposed()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        // A free slot for the room that the operation makes before it fails.
+        var before = scenario.Fingerprint;
+        var slots = (Room?[])scenario.Level.Rooms.Clone();
+
+        Assert.ThrowsException<InvalidOperationException>(() =>
+        {
+            using var undo = new RoomStructureUndoInstance(scenario.Editor.UndoManager, [scenario.Room1]);
+
+            // The operation changes the room, makes a room in a free slot, and then fails.
+            scenario.Room1.RemoveObject(scenario.Level, scenario.Light);
+            scenario.Level.AssignRoomToFree(new Room(scenario.Level, 3, 3, Vector3.Zero, "Made by the operation"));
+
+            throw new InvalidOperationException("The operation failed.");
+        });
+
+        Assert.AreEqual(before, scenario.Fingerprint);
+        scenario.AssertSlots(slots);
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible, "A rolled back operation is no step of the history.");
+    }
+
     // A refused operation.
 
     [TestMethod]

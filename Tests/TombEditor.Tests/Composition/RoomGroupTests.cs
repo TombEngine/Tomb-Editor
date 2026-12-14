@@ -30,6 +30,16 @@ public class RoomGroupTests
         "SelectQuicksandRooms"
     ];
 
+    // The cores that only change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
+    private static readonly Dictionary<string, (string Arguments, string Reason)> s_noStep = new(StringComparer.Ordinal)
+    {
+        [RoomCommandIds.SelectConnected] = ("{\"rooms\": [0]}", "it changes the selection only"),
+        [RoomCommandIds.SelectWhere] = ("{\"kind\": \"water\"}", "it changes the selection only"),
+        [RoomCommandIds.SelectByTags] = ("{\"tags\": [\"main\"]}", "it changes the selection only"),
+        [RoomCommandIds.SwitchFlip] = ("{\"room\": 0}", "it changes the selection only"),
+        [RoomCommandIds.SelectPrevious] = (string.Empty, "it changes the selection only")
+    };
+
     /// <summary>Gets the cores with arguments that work on the fixture: the id, the arguments, the selection and whether the level changes.</summary>
     public static IEnumerable<object[]> Cores
         =>
@@ -245,6 +255,7 @@ public class RoomGroupTests
         [
             (RoomCommandIds.Rename, "{\"room\": 99, \"name\": \"x\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
             (RoomCommandIds.Rename, "{\"room\": 0}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
+            (RoomCommandIds.Rename, "{\"room\": 0, \"name\": null}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
             (RoomCommandIds.Rename, "{\"room\": -1, \"name\": \"x\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room -1 does not exist"),
             (RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 5000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
             (RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -2147483648}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
@@ -502,7 +513,7 @@ public class RoomGroupTests
 
             var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
             {
-                FillRoomSlots(editor, 0);
+                RoomSlots.Fill(editor);
                 before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
                 result = HostRuns.Run(editor, id, json, asAgent: true);
                 after = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
@@ -529,7 +540,7 @@ public class RoomGroupTests
 
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
         {
-            FillRoomSlots(editor, 1);
+            RoomSlots.Fill(editor, keepFree: 1);
             hall = HostRuns.Run(editor, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", asAgent: true);
             annex = HostRuns.Run(editor, RoomCommandIds.Split, "{\"room\": 1, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}", asAgent: true);
         });
@@ -549,7 +560,7 @@ public class RoomGroupTests
 
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
         {
-            FillRoomSlots(editor, 0);
+            RoomSlots.Fill(editor);
 
             var wrappers = RoomCommandWrappers.For(editor);
 
@@ -570,23 +581,45 @@ public class RoomGroupTests
     [TestMethod]
     public void TheWrappersNeverLetInvalidArgumentsOutToTheUser()
     {
+        // A selection that sticks out of the room, as an older room size can leave it, for each kind of room that the wrappers make.
+        (string[] splitToasts, int splitRooms, Exception? splitFailure) = RunWithStaleSelection(static wrappers => wrappers.Split(null));
+
+        Assert.IsNull(splitFailure, splitFailure?.ToString());
+        Assert.AreEqual(0, splitRooms, "Nothing is split off.");
+        Assert.IsTrue(splitToasts.Any(static toast => toast.Contains("not suitable for splitting", StringComparison.Ordinal)), string.Join("; ", splitToasts));
+
+        // The old selection was moved into the room the way the room does it for its side: a room at the left needs the border of the room, and the stale selection has moved to the other side.
+        (string[] leftToasts, int leftRooms, Exception? leftFailure) = RunWithStaleSelection(static wrappers => wrappers.CreateAdjoining(RoomSide.Left));
+
+        Assert.IsNull(leftFailure, leftFailure?.ToString());
+        Assert.AreEqual(0, leftRooms);
+        Assert.IsTrue(leftToasts.Any(static toast => toast.Contains("Select room border to attach it", StringComparison.Ordinal)), string.Join("; ", leftToasts));
+
+        // A room at the right touches the border where the selection has moved to, so the old command made it there.
+        (string[] rightToasts, int rightRooms, Exception? rightFailure) = RunWithStaleSelection(static wrappers => wrappers.CreateAdjoining(RoomSide.Right));
+
+        Assert.IsNull(rightFailure, rightFailure?.ToString());
+        Assert.AreEqual(1, rightRooms);
+        Assert.AreEqual(0, rightToasts.Length, string.Join("; ", rightToasts));
+
+        (string[] upToasts, _, Exception? upFailure) = RunWithStaleSelection(static wrappers => wrappers.CreateAdjoining(RoomSide.Up));
+
+        Assert.IsNull(upFailure, upFailure?.ToString());
+        Assert.AreEqual(0, upToasts.Length, string.Join("; ", upToasts));
+    }
+
+    [TestMethod]
+    public void AMoveOfNoDistanceMakesNoStepAndNoToast()
+    {
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.OnIsland, Action: (editor, _) =>
         {
-            var wrappers = RoomCommandWrappers.For(editor);
-
-            // A selection that sticks out of the room, as an older room size can leave it.
-            editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
-            wrappers.Split(null);
-            wrappers.CreateAdjoining(RoomSide.Up);
-            wrappers.CreateAdjoining(RoomSide.Left);
-
-            // A step height of zero is a move of no distance.
+            // The step height of the editor can be zero.
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-            wrappers.MoveSelected(VectorInt3.Zero);
+            RoomCommandWrappers.For(editor).MoveSelected(VectorInt3.Zero);
 
             Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A move of no distance makes no step.");
         });
@@ -594,7 +627,26 @@ public class RoomGroupTests
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
 
         Assert.IsNull(failure, failure?.ToString());
-        Assert.IsTrue(toasts.Any(static toast => toast.Contains("not suitable for splitting", StringComparison.Ordinal)), string.Join("; ", toasts));
+        Assert.AreEqual(0, toasts.Length, string.Join("; ", toasts));
+    }
+
+    [TestMethod]
+    public void ARoomAtASideIsRefusedForItsBorderBeforeForAFullLevel()
+    {
+        string[] toasts = [];
+        Exception? failure = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        {
+            RoomSlots.Fill(editor);
+            RoomCommandWrappers.For(editor).CreateAdjoining(RoomSide.Left);
+        });
+
+        (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(1, toasts.Length, string.Join("; ", toasts));
+        StringAssert.Contains(toasts[0], "Select room border to attach it");
     }
 
     [TestMethod]
@@ -692,24 +744,24 @@ public class RoomGroupTests
         return result?.ReadValue<DeleteRoomsResult>()?.TriggersRemoved;
     }
 
-    private static void FillRoomSlots(Editor editor, int keepFree)
+    private static (string[] Toasts, int NewRooms, Exception? Failure) RunWithStaleSelection(Action<RoomCommandWrappers> command)
     {
-        int free = keepFree;
+        int roomsBefore = 0;
+        int roomsAfter = 0;
 
-        for (int slot = 0; slot < editor.Level.Rooms.Length; slot++)
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
         {
-            if (editor.Level.Rooms[slot] is not null)
-                continue;
+            roomsBefore = editor.Level.ExistingRooms.Count;
+            editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
 
-            if (free > 0)
-            {
-                free--;
+            command(RoomCommandWrappers.For(editor));
 
-                continue;
-            }
+            roomsAfter = editor.Level.ExistingRooms.Count;
+        });
 
-            editor.Level.Rooms[slot] = new Room(editor.Level, 3, 3, editor.Level.Settings.DefaultAmbientLight, "Filler " + slot);
-        }
+        (string[] toasts, Exception? failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
+
+        return (toasts, roomsAfter - roomsBefore, failure);
     }
 
     private static (string[] Toasts, int Questions, bool Moved, bool Locked) RunLockedMove(bool small, DialogChoice answer)
@@ -746,14 +798,4 @@ public class RoomGroupTests
 
         return (toasts, questions, moved, locked);
     }
-
-    // The cores that only change the selection of the editor are no step of the undo history, each with the arguments of a run and the reason.
-    private static readonly Dictionary<string, (string Arguments, string Reason)> s_noStep = new(StringComparer.Ordinal)
-    {
-        [RoomCommandIds.SelectConnected] = ("{\"rooms\": [0]}", "it changes the selection only"),
-        [RoomCommandIds.SelectWhere] = ("{\"kind\": \"water\"}", "it changes the selection only"),
-        [RoomCommandIds.SelectByTags] = ("{\"tags\": [\"main\"]}", "it changes the selection only"),
-        [RoomCommandIds.SwitchFlip] = ("{\"room\": 0}", "it changes the selection only"),
-        [RoomCommandIds.SelectPrevious] = (string.Empty, "it changes the selection only")
-    };
 }

@@ -179,21 +179,14 @@ public static class CommandCases
         Add("SplitRoom", "corner", Selection.Area("corner", new RectangleInt2(0, 0, 0, 0)));
 
         // A level with no free slot refuses the commands that make a room, with the toast of the command that adds one (decision H.45).
-        Add("AddNewRoom", "full", Selection.InRoom, setup: static (editor, _) => FillRoomSlots(editor));
-        Add("DuplicateRoom", "full", Selection.InRoom, setup: static (editor, _) => FillRoomSlots(editor));
-        Add("SplitRoom", "full", Selection.InSectors, setup: static (editor, _) => FillRoomSlots(editor));
-        Add("NewRoomUp", "full", Selection.InSectors, setup: static (editor, _) => FillRoomSlots(editor));
+        Add("AddNewRoom", "full", Selection.InRoom, setup: static (editor, _) => RoomSlots.Fill(editor));
+        Add("DuplicateRoom", "full", Selection.InRoom, setup: static (editor, _) => RoomSlots.Fill(editor));
+        Add("SplitRoom", "full", Selection.InSectors, setup: static (editor, _) => RoomSlots.Fill(editor));
+        Add("NewRoomUp", "full", Selection.InSectors, setup: static (editor, _) => RoomSlots.Fill(editor));
 
         // Objects (W5c).
 
         return table;
-    }
-
-    // Fills every free slot of the level with a small room, so that no command can make another one.
-    private static void FillRoomSlots(Editor editor)
-    {
-        for (int slot = 0; slot < editor.Level.Rooms.Length; slot++)
-            editor.Level.Rooms[slot] ??= new Room(editor.Level, 3, 3, editor.Level.Settings.DefaultAmbientLight, "Filler " + slot);
     }
 
     private static void AddTriggerInIsland(Editor editor, FixtureHandles handles, TriggerTargetType targetType, ushort target, ITriggerParameter timer, ITriggerParameter? extra = null)
