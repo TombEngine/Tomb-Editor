@@ -69,9 +69,9 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
         => _steps.Count > 0 && _steps.All(static step => step.Any(static item => item.RedoInstance is not null));
 
     /// <summary>
-    /// Gets a value indicating whether the entry can be done again. The history asks it for an undo, before and after the play: before, it is <see cref="IsReversible"/>; after, it is
-    /// whether the play built a redo step for every step that it played, because a step with none ended the redo list of the legacy manager, and the history does the same with an entry
-    /// that answers <see langword="false"/> (it drops the entry and the redo list).
+    /// Gets a value indicating whether the entry can be done again. The history reads it once, after an undo has played (never for a redo, and never for an entry that a check refuses):
+    /// then it is whether the play built a redo step for every step that it played, because a step with none ended the redo list of the legacy manager, and the history does the same with an
+    /// entry that answers <see langword="false"/> (it drops the entry and the redo list). Before a play it is <see cref="IsReversible"/>.
     /// </summary>
     public bool CanRedo
         => _lostCounterOnUndo is { } lost ? !lost && _steps.Count > 0 : IsReversible;
@@ -133,7 +133,17 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
         var first = undo ? _steps[^1] : _steps[0];
 
-        return IsValid(first) ? UndoReadiness.Ready : UndoReadiness.Obsolete(_bridge.Texts.Get(undo ? "UndoIgnored" : "RedoIgnored"));
+        try
+        {
+            return IsValid(first) ? UndoReadiness.Ready : UndoReadiness.Obsolete(_bridge.Texts.Get(undo ? "UndoIgnored" : "RedoIgnored"));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // A check that throws would end the history with a barrier. Nothing has changed yet: the step is dropped, as the legacy manager lost the step that it popped, and the older ones stay.
+            s_logger.Error(exception, "The check of a step against the level failed, so the step was removed.");
+
+            return UndoReadiness.Obsolete(_bridge.Texts.Format("CheckFailed", exception.Message));
+        }
     }
 
     private void Play(bool undo)
@@ -178,10 +188,15 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
         _steps = produced;
         _lostCounterOnUndo = undo ? lostCounter : null;
         _bridge.MoveEntry(this, toRedoList: undo);
+
+        // The legacy manager cleared the undo stack when a redo built no way back for a step. The entry cannot drop the other entries in the middle of the play; the bridge does it when the play ends.
+        if (!undo && lostCounter)
+            _bridge.EndUndoListAfterPlay();
     }
 
-    // The first step is built before anything has changed, so a failure there refuses the play and the history stays as it was (the history keeps an entry that refuses before its first
-    // change). A failure in a later step comes after the changes of the earlier ones, and the history ends: the exception goes on.
+    // The first step is built before anything has changed, so a failure there refuses the play. The refusal is final: a factory that throws for a state throws again, and an entry that
+    // stayed on top would block every older step. The history drops an obsolete entry without a barrier, as the legacy manager lost the step that it had popped. A failure in a later
+    // step comes after the changes of the earlier ones, and the history ends: the exception goes on.
     private List<UndoRedoInstance> BuildCounter(List<UndoRedoInstance> step, bool isFirst)
     {
         try
@@ -192,7 +207,7 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
         {
             s_logger.Error(exception, "The step could not be prepared for the other direction, so it was not played.");
 
-            throw new UndoRefusedException(UndoReadiness.Blocked(_bridge.Texts.Format("CounterFailed", exception.Message)));
+            throw new UndoRefusedException(UndoReadiness.Obsolete(_bridge.Texts.Format("CounterFailed", exception.Message)));
         }
     }
 

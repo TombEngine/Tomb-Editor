@@ -256,6 +256,15 @@ public class UndoBridgeHostTests
 
             rig.Run("test.two");
 
+            // One more step, undone first, so that there is a redo entry for the failure to end.
+            var newer = new Cell();
+
+            newer.Set(1);
+            editor.UndoManager.Push(newer.Instance(0));
+            rig.Run("edit.undo");
+
+            Assert.IsTrue(rig.Host.CanRun("edit.redo"));
+
             CommandRunResult result = rig.Run("edit.undo");
 
             Assert.AreEqual(CommandRunOutcome.Failed, result.Outcome);

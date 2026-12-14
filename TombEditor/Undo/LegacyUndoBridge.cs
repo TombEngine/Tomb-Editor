@@ -63,6 +63,7 @@ public sealed class LegacyUndoBridge
     private int _depth;
     private int _playing;
     private int _quiet;
+    private bool _endUndoListAfterPlay;
     private bool _changedWhileQuiet;
 
     internal LegacyUndoBridge(EditorUndoManager owner, int undoDepth)
@@ -99,10 +100,10 @@ public sealed class LegacyUndoBridge
     public bool CanRedo => History.CanRedo;
 
     /// <summary>Gets a value indicating whether the next undo can be redone; <see langword="false"/> for a step that has no way back (the icon of an irreversible undo).</summary>
-    public bool UndoReversible => _undoEntries.Count > 0 && _undoEntries[^1].CanRedo;
+    public bool UndoReversible => _undoEntries.Count > 0 && _undoEntries[^1].IsReversible;
 
     /// <summary>Gets a value indicating whether the next redo can be undone again.</summary>
-    public bool RedoReversible => _redoEntries.Count > 0 && _redoEntries[^1].CanRedo;
+    public bool RedoReversible => _redoEntries.Count > 0 && _redoEntries[^1].IsReversible;
 
     /// <summary>
     /// Opens the run of a command: every push of the calling thread until the returned group is disposed joins one step with the title of the command.
@@ -299,6 +300,9 @@ public sealed class LegacyUndoBridge
         }
     }
 
+    internal void EndUndoListAfterPlay()
+        => _endUndoListAfterPlay = true;
+
     internal void BeginPlayback()
         => _playing++;
 
@@ -376,8 +380,9 @@ public sealed class LegacyUndoBridge
             return new UndoResult(UndoOutcome.Refused, null, reason);
         }
 
-        // The run holds steps that the history does not know yet; an undo now would take a step from underneath them (and the record of the run would end the redo list).
-        if (_run is not null)
+        // The run holds steps that the history does not know yet; an undo now would take a step from underneath them (and the record of the run would end the redo list). A play that is
+        // running must not be entered again either: an undo action that pumps messages could deliver a second undo, which would wait for the lane of the first on the thread that holds it.
+        if (_run is not null || _playing > 0)
         {
             string openReason = Texts.Get("RunOpen");
 
@@ -392,9 +397,16 @@ public sealed class LegacyUndoBridge
 
         try
         {
-            // The history has no dispatcher and the steps complete at once, so the await does not leave the thread. It must not wait for the synchronization context of the caller in any case:
-            // the synchronous members below block on this task.
-            result = redo ? await History.RedoAsync(cancellationToken).ConfigureAwait(false) : await History.UndoAsync(cancellationToken).ConfigureAwait(false);
+            // The history has no dispatcher and the steps complete at once, so the await does not leave the thread, and the synchronous members below do not block. The only way for the task
+            // to be incomplete is a second undo inside a play, which is refused above.
+            _endUndoListAfterPlay = false;
+            result = redo ? await History.RedoAsync(cancellationToken) : await History.UndoAsync(cancellationToken);
+
+            if (_endUndoListAfterPlay)
+            {
+                _endUndoListAfterPlay = false;
+                ClearUndo();
+            }
         }
         finally
         {
