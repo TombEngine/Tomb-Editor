@@ -122,7 +122,7 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
             _startupLog = null;
     }
 
-    /// <summary>Gets a value indicating whether the file is never written in this session, because it is of a newer version or cannot be read.</summary>
+    /// <inheritdoc />
     public bool IsReadOnly
     {
         get

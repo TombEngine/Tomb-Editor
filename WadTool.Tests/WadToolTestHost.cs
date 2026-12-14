@@ -58,8 +58,16 @@ internal sealed class WadToolTestHost : IDisposable
         _ = Provider.GetRequiredService<WadHistory>();
     }
 
-    /// <summary>The lines that the bridge and the library logged, as "Level: message".</summary>
+    /// <summary>The lines that the bridge and the library logged, as "Level: message". Read it through <see cref="LogSnapshot"/>: the bridge logs from its own threads.</summary>
     public List<string> LogLines { get; } = [];
+
+    /// <summary>Copies the logged lines under the lock of the list.</summary>
+    /// <returns>The lines so far.</returns>
+    public string[] LogSnapshot()
+    {
+        lock (LogLines)
+            return [.. LogLines];
+    }
 
     public TestWadToolDialogs Dialogs { get; } = new();
 

@@ -47,11 +47,11 @@ public sealed class WadToolAgentGate
     }
 }
 
-/// <summary>The exception that ends the run of an agent that was refused because the user is busy.</summary>
+/// <summary>The exception that refuses a call of an agent: the gate throws it when the user is busy or the switch is off, and the approval prompt when the switch is off.</summary>
 public sealed class AgentRunRefusedException : InvalidOperationException
 {
     /// <summary>Initializes a new instance of the <see cref="AgentRunRefusedException"/> class.</summary>
-    /// <param name="message">What the agent reads.</param>
+    /// <param name="message">The reason. The agent reads it after the library's prefix when the gate throws, and only the log has it when the prompt throws.</param>
     public AgentRunRefusedException(string message)
         : base(message)
     { }

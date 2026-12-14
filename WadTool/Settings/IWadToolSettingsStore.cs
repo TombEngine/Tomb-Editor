@@ -16,6 +16,9 @@ public interface IWadToolSettingsStore
     /// <summary>Gets a value indicating whether a change is in <see cref="Current"/> and not in the file, because the write of it failed. It is diagnostic: the agent bridge does not read it.</summary>
     bool HasUnwrittenChanges { get; }
 
+    /// <summary>Gets a value indicating whether the store never writes in this session, because the file is of a newer version or cannot be read.</summary>
+    bool IsReadOnly { get; }
+
     /// <summary>Raised after every change, on the thread that made it, once the new settings are in <see cref="Current"/>.</summary>
     event EventHandler? Changed;
 

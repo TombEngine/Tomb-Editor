@@ -300,11 +300,16 @@ public class AgentBridgeHostTests
         McpClient client = await kit.ConnectAsync();
 
         StringAssert.Contains(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "query_command", """{"id":"doc.read"}""")), "the text");
+        StringAssert.Contains(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "list_commands")), "doc.read", "An open command is listed.");
 
         open = false;
 
         StringAssert.StartsWith(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "query_command", """{"id":"doc.read"}""")), "NotFound");
-        Assert.IsFalse(AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "list_commands")).Contains("doc.read", StringComparison.Ordinal), "A closed command is not listed either.");
+
+        string closedList = AgentBridgeTestKit.TextOf(await AgentBridgeTestKit.CallAsync(client, "list_commands"));
+
+        StringAssert.Contains(closedList, "No command is available", "The list itself still works and says that nothing is open.");
+        Assert.IsFalse(closedList.Contains("doc.read", StringComparison.Ordinal), "A closed command is not listed either.");
 
         open = true;
 

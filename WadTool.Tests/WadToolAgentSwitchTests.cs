@@ -48,7 +48,7 @@ public class WadToolAgentSwitchTests
     private const string SwitchedOffRefusal = "The undo step could not start: Agent access is off or the settings cannot be read. Nothing was changed: try again.";
 
     [TestMethod]
-    public void AnAgentIsRefusedAtItsNextCallWhenAnotherWindowTurnedTheBridgeOff_AndNobodyIsAsked()
+    public void AnAgentIsRefusedAtItsNextCallWhenAnotherWindowTurnedTheBridgeOff_WithoutACooldown()
     {
         StaUiThread.Run(() =>
         {
@@ -94,9 +94,12 @@ public class WadToolAgentSwitchTests
             // The library words the answer of a prompt that threw: the agent is told that nothing ran and that a later call asks again, and not that the user refused. The plain text is logged.
             StringAssert.Contains(refusal, "A later call asks again", refusal);
             Assert.IsFalse(refusal.Contains("did not allow", StringComparison.OrdinalIgnoreCase), refusal);
+
+            string[] log = host.LogSnapshot();
+
             Assert.IsTrue(
-                host.LogLines.Any(line => line.StartsWith("Error: The approval callback", StringComparison.Ordinal) && line.Contains("Agent access is off or the settings cannot be read", StringComparison.Ordinal)),
-                "The library logs the refusal at Error level, with the plain text: " + string.Join(" || ", host.LogLines));
+                log.Any(line => line.StartsWith("Error: The approval callback", StringComparison.Ordinal) && line.Contains("Agent access is off or the settings cannot be read", StringComparison.Ordinal)),
+                "The library logs the refusal at Error level, with the plain text (G.34): " + string.Join(" || ", log));
             Assert.IsFalse(again.Contains("Agent access is off", StringComparison.Ordinal), again);
             Assert.IsFalse(again.StartsWith("Refused", StringComparison.Ordinal) || again.StartsWith("CoolingDown", StringComparison.Ordinal), "A refusal without a cooldown: " + again);
             Assert.AreEqual(1, host.Prompt.Requests.Count, "The user was asked once, at the call that went through.");
@@ -440,6 +443,12 @@ public class WadToolAgentSwitchTests
             Assert.IsFalse(storeA.Current.AgentBridgeEnabled, "The merge took the other window's choice.");
             Assert.AreEqual(1, storeA.Current.RecentFiles.Count, "The pending recent file was not lost in the merge.");
 
+            // What counts is the disk: a fresh store over the folder sees the recent file and the off of the other window.
+            var fresh = Open(folder).Current;
+
+            Assert.AreEqual(1, fresh.RecentFiles.Count, "The retry wrote the pending recent file to the file.");
+            Assert.IsFalse(fresh.AgentBridgeEnabled, "The file says off.");
+
             Pump(controller.WhenIdle);
 
             Assert.IsFalse(controller.Bridge.IsRunning, "The controller heard of it and stopped serving.");
@@ -524,7 +533,7 @@ public class WadToolAgentSwitchTests
     }
 
     [TestMethod]
-    public void ATurnOffThatTheFileDoesNotShowWarnsTheUser_AndAReadBackThatFailsSaysSoAndKeepsTheBridgeOff()
+    public void ATurnOffThatTheFileDoesNotClearlyShowWarnsTheUser_AndATurnOnThatIsNotInTheFileSaysWhyAndStaysOff()
     {
         StaUiThread.Run(() =>
         {
@@ -536,14 +545,9 @@ public class WadToolAgentSwitchTests
 
             using var host = new WadToolTestHost(new WadToolSettingsSession(store));
             var text = host.Provider.GetRequiredService<ILocalizationService>();
-            var viewModel = new OptionsWindowViewModel(
-                host.Tool,
-                localizationService: text,
-                themes: themes,
-                agentRequest: host.Provider.GetRequiredService<AgentBridgeUserRequest>(),
-                messages: host.Messages);
+            var viewModel = CreateOptions(host, themes);
 
-            // Off, while the file is held: the write fails and the file still says on.
+            // Off, while the file is held for reading: the write fails and the file still says on.
             Item(viewModel, nameof(Configuration.Tool_AgentBridgeEnabled)).Value = false;
 
             using (new FileStream(store.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -552,15 +556,68 @@ public class WadToolAgentSwitchTests
             Assert.AreEqual(1, host.Messages.Errors.Count);
             Assert.AreEqual(text["~WadToolCommands.AgentToggleOffNotSaved"], host.Messages.Errors[0], "The user is warned that another window may still serve.");
 
-            // On, while the file cannot even be read: the bridge stays off, and the message says that the file could not be read.
+            // Off, while the file is held exclusively: the write fails and the file cannot be read back, which is not "off" either.
             Item(viewModel, nameof(Configuration.Tool_AgentBridgeEnabled)).Value = true;
+            viewModel.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+            host.Messages.Errors.Clear();
+            Item(viewModel, nameof(Configuration.Tool_AgentBridgeEnabled)).Value = false;
 
             using (new FileStream(store.FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
                 viewModel.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
 
-            Assert.AreEqual(2, host.Messages.Errors.Count);
-            Assert.AreEqual(text["~WadToolCommands.AgentToggleNotRead"], host.Messages.Errors[1]);
-            Assert.IsFalse(host.Session.Configuration.Tool_AgentBridgeEnabled);
+            Assert.AreEqual(1, host.Messages.Errors.Count);
+            Assert.AreEqual(text["~WadToolCommands.AgentToggleOffNotSaved"], host.Messages.Errors[0], "A file that cannot be read is not a file that says off.");
+
+            // On, while the file is held exclusively: the write failed, so the advice is to free the file.
+            Item(viewModel, nameof(Configuration.Tool_AgentBridgeEnabled)).Value = true;
+            host.Messages.Errors.Clear();
+
+            using (new FileStream(store.FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+                viewModel.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+
+            Assert.AreEqual(1, host.Messages.Errors.Count);
+            Assert.AreEqual(text["~WadToolCommands.AgentToggleNotSaved"], host.Messages.Errors[0]);
+            Assert.IsFalse(host.Session.Configuration.Tool_AgentBridgeEnabled, "The bridge stays off.");
+        });
+    }
+
+    [TestMethod]
+    public void ATurnOnWhoseWriteWentThroughButCannotBeReadBackSaysSo_AndASessionThatCannotWriteSaysToRestart()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var themes = ThemingTestHost.Create();
+
+            // The write went through (nothing is unwritten) and the read-back fails.
+            var unreadable = new MergingStore { ReadBack = PersistedSwitch.Unreadable };
+            using (var host = new WadToolTestHost(new WadToolSettingsSession(unreadable)))
+            {
+                var text = host.Provider.GetRequiredService<ILocalizationService>();
+                var viewModel = CreateOptions(host, themes);
+
+                Item(viewModel, nameof(Configuration.Tool_AgentBridgeEnabled)).Value = true;
+                viewModel.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+
+                Assert.AreEqual(1, host.Messages.Errors.Count);
+                Assert.AreEqual(text["~WadToolCommands.AgentToggleNotRead"], host.Messages.Errors[0]);
+                Assert.IsFalse(host.Session.Configuration.Tool_AgentBridgeEnabled);
+            }
+
+            // A session that never writes needs a restart: trying again in a moment can never work there.
+            var readOnly = new MergingStore { ReadBack = PersistedSwitch.Unreadable, ReadOnly = true };
+            using (var host = new WadToolTestHost(new WadToolSettingsSession(readOnly)))
+            {
+                var text = host.Provider.GetRequiredService<ILocalizationService>();
+                var viewModel = CreateOptions(host, themes);
+
+                Item(viewModel, nameof(Configuration.Tool_AgentBridgeEnabled)).Value = true;
+                viewModel.OkCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+
+                Assert.AreEqual(1, host.Messages.Errors.Count);
+                Assert.AreEqual(text["~WadToolCommands.AgentToggleReadOnly"], host.Messages.Errors[0]);
+                StringAssert.Contains(host.Messages.Errors[0], "Restart");
+                Assert.IsFalse(host.Session.Configuration.Tool_AgentBridgeEnabled);
+            }
         });
     }
 
@@ -632,7 +689,7 @@ public class WadToolAgentSwitchTests
     }
 
     private static OptionsWindowViewModel CreateOptions(WadToolTestHost host, AppThemeService themes)
-        => new(host.Tool, localizationService: host.Provider.GetRequiredService<ILocalizationService>(), themes: themes, agentRequest: host.Provider.GetRequiredService<AgentBridgeUserRequest>());
+        => new(host.Tool, localizationService: host.Provider.GetRequiredService<ILocalizationService>(), themes: themes, agentRequest: host.Provider.GetRequiredService<AgentBridgeUserRequest>(), messages: host.Messages);
 
     [TestMethod]
     public void AnAgentRunIsRefusedWhileTheUserAnswersTheQuestionOfTheClose()
@@ -744,6 +801,40 @@ public class WadToolAgentSwitchTests
         }
 
         Assert.IsFalse(activity.IsUserRunInProgress);
+    }
+
+    [TestMethod]
+    public void AFileThatGoesOffWhileTheQuestionWaitsForTheUserIsRefusedBeforeAnyBoxIsShown()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var folder = new TempFolder();
+            var storeA = Open(folder);
+
+            storeA.Update(settings => settings with { AgentBridgeEnabled = true });
+
+            var storeB = Open(folder);
+            using var host = new WadToolTestHost(new WadToolSettingsSession(storeA));
+            var activity = host.Provider.GetRequiredService<WadToolRunActivity>();
+            var text = host.Provider.GetRequiredService<ILocalizationService>();
+            var prompt = new WadToolAgentPrompt(host.Prompt, host.Provider.GetRequiredService<WadToolAgentSwitch>(), activity, text);
+            var request = new AgentApprovalRequest("object.remove", "Remove objects", null, "client", null);
+            var user = activity.BeginUserRun();
+
+            // The file says on at the start, so the first check passes and the question waits for the user.
+            var asking = prompt.AskAsync(request, CancellationToken.None);
+
+            Pump(Task.Delay(300));
+            Assert.IsFalse(asking.IsCompleted, "The question waits for the user.");
+
+            storeB.Update(settings => settings with { AgentBridgeEnabled = false });
+            user.Dispose();
+
+            var refused = Assert.ThrowsException<AgentRunRefusedException>(() => Pump(asking));
+
+            Assert.AreEqual(text["~WadToolCommands.AgentSwitchedOff"], refused.Message);
+            Assert.AreEqual(0, host.Prompt.Requests.Count, "The check after the wait refused before any box was shown.");
+        });
     }
 
     [TestMethod]
@@ -970,9 +1061,16 @@ public class WadToolAgentSwitchTests
 
         public bool MergeAgentBridgeOnNextUpdate { get; set; }
 
+        // When set, the read-back answers this and not what the settings say.
+        public PersistedSwitch? ReadBack { get; set; }
+
+        public bool ReadOnly { get; set; }
+
         public string? FilePath => null;
 
         public bool HasUnwrittenChanges => false;
+
+        public bool IsReadOnly => ReadOnly;
 
         public WadToolSettings Current => _inner.Current;
 
@@ -996,7 +1094,7 @@ public class WadToolAgentSwitchTests
         }
 
         public PersistedSwitch ReadAgentBridge()
-            => _inner.ReadAgentBridge();
+            => ReadBack ?? _inner.ReadAgentBridge();
 
         public void Flush()
             => _inner.Flush();

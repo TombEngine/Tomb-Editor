@@ -11,7 +11,8 @@ namespace WadTool.Agent;
 /// The question that asks the user before an agent runs a command, with two checks in front of it: the switch of the settings file, and the user's own work.
 /// </summary>
 /// <remarks>
-/// The box is not shown when the settings file does not say on (the call is refused with the plain text, with no cooldown), and not while the user runs a command or answers a question: it waits until they are done, so an
+/// The box is not shown when the settings file does not say on: the prompt throws, which the library logs and answers with its own wording ("could not ask for approval ... a later call asks
+/// again") and no cooldown; the plain text reaches only the log (DECISIONS-SUITE G.33, G.34). The box is not shown while the user runs a command or answers a question: it waits until they are done, so an
 /// agent that retries never puts a box over a dialog of the user (DECISIONS-SUITE G.27). The wait ends with the time limit of the approval, which counts as a refusal.
 /// </remarks>
 public sealed class WadToolAgentPrompt : IAgentApprovalPrompt
