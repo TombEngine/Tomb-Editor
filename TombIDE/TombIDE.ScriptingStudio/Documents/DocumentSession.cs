@@ -402,6 +402,14 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		=> tab.Tag is ReferenceTabContent reference ? reference.Title : tab.DocumentUri.LocalPath is { } path ? Path.GetFileName(path) : tab.DocumentUri.ToString();
 
 	/// <summary>
+	/// Gets the text the header of a tab shows: the file name, and for a designer the suffix of its editor, so the code tab and the designer tab of one file read differently.
+	/// </summary>
+	/// <param name="tab">The tab.</param>
+	/// <returns>The title with its suffix.</returns>
+	public static string GetTabTitle(EditorTab tab)
+		=> EditorOf(tab)?.TabSuffix is { Length: > 0 } suffix ? $"{GetTitle(tab)} {suffix}" : GetTitle(tab);
+
+	/// <summary>
 	/// Gets the icon of a tab: the icon of the Explorer for the file, none for a reference.
 	/// </summary>
 	/// <param name="tab">The tab.</param>

@@ -333,6 +333,25 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 
 		_table = IrisScriptStringTableText.Parse(e.After);
 		Sync();
+
+		// An undo or a redo shows the string that it changed, as the editor of WinForms did (parity recheck P16); the focus stays where it is.
+		if (_history.IsUndoRunning && FindFirstChangedLine(e.Before, e.After) is { } line)
+			_ = TryReveal(line, activate: false);
+	}
+
+	// The zero-based line of the second text where it starts to differ from the first one, or null when the lines are the same.
+	private static int? FindFirstChangedLine(string before, string after)
+	{
+		string[] oldLines = before.Split('\n');
+		string[] newLines = after.Split('\n');
+
+		for (int i = 0; i < newLines.Length; i++)
+		{
+			if (i >= oldLines.Length || !string.Equals(oldLines[i], newLines[i], StringComparison.Ordinal))
+				return i;
+		}
+
+		return null;
 	}
 
 	private void HandleLeaseChanged(object? sender, EventArgs e)

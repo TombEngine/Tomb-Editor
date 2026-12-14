@@ -53,6 +53,12 @@ internal interface IStudioEditor : IDisposable
 	bool IsTextInputActive => false;
 
 	/// <summary>
+	/// Gets the text that follows the file name in the header of the tab, so a tab of a designer is told from the code tab of the same file (WinForms wrote
+	/// <c>English.txt [Strings]</c>), or <see langword="null"/> for an editor that adds none.
+	/// </summary>
+	string? TabSuffix => null;
+
+	/// <summary>
 	/// Shows a place of the document in the editor, for an editor that has no text view (the string table selects the row of a line).
 	/// </summary>
 	/// <param name="line">The zero-based line of the place.</param>

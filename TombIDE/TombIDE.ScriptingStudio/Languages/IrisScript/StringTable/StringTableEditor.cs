@@ -56,6 +56,9 @@ internal sealed class StringTableEditor : IStudioEditor
 	public ScriptEditorView? TextView => null;
 
 	/// <inheritdoc/>
+	public string? TabSuffix => "[Strings]";
+
+	/// <inheritdoc/>
 	public bool HasPendingEdits => _document.HasPendingEdits;
 
 	/// <inheritdoc/>

@@ -1,3 +1,4 @@
+using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.EditorGroups;
@@ -66,6 +67,66 @@ public class StringTableEditorTests
 		Assert.IsFalse(table.ViewModel.IsReadOnly);
 	});
 
+	// Parity recheck P13: WinForms titled the tab of the designer "<file> [Strings]", so it is told from the code tab of the same file.
+	[TestMethod]
+	public void TheTabOfTheTable_IsTitledWithItsSuffix_AndTheCodeTabOfTheSameFileIsNot() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(_, EditorTab tableTab) = await OpenTableAsync(studio);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab codeTab = (await documents.OpenAsync(EnglishPath(studio), editorId: TextStudioEditor.Id))!;
+
+		Assert.AreEqual("English.txt [Strings]", DocumentSession.GetTabTitle(tableTab));
+		Assert.AreEqual("English.txt", DocumentSession.GetTabTitle(codeTab));
+		Assert.AreEqual("English.txt", DocumentSession.GetTitle(tableTab), "The file name stays the name of the document.");
+
+		var dock = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Workbench.Layouts.StudioLayoutService>().Dock!;
+
+		dock.Presenter.Refresh();
+
+		string[] titles = [.. dock.Manager.Layout.Descendents().OfType<AvalonDock.Layout.LayoutDocument>().Select(static document => document.Title)];
+
+		CollectionAssert.Contains(titles, "English.txt [Strings]");
+		CollectionAssert.Contains(titles, "English.txt");
+	});
+
+	// Parity recheck P14: the status bar of WinForms showed the row and the zoom of the string editor, with the button that resets the zoom.
+	[TestMethod]
+	public void TheStatusBar_ShowsTheRowAndTheZoomOfTheTable_AndTheButtonResetsTheZoom() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+
+		var bar = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.StatusBar.StatusBarService>();
+		var row = (System.Windows.Controls.TextBlock)bar.Left.Single(static segment => segment.Id == "stringTableRow").Content;
+		var zoom = (System.Windows.Controls.Button)bar.Right.Single(static segment => segment.Id == "stringTableZoom").Content;
+
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[0];
+		table.ViewModel.Sections[0].SelectedRow = table.ViewModel.Sections[0].Rows[1];
+
+		Assert.AreEqual(System.Windows.Visibility.Visible, row.Visibility);
+		Assert.AreEqual("Row 2 of 2", row.Text);
+		Assert.AreEqual(System.Windows.Visibility.Collapsed, zoom.Visibility, "No zoom item at 100 %.");
+
+		table.ViewModel.ZoomInCommand.Execute(null);
+
+		Assert.AreEqual(System.Windows.Visibility.Visible, zoom.Visibility);
+		Assert.AreEqual("Zoom: 115%", zoom.Content);
+
+		zoom.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+		Assert.AreEqual(100, table.ViewModel.ZoomPercent);
+		Assert.AreEqual(System.Windows.Visibility.Collapsed, zoom.Visibility);
+
+		// The text editor of the same file is not a table: its own items show, and these go.
+		_ = await OpenCodeAsync(studio);
+
+		Assert.AreEqual(System.Windows.Visibility.Collapsed, row.Visibility);
+	});
+
 	[TestMethod]
 	public void AFileWithANegativeLine_OpensInTheStringTable_CountedFromTheEndOfTheStoredText() => WpfTestHost.RunAsync(async () =>
 	{
@@ -131,6 +192,37 @@ public class StringTableEditorTests
 		_ = await documents.Undo.RedoAsync(documents.Undo.GetOrCreateHistory(code.DocumentUri!));
 
 		Assert.AreEqual("Uno", table.ViewModel.Sections[0].Rows[0].Text);
+	});
+
+	// Parity recheck P16: an undo or a redo selects the string that it changed, in its section.
+	[TestMethod]
+	public void UndoAndRedo_SelectTheStringTheyChanged_InItsSection() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+
+		table.ViewModel.Sections[1].Rows[0].Text = "Tres";
+
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[0];
+		table.ViewModel.Sections[0].SelectedRow = table.ViewModel.Sections[0].Rows[0];
+
+		Assert.AreEqual("Strings", table.ViewModel.SelectedSection!.Name);
+
+		DocumentUri uri = DocumentUri.FromLocalPath(EnglishPath(studio));
+
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(uri));
+
+		Assert.AreEqual("PSXStrings", table.ViewModel.SelectedSection!.Name, "The undo shows the section of the string that it put back.");
+		Assert.AreEqual("Three", table.ViewModel.SelectedSection.SelectedRow!.Text);
+
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[0];
+
+		_ = await documents.Undo.RedoAsync(documents.Undo.GetOrCreateHistory(uri));
+
+		Assert.AreEqual("PSXStrings", table.ViewModel.SelectedSection!.Name, "So does the redo.");
+		Assert.AreEqual("Tres", table.ViewModel.SelectedSection.SelectedRow!.Text);
 	});
 
 	[TestMethod]

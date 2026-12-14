@@ -37,6 +37,12 @@ internal sealed class StringTableHistory : IDisposable
 	}
 
 	/// <summary>
+	/// Gets a value indicating whether an undo or a redo of the document is running, so a change of the text that arrives now is its result.
+	/// </summary>
+	public bool IsUndoRunning
+		=> _histories.UndoTracker.RunningEntry is not null;
+
+	/// <summary>
 	/// Records a change of the text, when this view holds the recording and no undo or redo is running.
 	/// </summary>
 	/// <param name="before">The text before the change.</param>

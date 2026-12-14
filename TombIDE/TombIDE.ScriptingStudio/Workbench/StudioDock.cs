@@ -83,7 +83,7 @@ internal sealed class StudioDock : IDisposable
 
 		var hooks = new EditorAvalonDockPresenterHooks
 		{
-			GetTitle = DocumentSession.GetTitle,
+			GetTitle = DocumentSession.GetTabTitle,
 			GetIcon = DocumentSession.GetIcon,
 			GetContent = DocumentSession.GetContent,
 			IsDirty = tab => documents.IsModified(tab.DocumentUri),

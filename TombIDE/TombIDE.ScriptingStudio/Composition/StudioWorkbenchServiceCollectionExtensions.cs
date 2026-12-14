@@ -61,6 +61,7 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		services.AddSingleton<NamedLayoutStore>();
 		services.AddScoped<StatusBarService>();
 		services.AddScoped<IStatusBarContributor, EditorStatusContributor>();
+		services.AddScoped<IStatusBarContributor, StringTableStatusContributor>();
 		services.AddScoped<IStatusBarContributor, EncodingStatusContributor>();
 		services.AddScoped<IStatusBarContributor, LanguageStatusContributor>();
 		services.AddScoped<StudioSurfaceHost>();
