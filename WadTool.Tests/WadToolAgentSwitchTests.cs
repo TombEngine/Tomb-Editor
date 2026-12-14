@@ -229,6 +229,37 @@ public class WadToolAgentSwitchTests
     }
 
     [TestMethod]
+    public void ARemovalOrAMoveMovesTheSelectionOfTheUserOnlyWhenItNamesTheObject()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var shell = host.Provider.GetRequiredService<WadToolShell>();
+
+            host.Tool.DestinationWad = WadFixture.Create();
+            host.Tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
+
+            shell.RemoveObjects([new WadMoveableId(37)]);
+
+            Assert.AreEqual(new WadStaticId(5), host.Tool.MainSelection?.Id, "Another object was removed: the selection stays.");
+
+            host.Tool.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = new WadStaticId(5) };
+            shell.RemoveObjects([new WadStaticId(5)]);
+
+            Assert.AreEqual(WadArea.Source, host.Tool.MainSelection?.WadArea, "The selection in the source tree is not the destination object.");
+
+            host.Tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(6) };
+            shell.AssignId(new WadStaticId(6), new WadStaticId(60));
+
+            Assert.AreEqual(new WadStaticId(60), host.Tool.MainSelection?.Id, "The selected object moved, and the selection follows it.");
+
+            shell.RemoveObjects([new WadStaticId(60)]);
+
+            Assert.IsNull(host.Tool.MainSelection, "The selected object left.");
+        });
+    }
+
+    [TestMethod]
     public void TheUserRunScopeCountsWhatTheUserDoesOutsideACommand()
     {
         var activity = new WadToolRunActivity();
