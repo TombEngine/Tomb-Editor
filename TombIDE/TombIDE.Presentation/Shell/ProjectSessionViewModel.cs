@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
 using System;
@@ -24,11 +25,12 @@ namespace TombIDE.Presentation.Shell;
 /// One open project in the shell (plan step 4.4): the <see cref="ProjectSession"/> of Core with what the interface adds to it, which is the studio of the session, its
 /// navigation history and its pages. The shell holds the pointer to the session in front; a background session is one that is open and not in front.
 /// </summary>
-public sealed class ProjectSessionViewModel : ObservableObject
+public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<StudioContentChangedMessage>
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private readonly IUiDispatcher _dispatcher;
+	private readonly IMessenger _messenger;
 	private readonly Func<ISessionStudio?> _createStudio;
 	private readonly IReadOnlyList<ISessionPageFactory> _pageFactories;
 	private readonly Dictionary<string, ShellPageViewModel> _pages = new(StringComparer.Ordinal);
@@ -56,6 +58,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <param name="pageFactories">The factories of the pages that the session can show; the first one is the page that a new session starts on.</param>
 	/// <param name="dispatcher">Brings the changes of the session, which can come from any thread, to the UI thread.</param>
 	/// <param name="createActions">Makes the actions of the project (launch the game, show the folder) for this session.</param>
+	/// <param name="messenger">The messenger of the IDE: this session publishes what changed in it, and the pages of the session register with it.</param>
 	public ProjectSessionViewModel(
 		ProjectSession session,
 		ISessionStudio? studio,
@@ -63,9 +66,11 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Func<ProjectSessionViewModel, SessionStartup> createStartup,
 		IEnumerable<ISessionPageFactory> pageFactories,
 		IUiDispatcher dispatcher,
-		Func<ProjectSessionViewModel, ProjectActions> createActions)
+		Func<ProjectSessionViewModel, ProjectActions> createActions,
+		IMessenger messenger)
 	{
 		Session = session;
+		_messenger = messenger;
 		Actions = createActions(this);
 		_studio = studio;
 		_createStudio = createStudio;
@@ -78,20 +83,24 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Navigation.Changed += OnNavigationChanged;
 
 		if (studio is not null)
-		{
 			studio.PlaceChanged += OnStudioPlaceChanged;
-			studio.ExternalContentChanged += OnStudioExternalContentChanged;
-		}
 
 		if (_pageFactories.Count > 0)
 			Navigation.NavigateTo(new NavigationEntry(_pageFactories[0].Id));
 
 		_listed = (Name, ProjectFile, Root, null, 0);
 		LauncherReady = RefreshLauncherAsync();
+
+		// The studio tells the session what changed in its files through the messenger; the session ends the registration when it stops. It is the last statement, so that a constructor that
+		// throws leaves nothing registered.
+		messenger.Register(this);
 	}
 
 	/// <summary>Gets the session of Core.</summary>
 	public ProjectSession Session { get; }
+
+	/// <summary>Gets the messenger of the IDE, which the pages of the session register with and which they unregister from when the session ends (<see cref="ShellPageViewModel.Dispose"/>).</summary>
+	public IMessenger Messenger => _messenger;
 
 	/// <summary>Gets the studio of the session, or <see langword="null"/> when it has none. It is another studio after a rename of the project folder (<see cref="RenameAsync"/>).</summary>
 	public ISessionStudio? Studio => _studio;
@@ -259,7 +268,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// Gets a page of the session that its factory keeps (a mode page), made when it is first asked for.
 	/// </summary>
 	/// <param name="pageId">The id of the page.</param>
-	/// <returns>The page, or <see langword="null"/> when no factory makes it, or the page is made again for each visit.</returns>
+	/// <returns>The page, or <see langword="null"/> when no factory makes it, the page is made again for each visit, or the session began to close (no page is made then, because nobody would end it).</returns>
 	public ShellPageViewModel? GetPage(string pageId)
 		=> _pageFactories.FirstOrDefault(factory => factory.Id == pageId) is { IsReusable: true } ? PageFor(new NavigationEntry(pageId)) : null;
 
@@ -520,10 +529,25 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Session.Changed -= OnSessionChanged;
 		Navigation.Changed -= OnNavigationChanged;
 
+		// A strong messenger keeps what is registered with it alive: the session and its pages let go of it when the session ends.
+		_messenger.UnregisterAll(this);
+
+		if (_currentPage is not null)
+			_currentPage.PropertyChanged -= OnCurrentPagePropertyChanged;
+
+		// The page in front that its factory does not keep is not in the map: it ends here, before the pages that the map keeps.
+		DisposeIfNotKept(_currentPage);
+
+		_currentPage = null;
+
+		foreach (ShellPageViewModel page in _pages.Values)
+			page.Dispose();
+
+		_pages.Clear();
+
 		if (_studio is not null)
 		{
 			_studio.PlaceChanged -= OnStudioPlaceChanged;
-			_studio.ExternalContentChanged -= OnStudioExternalContentChanged;
 
 			await _studio.StopAsync().ConfigureAwait(false);
 		}
@@ -635,10 +659,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		// It runs in the finally of a rename: a studio that cannot be made or started must not replace the outcome of the rename (a renamed project, or the error that the user is shown).
 		// The session goes on without a studio, as a session whose engine has none, until the project is opened again.
 		if (_studio is not null)
-		{
 			_studio.PlaceChanged -= OnStudioPlaceChanged;
-			_studio.ExternalContentChanged -= OnStudioExternalContentChanged;
-		}
 
 		try
 		{
@@ -651,10 +672,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		}
 
 		if (_studio is not null)
-		{
 			_studio.PlaceChanged += OnStudioPlaceChanged;
-			_studio.ExternalContentChanged += OnStudioExternalContentChanged;
-		}
 
 		OnPropertyChanged(nameof(Studio));
 		OnPropertyChanged(nameof(ScriptRequests));
@@ -684,10 +702,15 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Navigation.RecordPlace(new NavigationEntry(ShellPageIds.Script, current.Argument, e.Place));
 	}
 
+	/// <inheritdoc/>
 	// The studio changed script files that nobody was working in. The Script mode shows it by itself while it is on screen; otherwise its tile draws attention until the page is opened.
 	// The studio may say so from any thread.
-	private void OnStudioExternalContentChanged(object? sender, EventArgs e)
-		=> _dispatcher.Post(() =>
+	public void Receive(StudioContentChangedMessage message)
+	{
+		if (!ReferenceEquals(message.Session, Session))
+			return;
+
+		_dispatcher.Post(() =>
 		{
 			if (_isClosing || IsScriptPageOnScreen)
 				return;
@@ -698,6 +721,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 			// Raised for each piece of new content, also when the dot is on already: the tile pulses again.
 			OnPropertyChanged(nameof(ScriptPulsePending));
 		});
+	}
 
 	private bool IsScriptPageOnScreen
 		=> _isActive && Navigation.Current is { PageId: ShellPageIds.Script };
@@ -765,6 +789,10 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	private ShellPageViewModel? PageFor(NavigationEntry entry)
 	{
+		// A page that is made after the session began to close would register with the messenger of the IDE and nobody would end it.
+		if (_isClosing)
+			return null;
+
 		if (_pages.TryGetValue(entry.PageId, out ShellPageViewModel? page))
 			return page;
 
@@ -786,10 +814,19 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		if (_currentPage is not null)
 			_currentPage.PropertyChanged -= OnCurrentPagePropertyChanged;
 
+		// A page that its factory does not keep is made again for each visit: it ends when the session leaves it.
+		DisposeIfNotKept(_currentPage);
+
 		_currentPage = null;
 		OnPropertyChanged(nameof(CurrentPage));
 		OnPropertyChanged(nameof(CanLeaveCurrentPage));
 		ClearScriptAttentionWhenShown();
+	}
+
+	private void DisposeIfNotKept(ShellPageViewModel? page)
+	{
+		if (page is not null && !_pages.ContainsValue(page))
+			page.Dispose();
 	}
 
 	private void OnCurrentPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -810,8 +847,16 @@ public sealed class ProjectSessionViewModel : ObservableObject
 			// The launcher is where the project folder is: a rename of the folder moves it, and the lists must not keep the old path (the icon would turn into the logo).
 			_ = RefreshLauncherAsync();
 
-			// With the folder moved the launcher in the lists is the old one until the look is done, which raises the event with both: the lists never get the new folder with the old launcher.
-			if (string.Equals(Root, _listed.Root, StringComparison.Ordinal))
-				RaiseListedDetailsChanged();
+			try
+			{
+				// With the folder moved the launcher in the lists is the old one until the look is done, which raises the event with both: the lists never get the new folder with the old launcher.
+				if (string.Equals(Root, _listed.Root, StringComparison.Ordinal))
+					RaiseListedDetailsChanged();
+			}
+			finally
+			{
+				// The pages of the session follow the project through the messenger, on this thread and after the properties above are new.
+				_ = _messenger.Send(new SessionChangedMessage(Session));
+			}
 		});
 }

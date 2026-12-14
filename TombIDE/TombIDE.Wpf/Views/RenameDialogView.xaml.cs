@@ -1,6 +1,4 @@
-using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Threading;
 
 namespace TombIDE.Wpf.Views;
 
@@ -13,17 +11,5 @@ public partial class RenameDialogView : UserControl
 	/// Creates the view.
 	/// </summary>
 	public RenameDialogView()
-	{
-		InitializeComponent();
-
-		Loaded += OnLoaded;
-	}
-
-	private void OnLoaded(object sender, RoutedEventArgs e)
-		=> _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
-		{
-			_ = NameBox.Focus();
-
-			NameBox.SelectAll();
-		});
+		=> InitializeComponent();
 }

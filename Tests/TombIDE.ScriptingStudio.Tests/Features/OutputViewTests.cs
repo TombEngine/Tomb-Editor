@@ -87,6 +87,64 @@ public class OutputViewTests
 		await Task.CompletedTask;
 	});
 
+	private static Window ShowOffScreen(OutputView view)
+	{
+		var window = new Window
+		{
+			Content = view,
+			Width = 400,
+			Height = 160,
+			WindowStartupLocation = WindowStartupLocation.Manual,
+			Left = -10000,
+			Top = -10000,
+			ShowInTaskbar = false,
+			ShowActivated = false
+		};
+
+		window.Show();
+
+		return window;
+	}
+
+	[TestMethod]
+	public void TheLastLine_StaysInSightWhileLinesAreAdded_UntilAutoScrollIsTurnedOff() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var output = studio.Services.GetRequiredService<OutputService>();
+		var model = studio.Services.GetRequiredService<OutputViewModel>();
+		var view = new OutputView(model);
+		Window window = ShowOffScreen(view);
+
+		try
+		{
+			for (int i = 0; i < 100; i++)
+				output.Append("line " + i);
+
+			WpfTestHost.Flush();
+
+			Assert.IsTrue(view.Editor.ExtentHeight > view.Editor.ViewportHeight, "The lines do not fit.");
+			Assert.AreEqual(view.Editor.ExtentHeight - view.Editor.ViewportHeight, view.Editor.VerticalOffset, 1.0, "The last line is in sight.");
+
+			// With Auto Scroll off the view stays where the user left it.
+			model.AutoScroll = false;
+			view.Editor.ScrollToHome();
+
+			for (int i = 0; i < 20; i++)
+				output.Append("more " + i);
+
+			WpfTestHost.Flush();
+
+			Assert.AreEqual(0, view.Editor.VerticalOffset, 1.0);
+		}
+		finally
+		{
+			window.Close();
+		}
+
+		await Task.CompletedTask;
+	});
+
 	[TestMethod]
 	public void TheDocument_FollowsTheLines_TheCap_TheLineBreaks_AndTheClear() => WpfTestHost.RunAsync(async () =>
 	{

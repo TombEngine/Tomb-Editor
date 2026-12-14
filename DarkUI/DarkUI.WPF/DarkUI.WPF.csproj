@@ -19,6 +19,8 @@
     <PackageReference Include="Dirkster.AvalonDock" Version="$(AvalonDockVersion)" />
     <PackageReference Include="Dirkster.AvalonDock.Serializer.Xml" Version="$(AvalonDockVersion)" />
     <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="$(AvalonDockVersion)" />
+    <!-- The behaviors of DarkUI.WPF (focus on load, auto-scroll to the end, close on request) are Microsoft.Xaml.Behaviors, the package that Tomb Editor uses. -->
+    <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.135" />
     <!-- The spaced panels (SpacedGrid, SpacedStackPanel) of every view of the suite, and of the templates of DarkUI.WPF itself (the dialog footer). -->
     <PackageReference Include="Nickelony.Toolkit.SpacedPanels.Wpf" Version="$(NickelonyVersion)" />
   </ItemGroup>

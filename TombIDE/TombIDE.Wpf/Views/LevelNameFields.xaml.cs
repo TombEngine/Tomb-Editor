@@ -12,7 +12,4 @@ public partial class LevelNameFields : UserControl
 	/// </summary>
 	public LevelNameFields()
 		=> InitializeComponent();
-
-	/// <summary>Gets the box of the level name, which a page gives the keyboard focus when it is shown.</summary>
-	public TextBox NameTextBox => NameBox;
 }
