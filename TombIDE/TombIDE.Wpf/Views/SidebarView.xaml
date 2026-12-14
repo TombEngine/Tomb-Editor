@@ -1,6 +1,7 @@
 <UserControl
 	x:Class="TombIDE.Wpf.Views.SidebarView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
@@ -64,7 +65,10 @@
 									Background="{DynamicResource Brush_Accent}"
 									IsHitTestVisible="False"
 									Opacity="0" />
-								<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+								<spaced:SpacedStackPanel
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									Spacing="{StaticResource Metric_TinyThicknessWidth}">
 									<Image
 										Width="24"
 										Height="24"
@@ -74,11 +78,10 @@
 										RenderOptions.BitmapScalingMode="HighQuality"
 										Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
 									<TextBlock
-										Margin="0,2,0,0"
 										HorizontalAlignment="Center"
 										FontSize="{StaticResource Metric_SmallFontSize}"
 										Text="{Binding Label}" />
-								</StackPanel>
+								</spaced:SpacedStackPanel>
 
 								<!--  The dot stays until the page is opened.  -->
 								<Ellipse
@@ -128,6 +131,7 @@
 				</ItemsControl.ItemTemplate>
 			</ItemsControl>
 
+			<!-- spacing-ok: the separator keeps its own 4 px above and below; it collapses with the modes, and a spaced panel would keep the gap -->
 			<Border
 				Width="32"
 				Height="{StaticResource Metric_BorderThicknessWidth}"
