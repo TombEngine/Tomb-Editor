@@ -30,6 +30,10 @@ public class SurfaceTriggerTests
 
             rig.Host.Runner.CommandStateChanged += (_, e) => notices.Add((e.CommandId, Environment.CurrentManagedThreadId));
 
+            // What the construction of the window left to flush is not the subject.
+            SurfaceRig.Pump();
+            notices.Clear();
+
             int uiThread = Environment.CurrentManagedThreadId;
             var relay = rig.Provider.GetRequiredService<CommandStateRelay>();
 
@@ -37,7 +41,7 @@ public class SurfaceTriggerTests
             UiPump.WaitUntil(() => notices.Count > 0, "the notice of the pool thread");
             SurfaceRig.Pump();
 
-            Assert.AreEqual(1, notices.Count, "One notice for one id, though it was named twice.");
+            Assert.AreEqual(1, notices.Count, "One notice for one id, though it was named twice: " + string.Join(", ", notices.Select(static notice => notice.Id)));
             Assert.AreEqual("Paste", notices[0].Id);
             Assert.AreEqual(uiThread, notices[0].Thread, "The notice is raised on the thread of the dispatcher.");
         });
