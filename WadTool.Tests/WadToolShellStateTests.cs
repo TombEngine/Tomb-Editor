@@ -241,6 +241,8 @@ public class WadToolShellStateTests
 
             Assert.AreEqual(CommandRunOutcome.Failed, user.Outcome);
             Assert.AreEqual(1, host.Messages.Errors.Count, "The user is told once.");
+            Assert.IsTrue(host.Host.Catalog.TryGetDescriptor(WadToolCommandIds.ObjectRemove, out var descriptor));
+            StringAssert.StartsWith(host.Messages.Errors[0], descriptor?.Title + ": ", "The box names the command that failed, then the reason.");
             StringAssert.Contains(host.Messages.Errors[0], "destination wad");
 
             var agent = host.Host.CreateRunner().RunAsync(request).GetAwaiter().GetResult();

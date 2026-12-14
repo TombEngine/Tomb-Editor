@@ -14,6 +14,7 @@ using TombEditor.Tests.Characterization;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.KeyBindings;

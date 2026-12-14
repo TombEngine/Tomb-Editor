@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Windows.Data;
+using TombLib.Workbench.Wpf.Commands;
 
 namespace TombEditor.Commands;
 

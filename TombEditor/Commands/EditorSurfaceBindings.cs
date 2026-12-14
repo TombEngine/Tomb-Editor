@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using TombLib.Icons;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Wpf.Commands;
 
 namespace TombEditor.Commands;
 
