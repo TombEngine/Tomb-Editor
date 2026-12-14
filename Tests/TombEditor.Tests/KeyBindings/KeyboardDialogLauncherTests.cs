@@ -116,7 +116,35 @@ public class KeyboardDialogLauncherTests
         });
     }
 
-    private static void Show(TombEditorKeyRig rig, Action<KeyboardLayoutWindowViewModel> show, Mock<IMessageService>? messageMock = null)
+    [TestMethod]
+    public void AFileThatTheServiceRefusesIsToldToTheUserWithTheReasonOfTheServiceWhenTheDialogOpens()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty, FileText("Undo", "F9"), shared: true);
+            var messages = new Mock<IMessageService>();
+            List<(string Key, object[] Args)> formats = [];
+            int shown = 0;
+
+            Assert.IsNull(rig.Keys.RejectionReason, "The file of the start is fine.");
+
+            // Another instance, or the user, writes a file that parses but gives one key to two commands.
+            File.WriteAllText(rig.KeyFile, FileText(("Undo", "F9"), ("Redo", "F9")));
+
+            Show(rig, _ => shown++, messages, formats);
+
+            Assert.AreEqual(1, shown, "The keys in force can still be looked at.");
+            Assert.IsNotNull(rig.Keys.RejectionReason);
+            messages.Verify(static service => service.ShowError(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+
+            (string Key, object[] Args) notice = formats.Single(static format => format.Key.EndsWith("RefusedFileNotice", StringComparison.Ordinal));
+
+            Assert.AreEqual(rig.Keys.RejectionReason, notice.Args[0], "The user reads the reason of the service as it is, with no sentence of a log around it.");
+            Assert.IsFalse(((string)notice.Args[0]).StartsWith("The reloaded", StringComparison.Ordinal), (string)notice.Args[0]);
+        });
+    }
+
+    private static void Show(TombEditorKeyRig rig, Action<KeyboardLayoutWindowViewModel> show, Mock<IMessageService>? messageMock = null, List<(string Key, object[] Args)>? formats = null)
     {
         Editor? previous = Editor.Instance;
 
@@ -128,7 +156,12 @@ public class KeyboardDialogLauncherTests
 
             localization.Setup(static service => service.WithKeysFor(It.IsAny<System.ComponentModel.INotifyPropertyChanged>())).Returns(localization.Object);
             localization.Setup(static service => service[It.IsAny<string>()]).Returns("text");
-            localization.Setup(static service => service.Format(It.IsAny<string>(), It.IsAny<object[]>())).Returns("text");
+            localization.Setup(static service => service.Format(It.IsAny<string>(), It.IsAny<object[]>())).Returns((string key, object[] args) =>
+            {
+                formats?.Add((key, args));
+
+                return "text";
+            });
 
             UiPump.Await(KeyboardDialogLauncher.ShowAsync(editor, new Mock<IWindowOwner>().Object, rig.Keys, messages.Object, (dialog, _) => show(dialog), localization.Object));
         }
@@ -144,15 +177,23 @@ public class KeyboardDialogLauncherTests
     }
 
     private static string FileText(string command, string key)
+        => FileText((command, key));
+
+    private static string FileText(params (string Command, string Key)[] commands)
     {
         string path = Path.Combine(Path.GetTempPath(), "te-launcher-" + Guid.NewGuid().ToString("N") + ".json");
         var overrides = new KeyBindingOverrides();
-        var entry = new KeyBindingOverrideEntry { CommandId = command };
-        var chord = new KeyBindingOverrideChord();
 
-        chord.Strokes.Add(new KeyBindingOverrideStroke { KeyName = key, Modifiers = string.Empty });
-        entry.Bindings.Add(chord);
-        overrides.Entries.Add(entry);
+        foreach ((string command, string key) in commands)
+        {
+            var entry = new KeyBindingOverrideEntry { CommandId = command };
+            var chord = new KeyBindingOverrideChord();
+
+            chord.Strokes.Add(new KeyBindingOverrideStroke { KeyName = key, Modifiers = string.Empty });
+            entry.Bindings.Add(chord);
+            overrides.Entries.Add(entry);
+        }
+
         JsonKeyBindingOverrideStore.Create(path).SaveAsync(overrides, CancellationToken.None).GetAwaiter().GetResult();
 
         try
