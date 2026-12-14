@@ -76,6 +76,8 @@ public static class TombEditorServiceCollectionExtensions
         // Rooms (W5b).
 
         // Objects (W5c).
+        services.AddSingleton<Commands.Objects.IObjectServices, Commands.Objects.ObjectServices>();
+        services.AddCommandGroup<Commands.Objects.ObjectsCommandContributor>();
 
 
         // The surfaces: what the menu items and the buttons run, the rules of their state, and the notices that tell them to ask the rules again. A test registers a clipboard of its own first.
