@@ -156,12 +156,12 @@ public sealed class LegacyTombIdeImporter
 		if (current.GamePreviewShape is null && old.StandardAspectRatioPreviewEnabled)
 			result = result with { GamePreviewShape = ScreenShape.FourByThree };
 
-		// The size of the old window is a choice only when it is not the size that the old IDE opened at; the position is not known, so the window is centered by the fit. The size is in the device pixels
-		// of the old IDE: the scale of the monitor that the window opens on is not known here, so the first restore converts it to units (WindowPlacement.SizeIsInPixels).
+		// The size of the old window is a choice only when it is not the size that the old IDE opened at; the position is not known, so the window is centered by the fit.
+		// The size is taken as it is: the released old IDE is DPI-unaware (app.manifest: dpiAware false, dpiAwareness unaware), so what it saved is in units, as WindowPlacement keeps it.
 		bool sizeChosen = !old.HasDefaultWindowSize;
 
 		if (current.MainWindow is null && (old.OpenMaximized || sizeChosen))
-			result = result with { MainWindow = new WindowPlacement(null, null, old.WindowWidth, old.WindowHeight, old.OpenMaximized, SizeIsInPixels: true) };
+			result = result with { MainWindow = new WindowPlacement(null, null, old.WindowWidth, old.WindowHeight, old.OpenMaximized) };
 
 		if (!current.OpenLastProjectAtStartup && current.LastProjectFile is null && old.RememberedProject is { } remembered)
 			result = result with { OpenLastProjectAtStartup = true, LastProjectFile = remembered };

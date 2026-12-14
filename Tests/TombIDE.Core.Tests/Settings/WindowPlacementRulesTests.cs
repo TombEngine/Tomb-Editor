@@ -133,31 +133,24 @@ public class WindowPlacementRulesTests
 	}
 
 	[TestMethod]
-	public void AnImportedSizeInPixels_IsTurnedIntoUnitsAtTheScaleOfTheMonitor_SoAt150PercentItStays1500x900()
+	public void TheOldSizeIsInUnits_SoOnlyTheDefaultSizeIsNotAChoice_AtAnyScale()
 	{
-		// The old WinForms IDE saved 1500 x 900 device pixels; the position is not known, so it is centered on the primary screen, which is a 150 % monitor here.
-		var imported = new WindowPlacement(null, null, 1500.0, 900.0, false, SizeIsInPixels: true);
-
-		WindowPlacement inUnits = imported.WithSizeInUnits(1.5);
-
-		Assert.AreEqual(1000.0, inUnits.Width);
-		Assert.AreEqual(600.0, inUnits.Height);
-		Assert.IsFalse(inUnits.SizeIsInPixels);
-		Assert.AreEqual((1500, 900), inUnits.GetPixelSize(1.5), "The window opens at 1500 x 900 pixels, not 2250 x 1350.");
-		Assert.AreSame(inUnits, inUnits.WithSizeInUnits(2.0), "A size in units is never converted again.");
-
-		WindowFitPlan? plan = Resolve(imported, 1.5, s_primary);
-
-		Assert.AreEqual(1500, plan?.Bounds.Width);
-		Assert.AreEqual(900, plan?.Bounds.Height);
+		// The released old IDE is DPI-unaware (app.manifest: dpiAware false, dpiAwareness unaware), so its saved size is in units at every display scale.
+		Assert.IsTrue(new LegacyTombIdeConfiguration { WindowWidth = 1070, WindowHeight = 640 }.HasDefaultWindowSize);
+		Assert.IsFalse(new LegacyTombIdeConfiguration { WindowWidth = 1605, WindowHeight = 960 }.HasDefaultWindowSize, "A genuine choice of 1605 x 960 is not the default.");
+		Assert.IsFalse(new LegacyTombIdeConfiguration { WindowWidth = 1500, WindowHeight = 900 }.HasDefaultWindowSize);
 	}
 
 	[TestMethod]
-	public void TheOldSizeInPixelsThatIsTheDefaultAtAnyCommonScale_IsNotAChoice()
+	public void AnImportedSizeIsTakenAsItIs_SoAt150PercentA1500x900WindowOpensAs2250x1350Pixels()
 	{
-		Assert.IsTrue(new LegacyTombIdeConfiguration { WindowWidth = 1070, WindowHeight = 640 }.HasDefaultWindowSize);
-		Assert.IsTrue(new LegacyTombIdeConfiguration { WindowWidth = 1605, WindowHeight = 960 }.HasDefaultWindowSize, "150 %");
-		Assert.IsTrue(new LegacyTombIdeConfiguration { WindowWidth = 2140, WindowHeight = 1280 }.HasDefaultWindowSize, "200 %");
-		Assert.IsFalse(new LegacyTombIdeConfiguration { WindowWidth = 1500, WindowHeight = 900 }.HasDefaultWindowSize);
+		// The old IDE showed this window at 1500 x 900 units, which are 2250 x 1350 pixels at 150 %: the import must not divide the size by the scale again.
+		var screen = new ScreenDescriptor(new WindowBounds(0, 0, 3840, 2100), IsPrimary: true);
+		var imported = new WindowPlacement(null, null, 1500.0, 900.0, false);
+
+		WindowFitPlan? plan = Resolve(imported, 1.5, screen);
+
+		Assert.AreEqual(2250, plan?.Bounds.Width);
+		Assert.AreEqual(1350, plan?.Bounds.Height);
 	}
 }
