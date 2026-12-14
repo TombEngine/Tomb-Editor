@@ -85,31 +85,16 @@ internal sealed partial class StringTableEditorView : UserControl
 	}
 
 	/// <summary>
-	/// Commits the cell that is being edited to its row and leaves edit mode, as Enter does: a save that the user started writes the text. The keyboard focus stays where it was unless the
-	/// box had it (Save All and Build do not move the focus out of the code tab of another group).
+	/// Commits the cell that is being edited to its row and leaves edit mode, as Enter does: a save that the user started writes the text. The grid takes the focus onto the cell only
+	/// when the box had it, so a Save All or a Build does not move the focus out of the code tab of another group (a test holds that).
 	/// </summary>
 	public void CommitOpenEdit()
 	{
-		if (GetOpenBox() is not { } box)
+		if (GetOpenBox() is null)
 			return;
-
-		bool hadFocus = box.IsKeyboardFocusWithin;
-		IInputElement? keyboard = Keyboard.FocusedElement;
-		DependencyObject scope = FocusManager.GetFocusScope(box);
-		IInputElement? logical = scope is null ? null : FocusManager.GetFocusedElement(scope);
 
 		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
 		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Row, true);
-
-		if (hadFocus)
-			return;
-
-		// The cell took the focus on the way out; it goes back to the element that had it, which is not the box that is gone.
-		if (scope is not null && logical is not null && !ReferenceEquals(logical, box) && !ReferenceEquals(FocusManager.GetFocusedElement(scope), logical))
-			FocusManager.SetFocusedElement(scope, logical);
-
-		if (keyboard is not null && !ReferenceEquals(keyboard, box) && !ReferenceEquals(Keyboard.FocusedElement, keyboard))
-			_ = keyboard.Focus();
 	}
 
 	/// <summary>
