@@ -236,7 +236,9 @@ public class OptionsTests
 		Assert.IsFalse(old.ToggleValue, "It starts at its default (T30).");
 		Assert.IsTrue(onSave.IsEnabled);
 		Assert.IsFalse(include.IsEnabled, "The include method is for the old compiler only.");
-		StringAssert.Contains(include.Note, "NG_Center");
+		Assert.AreEqual("Used by the NG_Center compiler only.", include.Note, "The hint says why it is disabled while the build path is not NG Center (parity recheck P7).");
+		Assert.AreEqual(true, include.ToggleValue, "It is on by default, as it was in the WinForms studio.");
+		Assert.AreEqual(true, IrisScriptSettings.UseNewIncludeMethod.DefaultValue);
 
 		old.ToggleValue = true;
 
@@ -607,6 +609,10 @@ public class OptionsTests
 
 		Assert.AreEqual("F9", Show("build.run"));
 		Assert.AreEqual("Ctrl+B", Show("edit.toggleBookmark"));
+		Assert.AreEqual("Ctrl+,", Show("edit.previousBookmark"), "Parity recheck P18: the bookmark keys come back with the preset.");
+		Assert.AreEqual("Ctrl+.", Show("edit.nextBookmark"));
+		Assert.AreEqual("Ctrl+Shift+B", Show("edit.clearBookmarks"));
+		Assert.AreEqual(string.Empty, Show("options.open"), "Ctrl+Comma went to the bookmark, as in the classic TombIDE.");
 		Assert.AreEqual("F12", Show("edit.lookUpInCatalog"));
 		Assert.AreEqual(string.Empty, Show("edit.goToDefinition"), "F12 went to the lookup, as in the classic TombIDE.");
 		Assert.AreEqual("Ctrl+Shift+W", Show("file.closeAll"));

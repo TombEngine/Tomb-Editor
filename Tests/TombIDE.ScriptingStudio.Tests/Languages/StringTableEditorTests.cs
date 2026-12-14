@@ -1,3 +1,4 @@
+using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.EditorGroups;
@@ -66,6 +67,66 @@ public class StringTableEditorTests
 		Assert.IsFalse(table.ViewModel.IsReadOnly);
 	});
 
+	// Parity recheck P13: WinForms titled the tab of the designer "<file> [Strings]", so it is told from the code tab of the same file.
+	[TestMethod]
+	public void TheTabOfTheTable_IsTitledWithItsSuffix_AndTheCodeTabOfTheSameFileIsNot() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(_, EditorTab tableTab) = await OpenTableAsync(studio);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab codeTab = (await documents.OpenAsync(EnglishPath(studio), editorId: TextStudioEditor.Id))!;
+
+		Assert.AreEqual("English.txt [Strings]", DocumentSession.GetTabTitle(tableTab));
+		Assert.AreEqual("English.txt", DocumentSession.GetTabTitle(codeTab));
+		Assert.AreEqual("English.txt", DocumentSession.GetTitle(tableTab), "The file name stays the name of the document.");
+
+		var dock = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Workbench.Layouts.StudioLayoutService>().Dock!;
+
+		dock.Presenter.Refresh();
+
+		string[] titles = [.. dock.Manager.Layout.Descendents().OfType<AvalonDock.Layout.LayoutDocument>().Select(static document => document.Title)];
+
+		CollectionAssert.Contains(titles, "English.txt [Strings]");
+		CollectionAssert.Contains(titles, "English.txt");
+	});
+
+	// Parity recheck P14: the status bar of WinForms showed the row and the zoom of the string editor, with the button that resets the zoom.
+	[TestMethod]
+	public void TheStatusBar_ShowsTheRowAndTheZoomOfTheTable_AndTheButtonResetsTheZoom() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+
+		var bar = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.StatusBar.StatusBarService>();
+		var row = (System.Windows.Controls.TextBlock)bar.Left.Single(static segment => segment.Id == "stringTableRow").Content;
+		var zoom = (System.Windows.Controls.Button)bar.Right.Single(static segment => segment.Id == "stringTableZoom").Content;
+
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[0];
+		table.ViewModel.Sections[0].SelectedRow = table.ViewModel.Sections[0].Rows[1];
+
+		Assert.AreEqual(System.Windows.Visibility.Visible, row.Visibility);
+		Assert.AreEqual("Row 2 of 2", row.Text);
+		Assert.AreEqual(System.Windows.Visibility.Collapsed, zoom.Visibility, "No zoom item at 100 %.");
+
+		table.ViewModel.ZoomInCommand.Execute(null);
+
+		Assert.AreEqual(System.Windows.Visibility.Visible, zoom.Visibility);
+		Assert.AreEqual("Zoom: 115%", zoom.Content);
+
+		zoom.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+		Assert.AreEqual(100, table.ViewModel.ZoomPercent);
+		Assert.AreEqual(System.Windows.Visibility.Collapsed, zoom.Visibility);
+
+		// The text editor of the same file is not a table: its own items show, and these go.
+		_ = await OpenCodeAsync(studio);
+
+		Assert.AreEqual(System.Windows.Visibility.Collapsed, row.Visibility);
+	});
+
 	[TestMethod]
 	public void AFileWithANegativeLine_OpensInTheStringTable_CountedFromTheEndOfTheStoredText() => WpfTestHost.RunAsync(async () =>
 	{
@@ -131,6 +192,37 @@ public class StringTableEditorTests
 		_ = await documents.Undo.RedoAsync(documents.Undo.GetOrCreateHistory(code.DocumentUri!));
 
 		Assert.AreEqual("Uno", table.ViewModel.Sections[0].Rows[0].Text);
+	});
+
+	// Parity recheck P16: an undo or a redo selects the string that it changed, in its section.
+	[TestMethod]
+	public void UndoAndRedo_SelectTheStringTheyChanged_InItsSection() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+
+		table.ViewModel.Sections[1].Rows[0].Text = "Tres";
+
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[0];
+		table.ViewModel.Sections[0].SelectedRow = table.ViewModel.Sections[0].Rows[0];
+
+		Assert.AreEqual("Strings", table.ViewModel.SelectedSection!.Name);
+
+		DocumentUri uri = DocumentUri.FromLocalPath(EnglishPath(studio));
+
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(uri));
+
+		Assert.AreEqual("PSXStrings", table.ViewModel.SelectedSection!.Name, "The undo shows the section of the string that it put back.");
+		Assert.AreEqual("Three", table.ViewModel.SelectedSection.SelectedRow!.Text);
+
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[0];
+
+		_ = await documents.Undo.RedoAsync(documents.Undo.GetOrCreateHistory(uri));
+
+		Assert.AreEqual("PSXStrings", table.ViewModel.SelectedSection!.Name, "So does the redo.");
+		Assert.AreEqual("Tres", table.ViewModel.SelectedSection.SelectedRow!.Text);
 	});
 
 	[TestMethod]
@@ -592,6 +684,139 @@ public class StringTableEditorTests
 		view.UpdateLayout();
 
 		return FindDescendant<System.Windows.Controls.DataGrid>(view)!;
+	}
+
+	// Parity recheck P15: the string editor of WinForms had a Cut, Copy and Paste menu on its grid.
+	[TestMethod]
+	public void TheGrid_HasACutCopyPasteMenu_ThatActsOnTheRowUnderThePointer() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		var view = (System.Windows.FrameworkElement)table.Element;
+		System.Windows.Controls.DataGrid grid = Arrange(view);
+
+		Assert.IsNotNull(grid.ContextMenu, "The grid has a context menu.");
+
+		System.Windows.Controls.MenuItem[] items = [.. grid.ContextMenu.Items.OfType<System.Windows.Controls.MenuItem>()];
+
+		CollectionAssert.AreEqual(new System.Windows.Input.ICommand[] { System.Windows.Input.ApplicationCommands.Cut, System.Windows.Input.ApplicationCommands.Copy, System.Windows.Input.ApplicationCommands.Paste }, items.Select(static item => item.Command).ToArray());
+		CollectionAssert.AreEqual(new[] { "Cut", "Copy", "Paste" }, items.Select(static item => item.Header?.ToString()).ToArray(), "The items have the texts of the studio, not the ones of the system.");
+		Assert.IsTrue(items.All(item => ReferenceEquals(item.CommandTarget, view)), "The commands go to the view, which owns the clipboard of a whole cell.");
+
+		// The start: the first section is shown and no row is selected, so the commands have nothing to act on.
+		StringTableSectionViewModel section = table.ViewModel.Sections[0];
+
+		table.ViewModel.SelectedSection = section;
+		section.SelectedRow = null;
+
+		Assert.IsFalse(System.Windows.Input.ApplicationCommands.Copy.CanExecute(null, view), "No row is selected.");
+
+		// A press of the right button selects the row under the pointer, and the commands are available for it.
+		System.Windows.Controls.DataGridRow row = FindDescendants<System.Windows.Controls.DataGridRow>(grid).Single(static candidate => candidate.Item is StringTableRowViewModel { Text: "Two" });
+
+		// PreviewMouseRightButtonDown is a direct event: WPF raises it on each element of the route of PreviewMouseDown, so a press that starts in a cell of the row (as a real click does)
+		// reaches the handler of the grid, while raising the button event on the row would reach the row only.
+		System.Windows.Controls.DataGridCell cell = FindDescendants<System.Windows.Controls.DataGridCell>(row).First();
+		var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Right)
+		{
+			RoutedEvent = System.Windows.UIElement.PreviewMouseDownEvent,
+			Source = cell
+		};
+
+		cell.RaiseEvent(press);
+
+		Assert.IsNotNull(section.SelectedRow, $"The row under the pointer is selected (handled: {press.Handled}; row selected: {row.IsSelected}; grid item: {grid.SelectedItem}).");
+		Assert.AreEqual("Two", section.SelectedRow.Text);
+		Assert.IsTrue(System.Windows.Input.ApplicationCommands.Copy.CanExecute(null, view));
+		Assert.IsTrue(System.Windows.Input.ApplicationCommands.Cut.CanExecute(null, view));
+	});
+
+	// Review S-F: an undo that removes the last string, in a text that ends with a newline, selects the last row that is left.
+	[TestMethod]
+	public void UndoOfAnAddedString_SelectsTheLastRowThatIsLeft_ForATextThatEndsWithANewline() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		StringTableSectionViewModel extra = table.ViewModel.Sections[2];
+
+		Assert.AreEqual("ExtraNG", extra.Name);
+
+		table.ViewModel.SelectedSection = extra;
+		table.ViewModel.AddStringCommand.Execute(null);
+
+		Assert.AreEqual(2, extra.Rows.Count);
+
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[0];
+
+		DocumentUri uri = DocumentUri.FromLocalPath(EnglishPath(studio));
+
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(uri));
+
+		Assert.AreEqual(1, extra.Rows.Count, "The undo took the string away.");
+		Assert.AreEqual("ExtraNG", table.ViewModel.SelectedSection?.Name, "The undo shows the section that it changed.");
+		Assert.AreEqual("Zero", table.ViewModel.SelectedSection?.SelectedRow?.Text, "And the last row that is left.");
+	});
+
+	// Review S-G: a press on the header or on the empty area opens no menu, a press on a row does.
+	[TestMethod]
+	public void APressOutsideTheRows_OpensNoMenu_AndAPressOnARowDoes() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		var view = (System.Windows.FrameworkElement)table.Element;
+		System.Windows.Controls.DataGrid grid = Arrange(view);
+		StringTableSectionViewModel section = table.ViewModel.Sections[0];
+
+		table.ViewModel.SelectedSection = section;
+		section.SelectedRow = section.Rows[0];
+
+		PressRight(grid);
+
+		Assert.IsTrue(OpenMenu(grid).Handled, "The menu does not open for a press outside the rows.");
+		Assert.AreSame(section.Rows[0], section.SelectedRow, "And the selection stays.");
+		Assert.IsFalse(OpenMenu(grid, isKeyboard: true).Handled, "A menu that the keyboard opens acts on the selected row.");
+
+		System.Windows.Controls.DataGridRow row = FindDescendants<System.Windows.Controls.DataGridRow>(grid).Single(static candidate => candidate.Item is StringTableRowViewModel { Text: "Two" });
+
+		System.Windows.Controls.DataGridCell cell = FindDescendants<System.Windows.Controls.DataGridCell>(row).First();
+
+		PressRight(cell);
+
+		Assert.IsFalse(OpenMenu(cell).Handled, "The menu opens for a press on a row.");
+		Assert.AreEqual("Two", section.SelectedRow?.Text);
+	});
+
+	// A press of the right button as WPF raises it: the direct event of the button follows PreviewMouseDown along its route.
+	private static void PressRight(System.Windows.FrameworkElement source)
+	{
+		var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Right)
+		{
+			RoutedEvent = System.Windows.UIElement.PreviewMouseDownEvent,
+			Source = source
+		};
+
+		source.RaiseEvent(press);
+	}
+
+	// The opening of the context menu, which the framework raises from a press of the right button or the menu key.
+	private static System.Windows.Controls.ContextMenuEventArgs OpenMenu(System.Windows.FrameworkElement source, bool isKeyboard = false)
+	{
+		// The constructor that the framework uses for the menu key and the press: the source, whether the menu opens, and the place of the pointer (-1 for the keyboard).
+		System.Reflection.ConstructorInfo constructor = typeof(System.Windows.Controls.ContextMenuEventArgs)
+			.GetConstructors(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+			.OrderByDescending(static candidate => candidate.GetParameters().Length)
+			.First();
+		var opening = constructor.Invoke(constructor.GetParameters().Length == 4 ? [source, true, isKeyboard ? -1.0 : 10.0, isKeyboard ? -1.0 : 10.0] : [source, true]) as System.Windows.Controls.ContextMenuEventArgs;
+
+		Assert.IsNotNull(opening);
+
+		source.RaiseEvent(opening);
+
+		return opening;
 	}
 
 	[TestMethod]

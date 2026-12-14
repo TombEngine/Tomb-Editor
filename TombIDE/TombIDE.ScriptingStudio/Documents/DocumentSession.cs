@@ -72,6 +72,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private readonly Dictionary<ScriptEditorView, EditorUndoRecorder> _recorders = [];
 	private readonly Dictionary<ScriptEditorView, ActiveBinding?> _viewBindings = [];
 	private readonly SemaphoreSlim _openGate = new(1, 1);
+	private readonly SemaphoreSlim _renameGate = new(1, 1);
+	private readonly IBookmarkStore _bookmarks;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly List<Func<string, bool>> _readOnlyPolicies = [];
 	private readonly HashSet<DocumentTextViewBase> _conflictQuestions = [];
@@ -116,6 +118,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		ILogger<DocumentSession> logger)
 	{
 		_workspace = workspace;
+		_bookmarks = bookmarks;
 		_dispatcher = dispatcher;
 		_languages = languages;
 		_editors = editors;
@@ -162,7 +165,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			});
 
 		Layout = new EditorLayout(IdentityPolicy);
-		Closer = new EditorTabCloser(Layout, _coordinator.IsDocumentDirty, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
+		Closer = new EditorTabCloser(Layout, IsModified, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
 		History = history;
 
 		// The callbacks reach the navigation service through Navigation, which the service sets when it is created: the service opens documents
@@ -402,6 +405,30 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		=> tab.Tag is ReferenceTabContent reference ? reference.Title : tab.DocumentUri.LocalPath is { } path ? Path.GetFileName(path) : tab.DocumentUri.ToString();
 
 	/// <summary>
+	/// Gets what the tooltip of a tab shows: the path of the file relative to the script folder, which tells two files of the same name apart (parity recheck P12), or the full path of a
+	/// file outside the script folder.
+	/// </summary>
+	/// <param name="tab">The tab.</param>
+	/// <returns>The path, or <see langword="null"/> for a tab that shows no file.</returns>
+	public string? GetTabToolTip(EditorTab tab)
+	{
+		if (tab.Tag is ReferenceTabContent || tab.DocumentUri.LocalPath is not { } path)
+			return null;
+
+		string relative = Path.GetRelativePath(_workspace.ScriptFolder, path);
+
+		return relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative) ? path : relative;
+	}
+
+	/// <summary>
+	/// Gets the text the header of a tab shows: the file name, and for a designer the suffix of its editor, so the code tab and the designer tab of one file read differently.
+	/// </summary>
+	/// <param name="tab">The tab.</param>
+	/// <returns>The title with its suffix.</returns>
+	public static string GetTabTitle(EditorTab tab)
+		=> EditorOf(tab)?.TabSuffix is { Length: > 0 } suffix ? $"{GetTitle(tab)} {suffix}" : GetTitle(tab);
+
+	/// <summary>
 	/// Gets the icon of a tab: the icon of the Explorer for the file, none for a reference.
 	/// </summary>
 	/// <param name="tab">The tab.</param>
@@ -423,7 +450,56 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="documentUri">The document.</param>
 	/// <returns><see langword="true"/> when the document has unsaved text.</returns>
 	public bool IsModified(DocumentUri documentUri)
-		=> _coordinator.IsDocumentDirty(documentUri);
+		=> _coordinator.IsDocumentDirty(documentUri) || HoldsOpenInput(documentUri);
+
+	/// <summary>
+	/// Hands over what every editor of a document holds: the text of every view goes to the store, so the store has the text that the user typed. This one flush is the way to the text of a
+	/// document (the readers that must not change what the user sees go through it; a cell of a designer that is still being edited is only looked at, see <see cref="IStudioEditor.HasPendingEdits"/>),
+	/// and a test scans the sources for a flush that does not go through it.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="cancellationToken">A token that cancels the hand-over.</param>
+	/// <returns>What the hand-over did; the snapshot is <see langword="null"/> when an editor could not hand its text over.</returns>
+	public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
+		=> _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken);
+
+	/// <summary>
+	/// Hands over the text of every open document, with the text of the cells that are being edited put into the document first (the drafts are written from the store, and a cell that the user
+	/// has not left would be missing from them). The cells are not changed.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the hand-over.</param>
+	/// <returns>A task that completes when every document handed over.</returns>
+	public async Task PublishAllPendingEditsAsync(CancellationToken cancellationToken = default)
+	{
+		foreach (DocumentUri documentUri in Layout.Groups.SelectMany(static group => group.Tabs).Where(static tab => tab.Tag is IStudioEditor).Select(static tab => tab.DocumentUri).Distinct(IdentityPolicy.Comparer).ToList())
+		{
+			foreach (EditorTab tab in Layout.FindTabs(documentUri))
+				EditorOf(tab)?.PushInput();
+
+			_ = await PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+		}
+	}
+
+	// A box that is open in an editor of the document holds text that the document does not have yet (an open box with the text of its row holds none).
+	private bool HoldsOpenInput(DocumentUri documentUri)
+		=> Layout.FindTabs(documentUri).Any(static tab => EditorOf(tab) is { HasPendingEdits: true });
+
+	// A save that the user started writes the text of the cells that are being edited: each is committed and left, as Enter does. Only the editors of this document are touched.
+	private void CommitInput(DocumentUri documentUri)
+	{
+		foreach (EditorTab tab in Layout.FindTabs(documentUri))
+			EditorOf(tab)?.CommitInput();
+	}
+
+	/// <summary>
+	/// Drops what the editors of a document hold in a box that is open (a cell that is being edited): "Don't save" must stick, so nothing later (a stop step, a draft) can write it.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	public void CancelInput(DocumentUri documentUri)
+	{
+		foreach (EditorTab tab in Layout.FindTabs(documentUri))
+			EditorOf(tab)?.CancelInput();
+	}
 
 	/// <summary>
 	/// Opens a file in a tab, or shows the tab that has it.
@@ -595,7 +671,10 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="destinationPath">The new full path.</param>
 	/// <param name="cancellationToken">A token that cancels the rename.</param>
 	/// <returns><see langword="true"/> when the file was renamed.</returns>
-	public async Task<bool> RenameAsync(DocumentUri documentUri, string destinationPath, CancellationToken cancellationToken = default)
+	public Task<bool> RenameAsync(DocumentUri documentUri, string destinationPath, CancellationToken cancellationToken = default)
+		=> UnderRenameGateAsync(() => RenameCoreAsync(documentUri, destinationPath, cancellationToken), cancellationToken);
+
+	private async Task<bool> RenameCoreAsync(DocumentUri documentUri, string destinationPath, CancellationToken cancellationToken)
 	{
 		if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
 			return false;
@@ -671,6 +750,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 		await _coordinator.DisposeAsync().ConfigureAwait(true);
 		_openGate.Dispose();
+		_renameGate.Dispose();
 	}
 
 	// The grammar of the language that the fenced code of a popup names (lua), among the languages of the workspace, so the code is colored as the editor of that language colors it.
@@ -679,6 +759,11 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 	private void HandleTabClosed(object? sender, TabClosedEventArgs e)
 	{
+		// The text of a cell that the user was typing goes into the document before its designer closes, when another tab of the document stays (the last tab was asked about, and the
+		// answer decided).
+		if (!e.IsLastTabOfDocument)
+			EditorOf(e.Tab)?.PushInput();
+
 		DisposeEditor(EditorOf(e.Tab));
 
 		// A document that closes with unsaved text was dropped by the user (the close question came first), so its text goes and the next open

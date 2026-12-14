@@ -242,6 +242,121 @@ public class TabTests
 		}
 	});
 
+	// Parity recheck P27: the tab control of WinForms switched the tabs by position with Ctrl+PageDown and Ctrl+PageUp.
+	[TestMethod]
+	public void CtrlPageDownAndUp_VisitTheTabsInTheOrderOfTheStrip_AndWrapAtTheEnds() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, DocumentSession documents, EditorTab[] tabs) = await StartWithFourFilesAsync();
+
+		await using (studio)
+		{
+			documents.Layout.Activate(tabs[2]);
+
+			Assert.AreEqual("B.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabNext));
+			Assert.AreEqual("C.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabNext));
+			Assert.AreEqual("D.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabNext));
+			Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!), "After the last tab comes the first.");
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabPrevious));
+			Assert.AreEqual("D.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!), "Before the first tab comes the last.");
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.TabPrevious));
+			Assert.AreEqual("C.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
+
+			var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+			Assert.AreEqual("Ctrl+PageDown", keys.GetDisplayText(StudioCommandIds.TabNext));
+			Assert.AreEqual("Ctrl+PageUp", keys.GetDisplayText(StudioCommandIds.TabPrevious));
+		}
+	});
+
+	// Parity recheck P28 (a drop for the panes of tools, which AvalonDock does not close by the middle button): the tabs of documents still close that way.
+	[TestMethod]
+	public void AMiddleClickOnTheTabOfADocument_ClosesIt() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, DocumentSession documents, EditorTab[] tabs) = await StartWithFourFilesAsync();
+
+		await using (studio)
+		{
+			AvalonDock.DockingManager manager = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Workbench.Layouts.StudioLayoutService>().Dock!.Manager;
+
+			manager.UpdateLayout();
+
+			AvalonDock.Controls.LayoutDocumentTabItem item = FindTabItem(manager, "B.txt")
+				?? throw new InvalidOperationException("The tab of B.txt has no header in the visual tree.");
+
+			var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Middle)
+			{
+				RoutedEvent = System.Windows.Input.Mouse.MouseDownEvent,
+				Source = item
+			};
+
+			item.RaiseEvent(press);
+
+			await WpfTestHost.WaitUntilAsync(() => !Titles(documents).Contains("B.txt"), "the middle click to close the tab");
+
+			CollectionAssert.AreEquivalent(new[] { "Script.txt", "A.txt", "C.txt", "D.txt" }, Titles(documents));
+		}
+	});
+
+	// Parity recheck P12: the tooltip of a tab is the path of its file relative to the script folder, which tells same-named files apart.
+	[TestMethod]
+	public void TheTooltipOfATab_IsThePathRelativeToTheScriptFolder_AndTheFullPathOutsideIt() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, DocumentSession documents, EditorTab[] tabs) = await StartWithFourFilesAsync();
+
+		await using (studio)
+		{
+			string deep = Path.Combine(studio.ScriptFolder, "Sub", "Deep.txt");
+
+			_ = Directory.CreateDirectory(Path.GetDirectoryName(deep)!);
+			await File.WriteAllTextAsync(deep, "deep\r\n");
+			_ = await documents.OpenAsync(deep);
+
+			AvalonDock.DockingManager manager = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Workbench.Layouts.StudioLayoutService>().Dock!.Manager;
+
+			manager.UpdateLayout();
+
+			Assert.AreEqual(Path.Combine("Sub", "Deep.txt"), TabOf(FindTabItem(manager, "Deep.txt"))?.ToolTip, "A file of the script folder shows its relative path.");
+			Assert.AreEqual("Script.txt", TabOf(FindTabItem(manager, "Script.txt"))?.ToolTip);
+			Assert.AreEqual(tabs[1].DocumentUri.LocalPath, TabOf(FindTabItem(manager, "A.txt"))?.ToolTip, "A file outside the script folder shows its full path.");
+		}
+	});
+
+	// The presenter of the library gives the header item its own template and binds the tooltip on the tab that holds it (the TabItem of the pane), so that is the element that shows it.
+	private static System.Windows.Controls.TabItem? TabOf(System.Windows.DependencyObject? header)
+	{
+		for (System.Windows.DependencyObject? current = header; current is not null; current = System.Windows.Media.VisualTreeHelper.GetParent(current))
+		{
+			if (current is System.Windows.Controls.TabItem tab)
+				return tab;
+		}
+
+		return null;
+	}
+
+	private static AvalonDock.Controls.LayoutDocumentTabItem? FindTabItem(System.Windows.DependencyObject root, string title)
+	{
+		for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			System.Windows.DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+
+			if (child is AvalonDock.Controls.LayoutDocumentTabItem { Model: AvalonDock.Layout.LayoutContent { Title: { } text } } item && text == title)
+				return item;
+
+			if (FindTabItem(child, title) is { } found)
+				return found;
+		}
+
+		return null;
+	}
+
 	[TestMethod]
 	public void TheTabMenuKeepsTheWinFormsEntries_AndEveryEntryIsACommandOfTheStudio() => WpfTestHost.RunAsync(async () =>
 	{

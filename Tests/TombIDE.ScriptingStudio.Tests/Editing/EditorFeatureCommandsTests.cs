@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.MessageBox;
@@ -12,6 +13,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
@@ -578,5 +580,45 @@ public class EditorFeatureCommandsTests
 		Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(new KeyPress(KeyCode.Enter, null, KeyModifiers.Control)));
 
 		await WpfTestHost.WaitUntilAsync(() => TextOf(view) == "one\ntwo\n\nthree\n", "Ctrl+Enter to open a line below");
+	});
+
+	private sealed class SpyCompletion : ICompletionProvider
+	{
+		private int _requests;
+
+		public int Requests => Volatile.Read(ref _requests);
+
+		public Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
+		{
+			_ = Interlocked.Increment(ref _requests);
+
+			return Task.FromResult<IReadOnlyList<CompletionItem>>([new CompletionItem("Alpha")]);
+		}
+	}
+
+	// Parity recheck P1: Ctrl+Space forces the completion list in every language, as it did in the IrisScript, GameFlow and TRX editors of WinForms.
+	[TestMethod]
+	public void TriggerCompletion_IsOnCtrlSpace_AndAsksTheProviderOfTheActiveEditor() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		Assert.AreEqual("Ctrl+Space", keys.GetDisplayText(EditorCommandIds.EditTriggerCompletion));
+		Assert.IsTrue(studio.Provider.GetRequiredService<CommandHost>().CanRun(EditorCommandIds.EditTriggerCompletion), "The script that the studio opens is an editor.");
+
+		ScriptEditorView view = await OpenAsync(studio, "Brackets.txt");
+		SpyCompletion spy = new();
+
+		view.Attach(view.DocumentUri!, view.Features! with { Completion = spy });
+		view.Editor.CaretOffset = 2;
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditTriggerCompletion));
+
+		await WpfTestHost.WaitUntilAsync(() => spy.Requests > 0, "the provider of the editor is asked");
+
+		_ = await studio.Services.GetRequiredService<DocumentSession>().Closer.CloseAllAsync();
+
+		Assert.IsFalse(studio.Provider.GetRequiredService<CommandHost>().CanRun(EditorCommandIds.EditTriggerCompletion));
 	});
 }

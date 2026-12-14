@@ -5,6 +5,7 @@ using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.IO;
 using System.Threading;
@@ -12,6 +13,8 @@ using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Dialogs;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Navigation;
 
@@ -33,16 +36,22 @@ namespace TombIDE.ScriptingStudio.Navigation;
 internal sealed class NavigationService : INavigationService, IEditorNavigationHandler, IStudioStartupStep
 {
 	private readonly DocumentSession _documents;
+	private readonly IMessageBoxService _messages;
+	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NavigationService"/> class and sets itself as the navigation handler of the session.
 	/// </summary>
 	/// <param name="documents">The documents the targets open in.</param>
+	/// <param name="messages">The message boxes, which tell the user that a target is not there.</param>
+	/// <param name="localization">The texts of the message.</param>
 	/// <param name="logger">The logger.</param>
-	public NavigationService(DocumentSession documents, ILogger<NavigationService> logger)
+	public NavigationService(DocumentSession documents, IMessageBoxService messages, ILocalizationService localization, ILogger<NavigationService> logger)
 	{
 		_documents = documents;
+		_messages = messages;
+		_localization = localization;
 		_logger = logger;
 
 		documents.Navigation = this;
@@ -91,6 +100,19 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 		return true;
 	}
 
+	// The box is not awaited by the caller: the jump answers at once, and a box that is still open when the studio closes goes with it.
+	private async Task ShowMissingTargetAsync(string path)
+	{
+		try
+		{
+			await _messages.ShowErrorAsync(_localization.Format("~TombIDE.Navigation.TargetMissing", path), _localization["~TombIDE.Navigation.TargetMissingCaption"]).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "The message about the missing target {Path} could not be shown.", path);
+		}
+	}
+
 	/// <summary>
 	/// Raised after a jump showed its target, so that a host with a history of its own can record the place at once (a definition, a search result, a symbol, a bookmark: each is a move
 	/// that the user can go back from).
@@ -109,8 +131,17 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 	}
 
 	/// <inheritdoc/>
-	public Task<bool> OpenLinkAsync(DocumentUri target, CancellationToken cancellationToken)
-		=> GoToAsync(new NavigationTarget(target), cancellationToken: cancellationToken);
+	public async Task<bool> OpenLinkAsync(DocumentUri target, CancellationToken cancellationToken)
+	{
+		bool went = await GoToAsync(new NavigationTarget(target), cancellationToken: cancellationToken).ConfigureAwait(true);
+
+		// The user opened the link (F5 on an #INCLUDE, a click on it), and a missing file says so, as WinForms did (parity recheck P17). A jump that other parts of the studio make (the
+		// outline, the problems, the agent bridge) fails without a box: the tab of a deleted file stays open on purpose, and its entries must not nag.
+		if (!went && (target.LocalPath is not { } path || !File.Exists(path)))
+			_ = ShowMissingTargetAsync(target.LocalPath ?? target.ToString());
+
+		return went;
+	}
 
 	/// <inheritdoc/>
 	public StudioStage Stage => StudioStage.Services;

@@ -14,7 +14,7 @@ namespace TombLib.Scripting.TRX.Completion;
 /// <summary>
 /// Builds completion items from the GameFlow JSON schema.
 /// </summary>
-public sealed class TRXGameFlowCompletionService : ICompletionProvider
+public sealed class TRXGameFlowCompletionService : ICompletionProvider, ICompletionTriggerCharacters
 {
 	private readonly ITRXGameFlowSchemaService _schemaService;
 	private readonly ILogger _logger;
@@ -31,6 +31,10 @@ public sealed class TRXGameFlowCompletionService : ICompletionProvider
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>The opening quote of a key opens the list, as it did in the old editor: the keys of a JSON5 file are mostly quoted.</remarks>
+	public IReadOnlyList<char> TriggerCharacters { get; } = ['"'];
+
+	/// <inheritdoc/>
 	public Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
@@ -41,6 +45,10 @@ public sealed class TRXGameFlowCompletionService : ICompletionProvider
 	public IReadOnlyList<CompletionItem> GetCompletionItems(CompletionRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+
+		// A quote that was just typed opens the list when it opens a string (an odd number of quotes before the caret), and not when it closes one, as in the old editor.
+		if (request.Context.TriggerCharacter == '"' && !IsOpeningQuote(request))
+			return [];
 
 		try
 		{
@@ -65,6 +73,25 @@ public sealed class TRXGameFlowCompletionService : ICompletionProvider
 			_logger.LogWarning(exception, "Failed to build GameFlow completion items; returning an empty list.");
 			return [];
 		}
+	}
+
+	// The quotes of the line before the caret, which the escaped ones do not count in.
+	private static bool IsOpeningQuote(CompletionRequest request)
+	{
+		string text = request.DocumentText;
+		int caret = Math.Clamp(request.CaretOffset, 0, text.Length);
+		int lineStart = caret == 0 ? 0 : text.LastIndexOf('\n', caret - 1) + 1;
+		var quotes = 0;
+
+		for (int i = lineStart; i < caret; i++)
+		{
+			if (text[i] == '\\')
+				i++;
+			else if (text[i] == '"')
+				quotes++;
+		}
+
+		return quotes % 2 == 1;
 	}
 
 	private static void AddSchemaProperties(CompletionDataBuilder builder, TRXGameFlowSchemaModel model)

@@ -188,6 +188,17 @@ public class BundledLanguageConfigurationTests
 		CollectionAssert.AreEquivalent(new[] { "{", "[", "\"" }, opens);
 	}
 
+	// Parity recheck P4: Enter between { } or [ ] puts the closer on its own line with an indented line between, as the old editor did.
+	[DataTestMethod]
+	[DataRow("\"levels\": {", "}", EnterActionKind.IndentOutdent)]
+	[DataRow("\"levels\": [", "]", EnterActionKind.IndentOutdent)]
+	[DataRow("\"levels\": [ // all", "]", EnterActionKind.IndentOutdent)]
+	[DataRow("{", "", EnterActionKind.Indent)]
+	[DataRow("\"title\": \"x\",", "", EnterActionKind.None)]
+	[DataRow("\"title\": \"x\"", "}", EnterActionKind.Outdent)]
+	public void Trx_EnterBetweenBracketsOpensAnIndentedLine_AndOutdentsTheCloser(string previousLine, string currentLine, EnterActionKind expected)
+		=> Assert.AreEqual(expected, Enter(Load(new TrxLanguage()), previousLine, currentLine), $"'{previousLine}' then '{currentLine}'");
+
 	[TestMethod]
 	public void Trx_HasLineAndBlockCommentsAndTreatsBothQuotesAsStrings()
 	{

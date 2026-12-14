@@ -27,6 +27,9 @@ public static class EditorCommandIds
 	/// <summary>Moves the caret to the bracket that matches the one it touches.</summary>
 	public const string EditGoToBracket = "edit.goToBracket";
 
+	/// <summary>Asks the language for the completions at the caret and opens the list, whatever was typed (Ctrl+Space).</summary>
+	public const string EditTriggerCompletion = "edit.triggerCompletion";
+
 	/// <summary>Copies the selected lines above themselves.</summary>
 	public const string EditDuplicateLineUp = "edit.duplicateLineUp";
 

@@ -30,7 +30,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// name that exists already, as WinForms did ("A file with the same name already exists in that directory.").
 /// </para>
 /// <para>
-/// The file is written at once with the comment <c>FILE: &lt;path relative to the project&gt;</c> in the comment style of its language, in the format of a new
+/// The file is written at once with the comment <c>FILE: &lt;path below the script folder&gt;</c> in the comment style of its language, in the format of a new
 /// file (<see cref="NewFileFormatPolicy"/>: Windows-1252 for a game script); a path with a character that format cannot store leaves the file empty. The
 /// explorer of phase 7 offers its own dialog with a folder tree and calls the same creation.
 /// </para>
@@ -123,6 +123,49 @@ internal sealed class NewFileService(
 		return await documents.OpenAsync(path, cancellationToken: cancellationToken).ConfigureAwait(true);
 	}
 
+	/// <summary>
+	/// Writes the header comment into a file that the explorer just created empty, so a file made there reads as one made by File > New File (parity recheck P11).
+	/// </summary>
+	/// <param name="path">The full path of the new, empty file.</param>
+	/// <returns><see langword="true"/> when the header was written; <see langword="false"/> for a file that is not empty, that no language of the profile owns, or that could not be written (logged).</returns>
+	public bool TryWriteHeader(string path)
+	{
+		try
+		{
+			if (!File.Exists(path) || new FileInfo(path).Length > 0 || new ScriptEngineProfileMatcher(workspace.Profile, workspace.ScriptFolder).FindBinding(path) is null)
+				return false;
+
+			File.WriteAllBytes(path, EncodeHeader(path));
+
+			return true;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			logger.LogWarning(exception, "The header of the new file {Path} could not be written, so it stays empty.", path);
+
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// Tells whether a file holds nothing but the header that <see cref="TryWriteHeader"/> writes, so it is as good as empty: the undo of its creation may remove it.
+	/// </summary>
+	/// <param name="path">The full path of the file.</param>
+	/// <returns><see langword="true"/> when the whole content of the file is its header.</returns>
+	public bool IsHeaderOnly(string path)
+	{
+		try
+		{
+			byte[] header = EncodeHeader(path);
+
+			return File.Exists(path) && new FileInfo(path).Length == header.Length && File.ReadAllBytes(path).AsSpan().SequenceEqual(header);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return false;
+		}
+	}
+
 	private string? Validate(string folder, string text)
 	{
 		string name = text.Trim();
@@ -160,7 +203,7 @@ internal sealed class NewFileService(
 	private byte[] EncodeHeader(string path)
 	{
 		TextFileFormat format = formats.For(path);
-		string relative = Path.GetRelativePath(workspace.ProjectRoot, path).Replace('/', '\\');
+		string relative = HeaderPathOf(path);
 		string header = $"{CommentPrefixOf(path)} FILE: {relative}\r\n";
 
 		try
@@ -172,6 +215,17 @@ internal sealed class NewFileService(
 			// A path with a character the format cannot store: the file starts empty (but with its byte-order mark, if the format has one).
 			return TextFileCodec.Encode(string.Empty, format.Encoding, format.HasBom);
 		}
+	}
+
+	// WinForms wrote the path below the script root with the root cut off (`NewFilePath.Replace(RootDirectoryPath, string.Empty)`), which leaves the separator in front: \Sub\New.txt. A path
+	// outside the script folder has no such form, so it is written relative to the project.
+	private string HeaderPathOf(string path)
+	{
+		string relative = Path.GetRelativePath(workspace.ScriptFolder, path).Replace('/', '\\');
+
+		return relative == ".." || relative.StartsWith("..\\", StringComparison.Ordinal) || Path.IsPathRooted(relative)
+			? Path.GetRelativePath(workspace.ProjectRoot, path).Replace('/', '\\')
+			: "\\" + relative;
 	}
 
 	private string CommentPrefixOf(string path)

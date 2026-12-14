@@ -7,6 +7,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.FileWatching;
 using Nickelony.Toolkit.LocalPaths;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -58,6 +59,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	// Written by the watcher thread (the dispatch), read by the UI thread (the stop step, the tests).
 	private volatile Task _lastPass = Task.CompletedTask;
 	private bool _isMainWindowFocused = true;
+	private readonly ConcurrentDictionary<string, byte> _dispatchedPaths = new(StringComparer.OrdinalIgnoreCase);
 	private int _restoredDraftQuestionsOpen;
 	private volatile bool _isStopped;
 	private volatile bool _hasReportedFailure;
@@ -116,6 +118,15 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	public bool IsWatching => _supervisor?.IsWatcherActive == true;
 
 	/// <summary>
+	/// Tells whether a change of a file was dispatched, for the tests: the watcher reports a rename as one change only for a file whose creation it dispatched already, so a test that renames
+	/// a file waits for exactly this.
+	/// </summary>
+	/// <param name="path">The full path of the file.</param>
+	/// <returns><see langword="true"/> when a batch that the watcher dispatched named the file.</returns>
+	internal bool HasDispatched(string path)
+		=> _dispatchedPaths.ContainsKey(path);
+
+	/// <summary>
 	/// Gets the task of the reload pass that ran last, for the tests and the stop step.
 	/// </summary>
 	public Task LastPass => _lastPass;
@@ -157,7 +168,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 				FileSnapshotTrackerFactory: null,
 				RootRetryInterval: _options.WatchRootRetry,
 				TimeProvider: null,
-				WatcherOptions: new FileWatcherOptions { DispatchDebounceDelay = _options.WatchDebounce, MaxLockedFileWait = TimeSpan.FromSeconds(2) }),
+				WatcherOptions: new FileWatcherOptions { DispatchDebounceDelay = _options.WatchDebounce, MaxLockedFileWait = TimeSpan.FromSeconds(2), ReportRenames = true }),
 			new FileWatchSupervisorHooks
 			{
 				IsEnabled = () => true,
@@ -273,11 +284,41 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 
 		if (relevant.Length > 0)
 		{
-			// The paths are queued for the documents (a deleted file has no text to read again), and every path is told to the parts that read project files.
-			_reloads.QueueFileChanges(new FileChangeBatch(relevant));
-			_lastPass = RunPassAsync();
+			// The names are kept for the tests that wait for the dispatch of a file; the set stays small in a long session.
+			if (_dispatchedPaths.Count > 1024)
+				_dispatchedPaths.Clear();
 
-			string[] paths = [.. relevant.Select(static change => change.FilePath)];
+			foreach (FileChange dispatched in relevant)
+				_dispatchedPaths[dispatched.FilePath] = 0;
+
+			// A rename that the watcher paired moves the tabs of the old file; a rename that it could not pair arrives as a delete and a create, and the tab keeps its text and its old path.
+			List<(string Old, string New)> renames = [];
+			List<FileChange> queued = [];
+
+			foreach (FileChange change in relevant)
+			{
+				if (change is { Kind: FileChangeKind.Renamed, OldFilePath: { } oldPath })
+				{
+					renames.Add((oldPath, change.FilePath));
+
+					// A rename onto a file that is open is the save of a program that writes a temporary file and renames it: that file reloads, and its tab stays.
+					if (_documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(change.FilePath), out _))
+						queued.Add(new FileChange(change.FilePath, FileChangeKind.Changed));
+				}
+				else
+				{
+					queued.Add(change);
+				}
+			}
+
+			// The paths are queued for the documents (a deleted file has no text to read again), and every path is told to the parts that read project files.
+			if (queued.Count > 0)
+				_reloads.QueueFileChanges(new FileChangeBatch(queued));
+
+			// The passes run one after the other, so a chain of renames (A to B, then B to C) finds its tab where the last pass left it.
+			_lastPass = RunPassAsync(_lastPass, renames);
+
+			string[] paths = [.. relevant.Select(static change => change.FilePath), .. renames.Select(static pair => pair.Old)];
 
 			_dispatcher.Post(() => NotifyListeners(paths));
 		}
@@ -306,10 +347,20 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		}
 	}
 
-	private async Task RunPassAsync()
+	private async Task RunPassAsync(Task previous, IReadOnlyList<(string Old, string New)> renames)
 	{
+		await previous.ConfigureAwait(false);
+
 		try
 		{
+			foreach ((string oldPath, string newPath) in renames)
+			{
+				// FollowRenameAsync leaves a rename onto an open file alone; the file reloads from the queue.
+				Task<bool> follow = await _dispatcher.InvokeAsync(() => _documents.FollowRenameAsync(oldPath, newPath, _lifetime.Token)).ConfigureAwait(false);
+
+				_ = await follow.ConfigureAwait(false);
+			}
+
 			await _reloads.ProcessQueuedFilesAsync(_lifetime.Token).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException)

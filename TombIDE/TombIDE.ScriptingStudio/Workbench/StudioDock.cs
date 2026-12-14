@@ -82,7 +82,9 @@ internal sealed class StudioDock : IDisposable
 
 		var hooks = new EditorAvalonDockPresenterHooks
 		{
-			GetTitle = DocumentSession.GetTitle,
+			GetTitle = DocumentSession.GetTabTitle,
+			// The tab shows the ToolTip of its LayoutDocument, which the presenter sets from this hook; the adapter's own tab style owns the tab, so no theme style is involved.
+			GetTooltip = documents.GetTabToolTip,
 			GetIcon = DocumentSession.GetIcon,
 			GetContent = DocumentSession.GetContent,
 			IsDirty = tab => documents.IsModified(tab.DocumentUri),

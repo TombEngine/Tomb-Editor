@@ -36,6 +36,7 @@ namespace TombIDE.ScriptingStudio.Features.Explorer;
 internal sealed class ExplorerFileOperations
 {
 	private readonly DocumentSession _documents;
+	private readonly NewFileService _newFiles;
 	private readonly IBookmarkStore _bookmarks;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly ExplorerPrompts _prompts;
@@ -51,6 +52,7 @@ internal sealed class ExplorerFileOperations
 	/// Initializes a new instance of the <see cref="ExplorerFileOperations"/> class.
 	/// </summary>
 	/// <param name="documents">The documents that follow every operation.</param>
+	/// <param name="newFiles">Writes the header into a file that is created here, as File > New File does.</param>
 	/// <param name="bookmarks">The bookmarks that follow a rename.</param>
 	/// <param name="strings">The texts of the library records.</param>
 	/// <param name="prompts">The questions.</param>
@@ -60,6 +62,7 @@ internal sealed class ExplorerFileOperations
 	/// <param name="logger">The logger.</param>
 	public ExplorerFileOperations(
 		DocumentSession documents,
+		NewFileService newFiles,
 		IBookmarkStore bookmarks,
 		ControlStrings strings,
 		ExplorerPrompts prompts,
@@ -69,6 +72,7 @@ internal sealed class ExplorerFileOperations
 		ILogger<ExplorerFileOperations> logger)
 	{
 		_documents = documents;
+		_newFiles = newFiles;
 		_bookmarks = bookmarks;
 		_dispatcher = dispatcher;
 		_prompts = prompts;
@@ -83,10 +87,12 @@ internal sealed class ExplorerFileOperations
 		FileOperationMessages messages = strings.Fill(FileOperationMessages.Default);
 		DocumentFileOperationMessages documentMessages = strings.Fill(DocumentFileOperationMessages.Default);
 
-		var disk = new DocumentWritableFileTreeFileSystem(
-			documents.Coordinator,
-			new RecycleBinFileTreeFileSystem(new LocalWritableFileTreeFileSystem(messages), recycleBin),
-			documentMessages);
+		var disk = new HeaderAwareFileTreeFileSystem(
+			new DocumentWritableFileTreeFileSystem(
+				documents.Coordinator,
+				new RecycleBinFileTreeFileSystem(new LocalWritableFileTreeFileSystem(messages), recycleBin),
+				documentMessages),
+			newFiles);
 
 		var participant = new DocumentFileOperationParticipant(
 			documents.Coordinator,
@@ -253,6 +259,9 @@ internal sealed class ExplorerFileOperations
 	{
 		if (step.Kind != FileOperationStepKind.CreateFile)
 			return;
+
+		// A file made here starts with the header comment of a file made by File > New File.
+		_ = _newFiles.TryWriteHeader(step.TargetPath);
 
 		await _dispatcher.InvokeAsync(() => _ = OpenQuietlyAsync(step.TargetPath)).ConfigureAwait(false);
 	}

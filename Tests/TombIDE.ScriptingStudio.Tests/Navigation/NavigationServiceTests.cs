@@ -2,12 +2,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.EditorGroups;
+using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Workbench.Dialogs;
 
 namespace TombIDE.ScriptingStudio.Tests.Navigation;
 
@@ -92,6 +94,32 @@ public class NavigationServiceTests
 		Assert.IsFalse(went);
 		Assert.IsFalse(documents.History.CanGoBack);
 		Assert.AreEqual("Script.txt", DocumentSession.GetTitle(documents.Layout.ActiveTab!));
+	});
+
+	// Parity recheck P17 (review S6): F5 on an #INCLUDE of a missing file said "Couldn't find the target file." in WinForms. The link that the user opens says it, naming the path;
+	// the other jumps (an agent, the outline, the problems) fail without a box.
+	[TestMethod]
+	public void ALinkThatTheUserOpensToAMissingFile_IsSaidInAMessageThatNamesThePath_AndAnotherJumpIsSilent() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var navigation = studio.Services.GetRequiredService<INavigationService>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string gone = Path.Combine(studio.Root, "gone.txt");
+
+		Assert.IsFalse(await navigation.GoToAsync(NavigationTarget.ForFile(gone)));
+		Assert.IsFalse(await navigation.GoToAsync(NavigationTarget.ForFile(gone), new NavigationOptions { Activate = false }));
+		await Task.Delay(300);
+
+		Assert.AreEqual(0, messages.Questions.Count, "A jump that is not the opening of a link says nothing.");
+
+		Assert.IsFalse(await documents.Navigation!.OpenLinkAsync(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(gone), CancellationToken.None));
+
+		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the message");
+		StringAssert.Contains(messages.Questions[0].Message, "Couldn't find the target file.");
+		StringAssert.Contains(messages.Questions[0].Message, gone);
 	});
 
 	[TestMethod]

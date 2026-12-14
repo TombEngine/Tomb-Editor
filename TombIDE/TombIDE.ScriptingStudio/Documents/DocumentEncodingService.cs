@@ -64,7 +64,7 @@ internal sealed class DocumentEncodingService(
 
 		while (true)
 		{
-			DocumentViewCoordinatorPublicationResult published = await documents.Coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+			DocumentViewCoordinatorPublicationResult published = await documents.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 			if (published.Snapshot is not { } current)
 				return false;

@@ -55,6 +55,9 @@ internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession do
 	{
 		yield return Create(EditorCommandIds.EditGoToBracket, view => _ = view.MoveToMatchingBracket(), availability.Text);
 
+		// The request needs a text that can be completed into, so a read-only editor and a box of the view have none.
+		yield return Create(EditorCommandIds.EditTriggerCompletion, view => _ = view.RequestCompletionAsync(), availability.Edit);
+
 		yield return Lines(EditorCommandIds.EditDuplicateLineUp, LineEditKind.DuplicateLinesUp);
 		yield return Lines(EditorCommandIds.EditDuplicateLineDown, LineEditKind.DuplicateLinesDown);
 		yield return Lines(EditorCommandIds.EditMoveLineUp, LineEditKind.MoveLinesUp);

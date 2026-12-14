@@ -22,8 +22,7 @@
 			ItemsSource="{Binding Categories}"
 			SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
 			DisplayMemberPath="Display"
-			IsEditable="False"
-			PreviewKeyDown="HandleComboKeyDown" />
+			IsEditable="False" />
 
 		<spaced:SpacedGrid
 			Grid.Row="1"

@@ -27,6 +27,51 @@ public class NgReferenceCatalogSourceTests
 		return NgReferenceCatalogSource.Create(LanguageBindingContext.Create(workspace, binding, new IrisScriptOptions(dialect), Mock.Of<IDocumentSnapshotSource>(), NullLogger.Instance), labels);
 	}
 
+	private const string StockSlots = "enum object_types {\r\n\tLARA,\r\n\tLOCUST_EMITTER,\r\n\tKAYAK,\r\n\tMINE_CART,\r\n\tNEW_SLOT5,\r\n\tNUMBER_OBJECTS\r\n};\r\n";
+
+	// A program folder with the header of the virtual game engine of NG Center, where TombIDE ships it.
+	private static string CreateProgramFolder(string root)
+	{
+		string vge = Path.Combine(root, "Program", "TIDE", "NGC", "VGE");
+
+		_ = Directory.CreateDirectory(vge);
+		File.WriteAllText(Path.Combine(vge, "Objects.h"), StockSlots);
+
+		return Path.Combine(root, "Program");
+	}
+
+	private static string[] MoveableSlotsOf(NgReferenceCatalogSource source)
+		=> [.. source.GetCatalogs().Single(catalog => catalog.Id == "moveableSlotIndices").Rows.Select(static row => row.Values[2])];
+
+	// Parity recheck P9, a guard and not a fix: the compiler reads the Objects.h of the program (TIDE\NGC\VGE) when the project has none, and the catalog and the completion of a binding
+	// read it through the same option (NgScripterOptionsBuilder), so they list the same slots. This test passes without any change of the parity lane.
+	[TestMethod]
+	public void GetCatalogs_ForAProjectWithoutAnObjectsHeader_ListTheSlotsOfTheStockHeaderOfTheProgram_AndTheHeaderOfTheProjectWins()
+	{
+		using var project = new NgProjectFixture();
+
+		string program = CreateProgramFolder(project.Root);
+
+		// The stock TRNG preset has no Objects.h in its Engine folder; the fixture makes an empty one.
+		File.Delete(Path.Combine(project.EngineFolder, "Objects.h"));
+
+		var binding = new LanguageBinding(IrisScriptIds.Language, ".", ["*.txt"], []);
+		var profile = new ScriptEngineProfile(new("trng"), [binding], [], [], [], null);
+		var workspace = new ScriptWorkspace(project.Root, project.ScriptFolder, project.EngineFolder, profile, new ScriptResourceLocator(program));
+		var source = NgReferenceCatalogSource.Create(LanguageBindingContext.Create(workspace, binding, new IrisScriptOptions(IrisScriptDialect.Trng), Mock.Of<IDocumentSnapshotSource>(), NullLogger.Instance));
+
+		string[] stock = MoveableSlotsOf(source);
+
+		CollectionAssert.IsSubsetOf(new[] { "LOCUST_EMITTER", "KAYAK", "MINE_CART", "NEW_SLOT5" }, stock);
+
+		File.WriteAllText(Path.Combine(project.EngineFolder, "Objects.h"), "enum object_types {\r\n\tLARA,\r\n\tMY_SLOT,\r\n\tNUMBER_OBJECTS\r\n};\r\n");
+
+		string[] own = MoveableSlotsOf(source);
+
+		CollectionAssert.Contains(own, "MY_SLOT");
+		CollectionAssert.DoesNotContain(own, "KAYAK", "The header of the project replaces the stock one, it does not add to it.");
+	}
+
 	[TestMethod]
 	public void GetCatalogs_Trng_ListsTheTenCategoriesWithTheirColumnMetadata()
 	{

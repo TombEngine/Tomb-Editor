@@ -1165,6 +1165,82 @@ public class ScriptCatalogViewTests
 		window.Close();
 	});
 
+	// Review M1 (parity P27): Ctrl+PageUp and Ctrl+PageDown switch the tab of a document, except where a control uses them itself: the category box of the catalog.
+	[TestMethod]
+	public void CtrlPageDownInTheCatalog_SwitchesTheCategory_AndLeavesTheTab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+		string second = Path.Combine(studio.Root, "Second.txt");
+
+		await File.WriteAllTextAsync(second, "two\r\n");
+		_ = await documents.OpenAsync(second);
+
+		studio.Show();
+		await SettleAsync(studio);
+
+		EditorTab shown = documents.Layout.ActiveTab!;
+		ScriptCatalogView view = Descendants<ScriptCatalogView>(studio.View).Single();
+		ComboBox categories = Descendants<ComboBox>(view).First();
+
+		catalog.SelectedCategory = catalog.Categories[0];
+
+		Assert.IsTrue(RoutedKey.Preview(categories, Key.PageDown, control: true), "The catalog takes the key.");
+		Assert.AreSame(catalog.Categories[1], catalog.SelectedCategory, "The category changed.");
+		Assert.AreSame(shown, documents.Layout.ActiveTab, "The tab stayed.");
+	});
+
+	// Review S-B: the whole pane cycles the categories on Ctrl+PageUp and Ctrl+PageDown, not the category box alone.
+	[TestMethod]
+	public void CtrlPageDownInTheSearchBoxAndInTheGrid_SwitchesTheCategory_AndLeavesTheTab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+		string second = Path.Combine(studio.Root, "Second.txt");
+
+		await File.WriteAllTextAsync(second, "two\r\n");
+		_ = await documents.OpenAsync(second);
+
+		studio.Show();
+		await SettleAsync(studio);
+
+		EditorTab shown = documents.Layout.ActiveTab ?? throw new InvalidOperationException("No tab is shown.");
+		ScriptCatalogView view = Descendants<ScriptCatalogView>(studio.View).Single();
+
+		catalog.SelectedCategory = catalog.Categories[0];
+
+		Assert.IsTrue(RoutedKey.Preview(view.Search, Key.PageDown, control: true), "The search box lets the catalog take the key.");
+		Assert.AreSame(catalog.Categories[1], catalog.SelectedCategory);
+
+		Assert.IsTrue(RoutedKey.Preview(Descendants<DataGrid>(view).First(), Key.PageUp, control: true), "So does the grid.");
+		Assert.AreSame(catalog.Categories[0], catalog.SelectedCategory);
+		Assert.AreSame(shown, documents.Layout.ActiveTab, "The tab stayed.");
+	});
+
+	[TestMethod]
+	public void CtrlPageDownInTheEditor_SwitchesTheTab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+		string second = Path.Combine(studio.Root, "Second.txt");
+
+		await File.WriteAllTextAsync(second, "two\r\n");
+		_ = await documents.OpenAsync(second);
+
+		studio.Show();
+		await SettleAsync(studio);
+
+		EditorTab shown = documents.Layout.ActiveTab!;
+
+		Assert.IsTrue(RoutedKey.Preview(documents.ActiveView!.Editor.TextArea, Key.PageDown, control: true), "The studio takes the key.");
+		Assert.AreNotSame(shown, documents.Layout.ActiveTab, "The other tab is shown.");
+	});
+
 	[TestMethod]
 	public void MoveCategory_WrapsAround_AndKeepsTheFilterText() => WpfTestHost.RunAsync(async () =>
 	{

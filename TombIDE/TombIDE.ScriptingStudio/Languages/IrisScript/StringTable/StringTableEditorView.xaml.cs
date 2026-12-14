@@ -1,10 +1,13 @@
+using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TombLib.Workbench.Wpf.Input;
+using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 
@@ -60,6 +63,51 @@ internal sealed partial class StringTableEditorView : UserControl
 	/// </summary>
 	public bool IsEditingCell
 		=> Keyboard.FocusedElement is TextBox box && IsAncestorOf(box);
+
+	// The box of the cell that is in edit mode, with or without keyboard focus (another application may be in front), or null.
+	private TextBox? GetOpenBox()
+		=> RowsGrid.CurrentItem is { } item && RowsGrid.CurrentColumn?.GetCellContent(item) is TextBox box ? box : null;
+
+	/// <summary>
+	/// Reads the text of the cell that is in edit mode when it differs from the text of its row, and changes nothing.
+	/// </summary>
+	/// <returns>The text in the box, or <see langword="null"/> when no cell is open or the box holds the text of its row.</returns>
+	public string? PeekOpenText()
+		=> GetOpenBox() is { } box && RowsGrid.CurrentItem is StringTableRowViewModel row && !string.Equals(box.Text, row.Text, StringComparison.Ordinal) ? box.Text : null;
+
+	/// <summary>
+	/// Puts the text of the open cell into the document through the view model. The box stays as it is (the same box, caret, selection and focus).
+	/// </summary>
+	public void PushOpenText()
+	{
+		if (PeekOpenText() is { } text && RowsGrid.CurrentItem is StringTableRowViewModel row)
+			_viewModel.CommitValue(row, text);
+	}
+
+	/// <summary>
+	/// Commits the cell that is being edited to its row and leaves edit mode, as Enter does: a save that the user started writes the text. The grid takes the focus onto the cell only
+	/// when the box had it, so a Save All or a Build does not move the focus out of the code tab of another group (a test holds that).
+	/// </summary>
+	public void CommitOpenEdit()
+	{
+		if (GetOpenBox() is null)
+			return;
+
+		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+		_ = RowsGrid.CommitEdit(DataGridEditingUnit.Row, true);
+	}
+
+	/// <summary>
+	/// Drops the text of the cell that is being edited: the cell shows the value of its row again.
+	/// </summary>
+	public void CancelOpenEdit()
+	{
+		if (GetOpenBox() is null)
+			return;
+
+		_ = RowsGrid.CancelEdit(DataGridEditingUnit.Cell);
+		_ = RowsGrid.CancelEdit(DataGridEditingUnit.Row);
+	}
 
 	private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
@@ -160,6 +208,29 @@ internal sealed partial class StringTableEditorView : UserControl
 		box.SelectionLength = 0;
 
 		e.Handled = true;
+	}
+
+	// The row under the pointer is the row of the menu.
+	private void HandleGridRightMouseDown(object sender, MouseButtonEventArgs e)
+	{
+		if ((e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<DataGridRow>() is { } row)
+		{
+			// The view model gets the row first, so the menu acts on it whatever the grid does with the press (it keeps a selection that is not changed by the right button).
+			if (row.Item is StringTableRowViewModel model && _viewModel.SelectedSection is { } section)
+				section.SelectedRow = model;
+
+			row.IsSelected = true;
+		}
+	}
+
+	// A press on the header or on the empty area under the rows opens no menu, as in the Script Catalog: Cut and Paste would act on a row that may be out of sight. The scroll bar keeps its own
+	// menu, and a menu that the keyboard opens (no place of the pointer) acts on the selected row.
+	private void HandleGridContextMenuOpening(object sender, ContextMenuEventArgs e)
+	{
+		if (e.CursorLeft < 0.0 || (e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<ScrollBar>() is not null)
+			return;
+
+		e.Handled = (e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<DataGridRow>() is null;
 	}
 
 	private void HandleCanCopy(object sender, CanExecuteRoutedEventArgs e)

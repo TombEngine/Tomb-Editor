@@ -75,7 +75,7 @@ internal sealed class WorkbenchFactory(
 		// The Nickelony controls read the keys that the bridge maps onto the DarkUI palette, so it is registered (once for the theme service of the application) before the first one is created.
 		NickelonyThemeBridge.EnsureRegistered(themes);
 
-		var router = new WorkbenchKeyRouter(keys);
+		var router = new WorkbenchKeyRouter(keys, gate: new StudioKeyGate());
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
 		// The build button of the main toolbar shows its text beside the icon, as the WinForms toolbar does.
 		var emitter = new WorkbenchSurfaceEmitter(surface, icons, new Dictionary<string, string> { [StudioCommandIds.BuildRun] = "~TombIDE.Commands.build.run" });

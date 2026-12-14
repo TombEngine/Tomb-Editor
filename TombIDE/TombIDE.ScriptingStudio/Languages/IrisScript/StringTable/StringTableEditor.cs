@@ -56,7 +56,22 @@ internal sealed class StringTableEditor : IStudioEditor
 	public ScriptEditorView? TextView => null;
 
 	/// <inheritdoc/>
-	public bool HasPendingEdits => _document.HasPendingEdits;
+	public string? TabSuffix => _viewModel.TabSuffix;
+
+	/// <inheritdoc/>
+	public bool HasPendingEdits => _document.HasPendingEdits || _view.PeekOpenText() is not null;
+
+	/// <inheritdoc/>
+	public void CommitInput()
+		=> _view.CommitOpenEdit();
+
+	/// <inheritdoc/>
+	public void PushInput()
+		=> _view.PushOpenText();
+
+	/// <inheritdoc/>
+	public void CancelInput()
+		=> _view.CancelOpenEdit();
 
 	/// <inheritdoc/>
 	public bool IsTextInputActive => _view.IsEditingCell;

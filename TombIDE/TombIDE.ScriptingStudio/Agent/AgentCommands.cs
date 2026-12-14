@@ -226,7 +226,7 @@ internal sealed class AgentCommands(
 
 		if (documents.Layout.FindTab(document) is not null)
 		{
-			_ = await documents.Coordinator.PublishPendingEditsAsync(document, cancellationToken).ConfigureAwait(true);
+			_ = await documents.PublishPendingEditsAsync(document, cancellationToken).ConfigureAwait(true);
 
 			return await access.TryGetOpenTextAsync(document).ConfigureAwait(true);
 		}
@@ -251,7 +251,7 @@ internal sealed class AgentCommands(
 				return null;
 		}
 
-		_ = await documents.Coordinator.PublishPendingEditsAsync(document, cancellationToken).ConfigureAwait(true);
+		_ = await documents.PublishPendingEditsAsync(document, cancellationToken).ConfigureAwait(true);
 
 		return documents.Store.TryGetSnapshot(document, out DocumentSnapshot? snapshot) ? snapshot.Version : null;
 	}

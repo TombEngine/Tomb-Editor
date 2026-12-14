@@ -18,6 +18,39 @@ public class TRXGameFlowCompletionServiceTests
 		public TRXSchemaKeywords Keywords => model?.Keywords ?? TRXSchemaKeywords.Empty;
 	}
 
+	// Parity recheck P3: the keys of a JSON5 file are mostly quoted, so the opening quote opens the list, as it did in the old editor.
+	[TestMethod]
+	public void TheOpeningQuote_IsATriggerCharacterOfTheProvider()
+	{
+		var service = new TRXGameFlowCompletionService(new StubSchemaService(null));
+
+		CollectionAssert.AreEqual(new[] { '"' }, ((ICompletionTriggerCharacters)service).TriggerCharacters.ToArray());
+	}
+
+	// Review S5: the quote that opens a string opens the list, and the quote that closes it does not (the old editor counted the quotes of the line).
+	[DataTestMethod]
+	[DataRow("{ \"", true)]
+	[DataRow("{ \"title\"", false)]
+	[DataRow("{ \"title\": \"", true)]
+	[DataRow("{ \"title\": \"Caves\"", false)]
+	[DataRow("{ \"say\": \"a\\\"b\"", false)]
+	public void TheQuoteTrigger_OpensTheListForAnOpeningQuoteOnly(string text, bool opens)
+	{
+		var service = new TRXGameFlowCompletionService(new StubSchemaService(null));
+		var request = new CompletionRequest(DocumentUri.Untitled("test"), text, text.Length, CompletionContext.ForCharacter('"'));
+
+		Assert.AreEqual(opens, service.GetCompletionItems(request).Count > 0, text);
+	}
+
+	[TestMethod]
+	public void AnInvokedRequest_InsideAString_StillGetsTheList()
+	{
+		var service = new TRXGameFlowCompletionService(new StubSchemaService(null));
+		const string text = "{ \"title\"";
+
+		Assert.IsTrue(service.GetCompletionItems(new CompletionRequest(DocumentUri.Untitled("test"), text, text.Length)).Count > 0, "Only the typed quote is judged by its place.");
+	}
+
 	[TestMethod]
 	public void GetCompletionItems_EmptyWord_ReturnsSchemaItems()
 	{

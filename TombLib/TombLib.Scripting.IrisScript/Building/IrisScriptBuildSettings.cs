@@ -18,4 +18,4 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// Makes the sentence for an install that NG Center cannot work in (a folder with a character outside ASCII, a path that is too long, a missing or read-only settings file) in the language of
 /// the host, or <see langword="null"/> for the English message of the exception.
 /// </param>
-public sealed record IrisScriptBuildSettings(bool UseNgCenter = false, bool UseNewIncludeMethod = false, Func<NgCenterSetupException, string>? DescribeNgCenterSetupProblem = null);
+public sealed record IrisScriptBuildSettings(bool UseNgCenter = false, bool UseNewIncludeMethod = true, Func<NgCenterSetupException, string>? DescribeNgCenterSetupProblem = null);

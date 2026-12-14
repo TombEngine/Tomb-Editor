@@ -24,6 +24,10 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 	// The directive and what follows it: the path that a line of it holds is not something this provider completes.
 	private static readonly Regex IncludeArgumentRegex = new(@"^\s*#INCLUDE\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+	// The words after a #DEFINE or #FIRST_ID: a value (or the name of a #DEFINE) that is no command, section or directive, and that may name a mnemonic constant, as the old editor offered
+	// the constants for a word of any line.
+	private static readonly Regex DirectiveValueRegex = new(@"^\s*#(?:DEFINE|FIRST_ID)\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
 	private readonly IIrisScriptCommandService _commandService;
 	private readonly IrisScriptMnemonicCatalogService _mnemonicCatalogService;
 	private readonly IrisScriptCommandCatalogService _commandCatalogService;
@@ -93,6 +97,10 @@ public sealed class IrisScriptCompletionProvider : ICompletionProvider
 		// The path of an #INCLUDE line is no command, section or directive; the file names are offered by the studio (phase 6), not here.
 		if (IncludeArgumentRegex.IsMatch(beforeCaret))
 			return [];
+
+		// The words after the keyword of #DEFINE or #FIRST_ID are values, so they complete to the mnemonic constants.
+		if (DirectiveValueRegex.IsMatch(beforeCaret))
+			return GetWordCompletionItems(request.DocumentText, request.CaretOffset);
 
 		// Before the first '=' of a line is the command, the section or the directive that the line starts with.
 		if (!beforeCaret.Contains('=', StringComparison.Ordinal))

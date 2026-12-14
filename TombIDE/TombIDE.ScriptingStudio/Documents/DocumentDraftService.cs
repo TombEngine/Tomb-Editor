@@ -86,7 +86,8 @@ internal sealed class DocumentDraftService(
 
 		try
 		{
-			// The pending drafts are written now; the drafts of the documents that are still unsaved stay for the next start.
+			// The pending drafts are written now (an open cell of a designer is committed first, so its text is in the draft); the drafts of the documents that are still unsaved stay for the next start.
+			await documents.PublishAllPendingEditsAsync(CancellationToken.None).ConfigureAwait(true);
 			await _synchronizer.FlushAsync(CancellationToken.None).ConfigureAwait(true);
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -125,6 +126,7 @@ internal sealed class DocumentDraftService(
 
 		try
 		{
+			await documents.PublishAllPendingEditsAsync(CancellationToken.None).ConfigureAwait(true);
 			await synchronizer.FlushAsync(CancellationToken.None).ConfigureAwait(true);
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)

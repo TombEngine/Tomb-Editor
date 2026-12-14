@@ -19,6 +19,9 @@ internal sealed class EditorKeyBindings : IKeyBindingContributor
 		// Go to the matching bracket is Ctrl+Shift+Backslash in VS Code.
 		yield return WorkbenchKeyBinding.Create(EditorCommandIds.EditGoToBracket, KeyScope.Editor, primary.Stroke(KeyCode.Backslash, KeyModifiers.Shift));
 
+		// Ctrl+Space opens the completion list on request, as in VS Code and in every classic editor of TombIDE (IrisScript, GameFlow and TRX had it).
+		yield return WorkbenchKeyBinding.Create(EditorCommandIds.EditTriggerCompletion, KeyScope.Editor, primary.Stroke(KeyCode.Space));
+
 		// The line commands: copy a line with Shift+Alt+Up and Down, move it with Alt+Up and Down, delete it with Ctrl+Shift+K, start a line with Ctrl+Enter and Ctrl+Shift+Enter.
 		// Join, sort, reverse, remove duplicates and change case have no key in VS Code, and are declared so the user can bind one.
 		yield return WorkbenchKeyBinding.Create(EditorCommandIds.EditDuplicateLineUp, KeyScope.Editor, new KeyStroke(KeyCode.Up, KeyModifiers.Shift | KeyModifiers.Alt));

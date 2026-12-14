@@ -2,8 +2,10 @@ using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.Toolkit.LocalPaths;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.IrisScript.Completion;
 using TombLib.Scripting.IrisScript.Mnemonics;
+using TombLib.Scripting.IrisScript.ReferenceData;
 using TombLib.Scripting.IrisScript.Services;
 using TombLib.Scripting.IrisScript.Syntaxes;
 
@@ -151,6 +153,48 @@ public class IrisScriptCompletionProviderTests
 		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\n#INC", 15)).GetAwaiter().GetResult();
 
 		Assert.IsTrue(items.Any(item => item.Label == "#INCLUDE "));
+	}
+
+	// Parity recheck P10: the old editor offered the mnemonic constants for a word of any line, and a word after a directive is not a command.
+	[DataTestMethod]
+	[DataRow("#DEFINE VALUE ")]
+	[DataRow("#FIRST_ID ")]
+	public void InvokedRequest_InAWordAfterADirective_OffersTheMnemonicConstants_NotTheCommands(string linePrefix)
+	{
+		ICompletionProvider provider = CreateProvider();
+		string flag = new IrisScriptMnemonicCatalogService().GetAllFlags().First(static candidate => candidate.Length > 6 && candidate.Contains('_', StringComparison.Ordinal));
+		string line = linePrefix + flag[..5];
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\n" + line, 11 + line.Length)).GetAwaiter().GetResult();
+
+		Assert.IsTrue(items.Any(item => item.Label == flag), "The constant is offered.");
+		Assert.IsFalse(items.Any(item => item.Kind == CompletionItemKind.Section || item.Kind == CompletionItemKind.Directive), "No section or directive is offered for a value.");
+	}
+
+	// Parity recheck P8 (decision D14): plain TR4 cannot compile the constants of NG, so its completion, like its catalog, offers none; TRNG still does.
+	[DataTestMethod]
+	[DataRow("#DEFINE X ")]
+	[DataRow("#FIRST_ID ")]
+	public void TheMnemonicConstants_AreOfferedForTrngOnly_NotForTr4(string linePrefix)
+	{
+		IrisScriptMnemonicCatalogService trngFlags = new(IrisScriptReferenceSource.Default, IrisScriptDialect.Trng);
+		string flag = trngFlags.GetAllFlags().First(static candidate => candidate.Length > 6 && candidate.Contains('_', StringComparison.Ordinal));
+		string line = linePrefix + flag[..5];
+		var request = new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\n" + line, 11 + line.Length);
+
+		Assert.IsTrue(CreateProvider(IrisScriptDialect.Trng).GetCompletionItemsAsync(request).GetAwaiter().GetResult().Any(item => item.Label == flag), "TRNG offers the constant.");
+		Assert.IsFalse(CreateProvider(IrisScriptDialect.Tr4).GetCompletionItemsAsync(request).GetAwaiter().GetResult().Any(item => item.Label == flag), "TR4 offers none of the NG constants.");
+		Assert.AreEqual(0, new IrisScriptMnemonicCatalogService(IrisScriptReferenceSource.Default, IrisScriptDialect.Tr4).GetAllFlags().Count);
+	}
+
+	private static ICompletionProvider CreateProvider(IrisScriptDialect dialect)
+	{
+		var lineService = new IrisScriptLineService();
+		var mnemonicCatalogService = new IrisScriptMnemonicCatalogService(IrisScriptReferenceSource.Default, dialect);
+		var syntaxCatalogService = new IrisScriptSyntaxCatalogService();
+		var commandService = new IrisScriptCommandService(lineService, mnemonicCatalogService, syntaxCatalogService);
+
+		return new IrisScriptCompletionProvider(commandService, mnemonicCatalogService);
 	}
 
 	[TestMethod]

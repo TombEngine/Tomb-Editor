@@ -123,6 +123,11 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 	public bool HasMessage => Message.Length > 0;
 
 	/// <summary>
+	/// Gets the text that follows the file name in the tab of the table, which tells it from the code tab of the same file.
+	/// </summary>
+	public string TabSuffix => _localization["~TombIDE.StringTable.TabSuffix"];
+
+	/// <summary>
 	/// Gets the zoom as a percentage, for the status text.
 	/// </summary>
 	public int ZoomPercent => (int)Math.Round(Zoom * 100.0);
@@ -333,6 +338,36 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 
 		_table = IrisScriptStringTableText.Parse(e.After);
 		Sync();
+
+		// An undo or a redo shows the string that it changed, as the editor of WinForms did (parity recheck P16); the focus stays where it is.
+		if (_history.IsUndoRunning && FindFirstChangedLine(e.Before, e.After) is { } line)
+			RevealNear(line);
+	}
+
+	// The row of the line, or the row before it when the line holds none (the text ends with a newline, a comment or a section header follows): the place that the undo changed.
+	private void RevealNear(int line)
+	{
+		for (int candidate = line; candidate >= 0; candidate--)
+		{
+			if (TryReveal(candidate, activate: false))
+				return;
+		}
+	}
+
+	// The zero-based line of the second text where it starts to differ from the first one, or null when the lines are the same.
+	private static int? FindFirstChangedLine(string before, string after)
+	{
+		string[] oldLines = before.Split('\n');
+		string[] newLines = after.Split('\n');
+
+		for (int i = 0; i < newLines.Length; i++)
+		{
+			if (i >= oldLines.Length || !string.Equals(oldLines[i], newLines[i], StringComparison.Ordinal))
+				return i;
+		}
+
+		// Lines that were removed from the end: the table shows the last row that is left.
+		return newLines.Length < oldLines.Length ? newLines.Length - 1 : null;
 	}
 
 	private void HandleLeaseChanged(object? sender, EventArgs e)
