@@ -131,14 +131,7 @@ internal static class ToggleStates
     private static bool HasOwnVisibility(UIElement panel)
         => DependencyPropertyHelper.GetValueSource(panel, UIElement.VisibilityProperty).BaseValueSource != BaseValueSource.Default;
 
+    // The families of panels are one type, as in the collapse-all states (CollapseAll.Family).
     private static string Canonical(string typeName)
-        => typeName switch
-        {
-            "SpacedGrid" => "Grid",
-            "SpacedStack" or "SpacedStackPanel" => "StackPanel",
-            "SpacedDockPanel" => "DockPanel",
-            "SpacedWrapPanel" => "WrapPanel",
-            "SpacedUniformGrid" => "UniformGrid",
-            _ => typeName
-        };
+        => CollapseAll.Family(typeName);
 }

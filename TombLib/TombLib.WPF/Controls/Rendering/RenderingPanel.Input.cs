@@ -15,6 +15,7 @@ namespace TombLib.WPF.Controls.Rendering;
 public partial class RenderingPanel
 {
     private bool _mouseInside;
+    private bool _eatCharMessages;
     /// <summary>Raised after the renderer processes a native mouse press.</summary>
     public new event EventHandler<PointerEventArgs>? MouseDown;
 
@@ -70,11 +71,29 @@ public partial class RenderingPanel
                 break;
             case 0x0100:
             case 0x0104:
+                // TranslateMessage has made the character message of the key already, so it is eaten while the key is dispatched too (a command that pumps messages, such as one that opens a
+                // modal dialog, delivers it from inside the dispatch), and afterwards only if the key was handled: or the default procedure of the window beeps for Alt and a letter,
+                // as HwndSource avoids with its own flag.
+                _eatCharMessages = true;
                 DispatchKey((int)wParam, true, ref handled);
+                _eatCharMessages = handled;
                 break;
             case 0x0101:
             case 0x0105:
+                _eatCharMessages = false;
                 DispatchKey((int)wParam, false, ref handled);
+                break;
+            case 0x0102:
+            case 0x0103:
+            case 0x0106:
+            case 0x0107:
+                if (_eatCharMessages)
+                {
+                    handled = true;
+
+                    return IntPtr.Zero;
+                }
+
                 break;
             case 0x0200:
                 EnterMouse(hwnd);

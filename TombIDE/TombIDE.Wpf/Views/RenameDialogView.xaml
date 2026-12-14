@@ -5,6 +5,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:rename="clr-namespace:TombIDE.Presentation.Rename;assembly=TombIDE.Presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	d:DataContext="{d:DesignInstance Type=rename:RenameDialogViewModel}"
 	Width="520"
 	mc:Ignorable="d">
@@ -19,10 +20,10 @@
 
 			<!--  A line of a section: its text, and the muted note under it.  -->
 			<DataTemplate DataType="{x:Type rename:RenameLineViewModel}">
-				<StackPanel>
-					<StackPanel.Margin>
+				<spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
+					<spaced:SpacedStackPanel.Margin>
 						<Thickness Bottom="{StaticResource Metric_MediumThicknessWidth}" />
-					</StackPanel.Margin>
+					</spaced:SpacedStackPanel.Margin>
 					<TextBlock
 						Text="{Binding Text}"
 						TextWrapping="Wrap" />
@@ -30,12 +31,8 @@
 						Foreground="{DynamicResource Brush_Text_Muted}"
 						Text="{Binding Note}"
 						TextWrapping="Wrap"
-						Visibility="{Binding HasNote, Converter={StaticResource VisibleIfTrue}}">
-						<TextBlock.Margin>
-							<Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
-						</TextBlock.Margin>
-					</TextBlock>
-				</StackPanel>
+						Visibility="{Binding HasNote, Converter={StaticResource VisibleIfTrue}}" />
+				</spaced:SpacedStackPanel>
 			</DataTemplate>
 
 			<!--  An option: the check box, and under it the live preview of what it does (or, when it cannot be used, the reason with a warning icon).  -->
@@ -72,14 +69,15 @@
 							</Style>
 						</TextBlock.Style>
 					</TextBlock>
-					<StackPanel
+					<spaced:SpacedStackPanel
 						Orientation="Horizontal"
+						Spacing="4"
 						Visibility="{Binding IsUnavailable, Converter={StaticResource VisibleIfTrue}}">
-						<StackPanel.Margin>
+						<spaced:SpacedStackPanel.Margin>
 							<Thickness
 								Left="19"
 								Top="{StaticResource Metric_SmallThicknessWidth}" />
-						</StackPanel.Margin>
+						</spaced:SpacedStackPanel.Margin>
 						<Image
 							Width="14"
 							Height="14"
@@ -88,10 +86,9 @@
 							Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
 						<TextBlock
 							MaxWidth="440"
-							Margin="4,0,0,0"
 							Text="{Binding UnavailableReason}"
 							TextWrapping="Wrap" />
-					</StackPanel>
+					</spaced:SpacedStackPanel>
 				</StackPanel>
 			</DataTemplate>
 
@@ -106,22 +103,20 @@
 					<Border.Padding>
 						<Thickness Top="12" />
 					</Border.Padding>
-					<StackPanel>
+					<spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
 						<TextBlock
 							FontSize="{StaticResource Metric_LargeFontSize}"
 							FontWeight="SemiBold"
-							Text="{Binding Title}">
-							<TextBlock.Margin>
-								<Thickness Bottom="{StaticResource Metric_MediumThicknessWidth}" />
-							</TextBlock.Margin>
-						</TextBlock>
-						<ItemsControl
-							Focusable="False"
-							ItemsSource="{Binding Lines}" />
-						<ItemsControl
-							Focusable="False"
-							ItemsSource="{Binding Options}" />
-					</StackPanel>
+							Text="{Binding Title}" />
+						<StackPanel>
+							<ItemsControl
+								Focusable="False"
+								ItemsSource="{Binding Lines}" />
+							<ItemsControl
+								Focusable="False"
+								ItemsSource="{Binding Options}" />
+						</StackPanel>
+					</spaced:SpacedStackPanel>
 				</Border>
 			</DataTemplate>
 		</ResourceDictionary>
@@ -132,67 +127,57 @@
 		and becomes the error (a 14 px error icon and the text in the error color) without changing the height of the dialog. The frame adds the title and the Cancel and OK buttons.
 	-->
 	<StackPanel Margin="{StaticResource Metric_LargeThickness}">
-		<TextBlock Text="{Binding NameLabel}" />
-		<Grid>
-			<Grid.Margin>
-				<Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
-			</Grid.Margin>
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*" />
-				<ColumnDefinition Width="Auto" />
-			</Grid.ColumnDefinitions>
-			<TextBox
-				x:Name="NameBox"
-				AutomationProperties.AutomationId="RenameName"
-				Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-
-			<!--  What follows the name (.exe for a launcher), so that the user types the name and not the extension.  -->
-			<TextBlock
-				Grid.Column="1"
-				Margin="6,0,0,0"
-				VerticalAlignment="Center"
-				AutomationProperties.AutomationId="RenameNameSuffix"
-				Foreground="{DynamicResource Brush_Text_Muted}"
-				Text="{Binding NameSuffix}"
-				Visibility="{Binding HasNameSuffix, Converter={StaticResource VisibleIfTrue}}" />
-		</Grid>
-
-		<Grid MinHeight="30">
-			<Grid.Margin>
-				<Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
-			</Grid.Margin>
-			<TextBlock
-				Foreground="{DynamicResource Brush_Text_Muted}"
-				Text="{Binding Line}"
-				TextWrapping="Wrap">
-				<TextBlock.Style>
-					<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
-						<Style.Triggers>
-							<DataTrigger Binding="{Binding HasError}" Value="True">
-								<Setter Property="Visibility" Value="Collapsed" />
-							</DataTrigger>
-						</Style.Triggers>
-					</Style>
-				</TextBlock.Style>
-			</TextBlock>
-			<StackPanel
-				Orientation="Horizontal"
-				Visibility="{Binding HasError, Converter={StaticResource VisibleIfTrue}}">
-				<Image
-					Width="14"
-					Height="14"
-					VerticalAlignment="Top"
-					RenderOptions.BitmapScalingMode="HighQuality"
-					Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}" />
+		<spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
+			<TextBlock Text="{Binding NameLabel}" />
+			<spaced:SpacedDockPanel HorizontalSpacing="6">
+				<!--  What follows the name (.exe for a launcher), so that the user types the name and not the extension.  -->
 				<TextBlock
-					MaxWidth="460"
-					Margin="4,0,0,0"
-					AutomationProperties.AutomationId="RenameError"
-					Foreground="{DynamicResource Brush_Text_Error}"
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="RenameNameSuffix"
+					DockPanel.Dock="Right"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding NameSuffix}"
+					Visibility="{Binding HasNameSuffix, Converter={StaticResource VisibleIfTrue}}" />
+				<TextBox
+					x:Name="NameBox"
+					AutomationProperties.AutomationId="RenameName"
+					Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+			</spaced:SpacedDockPanel>
+
+			<Grid MinHeight="30">
+				<TextBlock
+					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{Binding Line}"
-					TextWrapping="Wrap" />
-			</StackPanel>
-		</Grid>
+					TextWrapping="Wrap">
+					<TextBlock.Style>
+						<Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding HasError}" Value="True">
+									<Setter Property="Visibility" Value="Collapsed" />
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</TextBlock.Style>
+				</TextBlock>
+				<spaced:SpacedStackPanel
+					Orientation="Horizontal"
+					Spacing="4"
+					Visibility="{Binding HasError, Converter={StaticResource VisibleIfTrue}}">
+					<Image
+						Width="14"
+						Height="14"
+						VerticalAlignment="Top"
+						RenderOptions.BitmapScalingMode="HighQuality"
+						Source="{Binding Source=General/severity-error, Converter={StaticResource IconImage}}" />
+					<TextBlock
+						MaxWidth="460"
+						AutomationProperties.AutomationId="RenameError"
+						Foreground="{DynamicResource Brush_Text_Error}"
+						Text="{Binding Line}"
+						TextWrapping="Wrap" />
+				</spaced:SpacedStackPanel>
+			</Grid>
+		</spaced:SpacedStackPanel>
 
 		<ItemsControl
 			Focusable="False"

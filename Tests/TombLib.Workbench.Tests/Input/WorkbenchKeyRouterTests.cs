@@ -2,10 +2,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.IO;
+using System.Reflection;
 using AvalonDock;
 using AvalonDock.Layout;
 using AvalonDock.Serializer.Xml;
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.KeyBindings.Wpf;
+using TestSupport;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Input;
@@ -321,6 +324,29 @@ public class WorkbenchKeyRouterTests
     }
 
     [TestMethod]
+    public void PreviewKeyDown_EscapePressedWhileAnAccentIsPending_StillAbandonsTheChord()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(KeyDown(window, Key.F9));
+
+            Assert.IsTrue(kit.Keys.HasPendingChord);
+
+            // WPF reports a key pressed after an unfinished accent (a dead key such as ^) as Key.DeadCharProcessed, with the real key behind it.
+            KeyEventArgs escape = KeyDown(window, Key.Escape);
+
+            MarkDeadCharProcessed(escape);
+
+            Assert.AreEqual(Key.DeadCharProcessed, escape.Key);
+
+            window.RaiseEvent(escape);
+
+            Assert.IsTrue(escape.Handled, "Escape after an accent is still Escape.");
+            Assert.IsFalse(kit.Keys.HasPendingChord);
+        }));
+    }
+
+    [TestMethod]
     public void PreviewKeyDown_CompletesAChordAcrossTwoPresses()
     {
         WpfTestHost.Run(() => WithRouter((kit, router, window) =>
@@ -333,6 +359,261 @@ public class WorkbenchKeyRouterTests
 
             Assert.IsTrue(second.Handled);
             Assert.AreEqual(1, kit.RunsOf("view.open"));
+        }));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_RunsAHeldKeyOnceByDefault()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(Synthetic(window, Key.F5));
+
+            KeyEventArgs repeat = Synthetic(window, Key.F5, isRepeat: true);
+
+            window.RaiseEvent(repeat);
+
+            Assert.AreEqual(1, kit.RunsOf("build.run"), "The repeat of a held key does not run the command again.");
+            Assert.IsTrue(repeat.Handled, "The repeat of a consumed press stays consumed, so a control does not act on it.");
+        }));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_RunsAHeldKeyAgainWhenTheOptionsDoNotIgnoreAutoRepeat()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(Synthetic(window, Key.F5));
+
+            KeyEventArgs repeat = Synthetic(window, Key.F5, isRepeat: true);
+
+            window.RaiseEvent(repeat);
+            window.RaiseEvent(Synthetic(window, Key.F5, isRepeat: true));
+
+            Assert.AreEqual(3, kit.RunsOf("build.run"), "Every repeat of the held key runs the command.");
+            Assert.IsTrue(repeat.Handled);
+        }, options: new KeyDownHandlingOptions { IgnoreAutoRepeat = false }));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_DoesNotTakeAnAltGrPressForACtrlAltBindingByDefault()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            BindCtrlAltE(kit);
+
+            KeyEventArgs altGr = Synthetic(window, Key.E, altGr: true);
+
+            window.RaiseEvent(altGr);
+
+            Assert.AreEqual(0, kit.RunsOf("tab.back"), "AltGr types a character, so it is no Ctrl+Alt binding.");
+            Assert.IsFalse(altGr.Handled, "The control gets the character.");
+
+            KeyEventArgs genuine = Synthetic(window, Key.E, ModifierKeys.Control | ModifierKeys.Alt);
+
+            window.RaiseEvent(genuine);
+
+            Assert.AreEqual(1, kit.RunsOf("tab.back"), "A left Control and a left Alt key are a genuine Ctrl+Alt chord.");
+            Assert.IsTrue(genuine.Handled);
+        }));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_LetsACtrlAltBindingRunOnAnAltGrPressWhenTheOptionsDoNotIgnoreAltGr()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            BindCtrlAltE(kit);
+
+            KeyEventArgs altGr = Synthetic(window, Key.E, altGr: true);
+
+            window.RaiseEvent(altGr);
+
+            Assert.AreEqual(1, kit.RunsOf("tab.back"), "A host that binds Ctrl+Alt on purpose gets the AltGr press as that chord.");
+            Assert.IsTrue(altGr.Handled);
+        }, options: new KeyDownHandlingOptions { IgnoreAltGr = false }));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_TakesNullOptionsAsTheDefaultOptions()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(Synthetic(window, Key.F5));
+            window.RaiseEvent(Synthetic(window, Key.F5, isRepeat: true));
+
+            Assert.AreEqual(1, kit.RunsOf("build.run"));
+        }, options: null));
+    }
+
+    [TestMethod]
+    public void Gate_SeesEveryKeyDownAndLetsADispatchDecisionRunTheCommand()
+    {
+        var gate = new TestGate(static _ => KeyGateDecision.Dispatch);
+
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs bound = KeyDown(window, Key.F5);
+            KeyEventArgs unbound = KeyDown(window, Key.F12);
+
+            window.RaiseEvent(bound);
+            window.RaiseEvent(unbound);
+
+            CollectionAssert.AreEqual(new[] { Key.F5, Key.F12 }, gate.Seen, "A key that no command is bound to reaches the gate too.");
+            Assert.IsTrue(bound.Handled);
+            Assert.IsFalse(unbound.Handled);
+            Assert.AreEqual(1, kit.RunsOf("build.run"));
+        }, gate: gate));
+    }
+
+    [TestMethod]
+    public void Gate_IgnoreDispatchesNothingAndLeavesTheKeyToTheControl()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs e = KeyDown(window, Key.F5);
+
+            window.RaiseEvent(e);
+
+            Assert.AreEqual(0, kit.RunsOf("build.run"));
+            Assert.IsFalse(e.Handled, "A control that has the focus gets the key.");
+        }, gate: new TestGate(static _ => KeyGateDecision.Ignore)));
+    }
+
+    [TestMethod]
+    public void Gate_HandleConsumesTheKeyAndDispatchesNothing()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs bound = KeyDown(window, Key.F5);
+            KeyEventArgs unbound = KeyDown(window, Key.F12);
+
+            window.RaiseEvent(bound);
+            window.RaiseEvent(unbound);
+
+            Assert.AreEqual(0, kit.RunsOf("build.run"), "The command of a consumed key does not run.");
+            Assert.IsTrue(bound.Handled);
+            Assert.IsTrue(unbound.Handled, "A consumed key reaches no control, whether or not a command is bound to it.");
+        }, gate: new TestGate(static _ => KeyGateDecision.Handle)));
+    }
+
+    [TestMethod]
+    public void Gate_DispatchAndHandleConsumesAKeyThatNoCommandIsBoundTo()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs bound = KeyDown(window, Key.F5);
+            KeyEventArgs unbound = KeyDown(window, Key.F12);
+
+            window.RaiseEvent(bound);
+            window.RaiseEvent(unbound);
+
+            Assert.AreEqual(1, kit.RunsOf("build.run"), "The key is dispatched first.");
+            Assert.IsTrue(bound.Handled);
+            Assert.IsTrue(unbound.Handled, "The key is consumed although nothing ran.");
+        }, gate: new TestGate(static _ => KeyGateDecision.DispatchAndHandle)));
+    }
+
+    [TestMethod]
+    public void Gate_DispatchAndPassOnRunsTheCommandAndLeavesTheKeyToTheControl()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            var control = new TextBox();
+            int seenByControl = 0;
+
+            window.Content = control;
+            control.PreviewKeyDown += (_, _) => seenByControl++;
+
+            KeyEventArgs bound = KeyDown(window, Key.F5);
+            KeyEventArgs unbound = KeyDown(window, Key.F12);
+
+            control.RaiseEvent(bound);
+            control.RaiseEvent(unbound);
+
+            Assert.AreEqual(1, kit.RunsOf("build.run"), "The command ran.");
+            Assert.IsFalse(bound.Handled, "The key is not consumed because its command ran.");
+            Assert.IsFalse(unbound.Handled);
+            Assert.AreEqual(2, seenByControl, "The control sees both keys.");
+        }, gate: new TestGate(static _ => KeyGateDecision.DispatchAndPassOn)));
+    }
+
+    [TestMethod]
+    public void Gate_DispatchAndPassOnStillConsumesEveryStrokeOfAChord()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            KeyEventArgs first = KeyDown(window, Key.F9);
+
+            window.RaiseEvent(first);
+
+            Assert.IsTrue(first.Handled, "The first stroke of a chord belongs to the chord.");
+
+            KeyEventArgs second = KeyDown(window, Key.F10);
+
+            window.RaiseEvent(second);
+
+            Assert.AreEqual(1, kit.RunsOf("view.open"));
+            Assert.IsTrue(second.Handled, "The stroke that completed the chord and ran its command is the chord's too, so it does not also act in the control.");
+
+            KeyEventArgs single = KeyDown(window, Key.F5);
+
+            window.RaiseEvent(single);
+
+            Assert.IsFalse(single.Handled, "A key with no chord in progress goes on after its command ran.");
+        }, gate: new TestGate(static _ => KeyGateDecision.DispatchAndPassOn)));
+    }
+
+    [TestMethod]
+    public void Gate_DecidesForEveryAttachedWindow_AndNotForAKeyUp()
+    {
+        var gate = new TestGate(static e => e.Key == Key.F5 ? KeyGateDecision.Handle : KeyGateDecision.Dispatch);
+
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            var floating = CreateWindow();
+
+            try
+            {
+                router.Attach(floating);
+
+                KeyEventArgs blocked = KeyDown(floating, Key.F5);
+                KeyEventArgs allowed = KeyDown(floating, Key.F8);
+
+                floating.RaiseEvent(blocked);
+                floating.RaiseEvent(allowed);
+                floating.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(floating)!, Environment.TickCount, Key.F5) { RoutedEvent = Keyboard.PreviewKeyUpEvent });
+
+                Assert.IsTrue(blocked.Handled);
+                Assert.AreEqual(0, kit.RunsOf("build.run"));
+                Assert.AreEqual(1, kit.RunsOf("view.problems"));
+                CollectionAssert.AreEqual(new[] { Key.F5, Key.F8 }, gate.Seen, "The gate sees the key-down events of the floating window, and no key-up event.");
+            }
+            finally
+            {
+                floating.Close();
+            }
+        }, gate: gate));
+    }
+
+    [TestMethod]
+    public void PreviewKeyDown_EscapeAbandonsAChordWhileAnAccentIsPending()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            window.RaiseEvent(KeyDown(window, Key.F9));
+
+            Assert.IsTrue(kit.Keys.HasPendingChord);
+
+            // While an accent is pending WPF reports every key as Key.DeadCharProcessed and carries the real key in DeadCharProcessedKey.
+            KeyEventArgs escape = SyntheticKeyEvents.KeyDown(PresentationSource.FromVisual(window)!, Key.Escape, isDeadKey: true);
+
+            Assert.AreEqual(Key.DeadCharProcessed, escape.Key);
+
+            window.RaiseEvent(escape);
+
+            Assert.IsTrue(escape.Handled);
+            Assert.IsFalse(kit.Keys.HasPendingChord, "Escape abandons the chord whether or not an accent is pending.");
         }));
     }
 
@@ -354,14 +635,14 @@ public class WorkbenchKeyRouterTests
         }, extra: [WorkbenchKeyBinding.Create("view.middle", KeyScope.Global, s_middleButton)]));
     }
 
-    private static void WithRouter(Action<KeyTestKit, WorkbenchKeyRouter, Window> test, IEnumerable<WorkbenchKeyBinding>? extra = null)
+    private static void WithRouter(Action<KeyTestKit, WorkbenchKeyRouter, Window> test, IEnumerable<WorkbenchKeyBinding>? extra = null, KeyDownHandlingOptions? options = null, IWorkbenchKeyGate? gate = null)
     {
         var kit = new KeyTestKit();
 
         kit.CreateAsync(extra: extra).GetAwaiter().GetResult();
 
         var window = CreateWindow();
-        var router = new WorkbenchKeyRouter(kit.Keys);
+        var router = new WorkbenchKeyRouter(kit.Keys, options, gate);
 
         try
         {
@@ -393,10 +674,43 @@ public class WorkbenchKeyRouterTests
         return window;
     }
 
+    // Binds Ctrl+Alt+E, a chord of a letter key, to a command that has no default key.
+    private static void BindCtrlAltE(KeyTestKit kit)
+    {
+        var chord = new KeyChord(new KeyStroke(KeyCode.E, KeyModifiers.Control | KeyModifiers.Alt));
+
+        Assert.AreEqual(KeyBindingOutcome.Succeeded, WpfTestHost.Await(kit.Keys.Service.ApplyAsync("tab.back", [chord], KeyBindingConflictPolicy.Reject)));
+    }
+
+    private static KeyEventArgs Synthetic(Window window, Key key, ModifierKeys modifiers = ModifierKeys.None, bool isRepeat = false, bool altGr = false)
+        => SyntheticKeyEvents.KeyDown(PresentationSource.FromVisual(window) ?? throw new InvalidOperationException("The window has no presentation source."), key, modifiers, isRepeat, altGr);
+
+    // KeyEventArgs has no public way to mark a press as made while an accent is pending; the Toolkit tests use the same internal method.
+    private static void MarkDeadCharProcessed(KeyEventArgs e)
+    {
+        MethodInfo method = typeof(KeyEventArgs).GetMethod("MarkDeadCharProcessed", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The internals of WPF KeyEventArgs changed.");
+
+        method.Invoke(e, null);
+    }
+
     private static KeyEventArgs KeyDown(Window window, Key key)
     {
         PresentationSource source = PresentationSource.FromVisual(window) ?? throw new InvalidOperationException("The window has no presentation source.");
 
         return new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+    }
+
+    // A gate that answers what the test says and keeps the keys it saw.
+    private sealed class TestGate(Func<KeyEventArgs, KeyGateDecision> decide) : IWorkbenchKeyGate
+    {
+        public List<Key> Seen { get; } = [];
+
+        public KeyGateDecision Check(KeyEventArgs e)
+        {
+            Seen.Add(e.Key);
+
+            return decide(e);
+        }
     }
 }

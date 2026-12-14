@@ -202,7 +202,7 @@ public static class TombIdeServiceCollectionExtensions
 		// The file of the shortcuts is written by every TombIDE that runs on this configuration folder: the store takes a lock around its saves and merges with what the file holds then.
 		string shortcutsFile = Path.Combine(environment.ConfigDirectory, "ShellKeyBindings.json");
 
-		services.AddWorkbenchKeyBindings(shortcutsFile, _ => new SharedKeyBindingOverrideStore(shortcutsFile));
+		services.AddWorkbenchKeyBindings(shortcutsFile, _ => new ShellKeyBindingOverrideStore(shortcutsFile));
 		services.AddSingleton<PageKeyFocus>();
 		services.AddSingleton<ShellCommandContributor>();
 		services.AddSingleton<ICommandContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());

@@ -38,10 +38,18 @@ namespace TombLib.Workbench.Wpf.Input;
 /// The first scope also feeds the keyboard layout to the bindings, so shortcuts by position show the key that the layout in use
 /// has at that place.
 /// </para>
+/// <para>
+/// A host that has modes or controls that must stop a key before any command sees it gives the router a gate (<see cref="IWorkbenchKeyGate"/>). The gate runs for every key-down
+/// event of every attached window, and it answers a <see cref="KeyGateDecision"/>: dispatch as usual, dispatch and let the key go on to the control, dispatch and consume the key whether or not a
+/// command ran, leave the key to the control that has the focus, or consume it. A router with no gate dispatches every key. The gate sees key presses only: the double tap of a modifier and the mouse
+/// gestures do not pass through it.
+/// </para>
 /// </remarks>
 public sealed class WorkbenchKeyRouter : IDisposable
 {
     private readonly WorkbenchKeyBindings _bindings;
+    private readonly KeyDownHandlingOptions? _keyDownOptions;
+    private readonly IWorkbenchKeyGate? _gate;
     private readonly ModifierDoubleTapDetector _doubleTaps = new();
     private readonly List<Attachment> _attachments = [];
     private readonly List<IDisposable> _observations = [];
@@ -53,9 +61,19 @@ public sealed class WorkbenchKeyRouter : IDisposable
     /// Initializes a new instance of the <see cref="WorkbenchKeyRouter"/> class.
     /// </summary>
     /// <param name="bindings">The key bindings that receive the presses.</param>
-    public WorkbenchKeyRouter(WorkbenchKeyBindings bindings)
+    /// <param name="keyDownOptions">
+    /// Which key-down events the router hands to the bindings (auto-repeat, AltGr), or <see langword="null"/> for
+    /// <see cref="KeyDownHandlingOptions.Default"/>: a held key runs its command once and an AltGr stroke is no Ctrl+Alt binding. A host whose
+    /// commands repeat, or that binds Ctrl+Alt deliberately, passes its own options.
+    /// </param>
+    /// <param name="gate">
+    /// The rule that decides before the bindings see a key-down event, or <see langword="null"/> for none: every key is dispatched. See <see cref="IWorkbenchKeyGate"/>.
+    /// </param>
+    public WorkbenchKeyRouter(WorkbenchKeyBindings bindings, KeyDownHandlingOptions? keyDownOptions = null, IWorkbenchKeyGate? gate = null)
     {
         _bindings = bindings;
+        _keyDownOptions = keyDownOptions;
+        _gate = gate;
     }
 
     /// <summary>
@@ -148,8 +166,22 @@ public sealed class WorkbenchKeyRouter : IDisposable
         // Every key reaches the detector, so a key between the two taps of a modifier breaks the double tap.
         _doubleTaps.HandleKeyDown(e);
 
-        // Escape abandons a chord in progress; the package never times one out.
-        if (e.Key == Key.Escape && _bindings.HasPendingChord)
+        // The gate of the host decides first, so a mode of the host stops a key before a chord or a command sees it.
+        KeyGateDecision decision = _gate?.Check(e) ?? KeyGateDecision.Dispatch;
+
+        if (decision is KeyGateDecision.Ignore)
+            return;
+
+        if (decision is KeyGateDecision.Handle)
+        {
+            e.Handled = true;
+
+            return;
+        }
+
+        // Escape abandons a chord in progress; the package never times one out. GetPressedKey reads the key behind Key.DeadCharProcessed, which
+        // WPF reports for every key pressed while a dead-key accent is pending.
+        if (e.GetPressedKey() == Key.Escape && _bindings.HasPendingChord)
         {
             _bindings.CancelPendingChord();
             e.Handled = true;
@@ -157,7 +189,16 @@ public sealed class WorkbenchKeyRouter : IDisposable
             return;
         }
 
-        if (_bindings.Dispatcher.HandleKeyDown(e, context: null) != KeyStrokeDispatchOutcome.NotHandled)
+        bool hadPendingChord = _bindings.HasPendingChord;
+        KeyStrokeDispatchOutcome outcome = _bindings.Dispatcher.HandleKeyDown(e, context: null, _keyDownOptions);
+
+        // A key that only ran its command (a gate that passes it on) goes on to the control. A key that a chord took is the chord's: the stroke that starts or continues it, the stroke that breaks it,
+        // and the stroke that completes it (a stroke that ran "Ctrl+K, Delete" must not also delete in the control).
+        bool consumed = decision is KeyGateDecision.DispatchAndPassOn
+            ? outcome is KeyStrokeDispatchOutcome.Pending or KeyStrokeDispatchOutcome.Abandoned || (hadPendingChord && outcome is KeyStrokeDispatchOutcome.Dispatched)
+            : outcome != KeyStrokeDispatchOutcome.NotHandled;
+
+        if (consumed || decision is KeyGateDecision.DispatchAndHandle)
             e.Handled = true;
     }
 

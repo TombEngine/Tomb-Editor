@@ -34,6 +34,9 @@ internal sealed class RenderOptions
     /// <summary>Gets a value that tells whether every child of a panel of the view is also drawn with its visibility flipped, one picture each.</summary>
     public bool ToggleStates { get; private set; }
 
+    /// <summary>Gets a value that tells whether the collapsed states are those of <see cref="CollapseAll"/>: the children of every panel that the XAML of a view declares.</summary>
+    public bool CollapseAllPanels { get; private set; }
+
     /// <summary>Gets the size of a view that has no size of its own (a docked panel, a control).</summary>
     public (double Width, double Height) FixedSize { get; private set; } = (800.0, 600.0);
 
@@ -72,14 +75,15 @@ internal sealed class RenderOptions
                 case "--states" when i + 1 < args.Count:
                     string states = args[++i];
 
-                    if (states is not ("collapse" or "toggle" or "none"))
+                    if (states is not ("collapse" or "collapse-all" or "toggle" or "none"))
                     {
-                        error = "--states takes none, collapse or toggle.";
+                        error = "--states takes none, collapse, collapse-all or toggle.";
 
                         return null;
                     }
 
-                    options.CollapseStates = states == "collapse";
+                    options.CollapseStates = states is "collapse" or "collapse-all";
+                    options.CollapseAllPanels = states == "collapse-all";
                     options.ToggleStates = states == "toggle";
                     break;
 

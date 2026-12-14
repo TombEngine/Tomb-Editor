@@ -7,6 +7,7 @@
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:publish="clr-namespace:TombIDE.Presentation.Publish;assembly=TombIDE.Presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
 	d:DataContext="{d:DesignInstance Type=publish:PublishPageViewModel}"
 	TextElement.Foreground="{DynamicResource Brush_Text}"
@@ -61,13 +62,11 @@
 				</Grid.ColumnDefinitions>
 
 				<!--  Writing: Cancel at the far left, as on the other pages, and the progress bar over the current file.  -->
-				<Grid
+				<spaced:SpacedGrid
 					Grid.ColumnSpan="2"
+					ColumnDefinitions="Auto,*"
+					ColumnSpacing="16"
 					Visibility="{Binding IsBusy, Converter={StaticResource VisibleIfTrue}}">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="Auto" />
-						<ColumnDefinition Width="*" />
-					</Grid.ColumnDefinitions>
 					<Button
 						AutomationProperties.AutomationId="PublishCancel"
 						Command="{Binding CancelCommand}"
@@ -75,19 +74,19 @@
 						IsCancel="True" />
 					<ContentControl
 						Grid.Column="1"
-						Margin="16,0,0,0"
 						Content="{Binding}"
 						ContentTemplate="{StaticResource SetupProgress}"
 						Focusable="False"
 						IsTabStop="False" />
-				</Grid>
+				</spaced:SpacedGrid>
 
 				<!--  Ready: the reminder, and Generate Archive.  -->
-				<StackPanel
+				<spaced:SpacedStackPanel
 					VerticalAlignment="Center"
-					Orientation="Horizontal">
-					<StackPanel.Style>
-						<Style TargetType="{x:Type StackPanel}">
+					Orientation="Horizontal"
+					Spacing="8">
+					<spaced:SpacedStackPanel.Style>
+						<Style TargetType="{x:Type spaced:SpacedStackPanel}">
 							<Setter Property="Visibility" Value="Collapsed" />
 							<Style.Triggers>
 								<MultiDataTrigger>
@@ -99,17 +98,16 @@
 								</MultiDataTrigger>
 							</Style.Triggers>
 						</Style>
-					</StackPanel.Style>
+					</spaced:SpacedStackPanel.Style>
 					<Image
 						Width="14"
 						Height="14"
 						RenderOptions.BitmapScalingMode="HighQuality"
 						Source="{Binding Source=General/severity-warning, Converter={StaticResource IconImage}}" />
 					<TextBlock
-						Margin="8,0,0,0"
 						VerticalAlignment="Center"
 						Text="{loc:Localize ~TombIDE.Shell.Publish.Reminder}" />
-				</StackPanel>
+				</spaced:SpacedStackPanel>
 				<Button
 					Grid.Column="1"
 					AutomationProperties.AutomationId="PublishGenerate"
@@ -137,35 +135,39 @@
 				</Button>
 
 				<!--  Done: "Archive created", Show in Explorer and Generate Again.  -->
-				<StackPanel
+				<spaced:SpacedStackPanel
 					VerticalAlignment="Center"
 					Orientation="Horizontal"
+					Spacing="16"
 					Visibility="{Binding IsDone, Converter={StaticResource VisibleIfTrue}}">
-					<Image
-						Width="14"
-						Height="14"
-						RenderOptions.BitmapScalingMode="HighQuality"
-						Source="{Binding Source=Misc/tick, Converter={StaticResource IconImage}}" />
-					<TextBlock
-						Margin="8,0,16,0"
-						VerticalAlignment="Center"
-						AutomationProperties.AutomationId="PublishDone"
-						Text="{Binding DoneText}" />
+					<spaced:SpacedStackPanel
+						Orientation="Horizontal"
+						Spacing="8">
+						<Image
+							Width="14"
+							Height="14"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding Source=Misc/tick, Converter={StaticResource IconImage}}" />
+						<TextBlock
+							VerticalAlignment="Center"
+							AutomationProperties.AutomationId="PublishDone"
+							Text="{Binding DoneText}" />
+					</spaced:SpacedStackPanel>
 					<Button
 						AutomationProperties.AutomationId="PublishShowInExplorer"
 						Command="{Binding ShowInExplorerCommand}">
-						<StackPanel Orientation="Horizontal">
+						<spaced:SpacedStackPanel
+							Orientation="Horizontal"
+							Spacing="6">
 							<Image
 								Width="16"
 								Height="16"
 								RenderOptions.BitmapScalingMode="HighQuality"
 								Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
-							<TextBlock
-								Margin="6,0,0,0"
-								Text="{loc:Localize ~TombIDE.Shell.Publish.ShowInExplorer}" />
-						</StackPanel>
+							<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.ShowInExplorer}" />
+						</spaced:SpacedStackPanel>
 					</Button>
-				</StackPanel>
+				</spaced:SpacedStackPanel>
 				<Button
 					Grid.Column="1"
 					AutomationProperties.AutomationId="PublishGenerateAgain"
@@ -176,45 +178,39 @@
 			</Grid>
 		</controls:PageFrame.Footer>
 
-		<Grid IsEnabled="{Binding IsFormEnabled}">
-			<Grid.RowDefinitions>
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="Auto" />
-				<RowDefinition Height="*" />
-			</Grid.RowDefinitions>
+		<spaced:SpacedGrid
+			IsEnabled="{Binding IsFormEnabled}"
+			RowDefinitions="Auto,Auto,*"
+			RowSpacing="16">
 
 			<!--  The archive file.  -->
-			<StackPanel>
+			<spaced:SpacedStackPanel Spacing="4">
 				<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.ArchiveLabel}" />
-				<Grid Margin="0,4,0,0">
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="*" />
-						<ColumnDefinition Width="8" />
-						<ColumnDefinition Width="Auto" />
-					</Grid.ColumnDefinitions>
-					<TextBox
-						AutomationProperties.AutomationId="PublishPath"
-						Text="{Binding ArchivePath, UpdateSourceTrigger=PropertyChanged}" />
-					<Button
-						Grid.Column="2"
-						MinWidth="{StaticResource Metric_DialogButton_Width}"
-						AutomationProperties.AutomationId="PublishBrowse"
-						Command="{Binding BrowseCommand}"
-						Content="{loc:Localize ~TombIDE.Shell.Publish.Browse}" />
-				</Grid>
-				<ContentControl
-					AutomationProperties.AutomationId="PublishPathError"
-					Content="{Binding ArchiveError}"
-					ContentTemplate="{StaticResource FieldError}"
-					Focusable="False"
-					IsTabStop="False"
-					Visibility="{Binding HasArchiveError, Converter={StaticResource VisibleIfTrue}}" />
-			</StackPanel>
+				<StackPanel>
+					<Grid ColumnDefinitions="*,8,Auto">
+						<TextBox
+							AutomationProperties.AutomationId="PublishPath"
+							Text="{Binding ArchivePath, UpdateSourceTrigger=PropertyChanged}" />
+						<Button
+							Grid.Column="2"
+							MinWidth="{StaticResource Metric_DialogButton_Width}"
+							AutomationProperties.AutomationId="PublishBrowse"
+							Command="{Binding BrowseCommand}"
+							Content="{loc:Localize ~TombIDE.Shell.Publish.Browse}" />
+					</Grid>
+					<ContentControl
+						AutomationProperties.AutomationId="PublishPathError"
+						Content="{Binding ArchiveError}"
+						ContentTemplate="{StaticResource FieldError}"
+						Focusable="False"
+						IsTabStop="False"
+						Visibility="{Binding HasArchiveError, Converter={StaticResource VisibleIfTrue}}" />
+				</StackPanel>
+			</spaced:SpacedStackPanel>
 
 			<!--  What the archive will contain: the title and the estimated size in the header, the three lines side by side.  -->
 			<Border
 				Grid.Row="1"
-				Margin="0,16,0,0"
 				BorderBrush="{DynamicResource Brush_Border}"
 				BorderThickness="{StaticResource Metric_BorderThickness}">
 				<StackPanel>
@@ -254,29 +250,23 @@
 			</Border>
 
 			<!--  The README at the full width: the label, the editor of the studio, and the muted note.  -->
-			<Grid
+			<spaced:SpacedGrid
 				Grid.Row="2"
-				Margin="0,16,0,0">
-				<Grid.RowDefinitions>
-					<RowDefinition Height="Auto" />
-					<RowDefinition Height="*" />
-					<RowDefinition Height="Auto" />
-				</Grid.RowDefinitions>
+				RowDefinitions="Auto,*,Auto"
+				RowSpacing="4">
 				<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.ReadmeLabel}" />
 				<Border
 					x:Name="EditorHost"
 					Grid.Row="1"
-					Margin="0,4,0,0"
 					AutomationProperties.AutomationId="PublishReadme"
 					BorderBrush="{DynamicResource Brush_Border}"
 					BorderThickness="{StaticResource Metric_BorderThickness}" />
 				<TextBlock
 					Grid.Row="2"
-					Margin="0,4,0,0"
 					Foreground="{DynamicResource Brush_Text_Muted}"
 					Text="{loc:Localize ~TombIDE.Shell.Publish.ReadmeNote}"
 					TextWrapping="Wrap" />
-			</Grid>
-		</Grid>
+			</spaced:SpacedGrid>
+		</spaced:SpacedGrid>
 	</controls:PageFrame>
 </UserControl>

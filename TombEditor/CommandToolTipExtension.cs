@@ -1,22 +1,26 @@
 #nullable enable
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Markup;
+using TombEditor.Commands;
 using TombLib.WPF;
+using TombLib.WPF.Services;
 
 namespace TombEditor;
 
 /// <summary>
-/// Provides a localized tooltip and appends the current UI hotkeys for a command.
+/// Provides a localized tooltip and appends the current shortcut of a command.
 /// </summary>
 [MarkupExtensionReturnType(typeof(BindingExpressionBase))]
 public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 {
+	// The source of a view that opens before the shortcuts exist (a design surface, a test): no command has a shortcut.
+	private static readonly ShortcutTexts s_noShortcuts = new();
+
 	/// <summary>
-	/// Gets or sets the command name used to resolve the hotkey set.
+	/// Gets or sets the command name used to look up the shortcut.
 	/// </summary>
 	public string CommandName { get; set; }
 
@@ -48,7 +52,7 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 		binding.Bindings.Add(new Binding($"[{CommandName}]")
 		{
 			Mode = BindingMode.OneWay,
-			Source = KeyBindingsWrapper.Instance
+			Source = ServiceLocator.GetService<ShortcutTexts>() ?? s_noShortcuts
 		});
 
 		return binding.ProvideValue(serviceProvider);
@@ -57,7 +61,7 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	/// <summary>
 	/// Converts the localized tooltip text and hotkeys into a single display string.
 	/// </summary>
-	/// <param name="values">The localized tooltip text and hotkey set.</param>
+	/// <param name="values">The localized tooltip text and the shortcut.</param>
 	/// <param name="targetType">The target type.</param>
 	/// <param name="parameter">The converter parameter.</param>
 	/// <param name="culture">The active culture.</param>
@@ -66,10 +70,10 @@ public class CommandToolTipExtension : MarkupExtension, IMultiValueConverter
 	{
 		string text = values.Length > 0 && values[0] is string value ? value : string.Empty;
 
-		if (values.Length < 2 || values[1] is not SortedSet<Hotkey> hotkeys || hotkeys.Count == 0)
+		if (values.Length < 2 || values[1] is not string { Length: > 0 } shortcut)
 			return text;
 
-		return $"{text} ({string.Join(", ", hotkeys)})";
+		return $"{text} ({shortcut})";
 	}
 
 	/// <summary>
